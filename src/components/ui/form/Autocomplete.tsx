@@ -220,7 +220,8 @@ export function Autocomplete<T extends AutocompleteOptionBase>(props: Props<T>) 
     setInputDraft(query)
     ++requestSequence.current
     setHighlightedIndex(-1)
-    if (value != null && (!matchingOption || optionToLabel(matchingOption) !== query)) {
+    const hasSelection = value != null && value !== ''
+    if (hasSelection && (!matchingOption || optionToLabel(matchingOption) !== query)) {
       setClearingSelection(true)
       onChange(null)
     }

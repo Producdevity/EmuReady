@@ -4,6 +4,7 @@ import { ReportApprovalService } from '@/features/reports/approval/server/report
 import {
   ReportApprovalResultSchema,
   PcBulkApprovalResultSchema,
+  PcBulkRejectionResultSchema,
 } from '@/features/reports/approval/shared/report-approval.schemas'
 import { ResourceError } from '@/lib/errors'
 import {
@@ -238,12 +239,12 @@ export const adminRouter = createTRPCRouter({
         newStatus: ApprovalStatus.APPROVED,
         actor: ctx.session.user,
       })
-      return { count: result.approvedCount }
+      return { count: result.approvedCount, autoRejectedCount: result.rejectedCount }
     }),
 
   bulkReject: protectedProcedure
     .input(BulkRejectPcListingsSchema)
-    .output(PcBulkApprovalResultSchema)
+    .output(PcBulkRejectionResultSchema)
     .mutation(async ({ ctx, input }) => {
       const result = await new ReportApprovalService(
         new ReportApprovalRepository(ctx.prisma),

@@ -1,13 +1,19 @@
 import { ApprovalTrustRepository } from '@/features/reports/approval/server/approval-trust.repository'
 import { ApprovalTrustService } from '@/features/reports/approval/server/approval-trust.service'
 import { ResourceError } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
+import { invalidateListingSeo, invalidatePcListingSeo } from '@/server/cache/invalidation'
 import {
   ReportModerationRepository,
   type ListingReportModerationRecord,
   type PcListingReportModerationRecord,
 } from '@/server/repositories/report-moderation.repository'
 import { TrustScoreRepository } from '@/server/repositories/trust-score.repository'
+import {
+  invalidateCatalogCompatibilityCacheForDevice,
+  listingStatsCache,
+} from '@/server/utils/cache/instances'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { trackTrustScoreChange } from '@/server/utils/trust-score-analytics'
@@ -17,6 +23,25 @@ const FINAL_REPORT_STATUSES: ReadonlySet<ReportStatus> = new Set([
   ReportStatus.RESOLVED,
   ReportStatus.DISMISSED,
 ])
+
+async function invalidateRejectedListing(listing: Parameters<typeof invalidateListingSeo>[0]) {
+  try {
+    listingStatsCache.delete('listing-stats')
+    invalidateCatalogCompatibilityCacheForDevice(listing.deviceId)
+    await invalidateListingSeo(listing)
+  } catch (error) {
+    logger.error('Cache invalidation failed after rejecting a reported listing', error)
+  }
+}
+
+async function invalidateRejectedPcListing(listing: Parameters<typeof invalidatePcListingSeo>[0]) {
+  try {
+    listingStatsCache.delete('pc-listing-stats')
+    await invalidatePcListingSeo(listing)
+  } catch (error) {
+    logger.error('Cache invalidation failed after rejecting a reported PC listing', error)
+  }
+}
 
 interface UpdateListingReportStatusInput {
   id: string
@@ -135,6 +160,7 @@ export class ReportModerationService {
           const reviewedAt = new Date()
           let approvalTrustChange: Awaited<ReturnType<ApprovalTrustService['reconcile']>> = null
           let reporterTrustChange: Awaited<ReturnType<typeof recordReporterTrustEffect>> = null
+          let rejectedReport: Parameters<typeof invalidateListingSeo>[0] | null = null
 
           if (
             shouldRejectReportedContent({
@@ -143,6 +169,14 @@ export class ReportModerationService {
               currentListingStatus: report.listing?.status,
             })
           ) {
+            if (report.listing) {
+              rejectedReport = {
+                id: report.listingId,
+                gameId: report.listing.gameId,
+                deviceId: report.listing.deviceId,
+                emulatorId: report.listing.emulatorId,
+              }
+            }
             await repository.rejectListingFromReport({
               listingId: report.listingId,
               reviewerId: input.reviewerId,
@@ -179,12 +213,13 @@ export class ReportModerationService {
             reviewerId: input.reviewerId,
             reviewedAt,
           })
-          return { updatedReport, approvalTrustChange, reporterTrustChange }
+          return { updatedReport, approvalTrustChange, reporterTrustChange, rejectedReport }
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       )
       trackTrustScoreChange(result.approvalTrustChange)
       trackTrustScoreChange(result.reporterTrustChange)
+      if (result.rejectedReport) await invalidateRejectedListing(result.rejectedReport)
       return result.updatedReport
     } catch (error) {
       translateListingReportModerationError(error)
@@ -211,6 +246,7 @@ export class ReportModerationService {
           const reviewedAt = new Date()
           let approvalTrustChange: Awaited<ReturnType<ApprovalTrustService['reconcile']>> = null
           let reporterTrustChange: Awaited<ReturnType<typeof recordReporterTrustEffect>> = null
+          let rejectedReport: Parameters<typeof invalidatePcListingSeo>[0] | null = null
 
           if (
             shouldRejectReportedContent({
@@ -219,6 +255,14 @@ export class ReportModerationService {
               currentListingStatus: report.pcListing?.status,
             })
           ) {
+            if (report.pcListing) {
+              rejectedReport = {
+                id: report.pcListingId,
+                gameId: report.pcListing.gameId,
+                cpuId: report.pcListing.cpuId,
+                gpuId: report.pcListing.gpuId,
+              }
+            }
             await repository.rejectPcListingFromReport({
               pcListingId: report.pcListingId,
               reviewerId: input.reviewerId,
@@ -255,12 +299,13 @@ export class ReportModerationService {
             reviewerId: input.reviewerId,
             reviewedAt,
           })
-          return { updatedReport, approvalTrustChange, reporterTrustChange }
+          return { updatedReport, approvalTrustChange, reporterTrustChange, rejectedReport }
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       )
       trackTrustScoreChange(result.approvalTrustChange)
       trackTrustScoreChange(result.reporterTrustChange)
+      if (result.rejectedReport) await invalidateRejectedPcListing(result.rejectedReport)
       return result.updatedReport
     } catch (error) {
       translatePcListingReportModerationError(error)

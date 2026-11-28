@@ -199,7 +199,9 @@ function PcListingApprovalsPage() {
 
   const bulkApproveMutation = api.pcListings.bulkApprove.useMutation({
     onSuccess: async (result, variables) => {
-      toast.success(`Approved ${result.count} PC listings`)
+      toast.success(
+        `Approved ${result.count} PC report(s).${result.autoRejectedCount > 0 ? ` ${result.autoRejectedCount} automatically rejected due to banned authors.` : ''}`,
+      )
 
       analytics.admin.bulkOperation({
         operation: 'approve',
@@ -211,9 +213,10 @@ function PcListingApprovalsPage() {
       await invalidateQueries()
       setSelectedListingIds([])
     },
-    onError: (err) => {
+    onError: async (err) => {
       logger.error('Failed to bulk approve PC listings:', err)
       toast.error(`Failed to bulk approve PC listings: ${getErrorMessage(err)}`)
+      await invalidateQueries()
     },
   })
 
@@ -231,9 +234,10 @@ function PcListingApprovalsPage() {
       await invalidateQueries()
       setSelectedListingIds([])
     },
-    onError: (err) => {
+    onError: async (err) => {
       logger.error('Failed to bulk reject PC listings:', err)
       toast.error(`Failed to bulk reject PC listings: ${getErrorMessage(err)}`)
+      await invalidateQueries()
     },
   })
 

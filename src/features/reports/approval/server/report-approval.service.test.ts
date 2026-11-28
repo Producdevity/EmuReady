@@ -40,16 +40,22 @@ function setup(
     .spyOn(repository, 'transaction')
     .mockImplementation((operation) => operation(repository, trust))
   const find = vi.spyOn(repository, 'find').mockImplementation(async () => ({ ...record }))
-  vi.spyOn(repository, 'pending').mockImplementation(async () => {
-    if (record.status !== ApprovalStatus.PENDING) return []
-    if (record.reportType === 'handheld') return [{ ...record }]
-    return [{ ...record }]
+  const statuses = new Map<string, ApprovalStatus>()
+  const statusOf = (reportId: string) =>
+    reportId === record.id ? record.status : (statuses.get(reportId) ?? initialStatus)
+  const pending = vi.spyOn(repository, 'pending').mockImplementation(async (reportIds) => {
+    const ids = reportIds.filter((reportId) => statusOf(reportId) === ApprovalStatus.PENDING)
+    if (record.reportType === 'handheld') {
+      return ids.map((reportId) => ({ ...record, id: reportId, status: statusOf(reportId) }))
+    }
+    return ids.map((reportId) => ({ ...record, id: reportId, status: statusOf(reportId) }))
   })
   const verified = vi.spyOn(repository, 'isVerifiedDeveloper').mockResolvedValue(true)
   const update = vi.spyOn(repository, 'setStatus').mockImplementation(async (input) => {
-    record.status = input.status
+    if (input.reportId === record.id) record.status = input.status
+    else statuses.set(input.reportId, input.status)
     return {
-      id: record.id,
+      id: input.reportId,
       status: input.status,
       processedAt: input.status === ApprovalStatus.PENDING ? null : input.processedAt,
     }
@@ -72,6 +78,7 @@ function setup(
     transaction,
     record,
     find,
+    pending,
     verified,
     update,
     append,
@@ -256,6 +263,9 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.record.status).toBe(ApprovalStatus.REJECTED)
       expect(run.contribution()).toBe(-8)
       expect(completeReportApproval).toHaveBeenCalledOnce()
+      const notes = vi.mocked(completeReportApproval).mock.calls[0]?.[0].notes
+      expect(notes).toMatch(/banned/)
+      expect(notes).not.toContain('Spam')
     })
 
     it('ignores expired bans', async () => {
@@ -337,6 +347,27 @@ for (const reportType of ['handheld', 'pc'] as const) {
       })
       expect(retry).toEqual({ approvedCount: 0, rejectedCount: 0, skippedCount: 1 })
       expect(run.append).toHaveBeenCalledOnce()
+    })
+
+    it('commits large bulk decisions in bounded transactions', async () => {
+      const run = setup(reportType, ApprovalStatus.PENDING)
+      const reportIds = Array.from({ length: 60 }, (_, index) => `report-${index}`)
+      const result = await run.service.reviewPending({
+        reportIds,
+        reportType,
+        newStatus: ApprovalStatus.APPROVED,
+        actor: run.input.actor,
+      })
+      const sorted = [...reportIds].sort()
+      expect(run.transaction).toHaveBeenCalledTimes(3)
+      expect(run.pending.mock.calls.map((call) => call[0])).toEqual([
+        sorted.slice(0, 25),
+        sorted.slice(25, 50),
+        sorted.slice(50),
+      ])
+      expect(run.update).toHaveBeenCalledTimes(60)
+      expect(completeReportApproval).toHaveBeenCalledTimes(60)
+      expect(result).toEqual({ approvedCount: 60, rejectedCount: 0, skippedCount: 0 })
     })
 
     it('preserves individual rejection notes in automated bulk decisions', async () => {
