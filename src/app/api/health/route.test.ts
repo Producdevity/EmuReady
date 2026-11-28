@@ -49,8 +49,11 @@ describe('GET /api/health', () => {
       system: {
         memory: {
           used: expect.any(Number),
-          total: expect.any(Number),
-          percentage: expect.any(Number),
+          heapUsed: expect.any(Number),
+          heapTotal: expect.any(Number),
+          external: expect.any(Number),
+          arrayBuffers: expect.any(Number),
+          allocator: expect.stringMatching(/^(jemalloc|default)$/),
         },
         nodeVersion: expect.any(String),
       },

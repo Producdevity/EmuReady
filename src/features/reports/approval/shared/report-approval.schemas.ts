@@ -20,4 +20,7 @@ export const HandheldBulkRejectionResultSchema = HandheldBulkApprovalResultSchem
   approvedCount: true,
   hasReportedUsers: true,
 })
-export const PcBulkApprovalResultSchema = z.object({ count: z.number().int().nonnegative() })
+export const PcBulkRejectionResultSchema = z.object({ count: z.number().int().nonnegative() })
+export const PcBulkApprovalResultSchema = PcBulkRejectionResultSchema.extend({
+  autoRejectedCount: z.number().int().nonnegative(),
+})

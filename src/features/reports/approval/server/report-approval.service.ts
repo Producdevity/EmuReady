@@ -1,3 +1,4 @@
+import { chunk } from 'remeda'
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { ApprovalStatus } from '@orm'
@@ -25,6 +26,16 @@ type ChangeStatusInput = {
     }
 )
 
+// Keeps each Serializable transaction short enough to finish within its timeout under load.
+const REVIEW_BATCH_SIZE = 25
+
+// Ban reasons are moderator-only; the author is told only that the ban caused the rejection.
+function notificationNotes(change: { banReason: string | null; notes: string | null }) {
+  return change.banReason === null
+    ? change.notes
+    : 'Automatically rejected because your account is currently banned'
+}
+
 export class ReportApprovalService {
   constructor(private readonly repository: ReportApprovalRepository) {}
 
@@ -41,7 +52,7 @@ export class ReportApprovalService {
       await completeReportApproval({
         ...result,
         actorId: input.actor.id,
-        notes: result.notes,
+        notes: notificationNotes(result),
       })
     }
     if (result.banReason !== null) {
@@ -65,6 +76,23 @@ export class ReportApprovalService {
   ) {
     assertCanChangeReportStatus(input.actor, 'review', input.reportType, input.newStatus)
     const reportIds = [...new Set(input.reportIds)].sort()
+    const changes = []
+    for (const batch of chunk(reportIds, REVIEW_BATCH_SIZE)) {
+      changes.push(...(await this.reviewBatch(input, batch)))
+    }
+    return {
+      approvedCount: changes.filter((change) => change.updated.status === ApprovalStatus.APPROVED)
+        .length,
+      rejectedCount: changes.filter((change) => change.updated.status === ApprovalStatus.REJECTED)
+        .length,
+      skippedCount: reportIds.length - changes.length,
+    }
+  }
+
+  private async reviewBatch(
+    input: Parameters<ReportApprovalService['reviewPending']>[0],
+    reportIds: string[],
+  ) {
     const changes = await this.repository.transaction(async (repository, trustRepository) => {
       const decisions = []
       const reports = await repository.pending(reportIds, input.reportType)
@@ -90,16 +118,10 @@ export class ReportApprovalService {
       await completeReportApproval({
         ...change,
         actorId: input.actor.id,
-        notes: change.notes,
+        notes: notificationNotes(change),
       })
     }
-    return {
-      approvedCount: changes.filter((change) => change.updated.status === ApprovalStatus.APPROVED)
-        .length,
-      rejectedCount: changes.filter((change) => change.updated.status === ApprovalStatus.REJECTED)
-        .length,
-      skippedCount: reportIds.length - changes.length,
-    }
+    return changes
   }
 
   private async persistDecision(
