@@ -53,6 +53,7 @@ describe('GET /api/health', () => {
           heapTotal: expect.any(Number),
           external: expect.any(Number),
           arrayBuffers: expect.any(Number),
+          limit: null,
           allocator: expect.stringMatching(/^(jemalloc|default)$/),
         },
         nodeVersion: expect.any(String),
@@ -62,6 +63,15 @@ describe('GET /api/health', () => {
     expect(body.uptime).toEqual(expect.any(Number))
     expect(healthMocks.connection).toHaveBeenCalledOnce()
     expect(healthMocks.checkDatabase).toHaveBeenCalledOnce()
+  })
+
+  it('reports the container memory limit when one is set', async () => {
+    vi.spyOn(process, 'constrainedMemory').mockReturnValue(3 * 1024 * 1024 * 1024)
+
+    const response = await GET()
+    const body = await response.json()
+
+    expect(body.system.memory.limit).toBe(3072)
   })
 
   it('preserves the legacy unavailable auth status', async () => {
