@@ -926,6 +926,7 @@ describe('pcListings trust integration', () => {
       const { caller } = createCaller({ userId: ADMIN_ID, role: Role.MODERATOR })
       await expect(caller.bulkApprove({ pcListingIds: [LISTING_ID] })).resolves.toEqual({
         count: 2,
+        autoRejectedCount: 1,
       })
       expect(review).toHaveBeenCalledWith(
         expect.objectContaining({

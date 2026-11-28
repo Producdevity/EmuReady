@@ -10,7 +10,9 @@ const LISTING_REPORT_MODERATION_SELECT = {
   reportedById: true,
   reason: true,
   status: true,
-  listing: { select: { status: true, authorId: true } },
+  listing: {
+    select: { status: true, authorId: true, gameId: true, deviceId: true, emulatorId: true },
+  },
 } satisfies Prisma.ListingReportSelect
 
 const PC_LISTING_REPORT_MODERATION_SELECT = {
@@ -19,7 +21,7 @@ const PC_LISTING_REPORT_MODERATION_SELECT = {
   reportedById: true,
   reason: true,
   status: true,
-  pcListing: { select: { status: true, authorId: true } },
+  pcListing: { select: { status: true, authorId: true, gameId: true, cpuId: true, gpuId: true } },
 } satisfies Prisma.PcListingReportSelect
 
 const LISTING_REPORT_STATUS_RESULT_INCLUDE = {
