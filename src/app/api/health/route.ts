@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { totalmem } from 'node:os'
 import { connection, NextResponse } from 'next/server'
 import { createHealthService } from '@/features/health/server/health.service'
 import { prisma } from '@/server/db'
@@ -25,6 +26,7 @@ interface HealthResponse {
       heapTotal: number
       external: number
       arrayBuffers: number
+      limit: number | null
       allocator: 'jemalloc' | 'default'
     }
     nodeVersion: string
@@ -43,6 +45,11 @@ function memoryAllocator() {
     allocator = 'default'
   }
   return allocator
+}
+
+function memoryLimit() {
+  const constrained = process.constrainedMemory()
+  return constrained > 0 && constrained < totalmem() ? toMegabytes(constrained) : null
 }
 
 function toMegabytes(bytes: number) {
@@ -105,6 +112,7 @@ export async function GET() {
           heapTotal: toMegabytes(memUsage.heapTotal),
           external: toMegabytes(memUsage.external),
           arrayBuffers: toMegabytes(memUsage.arrayBuffers),
+          limit: memoryLimit(),
           allocator: memoryAllocator(),
         },
         nodeVersion: process.version,
