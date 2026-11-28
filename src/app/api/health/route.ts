@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { connection, NextResponse } from 'next/server'
 import { createHealthService } from '@/features/health/server/health.service'
 import { prisma } from '@/server/db'
@@ -20,11 +21,32 @@ interface HealthResponse {
   system: {
     memory: {
       used: number
-      total: number
-      percentage: number
+      heapUsed: number
+      heapTotal: number
+      external: number
+      arrayBuffers: number
+      allocator: 'jemalloc' | 'default'
     }
     nodeVersion: string
   }
+}
+
+let allocator: HealthResponse['system']['memory']['allocator'] | null = null
+
+function memoryAllocator() {
+  if (allocator) return allocator
+  try {
+    allocator = readFileSync('/proc/self/maps', 'utf8').includes('libjemalloc')
+      ? 'jemalloc'
+      : 'default'
+  } catch {
+    allocator = 'default'
+  }
+  return allocator
+}
+
+function toMegabytes(bytes: number) {
+  return Math.round(bytes / 1024 / 1024)
 }
 
 const NO_CACHE_HEADERS = {
@@ -57,8 +79,6 @@ export async function GET() {
     const dbLatency = Date.now() - dbStart
 
     const memUsage = process.memoryUsage()
-    const memoryUsed = memUsage.rss
-    const memoryTotal = memUsage.rss + memUsage.external
 
     const healthData: HealthResponse = {
       status: 'healthy',
@@ -80,9 +100,12 @@ export async function GET() {
       },
       system: {
         memory: {
-          used: Math.round(memoryUsed / 1024 / 1024),
-          total: Math.round(memoryTotal / 1024 / 1024),
-          percentage: Math.round((memoryUsed / memoryTotal) * 100),
+          used: toMegabytes(memUsage.rss),
+          heapUsed: toMegabytes(memUsage.heapUsed),
+          heapTotal: toMegabytes(memUsage.heapTotal),
+          external: toMegabytes(memUsage.external),
+          arrayBuffers: toMegabytes(memUsage.arrayBuffers),
+          allocator: memoryAllocator(),
         },
         nodeVersion: process.version,
       },
