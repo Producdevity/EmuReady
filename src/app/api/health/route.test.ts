@@ -1,3 +1,4 @@
+import { totalmem } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const healthMocks = vi.hoisted(() => ({
@@ -34,6 +35,7 @@ describe('GET /api/health', () => {
   })
 
   it('preserves the detailed legacy health response', async () => {
+    vi.spyOn(process, 'constrainedMemory').mockReturnValue(0)
     const response = await GET()
     const body = await response.json()
 
@@ -66,12 +68,13 @@ describe('GET /api/health', () => {
   })
 
   it('reports the container memory limit when one is set', async () => {
-    vi.spyOn(process, 'constrainedMemory').mockReturnValue(3 * 1024 * 1024 * 1024)
+    const limitMegabytes = Math.floor(totalmem() / 2 / 1024 / 1024)
+    vi.spyOn(process, 'constrainedMemory').mockReturnValue(limitMegabytes * 1024 * 1024)
 
     const response = await GET()
     const body = await response.json()
 
-    expect(body.system.memory.limit).toBe(3072)
+    expect(body.system.memory.limit).toBe(limitMegabytes)
   })
 
   it('preserves the legacy unavailable auth status', async () => {
