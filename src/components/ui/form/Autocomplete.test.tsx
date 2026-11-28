@@ -1264,3 +1264,12 @@ describe('Autocomplete Component', () => {
     })
   })
 })
+
+describe('Autocomplete empty selection', () => {
+  it('does not report a cleared selection while typing when nothing is selected', () => {
+    const onChange = vi.fn()
+    render(<Autocomplete {...defaultProps} items={mockStaticItems} value="" onChange={onChange} />)
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Ap' } })
+    expect(onChange).not.toHaveBeenCalled()
+  })
+})

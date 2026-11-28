@@ -135,4 +135,29 @@ describe('SoCsRepository', () => {
       )
     })
   })
+
+  describe('options', () => {
+    it('matches each word of the displayed manufacturer and name label', async () => {
+      await repository.options({ search: ' Qualcomm  Snapdragon ' })
+      expect(prisma.soC.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            AND: ['Qualcomm', 'Snapdragon'].map((term) => ({
+              OR: [
+                { name: { contains: term, mode: 'insensitive' } },
+                { manufacturer: { contains: term, mode: 'insensitive' } },
+              ],
+            })),
+          },
+        }),
+      )
+    })
+
+    it('does not filter when the search is empty', async () => {
+      await repository.options({ search: '' })
+      expect(prisma.soC.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { AND: [] } }),
+      )
+    })
+  })
 })
