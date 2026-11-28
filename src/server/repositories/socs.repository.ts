@@ -71,13 +71,15 @@ export class SoCsRepository extends BaseRepository {
   }> {
     const limit = filters.limit ?? LOOKUP_PAGINATION.DEFAULT_LIMIT
     const offset = filters.offset ?? 0
+    // Options are labelled "<manufacturer> <name>", so each word may match either column.
+    const terms = filters.search?.trim().split(/\s+/).filter(Boolean) ?? []
     const where: Prisma.SoCWhereInput = {
-      ...(filters.search && {
+      AND: terms.map((term) => ({
         OR: [
-          { name: { contains: filters.search, mode: this.mode } },
-          { manufacturer: { contains: filters.search, mode: this.mode } },
+          { name: { contains: term, mode: this.mode } },
+          { manufacturer: { contains: term, mode: this.mode } },
         ],
-      }),
+      })),
     }
 
     const socs = await this.prisma.soC.findMany({
