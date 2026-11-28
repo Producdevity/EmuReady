@@ -199,7 +199,9 @@ function PcListingApprovalsPage() {
 
   const bulkApproveMutation = api.pcListings.bulkApprove.useMutation({
     onSuccess: async (result, variables) => {
-      toast.success(`Approved ${result.count} PC listings`)
+      toast.success(
+        `Approved ${result.count} PC report(s).${result.autoRejectedCount > 0 ? ` ${result.autoRejectedCount} automatically rejected due to banned authors.` : ''}`,
+      )
 
       analytics.admin.bulkOperation({
         operation: 'approve',

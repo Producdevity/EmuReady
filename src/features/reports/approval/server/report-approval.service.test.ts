@@ -256,6 +256,9 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.record.status).toBe(ApprovalStatus.REJECTED)
       expect(run.contribution()).toBe(-8)
       expect(completeReportApproval).toHaveBeenCalledOnce()
+      const notes = vi.mocked(completeReportApproval).mock.calls[0]?.[0].notes
+      expect(notes).toMatch(/banned/)
+      expect(notes).not.toContain('Spam')
     })
 
     it('ignores expired bans', async () => {
@@ -337,6 +340,22 @@ for (const reportType of ['handheld', 'pc'] as const) {
       })
       expect(retry).toEqual({ approvedCount: 0, rejectedCount: 0, skippedCount: 1 })
       expect(run.append).toHaveBeenCalledOnce()
+    })
+
+    it('commits large bulk decisions in bounded transactions', async () => {
+      const run = setup(reportType, ApprovalStatus.PENDING)
+      const reportIds = Array.from({ length: 60 }, (_, index) => `report-${index}`)
+      const result = await run.service.reviewPending({
+        reportIds,
+        reportType,
+        newStatus: ApprovalStatus.APPROVED,
+        actor: run.input.actor,
+      })
+      expect(run.transaction).toHaveBeenCalledTimes(3)
+      for (const call of vi.mocked(run.repository.pending).mock.calls) {
+        expect(call[0].length).toBeLessThanOrEqual(25)
+      }
+      expect(result).toEqual({ approvedCount: 1, rejectedCount: 0, skippedCount: 59 })
     })
 
     it('preserves individual rejection notes in automated bulk decisions', async () => {
