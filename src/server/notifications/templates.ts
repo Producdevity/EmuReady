@@ -46,6 +46,12 @@ export interface TemplateContext {
   [key: string]: unknown
 }
 
+function getReportUrl(context: TemplateContext) {
+  if (context.listingId) return `/listings/${context.listingId}`
+  if (context.pcListingId) return `/pc-listings/${context.pcListingId}`
+  return undefined
+}
+
 class NotificationTemplateEngine {
   private templates: Map<NotificationType, (context: TemplateContext) => NotificationTemplate>
   private aliases: Set<NotificationType>
@@ -59,11 +65,7 @@ class NotificationTemplateEngine {
   private initializeTemplates(): void {
     // Engagement notifications
     this.templates.set(NotificationType.LISTING_COMMENT, (context) => {
-      const reportUrl = context.listingId
-        ? `/listings/${context.listingId}`
-        : context.pcListingId
-          ? `/pc-listings/${context.pcListingId}`
-          : undefined
+      const reportUrl = getReportUrl(context)
       return {
         title: 'New comment on your compatibility report',
         message: `${context.userName || 'Someone'} commented on your compatibility report${context.listingTitle ? ` "${context.listingTitle}"` : ''}${context.commentText ? `: "${sanitizeText(context.commentText)}"` : ''}`,
@@ -79,22 +81,24 @@ class NotificationTemplateEngine {
     })
 
     this.templates.set(NotificationType.LISTING_VOTE_UP, (context) => ({
-      title: 'Your listing received an upvote',
-      message: `${context.userName || 'Someone'} upvoted your listing${context.listingTitle ? ` "${context.listingTitle}"` : ''}`,
-      actionUrl: context.listingId ? `/listings/${context.listingId}` : undefined,
+      title: 'Your compatibility report received an upvote',
+      message: `${context.userName || 'Someone'} upvoted your compatibility report${context.listingTitle ? ` "${context.listingTitle}"` : ''}`,
+      actionUrl: getReportUrl(context),
       metadata: {
         listingId: context.listingId,
+        pcListingId: context.pcListingId,
         voteId: context.voteId,
         voteValue: true,
       },
     }))
 
     this.templates.set(NotificationType.LISTING_VOTE_DOWN, (context) => ({
-      title: 'Your listing received a downvote',
-      message: `${context.userName || 'Someone'} downvoted your listing${context.listingTitle ? ` "${context.listingTitle}"` : ''}`,
-      actionUrl: context.listingId ? `/listings/${context.listingId}` : undefined,
+      title: 'Your compatibility report received a downvote',
+      message: `${context.userName || 'Someone'} downvoted your compatibility report${context.listingTitle ? ` "${context.listingTitle}"` : ''}`,
+      actionUrl: getReportUrl(context),
       metadata: {
         listingId: context.listingId,
+        pcListingId: context.pcListingId,
         voteId: context.voteId,
         voteValue: false,
       },
