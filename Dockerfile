@@ -91,11 +91,16 @@ ENV NODE_ENV=production \
     PORT=3000 \
     APP_VERSION=${NEXT_BUILD_ID} \
     NEXT_TELEMETRY_DISABLED=1
+# glibc malloc fragments under sharp image optimization and grows RSS without
+# bound in long-running processes; Next.js and sharp recommend jemalloc.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
+    && apt-get install -y --no-install-recommends curl libjemalloc2 \
+    && ln -s "$(dpkg -L libjemalloc2 | grep '/libjemalloc.so.2$')" /usr/local/lib/libjemalloc.so \
+    && test -e /usr/local/lib/libjemalloc.so \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 1001 nodejs \
     && useradd --system --uid 1001 --gid 1001 --create-home nextjs
+ENV LD_PRELOAD=/usr/local/lib/libjemalloc.so
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public

@@ -94,6 +94,13 @@ Verify image identity, readiness, TLS, canonical URLs, authentication and static
 assets before switching public DNS. Keep the existing Vercel deployments and
 aliases intact for rollback until the user explicitly approves retirement.
 
+The runtime image preloads jemalloc because glibc malloc fragments under sharp
+image optimization. `/api/health` reports `system.memory.allocator` plus RSS
+(`used`), V8 heap and external memory in MB, so a deploy can be checked for the
+allocator and memory growth can be attributed to the JS heap or native memory.
+Set a Coolify memory limit on each application so an overrun restarts only that
+container instead of triggering the host OOM killer.
+
 ## Production promotions
 
 When master contains production fixes absent from staging, prepare a promotion
