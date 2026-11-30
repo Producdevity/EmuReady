@@ -393,7 +393,6 @@ export class GamesRepository extends BaseRepository {
    *
    * @param id - The game's unique identifier
    * @param canSeeBannedUsers - Whether to include content from banned users
-   * @param viewerId - Viewer whose block partners' reports are excluded
    * @returns Complete game data with listings or null if not found
    */
   async byId(
@@ -617,7 +616,6 @@ export class GamesRepository extends BaseRepository {
    * @param options.emulatorName - Filter listings by emulator name (optional)
    * @param options.maxListingsPerGame - Maximum listings to return per game (default: 1)
    * @param options.showNsfw - Include NSFW games (default: false)
-   * @param options.hiddenUserIds - Block partners of the viewer whose reports are excluded
    * @returns Array of games with their Steam App ID and listings
    */
   async batchBySteamAppIds(

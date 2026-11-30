@@ -208,11 +208,6 @@ export const commentsRouter = createTRPCRouter({
 
     if (!comment) return ResourceError.comment.notFound()
 
-    await createUserBlockService(ctx.prisma).assertCanInteract(userId, [
-      comment.userId,
-      comment.listing.authorId,
-    ])
-
     // Fetch `existingVote` inside the transaction: two concurrent votes from
     // the same user could both read null and both attempt to insert,
     // producing a Prisma P2002 on the second. Keeping the read and write
@@ -222,6 +217,11 @@ export const commentsRouter = createTRPCRouter({
       const existingVote = await tx.commentVote.findUnique({
         where: { userId_commentId: { userId, commentId } },
       })
+      await createUserBlockService(tx).assertCanVote(
+        userId,
+        [comment.userId, comment.listing.authorId],
+        { existing: existingVote?.value ?? null, next: value },
+      )
 
       let voteResult
       let scoreChange: number

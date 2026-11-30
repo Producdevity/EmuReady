@@ -1,12 +1,6 @@
-/*
-  Warnings:
+-- Hand-edited after `migrate dev --create-only`: BLOCKED relationships are copied to user_blocks
+-- before the enum value is dropped. Generated statements are unchanged.
 
-  - The values [BLOCKED] on the enum `relationship_status` will be removed. If these variants are still used in the database, this will fail.
-
-  Hand-edited after `prisma migrate dev --create-only`: the user_blocks table is
-  created first so existing BLOCKED relationships can be copied into it and
-  removed before the enum value is dropped. Generated statements are unchanged.
-*/
 -- CreateTable
 CREATE TABLE "user_blocks" (
     "id" TEXT NOT NULL,

@@ -196,7 +196,6 @@ export class ListingsRepository extends BaseRepository {
   /**
    * Build the where clause for listing queries
    * @param filters - Listing filter options including search, IDs, and user context
-   * @param hiddenUserIds - Block partners of the viewer whose reports are excluded
    * @returns Prisma where clause object
    */
   static buildListWhere(
@@ -745,9 +744,6 @@ export class ListingsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Latest approved reports for the home page
-   */
   async listHomeFeatured(options: { viewerId?: string; showNsfw?: boolean }) {
     const hiddenUserIds = await this.userBlocks.hiddenUserIds(options.viewerId)
     const listings = await this.prisma.listing.findMany({
@@ -797,7 +793,7 @@ export class ListingsRepository extends BaseRepository {
   }
 
   /**
-   * Get user's listings. The viewer's blocks hide the whole list when the owner is a block partner.
+   * Get user's listings
    */
   async listByUserId(
     userId: string,

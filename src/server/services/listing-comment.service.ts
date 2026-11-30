@@ -33,7 +33,7 @@ export class ListingCommentService {
 
     await createUserBlockService(this.prisma).assertCanInteract(input.userId, [
       targets.listing.authorId,
-      targets.parent?.userId,
+      ...targets.threadAuthorIds,
     ])
 
     if (!(await this.comments.userExists(input.userId))) {

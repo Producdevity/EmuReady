@@ -248,8 +248,6 @@ export const coreRouter = createTRPCRouter({
 
     if (!listing) return ResourceError.listing.notFound()
 
-    await createUserBlockService(ctx.prisma).assertCanInteract(userId, [listing.authorId])
-
     const userExists = await ctx.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true },
@@ -263,6 +261,10 @@ export const coreRouter = createTRPCRouter({
       // Check for existing vote with row-level lock (SELECT ... FOR UPDATE equivalent)
       const existingVote = await tx.vote.findUnique({
         where: { userId_listingId: { userId, listingId: input.listingId } },
+      })
+      await createUserBlockService(tx).assertCanVote(userId, [listing.authorId], {
+        existing: existingVote?.value ?? null,
+        next: input.value,
       })
 
       let result: {

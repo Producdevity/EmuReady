@@ -56,6 +56,7 @@ const context = {
   prisma,
   headers: new Headers(),
   apiKey: null,
+  viewerId: userId,
   session: {
     user: {
       id: userId,

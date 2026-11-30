@@ -96,7 +96,6 @@ export const PublicUserProfileOutputSchema = profileIdentity
   .merge(UserPrivacySettingsSchema)
   .extend({
     limitedProfile: z.literal(true).optional(),
-    /** Set on the minimal profile returned when the viewer blocked this user. */
     blockedByViewer: z.literal(true).optional(),
     userBadges: z.array(badge),
     userBans: z

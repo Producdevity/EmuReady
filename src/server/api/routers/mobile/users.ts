@@ -30,7 +30,7 @@ export const mobileUsersRouter = createMobileTRPCRouter({
     const mode = Prisma.QueryMode.insensitive
 
     const access = await checkProfileAccess(ctx.prisma, userId, {
-      currentUserId: ctx.session?.user?.id,
+      currentUserId: ctx.viewerId ?? undefined,
       currentUserRole: ctx.session?.user?.role,
       showNsfw: ctx.session?.user?.showNsfw,
     })

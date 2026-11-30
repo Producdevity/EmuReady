@@ -1,6 +1,6 @@
 import { PAGINATION } from '@/data/constants'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { pruneHiddenCommentSubtrees } from '@/server/utils/comment-visibility'
+import { pruneHiddenCommentSubtrees, threadAuthorIds } from '@/server/utils/comment-visibility'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { type Prisma, Role } from '@orm/client'
@@ -111,7 +111,7 @@ export class CommentsRepository extends BaseRepository {
   }
 
   /**
-   * Get comments for a listing. Comments by the viewer's block partners are removed with their replies.
+   * Get comments for a listing
    */
   async listByListing(
     listingId: string,
@@ -143,10 +143,6 @@ export class CommentsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Flat comment thread with the viewer's votes. Comments by the viewer's block partners are
-   * removed with their replies.
-   */
   async listThread(listingId: string, options: { canSeeBannedUsers: boolean; viewerId?: string }) {
     const [comments, hiddenUserIds, votes] = await Promise.all([
       this.prisma.comment.findMany({
@@ -169,9 +165,8 @@ export class CommentsRepository extends BaseRepository {
     }))
   }
 
-  /** Authors whose block relationship with the commenter decides whether a comment is allowed. */
   async commentTargets(listingId: string, parentId?: string | null) {
-    const [listing, parent] = await Promise.all([
+    const [listing, parent, thread] = await Promise.all([
       this.prisma.listing.findUnique({ where: { id: listingId }, select: { authorId: true } }),
       parentId
         ? this.prisma.comment.findUnique({
@@ -179,8 +174,14 @@ export class CommentsRepository extends BaseRepository {
             select: { listingId: true, userId: true },
           })
         : Promise.resolve(null),
+      parentId
+        ? this.prisma.comment.findMany({
+            where: { listingId },
+            select: { id: true, parentId: true, userId: true },
+          })
+        : Promise.resolve([]),
     ])
-    return { listing, parent }
+    return { listing, parent, threadAuthorIds: parentId ? threadAuthorIds(thread, parentId) : [] }
   }
 
   /**

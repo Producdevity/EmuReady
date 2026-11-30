@@ -47,6 +47,27 @@ it('hides bookmark counts before querying either saved-report total', async () =
   expect(mocks.pcListingBookmark.count).not.toHaveBeenCalled()
 })
 
+it('leaves block partners out of bookmark counts, matching the lists', async () => {
+  mocks.userBlock.findMany.mockResolvedValue([{ blockerId: 'blocked-author', blockedId: userId }])
+  await new BookmarkRepository(prisma).counts(userId, owner)
+  const authorId = { notIn: ['blocked-author'] }
+  expect(mocks.listingBookmark.count).toHaveBeenCalledWith({
+    where: { userId, listing: { status: 'APPROVED', authorId, game: { status: 'APPROVED' } } },
+  })
+  expect(mocks.pcListingBookmark.count).toHaveBeenCalledWith({
+    where: { userId, pcListing: { status: 'APPROVED', authorId, game: { status: 'APPROVED' } } },
+  })
+})
+
+it('hides the bookmark counts of a block partner', async () => {
+  mocks.user.findUnique.mockResolvedValue({ settings: { bookmarksVisible: true } })
+  mocks.userBlock.findMany.mockResolvedValue([{ blockerId: userId, blockedId: 'viewer' }])
+  await expect(
+    new BookmarkRepository(prisma).counts(userId, { requestingUserId: 'viewer' }),
+  ).resolves.toEqual({ visibility: 'hidden' })
+  expect(mocks.listingBookmark.count).not.toHaveBeenCalled()
+})
+
 describe.each(['handheld', 'pc'] as const)('%s bookmark browsing', (variant) => {
   function list(input: Parameters<typeof GetListingBookmarksSchema.parse>[0], context = owner) {
     const repository = new BookmarkRepository(prisma)

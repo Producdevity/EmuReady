@@ -275,6 +275,7 @@ describe('pcListings trust integration', () => {
     mockRepositoryCommentTargets.mockResolvedValue({
       pcListing: { authorId: AUTHOR_ID },
       parent: null,
+      threadAuthorIds: [],
     })
     mockRepositoryGetPendingListings.mockResolvedValue({
       pcListings: [],
@@ -505,11 +506,41 @@ describe('pcListings trust integration', () => {
       expect(prisma.pcListingComment.create).toHaveBeenCalled()
     })
 
+    it('rejects replies anywhere below a block partner comment', async () => {
+      const { caller, prisma } = createCaller()
+      mockRepositoryCommentTargets.mockResolvedValue({
+        pcListing: { authorId: CLEAN_AUTHOR_ID },
+        parent: { pcListingId: LISTING_ID, userId: CLEAN_AUTHOR_ID },
+        threadAuthorIds: [CLEAN_AUTHOR_ID, AUTHOR_ID],
+      })
+      prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+
+      await expect(
+        caller.createComment({
+          pcListingId: LISTING_ID,
+          content: 'Reply deep inside a blocked thread',
+          parentId: COMMENT_ID,
+        }),
+      ).rejects.toThrow('Cannot interact with this user')
+
+      expect(prisma.userBlock.findFirst).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { blockerId: USER_ID, blockedId: { in: [CLEAN_AUTHOR_ID, AUTHOR_ID] } },
+            { blockedId: USER_ID, blockerId: { in: [CLEAN_AUTHOR_ID, AUTHOR_ID] } },
+          ],
+        },
+        select: { id: true },
+      })
+      expect(prisma.pcListingComment.create).not.toHaveBeenCalled()
+    })
+
     it('rejects replies when the parent comment belongs to another PC report', async () => {
       const { caller, prisma } = createCaller()
       mockRepositoryCommentTargets.mockResolvedValue({
         pcListing: { authorId: AUTHOR_ID },
         parent: { pcListingId: '00000000-0000-4000-a000-000000000099', userId: AUTHOR_ID },
+        threadAuthorIds: [AUTHOR_ID],
       })
 
       await expect(

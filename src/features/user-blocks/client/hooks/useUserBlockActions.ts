@@ -14,7 +14,6 @@ export function useUserBlockActions() {
   const utils = api.useUtils()
   const confirm = useConfirmDialog()
 
-  // A block changes which reports, comments, votes and people every list shows.
   async function refreshVisibleContent() {
     await Promise.all([
       utils.users.invalidate(),

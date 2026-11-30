@@ -112,7 +112,7 @@ function voteRecord(value: boolean): Vote {
   }
 }
 
-function createCaller() {
+function createCaller(viewerId: string | null = USER_ID) {
   return {
     caller: mobileListingsRouter.createCaller({
       session: {
@@ -128,6 +128,7 @@ function createCaller() {
       prisma: database,
       headers: new Headers(),
       apiKey: null,
+      viewerId,
     }),
     prisma: models,
   }
@@ -505,6 +506,38 @@ describe('mobile listings trust integration', () => {
       await caller.voteComment({ commentId: COMMENT_ID, value: true })
 
       expect(prisma.$transaction).toHaveBeenCalledBefore(prisma.commentVote.findUnique)
+    })
+  })
+
+  describe('getEmulatorConfig block visibility', () => {
+    const listing = {
+      id: LISTING_ID,
+      authorId: AUTHOR_ID,
+      emulator: { name: 'Unsupported Emulator' },
+      game: { id: 'game-1', title: 'Game', system: { name: 'System' } },
+      customFieldValues: [],
+    }
+
+    beforeEach(() => {
+      models.listing.findUnique.mockReset().mockResolvedValue(listing)
+      models.userBlock.findMany.mockResolvedValue([{ blockerId: USER_ID, blockedId: AUTHOR_ID }])
+    })
+
+    it("refuses a block partner's report config for a signed-in viewer", async () => {
+      const { caller } = createCaller()
+
+      await expect(caller.getEmulatorConfig({ listingId: LISTING_ID })).rejects.toThrow(
+        'You blocked the author of this Compatibility Report',
+      )
+    })
+
+    it("does not apply the API key owner's blocks when no user is signed in", async () => {
+      const { caller, prisma } = createCaller(null)
+
+      await expect(caller.getEmulatorConfig({ listingId: LISTING_ID })).rejects.toThrow(
+        'Unsupported emulator type',
+      )
+      expect(prisma.userBlock.findMany).not.toHaveBeenCalled()
     })
   })
 })

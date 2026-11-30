@@ -159,6 +159,7 @@ describe('createMobileTRPCFetchContext', () => {
 
       expect(context.session?.user.id).toBe('user-1')
       expect(context.session?.user.role).toBe(Role.USER)
+      expect(context.viewerId).toBe('user-1')
       expect(context.apiKey).toBe(validApiKey)
     })
 
@@ -170,6 +171,7 @@ describe('createMobileTRPCFetchContext', () => {
       )
 
       expect(context.session?.user.id).toBe('key-owner')
+      expect(context.viewerId).toBeNull()
       expect(context.apiKey).toBe(validApiKey)
       expect(verifyTokenMock).not.toHaveBeenCalled()
     })
@@ -185,11 +187,12 @@ describe('createMobileTRPCFetchContext', () => {
       )
 
       expect(context.session?.user.id).toBe('user-1')
+      expect(context.viewerId).toBe('user-1')
       expect(context.apiKey).toBeNull()
       expect(authorizeApiKeyMock).not.toHaveBeenCalled()
     })
 
-    it('falls back to the API key owner when the Bearer user has no account', async () => {
+    it('does not fall back to the API key owner when the Bearer user has no account', async () => {
       authorizeApiKeyMock.mockResolvedValue(validApiKey)
       verifyTokenMock.mockResolvedValue({ sub: 'clerk-unknown' })
       prismaMock.user.findUnique.mockResolvedValueOnce(null)
@@ -201,8 +204,26 @@ describe('createMobileTRPCFetchContext', () => {
         }),
       )
 
-      expect(context.session?.user.id).toBe('key-owner')
+      expect(context.session).toBeNull()
+      expect(context.viewerId).toBeNull()
       expect(context.apiKey).toBe(validApiKey)
+    })
+
+    it('does not fall back to the API key owner when the Bearer token is invalid', async () => {
+      authorizeApiKeyMock.mockResolvedValue(validApiKey)
+      verifyTokenMock.mockRejectedValue(new Error('Token expired'))
+
+      const context = await createMobileTRPCFetchContext(
+        createFetchContextOptions({
+          authorization: 'Bearer expired-token',
+          'x-api-key': 'valid-app-key',
+        }),
+      )
+
+      expect(context.session).toBeNull()
+      expect(context.viewerId).toBeNull()
+      expect(context.apiKey).toBe(validApiKey)
+      expect(prismaMock.user.findUnique).not.toHaveBeenCalled()
     })
   })
 })

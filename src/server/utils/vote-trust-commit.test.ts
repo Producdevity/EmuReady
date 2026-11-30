@@ -57,6 +57,7 @@ const commentId = '00000000-0000-4000-a000-000000000020'
 const context = {
   prisma,
   apiKey: null,
+  viewerId: voterId,
   session: {
     user: {
       id: voterId,

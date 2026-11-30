@@ -62,6 +62,27 @@ describe('UserBlockService', () => {
     })
   })
 
+  describe('assertCanVote', () => {
+    beforeEach(() => {
+      mocks.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+    })
+
+    it('lets a block partner remove a vote cast before the block', async () => {
+      await service().assertCanVote('me', ['them'], { existing: true, next: true })
+      await service().assertCanVote('me', ['them'], { existing: false, next: null })
+      expect(mocks.userBlock.findFirst).not.toHaveBeenCalled()
+    })
+
+    it('rejects casting or changing a vote on a block partner', async () => {
+      await expect(
+        service().assertCanVote('me', ['them'], { existing: null, next: true }),
+      ).rejects.toThrow('Cannot interact with this user')
+      await expect(
+        service().assertCanVote('me', ['them'], { existing: true, next: false }),
+      ).rejects.toThrow('Cannot interact with this user')
+    })
+  })
+
   describe('assertReportVisible', () => {
     it('tells the viewer they blocked the author so they can unblock', async () => {
       mocks.userBlock.findMany.mockResolvedValueOnce([{ blockerId: 'me', blockedId: 'author' }])

@@ -8,7 +8,7 @@ import { createUserBlockService } from '@/features/user-blocks/server/user-block
 import { AppError, ResourceError } from '@/lib/errors'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
-import { pruneHiddenCommentSubtrees } from '@/server/utils/comment-visibility'
+import { pruneHiddenCommentSubtrees, threadAuthorIds } from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
@@ -520,10 +520,6 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Flat comment thread with the viewer's votes. Comments by the viewer's block partners are
-   * removed with their replies.
-   */
   async listCommentThread(pcListingId: string, viewerId?: string) {
     const [comments, hiddenUserIds, votes] = await Promise.all([
       this.prisma.pcListingComment.findMany({
@@ -546,9 +542,8 @@ export class PcListingsRepository extends BaseRepository {
     }))
   }
 
-  /** Authors whose block relationship with the commenter decides whether a comment is allowed. */
   async commentTargets(pcListingId: string, parentId?: string | null) {
-    const [pcListing, parent] = await Promise.all([
+    const [pcListing, parent, thread] = await Promise.all([
       this.prisma.pcListing.findUnique({ where: { id: pcListingId }, select: { authorId: true } }),
       parentId
         ? this.prisma.pcListingComment.findUnique({
@@ -556,8 +551,18 @@ export class PcListingsRepository extends BaseRepository {
             select: { pcListingId: true, userId: true },
           })
         : Promise.resolve(null),
+      parentId
+        ? this.prisma.pcListingComment.findMany({
+            where: { pcListingId },
+            select: { id: true, parentId: true, userId: true },
+          })
+        : Promise.resolve([]),
     ])
-    return { pcListing, parent }
+    return {
+      pcListing,
+      parent,
+      threadAuthorIds: parentId ? threadAuthorIds(thread, parentId) : [],
+    }
   }
 
   /**

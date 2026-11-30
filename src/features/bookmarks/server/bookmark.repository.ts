@@ -8,6 +8,7 @@ import { BaseRepository } from '@/server/repositories/base.repository'
 import { hiddenList, visibleList, hiddenCounts, visibleCounts } from '@/server/repositories/types'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { excludeUserIds } from '@/server/utils/user-block-filters'
 import { ApprovalStatus } from '@orm/client'
 import {
   buildListingBookmarkQuery,
@@ -216,12 +217,19 @@ export class BookmarkRepository extends BaseRepository {
     return this.handleDatabaseOperation(async () => {
       const isHidden = await this.checkBookmarkVisibility(userId, ctx)
       if (isHidden) return hiddenCounts()
+      const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
+      if (hiddenUserIds.includes(userId)) return hiddenCounts()
+      const authorId = excludeUserIds(hiddenUserIds)
 
       const [listingBookmarks, pcListingBookmarks] = await Promise.all([
         this.prisma.listingBookmark.count({
           where: {
             userId,
-            listing: { status: ApprovalStatus.APPROVED, game: { status: ApprovalStatus.APPROVED } },
+            listing: {
+              status: ApprovalStatus.APPROVED,
+              authorId,
+              game: { status: ApprovalStatus.APPROVED },
+            },
           },
         }),
         this.prisma.pcListingBookmark.count({
@@ -229,6 +237,7 @@ export class BookmarkRepository extends BaseRepository {
             userId,
             pcListing: {
               status: ApprovalStatus.APPROVED,
+              authorId,
               game: { status: ApprovalStatus.APPROVED },
             },
           },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pruneHiddenCommentSubtrees } from './comment-visibility'
+import { pruneHiddenCommentSubtrees, threadAuthorIds } from './comment-visibility'
 
 const thread = [
   { id: 'c1', parentId: null, userId: 'alice' },
@@ -37,5 +37,24 @@ describe('pruneHiddenCommentSubtrees', () => {
     ]
 
     expect(pruneHiddenCommentSubtrees(rows, ['hidden']).map((c) => c.id)).toEqual(['root'])
+  })
+})
+
+describe('threadAuthorIds', () => {
+  it('collects the authors of a comment and every ancestor', () => {
+    expect(threadAuthorIds(thread, 'c4').sort()).toEqual(['alice', 'bob', 'hidden'])
+  })
+
+  it('returns only the top-level author for a top-level comment', () => {
+    expect(threadAuthorIds(thread, 'c6')).toEqual(['hidden'])
+  })
+
+  it('returns nothing for an unknown comment and stops on a parent cycle', () => {
+    expect(threadAuthorIds(thread, 'missing')).toEqual([])
+    const cycle = [
+      { id: 'a', parentId: 'b', userId: 'alice' },
+      { id: 'b', parentId: 'a', userId: 'bob' },
+    ]
+    expect(threadAuthorIds(cycle, 'a').sort()).toEqual(['alice', 'bob'])
   })
 })

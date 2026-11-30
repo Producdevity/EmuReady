@@ -52,7 +52,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
       input.page,
       input.limit,
       {
-        requestingUserId: ctx.session?.user?.id,
+        requestingUserId: ctx.viewerId ?? undefined,
         requestingUserRole: ctx.session?.user?.role,
       },
       input.search,
@@ -66,7 +66,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
       input.page,
       input.limit,
       {
-        requestingUserId: ctx.session?.user?.id,
+        requestingUserId: ctx.viewerId ?? undefined,
         requestingUserRole: ctx.session?.user?.role,
       },
       input.search,
@@ -123,7 +123,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
       input.page,
       input.limit,
       {
-        requestingUserId: ctx.session.user.id,
+        requestingUserId: ctx.viewerId ?? undefined,
         requestingUserRole: ctx.session.user.role,
       },
       input.search,

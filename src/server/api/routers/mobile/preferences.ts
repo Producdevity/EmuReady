@@ -1,4 +1,7 @@
-import { checkProfileAccess } from '@/features/users/server/profile-access.service'
+import {
+  checkProfileAccess,
+  PROFILE_ACCESS_REASONS,
+} from '@/features/users/server/profile-access.service'
 import { ResourceError } from '@/lib/errors'
 import {
   AddDevicePreferenceSchema,
@@ -61,13 +64,18 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
 
   profile: mobileProtectedProcedure.input(GetUserProfileSchema).query(async ({ ctx, input }) => {
     const access = await checkProfileAccess(ctx.prisma, input.userId, {
-      currentUserId: ctx.session.user.id,
+      currentUserId: ctx.viewerId ?? undefined,
       currentUserRole: ctx.session.user.role,
     })
 
     if (!access.accessible) {
-      if (access.reason === 'not_found') return null
-      if (access.reason === 'banned') return ResourceError.user.profileNotAccessible()
+      if (access.reason === PROFILE_ACCESS_REASONS.NOT_FOUND) return null
+      if (
+        access.reason === PROFILE_ACCESS_REASONS.BANNED ||
+        access.reason === PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER
+      ) {
+        return ResourceError.user.profileNotAccessible()
+      }
 
       const user = await ctx.prisma.user.findUnique({
         where: { id: input.userId },

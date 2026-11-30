@@ -105,7 +105,7 @@ export const commentsRouter = createTRPCRouter({
 
       await createUserBlockService(ctx.prisma).assertCanInteract(userId, [
         targets.pcListing.authorId,
-        targets.parent?.userId,
+        ...targets.threadAuthorIds,
       ])
 
       await checkSpamContent({
@@ -261,16 +261,16 @@ export const commentsRouter = createTRPCRouter({
       return ResourceError.comment.notFound()
     }
 
-    await createUserBlockService(ctx.prisma).assertCanInteract(userId, [
-      comment.userId,
-      comment.pcListing.authorId,
-    ])
-
     const trustChanges: TrustScoreChange[] = []
     const result = await ctx.prisma.$transaction(async (tx) => {
       const existingVote = await tx.pcListingCommentVote.findUnique({
         where: { userId_commentId: { userId, commentId } },
       })
+      await createUserBlockService(tx).assertCanVote(
+        userId,
+        [comment.userId, comment.pcListing.authorId],
+        { existing: existingVote?.value ?? null, next: value },
+      )
 
       let voteResult
       let scoreChange: number

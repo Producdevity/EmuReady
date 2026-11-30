@@ -38,14 +38,20 @@ type ApiKeyCredential = {
   source: 'header' | 'authorization'
 }
 
-type CreateMobileContextOptions = {
+type MobileIdentity = {
   session: Nullable<Session>
+  // Signed-in user only, never the API key owner; per-user visibility such as blocks reads this.
+  viewerId: string | null
+}
+
+type CreateMobileContextOptions = MobileIdentity & {
   apiKey?: ApiKeyWithUser | null
 }
 
 const createInnerMobileContext = (opts: CreateMobileContextOptions & { headers?: Headers }) => {
   return {
     session: opts.session,
+    viewerId: opts.viewerId,
     prisma,
     headers: opts.headers,
     apiKey: opts.apiKey ?? null,
@@ -148,11 +154,15 @@ async function resolveApiKey(headers: Headers): Promise<ApiKeyWithUser | null> {
   return null
 }
 
-async function resolveClerkSessionFromHeaders(headers: Headers): Promise<string | null> {
+function getBearerToken(headers: Headers): string | null {
   const authHeader = headers.get('authorization') || headers.get('Authorization')
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null
 
-  const token = authHeader.slice('Bearer '.length)
+  return authHeader.slice('Bearer '.length)
+}
+
+async function resolveClerkSessionFromHeaders(headers: Headers): Promise<string | null> {
+  const token = getBearerToken(headers)
   if (!token) return null
 
   try {
@@ -187,25 +197,24 @@ async function resolveClerkSessionFromHeaders(headers: Headers): Promise<string 
   return null
 }
 
-/**
- * The signed-in Clerk user always wins: the mobile app sends its bundled x-api-key together with
- * the user's Bearer token, and the key owner must not stand in for that user. The key session is
- * used only when no signed-in user resolves; the key itself is still kept for rate limiting.
- */
-async function resolveMobileSession(
+// Shipped apps send a bundled API key on every request, so its owner never stands in for a user.
+async function resolveMobileIdentity(
   clerkUserId: string | null,
+  userCredentialSent: boolean,
   apiKey: ApiKeyWithUser | null,
-): Promise<Nullable<Session>> {
+): Promise<MobileIdentity> {
   if (clerkUserId) {
     const user = await prisma.user.findUnique({
       where: { clerkId: clerkUserId },
       select: { id: true },
     })
     const session = user ? await createSessionForUserId(user.id) : null
-    if (session) return session
+    return { session, viewerId: session?.user.id ?? null }
   }
 
-  return apiKey ? createSessionFromApiKey(apiKey) : null
+  if (userCredentialSent || !apiKey) return { session: null, viewerId: null }
+
+  return { session: await createSessionFromApiKey(apiKey), viewerId: null }
 }
 
 /**
@@ -229,12 +238,13 @@ export const createMobileTRPCContext = async (opts: CreateNextContextOptions) =>
   }
 
   const authorizedApiKey = await resolveApiKey(headers)
+  const identity = await resolveMobileIdentity(
+    clerkUserId,
+    getBearerToken(headers) !== null,
+    authorizedApiKey,
+  )
 
-  return createInnerMobileContext({
-    session: await resolveMobileSession(clerkUserId, authorizedApiKey),
-    headers,
-    apiKey: authorizedApiKey,
-  })
+  return createInnerMobileContext({ ...identity, headers, apiKey: authorizedApiKey })
 }
 
 /**
@@ -246,12 +256,13 @@ export const createMobileTRPCFetchContext = async (opts: FetchCreateContextFnOpt
   const clerkUserId = await resolveClerkSessionFromHeaders(headers)
 
   const authorizedApiKey = await resolveApiKey(headers)
+  const identity = await resolveMobileIdentity(
+    clerkUserId,
+    getBearerToken(headers) !== null,
+    authorizedApiKey,
+  )
 
-  return createInnerMobileContext({
-    session: await resolveMobileSession(clerkUserId, authorizedApiKey),
-    headers,
-    apiKey: authorizedApiKey,
-  })
+  return createInnerMobileContext({ ...identity, headers, apiKey: authorizedApiKey })
 }
 
 export type MobileTRPCContext = ReturnType<typeof createInnerMobileContext>

@@ -44,7 +44,7 @@ const context = {
   },
 }
 const web = coreRouter.createCaller(context)
-const mobile = mobilePcPresetsRouter.createCaller({ ...context, apiKey: null })
+const mobile = mobilePcPresetsRouter.createCaller({ ...context, apiKey: null, viewerId: userId })
 
 beforeEach(() => {
   vi.clearAllMocks()

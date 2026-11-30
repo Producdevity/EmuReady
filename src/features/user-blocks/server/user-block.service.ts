@@ -21,7 +21,6 @@ export class UserBlockService {
     return this.repository.listBlocked(blockerId, query)
   }
 
-  /** Users the viewer blocked plus users who blocked the viewer. Anonymous viewers hide nobody. */
   hiddenUserIds(viewerId: string | null | undefined): Promise<string[]> {
     if (!viewerId) return Promise.resolve([])
     return this.repository.hiddenUserIds(viewerId)
@@ -31,7 +30,6 @@ export class UserBlockService {
     return this.repository.relation(viewerId, targetId)
   }
 
-  /** Rejects comments, replies and votes on content authored by a block partner. */
   async assertCanInteract(
     actorId: string,
     contentAuthorIds: readonly (string | null | undefined)[],
@@ -44,7 +42,18 @@ export class UserBlockService {
     }
   }
 
-  /** Detail reads of a report authored by a block partner fail with a dedicated error. */
+  // Votes cast before a block stay removable.
+  async assertCanVote(
+    actorId: string,
+    contentAuthorIds: readonly (string | null | undefined)[],
+    vote: { existing: boolean | null; next: boolean | null },
+  ): Promise<void> {
+    const removesExistingVote =
+      vote.existing !== null && (vote.next === null || vote.next === vote.existing)
+    if (removesExistingVote) return
+    await this.assertCanInteract(actorId, contentAuthorIds)
+  }
+
   async assertReportVisible(viewerId: string | null | undefined, authorId: string): Promise<void> {
     if (!viewerId || viewerId === authorId) return
     const relation = await this.repository.relation(viewerId, authorId)

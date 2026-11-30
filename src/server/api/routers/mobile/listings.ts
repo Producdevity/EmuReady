@@ -52,6 +52,7 @@ async function getListingsHelper(
   ctx: {
     prisma: PrismaClient
     session?: { user?: { id: string; showNsfw?: boolean; role?: Role } } | null
+    viewerId: string | null
   },
   input: GetListingsInput,
 ) {
@@ -79,7 +80,7 @@ async function getListingsHelper(
     search,
     page,
     limit,
-    userId: ctx.session?.user?.id,
+    userId: ctx.viewerId ?? undefined,
     userRole: ctx.session?.user?.role,
     showNsfw: ctx.session?.user?.showNsfw,
     approvalStatus: ApprovalStatus.APPROVED, // Mobile only sees approved
@@ -117,7 +118,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   featured: mobilePublicProcedure.query(async ({ ctx }) => {
     const repository = new ListingsRepository(ctx.prisma)
-    return await repository.listFeatured(10, ctx.session?.user?.id)
+    return await repository.listFeatured(10, ctx.viewerId ?? undefined)
   }),
 
   /**
@@ -125,7 +126,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   byGame: mobilePublicProcedure.input(GetListingsByGameSchema).query(async ({ ctx, input }) => {
     const repository = new ListingsRepository(ctx.prisma)
-    return await repository.listByGameId(input.gameId, ctx.session?.user?.id)
+    return await repository.listByGameId(input.gameId, ctx.viewerId ?? undefined)
   }),
 
   /**
@@ -134,7 +135,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   byId: mobilePublicProcedure.input(GetListingByIdSchema).query(async ({ ctx, input }) => {
     const repository = new ListingsRepository(ctx.prisma)
     const canSeeBannedUsers = ctx.session?.user ? isModerator(ctx.session.user.role) : false
-    return await repository.byIdWithAccess(input.id, ctx.session?.user?.id, canSeeBannedUsers)
+    return await repository.byIdWithAccess(input.id, ctx.viewerId ?? undefined, canSeeBannedUsers)
   }),
 
   /**
@@ -142,7 +143,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   byUser: mobileProtectedProcedure.input(GetUserListingsSchema).query(async ({ ctx, input }) => {
     const repository = new ListingsRepository(ctx.prisma)
-    return await repository.listByUserId(input.userId, false, ctx.session.user.id)
+    return await repository.listByUserId(input.userId, false, ctx.viewerId ?? undefined)
   }),
 
   /**
@@ -240,12 +241,14 @@ export const mobileListingsRouter = createMobileTRPCRouter({
 
     if (!listing) return ResourceError.listing.notFound()
 
-    await createUserBlockService(ctx.prisma).assertCanInteract(userId, [listing.authorId])
-
     const trustChanges: TrustScoreChange[] = []
     const voteResult = await ctx.prisma.$transaction(async (tx) => {
       const existingVote = await tx.vote.findUnique({
         where: { userId_listingId: { userId, listingId: input.listingId } },
+      })
+      await createUserBlockService(tx).assertCanVote(userId, [listing.authorId], {
+        existing: existingVote?.value ?? null,
+        next: input.value,
       })
 
       let result: {
@@ -333,7 +336,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   comments: mobilePublicProcedure.input(GetListingCommentsSchema).query(async ({ ctx, input }) => {
     const repository = new CommentsRepository(ctx.prisma)
     const [comments, listing] = await Promise.all([
-      repository.listByListing(input.listingId, ctx.session?.user?.role, ctx.session?.user?.id),
+      repository.listByListing(input.listingId, ctx.session?.user?.role, ctx.viewerId ?? undefined),
       repository.threadPinContext(input.listingId),
     ])
 
@@ -393,7 +396,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       }
       await createUserBlockService(ctx.prisma).assertCanInteract(ctx.session.user.id, [
         targets.listing.authorId,
-        targets.parent?.userId,
+        ...targets.threadAuthorIds,
       ])
 
       return await ctx.prisma.comment.create({
@@ -464,6 +467,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       const listing = await repository.findForEmulatorConfig(input.listingId)
 
       if (!listing) return ResourceError.listing.notFound()
+      await createUserBlockService(ctx.prisma).assertReportVisible(ctx.viewerId, listing.authorId)
 
       const resolvedType: EmulatorConfigType | null = input.emulatorType
         ? ConfigTypeUtils.isValidConfigType(input.emulatorType)
@@ -520,11 +524,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       })
       if (!comment) return ResourceError.comment.notFound()
 
-      await createUserBlockService(ctx.prisma).assertCanInteract(userId, [
-        comment.userId,
-        comment.listing.authorId,
-      ])
-
       // Fetch `existingVote` inside the transaction: two concurrent votes
       // from the same user could both read null and both attempt to insert,
       // producing a Prisma P2002 on the second. Keeping the read and write
@@ -534,6 +533,11 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         const existingVote = await tx.commentVote.findUnique({
           where: { userId_commentId: { userId, commentId: input.commentId } },
         })
+        await createUserBlockService(tx).assertCanVote(
+          userId,
+          [comment.userId, comment.listing.authorId],
+          { existing: existingVote?.value ?? null, next: input.value },
+        )
 
         let voteResult: unknown
         let scoreChange: number

@@ -4,10 +4,21 @@ interface ThreadComment {
   userId: string
 }
 
-/**
- * Removes comments written by hidden users together with every reply below them,
- * so replies to a hidden comment are not promoted to top-level comments.
- */
+// Every ancestor counts: replies are refused anywhere in a subtree that pruning hides.
+export function threadAuthorIds(comments: readonly ThreadComment[], commentId: string): string[] {
+  const byId = new Map(comments.map((comment) => [comment.id, comment]))
+  const authors = new Set<string>()
+  const visited = new Set<string>()
+  let current = byId.get(commentId)
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id)
+    authors.add(current.userId)
+    current = current.parentId ? byId.get(current.parentId) : undefined
+  }
+  return [...authors]
+}
+
+// Replies go with their hidden parent; otherwise they would surface as top-level comments.
 export function pruneHiddenCommentSubtrees<T extends ThreadComment>(
   comments: readonly T[],
   hiddenUserIds: readonly string[],

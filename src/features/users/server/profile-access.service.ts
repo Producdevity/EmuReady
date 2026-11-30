@@ -32,9 +32,8 @@ export const PROFILE_ACCESS_REASONS = {
   NOT_FOUND: 'not_found',
   BANNED: 'banned',
   PRIVATE: 'private',
-  /** The viewer blocked the owner: a minimal profile is returned so the viewer can unblock. */
+  // The viewer blocked the owner.
   BLOCKED: 'blocked',
-  /** The owner blocked the viewer. */
   BLOCKED_BY_OWNER: 'blocked_by_owner',
 } as const
 

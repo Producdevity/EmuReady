@@ -404,12 +404,14 @@ export const coreRouter = createTRPCRouter({
 
     if (!pcListing) return ResourceError.pcListing.notFound()
 
-    await createUserBlockService(ctx.prisma).assertCanInteract(userId, [pcListing.authorId])
-
     const trustChanges: TrustScoreChange[] = []
     const voteResult = await ctx.prisma.$transaction(async (tx) => {
       const existingVote = await tx.pcListingVote.findUnique({
         where: { userId_pcListingId: { userId, pcListingId } },
+      })
+      await createUserBlockService(tx).assertCanVote(userId, [pcListing.authorId], {
+        existing: existingVote?.value ?? null,
+        next: value,
       })
 
       let result: {

@@ -42,7 +42,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     const pcListing = await repository.getByIdWithDetails(
       input.id,
       canSeeBannedUsers,
-      ctx.session?.user?.id,
+      ctx.viewerId ?? undefined,
     )
 
     if (!pcListing) return ResourceError.pcListing.notFound()
@@ -116,8 +116,8 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       baseWhere,
       canSeeBannedUsers,
       ctx.session?.user?.role,
-      ctx.session?.user?.id,
-      await createUserBlockService(ctx.prisma).hiddenUserIds(ctx.session?.user?.id),
+      ctx.viewerId ?? undefined,
+      await createUserBlockService(ctx.prisma).hiddenUserIds(ctx.viewerId),
     )
 
     const [pcListings, total] = await Promise.all([
