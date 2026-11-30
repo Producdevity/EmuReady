@@ -8,6 +8,10 @@ import {
   type HumanVerificationErrorCode,
   type HumanVerificationRequiredData,
 } from '@/features/human-verification/shared/constants'
+import {
+  BLOCKED_CONTENT_ERROR_CODE,
+  type BlockedContentErrorData,
+} from '@/features/user-blocks/shared/constants'
 import { toArray } from '@/utils/array'
 import { formatUserRole } from '@/utils/format'
 import { type Role } from '@orm'
@@ -28,6 +32,7 @@ export const APP_ERROR_CODES = {
   HUMAN_VERIFICATION_FAILED: HUMAN_VERIFICATION_ERROR_CODES.FAILED,
   HUMAN_VERIFICATION_REQUIRED: HUMAN_VERIFICATION_ERROR_CODES.REQUIRED,
   HUMAN_VERIFICATION_UNAVAILABLE: HUMAN_VERIFICATION_ERROR_CODES.UNAVAILABLE,
+  BLOCKED_CONTENT: BLOCKED_CONTENT_ERROR_CODE,
 } as const
 
 export type AppErrorCode = (typeof APP_ERROR_CODES)[keyof typeof APP_ERROR_CODES]
@@ -226,6 +231,11 @@ export class AppError {
       message: message ?? 'An internal server error occurred',
       cause,
     })
+  }
+
+  // NOT_FOUND keeps clients from retrying and older clients treat it as a missing report.
+  static blockedContent(message: string, cause: BlockedContentErrorData): never {
+    throw new TRPCError({ code: ERROR_CODES.NOT_FOUND, message, cause })
   }
 
   static databaseError(operation?: string, cause?: Error): never {
@@ -579,6 +589,20 @@ export class ResourceError {
     userBlocked: () => AppError.forbidden('Cannot interact with this user'),
     followsDisabled: () => AppError.forbidden('This user does not accept new followers'),
     friendRequestsDisabled: () => AppError.forbidden('This user does not accept friend requests'),
+  }
+
+  static userBlock = {
+    reportAuthorBlocked: (authorId: string) =>
+      AppError.blockedContent('You blocked the author of this Compatibility Report', {
+        code: APP_ERROR_CODES.BLOCKED_CONTENT,
+        blockedByViewer: true,
+        userId: authorId,
+      }),
+    reportUnavailable: () =>
+      AppError.blockedContent('This Compatibility Report is not available', {
+        code: APP_ERROR_CODES.BLOCKED_CONTENT,
+        blockedByViewer: false,
+      }),
   }
 
   static account = {

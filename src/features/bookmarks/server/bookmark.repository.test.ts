@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
   listingBookmark: { findMany: vi.fn(), count: vi.fn() },
   pcListingBookmark: { findMany: vi.fn(), count: vi.fn() },
+  userBlock: { findMany: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: mocks }))
 
@@ -20,6 +21,7 @@ const owner = { requestingUserId: userId }
 
 beforeEach(() => {
   vi.resetAllMocks()
+  mocks.userBlock.findMany.mockResolvedValue([])
   mocks.user.findUnique.mockResolvedValue({ settings: { bookmarksVisible: false } })
   mocks.listingBookmark.findMany.mockResolvedValue([])
   mocks.listingBookmark.count.mockResolvedValue(13)
@@ -133,6 +135,25 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark browsing', (variant) => 
     ).resolves.toMatchObject({ visibility: 'hidden' })
     expect(model().findMany).not.toHaveBeenCalled()
     expect(model().count).not.toHaveBeenCalled()
+  })
+
+  it('leaves out saved reports authored by block partners', async () => {
+    mocks.userBlock.findMany.mockResolvedValue([{ blockerId: 'blocked-author', blockedId: userId }])
+    await list({ userId })
+    const where = expect.objectContaining({
+      [relation]: expect.objectContaining({ authorId: { notIn: ['blocked-author'] } }),
+    })
+    expect(model().findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
+    expect(model().count).toHaveBeenCalledWith({ where })
+  })
+
+  it('hides the bookmarks of a block partner', async () => {
+    mocks.user.findUnique.mockResolvedValue({ settings: { bookmarksVisible: true } })
+    mocks.userBlock.findMany.mockResolvedValue([{ blockerId: userId, blockedId: 'viewer' }])
+    await expect(list({ userId }, { requestingUserId: 'viewer' })).resolves.toMatchObject({
+      visibility: 'hidden',
+    })
+    expect(model().findMany).not.toHaveBeenCalled()
   })
 
   it('preserves moderator access to private bookmarks', async () => {

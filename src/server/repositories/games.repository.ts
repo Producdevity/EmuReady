@@ -1,7 +1,9 @@
 import { PAGINATION } from '@/data/constants'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { buildShadowBanFilter } from '@/server/utils/query-builders'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
+import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { hasRolePermission } from '@/utils/permissions'
 import { normalizeString } from '@/utils/text'
 import { Prisma, ApprovalStatus, Role } from '@orm/client'
@@ -391,23 +393,28 @@ export class GamesRepository extends BaseRepository {
    *
    * @param id - The game's unique identifier
    * @param canSeeBannedUsers - Whether to include content from banned users
+   * @param viewerId - Viewer whose block partners' reports are excluded
    * @returns Complete game data with listings or null if not found
    */
   async byId(
     id: string,
     canSeeBannedUsers = false,
+    viewerId?: string,
   ): Promise<Prisma.GameGetPayload<{ include: typeof GamesRepository.includes.full }> | null> {
     // Build shadow ban filter once
     const shadowBanFilter = canSeeBannedUsers ? undefined : buildShadowBanFilter(null)
+    const hiddenUserIds = await createUserBlockService(this.prisma).hiddenUserIds(viewerId)
 
     const listingsWhere: Prisma.ListingWhereInput = {
       status: ApprovalStatus.APPROVED,
       ...(shadowBanFilter && { author: shadowBanFilter }),
+      ...hiddenAuthorsWhere(hiddenUserIds),
     }
 
     const pcListingsWhere: Prisma.PcListingWhereInput = {
       status: ApprovalStatus.APPROVED,
       ...(shadowBanFilter && { author: shadowBanFilter }),
+      ...hiddenAuthorsWhere(hiddenUserIds),
     }
 
     // Build the include based on the static full include shape
@@ -610,6 +617,7 @@ export class GamesRepository extends BaseRepository {
    * @param options.emulatorName - Filter listings by emulator name (optional)
    * @param options.maxListingsPerGame - Maximum listings to return per game (default: 1)
    * @param options.showNsfw - Include NSFW games (default: false)
+   * @param options.hiddenUserIds - Block partners of the viewer whose reports are excluded
    * @returns Array of games with their Steam App ID and listings
    */
   async batchBySteamAppIds(
@@ -618,6 +626,7 @@ export class GamesRepository extends BaseRepository {
       emulatorName?: string
       maxListingsPerGame?: number
       showNsfw?: boolean
+      hiddenUserIds?: readonly string[]
     } = {},
   ) {
     const { emulatorName, maxListingsPerGame = 1, showNsfw = false } = options
@@ -645,6 +654,7 @@ export class GamesRepository extends BaseRepository {
     // Build listings filter (for handheld devices only)
     const listingsWhere: Prisma.ListingWhereInput = {
       status: ApprovalStatus.APPROVED,
+      ...hiddenAuthorsWhere(options.hiddenUserIds ?? []),
       ...(emulatorName && {
         emulator: {
           name: {

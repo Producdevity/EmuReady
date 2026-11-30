@@ -1,5 +1,6 @@
 import { VoteEffectsRepository } from '@/features/reports/voting/server/vote-effects.repository'
 import { VoteEffectsService } from '@/features/reports/voting/server/vote-effects.service'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { AppError, ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
 import {
@@ -402,6 +403,8 @@ export const coreRouter = createTRPCRouter({
     })
 
     if (!pcListing) return ResourceError.pcListing.notFound()
+
+    await createUserBlockService(ctx.prisma).assertCanInteract(userId, [pcListing.authorId])
 
     const trustChanges: TrustScoreChange[] = []
     const voteResult = await ctx.prisma.$transaction(async (tx) => {

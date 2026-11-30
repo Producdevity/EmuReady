@@ -49,6 +49,7 @@ const database = vi.hoisted(() => ({
   vote: { findMany: vi.fn() },
   verifiedDeveloper: { findUnique: vi.fn() },
   user: { findUnique: vi.fn() },
+  userBlock: { findMany: vi.fn(), findFirst: vi.fn() },
 }))
 const transaction = vi.hoisted(() => vi.fn())
 vi.mock('@/server/db', () => ({ prisma: { ...database, $transaction: transaction } }))
@@ -192,6 +193,8 @@ const operations = [
 
 beforeEach(() => {
   vi.clearAllMocks()
+  database.userBlock.findMany.mockResolvedValue([])
+  database.userBlock.findFirst.mockResolvedValue(null)
   database.performanceScale.findFirst.mockResolvedValue(null)
   database.customFieldCategory.findUnique.mockResolvedValue(null)
   database.customFieldCategory.aggregate.mockResolvedValue({ _max: { displayOrder: null } })

@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { prisma } from '@/server/db'
+import { UserBlockRepository } from './user-block.repository'
+
+const mocks = vi.hoisted(() => {
+  const client = {
+    userBlock: {
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      upsert: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+    userRelationship: { deleteMany: vi.fn() },
+    userFollow: { deleteMany: vi.fn() },
+    $transaction: vi.fn(),
+  }
+  return client
+})
+vi.mock('@/server/db', () => ({ prisma: mocks }))
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  mocks.$transaction.mockImplementation((operation: (tx: typeof mocks) => Promise<unknown>) =>
+    operation(mocks),
+  )
+  mocks.userBlock.upsert.mockResolvedValue({ id: 'block-1' })
+})
+
+describe('UserBlockRepository.block', () => {
+  it('ends follows and friend relationships both ways and records the block in one transaction', async () => {
+    await new UserBlockRepository(prisma).block('me', 'target')
+
+    expect(mocks.$transaction).toHaveBeenCalledTimes(1)
+    expect(mocks.userRelationship.deleteMany).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { senderId: 'me', receiverId: 'target' },
+          { senderId: 'target', receiverId: 'me' },
+        ],
+      },
+    })
+    expect(mocks.userFollow.deleteMany).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { followerId: 'me', followingId: 'target' },
+          { followerId: 'target', followingId: 'me' },
+        ],
+      },
+    })
+    expect(mocks.userBlock.upsert).toHaveBeenCalledWith({
+      where: { blockerId_blockedId: { blockerId: 'me', blockedId: 'target' } },
+      create: { blockerId: 'me', blockedId: 'target' },
+      update: {},
+      select: { id: true },
+    })
+  })
+
+  it('does not record the block when clearing follows fails', async () => {
+    mocks.userFollow.deleteMany.mockRejectedValueOnce(new Error('connection lost'))
+
+    await expect(new UserBlockRepository(prisma).block('me', 'target')).rejects.toThrow(
+      'Database error during user block',
+    )
+    expect(mocks.userBlock.upsert).not.toHaveBeenCalled()
+  })
+})
+
+describe('UserBlockRepository reads', () => {
+  it('returns users blocked by the viewer and users who blocked the viewer once each', async () => {
+    mocks.userBlock.findMany.mockResolvedValueOnce([
+      { blockerId: 'me', blockedId: 'a' },
+      { blockerId: 'b', blockedId: 'me' },
+      { blockerId: 'a', blockedId: 'me' },
+    ])
+
+    await expect(new UserBlockRepository(prisma).hiddenUserIds('me')).resolves.toEqual(['a', 'b'])
+    expect(mocks.userBlock.findMany).toHaveBeenCalledWith({
+      where: { OR: [{ blockerId: 'me' }, { blockedId: 'me' }] },
+      select: { blockerId: true, blockedId: true },
+    })
+  })
+
+  it('reports which side created the block', async () => {
+    mocks.userBlock.findMany.mockResolvedValueOnce([{ blockerId: 'target', blockedId: 'me' }])
+
+    await expect(new UserBlockRepository(prisma).relation('me', 'target')).resolves.toEqual({
+      viewerBlockedTarget: false,
+      targetBlockedViewer: true,
+    })
+  })
+
+  it('skips the lookup when there is nobody to check against', async () => {
+    await expect(new UserBlockRepository(prisma).existsBetween('me', [])).resolves.toBe(false)
+    expect(mocks.userBlock.findFirst).not.toHaveBeenCalled()
+  })
+})

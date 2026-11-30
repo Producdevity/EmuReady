@@ -64,6 +64,7 @@ const models = vi.hoisted(() => ({
   comment: { findUnique: vi.fn(), update: vi.fn() },
   listing: { findUnique: vi.fn() },
   trustActionLog: { findMany: vi.fn() },
+  userBlock: { findMany: vi.fn(), findFirst: vi.fn() },
   $transaction: vi.fn(),
 }))
 vi.mock('@/server/db', () => ({ prisma: models }))
@@ -144,6 +145,8 @@ describe('mobile listings trust integration', () => {
       .mockImplementation(async (run: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
         run(transaction),
       )
+    models.userBlock.findMany.mockReset().mockResolvedValue([])
+    models.userBlock.findFirst.mockReset().mockResolvedValue(null)
     models.vote.findUnique.mockReset().mockResolvedValue(null)
     models.vote.create.mockReset().mockResolvedValue(voteRecord(true))
     models.vote.update.mockReset().mockResolvedValue(voteRecord(false))
@@ -375,6 +378,7 @@ describe('mobile listings trust integration', () => {
         id: COMMENT_ID,
         userId: AUTHOR_ID,
         listingId: LISTING_ID,
+        listing: { authorId: AUTHOR_ID },
       })
       prisma.commentVote.findUnique.mockResolvedValue(null)
 
@@ -399,6 +403,7 @@ describe('mobile listings trust integration', () => {
         id: COMMENT_ID,
         userId: AUTHOR_ID,
         listingId: LISTING_ID,
+        listing: { authorId: AUTHOR_ID },
       })
       prisma.commentVote.findUnique.mockResolvedValue({
         userId: USER_ID,
@@ -424,6 +429,7 @@ describe('mobile listings trust integration', () => {
         id: COMMENT_ID,
         userId: AUTHOR_ID,
         listingId: LISTING_ID,
+        listing: { authorId: AUTHOR_ID },
       })
       prisma.commentVote.findUnique.mockResolvedValue({
         userId: USER_ID,
@@ -447,6 +453,7 @@ describe('mobile listings trust integration', () => {
         id: COMMENT_ID,
         userId: AUTHOR_ID,
         listingId: LISTING_ID,
+        listing: { authorId: AUTHOR_ID },
       })
       prisma.commentVote.findUnique.mockResolvedValue(null)
 
@@ -472,6 +479,7 @@ describe('mobile listings trust integration', () => {
         id: COMMENT_ID,
         userId: AUTHOR_ID,
         listingId: LISTING_ID,
+        listing: { authorId: AUTHOR_ID },
       })
       prisma.commentVote.findUnique.mockResolvedValue({
         userId: USER_ID,
@@ -490,6 +498,7 @@ describe('mobile listings trust integration', () => {
         id: COMMENT_ID,
         userId: AUTHOR_ID,
         listingId: LISTING_ID,
+        listing: { authorId: AUTHOR_ID },
       })
       prisma.commentVote.findUnique.mockResolvedValue(null)
 

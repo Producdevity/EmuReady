@@ -88,6 +88,10 @@ function createMockPrisma() {
     user: {
       findUnique: vi.fn().mockResolvedValue({ id: USER_ID }),
     },
+    userBlock: {
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(null),
+    },
   }
 
   return {
@@ -133,6 +137,7 @@ describe('handheld comments router — voteComment', () => {
       id: COMMENT_ID,
       userId: AUTHOR_ID,
       listingId: LISTING_ID,
+      listing: { authorId: AUTHOR_ID },
     })
     prisma.commentVote.findUnique.mockResolvedValue(null)
     prisma.comment.update.mockResolvedValue({ id: COMMENT_ID, score: 1 })
@@ -154,6 +159,27 @@ describe('handheld comments router — voteComment', () => {
         listingType: 'handheld',
       }),
     )
+  })
+
+  it('rejects the vote before writing when the comment or report author is a block partner', async () => {
+    const { caller, prisma } = createCaller()
+    setupCommentMocks(prisma)
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+
+    await expect(caller.vote({ commentId: COMMENT_ID, value: true })).rejects.toThrow(
+      'Cannot interact with this user',
+    )
+    expect(prisma.userBlock.findFirst).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { blockerId: USER_ID, blockedId: { in: [AUTHOR_ID] } },
+          { blockedId: USER_ID, blockerId: { in: [AUTHOR_ID] } },
+        ],
+      },
+      select: { id: true },
+    })
+    expect(prisma.commentVote.create).not.toHaveBeenCalled()
+    expect(mockHandleCommentVoteTrustEffects).not.toHaveBeenCalled()
   })
 
   it('dispatches trust effects with change action on vote flip', async () => {

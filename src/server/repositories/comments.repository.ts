@@ -1,4 +1,6 @@
 import { PAGINATION } from '@/data/constants'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
+import { pruneHiddenCommentSubtrees } from '@/server/utils/comment-visibility'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { type Prisma, Role } from '@orm/client'
@@ -17,8 +19,35 @@ export interface CommentFilters {
   userId?: string
 }
 
+const activeBanFreeUser = (): Prisma.CommentWhereInput => ({
+  user: {
+    userBans: {
+      none: {
+        isActive: true,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
+    },
+  },
+})
+
 export class CommentsRepository extends BaseRepository {
+  private readonly userBlocks = createUserBlockService(this.prisma)
+
+  static readonly selects = {
+    threadPinContext: {
+      id: true,
+      emulatorId: true,
+      pinnedCommentId: true,
+      pinnedAt: true,
+      pinnedByUser: { select: { id: true, name: true, profileImage: true, role: true } },
+    } satisfies Prisma.ListingSelect,
+  } as const
+
   static readonly includes = {
+    thread: {
+      user: { select: { id: true, name: true, profileImage: true, role: true } },
+    } satisfies Prisma.CommentInclude,
+
     default: {
       user: { select: { id: true, name: true, profileImage: true } },
       votes: { select: { id: true, value: true, userId: true } },
@@ -82,34 +111,76 @@ export class CommentsRepository extends BaseRepository {
   }
 
   /**
-   * Get comments for a listing
+   * Get comments for a listing. Comments by the viewer's block partners are removed with their replies.
    */
   async listByListing(
     listingId: string,
     userRole?: Role,
+    viewerId?: string,
   ): Promise<Prisma.CommentGetPayload<{ include: typeof CommentsRepository.includes.default }>[]> {
     const canSeeBannedUsers = roleIncludesRole(userRole, Role.MODERATOR)
 
     const where: Prisma.CommentWhereInput = {
       listingId,
-      // Shadow ban filter
-      ...(!canSeeBannedUsers && {
-        user: {
-          userBans: {
-            none: {
-              isActive: true,
-              OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-            },
-          },
-        },
-      }),
+      ...(!canSeeBannedUsers && activeBanFreeUser()),
     }
 
-    return this.prisma.comment.findMany({
-      where,
-      include: CommentsRepository.includes.default,
-      orderBy: { createdAt: this.sortOrder },
+    const [comments, hiddenUserIds] = await Promise.all([
+      this.prisma.comment.findMany({
+        where,
+        include: CommentsRepository.includes.default,
+        orderBy: { createdAt: this.sortOrder },
+      }),
+      this.userBlocks.hiddenUserIds(viewerId),
+    ])
+    return pruneHiddenCommentSubtrees(comments, hiddenUserIds)
+  }
+
+  async threadPinContext(listingId: string) {
+    return this.prisma.listing.findUnique({
+      where: { id: listingId },
+      select: CommentsRepository.selects.threadPinContext,
     })
+  }
+
+  /**
+   * Flat comment thread with the viewer's votes. Comments by the viewer's block partners are
+   * removed with their replies.
+   */
+  async listThread(listingId: string, options: { canSeeBannedUsers: boolean; viewerId?: string }) {
+    const [comments, hiddenUserIds, votes] = await Promise.all([
+      this.prisma.comment.findMany({
+        where: { listingId, ...(!options.canSeeBannedUsers && activeBanFreeUser()) },
+        include: CommentsRepository.includes.thread,
+      }),
+      this.userBlocks.hiddenUserIds(options.viewerId),
+      options.viewerId
+        ? this.prisma.commentVote.findMany({
+            where: { userId: options.viewerId, comment: { listingId } },
+            select: { commentId: true, value: true },
+          })
+        : Promise.resolve([]),
+    ])
+
+    const votesByComment = new Map(votes.map((vote) => [vote.commentId, vote.value]))
+    return pruneHiddenCommentSubtrees(comments, hiddenUserIds).map((comment) => ({
+      ...comment,
+      userVote: votesByComment.get(comment.id) ?? null,
+    }))
+  }
+
+  /** Authors whose block relationship with the commenter decides whether a comment is allowed. */
+  async commentTargets(listingId: string, parentId?: string | null) {
+    const [listing, parent] = await Promise.all([
+      this.prisma.listing.findUnique({ where: { id: listingId }, select: { authorId: true } }),
+      parentId
+        ? this.prisma.comment.findUnique({
+            where: { id: parentId },
+            select: { listingId: true, userId: true },
+          })
+        : Promise.resolve(null),
+    ])
+    return { listing, parent }
   }
 
   /**
@@ -122,28 +193,6 @@ export class CommentsRepository extends BaseRepository {
       where: { id },
       include: CommentsRepository.includes.withListing,
     })
-  }
-
-  async listingExists(listingId: string): Promise<boolean> {
-    const listing = await this.handleDatabaseOperation(
-      () => this.prisma.listing.findUnique({ where: { id: listingId }, select: { id: true } }),
-      'Listing',
-    )
-
-    return listing !== null
-  }
-
-  async commentBelongsToListing(commentId: string, listingId: string): Promise<boolean> {
-    const comment = await this.handleDatabaseOperation(
-      () =>
-        this.prisma.comment.findUnique({
-          where: { id: commentId },
-          select: { listingId: true },
-        }),
-      'Comment',
-    )
-
-    return comment?.listingId === listingId
   }
 
   async userExists(userId: string): Promise<boolean> {

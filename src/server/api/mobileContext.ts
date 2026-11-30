@@ -188,13 +188,33 @@ async function resolveClerkSessionFromHeaders(headers: Headers): Promise<string 
 }
 
 /**
+ * The signed-in Clerk user always wins: the mobile app sends its bundled x-api-key together with
+ * the user's Bearer token, and the key owner must not stand in for that user. The key session is
+ * used only when no signed-in user resolves; the key itself is still kept for rate limiting.
+ */
+async function resolveMobileSession(
+  clerkUserId: string | null,
+  apiKey: ApiKeyWithUser | null,
+): Promise<Nullable<Session>> {
+  if (clerkUserId) {
+    const user = await prisma.user.findUnique({
+      where: { clerkId: clerkUserId },
+      select: { id: true },
+    })
+    const session = user ? await createSessionForUserId(user.id) : null
+    if (session) return session
+  }
+
+  return apiKey ? createSessionFromApiKey(apiKey) : null
+}
+
+/**
  * Creates tRPC context for mobile requests
  * Handles both web sessions (via cookies) and mobile JWT tokens (via Authorization header)
  */
 export const createMobileTRPCContext = async (opts: CreateNextContextOptions) => {
   const headers = new Headers(opts.req.headers as Record<string, string>)
 
-  let session: Nullable<Session> = null
   let clerkUserId: string | null = null
 
   try {
@@ -209,23 +229,9 @@ export const createMobileTRPCContext = async (opts: CreateNextContextOptions) =>
   }
 
   const authorizedApiKey = await resolveApiKey(headers)
-  if (authorizedApiKey) {
-    session = await createSessionFromApiKey(authorizedApiKey)
-  }
-
-  if (!session && clerkUserId) {
-    const user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
-      select: { id: true },
-    })
-
-    if (user) {
-      session = await createSessionForUserId(user.id)
-    }
-  }
 
   return createInnerMobileContext({
-    session,
+    session: await resolveMobileSession(clerkUserId, authorizedApiKey),
     headers,
     apiKey: authorizedApiKey,
   })
@@ -237,27 +243,12 @@ export const createMobileTRPCContext = async (opts: CreateNextContextOptions) =>
 export const createMobileTRPCFetchContext = async (opts: FetchCreateContextFnOptions) => {
   const headers = opts.req.headers
 
-  let session: Nullable<Session> = null
   const clerkUserId = await resolveClerkSessionFromHeaders(headers)
 
   const authorizedApiKey = await resolveApiKey(headers)
-  if (authorizedApiKey) {
-    session = await createSessionFromApiKey(authorizedApiKey)
-  }
-
-  if (!session && clerkUserId) {
-    const user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
-      select: { id: true },
-    })
-
-    if (user) {
-      session = await createSessionForUserId(user.id)
-    }
-  }
 
   return createInnerMobileContext({
-    session,
+    session: await resolveMobileSession(clerkUserId, authorizedApiKey),
     headers,
     apiKey: authorizedApiKey,
   })

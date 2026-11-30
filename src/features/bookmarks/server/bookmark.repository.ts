@@ -6,6 +6,7 @@ import {
 import { ResourceError } from '@/lib/errors'
 import { BaseRepository } from '@/server/repositories/base.repository'
 import { hiddenList, visibleList, hiddenCounts, visibleCounts } from '@/server/repositories/types'
+import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { ApprovalStatus } from '@orm/client'
 import {
@@ -30,6 +31,7 @@ type PcListingBookmarkItem = Prisma.PcListingBookmarkGetPayload<{
 // BaseRepository supplies the shared profile-setting visibility policy.
 export class BookmarkRepository extends BaseRepository {
   static readonly selects = bookmarkSelects
+  private readonly userBlocks = new UserBlockRepository(this.prisma)
 
   async bookmark(userId: string, listingId: string) {
     return this.handleDatabaseOperation(async () => {
@@ -98,9 +100,11 @@ export class BookmarkRepository extends BaseRepository {
     return this.handleDatabaseOperation(async () => {
       const isHidden = await this.checkBookmarkVisibility(input.userId, ctx)
       if (isHidden) return hiddenList()
+      const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
+      if (hiddenUserIds.includes(input.userId)) return hiddenList()
 
       const offset = calculateOffset({ page: input.page }, input.limit)
-      const { where, orderBy } = buildListingBookmarkQuery(input)
+      const { where, orderBy } = buildListingBookmarkQuery(input, hiddenUserIds)
 
       const [items, total] = await Promise.all([
         this.prisma.listingBookmark.findMany({
@@ -184,9 +188,11 @@ export class BookmarkRepository extends BaseRepository {
     return this.handleDatabaseOperation(async () => {
       const isHidden = await this.checkBookmarkVisibility(input.userId, ctx)
       if (isHidden) return hiddenList()
+      const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
+      if (hiddenUserIds.includes(input.userId)) return hiddenList()
 
       const offset = calculateOffset({ page: input.page }, input.limit)
-      const { where, orderBy } = buildPcListingBookmarkQuery(input)
+      const { where, orderBy } = buildPcListingBookmarkQuery(input, hiddenUserIds)
 
       const [items, total] = await Promise.all([
         this.prisma.pcListingBookmark.findMany({
@@ -246,5 +252,9 @@ export class BookmarkRepository extends BaseRepository {
       },
       false,
     )
+  }
+
+  private async hiddenUserIdsFor(ctx?: VisibilityContext): Promise<string[]> {
+    return ctx?.requestingUserId ? this.userBlocks.hiddenUserIds(ctx.requestingUserId) : []
   }
 }

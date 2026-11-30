@@ -1,5 +1,6 @@
 import { VoteEffectsRepository } from '@/features/reports/voting/server/vote-effects.repository'
 import { VoteEffectsService } from '@/features/reports/voting/server/vote-effects.service'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import analytics from '@/lib/analytics'
 import { AppError, ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
@@ -247,6 +248,8 @@ export const coreRouter = createTRPCRouter({
 
     if (!listing) return ResourceError.listing.notFound()
 
+    await createUserBlockService(ctx.prisma).assertCanInteract(userId, [listing.authorId])
+
     const userExists = await ctx.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true },
@@ -362,48 +365,12 @@ export const coreRouter = createTRPCRouter({
     }
   }),
 
-  featured: publicProcedure.query(async ({ ctx }) => {
-    const listings = await ctx.prisma.listing.findMany({
-      where: {
-        status: ApprovalStatus.APPROVED,
-        game: {
-          status: ApprovalStatus.APPROVED,
-          ...(ctx.session?.user?.showNsfw ? {} : { isErotic: false }),
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 3,
-      include: {
-        game: { include: { system: true } },
-        device: { include: { brand: true } },
-        emulator: true,
-        performance: true,
-        author: { select: { id: true, name: true } },
-        developerVerifications: { include: { developer: { select: { id: true, name: true } } } },
-        _count: { select: { votes: true, comments: true } },
-      },
-    })
-
-    // Get all verified developer statuses in a single query
-    const verifiedDevelopers = listings.length
-      ? await ctx.prisma.verifiedDeveloper.findMany({
-          where: { OR: listings.map((l) => ({ userId: l.authorId, emulatorId: l.emulatorId })) },
-          select: { userId: true, emulatorId: true },
-        })
-      : []
-
-    const verifiedSet = new Set(verifiedDevelopers.map((v) => `${v.userId}_${v.emulatorId}`))
-
-    // Use materialized vote counts
-    return listings.map((listing) => ({
-      ...listing,
-      successRate: listing.successRate,
-      upVotes: listing.upvoteCount,
-      downVotes: listing.downvoteCount,
-      totalVotes: listing.voteCount,
-      isVerifiedDeveloper: verifiedSet.has(`${listing.authorId}_${listing.emulatorId}`),
-    }))
-  }),
+  featured: publicProcedure.query(({ ctx }) =>
+    new ListingsRepository(ctx.prisma).listHomeFeatured({
+      viewerId: ctx.session?.user?.id,
+      showNsfw: ctx.session?.user?.showNsfw,
+    }),
+  ),
 
   canEdit: protectedProcedure.input(GetListingForUserEditSchema).query(async ({ ctx, input }) => {
     const listing = await ctx.prisma.listing.findUnique({

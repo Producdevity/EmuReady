@@ -5,6 +5,7 @@ import { notificationBatchingService } from '@/server/notifications/batchingServ
 import { GameFollowRepository } from '@/server/repositories/game-follow.repository'
 import { NotificationPreferencesRepository } from '@/server/repositories/notification-preferences.repository'
 import { NotificationRecipientsRepository } from '@/server/repositories/notification-recipients.repository'
+import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { hasRolePermission } from '@/utils/permissions'
 import { ms } from '@/utils/time'
@@ -14,7 +15,6 @@ import {
   NotificationDeliveryStatus,
   NotificationType,
   type Prisma,
-  RelationshipStatus,
   Role,
 } from '@orm/client'
 import { createEmailService } from './emailService'
@@ -33,6 +33,7 @@ export class NotificationService {
   private emailService = createEmailService()
   private prefRepo = new NotificationPreferencesRepository(prisma)
   private readonly recipientRepository = new NotificationRecipientsRepository(prisma)
+  private readonly userBlocks = new UserBlockRepository(prisma)
   private listenersSetup = false
   private systemRoles: Role[] = [Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN]
   private aliasPreferenceMap: Partial<Record<NotificationType, NotificationType>> = {
@@ -730,8 +731,7 @@ export class NotificationService {
   }
 
   /**
-   * Filter out recipients who have blocked the triggering user.
-   * If a recipient blocked the actor, they should not receive notifications from that actor.
+   * Filter out recipients who blocked the triggering user or were blocked by them.
    */
   private async filterBlockedUsers(
     userIds: string[],
@@ -740,24 +740,15 @@ export class NotificationService {
     if (userIds.length === 0 || !triggeringUserId) return userIds
 
     try {
-      const blockedRelations = await prisma.userRelationship.findMany({
-        where: {
-          senderId: { in: userIds },
-          receiverId: triggeringUserId,
-          status: RelationshipStatus.BLOCKED,
-        },
-        select: { senderId: true },
-      })
+      const hidden = new Set(await this.userBlocks.hiddenUserIds(triggeringUserId))
+      if (hidden.size === 0) return userIds
 
-      if (blockedRelations.length === 0) return userIds
-
-      const blockerIds = new Set(blockedRelations.map((r) => r.senderId))
-      const filtered = userIds.filter((id) => !blockerIds.has(id))
-
-      logger.log(
-        `Filtered out ${blockedRelations.length} users who blocked the triggering user from notification targeting`,
-      )
-
+      const filtered = userIds.filter((id) => !hidden.has(id))
+      if (filtered.length < userIds.length) {
+        logger.log(
+          `Filtered out ${userIds.length - filtered.length} block partners of the triggering user from notification targeting`,
+        )
+      }
       return filtered
     } catch (error) {
       logger.error('Error filtering blocked users from notifications:', error)

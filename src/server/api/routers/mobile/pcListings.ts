@@ -8,6 +8,7 @@ import {
   MobilePcListingGpuResponseSchema,
   MobilePcListingGpusSchema,
 } from '@/features/hardware/gpu/shared/gpu.schemas'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
 import { CreatePcListingSchema, GetPcListingsSchema, UpdatePcListingSchema } from '@/schemas/mobile'
@@ -116,6 +117,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       canSeeBannedUsers,
       ctx.session?.user?.role,
       ctx.session?.user?.id,
+      await createUserBlockService(ctx.prisma).hiddenUserIds(ctx.session?.user?.id),
     )
 
     const [pcListings, total] = await Promise.all([

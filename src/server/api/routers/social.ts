@@ -1,4 +1,7 @@
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
+import { BlockedUsersOutputSchema } from '@/features/user-blocks/shared/user-block-output.schemas'
 import { AppError } from '@/lib/errors'
+import { createMutationSuccess, MutationSuccessSchema } from '@/schemas/common'
 import {
   BlockUserSchema,
   FollowUserSchema,
@@ -139,22 +142,32 @@ export const socialRouter = createTRPCRouter({
     return repo.getRelationshipStatus(ctx.session.user.id, input.userId)
   }),
 
-  blockUser: protectedProcedure.input(BlockUserSchema).mutation(async ({ ctx, input }) => {
-    const repo = new SocialRepository(ctx.prisma)
-    await repo.blockUser(ctx.session.user.id, input.userId)
-    return { success: true }
-  }),
+  blockUser: protectedProcedure
+    .input(BlockUserSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      await createUserBlockService(ctx.prisma).block(ctx.session.user.id, input.userId)
+      return createMutationSuccess()
+    }),
 
-  unblockUser: protectedProcedure.input(UnblockUserSchema).mutation(async ({ ctx, input }) => {
-    const repo = new SocialRepository(ctx.prisma)
-    await repo.unblockUser(ctx.session.user.id, input.userId)
-    return { success: true }
-  }),
+  unblockUser: protectedProcedure
+    .input(UnblockUserSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      await createUserBlockService(ctx.prisma).unblock(ctx.session.user.id, input.userId)
+      return createMutationSuccess()
+    }),
 
-  getBlockedUsers: protectedProcedure.input(GetBlockedUsersSchema).query(async ({ ctx, input }) => {
-    const repo = new SocialRepository(ctx.prisma)
-    return repo.getBlockedUsers(ctx.session.user.id, input.page, input.limit, input.search)
-  }),
+  getBlockedUsers: protectedProcedure
+    .input(GetBlockedUsersSchema)
+    .output(BlockedUsersOutputSchema)
+    .query(({ ctx, input }) =>
+      createUserBlockService(ctx.prisma).list(ctx.session.user.id, {
+        page: input.page,
+        limit: input.limit,
+        search: input.search,
+      }),
+    ),
 
   getActivityFeed: protectedProcedure.input(GetActivityFeedSchema).query(async ({ ctx, input }) => {
     const repo = new SocialRepository(ctx.prisma)

@@ -4,11 +4,14 @@
  */
 
 import { PAGINATION } from '@/data/constants'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { AppError, ResourceError } from '@/lib/errors'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
+import { pruneHiddenCommentSubtrees } from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { Prisma, ApprovalStatus, type PcOs, Role } from '@orm/client'
@@ -81,6 +84,7 @@ function appendAndCondition(
 export function buildPcListingListWhere(
   filters: PcListingFilters,
   mode: Prisma.QueryMode = Prisma.QueryMode.insensitive,
+  hiddenUserIds: readonly string[] = [],
 ): Prisma.PcListingWhereInput {
   const {
     gameId,
@@ -152,7 +156,7 @@ export function buildPcListingListWhere(
   const shadowBanFilter = canSeeBannedUsers ? undefined : buildShadowBanFilter(userRole, userId)
   if (shadowBanFilter) where.author = shadowBanFilter
 
-  return where
+  return andWhere(where, hiddenAuthorsWhere(hiddenUserIds))
 }
 
 export function buildPendingPcListingsWhere(
@@ -180,6 +184,8 @@ export function buildPendingPcListingsWhere(
 }
 
 export class PcListingsRepository extends BaseRepository {
+  private readonly userBlocks = createUserBlockService(this.prisma)
+
   // Static query shapes for this repository
   static readonly includes = {
     minimal: {
@@ -328,7 +334,8 @@ export class PcListingsRepository extends BaseRepository {
   }> {
     const { page = 1, limit = PAGINATION.DEFAULT_LIMIT, sortField, sortDirection } = filters
 
-    const where = buildPcListingListWhere(filters, this.mode)
+    const hiddenUserIds = await this.userBlocks.hiddenUserIds(filters.userId)
+    const where = buildPcListingListWhere(filters, this.mode, hiddenUserIds)
 
     // Build orderBy based on sort field
     const orderBy: Prisma.PcListingOrderByWithRelationInput[] = []
@@ -456,6 +463,8 @@ export class PcListingsRepository extends BaseRepository {
 
     if (!pcListing) return null
 
+    await this.userBlocks.assertReportVisible(userId, pcListing.authorId)
+
     // Fetch all additional data in parallel for better performance
     const [userVoteResult, upvotes, downvotes] = await Promise.all([
       // Get user's vote if logged in
@@ -496,6 +505,59 @@ export class PcListingsRepository extends BaseRepository {
       successRate: calculateWilsonScore(upvotes, downvotes),
       isVerifiedDeveloper: !!verified,
     }
+  }
+
+  async commentThreadPinContext(pcListingId: string) {
+    return this.prisma.pcListing.findUnique({
+      where: { id: pcListingId },
+      select: {
+        id: true,
+        emulatorId: true,
+        pinnedCommentId: true,
+        pinnedAt: true,
+        pinnedByUser: { select: { id: true, name: true, profileImage: true, role: true } },
+      },
+    })
+  }
+
+  /**
+   * Flat comment thread with the viewer's votes. Comments by the viewer's block partners are
+   * removed with their replies.
+   */
+  async listCommentThread(pcListingId: string, viewerId?: string) {
+    const [comments, hiddenUserIds, votes] = await Promise.all([
+      this.prisma.pcListingComment.findMany({
+        where: { pcListingId, deletedAt: null },
+        include: { user: { select: { id: true, name: true, profileImage: true, role: true } } },
+      }),
+      this.userBlocks.hiddenUserIds(viewerId),
+      viewerId
+        ? this.prisma.pcListingCommentVote.findMany({
+            where: { userId: viewerId, comment: { pcListingId } },
+            select: { commentId: true, value: true },
+          })
+        : Promise.resolve([]),
+    ])
+
+    const votesByComment = new Map(votes.map((vote) => [vote.commentId, vote.value]))
+    return pruneHiddenCommentSubtrees(comments, hiddenUserIds).map((comment) => ({
+      ...comment,
+      userVote: votesByComment.get(comment.id) ?? null,
+    }))
+  }
+
+  /** Authors whose block relationship with the commenter decides whether a comment is allowed. */
+  async commentTargets(pcListingId: string, parentId?: string | null) {
+    const [pcListing, parent] = await Promise.all([
+      this.prisma.pcListing.findUnique({ where: { id: pcListingId }, select: { authorId: true } }),
+      parentId
+        ? this.prisma.pcListingComment.findUnique({
+            where: { id: parentId },
+            select: { pcListingId: true, userId: true },
+          })
+        : Promise.resolve(null),
+    ])
+    return { pcListing, parent }
   }
 
   /**

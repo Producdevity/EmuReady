@@ -272,6 +272,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       return lookupGamesBySteamAppIds(input, {
         prisma: ctx.prisma,
         showNsfw: ctx.session?.user?.showNsfw ?? false,
+        viewerId: ctx.session?.user?.id,
       })
     }),
 })

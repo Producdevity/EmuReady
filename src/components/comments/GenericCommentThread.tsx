@@ -3,6 +3,7 @@
 import { useUser } from '@clerk/nextjs'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
+  Ban,
   MessageCircle,
   Pencil,
   Trash2,
@@ -89,6 +90,7 @@ interface GenericCommentThreadProps {
   comments: CommentWithReplies[]
   isLoading: boolean
   userRole?: Role
+  currentUserId?: string
   entityOwnerId?: string // ID of the listing/PC listing owner
   pinnedComment?: PinnedCommentData | null
   canPin?: boolean
@@ -99,6 +101,7 @@ interface GenericCommentThreadProps {
   onRefresh: () => void
   onVote?: (commentId: string, isUpvote: boolean) => void
   onDelete: (commentId: string) => Promise<void>
+  onBlockUser?: (user: CommentUser) => void
   onSortChange: (sortBy: string) => void
 
   // Form component
@@ -171,6 +174,10 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
     const canEdit = canEditComment(props.userRole, comment.user.id, user?.id)
 
     const canDelete = canDeleteComment(props.userRole, comment.user.id, user?.id)
+
+    const canBlockAuthor = Boolean(
+      props.onBlockUser && props.currentUserId && comment.user.id !== props.currentUserId,
+    )
 
     const isPinned = props.pinnedComment?.comment.id === comment.id
     const showPinControl = props.canPin && (isPinned ? props.onUnpin : props.onPin)
@@ -309,6 +316,17 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
                       className="text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
                     >
                       <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                  {canBlockAuthor && (
+                    <button
+                      type="button"
+                      onClick={() => props.onBlockUser?.(comment.user)}
+                      className="text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
+                      aria-label={`Block ${comment.user.name ?? 'this user'}`}
+                      title="Block user"
+                    >
+                      <Ban className="h-4 w-4" />
                     </button>
                   )}
                   {showPinControl && (

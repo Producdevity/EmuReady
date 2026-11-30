@@ -15,6 +15,7 @@ import { requireActorPermission, requireUserActor, type Actor } from '@/server/a
 import { invalidateUser } from '@/server/cache/invalidation'
 import { NOTIFICATION_EVENTS, notificationEventEmitter } from '@/server/notifications/eventEmitter'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import {
   buildTopContributorsSummary,
   EMPTY_TOP_CONTRIBUTORS_SUMMARY,
@@ -26,14 +27,22 @@ import { updateUserRole } from '@/server/utils/roleSync'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { sanitizeBio } from '@/utils/sanitization'
 import { Role } from '@orm'
-import { evaluateProfileAccess, PRIVATE_PROFILE_SETTINGS } from './profile-access.service'
+import {
+  evaluateProfileAccess,
+  loadProfileBlockContext,
+  PRIVATE_PROFILE_SETTINGS,
+  PROFILE_ACCESS_REASONS,
+} from './profile-access.service'
 import {
   type PublicUserProfileOutputSchema,
   type UpdateUserOutputSchema,
 } from '../shared/user-output.schemas'
 
 export class UserService {
-  constructor(private readonly repository: UserRepository) {}
+  constructor(
+    private readonly repository: UserRepository,
+    private readonly userBlocks: UserBlockRepository,
+  ) {}
 
   async topContributorsSummary(limit: number) {
     const timeframes: ContributorTimeframe[] = ['all_time', 'this_month', 'this_week']
@@ -69,18 +78,24 @@ export class UserService {
     input: z.output<typeof GetUserByIdSchema>,
   ): Promise<z.output<typeof PublicUserProfileOutputSchema>> {
     const viewer = actor.type === 'user' ? actor : undefined
-    const access = evaluateProfileAccess(
-      await this.repository.profileAccessRecord(input.userId),
-      input.userId,
-      {
-        currentUserId: viewer?.userId,
-        currentUserRole: viewer?.role,
-        showNsfw: viewer?.showNsfw,
-      },
-    )
+    const [accessRecord, blocks] = await Promise.all([
+      this.repository.profileAccessRecord(input.userId),
+      loadProfileBlockContext(this.userBlocks, viewer?.userId, input.userId),
+    ])
+    const access = evaluateProfileAccess(accessRecord, input.userId, {
+      currentUserId: viewer?.userId,
+      currentUserRole: viewer?.role,
+      showNsfw: viewer?.showNsfw,
+      blocks,
+    })
     if (!access.accessible) {
-      if (access.reason === 'not_found') return ResourceError.user.notFound()
-      if (access.reason === 'banned') return ResourceError.user.profileNotAccessible()
+      if (access.reason === PROFILE_ACCESS_REASONS.NOT_FOUND) return ResourceError.user.notFound()
+      if (
+        access.reason === PROFILE_ACCESS_REASONS.BANNED ||
+        access.reason === PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER
+      ) {
+        return ResourceError.user.profileNotAccessible()
+      }
       const user = await this.repository.limitedProfile(input.userId)
       if (!user) return ResourceError.user.notFound()
       return {
@@ -106,6 +121,7 @@ export class UserService {
         contributionSummary: null,
         voteSummary: null,
         limitedProfile: true,
+        ...(access.reason === PROFILE_ACCESS_REASONS.BLOCKED ? { blockedByViewer: true } : {}),
       }
     }
 
@@ -278,5 +294,5 @@ export class UserService {
 }
 
 export function createUserService(prisma: PrismaRepositoryClient): UserService {
-  return new UserService(new UserRepository(prisma))
+  return new UserService(new UserRepository(prisma), new UserBlockRepository(prisma))
 }

@@ -1,5 +1,6 @@
 import { VoteEffectsRepository } from '@/features/reports/voting/server/vote-effects.repository'
 import { VoteEffectsService } from '@/features/reports/voting/server/vote-effects.service'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import analytics from '@/lib/analytics'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
@@ -116,7 +117,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   featured: mobilePublicProcedure.query(async ({ ctx }) => {
     const repository = new ListingsRepository(ctx.prisma)
-    return await repository.listFeatured(10)
+    return await repository.listFeatured(10, ctx.session?.user?.id)
   }),
 
   /**
@@ -141,7 +142,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   byUser: mobileProtectedProcedure.input(GetUserListingsSchema).query(async ({ ctx, input }) => {
     const repository = new ListingsRepository(ctx.prisma)
-    return await repository.listByUserId(input.userId, false)
+    return await repository.listByUserId(input.userId, false, ctx.session.user.id)
   }),
 
   /**
@@ -239,6 +240,8 @@ export const mobileListingsRouter = createMobileTRPCRouter({
 
     if (!listing) return ResourceError.listing.notFound()
 
+    await createUserBlockService(ctx.prisma).assertCanInteract(userId, [listing.authorId])
+
     const trustChanges: TrustScoreChange[] = []
     const voteResult = await ctx.prisma.$transaction(async (tx) => {
       const existingVote = await tx.vote.findUnique({
@@ -330,15 +333,8 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   comments: mobilePublicProcedure.input(GetListingCommentsSchema).query(async ({ ctx, input }) => {
     const repository = new CommentsRepository(ctx.prisma)
     const [comments, listing] = await Promise.all([
-      repository.listByListing(input.listingId, ctx.session?.user?.role),
-      ctx.prisma.listing.findUnique({
-        where: { id: input.listingId },
-        select: {
-          pinnedCommentId: true,
-          pinnedAt: true,
-          pinnedByUser: { select: { id: true, name: true } },
-        },
-      }),
+      repository.listByListing(input.listingId, ctx.session?.user?.role, ctx.session?.user?.id),
+      repository.threadPinContext(input.listingId),
     ])
 
     let pinnedComment: {
@@ -388,16 +384,17 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       })
 
       // If replying to a comment, validate parent existence and ownership
+      const targets = await new CommentsRepository(ctx.prisma).commentTargets(listingId, parentId)
+      if (!targets.listing) return ResourceError.listing.notFound()
       if (parentId) {
-        const parent = await ctx.prisma.comment.findUnique({
-          where: { id: parentId },
-          select: { id: true, listingId: true },
-        })
-
-        if (!parent) return ResourceError.comment.parentNotFound()
-        if (parent.listingId !== listingId)
+        if (!targets.parent) return ResourceError.comment.parentNotFound()
+        if (targets.parent.listingId !== listingId)
           return AppError.badRequest('Parent comment does not belong to this listing')
       }
+      await createUserBlockService(ctx.prisma).assertCanInteract(ctx.session.user.id, [
+        targets.listing.authorId,
+        targets.parent?.userId,
+      ])
 
       return await ctx.prisma.comment.create({
         data: {
@@ -517,8 +514,16 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id
 
-      const comment = await ctx.prisma.comment.findUnique({ where: { id: input.commentId } })
+      const comment = await ctx.prisma.comment.findUnique({
+        where: { id: input.commentId },
+        include: { listing: { select: { authorId: true } } },
+      })
       if (!comment) return ResourceError.comment.notFound()
+
+      await createUserBlockService(ctx.prisma).assertCanInteract(userId, [
+        comment.userId,
+        comment.listing.authorId,
+      ])
 
       // Fetch `existingVote` inside the transaction: two concurrent votes
       // from the same user could both read null and both attempt to insert,

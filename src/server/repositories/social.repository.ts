@@ -1,5 +1,7 @@
 import { ResourceError } from '@/lib/errors'
+import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { excludeUserIds } from '@/server/utils/user-block-filters'
 import { hasRolePermission } from '@/utils/permissions'
 import { TIME_CONSTANTS } from '@/utils/time'
 import { ApprovalStatus, RelationshipStatus, RelationshipType, Role } from '@orm/client'
@@ -78,6 +80,8 @@ export class SocialRepository extends BaseRepository {
   } as const
 
   static readonly includes = socialIncludes
+
+  private readonly blocks = new UserBlockRepository(this.prisma)
 
   async follow(currentUserId: string, targetUserId: string) {
     if (currentUserId === targetUserId) {
@@ -160,8 +164,10 @@ export class SocialRepository extends BaseRepository {
     }
 
     const offset = calculateOffset({ page }, limit)
+    const hiddenFilter = excludeUserIds(await this.hiddenUserIdsFor(ctx))
     const where: Prisma.UserFollowWhereInput = {
       followingId: userId,
+      ...(hiddenFilter ? { followerId: hiddenFilter } : {}),
       ...(search ? { follower: { name: { contains: search, mode: this.mode } } } : {}),
     }
 
@@ -204,8 +210,10 @@ export class SocialRepository extends BaseRepository {
     }
 
     const offset = calculateOffset({ page }, limit)
+    const hiddenFilter = excludeUserIds(await this.hiddenUserIdsFor(ctx))
     const where: Prisma.UserFollowWhereInput = {
       followerId: userId,
+      ...(hiddenFilter ? { followingId: hiddenFilter } : {}),
       ...(search ? { following: { name: { contains: search, mode: this.mode } } } : {}),
     }
 
@@ -393,12 +401,21 @@ export class SocialRepository extends BaseRepository {
     const offset = calculateOffset({ page }, limit)
 
     const searchFilter = search ? { name: { contains: search, mode: this.mode } } : undefined
+    const hiddenFilter = excludeUserIds(await this.hiddenUserIdsFor(ctx))
     const where: Prisma.UserRelationshipWhereInput = {
       type: RelationshipType.FRIEND,
       status: RelationshipStatus.ACCEPTED,
       OR: [
-        { senderId: userId, ...(searchFilter ? { receiver: searchFilter } : {}) },
-        { receiverId: userId, ...(searchFilter ? { sender: searchFilter } : {}) },
+        {
+          senderId: userId,
+          ...(hiddenFilter ? { receiverId: hiddenFilter } : {}),
+          ...(searchFilter ? { receiver: searchFilter } : {}),
+        },
+        {
+          receiverId: userId,
+          ...(hiddenFilter ? { senderId: hiddenFilter } : {}),
+          ...(searchFilter ? { sender: searchFilter } : {}),
+        },
       ],
     }
 
@@ -445,95 +462,6 @@ export class SocialRepository extends BaseRepository {
     }
   }
 
-  async blockUser(currentUserId: string, targetUserId: string) {
-    if (currentUserId === targetUserId) {
-      throw ResourceError.social.cannotBlockSelf()
-    }
-
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.$transaction(async (tx) => {
-          await tx.userRelationship.deleteMany({
-            where: {
-              status: { not: RelationshipStatus.BLOCKED },
-              OR: [
-                { senderId: currentUserId, receiverId: targetUserId },
-                { senderId: targetUserId, receiverId: currentUserId },
-              ],
-            },
-          })
-
-          await tx.userFollow.deleteMany({
-            where: {
-              OR: [
-                { followerId: currentUserId, followingId: targetUserId },
-                { followerId: targetUserId, followingId: currentUserId },
-              ],
-            },
-          })
-
-          return tx.userRelationship.upsert({
-            where: {
-              senderId_receiverId_type: {
-                senderId: currentUserId,
-                receiverId: targetUserId,
-                type: RelationshipType.FRIEND,
-              },
-            },
-            create: {
-              senderId: currentUserId,
-              receiverId: targetUserId,
-              type: RelationshipType.FRIEND,
-              status: RelationshipStatus.BLOCKED,
-            },
-            update: { status: RelationshipStatus.BLOCKED },
-          })
-        }),
-      'UserRelationship',
-    )
-  }
-
-  async unblockUser(currentUserId: string, targetUserId: string) {
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.userRelationship.deleteMany({
-          where: {
-            senderId: currentUserId,
-            receiverId: targetUserId,
-            status: RelationshipStatus.BLOCKED,
-          },
-        }),
-      'UserRelationship',
-    )
-  }
-
-  async getBlockedUsers(currentUserId: string, page: number, limit: number, search?: string) {
-    const offset = calculateOffset({ page }, limit)
-
-    const where: Prisma.UserRelationshipWhereInput = {
-      senderId: currentUserId,
-      status: RelationshipStatus.BLOCKED,
-      ...(search ? { receiver: { name: { contains: search, mode: this.mode } } } : {}),
-    }
-
-    const [items, total] = await Promise.all([
-      this.prisma.userRelationship.findMany({
-        where,
-        select: {
-          id: true,
-          createdAt: true,
-          receiver: { select: SocialRepository.selects.user },
-        },
-        orderBy: { createdAt: 'desc' },
-        skip: offset,
-        take: limit,
-      }),
-      this.prisma.userRelationship.count({ where }),
-    ])
-
-    return { items, pagination: paginate({ total, page, limit }) }
-  }
-
   async getActivityFeed(
     currentUserId: string,
     page: number,
@@ -561,22 +489,10 @@ export class SocialRepository extends BaseRepository {
       pcAuthorFilter = { in: followedIds }
     }
 
-    const blockedRelations = await this.prisma.userRelationship.findMany({
-      where: {
-        status: RelationshipStatus.BLOCKED,
-        OR: [{ senderId: currentUserId }, { receiverId: currentUserId }],
-      },
-      select: { senderId: true, receiverId: true },
-    })
-    const blockedIds = [
-      ...new Set(
-        blockedRelations.map((r) => (r.senderId === currentUserId ? r.receiverId : r.senderId)),
-      ),
-    ]
-
+    const hiddenFilter = excludeUserIds(await this.blocks.hiddenUserIds(currentUserId))
     const activityFilter = {
       author: { settings: { showActivityInFeed: true } },
-      ...(blockedIds.length > 0 ? { authorId: { notIn: blockedIds } } : {}),
+      ...(hiddenFilter ? { AND: [{ authorId: hiddenFilter }] } : {}),
     }
 
     const offset = calculateOffset({ page }, limit)
@@ -642,8 +558,7 @@ export class SocialRepository extends BaseRepository {
       followersCount,
       followingCount,
       friendsCount,
-      blockingCount,
-      blockedByCount,
+      blockCounts,
       pendingSentCount,
       pendingReceivedCount,
       followsSentLast24h,
@@ -662,12 +577,7 @@ export class SocialRepository extends BaseRepository {
           OR: [{ senderId: userId }, { receiverId: userId }],
         },
       }),
-      this.prisma.userRelationship.count({
-        where: { senderId: userId, status: RelationshipStatus.BLOCKED },
-      }),
-      this.prisma.userRelationship.count({
-        where: { receiverId: userId, status: RelationshipStatus.BLOCKED },
-      }),
+      this.blocks.counts(userId),
       this.prisma.userRelationship.count({
         where: {
           senderId: userId,
@@ -717,8 +627,8 @@ export class SocialRepository extends BaseRepository {
         followers: followersCount,
         following: followingCount,
         friends: friendsCount,
-        blocking: blockingCount,
-        blockedBy: blockedByCount,
+        blocking: blockCounts.blocking,
+        blockedBy: blockCounts.blockedBy,
         pendingFriendRequestsSent: pendingSentCount,
         pendingFriendRequestsReceived: pendingReceivedCount,
       },
@@ -815,44 +725,22 @@ export class SocialRepository extends BaseRepository {
         }
       }
       case 'blocked': {
-        const where: Prisma.UserRelationshipWhereInput = {
-          senderId: userId,
-          status: RelationshipStatus.BLOCKED,
-          ...(nameFilter ? { receiver: nameFilter } : {}),
-        }
-        const [items, total] = await Promise.all([
-          this.prisma.userRelationship.findMany({
-            where,
-            select: {
-              id: true,
-              createdAt: true,
-              receiver: { select: SocialRepository.selects.user },
-            },
-            orderBy: { createdAt: 'desc' },
-            skip: offset,
-            take: limit,
-          }),
-          this.prisma.userRelationship.count({ where }),
-        ])
+        const result = await this.blocks.listBlocked(userId, { page, limit, search })
         return {
-          items: items.map((i) => ({ id: i.id, user: i.receiver, date: i.createdAt })),
-          pagination: paginate({ total, page, limit }),
+          items: result.items.map((i) => ({ id: i.id, user: i.receiver, date: i.createdAt })),
+          pagination: result.pagination,
         }
       }
     }
   }
 
   private async assertNotBlocked(currentUserId: string, targetUserId: string) {
-    const blocked = await this.prisma.userRelationship.findFirst({
-      where: {
-        status: RelationshipStatus.BLOCKED,
-        OR: [
-          { senderId: currentUserId, receiverId: targetUserId },
-          { senderId: targetUserId, receiverId: currentUserId },
-        ],
-      },
-      select: { id: true },
-    })
-    if (blocked) throw ResourceError.social.userBlocked()
+    if (await this.blocks.existsBetween(currentUserId, [targetUserId])) {
+      throw ResourceError.social.userBlocked()
+    }
+  }
+
+  private async hiddenUserIdsFor(ctx?: VisibilityContext): Promise<string[]> {
+    return ctx?.requestingUserId ? this.blocks.hiddenUserIds(ctx.requestingUserId) : []
   }
 }

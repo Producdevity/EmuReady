@@ -153,6 +153,8 @@ model User {
   followers                   UserFollow[]                      @relation("UserFollowers")
   sentRelationships           UserRelationship[]                @relation("RelationshipSender")
   receivedRelationships       UserRelationship[]                @relation("RelationshipReceiver")
+  blocksCreated               UserBlock[]                       @relation("UserBlocksCreated")
+  blocksReceived              UserBlock[]                       @relation("UserBlocksReceived")
   // Bookmark and game follow relations
   listingBookmarks            ListingBookmark[]
   pcListingBookmarks          PcListingBookmark[]
@@ -1397,7 +1399,6 @@ enum RelationshipStatus {
   PENDING
   ACCEPTED
   DECLINED
-  BLOCKED
 
   @@map("relationship_status")
 }
@@ -1425,6 +1426,20 @@ model UserRelationship {
   @@index([receiverId])
   @@index([status])
   @@map("user_relationships")
+}
+
+model UserBlock {
+  id        String   @id @default(uuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("UserBlocksCreated", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("UserBlocksReceived", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_blocks")
 }
 
 model ListingBookmark {

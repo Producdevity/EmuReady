@@ -1,4 +1,5 @@
 import { TRPCError } from '@trpc/server'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { GamesRepository } from '@/server/repositories/games.repository'
@@ -18,6 +19,7 @@ interface LookupGamesBySteamAppIdsInput {
 interface LookupGamesBySteamAppIdsContext {
   prisma: PrismaClient
   showNsfw?: boolean
+  viewerId?: string
 }
 
 export async function lookupGamesBySteamAppIds(
@@ -31,7 +33,9 @@ export async function lookupGamesBySteamAppIds(
     const showNsfw = input.showNsfw ?? ctx.showNsfw ?? false
     const minimal = input.minimal ?? false
     const requestedIds = input.steamAppIds.join(',')
-    const cacheKey = `batch:${requestedIds}:${input.emulatorName ?? 'all'}:${input.maxListingsPerGame}:${showNsfw}:${minimal}`
+    const hiddenUserIds = await createUserBlockService(ctx.prisma).hiddenUserIds(ctx.viewerId)
+    const hiddenKey = hiddenUserIds.length > 0 ? [...hiddenUserIds].sort().join(',') : 'none'
+    const cacheKey = `batch:${requestedIds}:${input.emulatorName ?? 'all'}:${input.maxListingsPerGame}:${showNsfw}:${minimal}:${hiddenKey}`
 
     const cachedResult = steamBatchQueryCache.get(cacheKey)
     if (cachedResult) return cachedResult
@@ -48,6 +52,7 @@ export async function lookupGamesBySteamAppIds(
             emulatorName: input.emulatorName,
             maxListingsPerGame: input.maxListingsPerGame,
             showNsfw,
+            hiddenUserIds,
           })
         : []
 

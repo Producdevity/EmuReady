@@ -33,6 +33,7 @@ import {
   UserBadgeItem,
 } from '@/components/ui'
 import { Dropdown } from '@/components/ui/Dropdown'
+import { BlockUserButton } from '@/features/user-blocks/client/components/BlockUserButton'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -254,6 +255,7 @@ function UserDetailsPage() {
     return <UserDetailsPageError errorMessage={userQuery.error?.message} />
   }
 
+  const blockedByViewer = userQuery.data.blockedByViewer === true
   const contributionSummary = userQuery.data.contributionSummary
   const voteSummary = userQuery.data.voteSummary
   const positiveVoteRatio =
@@ -378,6 +380,7 @@ function UserDetailsPage() {
                     )}
                   {!isOwnProfile &&
                     isAuthenticated &&
+                    !blockedByViewer &&
                     (userQuery.data.allowFollows !== false || followQuery.data?.isFollowing) && (
                       <div className="mb-3 flex justify-center lg:justify-start">
                         {followQuery.data?.isFollowing ? (
@@ -403,6 +406,15 @@ function UserDetailsPage() {
                         )}
                       </div>
                     )}
+                  {!isOwnProfile && isAuthenticated && (
+                    <div className="mb-3 flex justify-center lg:justify-start">
+                      <BlockUserButton
+                        userId={userId}
+                        userName={userQuery.data.name}
+                        blocked={blockedByViewer}
+                      />
+                    </div>
+                  )}
                   {/* User Badges */}
                   {userQuery.data.userBadges && userQuery.data.userBadges.length > 0 && (
                     <div className="flex flex-wrap gap-2 justify-center lg:justify-start mt-3">
@@ -510,240 +522,252 @@ function UserDetailsPage() {
           </div>
 
           {/* Activity Section */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700">
-            {/* Tabs and Controls */}
-            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                <SegmentedTabs
-                  tabs={activityTabs}
-                  activeTab={activeTab}
-                  onTabChange={(tab) => handleTabChange(tab as ProfileTab)}
-                  layoutId="profile-activity-tabs"
-                  className="w-full xl:w-auto"
-                />
-
-                <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-                  <Input
-                    placeholder="Search..."
-                    value={searchFilter}
-                    onChange={(event) => handleSearchChange(event.target.value)}
-                    className="h-11 w-full sm:w-72"
-                    aria-label="Search reports"
+          {blockedByViewer ? (
+            <div className="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-xl dark:border-gray-700 dark:bg-gray-800">
+              <p className="font-semibold text-gray-900 dark:text-white">
+                You blocked {userQuery.data.name ?? 'this user'}
+              </p>
+              <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                Their Compatibility Reports, comments and votes are hidden from you, and yours are
+                hidden from them. Unblock them to see their activity again.
+              </p>
+            </div>
+          ) : (
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700">
+              {/* Tabs and Controls */}
+              <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+                <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+                  <SegmentedTabs
+                    tabs={activityTabs}
+                    activeTab={activeTab}
+                    onTabChange={(tab) => handleTabChange(tab as ProfileTab)}
+                    layoutId="profile-activity-tabs"
+                    className="w-full xl:w-auto"
                   />
 
-                  {activeTab === 'listings' ? (
-                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                      <Dropdown
-                        options={deviceOptions}
-                        value={deviceFilter}
-                        onChange={handleDeviceChange}
-                        className="w-full sm:w-44"
-                        triggerClassName="h-11 border border-transparent bg-white/90 text-sm font-medium text-gray-700 hover:bg-white dark:bg-gray-800/80 dark:text-gray-200"
-                        placeholder="All Devices"
-                      />
-                      <Dropdown
-                        options={emulatorOptions}
-                        value={emulatorFilter}
-                        onChange={handleEmulatorChange}
-                        className="w-full sm:w-44"
-                        triggerClassName="h-11 border border-transparent bg-white/90 text-sm font-medium text-gray-700 hover:bg-white dark:bg-gray-800/80 dark:text-gray-200"
-                        placeholder="All Emulators"
-                      />
-                    </div>
-                  ) : null}
+                  <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+                    <Input
+                      placeholder="Search..."
+                      value={searchFilter}
+                      onChange={(event) => handleSearchChange(event.target.value)}
+                      className="h-11 w-full sm:w-72"
+                      aria-label="Search reports"
+                    />
 
-                  <div className="flex h-11 items-center gap-1 rounded-xl border border-gray-200 bg-white/80 px-1 shadow-sm dark:border-gray-700 dark:bg-gray-900/60">
-                    <Button
-                      variant={viewMode === 'grid' ? 'default' : 'ghost'}
-                      size="sm"
-                      onClick={() => setViewMode('grid')}
-                      className={cn(
-                        'h-9 w-9 p-0',
-                        viewMode === 'grid'
-                          ? 'shadow-sm'
-                          : 'text-gray-500 hover:text-gray-800 dark:text-gray-300 dark:hover:text-gray-100',
-                      )}
-                      aria-label="Grid view"
-                    >
-                      <Grid3X3 className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant={viewMode === 'list' ? 'default' : 'ghost'}
-                      size="sm"
-                      onClick={() => setViewMode('list')}
-                      className={cn(
-                        'h-9 w-9 p-0',
-                        viewMode === 'list'
-                          ? 'shadow-sm'
-                          : 'text-gray-500 hover:text-gray-800 dark:text-gray-300 dark:hover:text-gray-100',
-                      )}
-                      aria-label="List view"
-                    >
-                      <List className="w-4 h-4" />
-                    </Button>
+                    {activeTab === 'listings' ? (
+                      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                        <Dropdown
+                          options={deviceOptions}
+                          value={deviceFilter}
+                          onChange={handleDeviceChange}
+                          className="w-full sm:w-44"
+                          triggerClassName="h-11 border border-transparent bg-white/90 text-sm font-medium text-gray-700 hover:bg-white dark:bg-gray-800/80 dark:text-gray-200"
+                          placeholder="All Devices"
+                        />
+                        <Dropdown
+                          options={emulatorOptions}
+                          value={emulatorFilter}
+                          onChange={handleEmulatorChange}
+                          className="w-full sm:w-44"
+                          triggerClassName="h-11 border border-transparent bg-white/90 text-sm font-medium text-gray-700 hover:bg-white dark:bg-gray-800/80 dark:text-gray-200"
+                          placeholder="All Emulators"
+                        />
+                      </div>
+                    ) : null}
+
+                    <div className="flex h-11 items-center gap-1 rounded-xl border border-gray-200 bg-white/80 px-1 shadow-sm dark:border-gray-700 dark:bg-gray-900/60">
+                      <Button
+                        variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                        size="sm"
+                        onClick={() => setViewMode('grid')}
+                        className={cn(
+                          'h-9 w-9 p-0',
+                          viewMode === 'grid'
+                            ? 'shadow-sm'
+                            : 'text-gray-500 hover:text-gray-800 dark:text-gray-300 dark:hover:text-gray-100',
+                        )}
+                        aria-label="Grid view"
+                      >
+                        <Grid3X3 className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant={viewMode === 'list' ? 'default' : 'ghost'}
+                        size="sm"
+                        onClick={() => setViewMode('list')}
+                        className={cn(
+                          'h-9 w-9 p-0',
+                          viewMode === 'list'
+                            ? 'shadow-sm'
+                            : 'text-gray-500 hover:text-gray-800 dark:text-gray-300 dark:hover:text-gray-100',
+                        )}
+                        aria-label="List view"
+                      >
+                        <List className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>
+
+              {/* Content */}
+              <div className="p-6">
+                {activeTab === 'listings' && (
+                  <>
+                    {userQuery.data.listings.items.length > 0 ? (
+                      <div
+                        className={cn(
+                          'gap-4',
+                          viewMode === 'grid'
+                            ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
+                            : 'flex flex-col',
+                        )}
+                      >
+                        {userQuery.data.listings.items.map((listing, index) => (
+                          <ProfileListingCard
+                            key={listing.id}
+                            report={listing}
+                            variant="handheld"
+                            viewMode={viewMode}
+                            index={index}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12">
+                        <GamepadIcon className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                          No Handheld Reports found
+                        </h3>
+                        <p className="text-gray-600 dark:text-gray-400">
+                          {searchFilter || deviceFilter || emulatorFilter
+                            ? 'Try adjusting your filters'
+                            : "This user hasn't submitted any handheld reports yet"}
+                        </p>
+                      </div>
+                    )}
+
+                    {userQuery.data.listings.pagination.pages > 1 && (
+                      <div className="mt-8 flex justify-center">
+                        <Pagination
+                          page={userQuery.data.listings.pagination.page}
+                          totalPages={userQuery.data.listings.pagination.pages}
+                          totalItems={userQuery.data.listings.pagination.total}
+                          itemsPerPage={userQuery.data.listings.pagination.limit}
+                          onPageChange={setListingsPage}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {activeTab === 'pcListings' && (
+                  <>
+                    {userQuery.data.pcListings.items.length > 0 ? (
+                      <div
+                        className={cn(
+                          'gap-4',
+                          viewMode === 'grid'
+                            ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
+                            : 'flex flex-col',
+                        )}
+                      >
+                        {userQuery.data.pcListings.items.map((pcListing, index) => (
+                          <ProfileListingCard
+                            key={pcListing.id}
+                            report={pcListing}
+                            variant="pc"
+                            viewMode={viewMode}
+                            index={index}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12">
+                        <Monitor className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                          No PC Reports found
+                        </h3>
+                        <p className="text-gray-600 dark:text-gray-400">
+                          {searchFilter
+                            ? 'Try adjusting your search'
+                            : "This user hasn't submitted any PC reports yet"}
+                        </p>
+                      </div>
+                    )}
+
+                    {userQuery.data.pcListings.pagination.pages > 1 && (
+                      <div className="mt-8 flex justify-center">
+                        <Pagination
+                          page={userQuery.data.pcListings.pagination.page}
+                          totalPages={userQuery.data.pcListings.pagination.pages}
+                          totalItems={userQuery.data.pcListings.pagination.total}
+                          itemsPerPage={userQuery.data.pcListings.pagination.limit}
+                          onPageChange={setPcListingsPage}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {activeTab === 'votes' && (
+                  <>
+                    {userQuery.data.votes.items.length > 0 ? (
+                      <div
+                        className={cn(
+                          'gap-4',
+                          viewMode === 'grid'
+                            ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
+                            : 'flex flex-col',
+                        )}
+                      >
+                        {userQuery.data.votes.items.map((vote, index) => (
+                          <ProfileVoteCard
+                            key={vote.id}
+                            vote={vote}
+                            viewMode={viewMode}
+                            index={index}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12">
+                        <ThumbsUp className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                          No votes found
+                        </h3>
+                        <p className="text-gray-600 dark:text-gray-400">
+                          {searchFilter
+                            ? 'Try adjusting your search'
+                            : "This user hasn't voted on any compatibility reports yet"}
+                        </p>
+                      </div>
+                    )}
+
+                    {userQuery.data.votes.pagination.pages > 1 && (
+                      <div className="mt-8 flex justify-center">
+                        <Pagination
+                          page={userQuery.data.votes.pagination.page}
+                          totalPages={userQuery.data.votes.pagination.pages}
+                          totalItems={userQuery.data.votes.pagination.total}
+                          itemsPerPage={userQuery.data.votes.pagination.limit}
+                          onPageChange={setVotesPage}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {activeTab === 'bookmarks' && bookmarkCounts && (
+                  <UserBookmarksSection
+                    userId={userId}
+                    ownProfile={isOwnProfile}
+                    handheldCount={bookmarkCounts.listingBookmarks}
+                    pcCount={bookmarkCounts.pcListingBookmarks}
+                  />
+                )}
+              </div>
             </div>
-
-            {/* Content */}
-            <div className="p-6">
-              {activeTab === 'listings' && (
-                <>
-                  {userQuery.data.listings.items.length > 0 ? (
-                    <div
-                      className={cn(
-                        'gap-4',
-                        viewMode === 'grid'
-                          ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
-                          : 'flex flex-col',
-                      )}
-                    >
-                      {userQuery.data.listings.items.map((listing, index) => (
-                        <ProfileListingCard
-                          key={listing.id}
-                          report={listing}
-                          variant="handheld"
-                          viewMode={viewMode}
-                          index={index}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-12">
-                      <GamepadIcon className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                      <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                        No Handheld Reports found
-                      </h3>
-                      <p className="text-gray-600 dark:text-gray-400">
-                        {searchFilter || deviceFilter || emulatorFilter
-                          ? 'Try adjusting your filters'
-                          : "This user hasn't submitted any handheld reports yet"}
-                      </p>
-                    </div>
-                  )}
-
-                  {userQuery.data.listings.pagination.pages > 1 && (
-                    <div className="mt-8 flex justify-center">
-                      <Pagination
-                        page={userQuery.data.listings.pagination.page}
-                        totalPages={userQuery.data.listings.pagination.pages}
-                        totalItems={userQuery.data.listings.pagination.total}
-                        itemsPerPage={userQuery.data.listings.pagination.limit}
-                        onPageChange={setListingsPage}
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-
-              {activeTab === 'pcListings' && (
-                <>
-                  {userQuery.data.pcListings.items.length > 0 ? (
-                    <div
-                      className={cn(
-                        'gap-4',
-                        viewMode === 'grid'
-                          ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
-                          : 'flex flex-col',
-                      )}
-                    >
-                      {userQuery.data.pcListings.items.map((pcListing, index) => (
-                        <ProfileListingCard
-                          key={pcListing.id}
-                          report={pcListing}
-                          variant="pc"
-                          viewMode={viewMode}
-                          index={index}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-12">
-                      <Monitor className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                      <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                        No PC Reports found
-                      </h3>
-                      <p className="text-gray-600 dark:text-gray-400">
-                        {searchFilter
-                          ? 'Try adjusting your search'
-                          : "This user hasn't submitted any PC reports yet"}
-                      </p>
-                    </div>
-                  )}
-
-                  {userQuery.data.pcListings.pagination.pages > 1 && (
-                    <div className="mt-8 flex justify-center">
-                      <Pagination
-                        page={userQuery.data.pcListings.pagination.page}
-                        totalPages={userQuery.data.pcListings.pagination.pages}
-                        totalItems={userQuery.data.pcListings.pagination.total}
-                        itemsPerPage={userQuery.data.pcListings.pagination.limit}
-                        onPageChange={setPcListingsPage}
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-
-              {activeTab === 'votes' && (
-                <>
-                  {userQuery.data.votes.items.length > 0 ? (
-                    <div
-                      className={cn(
-                        'gap-4',
-                        viewMode === 'grid'
-                          ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
-                          : 'flex flex-col',
-                      )}
-                    >
-                      {userQuery.data.votes.items.map((vote, index) => (
-                        <ProfileVoteCard
-                          key={vote.id}
-                          vote={vote}
-                          viewMode={viewMode}
-                          index={index}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-12">
-                      <ThumbsUp className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                      <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                        No votes found
-                      </h3>
-                      <p className="text-gray-600 dark:text-gray-400">
-                        {searchFilter
-                          ? 'Try adjusting your search'
-                          : "This user hasn't voted on any compatibility reports yet"}
-                      </p>
-                    </div>
-                  )}
-
-                  {userQuery.data.votes.pagination.pages > 1 && (
-                    <div className="mt-8 flex justify-center">
-                      <Pagination
-                        page={userQuery.data.votes.pagination.page}
-                        totalPages={userQuery.data.votes.pagination.pages}
-                        totalItems={userQuery.data.votes.pagination.total}
-                        itemsPerPage={userQuery.data.votes.pagination.limit}
-                        onPageChange={setVotesPage}
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-
-              {activeTab === 'bookmarks' && bookmarkCounts && (
-                <UserBookmarksSection
-                  userId={userId}
-                  ownProfile={isOwnProfile}
-                  handheldCount={bookmarkCounts.listingBookmarks}
-                  pcCount={bookmarkCounts.pcListingBookmarks}
-                />
-              )}
-            </div>
-          </div>
+          )}
         </div>
       </div>
 

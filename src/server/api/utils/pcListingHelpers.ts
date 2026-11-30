@@ -1,4 +1,5 @@
 import { buildShadowBanFilter } from '@/server/utils/query-builders'
+import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import type { Prisma, Role } from '@orm/client'
 
 /**
@@ -144,11 +145,12 @@ export function buildPcListingWhere(
   canSeeBannedUsers: boolean = false,
   userRole?: Role | null,
   userId?: string | null,
+  hiddenUserIds: readonly string[] = [],
 ): Prisma.PcListingWhereInput {
   const where = { ...baseWhere }
 
   const shadowBanFilter = canSeeBannedUsers ? undefined : buildShadowBanFilter(userRole, userId)
   if (shadowBanFilter) where.author = shadowBanFilter
 
-  return where
+  return andWhere(where, hiddenAuthorsWhere(hiddenUserIds))
 }

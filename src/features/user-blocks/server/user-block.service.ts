@@ -1,0 +1,58 @@
+import { ResourceError } from '@/lib/errors'
+import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import {
+  type BlockListQuery,
+  UserBlockRepository,
+} from '@/server/repositories/user-block.repository'
+
+export class UserBlockService {
+  constructor(private readonly repository: UserBlockRepository) {}
+
+  async block(blockerId: string, blockedId: string): Promise<void> {
+    if (blockerId === blockedId) return ResourceError.social.cannotBlockSelf()
+    await this.repository.block(blockerId, blockedId)
+  }
+
+  async unblock(blockerId: string, blockedId: string): Promise<void> {
+    await this.repository.unblock(blockerId, blockedId)
+  }
+
+  list(blockerId: string, query: BlockListQuery) {
+    return this.repository.listBlocked(blockerId, query)
+  }
+
+  /** Users the viewer blocked plus users who blocked the viewer. Anonymous viewers hide nobody. */
+  hiddenUserIds(viewerId: string | null | undefined): Promise<string[]> {
+    if (!viewerId) return Promise.resolve([])
+    return this.repository.hiddenUserIds(viewerId)
+  }
+
+  relation(viewerId: string, targetId: string) {
+    return this.repository.relation(viewerId, targetId)
+  }
+
+  /** Rejects comments, replies and votes on content authored by a block partner. */
+  async assertCanInteract(
+    actorId: string,
+    contentAuthorIds: readonly (string | null | undefined)[],
+  ): Promise<void> {
+    const targets = [
+      ...new Set(contentAuthorIds.filter((id): id is string => Boolean(id) && id !== actorId)),
+    ]
+    if (await this.repository.existsBetween(actorId, targets)) {
+      return ResourceError.social.userBlocked()
+    }
+  }
+
+  /** Detail reads of a report authored by a block partner fail with a dedicated error. */
+  async assertReportVisible(viewerId: string | null | undefined, authorId: string): Promise<void> {
+    if (!viewerId || viewerId === authorId) return
+    const relation = await this.repository.relation(viewerId, authorId)
+    if (relation.viewerBlockedTarget) return ResourceError.userBlock.reportAuthorBlocked(authorId)
+    if (relation.targetBlockedViewer) return ResourceError.userBlock.reportUnavailable()
+  }
+}
+
+export function createUserBlockService(prisma: PrismaRepositoryClient): UserBlockService {
+  return new UserBlockService(new UserBlockRepository(prisma))
+}

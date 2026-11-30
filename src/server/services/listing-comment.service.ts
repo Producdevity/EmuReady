@@ -1,3 +1,4 @@
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import analytics from '@/lib/analytics'
 import { ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
@@ -23,16 +24,17 @@ export class ListingCommentService {
   }
 
   async create(input: CreateListingCommentInput): Promise<MinimalComment> {
-    if (!(await this.comments.listingExists(input.listingId))) {
-      return ResourceError.listing.notFound()
-    }
+    const targets = await this.comments.commentTargets(input.listingId, input.parentId)
+    if (!targets.listing) return ResourceError.listing.notFound()
 
-    if (
-      input.parentId &&
-      !(await this.comments.commentBelongsToListing(input.parentId, input.listingId))
-    ) {
+    if (input.parentId && targets.parent?.listingId !== input.listingId) {
       return ResourceError.comment.parentNotFound()
     }
+
+    await createUserBlockService(this.prisma).assertCanInteract(input.userId, [
+      targets.listing.authorId,
+      targets.parent?.userId,
+    ])
 
     if (!(await this.comments.userExists(input.userId))) {
       return ResourceError.user.notInDatabase(input.userId)

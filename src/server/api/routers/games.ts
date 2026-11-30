@@ -187,7 +187,7 @@ export const gamesRouter = createTRPCRouter({
 
     // Use repository to get game with built-in filtering
     const repository = new GamesRepository(ctx.prisma)
-    const game = await repository.byId(input.id, canSeeBannedUsers)
+    const game = await repository.byId(input.id, canSeeBannedUsers, ctx.session?.user?.id)
 
     if (!game) return ResourceError.game.notFound()
 

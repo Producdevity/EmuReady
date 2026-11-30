@@ -84,7 +84,7 @@ const mockPrisma = {
     update: vi.fn(),
   },
   userBan: { findMany: vi.fn() },
-  userRelationship: { findMany: vi.fn() },
+  userBlock: { findMany: vi.fn() },
   device: { findUnique: vi.fn() },
   soC: { findUnique: vi.fn() },
   emulator: { findUnique: vi.fn() },
@@ -160,7 +160,7 @@ function resetMocks() {
   mockSendNotificationEmail.mockReset()
   mockSendNotificationEmail.mockResolvedValue({ success: true })
   mockPrisma.userBan.findMany.mockResolvedValue([])
-  mockPrisma.userRelationship.findMany.mockResolvedValue([])
+  mockPrisma.userBlock.findMany.mockResolvedValue([])
   mockPrisma.notification.findFirst.mockResolvedValue(null)
   mockPrisma.notification.count.mockResolvedValue(0)
 }
@@ -350,10 +350,24 @@ describe('NotificationService', () => {
       mockPrisma.listing.findUnique.mockResolvedValue(
         makeListingRecord({ authorId: 'blocker-user' }),
       )
-      mockPrisma.userRelationship.findMany.mockResolvedValue([{ senderId: 'blocker-user' }])
+      mockPrisma.userBlock.findMany.mockResolvedValue([
+        { blockerId: 'blocker-user', blockedId: 'admin-1' },
+      ])
 
-      const users = await serviceInternals.getUsersForEvent(makeEvent())
+      const users = await serviceInternals.getUsersForEvent(makeEvent({ triggeredBy: 'admin-1' }))
       expect(users).not.toContain('blocker-user')
+    })
+
+    it('filters out users the triggering user blocked', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValue(
+        makeListingRecord({ authorId: 'blocked-user' }),
+      )
+      mockPrisma.userBlock.findMany.mockResolvedValue([
+        { blockerId: 'admin-1', blockedId: 'blocked-user' },
+      ])
+
+      const users = await serviceInternals.getUsersForEvent(makeEvent({ triggeredBy: 'admin-1' }))
+      expect(users).not.toContain('blocked-user')
     })
 
     it('game_follow synthetic events return no direct recipients', async () => {

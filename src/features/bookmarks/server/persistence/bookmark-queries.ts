@@ -3,9 +3,10 @@ import {
   type GetListingBookmarksSchema,
   type GetPcListingBookmarksSchema,
 } from '@/features/bookmarks/shared/bookmark.schemas'
+import { excludeUserIds } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, Prisma } from '@orm'
 
-function reportFilters(input: z.output<typeof GetListingBookmarksSchema>) {
+function reportFilters(input: z.output<typeof GetListingBookmarksSchema>, hiddenUserIds: string[]) {
   const game: Prisma.GameWhereInput = {
     status: ApprovalStatus.APPROVED,
     ...(input.search
@@ -15,17 +16,21 @@ function reportFilters(input: z.output<typeof GetListingBookmarksSchema>) {
   }
   return {
     status: ApprovalStatus.APPROVED,
+    authorId: excludeUserIds(hiddenUserIds),
     game,
     emulatorId: input.emulatorIds.length ? { in: input.emulatorIds } : undefined,
     performanceId: input.performanceIds.length ? { in: input.performanceIds } : undefined,
   }
 }
 
-export function buildListingBookmarkQuery(input: z.output<typeof GetListingBookmarksSchema>) {
+export function buildListingBookmarkQuery(
+  input: z.output<typeof GetListingBookmarksSchema>,
+  hiddenUserIds: string[] = [],
+) {
   const where: Prisma.ListingBookmarkWhereInput = {
     userId: input.userId,
     listing: {
-      ...reportFilters(input),
+      ...reportFilters(input, hiddenUserIds),
       ...(input.deviceIds.length ? { deviceId: { in: input.deviceIds } } : {}),
       ...(input.socIds.length ? { device: { socId: { in: input.socIds } } } : {}),
     },
@@ -49,11 +54,14 @@ export function buildListingBookmarkQuery(input: z.output<typeof GetListingBookm
   return { where, orderBy }
 }
 
-export function buildPcListingBookmarkQuery(input: z.output<typeof GetPcListingBookmarksSchema>) {
+export function buildPcListingBookmarkQuery(
+  input: z.output<typeof GetPcListingBookmarksSchema>,
+  hiddenUserIds: string[] = [],
+) {
   const where: Prisma.PcListingBookmarkWhereInput = {
     userId: input.userId,
     pcListing: {
-      ...reportFilters(input),
+      ...reportFilters(input, hiddenUserIds),
       ...(input.cpuIds.length ? { cpuId: { in: input.cpuIds } } : {}),
       ...(input.gpuIds.length ? { gpuId: { in: input.gpuIds } } : {}),
       ...(input.memoryMin !== null || input.memoryMax !== null
