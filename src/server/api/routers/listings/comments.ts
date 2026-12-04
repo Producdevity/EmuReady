@@ -1,3 +1,4 @@
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import analytics from '@/lib/analytics'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
@@ -37,71 +38,24 @@ export const commentsRouter = createTRPCRouter({
   get: publicProcedure.input(GetCommentsSchema).query(async ({ ctx, input }) => {
     const { listingId } = input
     const repository = new CommentsRepository(ctx.prisma)
-    const comments = await repository.listByListing(listingId, ctx.session?.user?.role)
+    const comments = await repository.listByListing(
+      listingId,
+      ctx.session?.user?.role,
+      ctx.session?.user?.id,
+    )
     return { comments }
   }),
 
   getSorted: publicProcedure.input(GetSortedCommentsSchema).query(async ({ ctx, input }) => {
-    const listing = await ctx.prisma.listing.findUnique({
-      where: { id: input.listingId },
-      select: {
-        id: true,
-        emulatorId: true,
-        pinnedCommentId: true,
-        pinnedAt: true,
-        pinnedByUser: { select: { id: true, name: true, profileImage: true, role: true } },
-      },
-    })
+    const repository = new CommentsRepository(ctx.prisma)
+    const listing = await repository.threadPinContext(input.listingId)
 
     if (!listing) return ResourceError.listing.notFound()
 
-    const canSeeBannedUsers = roleIncludesRole(ctx.session?.user?.role, Role.MODERATOR)
-
-    const allComments = await ctx.prisma.comment.findMany({
-      where: {
-        listingId: input.listingId,
-        ...(!canSeeBannedUsers && {
-          user: {
-            userBans: {
-              none: {
-                isActive: true,
-                OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-              },
-            },
-          },
-        }),
-      },
-      include: {
-        user: {
-          select: { id: true, name: true, profileImage: true, role: true },
-        },
-      },
+    const commentsWithVotes = await repository.listThread(input.listingId, {
+      canSeeBannedUsers: roleIncludesRole(ctx.session?.user?.role, Role.MODERATOR),
+      viewerId: ctx.session?.user?.id,
     })
-
-    let userCommentVotes: Record<string, boolean> = {}
-
-    if (ctx.session?.user) {
-      const votes = await ctx.prisma.commentVote.findMany({
-        where: {
-          userId: ctx.session.user.id,
-          comment: { listingId: input.listingId },
-        },
-        select: { commentId: true, value: true },
-      })
-
-      userCommentVotes = votes.reduce(
-        (acc, vote) => ({
-          ...acc,
-          [vote.commentId]: vote.value,
-        }),
-        {} as Record<string, boolean>,
-      )
-    }
-
-    const commentsWithVotes = allComments.map((comment) => ({
-      ...comment,
-      userVote: userCommentVotes[comment.id] ?? null,
-    }))
 
     let commentsTree = buildCommentTree(commentsWithVotes, { replySort: 'asc' })
 
@@ -247,9 +201,17 @@ export const commentsRouter = createTRPCRouter({
       return AppError.shadowBanned()
     }
 
-    const comment = await ctx.prisma.comment.findUnique({ where: { id: commentId } })
+    const comment = await ctx.prisma.comment.findUnique({
+      where: { id: commentId },
+      include: { listing: { select: { authorId: true } } },
+    })
 
     if (!comment) return ResourceError.comment.notFound()
+
+    const replyChainAuthorIds = await new CommentsRepository(ctx.prisma).replyChainAuthorIds(
+      comment.listingId,
+      comment.id,
+    )
 
     // Fetch `existingVote` inside the transaction: two concurrent votes from
     // the same user could both read null and both attempt to insert,
@@ -260,6 +222,11 @@ export const commentsRouter = createTRPCRouter({
       const existingVote = await tx.commentVote.findUnique({
         where: { userId_commentId: { userId, commentId } },
       })
+      await createUserBlockService(tx).assertCanVote(
+        userId,
+        [comment.listing.authorId, ...replyChainAuthorIds],
+        { existing: existingVote?.value ?? null, next: value },
+      )
 
       let voteResult
       let scoreChange: number

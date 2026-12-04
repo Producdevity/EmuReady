@@ -7,11 +7,17 @@ import {
   PROFILE_ACCESS_REASONS,
 } from './profile-access.service'
 
-const database = vi.hoisted(() => ({ user: { findUnique: vi.fn() } }))
+const database = vi.hoisted(() => ({
+  user: { findUnique: vi.fn() },
+  userBlock: { findMany: vi.fn() },
+}))
 vi.mock('@/server/db', () => ({ prisma: database }))
 
 describe('profile access service', () => {
-  beforeEach(() => vi.resetAllMocks())
+  beforeEach(() => {
+    vi.resetAllMocks()
+    database.userBlock.findMany.mockResolvedValue([])
+  })
 
   describe('PRIVATE_PROFILE_SETTINGS', () => {
     it('should have all fields set to false', () => {
@@ -65,6 +71,46 @@ describe('profile access service', () => {
         expect(result.isBanned).toBe(true)
         expect(result.isMod).toBe(true)
       }
+    })
+
+    it('should return blocked when the viewer blocked the owner, before privacy is checked', async () => {
+      database.user.findUnique.mockResolvedValueOnce({
+        id: 'target',
+        userBans: [],
+        settings: { profilePublic: false },
+      })
+      database.userBlock.findMany.mockResolvedValue([{ blockerId: 'viewer', blockedId: 'target' }])
+
+      const result = await checkProfileAccess(prisma, 'target', {
+        currentUserId: 'viewer',
+        currentUserRole: Role.ADMIN,
+      })
+
+      expect(result).toEqual({ accessible: false, reason: PROFILE_ACCESS_REASONS.BLOCKED })
+    })
+
+    it('should return blocked_by_owner when the owner blocked the viewer, even if both blocked', async () => {
+      database.user.findUnique.mockResolvedValueOnce({ id: 'target', userBans: [], settings: null })
+      database.userBlock.findMany.mockResolvedValue([
+        { blockerId: 'viewer', blockedId: 'target' },
+        { blockerId: 'target', blockedId: 'viewer' },
+      ])
+
+      const result = await checkProfileAccess(prisma, 'target', {
+        currentUserId: 'viewer',
+        currentUserRole: Role.USER,
+      })
+
+      expect(result).toEqual({ accessible: false, reason: PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER })
+    })
+
+    it('should not look up blocks for anonymous viewers', async () => {
+      database.user.findUnique.mockResolvedValueOnce({ id: 'target', userBans: [], settings: null })
+
+      const result = await checkProfileAccess(prisma, 'target', {})
+
+      expect(result).toMatchObject({ accessible: true, hiddenUserIds: [] })
+      expect(database.userBlock.findMany).not.toHaveBeenCalled()
     })
 
     it('should return private when profilePublic: false and viewer is not owner/mod', async () => {

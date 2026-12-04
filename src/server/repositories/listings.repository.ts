@@ -1,7 +1,9 @@
 import { PAGINATION } from '@/data/constants'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { AppError, ResourceError } from '@/lib/errors'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
+import { pruneHiddenCommentSubtrees } from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import {
@@ -10,6 +12,7 @@ import {
   buildReportAuthorVisibilityFilter,
   buildApprovalStatusFilter,
 } from '@/server/utils/query-builders'
+import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { validateCustomFields } from '@/server/utils/validate-custom-fields'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { calculateWilsonScore } from '@/utils/wilson-score'
@@ -78,6 +81,7 @@ export interface ListingRiskCandidate {
  */
 export class ListingsRepository extends BaseRepository {
   protected readonly sortOrder: Prisma.SortOrder = Prisma.SortOrder.desc
+  private readonly userBlocks = createUserBlockService(this.prisma)
 
   // Static query shapes for this repository
   static readonly includes = {
@@ -175,6 +179,16 @@ export class ListingsRepository extends BaseRepository {
       _count: { select: { votes: true, comments: true } },
     } satisfies Prisma.ListingInclude,
 
+    forHomeFeatured: {
+      game: { include: { system: true } },
+      device: { include: { brand: true } },
+      emulator: true,
+      performance: true,
+      author: { select: { id: true, name: true } },
+      developerVerifications: { include: { developer: { select: { id: true, name: true } } } },
+      _count: { select: { votes: true, comments: true } },
+    } satisfies Prisma.ListingInclude,
+
     forCompatibilityScoring: {
       game: {
         include: { system: { select: { id: true, name: true, key: true, tgdbPlatformId: true } } },
@@ -191,7 +205,10 @@ export class ListingsRepository extends BaseRepository {
    * @param filters - Listing filter options including search, IDs, and user context
    * @returns Prisma where clause object
    */
-  static buildListWhere(filters: ListingFilters): Prisma.ListingWhereInput {
+  static buildListWhere(
+    filters: ListingFilters,
+    hiddenUserIds: readonly string[] = [],
+  ): Prisma.ListingWhereInput {
     const where: Prisma.ListingWhereInput = {}
     let gameFilter: Prisma.GameWhereInput = {}
 
@@ -307,7 +324,7 @@ export class ListingsRepository extends BaseRepository {
     // My listings filter
     if (filters.myListings && filters.userId) where.authorId = filters.userId
 
-    return where
+    return andWhere(where, hiddenAuthorsWhere(hiddenUserIds))
   }
 
   /**
@@ -317,7 +334,8 @@ export class ListingsRepository extends BaseRepository {
     const limit = filters.limit || 20
     const offset = calculateOffset({ page: filters.page, offset: filters.offset }, limit)
 
-    const where = ListingsRepository.buildListWhere(filters)
+    const hiddenUserIds = await this.userBlocks.hiddenUserIds(filters.userId)
+    const where = ListingsRepository.buildListWhere(filters, hiddenUserIds)
 
     // Build order by clause - now includes native success rate sorting!
     const orderBy = this.buildOrderBy(filters.sortField, filters.sortDirection)
@@ -464,6 +482,9 @@ export class ListingsRepository extends BaseRepository {
       throw ResourceError.listing.notFound()
     }
 
+    await this.userBlocks.assertReportVisible(userId, listing.authorId)
+    const hiddenUserIds = await this.userBlocks.hiddenUserIds(userId)
+
     const userVote = userId
       ? await this.prisma.vote.findUnique({
           where: { userId_listingId: { userId, listingId: listing.id } },
@@ -480,6 +501,7 @@ export class ListingsRepository extends BaseRepository {
 
     return {
       ...listing,
+      comments: pruneHiddenCommentSubtrees(listing.comments, hiddenUserIds),
       upVotes,
       downVotes,
       totalVotes: listing.voteCount,
@@ -691,17 +713,21 @@ export class ListingsRepository extends BaseRepository {
   /**
    * Get featured listings (high success rate)
    */
-  async listFeatured(limit: number = 10) {
+  async listFeatured(limit: number = 10, viewerId?: string) {
+    const hiddenUserIds = await this.userBlocks.hiddenUserIds(viewerId)
     const listings = await this.prisma.listing.findMany({
-      where: {
-        status: ApprovalStatus.APPROVED,
-        game: {
+      where: andWhere<Prisma.ListingWhereInput>(
+        {
           status: ApprovalStatus.APPROVED,
+          game: {
+            status: ApprovalStatus.APPROVED,
+          },
+          // Filter by success rate using materialized column
+          successRate: { gte: 0.7 },
+          voteCount: { gte: 1 }, // Ensure at least one vote
         },
-        // Filter by success rate using materialized column
-        successRate: { gte: 0.7 },
-        voteCount: { gte: 1 }, // Ensure at least one vote
-      },
+        hiddenAuthorsWhere(hiddenUserIds),
+      ),
       take: limit,
       orderBy: [
         { successRate: 'desc' }, // Wilson Score accounts for both rate and confidence
@@ -742,6 +768,46 @@ export class ListingsRepository extends BaseRepository {
     })
   }
 
+  async listHomeFeatured(options: { viewerId?: string; showNsfw?: boolean }) {
+    const hiddenUserIds = await this.userBlocks.hiddenUserIds(options.viewerId)
+    const listings = await this.prisma.listing.findMany({
+      where: andWhere<Prisma.ListingWhereInput>(
+        {
+          status: ApprovalStatus.APPROVED,
+          game: {
+            status: ApprovalStatus.APPROVED,
+            ...(options.showNsfw ? {} : { isErotic: false }),
+          },
+        },
+        hiddenAuthorsWhere(hiddenUserIds),
+      ),
+      orderBy: { createdAt: 'desc' },
+      take: 3,
+      include: ListingsRepository.includes.forHomeFeatured,
+    })
+
+    const verifiedDevelopers = listings.length
+      ? await this.prisma.verifiedDeveloper.findMany({
+          where: {
+            OR: listings.flatMap((l) =>
+              l.authorId ? [{ userId: l.authorId, emulatorId: l.emulatorId }] : [],
+            ),
+          },
+          select: { userId: true, emulatorId: true },
+        })
+      : []
+    const verifiedSet = new Set(verifiedDevelopers.map((v) => `${v.userId}_${v.emulatorId}`))
+
+    return listings.map((listing) => ({
+      ...listing,
+      successRate: listing.successRate,
+      upVotes: listing.upvoteCount,
+      downVotes: listing.downvoteCount,
+      totalVotes: listing.voteCount,
+      isVerifiedDeveloper: verifiedSet.has(`${listing.authorId}_${listing.emulatorId}`),
+    }))
+  }
+
   /**
    * Get recent listings
    */
@@ -759,7 +825,18 @@ export class ListingsRepository extends BaseRepository {
   /**
    * Get user's listings
    */
-  async listByUserId(userId: string, includeUnapproved: boolean = false) {
+  async listByUserId(
+    userId: string,
+    includeUnapproved: boolean = false,
+    viewerId?: string,
+  ): ReturnType<ListingsRepository['list']> {
+    if (viewerId && viewerId !== userId) {
+      const hiddenUserIds = await this.userBlocks.hiddenUserIds(viewerId)
+      if (hiddenUserIds.includes(userId)) {
+        return { listings: [], pagination: paginate({ total: 0, page: 1, limit: 20 }) }
+      }
+    }
+
     const filters: ListingFilters = {
       authorId: userId,
       userId,

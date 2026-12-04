@@ -1,4 +1,7 @@
-import { checkProfileAccess } from '@/features/users/server/profile-access.service'
+import {
+  checkProfileAccess,
+  PROFILE_ACCESS_REASONS,
+} from '@/features/users/server/profile-access.service'
 import { ResourceError } from '@/lib/errors'
 import {
   AddDevicePreferenceSchema,
@@ -61,23 +64,33 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
 
   profile: mobileProtectedProcedure.input(GetUserProfileSchema).query(async ({ ctx, input }) => {
     const access = await checkProfileAccess(ctx.prisma, input.userId, {
-      currentUserId: ctx.session.user.id,
+      currentUserId: ctx.viewerId ?? undefined,
       currentUserRole: ctx.session.user.role,
     })
 
     if (!access.accessible) {
-      if (access.reason === 'not_found') return null
-      if (access.reason === 'banned') return ResourceError.user.profileNotAccessible()
+      if (access.reason === PROFILE_ACCESS_REASONS.NOT_FOUND) return null
+      if (
+        access.reason === PROFILE_ACCESS_REASONS.BANNED ||
+        access.reason === PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER
+      ) {
+        return ResourceError.user.profileNotAccessible()
+      }
 
       const user = await ctx.prisma.user.findUnique({
         where: { id: input.userId },
         select: { id: true, name: true, createdAt: true },
       })
       if (!user) return null
-      return { ...user, bio: null, _count: { listings: 0, votes: 0, comments: 0 } }
+      return {
+        ...user,
+        bio: null,
+        _count: { listings: 0, votes: 0, comments: 0 },
+        blockedByViewer: access.reason === PROFILE_ACCESS_REASONS.BLOCKED,
+      }
     }
 
-    return await ctx.prisma.user.findUnique({
+    const user = await ctx.prisma.user.findUnique({
       where: { id: input.userId },
       select: {
         id: true,
@@ -87,6 +100,7 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
         _count: { select: { listings: true, votes: true, comments: true } },
       },
     })
+    return user ? { ...user, blockedByViewer: false } : null
   }),
 
   updateProfile: mobileProtectedProcedure

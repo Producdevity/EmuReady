@@ -1,3 +1,6 @@
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
+import { BlockedUsersOutputSchema } from '@/features/user-blocks/shared/user-block-output.schemas'
+import { createMutationSuccess, MutationSuccessSchema } from '@/schemas/common'
 import {
   BlockUserSchema,
   FollowUserSchema,
@@ -49,7 +52,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
       input.page,
       input.limit,
       {
-        requestingUserId: ctx.session?.user?.id,
+        requestingUserId: ctx.viewerId ?? undefined,
         requestingUserRole: ctx.session?.user?.role,
       },
       input.search,
@@ -63,7 +66,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
       input.page,
       input.limit,
       {
-        requestingUserId: ctx.session?.user?.id,
+        requestingUserId: ctx.viewerId ?? undefined,
         requestingUserRole: ctx.session?.user?.role,
       },
       input.search,
@@ -120,7 +123,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
       input.page,
       input.limit,
       {
-        requestingUserId: ctx.session.user.id,
+        requestingUserId: ctx.viewerId ?? undefined,
         requestingUserRole: ctx.session.user.role,
       },
       input.search,
@@ -137,32 +140,38 @@ export const mobileSocialRouter = createMobileTRPCRouter({
       return repo.getRelationshipStatus(ctx.session.user.id, input.userId)
     }),
 
-  blockUser: mobileProtectedProcedure.input(BlockUserSchema).mutation(async ({ ctx, input }) => {
-    const repo = new SocialRepository(ctx.prisma)
-    await repo.blockUser(ctx.session.user.id, input.userId)
-    return { success: true }
-  }),
+  blockUser: mobileProtectedProcedure
+    .input(BlockUserSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      await createUserBlockService(ctx.prisma).block(ctx.session.user.id, input.userId)
+      return createMutationSuccess()
+    }),
 
   unblockUser: mobileProtectedProcedure
     .input(UnblockUserSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      await repo.unblockUser(ctx.session.user.id, input.userId)
-      return { success: true }
+      await createUserBlockService(ctx.prisma).unblock(ctx.session.user.id, input.userId)
+      return createMutationSuccess()
     }),
 
   getBlockedUsers: mobileProtectedProcedure
     .input(GetBlockedUsersSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getBlockedUsers(ctx.session.user.id, input.page, input.limit, input.search)
-    }),
+    .output(BlockedUsersOutputSchema)
+    .query(({ ctx, input }) =>
+      createUserBlockService(ctx.prisma).list(ctx.session.user.id, {
+        page: input.page,
+        limit: input.limit,
+        search: input.search,
+      }),
+    ),
 
   getActivityFeed: mobileProtectedProcedure
     .input(GetActivityFeedSchema)
     .query(async ({ ctx, input }) => {
       const repo = new SocialRepository(ctx.prisma)
-      return repo.getActivityFeed(ctx.session.user.id, input.page, input.limit, {
+      return repo.getActivityFeed(ctx.session.user.id, ctx.viewerId, input.page, input.limit, {
         scope: input.scope,
         type: input.type,
       })

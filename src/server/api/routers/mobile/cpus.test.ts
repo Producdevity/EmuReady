@@ -50,6 +50,7 @@ function createCaller() {
       prisma,
       headers: new Headers(),
       apiKey: null,
+      viewerId: null,
     }),
   }
 }

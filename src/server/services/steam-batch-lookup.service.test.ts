@@ -187,9 +187,10 @@ describe('lookupGamesBySteamAppIds', () => {
       emulatorName: 'GameHub',
       maxListingsPerGame: 1,
       showNsfw: false,
+      hiddenUserIds: [],
     })
     expect(steamBatchQueryCacheMock.set).toHaveBeenCalledWith(
-      'batch:999,220:GameHub:1:false:true',
+      'batch:999,220:GameHub:1:false:true:none',
       response,
     )
   })

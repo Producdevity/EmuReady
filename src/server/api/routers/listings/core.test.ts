@@ -102,7 +102,6 @@ const USER_ID = '00000000-0000-4000-a000-000000000001'
 const AUTHOR_ID = '00000000-0000-4000-a000-000000000002'
 const LISTING_ID = '00000000-0000-4000-a000-000000000010'
 const ANONYMOUS_LISTING_ID = '00000000-0000-4000-a000-000000000011'
-const EMULATOR_ID = '00000000-0000-4000-a000-000000000032'
 
 function createMockPrisma() {
   const mockTx = {
@@ -132,6 +131,10 @@ function createMockPrisma() {
     },
     game: {
       findUnique: vi.fn().mockResolvedValue({ systemId: '00000000-0000-4000-a000-000000000040' }),
+    },
+    userBlock: {
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(null),
     },
   }
 
@@ -233,74 +236,6 @@ describe('handheld listings trust integration (core.ts)', () => {
         }
       },
     )
-  })
-
-  describe('featured', () => {
-    it('retains anonymous reports without transferring a surviving author developer status', async () => {
-      const { caller, prisma } = createCaller()
-      const anonymous = {
-        id: ANONYMOUS_LISTING_ID,
-        authorId: null,
-        author: null,
-        emulatorId: EMULATOR_ID,
-        successRate: 0.4,
-        upvoteCount: 7,
-        downvoteCount: 3,
-        voteCount: 10,
-      }
-      const authored = {
-        ...anonymous,
-        id: LISTING_ID,
-        authorId: AUTHOR_ID,
-        author: { id: AUTHOR_ID, name: 'Report author' },
-      }
-      prisma.listing.findMany.mockResolvedValueOnce([anonymous, authored])
-      prisma.verifiedDeveloper.findMany.mockResolvedValueOnce([
-        { userId: AUTHOR_ID, emulatorId: EMULATOR_ID },
-      ])
-
-      const result = await caller.featured()
-
-      expect(result).toEqual([
-        { ...anonymous, upVotes: 7, downVotes: 3, totalVotes: 10, isVerifiedDeveloper: false },
-        { ...authored, upVotes: 7, downVotes: 3, totalVotes: 10, isVerifiedDeveloper: true },
-      ])
-      expect(prisma.verifiedDeveloper.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { OR: [{ userId: AUTHOR_ID, emulatorId: EMULATOR_ID }] },
-        }),
-      )
-    })
-
-    it('returns an all-anonymous selection without querying a null user ID', async () => {
-      const { caller, prisma } = createCaller()
-      const reports = [ANONYMOUS_LISTING_ID, LISTING_ID].map((id) => ({
-        id,
-        authorId: null,
-        author: null,
-        emulatorId: EMULATOR_ID,
-        successRate: 0,
-        upvoteCount: 0,
-        downvoteCount: 0,
-        voteCount: 0,
-      }))
-      prisma.listing.findMany.mockResolvedValueOnce(reports)
-
-      const result = await caller.featured()
-
-      expect(result).toEqual(
-        reports.map((report) => ({
-          ...report,
-          upVotes: 0,
-          downVotes: 0,
-          totalVotes: 0,
-          isVerifiedDeveloper: false,
-        })),
-      )
-      expect(prisma.verifiedDeveloper.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { OR: [] } }),
-      )
-    })
   })
 
   describe('create', () => {

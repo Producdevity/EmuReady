@@ -114,6 +114,8 @@ const mockRepositoryGetPendingListings = vi.fn()
 const mockRepositoryGetPendingListingRiskCandidates = vi.fn()
 const mockRepositoryGetPendingListingsByIds = vi.fn()
 const mockRepositoryGetVerifiedEmulatorIds = vi.fn()
+const mockRepositoryCommentTargets = vi.fn()
+const mockRepositoryReplyChainAuthorIds = vi.fn()
 
 vi.mock('@/server/repositories/pc-listings.repository', () => ({
   PcListingsRepository: vi.fn().mockImplementation(function MockPcListingsRepository() {
@@ -126,6 +128,8 @@ vi.mock('@/server/repositories/pc-listings.repository', () => ({
       getPendingListingRiskCandidates: mockRepositoryGetPendingListingRiskCandidates,
       getPendingListingsByIds: mockRepositoryGetPendingListingsByIds,
       getVerifiedEmulatorIds: mockRepositoryGetVerifiedEmulatorIds,
+      commentTargets: mockRepositoryCommentTargets,
+      replyChainAuthorIds: mockRepositoryReplyChainAuthorIds,
       list: vi.fn().mockResolvedValue({ pcListings: [], pagination: {} }),
       getUserVote: vi.fn().mockResolvedValue(null),
     }
@@ -151,6 +155,7 @@ const AUTHOR_ID = '00000000-0000-4000-a000-000000000002'
 const ADMIN_ID = '00000000-0000-4000-a000-000000000003'
 const CLEAN_AUTHOR_ID = '00000000-0000-4000-a000-000000000004'
 const HIGH_RISK_AUTHOR_ID = '00000000-0000-4000-a000-000000000005'
+const REPLIER_ID = '00000000-0000-4000-a000-000000000006'
 const LISTING_ID = '00000000-0000-4000-a000-000000000010'
 const LISTING_ID_B = '00000000-0000-4000-a000-000000000011'
 const LISTING_ID_C = '00000000-0000-4000-a000-000000000012'
@@ -227,6 +232,10 @@ function createMockPrisma() {
     verifiedDeveloper: {
       findMany: vi.fn().mockResolvedValue([]),
     },
+    userBlock: {
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(null),
+    },
   }
 
   return {
@@ -266,6 +275,12 @@ describe('pcListings trust integration', () => {
     mockRepositoryGetExistingVote.mockResolvedValue(null)
     mockRepositoryGetByIdWithDetails.mockResolvedValue(null)
     mockRepositoryGetVerifiedEmulatorIds.mockResolvedValue([])
+    mockRepositoryCommentTargets.mockResolvedValue({
+      pcListing: { authorId: AUTHOR_ID },
+      parent: null,
+      threadAuthorIds: [],
+    })
+    mockRepositoryReplyChainAuthorIds.mockResolvedValue([AUTHOR_ID])
     mockRepositoryGetPendingListings.mockResolvedValue({
       pcListings: [],
       pagination: { total: 0, pages: 0, page: 1, offset: 0, limit: 20 },
@@ -394,6 +409,7 @@ describe('pcListings trust integration', () => {
         id: COMMENT_ID,
         userId: AUTHOR_ID,
         pcListingId: LISTING_ID,
+        pcListing: { authorId: AUTHOR_ID },
       })
       prisma.pcListingComment.update.mockResolvedValue({ id: COMMENT_ID, score: 1 })
     }
@@ -455,7 +471,6 @@ describe('pcListings trust integration', () => {
   describe('createComment', () => {
     it('runs spam checks before creating a PC listing comment', async () => {
       const { caller, prisma } = createCaller()
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
 
       await caller.createComment({
         pcListingId: LISTING_ID,
@@ -476,7 +491,6 @@ describe('pcListings trust integration', () => {
 
     it('passes a human verification token to the spam check when retrying comment creation', async () => {
       const { caller, prisma } = createCaller()
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
 
       await caller.createComment({
         pcListingId: LISTING_ID,
@@ -496,11 +510,41 @@ describe('pcListings trust integration', () => {
       expect(prisma.pcListingComment.create).toHaveBeenCalled()
     })
 
+    it('rejects replies anywhere below a block partner comment', async () => {
+      const { caller, prisma } = createCaller()
+      mockRepositoryCommentTargets.mockResolvedValue({
+        pcListing: { authorId: CLEAN_AUTHOR_ID },
+        parent: { pcListingId: LISTING_ID, userId: CLEAN_AUTHOR_ID },
+        threadAuthorIds: [CLEAN_AUTHOR_ID, AUTHOR_ID],
+      })
+      prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+
+      await expect(
+        caller.createComment({
+          pcListingId: LISTING_ID,
+          content: 'Reply deep inside a blocked thread',
+          parentId: COMMENT_ID,
+        }),
+      ).rejects.toThrow('Cannot interact with this user')
+
+      expect(prisma.userBlock.findFirst).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { blockerId: USER_ID, blockedId: { in: [CLEAN_AUTHOR_ID, AUTHOR_ID] } },
+            { blockedId: USER_ID, blockerId: { in: [CLEAN_AUTHOR_ID, AUTHOR_ID] } },
+          ],
+        },
+        select: { id: true },
+      })
+      expect(prisma.pcListingComment.create).not.toHaveBeenCalled()
+    })
+
     it('rejects replies when the parent comment belongs to another PC report', async () => {
       const { caller, prisma } = createCaller()
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
-      prisma.pcListingComment.findUnique.mockResolvedValue({
-        pcListingId: '00000000-0000-4000-a000-000000000099',
+      mockRepositoryCommentTargets.mockResolvedValue({
+        pcListing: { authorId: AUTHOR_ID },
+        parent: { pcListingId: '00000000-0000-4000-a000-000000000099', userId: AUTHOR_ID },
+        threadAuthorIds: [AUTHOR_ID],
       })
 
       await expect(
@@ -1219,6 +1263,7 @@ describe('pcListings trust integration', () => {
         id: COMMENT_ID,
         userId: AUTHOR_ID,
         pcListingId: LISTING_ID,
+        pcListing: { authorId: AUTHOR_ID },
       })
       prisma.pcListingCommentVote.findUnique.mockResolvedValue(null)
       prisma.pcListingComment.update.mockResolvedValue({ id: COMMENT_ID, score: 1 })
@@ -1281,6 +1326,35 @@ describe('pcListings trust integration', () => {
           listingType: 'pc',
         }),
       )
+    })
+
+    it('rejects a vote on a reply below a block partner comment', async () => {
+      const { caller, prisma } = createCaller()
+      setupCommentMocks(prisma)
+      prisma.pcListingComment.findUnique.mockResolvedValue({
+        id: COMMENT_ID,
+        userId: REPLIER_ID,
+        pcListingId: LISTING_ID,
+        pcListing: { authorId: CLEAN_AUTHOR_ID },
+      })
+      mockRepositoryReplyChainAuthorIds.mockResolvedValue([REPLIER_ID, AUTHOR_ID])
+      prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+
+      await expect(caller.voteComment({ commentId: COMMENT_ID, value: true })).rejects.toThrow(
+        'Cannot interact with this user',
+      )
+
+      expect(mockRepositoryReplyChainAuthorIds).toHaveBeenCalledWith(LISTING_ID, COMMENT_ID)
+      expect(prisma.userBlock.findFirst).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { blockerId: USER_ID, blockedId: { in: [CLEAN_AUTHOR_ID, REPLIER_ID, AUTHOR_ID] } },
+            { blockedId: USER_ID, blockerId: { in: [CLEAN_AUTHOR_ID, REPLIER_ID, AUTHOR_ID] } },
+          ],
+        },
+        select: { id: true },
+      })
+      expect(prisma.pcListingCommentVote.create).not.toHaveBeenCalled()
     })
 
     it('fetches existingVote inside the $transaction callback', async () => {

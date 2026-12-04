@@ -8,6 +8,7 @@ import {
   MobilePcListingGpuResponseSchema,
   MobilePcListingGpusSchema,
 } from '@/features/hardware/gpu/shared/gpu.schemas'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
 import { CreatePcListingSchema, GetPcListingsSchema, UpdatePcListingSchema } from '@/schemas/mobile'
@@ -41,7 +42,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     const pcListing = await repository.getByIdWithDetails(
       input.id,
       canSeeBannedUsers,
-      ctx.session?.user?.id,
+      ctx.viewerId ?? undefined,
     )
 
     if (!pcListing) return ResourceError.pcListing.notFound()
@@ -115,7 +116,8 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       baseWhere,
       canSeeBannedUsers,
       ctx.session?.user?.role,
-      ctx.session?.user?.id,
+      ctx.viewerId ?? undefined,
+      await createUserBlockService(ctx.prisma).hiddenUserIds(ctx.viewerId),
     )
 
     const [pcListings, total] = await Promise.all([

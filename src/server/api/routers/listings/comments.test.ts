@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { Role } from '@orm/client'
 
 vi.unmock('@/server/api/trpc')
@@ -57,6 +58,8 @@ const { commentsRouter } = await import('./comments')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'
 const AUTHOR_ID = '00000000-0000-4000-a000-000000000002'
+const REPORT_AUTHOR_ID = '00000000-0000-4000-a000-000000000003'
+const REPLIER_ID = '00000000-0000-4000-a000-000000000004'
 const LISTING_ID = '00000000-0000-4000-a000-000000000010'
 const COMMENT_ID = '00000000-0000-4000-a000-000000000020'
 const PARENT_COMMENT_ID = '00000000-0000-4000-a000-000000000021'
@@ -80,6 +83,7 @@ function createMockPrisma() {
         user: { id: USER_ID, name: 'Test User', profileImage: null },
       }),
       findUnique: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
       update: vi.fn().mockResolvedValue({ id: COMMENT_ID, score: 1 }),
     },
     listing: {
@@ -87,6 +91,10 @@ function createMockPrisma() {
     },
     user: {
       findUnique: vi.fn().mockResolvedValue({ id: USER_ID }),
+    },
+    userBlock: {
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(null),
     },
   }
 
@@ -133,7 +141,11 @@ describe('handheld comments router — voteComment', () => {
       id: COMMENT_ID,
       userId: AUTHOR_ID,
       listingId: LISTING_ID,
+      listing: { authorId: REPORT_AUTHOR_ID },
     })
+    prisma.comment.findMany.mockResolvedValue([
+      { id: COMMENT_ID, parentId: null, userId: AUTHOR_ID },
+    ])
     prisma.commentVote.findUnique.mockResolvedValue(null)
     prisma.comment.update.mockResolvedValue({ id: COMMENT_ID, score: 1 })
   }
@@ -154,6 +166,95 @@ describe('handheld comments router — voteComment', () => {
         listingType: 'handheld',
       }),
     )
+  })
+
+  it('rejects the vote before writing when the comment or report author is a block partner', async () => {
+    const { caller, prisma } = createCaller()
+    setupCommentMocks(prisma)
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+
+    await expect(caller.vote({ commentId: COMMENT_ID, value: true })).rejects.toThrow(
+      'Cannot interact with this user',
+    )
+    expect(prisma.userBlock.findFirst).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { blockerId: USER_ID, blockedId: { in: [REPORT_AUTHOR_ID, AUTHOR_ID] } },
+          { blockedId: USER_ID, blockerId: { in: [REPORT_AUTHOR_ID, AUTHOR_ID] } },
+        ],
+      },
+      select: { id: true },
+    })
+    expect(prisma.commentVote.create).not.toHaveBeenCalled()
+    expect(mockHandleCommentVoteTrustEffects).not.toHaveBeenCalled()
+  })
+
+  it('rejects a vote on a reply below a block partner comment', async () => {
+    const { caller, prisma } = createCaller()
+    setupCommentMocks(prisma)
+    prisma.comment.findUnique.mockResolvedValue({
+      id: COMMENT_ID,
+      userId: REPLIER_ID,
+      listingId: LISTING_ID,
+      parentId: PARENT_COMMENT_ID,
+      listing: { authorId: REPORT_AUTHOR_ID },
+    })
+    prisma.comment.findMany.mockResolvedValue([
+      { id: PARENT_COMMENT_ID, parentId: null, userId: AUTHOR_ID },
+      { id: COMMENT_ID, parentId: PARENT_COMMENT_ID, userId: REPLIER_ID },
+    ])
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+    const replyChain = vi.spyOn(CommentsRepository.prototype, 'replyChainAuthorIds')
+
+    await expect(caller.vote({ commentId: COMMENT_ID, value: true })).rejects.toThrow(
+      'Cannot interact with this user',
+    )
+    expect(replyChain).toHaveBeenCalledWith(LISTING_ID, COMMENT_ID)
+    replyChain.mockRestore()
+    expect(prisma.userBlock.findFirst).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { blockerId: USER_ID, blockedId: { in: [REPORT_AUTHOR_ID, REPLIER_ID, AUTHOR_ID] } },
+          { blockedId: USER_ID, blockerId: { in: [REPORT_AUTHOR_ID, REPLIER_ID, AUTHOR_ID] } },
+        ],
+      },
+      select: { id: true },
+    })
+    expect(prisma.commentVote.create).not.toHaveBeenCalled()
+  })
+
+  it('still removes a vote cast before the block', async () => {
+    const { caller, prisma } = createCaller()
+    setupCommentMocks(prisma)
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+    prisma.commentVote.findUnique.mockResolvedValue({
+      userId: USER_ID,
+      commentId: COMMENT_ID,
+      value: true,
+    })
+
+    await caller.vote({ commentId: COMMENT_ID, value: true })
+
+    expect(prisma.commentVote.delete).toHaveBeenCalledWith({
+      where: { userId_commentId: { userId: USER_ID, commentId: COMMENT_ID } },
+    })
+    expect(prisma.userBlock.findFirst).not.toHaveBeenCalled()
+  })
+
+  it('rejects changing a vote cast before the block', async () => {
+    const { caller, prisma } = createCaller()
+    setupCommentMocks(prisma)
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+    prisma.commentVote.findUnique.mockResolvedValue({
+      userId: USER_ID,
+      commentId: COMMENT_ID,
+      value: true,
+    })
+
+    await expect(caller.vote({ commentId: COMMENT_ID, value: false })).rejects.toThrow(
+      'Cannot interact with this user',
+    )
+    expect(prisma.commentVote.update).not.toHaveBeenCalled()
   })
 
   it('dispatches trust effects with change action on vote flip', async () => {
@@ -333,6 +434,40 @@ describe('handheld comments router — create', () => {
         isReply: true,
       }),
     )
+  })
+
+  it('rejects a reply anywhere below a block partner comment', async () => {
+    const { caller, prisma } = createCaller()
+    prisma.comment.findUnique.mockResolvedValue({ listingId: LISTING_ID, userId: USER_ID })
+    prisma.comment.findMany.mockResolvedValue([
+      { id: COMMENT_ID, parentId: null, userId: AUTHOR_ID },
+      { id: PARENT_COMMENT_ID, parentId: COMMENT_ID, userId: USER_ID },
+    ])
+    prisma.listing.findUnique.mockResolvedValue({ authorId: USER_ID })
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+
+    await expect(
+      caller.create({
+        listingId: LISTING_ID,
+        content: 'Replying inside a blocked thread',
+        parentId: PARENT_COMMENT_ID,
+      }),
+    ).rejects.toThrow('Cannot interact with this user')
+
+    expect(prisma.comment.findMany).toHaveBeenCalledWith({
+      where: { listingId: LISTING_ID },
+      select: { id: true, parentId: true, userId: true },
+    })
+    expect(prisma.userBlock.findFirst).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { blockerId: USER_ID, blockedId: { in: [AUTHOR_ID] } },
+          { blockedId: USER_ID, blockerId: { in: [AUTHOR_ID] } },
+        ],
+      },
+      select: { id: true },
+    })
+    expect(prisma.comment.create).not.toHaveBeenCalled()
   })
 
   it('does not track first comment journey analytics after the first comment', async () => {

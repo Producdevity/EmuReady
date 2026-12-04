@@ -2,6 +2,8 @@
 
 import { notFound, useParams } from 'next/navigation'
 import { ListingDetailSkeleton } from '@/app/listings/shared/components'
+import { BlockedReportNotice } from '@/features/user-blocks/client/components/BlockedReportNotice'
+import { getBlockedContent } from '@/features/user-blocks/client/utils/getBlockedContent'
 import { api } from '@/lib/api'
 import sanitizeForClient from '@/utils/sanitizeForClient'
 import PcListingDetailsClient from './components/PcListingDetailsClient'
@@ -16,6 +18,9 @@ function PcListingDetailsPage() {
   if (pcListingQuery.isPending) {
     return <ListingDetailSkeleton variant="pc" />
   }
+
+  const blocked = getBlockedContent(pcListingQuery.error)
+  if (blocked) return <BlockedReportNotice blocked={blocked} backHref="/pc-listings" />
 
   if (pcListingQuery.error || !pcListingQuery.data) return notFound()
 

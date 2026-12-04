@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
   listingBookmark: { findMany: vi.fn(), count: vi.fn() },
   pcListingBookmark: { findMany: vi.fn(), count: vi.fn() },
+  userBlock: { findMany: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: mocks }))
 
@@ -20,6 +21,7 @@ const owner = { requestingUserId: userId }
 
 beforeEach(() => {
   vi.resetAllMocks()
+  mocks.userBlock.findMany.mockResolvedValue([])
   mocks.user.findUnique.mockResolvedValue({ settings: { bookmarksVisible: false } })
   mocks.listingBookmark.findMany.mockResolvedValue([])
   mocks.listingBookmark.count.mockResolvedValue(13)
@@ -40,6 +42,30 @@ it('counts only approved reports with approved games for the visible profile tab
 it('hides bookmark counts before querying either saved-report total', async () => {
   await expect(
     new BookmarkRepository(prisma).counts(userId, { requestingUserId: 'another-user' }),
+  ).resolves.toEqual({ visibility: 'hidden' })
+  expect(mocks.listingBookmark.count).not.toHaveBeenCalled()
+  expect(mocks.pcListingBookmark.count).not.toHaveBeenCalled()
+})
+
+it('leaves block partners out of bookmark counts, matching the lists', async () => {
+  mocks.userBlock.findMany.mockResolvedValue([{ blockerId: 'blocked-author', blockedId: userId }])
+  await new BookmarkRepository(prisma).counts(userId, owner)
+  const report = {
+    status: 'APPROVED',
+    game: { status: 'APPROVED' },
+    NOT: { author: { id: { in: ['blocked-author'] } } },
+  }
+  expect(mocks.listingBookmark.count).toHaveBeenCalledWith({ where: { userId, listing: report } })
+  expect(mocks.pcListingBookmark.count).toHaveBeenCalledWith({
+    where: { userId, pcListing: report },
+  })
+})
+
+it('hides the bookmark counts of a block partner', async () => {
+  mocks.user.findUnique.mockResolvedValue({ settings: { bookmarksVisible: true } })
+  mocks.userBlock.findMany.mockResolvedValue([{ blockerId: userId, blockedId: 'viewer' }])
+  await expect(
+    new BookmarkRepository(prisma).counts(userId, { requestingUserId: 'viewer' }),
   ).resolves.toEqual({ visibility: 'hidden' })
   expect(mocks.listingBookmark.count).not.toHaveBeenCalled()
   expect(mocks.pcListingBookmark.count).not.toHaveBeenCalled()
@@ -131,6 +157,28 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark browsing', (variant) => 
     await expect(
       list({ userId, systemIds: [entityId] }, { requestingUserId: 'another-user' }),
     ).resolves.toMatchObject({ visibility: 'hidden' })
+    expect(model().findMany).not.toHaveBeenCalled()
+    expect(model().count).not.toHaveBeenCalled()
+  })
+
+  it('leaves out saved reports authored by block partners', async () => {
+    mocks.userBlock.findMany.mockResolvedValue([{ blockerId: 'blocked-author', blockedId: userId }])
+    await list({ userId })
+    const where = expect.objectContaining({
+      [relation]: expect.objectContaining({
+        NOT: { author: { id: { in: ['blocked-author'] } } },
+      }),
+    })
+    expect(model().findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
+    expect(model().count).toHaveBeenCalledWith({ where })
+  })
+
+  it('hides the bookmarks of a block partner', async () => {
+    mocks.user.findUnique.mockResolvedValue({ settings: { bookmarksVisible: true } })
+    mocks.userBlock.findMany.mockResolvedValue([{ blockerId: userId, blockedId: 'viewer' }])
+    await expect(list({ userId }, { requestingUserId: 'viewer' })).resolves.toMatchObject({
+      visibility: 'hidden',
+    })
     expect(model().findMany).not.toHaveBeenCalled()
     expect(model().count).not.toHaveBeenCalled()
   })

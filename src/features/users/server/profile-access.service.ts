@@ -1,14 +1,29 @@
 import { type z } from 'zod'
 import { UserRepository } from '@/features/users/server/user.repository'
+import {
+  type BlockRelation,
+  UserBlockRepository,
+} from '@/server/repositories/user-block.repository'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { type UserPrivacySettingsSchema } from '../shared/user-output.schemas'
 import type { PrismaClient } from '@orm/client'
 
+export interface ProfileBlockContext {
+  relation: BlockRelation
+  hiddenUserIds: string[]
+}
+
 interface ProfileAccessContext {
   currentUserId?: string
   currentUserRole?: Role
   showNsfw?: boolean
+  blocks?: ProfileBlockContext
+}
+
+const NO_BLOCKS: ProfileBlockContext = {
+  relation: { viewerBlockedTarget: false, targetBlockedViewer: false },
+  hiddenUserIds: [],
 }
 
 type PrivacySettings = z.output<typeof UserPrivacySettingsSchema>
@@ -17,6 +32,9 @@ export const PROFILE_ACCESS_REASONS = {
   NOT_FOUND: 'not_found',
   BANNED: 'banned',
   PRIVATE: 'private',
+  // The viewer blocked the owner.
+  BLOCKED: 'blocked',
+  BLOCKED_BY_OWNER: 'blocked_by_owner',
 } as const
 
 export type ProfileAccessReason =
@@ -30,6 +48,7 @@ interface AccessibleProfile {
   isMod: boolean
   showNsfw: boolean
   privacySettings: PrivacySettings
+  hiddenUserIds: string[]
 }
 
 interface InaccessibleProfile {
@@ -58,8 +77,24 @@ export async function checkProfileAccess(
   targetUserId: string,
   ctx: ProfileAccessContext,
 ): Promise<ProfileAccessResult> {
-  const user = await new UserRepository(prisma).profileAccessRecord(targetUserId)
-  return evaluateProfileAccess(user, targetUserId, ctx)
+  const [user, blocks] = await Promise.all([
+    new UserRepository(prisma).profileAccessRecord(targetUserId),
+    loadProfileBlockContext(new UserBlockRepository(prisma), ctx.currentUserId, targetUserId),
+  ])
+  return evaluateProfileAccess(user, targetUserId, { ...ctx, blocks })
+}
+
+export async function loadProfileBlockContext(
+  blocks: UserBlockRepository,
+  viewerId: string | undefined,
+  targetUserId: string,
+): Promise<ProfileBlockContext> {
+  if (!viewerId) return NO_BLOCKS
+  const [relation, hiddenUserIds] = await Promise.all([
+    viewerId === targetUserId ? NO_BLOCKS.relation : blocks.relation(viewerId, targetUserId),
+    blocks.hiddenUserIds(viewerId),
+  ])
+  return { relation, hiddenUserIds }
 }
 
 export function evaluateProfileAccess(
@@ -76,6 +111,14 @@ export function evaluateProfileAccess(
 
   if (isBanned && !canViewBannedUsers) {
     return { accessible: false, reason: PROFILE_ACCESS_REASONS.BANNED }
+  }
+
+  const blocks = ctx.blocks ?? NO_BLOCKS
+  if (blocks.relation.targetBlockedViewer) {
+    return { accessible: false, reason: PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER }
+  }
+  if (blocks.relation.viewerBlockedTarget) {
+    return { accessible: false, reason: PROFILE_ACCESS_REASONS.BLOCKED }
   }
 
   const privacySettings: PrivacySettings = {
@@ -99,5 +142,6 @@ export function evaluateProfileAccess(
     isMod,
     showNsfw: ctx.showNsfw ?? false,
     privacySettings,
+    hiddenUserIds: blocks.hiddenUserIds,
   }
 }

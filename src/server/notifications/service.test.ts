@@ -84,7 +84,7 @@ const mockPrisma = {
     update: vi.fn(),
   },
   userBan: { findMany: vi.fn() },
-  userRelationship: { findMany: vi.fn() },
+  userBlock: { findMany: vi.fn() },
   device: { findUnique: vi.fn() },
   soC: { findUnique: vi.fn() },
   emulator: { findUnique: vi.fn() },
@@ -160,7 +160,7 @@ function resetMocks() {
   mockSendNotificationEmail.mockReset()
   mockSendNotificationEmail.mockResolvedValue({ success: true })
   mockPrisma.userBan.findMany.mockResolvedValue([])
-  mockPrisma.userRelationship.findMany.mockResolvedValue([])
+  mockPrisma.userBlock.findMany.mockResolvedValue([])
   mockPrisma.notification.findFirst.mockResolvedValue(null)
   mockPrisma.notification.count.mockResolvedValue(0)
 }
@@ -367,14 +367,47 @@ describe('NotificationService', () => {
       expect(users).not.toContain('banned-author')
     })
 
-    it('filters out users who blocked the triggering user', async () => {
-      mockPrisma.listing.findUnique.mockResolvedValue(
-        makeListingRecord({ authorId: 'blocker-user' }),
-      )
-      mockPrisma.userRelationship.findMany.mockResolvedValue([{ senderId: 'blocker-user' }])
+    it('delivers moderation notifications to an author who blocked the moderator', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValue(makeListingRecord({ authorId: 'blocker' }))
+      mockPrisma.userBlock.findMany.mockResolvedValue([
+        { blockerId: 'blocker', blockedId: 'admin-1' },
+      ])
 
-      const users = await serviceInternals.getUsersForEvent(makeEvent())
-      expect(users).not.toContain('blocker-user')
+      const users = await serviceInternals.getUsersForEvent(makeEvent({ triggeredBy: 'admin-1' }))
+
+      expect(users).toEqual(['blocker'])
+      expect(mockPrisma.userBlock.findMany).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['the recipient blocked the actor', { blockerId: 'recipient', blockedId: 'actor' }],
+      ['the actor blocked the recipient', { blockerId: 'actor', blockedId: 'recipient' }],
+    ])('drops a social notification when %s', async (_case, block) => {
+      mockPrisma.userBlock.findMany.mockResolvedValue([block])
+
+      const users = await serviceInternals.getUsersForEvent(
+        makeEvent({
+          eventType: NOTIFICATION_EVENTS.USER_MENTIONED,
+          triggeredBy: 'actor',
+          payload: { userId: 'recipient' },
+        }),
+      )
+
+      expect(users).toEqual([])
+    })
+
+    it('withholds a social notification when blocks cannot be read', async () => {
+      mockPrisma.userBlock.findMany.mockRejectedValue(new Error('db down'))
+
+      const users = await serviceInternals.getUsersForEvent(
+        makeEvent({
+          eventType: NOTIFICATION_EVENTS.USER_MENTIONED,
+          triggeredBy: 'actor',
+          payload: { userId: 'recipient' },
+        }),
+      )
+
+      expect(users).toEqual([])
     })
 
     it('game_follow synthetic events return no direct recipients', async () => {
@@ -497,6 +530,55 @@ describe('NotificationService', () => {
       const ids = getScheduledUserIds()
       expect(ids).toContain('follower-1')
       expect(ids).toContain('follower-2')
+    })
+
+    it('skips followers with a block with the report author, not the approving moderator', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValue(makeListingRecord({ authorId: 'author-1' }))
+      mockGameFollowIterator(['blocked-author', 'blocked-moderator'])
+      mockPrisma.userBlock.findMany.mockResolvedValue([
+        { blockerId: 'blocked-author', blockedId: 'author-1' },
+      ])
+      mockPrisma.user.findUnique.mockResolvedValue({ name: 'Admin' })
+      mockPrisma.game.findUnique.mockResolvedValue({ id: 'game-1', title: 'Zelda' })
+      mockPrisma.notification.create.mockResolvedValue({ id: 'notif-1' })
+      mockPrisma.notification.findUnique.mockResolvedValue({ id: 'notif-1' })
+
+      await serviceInternals.notifyGameFollowers(makeEvent(), [], 'listing')
+
+      expect(mockPrisma.userBlock.findMany).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { blockedId: 'author-1' },
+            {
+              blockerId: 'author-1',
+              blocked: { role: { notIn: [Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN] } },
+            },
+          ],
+        },
+        select: { blockerId: true, blockedId: true },
+      })
+      expect(getScheduledUserIds()).toEqual(['blocked-moderator'])
+    })
+
+    it('reads blocks once for all follower batches', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValue(makeListingRecord({ authorId: 'author-1' }))
+      mockIterateFollowerUserIds.mockImplementation(async function* () {
+        yield ['follower-1', 'blocked-1']
+        yield ['follower-2', 'blocked-2']
+      })
+      mockPrisma.userBlock.findMany.mockResolvedValue([
+        { blockerId: 'blocked-1', blockedId: 'author-1' },
+        { blockerId: 'author-1', blockedId: 'blocked-2' },
+      ])
+      mockPrisma.user.findUnique.mockResolvedValue({ name: 'Admin' })
+      mockPrisma.game.findUnique.mockResolvedValue({ id: 'game-1', title: 'Zelda' })
+      mockPrisma.notification.create.mockResolvedValue({ id: 'notif-1' })
+      mockPrisma.notification.findUnique.mockResolvedValue({ id: 'notif-1' })
+
+      await serviceInternals.notifyGameFollowers(makeEvent(), [], 'listing')
+
+      expect(mockPrisma.userBlock.findMany).toHaveBeenCalledTimes(1)
+      expect(getScheduledUserIds()).toEqual(['follower-1', 'follower-2'])
     })
 
     it('creates notifications for game followers (PC listing)', async () => {

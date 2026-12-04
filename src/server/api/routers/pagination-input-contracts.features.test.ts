@@ -47,6 +47,7 @@ const db = vi.hoisted(() => ({
   gpu: { findMany: vi.fn(), count: vi.fn() },
   device: { findMany: vi.fn(), count: vi.fn() },
   soC: { findMany: vi.fn(), count: vi.fn() },
+  userBlock: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: db }))
 
@@ -55,6 +56,7 @@ const context = {
   prisma,
   headers: new Headers(),
   apiKey: null,
+  viewerId: userId,
   session: {
     user: {
       id: userId,
@@ -111,7 +113,7 @@ const paginated = [
   {
     name: 'blocked users',
     read: (input: PaginationInput) => social.getBlockedUsers(input),
-    query: db.userRelationship.findMany,
+    query: db.userBlock.findMany,
   },
   {
     name: 'followed games',
@@ -163,6 +165,9 @@ beforeEach(() => {
     model.findMany.mockResolvedValue([])
     model.count.mockResolvedValue(0)
   }
+  db.userBlock.findMany.mockResolvedValue([])
+  db.userBlock.findFirst.mockResolvedValue(null)
+  db.userBlock.count.mockResolvedValue(0)
   db.user.findUnique.mockResolvedValue({
     id: userId,
     userBans: [],

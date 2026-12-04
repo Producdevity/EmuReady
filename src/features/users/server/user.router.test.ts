@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GetUserByIdSchema } from '@/features/users/shared/user.schemas'
 import { prisma } from '@/server/db'
+import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, Role, PcOs, TailwindColor } from '@orm'
 import { evaluateProfileAccess } from './profile-access.service'
@@ -13,7 +14,8 @@ vi.unmock('@/server/api/root')
 
 const deleteAccount = vi.fn<ConstructorParameters<typeof UserService>[1]>()
 const usersRouter = createUsersRouter(
-  (client) => new UserService(new UserRepository(client), deleteAccount),
+  (client) =>
+    new UserService(new UserRepository(client), deleteAccount, new UserBlockRepository(client)),
 )
 
 const database = vi.hoisted(() => ({
@@ -32,6 +34,7 @@ const database = vi.hoisted(() => ({
   trustActionLog: { findMany: vi.fn(), count: vi.fn() },
   game: { groupBy: vi.fn() },
   verifiedDeveloper: { findUnique: vi.fn() },
+  userBlock: { findMany: vi.fn() },
   $queryRawTyped: vi.fn(),
 }))
 const effects = vi.hoisted(() => ({
@@ -144,6 +147,7 @@ function preparePublicProfile(
 
 beforeEach(() => {
   vi.resetAllMocks()
+  database.userBlock.findMany.mockResolvedValue([])
   deleteAccount.mockResolvedValue(undefined)
   database.listing.findMany.mockResolvedValue([])
   database.pcListing.findMany.mockResolvedValue([])
@@ -253,6 +257,45 @@ describe('user profile transport', () => {
     expect(database.vote.findMany).not.toHaveBeenCalled()
     expect(database.trustActionLog.findMany).not.toHaveBeenCalled()
     expect(database.$queryRawTyped).not.toHaveBeenCalled()
+  })
+
+  it.each([Role.USER, Role.MODERATOR])(
+    'returns a minimal profile flagged as blocked when a %s viewer blocked the owner',
+    async (role) => {
+      preparePublicProfile()
+      database.userBlock.findMany.mockResolvedValue([{ blockerId: userId, blockedId: targetId }])
+      const result = await caller({ role }).getUserById({ userId: targetId })
+      expect(result.limitedProfile).toBe(true)
+      expect(result.blockedByViewer).toBe(true)
+      expect(database.listing.findMany).not.toHaveBeenCalled()
+      expect(database.vote.findMany).not.toHaveBeenCalled()
+    },
+  )
+
+  it('rejects the profile when the owner blocked the viewer', async () => {
+    preparePublicProfile()
+    database.userBlock.findMany.mockResolvedValue([{ blockerId: targetId, blockedId: userId }])
+    await expect(caller().getUserById({ userId: targetId })).rejects.toThrow(
+      'This user profile is not accessible.',
+    )
+    expect(database.listing.findMany).not.toHaveBeenCalled()
+  })
+
+  it('hides votes on reports by block partners from the profile activity', async () => {
+    preparePublicProfile()
+    database.userBlock.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ blockerId: 'someone-else', blockedId: userId }])
+    await caller().getUserById({ userId: targetId })
+    expect(database.vote.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          listing: expect.objectContaining({
+            AND: [{ NOT: { author: { id: { in: ['someone-else'] } } } }],
+          }),
+        }),
+      }),
+    )
   })
 
   it.each([Role.USER, Role.MODERATOR])('preserves report visibility for %s', async (role) => {
@@ -514,7 +557,11 @@ describe('user administration and edits', () => {
   })
 
   it('enforces permissions again when a service is called without its transport', async () => {
-    const service = new UserService(new UserRepository(prisma), deleteAccount)
+    const service = new UserService(
+      new UserRepository(prisma),
+      deleteAccount,
+      new UserBlockRepository(prisma),
+    )
     expect(() => service.statistics({ type: 'anonymous' })).toThrow()
     expect(() =>
       service.search(

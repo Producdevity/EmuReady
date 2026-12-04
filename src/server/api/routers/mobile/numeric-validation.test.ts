@@ -40,7 +40,7 @@ const db = vi.hoisted(() => ({
 }))
 vi.mock('@/server/db', () => ({ prisma: db }))
 
-const context = { prisma, session: null, headers: new Headers(), apiKey: null }
+const context = { prisma, session: null, headers: new Headers(), apiKey: null, viewerId: null }
 const ownerId = '00000000-0000-4000-8000-000000000001'
 const presetId = '00000000-0000-4000-8000-000000000002'
 const cpuId = '00000000-0000-4000-8000-000000000003'
@@ -74,6 +74,7 @@ const preset = {
 }>
 const userContext = {
   ...context,
+  viewerId: ownerId,
   session: {
     user: {
       id: ownerId,

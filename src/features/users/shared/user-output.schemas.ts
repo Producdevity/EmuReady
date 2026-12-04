@@ -96,6 +96,7 @@ export const PublicUserProfileOutputSchema = profileIdentity
   .merge(UserPrivacySettingsSchema)
   .extend({
     limitedProfile: z.literal(true).optional(),
+    blockedByViewer: z.literal(true).optional(),
     userBadges: z.array(badge),
     userBans: z
       .array(

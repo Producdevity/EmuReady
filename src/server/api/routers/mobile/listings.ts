@@ -1,5 +1,6 @@
 import { VoteEffectsRepository } from '@/features/reports/voting/server/vote-effects.repository'
 import { VoteEffectsService } from '@/features/reports/voting/server/vote-effects.service'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import analytics from '@/lib/analytics'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
@@ -51,6 +52,7 @@ async function getListingsHelper(
   ctx: {
     prisma: PrismaClient
     session?: { user?: { id: string; showNsfw?: boolean; role?: Role } } | null
+    viewerId: string | null
   },
   input: GetListingsInput,
 ) {
@@ -78,7 +80,7 @@ async function getListingsHelper(
     search,
     page,
     limit,
-    userId: ctx.session?.user?.id,
+    userId: ctx.viewerId ?? undefined,
     userRole: ctx.session?.user?.role,
     showNsfw: ctx.session?.user?.showNsfw,
     approvalStatus: ApprovalStatus.APPROVED, // Mobile only sees approved
@@ -116,7 +118,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   featured: mobilePublicProcedure.query(async ({ ctx }) => {
     const repository = new ListingsRepository(ctx.prisma)
-    return await repository.listFeatured(10)
+    return await repository.listFeatured(10, ctx.viewerId ?? undefined)
   }),
 
   /**
@@ -124,7 +126,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   byGame: mobilePublicProcedure.input(GetListingsByGameSchema).query(async ({ ctx, input }) => {
     const repository = new ListingsRepository(ctx.prisma)
-    return await repository.listByGameId(input.gameId, ctx.session?.user?.id)
+    return await repository.listByGameId(input.gameId, ctx.viewerId ?? undefined)
   }),
 
   /**
@@ -133,7 +135,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   byId: mobilePublicProcedure.input(GetListingByIdSchema).query(async ({ ctx, input }) => {
     const repository = new ListingsRepository(ctx.prisma)
     const canSeeBannedUsers = ctx.session?.user ? isModerator(ctx.session.user.role) : false
-    return await repository.byIdWithAccess(input.id, ctx.session?.user?.id, canSeeBannedUsers)
+    return await repository.byIdWithAccess(input.id, ctx.viewerId ?? undefined, canSeeBannedUsers)
   }),
 
   /**
@@ -141,7 +143,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   byUser: mobileProtectedProcedure.input(GetUserListingsSchema).query(async ({ ctx, input }) => {
     const repository = new ListingsRepository(ctx.prisma)
-    return await repository.listByUserId(input.userId, false)
+    return await repository.listByUserId(input.userId, false, ctx.viewerId ?? undefined)
   }),
 
   /**
@@ -244,6 +246,10 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       const existingVote = await tx.vote.findUnique({
         where: { userId_listingId: { userId, listingId: input.listingId } },
       })
+      await createUserBlockService(tx).assertCanVote(userId, [listing.authorId], {
+        existing: existingVote?.value ?? null,
+        next: input.value,
+      })
 
       let result: {
         vote:
@@ -330,15 +336,8 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   comments: mobilePublicProcedure.input(GetListingCommentsSchema).query(async ({ ctx, input }) => {
     const repository = new CommentsRepository(ctx.prisma)
     const [comments, listing] = await Promise.all([
-      repository.listByListing(input.listingId, ctx.session?.user?.role),
-      ctx.prisma.listing.findUnique({
-        where: { id: input.listingId },
-        select: {
-          pinnedCommentId: true,
-          pinnedAt: true,
-          pinnedByUser: { select: { id: true, name: true } },
-        },
-      }),
+      repository.listByListing(input.listingId, ctx.session?.user?.role, ctx.viewerId ?? undefined),
+      repository.threadPinContext(input.listingId),
     ])
 
     let pinnedComment: {
@@ -388,16 +387,17 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       })
 
       // If replying to a comment, validate parent existence and ownership
+      const targets = await new CommentsRepository(ctx.prisma).commentTargets(listingId, parentId)
+      if (!targets.listing) return ResourceError.listing.notFound()
       if (parentId) {
-        const parent = await ctx.prisma.comment.findUnique({
-          where: { id: parentId },
-          select: { id: true, listingId: true },
-        })
-
-        if (!parent) return ResourceError.comment.parentNotFound()
-        if (parent.listingId !== listingId)
+        if (!targets.parent) return ResourceError.comment.parentNotFound()
+        if (targets.parent.listingId !== listingId)
           return AppError.badRequest('Parent comment does not belong to this listing')
       }
+      await createUserBlockService(ctx.prisma).assertCanInteract(ctx.session.user.id, [
+        targets.listing.authorId,
+        ...targets.threadAuthorIds,
+      ])
 
       return await ctx.prisma.comment.create({
         data: {
@@ -467,6 +467,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       const listing = await repository.findForEmulatorConfig(input.listingId)
 
       if (!listing) return ResourceError.listing.notFound()
+      await createUserBlockService(ctx.prisma).assertReportVisible(ctx.viewerId, listing.authorId)
 
       const resolvedType: EmulatorConfigType | null = input.emulatorType
         ? ConfigTypeUtils.isValidConfigType(input.emulatorType)
@@ -517,8 +518,16 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id
 
-      const comment = await ctx.prisma.comment.findUnique({ where: { id: input.commentId } })
+      const comment = await ctx.prisma.comment.findUnique({
+        where: { id: input.commentId },
+        include: { listing: { select: { authorId: true } } },
+      })
       if (!comment) return ResourceError.comment.notFound()
+
+      const replyChainAuthorIds = await new CommentsRepository(ctx.prisma).replyChainAuthorIds(
+        comment.listingId,
+        comment.id,
+      )
 
       // Fetch `existingVote` inside the transaction: two concurrent votes
       // from the same user could both read null and both attempt to insert,
@@ -529,6 +538,11 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         const existingVote = await tx.commentVote.findUnique({
           where: { userId_commentId: { userId, commentId: input.commentId } },
         })
+        await createUserBlockService(tx).assertCanVote(
+          userId,
+          [comment.listing.authorId, ...replyChainAuthorIds],
+          { existing: existingVote?.value ?? null, next: input.value },
+        )
 
         let voteResult: unknown
         let scoreChange: number
