@@ -1399,6 +1399,8 @@ enum RelationshipStatus {
   PENDING
   ACCEPTED
   DECLINED
+  // Unused since blocks moved to user_blocks. Dropped once no running release references it.
+  BLOCKED
 
   @@map("relationship_status")
 }

@@ -19,29 +19,38 @@ export function threadAuthorIds(comments: readonly ThreadComment[], commentId: s
 }
 
 // Replies go with their hidden parent; otherwise they would surface as top-level comments.
-export function pruneHiddenCommentSubtrees<T extends ThreadComment>(
-  comments: readonly T[],
+// Pass the whole thread, including deleted comments and those of banned users, or replies under
+// them are missed.
+export function hiddenCommentSubtreeIds(
+  thread: readonly ThreadComment[],
   hiddenUserIds: readonly string[],
-): T[] {
-  if (hiddenUserIds.length === 0) return [...comments]
+): Set<string> {
+  const removed = new Set<string>()
+  if (hiddenUserIds.length === 0) return removed
 
   const hidden = new Set(hiddenUserIds)
   const childrenByParent = new Map<string, string[]>()
-  for (const comment of comments) {
+  for (const comment of thread) {
     if (!comment.parentId) continue
     const children = childrenByParent.get(comment.parentId) ?? []
     children.push(comment.id)
     childrenByParent.set(comment.parentId, children)
   }
 
-  const removed = new Set<string>()
-  const queue = comments.filter((comment) => hidden.has(comment.userId)).map((c) => c.id)
+  const queue = thread.filter((comment) => hidden.has(comment.userId)).map((c) => c.id)
   while (queue.length > 0) {
     const id = queue.pop()
     if (id === undefined || removed.has(id)) continue
     removed.add(id)
     queue.push(...(childrenByParent.get(id) ?? []))
   }
+  return removed
+}
 
+export function pruneHiddenCommentSubtrees<T extends ThreadComment>(
+  comments: readonly T[],
+  hiddenUserIds: readonly string[],
+): T[] {
+  const removed = hiddenCommentSubtreeIds(comments, hiddenUserIds)
   return comments.filter((comment) => !removed.has(comment.id))
 }

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { pruneHiddenCommentSubtrees, threadAuthorIds } from './comment-visibility'
+import {
+  hiddenCommentSubtreeIds,
+  pruneHiddenCommentSubtrees,
+  threadAuthorIds,
+} from './comment-visibility'
 
 const thread = [
   { id: 'c1', parentId: null, userId: 'alice' },
@@ -37,6 +41,18 @@ describe('pruneHiddenCommentSubtrees', () => {
     ]
 
     expect(pruneHiddenCommentSubtrees(rows, ['hidden']).map((c) => c.id)).toEqual(['root'])
+  })
+})
+
+describe('hiddenCommentSubtreeIds', () => {
+  it('returns the ids of hidden comments and their replies', () => {
+    expect([...hiddenCommentSubtreeIds(thread, ['hidden'])].sort()).toEqual([
+      'c2',
+      'c3',
+      'c4',
+      'c6',
+      'c7',
+    ])
   })
 })
 

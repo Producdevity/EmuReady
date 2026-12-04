@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
+import { Role } from '@orm'
 import { UserBlockRepository } from './user-block.repository'
 
 const mocks = vi.hoisted(() => {
@@ -66,7 +67,10 @@ describe('UserBlockRepository.block', () => {
 })
 
 describe('UserBlockRepository reads', () => {
-  it('returns users blocked by the viewer and users who blocked the viewer once each', async () => {
+  const staffRoles = [Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN]
+  const notStaff = { role: { notIn: staffRoles } }
+
+  it('hides users the viewer blocked and users who blocked a non-staff viewer, once each', async () => {
     mocks.userBlock.findMany.mockResolvedValueOnce([
       { blockerId: 'me', blockedId: 'a' },
       { blockerId: 'b', blockedId: 'me' },
@@ -75,17 +79,55 @@ describe('UserBlockRepository reads', () => {
 
     await expect(new UserBlockRepository(prisma).hiddenUserIds('me')).resolves.toEqual(['a', 'b'])
     expect(mocks.userBlock.findMany).toHaveBeenCalledWith({
-      where: { OR: [{ blockerId: 'me' }, { blockedId: 'me' }] },
+      where: { OR: [{ blockerId: 'me' }, { blockedId: 'me', blocked: notStaff }] },
       select: { blockerId: true, blockedId: true },
     })
   })
 
-  it('reports which side created the block', async () => {
+  it('reports which side created the block, ignoring blocks placed on staff', async () => {
     mocks.userBlock.findMany.mockResolvedValueOnce([{ blockerId: 'target', blockedId: 'me' }])
 
     await expect(new UserBlockRepository(prisma).relation('me', 'target')).resolves.toEqual({
       viewerBlockedTarget: false,
       targetBlockedViewer: true,
+    })
+    expect(mocks.userBlock.findMany).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { blockerId: 'me', blockedId: 'target' },
+          { blockerId: 'target', blockedId: 'me', blocked: notStaff },
+        ],
+      },
+      select: { blockerId: true, blockedId: true },
+    })
+  })
+
+  it('lets staff open a report whose author they blocked', async () => {
+    mocks.userBlock.findMany.mockResolvedValueOnce([])
+
+    await new UserBlockRepository(prisma).reportRelation('me', 'author')
+
+    expect(mocks.userBlock.findMany).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { blocker: notStaff, blockerId: 'me', blockedId: 'author' },
+          { blockerId: 'author', blockedId: 'me', blocked: notStaff },
+        ],
+      },
+      select: { blockerId: true, blockedId: true },
+    })
+  })
+
+  it('returns every block partner regardless of role', async () => {
+    mocks.userBlock.findMany.mockResolvedValueOnce([
+      { blockerId: 'me', blockedId: 'a' },
+      { blockerId: 'b', blockedId: 'me' },
+    ])
+
+    await expect(new UserBlockRepository(prisma).partnerIds('me')).resolves.toEqual(['a', 'b'])
+    expect(mocks.userBlock.findMany).toHaveBeenCalledWith({
+      where: { OR: [{ blockerId: 'me' }, { blockedId: 'me' }] },
+      select: { blockerId: true, blockedId: true },
     })
   })
 

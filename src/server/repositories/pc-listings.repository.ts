@@ -8,7 +8,7 @@ import { createUserBlockService } from '@/features/user-blocks/server/user-block
 import { AppError, ResourceError } from '@/lib/errors'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
-import { pruneHiddenCommentSubtrees, threadAuthorIds } from '@/server/utils/comment-visibility'
+import { hiddenCommentSubtreeIds, threadAuthorIds } from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
@@ -535,11 +535,17 @@ export class PcListingsRepository extends BaseRepository {
         : Promise.resolve([]),
     ])
 
+    const hiddenCommentIds =
+      hiddenUserIds.length === 0
+        ? new Set<string>()
+        : hiddenCommentSubtreeIds(await this.commentThreadSkeleton(pcListingId), hiddenUserIds)
     const votesByComment = new Map(votes.map((vote) => [vote.commentId, vote.value]))
-    return pruneHiddenCommentSubtrees(comments, hiddenUserIds).map((comment) => ({
-      ...comment,
-      userVote: votesByComment.get(comment.id) ?? null,
-    }))
+    return comments
+      .filter((comment) => !hiddenCommentIds.has(comment.id))
+      .map((comment) => ({
+        ...comment,
+        userVote: votesByComment.get(comment.id) ?? null,
+      }))
   }
 
   async commentTargets(pcListingId: string, parentId?: string | null) {
@@ -551,18 +557,21 @@ export class PcListingsRepository extends BaseRepository {
             select: { pcListingId: true, userId: true },
           })
         : Promise.resolve(null),
-      parentId
-        ? this.prisma.pcListingComment.findMany({
-            where: { pcListingId },
-            select: { id: true, parentId: true, userId: true },
-          })
-        : Promise.resolve([]),
+      parentId ? this.commentThreadSkeleton(pcListingId) : Promise.resolve([]),
     ])
     return {
       pcListing,
       parent,
       threadAuthorIds: parentId ? threadAuthorIds(thread, parentId) : [],
     }
+  }
+
+  // Includes deleted comments, so replies under a hidden user's deleted comment are found too.
+  private commentThreadSkeleton(pcListingId: string) {
+    return this.prisma.pcListingComment.findMany({
+      where: { pcListingId },
+      select: { id: true, parentId: true, userId: true },
+    })
   }
 
   /**

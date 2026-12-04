@@ -1,5 +1,6 @@
--- Hand-edited after `migrate dev --create-only`: BLOCKED relationships are copied to user_blocks
--- before the enum value is dropped. Generated statements are unchanged.
+-- Hand-edited after `prisma migrate diff`: one transaction, plus the move of BLOCKED
+-- relationships into user_blocks. Generated statements are unchanged.
+BEGIN;
 
 -- CreateTable
 CREATE TABLE "user_blocks" (
@@ -23,22 +24,14 @@ ALTER TABLE "user_blocks" ADD CONSTRAINT "user_blocks_blockerId_fkey" FOREIGN KE
 -- AddForeignKey
 ALTER TABLE "user_blocks" ADD CONSTRAINT "user_blocks_blockedId_fkey" FOREIGN KEY ("blockedId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- Backfill blocks stored as BLOCKED relationships (sender blocked receiver)
+-- Move blocks stored as BLOCKED relationships (sender blocked receiver). One statement,
+-- so a row is deleted only if it was copied.
+WITH moved AS (
+    DELETE FROM "user_relationships"
+    WHERE "status" = 'BLOCKED'
+    RETURNING "id", "senderId", "receiverId", "createdAt"
+)
 INSERT INTO "user_blocks" ("id", "blockerId", "blockedId", "createdAt")
-SELECT "id", "senderId", "receiverId", "createdAt"
-FROM "user_relationships"
-WHERE "status" = 'BLOCKED'
-ON CONFLICT DO NOTHING;
+SELECT "id", "senderId", "receiverId", "createdAt" FROM moved;
 
-DELETE FROM "user_relationships" WHERE "status" = 'BLOCKED';
-
--- AlterEnum
-BEGIN;
-CREATE TYPE "relationship_status_new" AS ENUM ('PENDING', 'ACCEPTED', 'DECLINED');
-ALTER TABLE "public"."user_relationships" ALTER COLUMN "status" DROP DEFAULT;
-ALTER TABLE "user_relationships" ALTER COLUMN "status" TYPE "relationship_status_new" USING ("status"::text::"relationship_status_new");
-ALTER TYPE "relationship_status" RENAME TO "relationship_status_old";
-ALTER TYPE "relationship_status_new" RENAME TO "relationship_status";
-DROP TYPE "public"."relationship_status_old";
-ALTER TABLE "user_relationships" ALTER COLUMN "status" SET DEFAULT 'PENDING';
 COMMIT;

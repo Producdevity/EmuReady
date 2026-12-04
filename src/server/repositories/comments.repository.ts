@@ -1,6 +1,6 @@
 import { PAGINATION } from '@/data/constants'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { pruneHiddenCommentSubtrees, threadAuthorIds } from '@/server/utils/comment-visibility'
+import { hiddenCommentSubtreeIds, threadAuthorIds } from '@/server/utils/comment-visibility'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { type Prisma, Role } from '@orm/client'
@@ -133,7 +133,16 @@ export class CommentsRepository extends BaseRepository {
       }),
       this.userBlocks.hiddenUserIds(viewerId),
     ])
-    return pruneHiddenCommentSubtrees(comments, hiddenUserIds)
+    if (hiddenUserIds.length === 0) return comments
+
+    const hiddenCommentIds = await this.hiddenThreadCommentIds(listingId, hiddenUserIds)
+    const hiddenUsers = new Set(hiddenUserIds)
+    return comments
+      .filter((comment) => !hiddenCommentIds.has(comment.id))
+      .map((comment) => ({
+        ...comment,
+        votes: comment.votes.filter((vote) => !hiddenUsers.has(vote.userId)),
+      }))
   }
 
   async threadPinContext(listingId: string) {
@@ -158,11 +167,14 @@ export class CommentsRepository extends BaseRepository {
         : Promise.resolve([]),
     ])
 
+    const hiddenCommentIds = await this.hiddenThreadCommentIds(listingId, hiddenUserIds)
     const votesByComment = new Map(votes.map((vote) => [vote.commentId, vote.value]))
-    return pruneHiddenCommentSubtrees(comments, hiddenUserIds).map((comment) => ({
-      ...comment,
-      userVote: votesByComment.get(comment.id) ?? null,
-    }))
+    return comments
+      .filter((comment) => !hiddenCommentIds.has(comment.id))
+      .map((comment) => ({
+        ...comment,
+        userVote: votesByComment.get(comment.id) ?? null,
+      }))
   }
 
   async commentTargets(listingId: string, parentId?: string | null) {
@@ -174,14 +186,22 @@ export class CommentsRepository extends BaseRepository {
             select: { listingId: true, userId: true },
           })
         : Promise.resolve(null),
-      parentId
-        ? this.prisma.comment.findMany({
-            where: { listingId },
-            select: { id: true, parentId: true, userId: true },
-          })
-        : Promise.resolve([]),
+      parentId ? this.threadSkeleton(listingId) : Promise.resolve([]),
     ])
     return { listing, parent, threadAuthorIds: parentId ? threadAuthorIds(thread, parentId) : [] }
+  }
+
+  // List queries drop banned authors' comments, so subtrees are resolved on the whole thread.
+  private async hiddenThreadCommentIds(listingId: string, hiddenUserIds: readonly string[]) {
+    if (hiddenUserIds.length === 0) return new Set<string>()
+    return hiddenCommentSubtreeIds(await this.threadSkeleton(listingId), hiddenUserIds)
+  }
+
+  private threadSkeleton(listingId: string) {
+    return this.prisma.comment.findMany({
+      where: { listingId },
+      select: { id: true, parentId: true, userId: true },
+    })
   }
 
   /**

@@ -3,6 +3,8 @@ import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { calculateOffset, paginate } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { blockBetweenWhere } from '@/server/utils/user-block-filters'
+import { ROLE_HIERARCHY, roleIncludesRole } from '@/utils/permission-system'
+import { Role } from '@orm'
 import { Prisma } from '@orm/client'
 
 const BLOCKED_USER_SELECT = {
@@ -23,6 +25,9 @@ const BLOCK_PAIR_SELECT = {
   blockerId: true,
   blockedId: true,
 } satisfies Prisma.UserBlockSelect
+
+const STAFF_ROLES = ROLE_HIERARCHY.filter((role) => roleIncludesRole(role, Role.MODERATOR))
+const NOT_STAFF = { role: { notIn: STAFF_ROLES } } satisfies Prisma.UserWhereInput
 
 type WriteContext = 'block' | 'unblock'
 
@@ -45,19 +50,45 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
     throw AppError.databaseError(`user ${action}`, error instanceof Error ? error : undefined)
   }
 
+  // Visibility reads: a block placed on staff never hides anything from them (current role).
   async hiddenUserIds(viewerId: string): Promise<string[]> {
     const rows = await this.prisma.userBlock.findMany({
-      where: { OR: [{ blockerId: viewerId }, { blockedId: viewerId }] },
+      where: { OR: [{ blockerId: viewerId }, { blockedId: viewerId, blocked: NOT_STAFF }] },
       select: BLOCK_PAIR_SELECT,
     })
-    const ids = new Set<string>()
-    for (const row of rows) ids.add(row.blockerId === viewerId ? row.blockedId : row.blockerId)
-    return [...ids]
+    return partnerIdsOf(viewerId, rows)
   }
 
-  async relation(viewerId: string, targetId: string): Promise<BlockRelation> {
+  relation(viewerId: string, targetId: string): Promise<BlockRelation> {
+    return this.pairRelation(viewerId, targetId, {})
+  }
+
+  /** Like `relation`, but a staff member's own block does not hide a report they open directly. */
+  reportRelation(viewerId: string, authorId: string): Promise<BlockRelation> {
+    return this.pairRelation(viewerId, authorId, { blocker: NOT_STAFF })
+  }
+
+  /** Every block partner in either direction, regardless of role. */
+  async partnerIds(userId: string): Promise<string[]> {
     const rows = await this.prisma.userBlock.findMany({
-      where: blockBetweenWhere(viewerId, [targetId]),
+      where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+      select: BLOCK_PAIR_SELECT,
+    })
+    return partnerIdsOf(userId, rows)
+  }
+
+  private async pairRelation(
+    viewerId: string,
+    targetId: string,
+    viewerBlockWhere: Prisma.UserBlockWhereInput,
+  ): Promise<BlockRelation> {
+    const rows = await this.prisma.userBlock.findMany({
+      where: {
+        OR: [
+          { ...viewerBlockWhere, blockerId: viewerId, blockedId: targetId },
+          { blockerId: targetId, blockedId: viewerId, blocked: NOT_STAFF },
+        ],
+      },
       select: BLOCK_PAIR_SELECT,
     })
     return {
@@ -146,4 +177,10 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
     if ('$transaction' in this.prisma) return this.prisma.$transaction(operation)
     return operation(this.prisma)
   }
+}
+
+function partnerIdsOf(userId: string, rows: readonly { blockerId: string; blockedId: string }[]) {
+  const ids = new Set<string>()
+  for (const row of rows) ids.add(row.blockerId === userId ? row.blockedId : row.blockerId)
+  return [...ids]
 }

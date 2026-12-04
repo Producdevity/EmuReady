@@ -56,7 +56,7 @@ export class UserBlockService {
 
   async assertReportVisible(viewerId: string | null | undefined, authorId: string): Promise<void> {
     if (!viewerId || viewerId === authorId) return
-    const relation = await this.repository.relation(viewerId, authorId)
+    const relation = await this.repository.reportRelation(viewerId, authorId)
     if (relation.viewerBlockedTarget) return ResourceError.userBlock.reportAuthorBlocked(authorId)
     if (relation.targetBlockedViewer) return ResourceError.userBlock.reportUnavailable()
   }

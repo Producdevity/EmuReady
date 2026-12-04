@@ -28,6 +28,17 @@ import type {
   NotificationServiceConfig,
 } from './types'
 
+// Moderation and system notifications are never suppressed by blocks.
+const BLOCK_FILTERED_EVENTS: ReadonlySet<string> = new Set([
+  'listing.commented',
+  'listing.voted',
+  'comment.created',
+  'comment.replied',
+  'comment.upvoted',
+  'comment.downvoted',
+  'user.mentioned',
+])
+
 export class NotificationService {
   private config: NotificationServiceConfig
   private emailService = createEmailService()
@@ -415,7 +426,7 @@ export class NotificationService {
 
     const listing = await prisma.listing.findUnique({
       where: { id: listingId },
-      select: { deviceId: true, device: { select: { socId: true } } },
+      select: { authorId: true, deviceId: true, device: { select: { socId: true } } },
     })
     if (!listing) return
 
@@ -434,7 +445,7 @@ export class NotificationService {
     if (hardwareUserIds.length === 0) return
 
     const filteredIds = await this.filterBannedUsers(hardwareUserIds)
-    const finalIds = await this.filterBlockedUsers(filteredIds, eventData.triggeredBy)
+    const finalIds = await this.filterBlockedUsers(filteredIds, listing.authorId)
 
     // Build a synthetic event so createNotificationFromEvent resolves to
     // NEW_DEVICE_LISTING (the mapping for 'listing.created')
@@ -468,21 +479,24 @@ export class NotificationService {
 
     let gameId: string | undefined
     let gameTitle: string | undefined
+    let authorId: string | undefined
 
     if (type === 'listing' && listingId) {
       const listing = await prisma.listing.findUnique({
         where: { id: listingId },
-        select: { game: { select: { id: true, title: true } } },
+        select: { authorId: true, game: { select: { id: true, title: true } } },
       })
       gameId = listing?.game.id
       gameTitle = listing?.game.title
+      authorId = listing?.authorId
     } else if (type === 'pcListing' && pcListingId) {
       const pcListing = await prisma.pcListing.findUnique({
         where: { id: pcListingId },
-        select: { game: { select: { id: true, title: true } } },
+        select: { authorId: true, game: { select: { id: true, title: true } } },
       })
       gameId = pcListing?.game.id
       gameTitle = pcListing?.game.title
+      authorId = pcListing?.authorId
     }
 
     if (!gameId) return
@@ -509,7 +523,7 @@ export class NotificationService {
       if (candidateIds.length === 0) continue
 
       const filteredIds = await this.filterBannedUsers(candidateIds)
-      const finalIds = await this.filterBlockedUsers(filteredIds, eventData.triggeredBy)
+      const finalIds = await this.filterBlockedUsers(filteredIds, authorId)
       if (finalIds.length === 0) continue
 
       for (const id of finalIds) excludeSet.add(id)
@@ -684,6 +698,7 @@ export class NotificationService {
     }
 
     const afterBanFilter = await this.filterBannedUsers(userIds)
+    if (!BLOCK_FILTERED_EVENTS.has(eventData.eventType)) return afterBanFilter
 
     return await this.filterBlockedUsers(afterBanFilter, eventData.triggeredBy)
   }
@@ -731,22 +746,19 @@ export class NotificationService {
   }
 
   /**
-   * Filter out recipients who blocked the triggering user or were blocked by them.
+   * Filter out recipients who have a block with the user whose activity the notification is about.
    */
-  private async filterBlockedUsers(
-    userIds: string[],
-    triggeringUserId?: string,
-  ): Promise<string[]> {
-    if (userIds.length === 0 || !triggeringUserId) return userIds
+  private async filterBlockedUsers(userIds: string[], subjectUserId?: string): Promise<string[]> {
+    if (userIds.length === 0 || !subjectUserId) return userIds
 
     try {
-      const hidden = new Set(await this.userBlocks.hiddenUserIds(triggeringUserId))
+      const hidden = new Set(await this.userBlocks.partnerIds(subjectUserId))
       if (hidden.size === 0) return userIds
 
       const filtered = userIds.filter((id) => !hidden.has(id))
       if (filtered.length < userIds.length) {
         logger.log(
-          `Filtered out ${userIds.length - filtered.length} block partners of the triggering user from notification targeting`,
+          `Filtered out ${userIds.length - filtered.length} block partners from notification targeting`,
         )
       }
       return filtered
