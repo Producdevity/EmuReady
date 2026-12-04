@@ -147,7 +147,19 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
 
   unblock(blockerId: string, blockedId: string) {
     return this.executeWrite(
-      () => this.prisma.userBlock.deleteMany({ where: { blockerId, blockedId } }),
+      () =>
+        this.inTransaction(async (tx) => {
+          // Blocks made by the previous release also wrote this row; the next migration copies
+          // any remaining BLOCKED rows into user_blocks, so leaving it would restore the block.
+          await tx.userRelationship.deleteMany({
+            where: {
+              senderId: blockerId,
+              receiverId: blockedId,
+              status: RelationshipStatus.BLOCKED,
+            },
+          })
+          return tx.userBlock.deleteMany({ where: { blockerId, blockedId } })
+        }),
       'unblock',
     )
   }

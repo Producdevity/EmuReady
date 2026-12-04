@@ -75,10 +75,13 @@ describe('UserBlockRepository.block', () => {
 })
 
 describe('UserBlockRepository.unblock', () => {
-  it('removes only the block', async () => {
+  it('removes the block and any legacy BLOCKED relationship in one transaction', async () => {
     await new UserBlockRepository(prisma).unblock('me', 'target')
 
-    expect(mocks.userRelationship.deleteMany).not.toHaveBeenCalled()
+    expect(mocks.$transaction).toHaveBeenCalledTimes(1)
+    expect(mocks.userRelationship.deleteMany).toHaveBeenCalledWith({
+      where: { senderId: 'me', receiverId: 'target', status: RelationshipStatus.BLOCKED },
+    })
     expect(mocks.userBlock.deleteMany).toHaveBeenCalledWith({
       where: { blockerId: 'me', blockedId: 'target' },
     })
