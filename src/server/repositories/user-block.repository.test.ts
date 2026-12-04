@@ -38,6 +38,13 @@ describe('UserBlockRepository.block', () => {
           { senderId: 'me', receiverId: 'target' },
           { senderId: 'target', receiverId: 'me' },
         ],
+        status: {
+          in: [
+            RelationshipStatus.PENDING,
+            RelationshipStatus.ACCEPTED,
+            RelationshipStatus.DECLINED,
+          ],
+        },
       },
     })
     expect(mocks.userRelationship.upsert).toHaveBeenCalledWith({

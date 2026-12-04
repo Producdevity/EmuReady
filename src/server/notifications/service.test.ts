@@ -375,6 +375,20 @@ describe('NotificationService', () => {
       expect(users).toEqual([])
     })
 
+    it('withholds a social notification when blocks cannot be read', async () => {
+      mockPrisma.userBlock.findMany.mockRejectedValue(new Error('db down'))
+
+      const users = await serviceInternals.getUsersForEvent(
+        makeEvent({
+          eventType: NOTIFICATION_EVENTS.USER_MENTIONED,
+          triggeredBy: 'actor',
+          payload: { userId: 'recipient' },
+        }),
+      )
+
+      expect(users).toEqual([])
+    })
+
     it('game_follow synthetic events return no direct recipients', async () => {
       for (const eventType of [
         NOTIFICATION_EVENTS.FOLLOWED_GAME_NEW_LISTING,
@@ -523,6 +537,27 @@ describe('NotificationService', () => {
         select: { blockerId: true, blockedId: true },
       })
       expect(getScheduledUserIds()).toEqual(['blocked-moderator'])
+    })
+
+    it('reads blocks once for all follower batches', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValue(makeListingRecord({ authorId: 'author-1' }))
+      mockIterateFollowerUserIds.mockImplementation(async function* () {
+        yield ['follower-1', 'blocked-1']
+        yield ['follower-2', 'blocked-2']
+      })
+      mockPrisma.userBlock.findMany.mockResolvedValue([
+        { blockerId: 'blocked-1', blockedId: 'author-1' },
+        { blockerId: 'author-1', blockedId: 'blocked-2' },
+      ])
+      mockPrisma.user.findUnique.mockResolvedValue({ name: 'Admin' })
+      mockPrisma.game.findUnique.mockResolvedValue({ id: 'game-1', title: 'Zelda' })
+      mockPrisma.notification.create.mockResolvedValue({ id: 'notif-1' })
+      mockPrisma.notification.findUnique.mockResolvedValue({ id: 'notif-1' })
+
+      await serviceInternals.notifyGameFollowers(makeEvent(), [], 'listing')
+
+      expect(mockPrisma.userBlock.findMany).toHaveBeenCalledTimes(1)
+      expect(getScheduledUserIds()).toEqual(['follower-1', 'follower-2'])
     })
 
     it('creates notifications for game followers (PC listing)', async () => {

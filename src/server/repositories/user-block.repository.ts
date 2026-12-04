@@ -26,6 +26,14 @@ const BLOCK_PAIR_SELECT = {
   blockedId: true,
 } satisfies Prisma.UserBlockSelect
 
+// Leaves legacy BLOCKED rows: some hold blocks not yet copied to user_blocks. Listed rather than
+// `not: BLOCKED` so the query keeps working once that value is dropped.
+const FRIENDSHIP_STATUSES = [
+  RelationshipStatus.PENDING,
+  RelationshipStatus.ACCEPTED,
+  RelationshipStatus.DECLINED,
+]
+
 const STAFF_ROLES = ROLE_HIERARCHY.filter((role) => roleIncludesRole(role, Role.MODERATOR))
 const NOT_STAFF = { role: { notIn: STAFF_ROLES } } satisfies Prisma.UserWhereInput
 
@@ -115,7 +123,9 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
             { senderId: blockerId, receiverId: blockedId },
             { senderId: blockedId, receiverId: blockerId },
           ]
-          await tx.userRelationship.deleteMany({ where: { OR: pair } })
+          await tx.userRelationship.deleteMany({
+            where: { OR: pair, status: { in: FRIENDSHIP_STATUSES } },
+          })
           // Legacy copy so the previous release still enforces the block after a rollback.
           // Drop together with RelationshipStatus.BLOCKED.
           await tx.userRelationship.upsert({

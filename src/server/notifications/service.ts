@@ -523,12 +523,14 @@ export class NotificationService {
     const excludeSet = new Set(alreadyNotifiedIds)
     if (eventData.triggeredBy) excludeSet.add(eventData.triggeredBy)
 
+    const withoutBlocked = await this.blockFilterFor(authorId)
+
     for await (const userIdBatch of repo.iterateFollowerUserIds(gameId)) {
       const candidateIds = userIdBatch.filter((id) => !excludeSet.has(id))
       if (candidateIds.length === 0) continue
 
       const filteredIds = await this.filterBannedUsers(candidateIds)
-      const finalIds = await this.filterBlockedUsers(filteredIds, authorId)
+      const finalIds = withoutBlocked(filteredIds)
       if (finalIds.length === 0) continue
 
       for (const id of finalIds) excludeSet.add(id)
@@ -750,27 +752,41 @@ export class NotificationService {
     }
   }
 
-  /** Filter out recipients who do not see the user whose activity the notification is about. */
   private async filterBlockedUsers(
     userIds: string[],
     subjectUserId: string | null | undefined,
   ): Promise<string[]> {
-    if (userIds.length === 0 || !subjectUserId) return userIds
+    if (userIds.length === 0) return userIds
+    const withoutBlocked = await this.blockFilterFor(subjectUserId)
+    return withoutBlocked(userIds)
+  }
+
+  /**
+   * Removes recipients who do not see `subjectUserId`. Fails closed: if blocks cannot be read,
+   * every recipient is dropped, since a missed social notification is harmless and one from a
+   * blocked user is not.
+   */
+  private async blockFilterFor(
+    subjectUserId: string | null | undefined,
+  ): Promise<(userIds: string[]) => string[]> {
+    if (!subjectUserId) return (userIds) => userIds
 
     try {
       const hidden = new Set(await this.userBlocks.viewersHiding(subjectUserId))
-      if (hidden.size === 0) return userIds
+      if (hidden.size === 0) return (userIds) => userIds
 
-      const filtered = userIds.filter((id) => !hidden.has(id))
-      if (filtered.length < userIds.length) {
-        logger.log(
-          `Filtered out ${userIds.length - filtered.length} block partners from notification targeting`,
-        )
+      return (userIds) => {
+        const filtered = userIds.filter((id) => !hidden.has(id))
+        if (filtered.length < userIds.length) {
+          logger.log(
+            `Filtered out ${userIds.length - filtered.length} block partners from notification targeting`,
+          )
+        }
+        return filtered
       }
-      return filtered
     } catch (error) {
-      logger.error('Error filtering blocked users from notifications:', error)
-      return userIds
+      logger.error('Error reading blocks for notification targeting; withholding them:', error)
+      return () => []
     }
   }
 
