@@ -113,6 +113,47 @@ for (const reportType of ['handheld', 'pc'] as const) {
       }
     }
 
+    it('approves a retained anonymous report without awarding author trust', async () => {
+      const run = setup(reportType, ApprovalStatus.PENDING)
+      run.find.mockResolvedValue({ ...run.record, authorId: null, author: null })
+      await expect(
+        run.service.changeStatus({
+          ...run.input,
+          intent: 'review',
+          newStatus: ApprovalStatus.APPROVED,
+        }),
+      ).resolves.toMatchObject({ status: ApprovalStatus.APPROVED })
+      expect(run.update).toHaveBeenCalledOnce()
+      expect(run.append).not.toHaveBeenCalled()
+      expect(run.trust.statusContribution).not.toHaveBeenCalled()
+      expect(completeReportApproval).toHaveBeenCalledWith(
+        expect.objectContaining({
+          trustChange: null,
+          report: expect.objectContaining({ authorId: null }),
+        }),
+      )
+    })
+
+    it('approves a retained anonymous report in a bulk decision without author trust', async () => {
+      const run = setup(reportType, ApprovalStatus.PENDING)
+      vi.mocked(run.repository.pending).mockImplementation(async () => {
+        const report = { ...run.record, authorId: null, author: null }
+        if (report.reportType === 'handheld') return [report]
+        return [report]
+      })
+      await expect(
+        run.service.reviewPending({
+          reportIds: [run.record.id],
+          reportType,
+          newStatus: ApprovalStatus.APPROVED,
+          actor: run.input.actor,
+        }),
+      ).resolves.toEqual({ approvedCount: 1, rejectedCount: 0, skippedCount: 0 })
+      expect(run.update).toHaveBeenCalledOnce()
+      expect(run.append).not.toHaveBeenCalled()
+      expect(run.trust.statusContribution).not.toHaveBeenCalled()
+    })
+
     it.each([ApprovalStatus.PENDING, ApprovalStatus.REJECTED])(
       'does not reverse a nonexistent auto-approval reward when moving to %s',
       async (newStatus) => {

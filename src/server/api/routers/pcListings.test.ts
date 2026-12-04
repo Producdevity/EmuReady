@@ -809,7 +809,7 @@ describe('pcListings trust integration', () => {
       expect(result.pcListings[0].id).toBe(LISTING_ID)
       expect(result.pcListings[0].submissionRiskProfile.highestSeverity).toBe('high')
       expect(result.pcListings[1].id).toBe(LISTING_ID_B)
-      expect(result.pcListings[1].authorRiskProfile.highestSeverity).toBe('low')
+      expect(result.pcListings[1].authorRiskProfile?.highestSeverity).toBe('low')
       expect(result.pagination.total).toBe(2)
     })
 

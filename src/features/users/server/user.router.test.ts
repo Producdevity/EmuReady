@@ -5,11 +5,16 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, Role, PcOs, TailwindColor } from '@orm'
 import { evaluateProfileAccess } from './profile-access.service'
 import { UserRepository } from './user.repository'
-import { usersRouter } from './user.router'
+import { createUsersRouter } from './user.router'
 import { UserService } from './user.service'
 
 vi.unmock('@/server/api/trpc')
 vi.unmock('@/server/api/root')
+
+const deleteAccount = vi.fn<ConstructorParameters<typeof UserService>[1]>()
+const usersRouter = createUsersRouter(
+  (client) => new UserService(new UserRepository(client), deleteAccount),
+)
 
 const database = vi.hoisted(() => ({
   user: {
@@ -139,6 +144,7 @@ function preparePublicProfile(
 
 beforeEach(() => {
   vi.resetAllMocks()
+  deleteAccount.mockResolvedValue(undefined)
   database.listing.findMany.mockResolvedValue([])
   database.pcListing.findMany.mockResolvedValue([])
   database.vote.findMany.mockResolvedValue([])
@@ -197,6 +203,23 @@ describe('user profile transport', () => {
       permissions: [],
     })
     expect(database.user.findUnique).not.toHaveBeenCalled()
+  })
+
+  it('returns a preserved active ban after its issuing moderator was deleted', async () => {
+    const ban = {
+      id: targetId,
+      reason: 'Existing moderation decision',
+      expiresAt: null,
+      bannedBy: null,
+      createdAt,
+    }
+    database.user.findUnique
+      .mockResolvedValueOnce(accessRecord({}, true))
+      .mockResolvedValueOnce({ ...profile, userBans: [ban] })
+
+    const result = await caller({ role: Role.MODERATOR }).getUserById({ userId: targetId })
+
+    expect(result.userBans).toEqual([ban])
   })
 
   it('reads only consumed owner-profile fields using the authenticated ID', async () => {
@@ -475,18 +498,23 @@ describe('user administration and edits', () => {
   })
 
   it('returns a success receipt for authorized deletion of another user', async () => {
-    database.user.delete.mockResolvedValue({ id: targetId })
     await expect(
       caller({ permissions: [PERMISSIONS.MANAGE_USERS] }).delete({ userId: targetId }),
     ).resolves.toEqual({ success: true })
-    expect(database.user.delete).toHaveBeenCalledWith({
-      where: { id: targetId },
-      select: { id: true },
-    })
+    expect(deleteAccount).toHaveBeenCalledExactlyOnceWith(targetId)
+    expect(database.user.delete).not.toHaveBeenCalled()
   })
 
-  it('enforces permissions again when a service is called without its transport', () => {
-    const service = new UserService(new UserRepository(prisma))
+  it('does not return a deletion success receipt when account cleanup fails', async () => {
+    deleteAccount.mockRejectedValueOnce(new Error('Identity provider unavailable'))
+    await expect(
+      caller({ permissions: [PERMISSIONS.MANAGE_USERS] }).delete({ userId: targetId }),
+    ).rejects.toThrow('Identity provider unavailable')
+    expect(database.user.delete).not.toHaveBeenCalled()
+  })
+
+  it('enforces permissions again when a service is called without its transport', async () => {
+    const service = new UserService(new UserRepository(prisma), deleteAccount)
     expect(() => service.statistics({ type: 'anonymous' })).toThrow()
     expect(() =>
       service.search(
@@ -494,8 +522,18 @@ describe('user administration and edits', () => {
         { limit: 20 },
       ),
     ).toThrow()
+    await expect(service.delete({ type: 'anonymous' }, targetId)).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+    })
+    await expect(
+      service.delete(
+        { type: 'user', userId, role: Role.ADMIN, permissions: [], showNsfw: false },
+        targetId,
+      ),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     expect(database.user.count).not.toHaveBeenCalled()
     expect(database.user.findMany).not.toHaveBeenCalled()
+    expect(deleteAccount).not.toHaveBeenCalled()
   })
 
   it('blocks unauthorized admin routes before querying users', async () => {
@@ -503,6 +541,7 @@ describe('user administration and edits', () => {
     await expect(caller().delete({ userId: targetId })).rejects.toMatchObject({ code: 'FORBIDDEN' })
     expect(database.user.findMany).not.toHaveBeenCalled()
     expect(database.user.delete).not.toHaveBeenCalled()
+    expect(deleteAccount).not.toHaveBeenCalled()
   })
 
   it('prevents self-deletion and self-demotion', async () => {
@@ -517,6 +556,7 @@ describe('user administration and edits', () => {
     )
     expect(effects.updateRole).not.toHaveBeenCalled()
     expect(database.user.delete).not.toHaveBeenCalled()
+    expect(deleteAccount).not.toHaveBeenCalled()
   })
 
   it.each([Role.USER, Role.SUPER_ADMIN])(

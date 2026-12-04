@@ -79,6 +79,7 @@ export default defineConfig({
         '**/auth.setup.ts',
         '**/global.setup.ts',
         '**/data-setup.spec.ts',
+        '**/database/**',
       ],
       dependencies: ['data-setup'],
     },

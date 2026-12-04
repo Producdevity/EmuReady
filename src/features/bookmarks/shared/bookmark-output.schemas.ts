@@ -10,11 +10,13 @@ const ReportSchema = z.object({
   status: z.nativeEnum(ApprovalStatus),
   successRate: z.number(),
   _count: z.object({ votes: z.number(), comments: z.number() }),
-  author: z.object({
-    id: z.string(),
-    name: z.string().nullable(),
-    profileImage: z.string().nullable(),
-  }),
+  author: z
+    .object({
+      id: z.string(),
+      name: z.string().nullable(),
+      profileImage: z.string().nullable(),
+    })
+    .nullable(),
   game: z.object({
     id: z.string(),
     title: z.string(),
