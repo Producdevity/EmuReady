@@ -76,7 +76,7 @@ export const coreRouter = createTRPCRouter({
 
     // Batch fetch additional data to avoid N+1 queries
     const listingIds = result.listings.map((l) => l.id)
-    const authorIds = [...new Set(result.listings.map((l) => l.authorId))]
+    const authorIds = [...new Set(result.listings.flatMap((l) => (l.authorId ? [l.authorId] : [])))]
 
     const [developerVerifications, userBans] = await Promise.all([
       // Batch fetch developer verifications
@@ -117,10 +117,12 @@ export const coreRouter = createTRPCRouter({
       // isVerifiedDeveloper already provided by repository.list
       isVerifiedDeveloper: listing.isVerifiedDeveloper,
       developerVerifications: devVerificationMap.get(listing.id) || [],
-      author: {
-        ...listing.author,
-        ...(canSeeBannedUsers && { userBans: userBanMap.get(listing.authorId) || [] }),
-      },
+      author: listing.author
+        ? {
+            ...listing.author,
+            ...(canSeeBannedUsers && { userBans: userBanMap.get(listing.author.id) || [] }),
+          }
+        : null,
     }))
 
     return {

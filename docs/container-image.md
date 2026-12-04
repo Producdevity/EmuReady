@@ -84,8 +84,11 @@ The image supplies `APP_VERSION` from the exact build commit.
 
 If a release fails, inspect its deployment UUID and workflow logs before retrying.
 Coolify keeps the previous container when the new container fails readiness.
-The workflow prints the previous image selection for manual rollback; it does
-not apply database changes or initiate an extra rollback deployment.
+If image selection succeeds but queueing or readiness fails, Coolify can still
+point at the new digest. Inspect the queued/running deployment before manually
+restoring the printed previous image; a failed API response does not establish
+whether the deployment was accepted. The workflow does not apply database
+changes or initiate an extra rollback deployment.
 
 Verify image identity, readiness, TLS, canonical URLs, authentication and static
 assets before switching public DNS. Keep the existing Vercel deployments and
@@ -98,3 +101,14 @@ external memory in MB, so a deploy can be checked for the allocator and limit,
 and memory growth can be attributed to the JS heap or native memory.
 Set a Coolify memory limit on each application so an overrun restarts only that
 container instead of triggering the host OOM killer.
+
+## Production promotions
+
+When master contains production fixes absent from staging, prepare a promotion
+branch from master and merge the reviewed staging revision. Resolve conflicts
+without reverting production dependencies or schema; include an upgrade or
+migration only when it is part of the approved release.
+
+Run CI on the resolved head before merging into master. The production workflow
+builds a new image from that merge commit with `container-production` settings;
+do not reuse an image built with staging settings.

@@ -1,7 +1,7 @@
 import { PAGINATION } from '@/data/constants'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
-import { buildShadowBanFilter } from '@/server/utils/query-builders'
+import { buildReportAuthorVisibilityFilter } from '@/server/utils/query-builders'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { hasRolePermission } from '@/utils/permissions'
@@ -401,16 +401,16 @@ export class GamesRepository extends BaseRepository {
     viewerId?: string,
   ): Promise<Prisma.GameGetPayload<{ include: typeof GamesRepository.includes.full }> | null> {
     // Build shadow ban filter once
-    const shadowBanFilter = canSeeBannedUsers ? undefined : buildShadowBanFilter(null)
+    const authorVisibility = canSeeBannedUsers ? undefined : buildReportAuthorVisibilityFilter(null)
     const hiddenUserIds = await createUserBlockService(this.prisma).hiddenUserIds(viewerId)
 
     const listingsWhere = andWhere<Prisma.ListingWhereInput>(
-      { status: ApprovalStatus.APPROVED, ...(shadowBanFilter && { author: shadowBanFilter }) },
+      andWhere<Prisma.ListingWhereInput>({ status: ApprovalStatus.APPROVED }, authorVisibility),
       hiddenAuthorsWhere(hiddenUserIds),
     )
 
     const pcListingsWhere = andWhere<Prisma.PcListingWhereInput>(
-      { status: ApprovalStatus.APPROVED, ...(shadowBanFilter && { author: shadowBanFilter }) },
+      andWhere<Prisma.PcListingWhereInput>({ status: ApprovalStatus.APPROVED }, authorVisibility),
       hiddenAuthorsWhere(hiddenUserIds),
     )
 
