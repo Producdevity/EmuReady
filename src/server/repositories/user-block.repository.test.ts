@@ -80,7 +80,17 @@ describe('UserBlockRepository.unblock', () => {
 
     expect(mocks.$transaction).toHaveBeenCalledTimes(1)
     expect(mocks.userRelationship.deleteMany).toHaveBeenCalledWith({
-      where: { senderId: 'me', receiverId: 'target', status: RelationshipStatus.BLOCKED },
+      where: {
+        senderId: 'me',
+        receiverId: 'target',
+        status: {
+          notIn: [
+            RelationshipStatus.PENDING,
+            RelationshipStatus.ACCEPTED,
+            RelationshipStatus.DECLINED,
+          ],
+        },
+      },
     })
     expect(mocks.userBlock.deleteMany).toHaveBeenCalledWith({
       where: { blockerId: 'me', blockedId: 'target' },
