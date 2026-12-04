@@ -121,4 +121,109 @@ describe('createMobileTRPCFetchContext', () => {
       }),
     )
   })
+
+  describe('when a valid API key and a Bearer token are both possible', () => {
+    const apiKeyOwner = {
+      id: 'key-owner',
+      email: 'owner@example.com',
+      name: 'Key Owner',
+      role: Role.DEVELOPER,
+      settings: { showNsfw: true },
+    }
+    const validApiKey = { id: 'api-key-1', user: apiKeyOwner }
+    const signedInUser = {
+      id: 'user-1',
+      email: 'user@example.com',
+      name: 'Test User',
+      role: Role.USER,
+      settings: { showNsfw: false },
+    }
+
+    beforeEach(() => {
+      prismaMock.rolePermission.findMany.mockResolvedValue([])
+    })
+
+    it('uses the signed-in Bearer user and keeps the API key for rate limiting', async () => {
+      authorizeApiKeyMock.mockResolvedValue(validApiKey)
+      verifyTokenMock.mockResolvedValue({ sub: 'clerk-user-1' })
+      prismaMock.user.findUnique
+        .mockResolvedValueOnce({ id: 'user-1' })
+        .mockResolvedValueOnce(signedInUser)
+
+      const context = await createMobileTRPCFetchContext(
+        createFetchContextOptions({
+          authorization: 'Bearer valid-token',
+          'x-api-key': 'valid-app-key',
+        }),
+      )
+
+      expect(context.session?.user.id).toBe('user-1')
+      expect(context.session?.user.role).toBe(Role.USER)
+      expect(context.viewerId).toBe('user-1')
+      expect(context.apiKey).toBe(validApiKey)
+    })
+
+    it('uses the API key owner when no Bearer token is sent', async () => {
+      authorizeApiKeyMock.mockResolvedValue(validApiKey)
+
+      const context = await createMobileTRPCFetchContext(
+        createFetchContextOptions({ 'x-api-key': 'valid-app-key' }),
+      )
+
+      expect(context.session?.user.id).toBe('key-owner')
+      expect(context.viewerId).toBeNull()
+      expect(context.apiKey).toBe(validApiKey)
+      expect(verifyTokenMock).not.toHaveBeenCalled()
+    })
+
+    it('uses the Bearer user when no API key is sent', async () => {
+      verifyTokenMock.mockResolvedValue({ sub: 'clerk-user-1' })
+      prismaMock.user.findUnique
+        .mockResolvedValueOnce({ id: 'user-1' })
+        .mockResolvedValueOnce(signedInUser)
+
+      const context = await createMobileTRPCFetchContext(
+        createFetchContextOptions({ authorization: 'Bearer valid-token' }),
+      )
+
+      expect(context.session?.user.id).toBe('user-1')
+      expect(context.viewerId).toBe('user-1')
+      expect(context.apiKey).toBeNull()
+      expect(authorizeApiKeyMock).not.toHaveBeenCalled()
+    })
+
+    it('does not fall back to the API key owner when the Bearer user has no account', async () => {
+      authorizeApiKeyMock.mockResolvedValue(validApiKey)
+      verifyTokenMock.mockResolvedValue({ sub: 'clerk-unknown' })
+      prismaMock.user.findUnique.mockResolvedValueOnce(null)
+
+      const context = await createMobileTRPCFetchContext(
+        createFetchContextOptions({
+          authorization: 'Bearer valid-token',
+          'x-api-key': 'valid-app-key',
+        }),
+      )
+
+      expect(context.session).toBeNull()
+      expect(context.viewerId).toBeNull()
+      expect(context.apiKey).toBe(validApiKey)
+    })
+
+    it('does not fall back to the API key owner when the Bearer token is invalid', async () => {
+      authorizeApiKeyMock.mockResolvedValue(validApiKey)
+      verifyTokenMock.mockRejectedValue(new Error('Token expired'))
+
+      const context = await createMobileTRPCFetchContext(
+        createFetchContextOptions({
+          authorization: 'Bearer expired-token',
+          'x-api-key': 'valid-app-key',
+        }),
+      )
+
+      expect(context.session).toBeNull()
+      expect(context.viewerId).toBeNull()
+      expect(context.apiKey).toBe(validApiKey)
+      expect(prismaMock.user.findUnique).not.toHaveBeenCalled()
+    })
+  })
 })

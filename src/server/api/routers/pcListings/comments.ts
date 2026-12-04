@@ -1,3 +1,4 @@
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import analytics from '@/lib/analytics'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
@@ -13,6 +14,7 @@ import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/
 import { buildCommentTree, findCommentWithParent } from '@/server/api/utils/commentTree'
 import { canManageCommentPins } from '@/server/api/utils/pinPermissions'
 import { NOTIFICATION_EVENTS, notificationEventEmitter } from '@/server/notifications/eventEmitter'
+import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { logAudit } from '@/server/services/audit.service'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
@@ -25,54 +27,12 @@ export const commentsRouter = createTRPCRouter({
   get: publicProcedure.input(GetPcListingCommentsSchema).query(async ({ ctx, input }) => {
     const { pcListingId, sortBy = 'newest', limit = 50, offset = 0 } = input
 
-    const pcListing = await ctx.prisma.pcListing.findUnique({
-      where: { id: pcListingId },
-      select: {
-        id: true,
-        emulatorId: true,
-        pinnedCommentId: true,
-        pinnedAt: true,
-        pinnedByUser: { select: { id: true, name: true, profileImage: true, role: true } },
-      },
-    })
+    const repository = new PcListingsRepository(ctx.prisma)
+    const pcListing = await repository.commentThreadPinContext(pcListingId)
 
     if (!pcListing) return ResourceError.pcListing.notFound()
 
-    const allComments = await ctx.prisma.pcListingComment.findMany({
-      where: {
-        pcListingId,
-        deletedAt: null,
-      },
-      include: {
-        user: {
-          select: { id: true, name: true, profileImage: true, role: true },
-        },
-      },
-    })
-
-    let userCommentVotes: Record<string, boolean> = {}
-    if (ctx.session?.user) {
-      const votes = await ctx.prisma.pcListingCommentVote.findMany({
-        where: {
-          userId: ctx.session.user.id,
-          comment: { pcListingId },
-        },
-        select: { commentId: true, value: true },
-      })
-
-      userCommentVotes = votes.reduce(
-        (acc, vote) => ({
-          ...acc,
-          [vote.commentId]: vote.value,
-        }),
-        {} as Record<string, boolean>,
-      )
-    }
-
-    const commentsWithVotes = allComments.map((comment) => ({
-      ...comment,
-      userVote: userCommentVotes[comment.id] ?? null,
-    }))
+    const commentsWithVotes = await repository.listCommentThread(pcListingId, ctx.session?.user?.id)
 
     let commentsTree = buildCommentTree(commentsWithVotes, { replySort: 'asc' })
 
@@ -132,22 +92,21 @@ export const commentsRouter = createTRPCRouter({
       const { pcListingId, content, parentId, humanVerificationToken } = input
       const userId = ctx.session.user.id
 
-      const pcListing = await ctx.prisma.pcListing.findUnique({
-        where: { id: pcListingId },
-      })
+      const targets = await new PcListingsRepository(ctx.prisma).commentTargets(
+        pcListingId,
+        parentId,
+      )
 
-      if (!pcListing) return ResourceError.pcListing.notFound()
+      if (!targets.pcListing) return ResourceError.pcListing.notFound()
 
-      if (parentId) {
-        const parentComment = await ctx.prisma.pcListingComment.findUnique({
-          where: { id: parentId },
-          select: { pcListingId: true },
-        })
-
-        if (!parentComment || parentComment.pcListingId !== pcListingId) {
-          return ResourceError.comment.parentNotFound()
-        }
+      if (parentId && targets.parent?.pcListingId !== pcListingId) {
+        return ResourceError.comment.parentNotFound()
       }
+
+      await createUserBlockService(ctx.prisma).assertCanInteract(userId, [
+        targets.pcListing.authorId,
+        ...targets.threadAuthorIds,
+      ])
 
       await checkSpamContent({
         prisma: ctx.prisma,
@@ -295,17 +254,28 @@ export const commentsRouter = createTRPCRouter({
 
     const comment = await ctx.prisma.pcListingComment.findUnique({
       where: { id: commentId },
+      include: { pcListing: { select: { authorId: true } } },
     })
 
     if (!comment) {
       return ResourceError.comment.notFound()
     }
 
+    const replyChainAuthorIds = await new PcListingsRepository(ctx.prisma).replyChainAuthorIds(
+      comment.pcListingId,
+      comment.id,
+    )
+
     const trustChanges: TrustScoreChange[] = []
     const result = await ctx.prisma.$transaction(async (tx) => {
       const existingVote = await tx.pcListingCommentVote.findUnique({
         where: { userId_commentId: { userId, commentId } },
       })
+      await createUserBlockService(tx).assertCanVote(
+        userId,
+        [comment.pcListing.authorId, ...replyChainAuthorIds],
+        { existing: existingVote?.value ?? null, next: value },
+      )
 
       let voteResult
       let scoreChange: number

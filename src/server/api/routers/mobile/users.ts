@@ -1,11 +1,13 @@
 import {
   checkProfileAccess,
   PRIVATE_PROFILE_SETTINGS,
+  PROFILE_ACCESS_REASONS,
 } from '@/features/users/server/profile-access.service'
 import { GetUserByIdSchema } from '@/features/users/shared/user.schemas'
 import { ResourceError } from '@/lib/errors'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 import { paginate } from '@/server/utils/pagination'
+import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, Prisma } from '@orm/client'
 
 export const mobileUsersRouter = createMobileTRPCRouter({
@@ -28,16 +30,21 @@ export const mobileUsersRouter = createMobileTRPCRouter({
     const mode = Prisma.QueryMode.insensitive
 
     const access = await checkProfileAccess(ctx.prisma, userId, {
-      currentUserId: ctx.session?.user?.id,
+      currentUserId: ctx.viewerId ?? undefined,
       currentUserRole: ctx.session?.user?.role,
       showNsfw: ctx.session?.user?.showNsfw,
     })
 
     if (!access.accessible) {
-      if (access.reason === 'not_found') return ResourceError.user.notFound()
-      if (access.reason === 'banned') return ResourceError.user.profileNotAccessible()
+      if (access.reason === PROFILE_ACCESS_REASONS.NOT_FOUND) return ResourceError.user.notFound()
+      if (
+        access.reason === PROFILE_ACCESS_REASONS.BANNED ||
+        access.reason === PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER
+      ) {
+        return ResourceError.user.profileNotAccessible()
+      }
 
-      // Private profile: return minimal data
+      // Private or viewer-blocked profile: return minimal data
       const minimalUser = await ctx.prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -64,10 +71,12 @@ export const mobileUsersRouter = createMobileTRPCRouter({
         },
         ...PRIVATE_PROFILE_SETTINGS,
         limitedProfile: true,
+        blockedByViewer: access.reason === PROFILE_ACCESS_REASONS.BLOCKED,
       }
     }
 
     const { canViewBannedUsers, isOwner, isMod, showNsfw, privacySettings } = access
+    const hiddenAuthors = hiddenAuthorsWhere(access.hiddenUserIds)
 
     // Build where clauses for listings filtering
     const listingsWhere: Prisma.ListingWhereInput = {}
@@ -107,6 +116,7 @@ export const mobileUsersRouter = createMobileTRPCRouter({
     const votesWhere: Prisma.VoteWhereInput = {
       listing: {
         status: ApprovalStatus.APPROVED,
+        ...hiddenAuthors,
         ...(!showNsfw ? { game: { isErotic: false } } : {}),
       },
     }
@@ -114,6 +124,7 @@ export const mobileUsersRouter = createMobileTRPCRouter({
     if (votesSearch) {
       votesWhere.listing = {
         status: ApprovalStatus.APPROVED,
+        ...hiddenAuthors,
         ...(!showNsfw ? { game: { isErotic: false } } : {}),
         OR: [
           { game: { title: { contains: votesSearch, mode } } },
@@ -217,6 +228,7 @@ export const mobileUsersRouter = createMobileTRPCRouter({
       },
       ...privacySettings,
       limitedProfile: false,
+      blockedByViewer: false,
     }
   }),
 })

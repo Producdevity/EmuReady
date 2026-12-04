@@ -1,7 +1,9 @@
 import { PAGINATION } from '@/data/constants'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { buildReportAuthorVisibilityFilter } from '@/server/utils/query-builders'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
+import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { hasRolePermission } from '@/utils/permissions'
 import { normalizeString } from '@/utils/text'
 import { Prisma, ApprovalStatus, Role } from '@orm/client'
@@ -396,19 +398,21 @@ export class GamesRepository extends BaseRepository {
   async byId(
     id: string,
     canSeeBannedUsers = false,
+    viewerId?: string,
   ): Promise<Prisma.GameGetPayload<{ include: typeof GamesRepository.includes.full }> | null> {
     // Build shadow ban filter once
     const authorVisibility = canSeeBannedUsers ? undefined : buildReportAuthorVisibilityFilter(null)
+    const hiddenUserIds = await createUserBlockService(this.prisma).hiddenUserIds(viewerId)
 
-    const listingsWhere: Prisma.ListingWhereInput = {
-      status: ApprovalStatus.APPROVED,
-      ...(authorVisibility && { AND: [authorVisibility] }),
-    }
+    const listingsWhere = andWhere<Prisma.ListingWhereInput>(
+      andWhere<Prisma.ListingWhereInput>({ status: ApprovalStatus.APPROVED }, authorVisibility),
+      hiddenAuthorsWhere(hiddenUserIds),
+    )
 
-    const pcListingsWhere: Prisma.PcListingWhereInput = {
-      status: ApprovalStatus.APPROVED,
-      ...(authorVisibility && { AND: [authorVisibility] }),
-    }
+    const pcListingsWhere = andWhere<Prisma.PcListingWhereInput>(
+      andWhere<Prisma.PcListingWhereInput>({ status: ApprovalStatus.APPROVED }, authorVisibility),
+      hiddenAuthorsWhere(hiddenUserIds),
+    )
 
     // Build the include based on the static full include shape
     const fullInclude = {
@@ -618,6 +622,7 @@ export class GamesRepository extends BaseRepository {
       emulatorName?: string
       maxListingsPerGame?: number
       showNsfw?: boolean
+      hiddenUserIds?: readonly string[]
     } = {},
   ) {
     const { emulatorName, maxListingsPerGame = 1, showNsfw = false } = options
@@ -643,17 +648,20 @@ export class GamesRepository extends BaseRepository {
     }
 
     // Build listings filter (for handheld devices only)
-    const listingsWhere: Prisma.ListingWhereInput = {
-      status: ApprovalStatus.APPROVED,
-      ...(emulatorName && {
-        emulator: {
-          name: {
-            equals: emulatorName,
-            mode: Prisma.QueryMode.insensitive,
+    const listingsWhere = andWhere<Prisma.ListingWhereInput>(
+      {
+        status: ApprovalStatus.APPROVED,
+        ...(emulatorName && {
+          emulator: {
+            name: {
+              equals: emulatorName,
+              mode: Prisma.QueryMode.insensitive,
+            },
           },
-        },
-      }),
-    }
+        }),
+      },
+      hiddenAuthorsWhere(options.hiddenUserIds ?? []),
+    )
 
     // Single optimized query for all games with their listings
     const games = await this.prisma.game.findMany({

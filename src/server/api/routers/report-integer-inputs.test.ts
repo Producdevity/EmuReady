@@ -113,8 +113,16 @@ const adminContext = {
 }
 const handheld = handheldRouter.createCaller(context)
 const pc = pcRouter.createCaller(context)
-const mobileHandheld = mobileListingsRouter.createCaller({ ...context, apiKey: null })
-const mobilePc = mobilePcListingsRouter.createCaller({ ...context, apiKey: null })
+const mobileHandheld = mobileListingsRouter.createCaller({
+  ...context,
+  apiKey: null,
+  viewerId: context.session.user.id,
+})
+const mobilePc = mobilePcListingsRouter.createCaller({
+  ...context,
+  apiKey: null,
+  viewerId: context.session.user.id,
+})
 const handheldAdmin = handheldAdminRouter.createCaller(adminContext)
 const pcAdmin = pcAdminRouter.createCaller(adminContext)
 const writes = [

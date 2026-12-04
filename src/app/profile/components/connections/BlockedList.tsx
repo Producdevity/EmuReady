@@ -1,10 +1,9 @@
 'use client'
 
 import { Ban } from 'lucide-react'
-import { Button, useConfirmDialog } from '@/components/ui'
+import { Button } from '@/components/ui'
+import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { SocialConnectionList } from './SocialConnectionList'
 
 interface Props {
@@ -15,34 +14,13 @@ interface Props {
 }
 
 function BlockedList(props: Props) {
-  const utils = api.useUtils()
-  const confirm = useConfirmDialog()
+  const blockActions = useUserBlockActions()
 
   const query = api.social.getBlockedUsers.useQuery({
     page: props.page,
     limit: props.limit,
     search: props.search || undefined,
   })
-
-  const unblockMutation = api.social.unblockUser.useMutation({
-    onSuccess: () => {
-      toast.success('User unblocked')
-      utils.social.getBlockedUsers.invalidate().catch(console.error)
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error))
-    },
-  })
-
-  const handleUnblock = async (userId: string, userName: string | null) => {
-    const confirmed = await confirm({
-      title: 'Unblock User',
-      description: `Are you sure you want to unblock ${userName ?? 'this user'}? They will be able to interact with your profile again.`,
-      confirmText: 'Unblock',
-    })
-    if (!confirmed) return
-    unblockMutation.mutate({ userId })
-  }
 
   return (
     <SocialConnectionList
@@ -57,8 +35,10 @@ function BlockedList(props: Props) {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => handleUnblock(user.id, user.name)}
-          disabled={unblockMutation.isPending}
+          onClick={() => {
+            blockActions.unblock({ id: user.id, name: user.name }).catch(console.error)
+          }}
+          disabled={blockActions.isPending}
           icon={Ban}
         >
           Unblock

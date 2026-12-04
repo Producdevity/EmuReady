@@ -19,11 +19,12 @@ const database = vi.hoisted(() => ({
   pcListing: { findUnique: vi.fn() },
   vote: { findUnique: vi.fn(), create: vi.fn() },
   pcListingVote: { findUnique: vi.fn(), create: vi.fn() },
-  comment: { findUnique: vi.fn(), update: vi.fn() },
-  pcListingComment: { findUnique: vi.fn(), update: vi.fn() },
+  comment: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
+  pcListingComment: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
   commentVote: { findUnique: vi.fn(), create: vi.fn() },
   pcListingCommentVote: { findUnique: vi.fn(), create: vi.fn() },
   trustActionLog: { create: vi.fn() },
+  userBlock: { findFirst: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 vi.mock('@/lib/analytics', () => ({
@@ -56,6 +57,7 @@ const commentId = '00000000-0000-4000-a000-000000000020'
 const context = {
   prisma,
   apiKey: null,
+  viewerId: voterId,
   session: {
     user: {
       id: voterId,
@@ -110,6 +112,7 @@ beforeEach(() => {
     },
   )
   database.user.findUnique.mockResolvedValue({ id: voterId })
+  database.userBlock.findFirst.mockResolvedValue(null)
   database.user.update.mockImplementation(async (input: Prisma.UserUpdateArgs) => {
     const id = input.where.id
     const score = input.data.trustScore
@@ -128,9 +131,15 @@ beforeEach(() => {
     listingId: reportId,
     pcListingId: reportId,
     score: 0,
+    listing: { authorId },
+    pcListing: { authorId },
   }
   database.comment.findUnique.mockResolvedValue(comment)
   database.pcListingComment.findUnique.mockResolvedValue(comment)
+  database.comment.findMany.mockResolvedValue([{ id: commentId, parentId: null, userId: authorId }])
+  database.pcListingComment.findMany.mockResolvedValue([
+    { id: commentId, parentId: null, userId: authorId },
+  ])
   database.comment.update.mockResolvedValue({ ...comment, score: 1 })
   database.pcListingComment.update.mockResolvedValue({ ...comment, score: 1 })
   for (const model of [

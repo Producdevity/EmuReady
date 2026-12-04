@@ -8,6 +8,7 @@ import {
   type CommentThreadConfig,
   type CommentFormConfig,
 } from '@/components/comments'
+import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import useVerifiedDeveloper from '@/hooks/useVerifiedDeveloper'
 import analytics from '@/lib/analytics'
 import { api } from '@/lib/api'
@@ -40,6 +41,7 @@ function CommentThread(props: Props) {
   const verifiedDeveloper = useVerifiedDeveloper(userQuery.data?.id ?? '', props.emulatorId ?? '')
 
   const utils = api.useUtils()
+  const blockActions = useUserBlockActions()
 
   const createComment = api.listings.createComment.useMutation({
     onSuccess: (data) => {
@@ -219,6 +221,10 @@ function CommentThread(props: Props) {
         onRefresh={refreshData}
         onVote={handleVote}
         onDelete={handleDelete}
+        currentUserId={userQuery.data?.id}
+        onBlockUser={(author) => {
+          blockActions.block(author).catch(console.error)
+        }}
         onSortChange={(newSort) => setSortBy(newSort as typeof sortBy)}
         renderForm={({ parentId, editingComment, onSuccess, onCancel }) => (
           <GenericCommentForm

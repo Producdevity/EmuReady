@@ -10,6 +10,7 @@ import { UserRepository } from '@/features/users/server/user.repository'
 import { createUsersRouter } from '@/features/users/server/user.router'
 import { UserService } from '@/features/users/server/user.service'
 import { createTRPCRouter } from '@/server/api/trpc'
+import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { accountRouter } from './routers/account'
 import { activityRouter } from './routers/admin/activity'
 import { adminEntitlementsRouter } from './routers/admin/entitlements'
@@ -67,8 +68,11 @@ export const appRouter = createTRPCRouter({
   emulators: emulatorsRouter,
   users: createUsersRouter(
     (prisma) =>
-      new UserService(new UserRepository(prisma), (userId) =>
-        new AccountDeletionService(new AccountDeletionRepository(prisma)).deleteAccount(userId),
+      new UserService(
+        new UserRepository(prisma),
+        (userId) =>
+          new AccountDeletionService(new AccountDeletionRepository(prisma)).deleteAccount(userId),
+        new UserBlockRepository(prisma),
       ),
   ),
   userPreferences: userPreferencesRouter,

@@ -70,6 +70,7 @@ function createCaller(prisma: MockPrisma = createMockPrisma()) {
       prisma: prisma as never,
       headers: new Headers(),
       apiKey: null,
+      viewerId: USER_ID,
     }),
     prisma,
   }

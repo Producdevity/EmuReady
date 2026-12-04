@@ -5,6 +5,7 @@ import { notificationBatchingService } from '@/server/notifications/batchingServ
 import { GameFollowRepository } from '@/server/repositories/game-follow.repository'
 import { NotificationPreferencesRepository } from '@/server/repositories/notification-preferences.repository'
 import { NotificationRecipientsRepository } from '@/server/repositories/notification-recipients.repository'
+import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { hasRolePermission } from '@/utils/permissions'
 import { ms } from '@/utils/time'
@@ -14,11 +15,14 @@ import {
   NotificationDeliveryStatus,
   NotificationType,
   type Prisma,
-  RelationshipStatus,
   Role,
 } from '@orm/client'
 import { createEmailService } from './emailService'
-import { type NotificationEventData, notificationEventEmitter } from './eventEmitter'
+import {
+  NOTIFICATION_EVENTS,
+  type NotificationEventData,
+  notificationEventEmitter,
+} from './eventEmitter'
 import { notificationRateLimitService } from './rateLimitService'
 import { notificationTemplateEngine, type TemplateContext } from './templates'
 import type {
@@ -28,11 +32,24 @@ import type {
   NotificationServiceConfig,
 } from './types'
 
+// Moderation and system notifications are never suppressed by blocks.
+const BLOCK_FILTERED_EVENTS: ReadonlySet<string> = new Set([
+  NOTIFICATION_EVENTS.LISTING_COMMENTED,
+  NOTIFICATION_EVENTS.LISTING_VOTED,
+  NOTIFICATION_EVENTS.COMMENT_CREATED,
+  NOTIFICATION_EVENTS.COMMENT_REPLIED,
+  NOTIFICATION_EVENTS.COMMENT_VOTED,
+  NOTIFICATION_EVENTS.USER_MENTIONED,
+  'comment.upvoted',
+  'comment.downvoted',
+])
+
 export class NotificationService {
   private config: NotificationServiceConfig
   private emailService = createEmailService()
   private prefRepo = new NotificationPreferencesRepository(prisma)
   private readonly recipientRepository = new NotificationRecipientsRepository(prisma)
+  private readonly userBlocks = new UserBlockRepository(prisma)
   private listenersSetup = false
   private systemRoles: Role[] = [Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN]
   private aliasPreferenceMap: Partial<Record<NotificationType, NotificationType>> = {
@@ -414,7 +431,7 @@ export class NotificationService {
 
     const listing = await prisma.listing.findUnique({
       where: { id: listingId },
-      select: { deviceId: true, device: { select: { socId: true } } },
+      select: { authorId: true, deviceId: true, device: { select: { socId: true } } },
     })
     if (!listing) return
 
@@ -433,7 +450,7 @@ export class NotificationService {
     if (hardwareUserIds.length === 0) return
 
     const filteredIds = await this.filterBannedUsers(hardwareUserIds)
-    const finalIds = await this.filterBlockedUsers(filteredIds, eventData.triggeredBy)
+    const finalIds = await this.filterBlockedUsers(filteredIds, listing.authorId)
 
     // Build a synthetic event so createNotificationFromEvent resolves to
     // NEW_DEVICE_LISTING (the mapping for 'listing.created')
@@ -467,21 +484,24 @@ export class NotificationService {
 
     let gameId: string | undefined
     let gameTitle: string | undefined
+    let authorId: string | null | undefined
 
     if (type === 'listing' && listingId) {
       const listing = await prisma.listing.findUnique({
         where: { id: listingId },
-        select: { game: { select: { id: true, title: true } } },
+        select: { authorId: true, game: { select: { id: true, title: true } } },
       })
       gameId = listing?.game.id
       gameTitle = listing?.game.title
+      authorId = listing?.authorId
     } else if (type === 'pcListing' && pcListingId) {
       const pcListing = await prisma.pcListing.findUnique({
         where: { id: pcListingId },
-        select: { game: { select: { id: true, title: true } } },
+        select: { authorId: true, game: { select: { id: true, title: true } } },
       })
       gameId = pcListing?.game.id
       gameTitle = pcListing?.game.title
+      authorId = pcListing?.authorId
     }
 
     if (!gameId) return
@@ -503,12 +523,14 @@ export class NotificationService {
     const excludeSet = new Set(alreadyNotifiedIds)
     if (eventData.triggeredBy) excludeSet.add(eventData.triggeredBy)
 
+    const withoutBlocked = await this.blockFilterFor(authorId)
+
     for await (const userIdBatch of repo.iterateFollowerUserIds(gameId)) {
       const candidateIds = userIdBatch.filter((id) => !excludeSet.has(id))
       if (candidateIds.length === 0) continue
 
       const filteredIds = await this.filterBannedUsers(candidateIds)
-      const finalIds = await this.filterBlockedUsers(filteredIds, eventData.triggeredBy)
+      const finalIds = withoutBlocked(filteredIds)
       if (finalIds.length === 0) continue
 
       for (const id of finalIds) excludeSet.add(id)
@@ -683,6 +705,7 @@ export class NotificationService {
     }
 
     const afterBanFilter = await this.filterBannedUsers(userIds)
+    if (!BLOCK_FILTERED_EVENTS.has(eventData.eventType)) return afterBanFilter
 
     return await this.filterBlockedUsers(afterBanFilter, eventData.triggeredBy)
   }
@@ -729,39 +752,41 @@ export class NotificationService {
     }
   }
 
-  /**
-   * Filter out recipients who have blocked the triggering user.
-   * If a recipient blocked the actor, they should not receive notifications from that actor.
-   */
   private async filterBlockedUsers(
     userIds: string[],
-    triggeringUserId?: string,
+    subjectUserId: string | null | undefined,
   ): Promise<string[]> {
-    if (userIds.length === 0 || !triggeringUserId) return userIds
+    if (userIds.length === 0) return userIds
+    const withoutBlocked = await this.blockFilterFor(subjectUserId)
+    return withoutBlocked(userIds)
+  }
+
+  /**
+   * Removes recipients who do not see `subjectUserId`. Fails closed: if blocks cannot be read,
+   * every recipient is dropped, since a missed social notification is harmless and one from a
+   * blocked user is not.
+   */
+  private async blockFilterFor(
+    subjectUserId: string | null | undefined,
+  ): Promise<(userIds: string[]) => string[]> {
+    if (!subjectUserId) return (userIds) => userIds
 
     try {
-      const blockedRelations = await prisma.userRelationship.findMany({
-        where: {
-          senderId: { in: userIds },
-          receiverId: triggeringUserId,
-          status: RelationshipStatus.BLOCKED,
-        },
-        select: { senderId: true },
-      })
+      const hidden = new Set(await this.userBlocks.viewersHiding(subjectUserId))
+      if (hidden.size === 0) return (userIds) => userIds
 
-      if (blockedRelations.length === 0) return userIds
-
-      const blockerIds = new Set(blockedRelations.map((r) => r.senderId))
-      const filtered = userIds.filter((id) => !blockerIds.has(id))
-
-      logger.log(
-        `Filtered out ${blockedRelations.length} users who blocked the triggering user from notification targeting`,
-      )
-
-      return filtered
+      return (userIds) => {
+        const filtered = userIds.filter((id) => !hidden.has(id))
+        if (filtered.length < userIds.length) {
+          logger.log(
+            `Filtered out ${userIds.length - filtered.length} block partners from notification targeting`,
+          )
+        }
+        return filtered
+      }
     } catch (error) {
-      logger.error('Error filtering blocked users from notifications:', error)
-      return userIds
+      logger.error('Error reading blocks for notification targeting; withholding them:', error)
+      return () => []
     }
   }
 

@@ -36,6 +36,10 @@ function createMockPrisma() {
     user: {
       findUnique: vi.fn(),
     },
+    userBlock: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     listing: {
       findMany: vi.fn(),
       count: vi.fn(),
@@ -60,7 +64,6 @@ describe('SocialRepository', () => {
 
   describe('follow', () => {
     it('should upsert a follow with correct composite key', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null)
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         id: 'target',
         settings: { allowFollows: true },
@@ -85,7 +88,12 @@ describe('SocialRepository', () => {
     })
 
     it('should throw userBlocked when block relationship exists', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce({ id: 'block1' } as never)
+      vi.mocked(prisma.userBlock.findFirst).mockResolvedValueOnce({
+        id: 'block1',
+        blockerId: 'me',
+        blockedId: 'target',
+        createdAt: new Date(),
+      })
 
       await expect(repository.follow('me', 'target')).rejects.toThrow(
         'Cannot interact with this user',
@@ -93,14 +101,12 @@ describe('SocialRepository', () => {
     })
 
     it('should throw user.notFound when target does not exist', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null)
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(null)
 
       await expect(repository.follow('me', 'ghost')).rejects.toThrow('User not found')
     })
 
     it('should throw followsDisabled when target has allowFollows: false', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null)
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         id: 'target',
         settings: { allowFollows: false },
@@ -112,7 +118,6 @@ describe('SocialRepository', () => {
     })
 
     it('should succeed when target has no settings (defaults to allowFollows: true)', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null)
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         id: 'target',
         settings: null,
@@ -163,7 +168,6 @@ describe('SocialRepository', () => {
     })
 
     it('should return hidden when followersVisible: false for non-owner non-mod', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null)
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         settings: { followersVisible: false },
       } as never)
@@ -193,7 +197,6 @@ describe('SocialRepository', () => {
     })
 
     it('should return items when followersVisible: false but requester is MODERATOR', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null)
       const items = [{ id: 'f1' }]
       vi.mocked(prisma.userFollow.findMany).mockResolvedValueOnce(items as never)
       vi.mocked(prisma.userFollow.count).mockResolvedValueOnce(1)
@@ -226,7 +229,9 @@ describe('SocialRepository', () => {
     })
 
     it('should throw userBlocked when requester is blocked by target', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce({ id: 'b1' } as never)
+      vi.mocked(prisma.userBlock.findMany).mockResolvedValueOnce([
+        { id: 'b1', blockerId: 'user-1', blockedId: 'blocked-user', createdAt: new Date() },
+      ])
 
       await expect(
         repository.getFollowers('user-1', 1, 10, {
@@ -252,7 +257,6 @@ describe('SocialRepository', () => {
     })
 
     it('should return hidden when followingVisible: false for non-owner', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null)
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         settings: { followingVisible: false },
       } as never)
@@ -325,9 +329,7 @@ describe('SocialRepository', () => {
 
   describe('sendFriendRequest', () => {
     it('should create with PENDING status and FRIEND type', async () => {
-      vi.mocked(prisma.userRelationship.findFirst)
-        .mockResolvedValueOnce(null) // assertNotBlocked
-        .mockResolvedValueOnce(null) // existing check
+      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null) // existing check
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         id: 'target',
         settings: { allowFriendRequests: true },
@@ -353,7 +355,12 @@ describe('SocialRepository', () => {
     })
 
     it('should throw userBlocked when block exists', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce({ id: 'b1' } as never)
+      vi.mocked(prisma.userBlock.findFirst).mockResolvedValueOnce({
+        id: 'b1',
+        blockerId: 'target',
+        blockedId: 'me',
+        createdAt: new Date(),
+      })
 
       await expect(repository.sendFriendRequest('me', 'target')).rejects.toThrow(
         'Cannot interact with this user',
@@ -361,14 +368,12 @@ describe('SocialRepository', () => {
     })
 
     it('should throw user.notFound when target is missing', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null)
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(null)
 
       await expect(repository.sendFriendRequest('me', 'ghost')).rejects.toThrow('User not found')
     })
 
     it('should throw friendRequestsDisabled when target has allowFriendRequests: false', async () => {
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null)
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         id: 'target',
         settings: { allowFriendRequests: false },
@@ -380,9 +385,10 @@ describe('SocialRepository', () => {
     })
 
     it('should throw alreadyFriends when ACCEPTED relationship exists', async () => {
-      vi.mocked(prisma.userRelationship.findFirst)
-        .mockResolvedValueOnce(null) // assertNotBlocked
-        .mockResolvedValueOnce({ id: 'r1', status: 'ACCEPTED' } as never)
+      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce({
+        id: 'r1',
+        status: 'ACCEPTED',
+      } as never)
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         id: 'target',
         settings: { allowFriendRequests: true },
@@ -394,9 +400,10 @@ describe('SocialRepository', () => {
     })
 
     it('should throw friendRequestPending when PENDING relationship exists', async () => {
-      vi.mocked(prisma.userRelationship.findFirst)
-        .mockResolvedValueOnce(null) // assertNotBlocked
-        .mockResolvedValueOnce({ id: 'r1', status: 'PENDING' } as never)
+      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce({
+        id: 'r1',
+        status: 'PENDING',
+      } as never)
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         id: 'target',
         settings: { allowFriendRequests: true },
@@ -416,7 +423,6 @@ describe('SocialRepository', () => {
         receiverId: 'me',
         status: 'PENDING',
       } as never)
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null) // assertNotBlocked
       vi.mocked(prisma.userRelationship.update).mockResolvedValueOnce({ id: 'r1' } as never)
 
       await repository.respondFriendRequest('me', 'r1', true)
@@ -434,7 +440,6 @@ describe('SocialRepository', () => {
         receiverId: 'me',
         status: 'PENDING',
       } as never)
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce(null)
       vi.mocked(prisma.userRelationship.update).mockResolvedValueOnce({ id: 'r1' } as never)
 
       await repository.respondFriendRequest('me', 'r1', false)
@@ -486,11 +491,25 @@ describe('SocialRepository', () => {
         receiverId: 'me',
         status: 'PENDING',
       } as never)
-      vi.mocked(prisma.userRelationship.findFirst).mockResolvedValueOnce({ id: 'b1' } as never)
+      vi.mocked(prisma.userBlock.findFirst).mockResolvedValueOnce({
+        id: 'b1',
+        blockerId: 'me',
+        blockedId: 'sender',
+        createdAt: new Date(),
+      })
 
       await expect(repository.respondFriendRequest('me', 'r1', true)).rejects.toThrow(
         'Cannot interact with this user',
       )
+      expect(prisma.userBlock.findFirst).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { blockerId: 'sender', blockedId: { in: ['me'] } },
+            { blockedId: 'sender', blockerId: { in: ['me'] } },
+          ],
+        },
+        select: { id: true },
+      })
     })
   })
 
@@ -546,75 +565,12 @@ describe('SocialRepository', () => {
     })
   })
 
-  describe('blockUser', () => {
-    it('should use $transaction to delete non-blocked relationships, follows, and upsert block', async () => {
-      vi.mocked(prisma.userRelationship.deleteMany).mockResolvedValueOnce({ count: 1 } as never)
-      vi.mocked(prisma.userFollow.deleteMany).mockResolvedValueOnce({ count: 2 } as never)
-      vi.mocked(prisma.userRelationship.upsert).mockResolvedValueOnce({ id: 'b1' } as never)
-
-      await repository.blockUser('me', 'target')
-
-      expect(prisma.$transaction).toHaveBeenCalled()
-      expect(prisma.userRelationship.deleteMany).toHaveBeenCalledWith({
-        where: {
-          status: { not: 'BLOCKED' },
-          OR: [
-            { senderId: 'me', receiverId: 'target' },
-            { senderId: 'target', receiverId: 'me' },
-          ],
-        },
-      })
-      expect(prisma.userFollow.deleteMany).toHaveBeenCalledWith({
-        where: {
-          OR: [
-            { followerId: 'me', followingId: 'target' },
-            { followerId: 'target', followingId: 'me' },
-          ],
-        },
-      })
-      expect(prisma.userRelationship.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            senderId_receiverId_type: {
-              senderId: 'me',
-              receiverId: 'target',
-              type: 'FRIEND',
-            },
-          },
-          create: expect.objectContaining({ status: 'BLOCKED' }),
-          update: { status: 'BLOCKED' },
-        }),
-      )
-    })
-
-    it('should throw cannotBlockSelf when IDs match', async () => {
-      await expect(repository.blockUser('me', 'me')).rejects.toThrow('Cannot block yourself')
-    })
-  })
-
-  describe('unblockUser', () => {
-    it('should call deleteMany with BLOCKED status filter', async () => {
-      vi.mocked(prisma.userRelationship.deleteMany).mockResolvedValueOnce({ count: 1 } as never)
-
-      await repository.unblockUser('me', 'target')
-
-      expect(prisma.userRelationship.deleteMany).toHaveBeenCalledWith({
-        where: {
-          senderId: 'me',
-          receiverId: 'target',
-          status: 'BLOCKED',
-        },
-      })
-    })
-  })
-
   describe('getActivityFeed', () => {
     const now = new Date('2026-02-19T12:00:00Z')
     const earlier = new Date('2026-02-19T11:00:00Z')
 
     it('should merge and sort listings + pcListings by createdAt desc', async () => {
       vi.mocked(prisma.userFollow.findMany).mockResolvedValueOnce([{ followingId: 'u1' }] as never)
-      vi.mocked(prisma.userRelationship.findMany).mockResolvedValueOnce([])
 
       const listing = { id: 'l1', createdAt: earlier }
       const pcListing = { id: 'pc1', createdAt: now }
@@ -623,7 +579,7 @@ describe('SocialRepository', () => {
       vi.mocked(prisma.listing.count).mockResolvedValueOnce(1)
       vi.mocked(prisma.pcListing.count).mockResolvedValueOnce(1)
 
-      const result = await repository.getActivityFeed('me', 1, 10)
+      const result = await repository.getActivityFeed('me', 'me', 1, 10)
 
       expect(result.items[0]).toEqual({ type: 'pcListing', data: pcListing })
       expect(result.items[1]).toEqual({ type: 'listing', data: listing })
@@ -633,7 +589,7 @@ describe('SocialRepository', () => {
     it('should return empty when scope: following and user follows nobody', async () => {
       vi.mocked(prisma.userFollow.findMany).mockResolvedValueOnce([])
 
-      const result = await repository.getActivityFeed('me', 1, 10, { scope: 'following' })
+      const result = await repository.getActivityFeed('me', 'me', 1, 10, { scope: 'following' })
 
       expect(result.items).toEqual([])
       expect(result.pagination.total).toBe(0)
@@ -644,32 +600,53 @@ describe('SocialRepository', () => {
         { followingId: 'u1' },
         { followingId: 'blocked-user' },
       ] as never)
-      vi.mocked(prisma.userRelationship.findMany).mockResolvedValueOnce([
-        { senderId: 'me', receiverId: 'blocked-user' },
-      ] as never)
+      vi.mocked(prisma.userBlock.findMany).mockResolvedValueOnce([
+        { id: 'b1', blockerId: 'blocked-user', blockedId: 'me', createdAt: new Date() },
+      ])
       vi.mocked(prisma.listing.findMany).mockResolvedValueOnce([])
       vi.mocked(prisma.pcListing.findMany).mockResolvedValueOnce([])
       vi.mocked(prisma.listing.count).mockResolvedValueOnce(0)
       vi.mocked(prisma.pcListing.count).mockResolvedValueOnce(0)
 
-      await repository.getActivityFeed('me', 1, 10)
+      await repository.getActivityFeed('me', 'me', 1, 10)
 
       expect(prisma.listing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            authorId: { notIn: ['blocked-user'] },
+            authorId: { in: ['u1', 'blocked-user'] },
+            AND: [{ authorId: { notIn: ['blocked-user'] } }],
           }),
+        }),
+      )
+    })
+
+    it('applies no blocks without a viewer, while still scoping to the follows', async () => {
+      vi.mocked(prisma.userFollow.findMany).mockResolvedValueOnce([{ followingId: 'u1' }] as never)
+      vi.mocked(prisma.listing.findMany).mockResolvedValueOnce([])
+      vi.mocked(prisma.pcListing.findMany).mockResolvedValueOnce([])
+      vi.mocked(prisma.listing.count).mockResolvedValueOnce(0)
+      vi.mocked(prisma.pcListing.count).mockResolvedValueOnce(0)
+
+      await repository.getActivityFeed('key-owner', null, 1, 10)
+
+      expect(prisma.userFollow.findMany).toHaveBeenCalledWith({
+        where: { followerId: 'key-owner' },
+        select: { followingId: true },
+      })
+      expect(prisma.userBlock.findMany).not.toHaveBeenCalled()
+      expect(prisma.listing.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.not.objectContaining({ AND: expect.anything() }),
         }),
       )
     })
 
     it('should filter by type: listing (no pcListings fetched)', async () => {
       vi.mocked(prisma.userFollow.findMany).mockResolvedValueOnce([{ followingId: 'u1' }] as never)
-      vi.mocked(prisma.userRelationship.findMany).mockResolvedValueOnce([])
       vi.mocked(prisma.listing.findMany).mockResolvedValueOnce([])
       vi.mocked(prisma.listing.count).mockResolvedValueOnce(0)
 
-      const result = await repository.getActivityFeed('me', 1, 10, { type: 'listing' })
+      const result = await repository.getActivityFeed('me', 'me', 1, 10, { type: 'listing' })
 
       expect(prisma.pcListing.findMany).not.toHaveBeenCalled()
       expect(result.items).toEqual([])
@@ -677,11 +654,10 @@ describe('SocialRepository', () => {
 
     it('should filter by type: pcListing (no listings fetched)', async () => {
       vi.mocked(prisma.userFollow.findMany).mockResolvedValueOnce([{ followingId: 'u1' }] as never)
-      vi.mocked(prisma.userRelationship.findMany).mockResolvedValueOnce([])
       vi.mocked(prisma.pcListing.findMany).mockResolvedValueOnce([])
       vi.mocked(prisma.pcListing.count).mockResolvedValueOnce(0)
 
-      const result = await repository.getActivityFeed('me', 1, 10, { type: 'pcListing' })
+      const result = await repository.getActivityFeed('me', 'me', 1, 10, { type: 'pcListing' })
 
       expect(prisma.listing.findMany).not.toHaveBeenCalled()
       expect(result.items).toEqual([])

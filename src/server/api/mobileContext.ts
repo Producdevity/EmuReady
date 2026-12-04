@@ -38,14 +38,20 @@ type ApiKeyCredential = {
   source: 'header' | 'authorization'
 }
 
-type CreateMobileContextOptions = {
+type MobileIdentity = {
   session: Nullable<Session>
+  // Signed-in user only, never the API key owner; per-user visibility such as blocks reads this.
+  viewerId: string | null
+}
+
+type CreateMobileContextOptions = MobileIdentity & {
   apiKey?: ApiKeyWithUser | null
 }
 
 const createInnerMobileContext = (opts: CreateMobileContextOptions & { headers?: Headers }) => {
   return {
     session: opts.session,
+    viewerId: opts.viewerId,
     prisma,
     headers: opts.headers,
     apiKey: opts.apiKey ?? null,
@@ -148,11 +154,15 @@ async function resolveApiKey(headers: Headers): Promise<ApiKeyWithUser | null> {
   return null
 }
 
-async function resolveClerkSessionFromHeaders(headers: Headers): Promise<string | null> {
+function getBearerToken(headers: Headers): string | null {
   const authHeader = headers.get('authorization') || headers.get('Authorization')
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null
 
-  const token = authHeader.slice('Bearer '.length)
+  return authHeader.slice('Bearer '.length)
+}
+
+async function resolveClerkSessionFromHeaders(headers: Headers): Promise<string | null> {
+  const token = getBearerToken(headers)
   if (!token) return null
 
   try {
@@ -187,6 +197,26 @@ async function resolveClerkSessionFromHeaders(headers: Headers): Promise<string 
   return null
 }
 
+// Shipped apps send a bundled API key on every request, so its owner never stands in for a user.
+async function resolveMobileIdentity(
+  clerkUserId: string | null,
+  userCredentialSent: boolean,
+  apiKey: ApiKeyWithUser | null,
+): Promise<MobileIdentity> {
+  if (clerkUserId) {
+    const user = await prisma.user.findUnique({
+      where: { clerkId: clerkUserId },
+      select: { id: true },
+    })
+    const session = user ? await createSessionForUserId(user.id) : null
+    return { session, viewerId: session?.user.id ?? null }
+  }
+
+  if (userCredentialSent || !apiKey) return { session: null, viewerId: null }
+
+  return { session: await createSessionFromApiKey(apiKey), viewerId: null }
+}
+
 /**
  * Creates tRPC context for mobile requests
  * Handles both web sessions (via cookies) and mobile JWT tokens (via Authorization header)
@@ -194,7 +224,6 @@ async function resolveClerkSessionFromHeaders(headers: Headers): Promise<string 
 export const createMobileTRPCContext = async (opts: CreateNextContextOptions) => {
   const headers = new Headers(opts.req.headers as Record<string, string>)
 
-  let session: Nullable<Session> = null
   let clerkUserId: string | null = null
 
   try {
@@ -209,26 +238,13 @@ export const createMobileTRPCContext = async (opts: CreateNextContextOptions) =>
   }
 
   const authorizedApiKey = await resolveApiKey(headers)
-  if (authorizedApiKey) {
-    session = await createSessionFromApiKey(authorizedApiKey)
-  }
+  const identity = await resolveMobileIdentity(
+    clerkUserId,
+    getBearerToken(headers) !== null,
+    authorizedApiKey,
+  )
 
-  if (!session && clerkUserId) {
-    const user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
-      select: { id: true },
-    })
-
-    if (user) {
-      session = await createSessionForUserId(user.id)
-    }
-  }
-
-  return createInnerMobileContext({
-    session,
-    headers,
-    apiKey: authorizedApiKey,
-  })
+  return createInnerMobileContext({ ...identity, headers, apiKey: authorizedApiKey })
 }
 
 /**
@@ -237,30 +253,16 @@ export const createMobileTRPCContext = async (opts: CreateNextContextOptions) =>
 export const createMobileTRPCFetchContext = async (opts: FetchCreateContextFnOptions) => {
   const headers = opts.req.headers
 
-  let session: Nullable<Session> = null
   const clerkUserId = await resolveClerkSessionFromHeaders(headers)
 
   const authorizedApiKey = await resolveApiKey(headers)
-  if (authorizedApiKey) {
-    session = await createSessionFromApiKey(authorizedApiKey)
-  }
+  const identity = await resolveMobileIdentity(
+    clerkUserId,
+    getBearerToken(headers) !== null,
+    authorizedApiKey,
+  )
 
-  if (!session && clerkUserId) {
-    const user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
-      select: { id: true },
-    })
-
-    if (user) {
-      session = await createSessionForUserId(user.id)
-    }
-  }
-
-  return createInnerMobileContext({
-    session,
-    headers,
-    apiKey: authorizedApiKey,
-  })
+  return createInnerMobileContext({ ...identity, headers, apiKey: authorizedApiKey })
 }
 
 export type MobileTRPCContext = ReturnType<typeof createInnerMobileContext>

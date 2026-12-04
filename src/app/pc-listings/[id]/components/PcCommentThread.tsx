@@ -8,6 +8,7 @@ import {
   type CommentThreadConfig,
   type CommentFormConfig,
 } from '@/components/comments'
+import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import useVerifiedDeveloper from '@/hooks/useVerifiedDeveloper'
 import { api } from '@/lib/api'
 import { hasRolePermission } from '@/utils/permissions'
@@ -38,6 +39,7 @@ function PcCommentThread(props: Props) {
   const verifiedDeveloper = useVerifiedDeveloper(userQuery.data?.id ?? '', props.emulatorId ?? '')
 
   const utils = api.useUtils()
+  const blockActions = useUserBlockActions()
 
   const createComment = api.pcListings.createComment.useMutation({
     onSuccess: () => refreshComments(),
@@ -146,6 +148,10 @@ function PcCommentThread(props: Props) {
       onUnpin={canPinComments ? handleUnpinComment : undefined}
       onRefresh={refreshComments}
       onDelete={handleDelete}
+      currentUserId={userQuery.data?.id}
+      onBlockUser={(author) => {
+        blockActions.block(author).catch(console.error)
+      }}
       onSortChange={(newSort) => setSortBy(newSort as typeof sortBy)}
       renderForm={({ parentId, editingComment, onSuccess, onCancel }) => (
         <GenericCommentForm
