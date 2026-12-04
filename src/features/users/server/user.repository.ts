@@ -23,7 +23,7 @@ import {
 } from './persistence/user.query'
 import * as selects from './persistence/user.selects'
 
-type WriteContext = 'update' | 'delete'
+type WriteContext = 'update'
 
 export class UserRepository extends PrismaWriteRepository<WriteContext> {
   protected translateWriteError(error: unknown, action: WriteContext): never {
@@ -273,13 +273,6 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
       where: { id: userId },
       select: selects.USER_ROLE_TARGET_SELECT,
     })
-  }
-
-  deleteUser(userId: string) {
-    return this.executeWrite(
-      () => this.prisma.user.delete({ where: { id: userId }, select: { id: true } }),
-      'delete',
-    )
   }
 
   search(input: z.output<typeof SearchUsersSchema>) {
