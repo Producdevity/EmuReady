@@ -202,7 +202,7 @@ describe('listing admin pending approvals', () => {
     expect(result.listings[0].id).toBe(LISTING_ID)
     expect(result.listings[0].submissionRiskProfile.highestSeverity).toBe('high')
     expect(result.listings[1].id).toBe(LISTING_ID_B)
-    expect(result.listings[1].authorRiskProfile.highestSeverity).toBe('low')
+    expect(result.listings[1].authorRiskProfile?.highestSeverity).toBe('low')
     expect(result.pagination.total).toBe(2)
   })
 

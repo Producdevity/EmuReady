@@ -42,7 +42,7 @@ export function useLastEmulatorSettings(props: Props) {
     return applyReusableEmulatorSettings(values, reusable, props.fields)
   }
 
-  function remember(authorId: string, emulatorId: string, values: SubmittedSettings) {
+  function remember(authorId: string | null, emulatorId: string, values: SubmittedSettings) {
     if (!enabled || authorId !== props.userId || emulatorId !== props.emulatorId) return
     try {
       setSnapshot(createLastEmulatorSettings(values), { notifyOnError: false })

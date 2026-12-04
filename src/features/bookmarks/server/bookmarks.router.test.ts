@@ -90,6 +90,38 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark transport', (variant) =>
     if (result.visibility === 'visible') expect(result.items).toHaveLength(1)
   })
 
+  it('keeps a bookmarked report readable after its author has been deleted', async () => {
+    if (variant === 'handheld') {
+      mocks.listingBookmark.findMany.mockResolvedValue([
+        {
+          id: reportId,
+          createdAt: new Date(),
+          listing: { ...report, author: null, device: { id: userId, modelName: 'Device', brand } },
+        },
+      ])
+    } else {
+      mocks.pcListingBookmark.findMany.mockResolvedValue([
+        {
+          id: reportId,
+          createdAt: new Date(),
+          pcListing: {
+            ...report,
+            author: null,
+            cpu: { id: userId, modelName: 'CPU', brand },
+            gpu: null,
+          },
+        },
+      ])
+    }
+    await expect(read({ userId })).resolves.toMatchObject({
+      visibility: 'visible',
+      pagination: { total: 1 },
+      items: [
+        variant === 'handheld' ? { listing: { author: null } } : { pcListing: { author: null } },
+      ],
+    })
+  })
+
   it('returns only the hidden receipt for private profiles', async () => {
     mocks.user.findUnique.mockResolvedValue({ settings: { bookmarksVisible: false } })
     await expect(read({ userId })).resolves.toEqual({ visibility: 'hidden' })
