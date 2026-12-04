@@ -229,12 +229,9 @@ describe('SocialRepository', () => {
     })
 
     it('should throw userBlocked when requester is blocked by target', async () => {
-      vi.mocked(prisma.userBlock.findFirst).mockResolvedValueOnce({
-        id: 'b1',
-        blockerId: 'target',
-        blockedId: 'me',
-        createdAt: new Date(),
-      })
+      vi.mocked(prisma.userBlock.findMany).mockResolvedValueOnce([
+        { id: 'b1', blockerId: 'user-1', blockedId: 'blocked-user', createdAt: new Date() },
+      ])
 
       await expect(
         repository.getFollowers('user-1', 1, 10, {

@@ -7,7 +7,7 @@ import { GetUserByIdSchema } from '@/features/users/shared/user.schemas'
 import { ResourceError } from '@/lib/errors'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 import { paginate } from '@/server/utils/pagination'
-import { excludeUserIds } from '@/server/utils/user-block-filters'
+import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, Prisma } from '@orm/client'
 
 export const mobileUsersRouter = createMobileTRPCRouter({
@@ -76,7 +76,7 @@ export const mobileUsersRouter = createMobileTRPCRouter({
     }
 
     const { canViewBannedUsers, isOwner, isMod, showNsfw, privacySettings } = access
-    const hiddenAuthorId = excludeUserIds(access.hiddenUserIds)
+    const hiddenAuthors = hiddenAuthorsWhere(access.hiddenUserIds)
 
     // Build where clauses for listings filtering
     const listingsWhere: Prisma.ListingWhereInput = {}
@@ -116,7 +116,7 @@ export const mobileUsersRouter = createMobileTRPCRouter({
     const votesWhere: Prisma.VoteWhereInput = {
       listing: {
         status: ApprovalStatus.APPROVED,
-        authorId: hiddenAuthorId,
+        ...hiddenAuthors,
         ...(!showNsfw ? { game: { isErotic: false } } : {}),
       },
     }
@@ -124,7 +124,7 @@ export const mobileUsersRouter = createMobileTRPCRouter({
     if (votesSearch) {
       votesWhere.listing = {
         status: ApprovalStatus.APPROVED,
-        authorId: hiddenAuthorId,
+        ...hiddenAuthors,
         ...(!showNsfw ? { game: { isErotic: false } } : {}),
         OR: [
           { game: { title: { contains: votesSearch, mode } } },

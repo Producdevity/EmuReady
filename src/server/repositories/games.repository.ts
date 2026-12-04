@@ -3,7 +3,7 @@ import { createUserBlockService } from '@/features/user-blocks/server/user-block
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { buildShadowBanFilter } from '@/server/utils/query-builders'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
-import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
+import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { hasRolePermission } from '@/utils/permissions'
 import { normalizeString } from '@/utils/text'
 import { Prisma, ApprovalStatus, Role } from '@orm/client'
@@ -404,17 +404,15 @@ export class GamesRepository extends BaseRepository {
     const shadowBanFilter = canSeeBannedUsers ? undefined : buildShadowBanFilter(null)
     const hiddenUserIds = await createUserBlockService(this.prisma).hiddenUserIds(viewerId)
 
-    const listingsWhere: Prisma.ListingWhereInput = {
-      status: ApprovalStatus.APPROVED,
-      ...(shadowBanFilter && { author: shadowBanFilter }),
-      ...hiddenAuthorsWhere(hiddenUserIds),
-    }
+    const listingsWhere = andWhere<Prisma.ListingWhereInput>(
+      { status: ApprovalStatus.APPROVED, ...(shadowBanFilter && { author: shadowBanFilter }) },
+      hiddenAuthorsWhere(hiddenUserIds),
+    )
 
-    const pcListingsWhere: Prisma.PcListingWhereInput = {
-      status: ApprovalStatus.APPROVED,
-      ...(shadowBanFilter && { author: shadowBanFilter }),
-      ...hiddenAuthorsWhere(hiddenUserIds),
-    }
+    const pcListingsWhere = andWhere<Prisma.PcListingWhereInput>(
+      { status: ApprovalStatus.APPROVED, ...(shadowBanFilter && { author: shadowBanFilter }) },
+      hiddenAuthorsWhere(hiddenUserIds),
+    )
 
     // Build the include based on the static full include shape
     const fullInclude = {
@@ -650,18 +648,20 @@ export class GamesRepository extends BaseRepository {
     }
 
     // Build listings filter (for handheld devices only)
-    const listingsWhere: Prisma.ListingWhereInput = {
-      status: ApprovalStatus.APPROVED,
-      ...hiddenAuthorsWhere(options.hiddenUserIds ?? []),
-      ...(emulatorName && {
-        emulator: {
-          name: {
-            equals: emulatorName,
-            mode: Prisma.QueryMode.insensitive,
+    const listingsWhere = andWhere<Prisma.ListingWhereInput>(
+      {
+        status: ApprovalStatus.APPROVED,
+        ...(emulatorName && {
+          emulator: {
+            name: {
+              equals: emulatorName,
+              mode: Prisma.QueryMode.insensitive,
+            },
           },
-        },
-      }),
-    }
+        }),
+      },
+      hiddenAuthorsWhere(options.hiddenUserIds ?? []),
+    )
 
     // Single optimized query for all games with their listings
     const games = await this.prisma.game.findMany({

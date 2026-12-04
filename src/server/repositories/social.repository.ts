@@ -146,9 +146,8 @@ export class SocialRepository extends BaseRepository {
     ctx?: VisibilityContext,
     search?: string,
   ): Promise<VisibilityGatedList<FollowerListItem>> {
-    if (ctx?.requestingUserId && ctx.requestingUserId !== userId) {
-      await this.assertNotBlocked(ctx.requestingUserId, userId)
-    }
+    const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
+    if (hiddenUserIds.includes(userId)) throw ResourceError.social.userBlocked()
 
     const isOwner = ctx?.requestingUserId === userId
     const isMod = hasRolePermission(ctx?.requestingUserRole, Role.MODERATOR)
@@ -164,7 +163,7 @@ export class SocialRepository extends BaseRepository {
     }
 
     const offset = calculateOffset({ page }, limit)
-    const hiddenFilter = excludeUserIds(await this.hiddenUserIdsFor(ctx))
+    const hiddenFilter = excludeUserIds(hiddenUserIds)
     const where: Prisma.UserFollowWhereInput = {
       followingId: userId,
       ...(hiddenFilter ? { followerId: hiddenFilter } : {}),
@@ -192,9 +191,8 @@ export class SocialRepository extends BaseRepository {
     ctx?: VisibilityContext,
     search?: string,
   ): Promise<VisibilityGatedList<FollowingListItem>> {
-    if (ctx?.requestingUserId && ctx.requestingUserId !== userId) {
-      await this.assertNotBlocked(ctx.requestingUserId, userId)
-    }
+    const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
+    if (hiddenUserIds.includes(userId)) throw ResourceError.social.userBlocked()
 
     const isOwner = ctx?.requestingUserId === userId
     const isMod = hasRolePermission(ctx?.requestingUserRole, Role.MODERATOR)
@@ -210,7 +208,7 @@ export class SocialRepository extends BaseRepository {
     }
 
     const offset = calculateOffset({ page }, limit)
-    const hiddenFilter = excludeUserIds(await this.hiddenUserIdsFor(ctx))
+    const hiddenFilter = excludeUserIds(hiddenUserIds)
     const where: Prisma.UserFollowWhereInput = {
       followerId: userId,
       ...(hiddenFilter ? { followingId: hiddenFilter } : {}),
@@ -394,14 +392,13 @@ export class SocialRepository extends BaseRepository {
     ctx?: VisibilityContext,
     search?: string,
   ) {
-    if (ctx?.requestingUserId && ctx.requestingUserId !== userId) {
-      await this.assertNotBlocked(ctx.requestingUserId, userId)
-    }
+    const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
+    if (hiddenUserIds.includes(userId)) throw ResourceError.social.userBlocked()
 
     const offset = calculateOffset({ page }, limit)
 
     const searchFilter = search ? { name: { contains: search, mode: this.mode } } : undefined
-    const hiddenFilter = excludeUserIds(await this.hiddenUserIdsFor(ctx))
+    const hiddenFilter = excludeUserIds(hiddenUserIds)
     const where: Prisma.UserRelationshipWhereInput = {
       type: RelationshipType.FRIEND,
       status: RelationshipStatus.ACCEPTED,

@@ -7,7 +7,7 @@ import {
 } from '@/features/users/shared/user.schemas'
 import { buildOrderBy } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
-import { excludeUserIds } from '@/server/utils/user-block-filters'
+import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ROLE_HIERARCHY } from '@/utils/permission-system'
 import { ApprovalStatus, Prisma } from '@orm'
 
@@ -48,11 +48,13 @@ export function profileActivityWhere(
   }
   const votes: Prisma.VoteWhereInput = {
     userId: input.userId,
-    listing: {
-      ...(visibility.canViewBannedUsers ? {} : { NOT: { status: ApprovalStatus.REJECTED } }),
-      ...(game ? { game } : {}),
-      authorId: excludeUserIds(visibility.hiddenUserIds),
-    },
+    listing: andWhere<Prisma.ListingWhereInput>(
+      {
+        ...(visibility.canViewBannedUsers ? {} : { NOT: { status: ApprovalStatus.REJECTED } }),
+        ...(game ? { game } : {}),
+      },
+      hiddenAuthorsWhere(visibility.hiddenUserIds),
+    ),
     OR: buildSearchFilter(input.votesSearch, [
       'listing.game.title',
       'listing.device.modelName',

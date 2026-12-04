@@ -50,12 +50,14 @@ it('hides bookmark counts before querying either saved-report total', async () =
 it('leaves block partners out of bookmark counts, matching the lists', async () => {
   mocks.userBlock.findMany.mockResolvedValue([{ blockerId: 'blocked-author', blockedId: userId }])
   await new BookmarkRepository(prisma).counts(userId, owner)
-  const authorId = { notIn: ['blocked-author'] }
-  expect(mocks.listingBookmark.count).toHaveBeenCalledWith({
-    where: { userId, listing: { status: 'APPROVED', authorId, game: { status: 'APPROVED' } } },
-  })
+  const report = {
+    status: 'APPROVED',
+    game: { status: 'APPROVED' },
+    NOT: { author: { id: { in: ['blocked-author'] } } },
+  }
+  expect(mocks.listingBookmark.count).toHaveBeenCalledWith({ where: { userId, listing: report } })
   expect(mocks.pcListingBookmark.count).toHaveBeenCalledWith({
-    where: { userId, pcListing: { status: 'APPROVED', authorId, game: { status: 'APPROVED' } } },
+    where: { userId, pcListing: report },
   })
 })
 
@@ -162,7 +164,9 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark browsing', (variant) => 
     mocks.userBlock.findMany.mockResolvedValue([{ blockerId: 'blocked-author', blockedId: userId }])
     await list({ userId })
     const where = expect.objectContaining({
-      [relation]: expect.objectContaining({ authorId: { notIn: ['blocked-author'] } }),
+      [relation]: expect.objectContaining({
+        NOT: { author: { id: { in: ['blocked-author'] } } },
+      }),
     })
     expect(model().findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
     expect(model().count).toHaveBeenCalledWith({ where })

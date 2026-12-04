@@ -3,7 +3,7 @@ import {
   type GetListingBookmarksSchema,
   type GetPcListingBookmarksSchema,
 } from '@/features/bookmarks/shared/bookmark.schemas'
-import { excludeUserIds } from '@/server/utils/user-block-filters'
+import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, Prisma } from '@orm'
 
 function reportFilters(input: z.output<typeof GetListingBookmarksSchema>, hiddenUserIds: string[]) {
@@ -16,7 +16,7 @@ function reportFilters(input: z.output<typeof GetListingBookmarksSchema>, hidden
   }
   return {
     status: ApprovalStatus.APPROVED,
-    authorId: excludeUserIds(hiddenUserIds),
+    ...hiddenAuthorsWhere(hiddenUserIds),
     game,
     emulatorId: input.emulatorIds.length ? { in: input.emulatorIds } : undefined,
     performanceId: input.performanceIds.length ? { in: input.performanceIds } : undefined,

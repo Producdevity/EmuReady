@@ -18,7 +18,11 @@ import {
   Role,
 } from '@orm/client'
 import { createEmailService } from './emailService'
-import { type NotificationEventData, notificationEventEmitter } from './eventEmitter'
+import {
+  NOTIFICATION_EVENTS,
+  type NotificationEventData,
+  notificationEventEmitter,
+} from './eventEmitter'
 import { notificationRateLimitService } from './rateLimitService'
 import { notificationTemplateEngine, type TemplateContext } from './templates'
 import type {
@@ -30,13 +34,14 @@ import type {
 
 // Moderation and system notifications are never suppressed by blocks.
 const BLOCK_FILTERED_EVENTS: ReadonlySet<string> = new Set([
-  'listing.commented',
-  'listing.voted',
-  'comment.created',
-  'comment.replied',
+  NOTIFICATION_EVENTS.LISTING_COMMENTED,
+  NOTIFICATION_EVENTS.LISTING_VOTED,
+  NOTIFICATION_EVENTS.COMMENT_CREATED,
+  NOTIFICATION_EVENTS.COMMENT_REPLIED,
+  NOTIFICATION_EVENTS.COMMENT_VOTED,
+  NOTIFICATION_EVENTS.USER_MENTIONED,
   'comment.upvoted',
   'comment.downvoted',
-  'user.mentioned',
 ])
 
 export class NotificationService {
@@ -479,7 +484,7 @@ export class NotificationService {
 
     let gameId: string | undefined
     let gameTitle: string | undefined
-    let authorId: string | undefined
+    let authorId: string | null | undefined
 
     if (type === 'listing' && listingId) {
       const listing = await prisma.listing.findUnique({
@@ -745,14 +750,15 @@ export class NotificationService {
     }
   }
 
-  /**
-   * Filter out recipients who have a block with the user whose activity the notification is about.
-   */
-  private async filterBlockedUsers(userIds: string[], subjectUserId?: string): Promise<string[]> {
+  /** Filter out recipients who do not see the user whose activity the notification is about. */
+  private async filterBlockedUsers(
+    userIds: string[],
+    subjectUserId: string | null | undefined,
+  ): Promise<string[]> {
     if (userIds.length === 0 || !subjectUserId) return userIds
 
     try {
-      const hidden = new Set(await this.userBlocks.partnerIds(subjectUserId))
+      const hidden = new Set(await this.userBlocks.viewersHiding(subjectUserId))
       if (hidden.size === 0) return userIds
 
       const filtered = userIds.filter((id) => !hidden.has(id))

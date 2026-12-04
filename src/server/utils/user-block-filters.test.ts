@@ -14,8 +14,8 @@ describe('user block where builders', () => {
     expect(hiddenAuthorsWhere([])).toBeUndefined()
   })
 
-  it('excludes hidden authors by id', () => {
-    expect(hiddenAuthorsWhere(['a', 'b'])).toEqual({ authorId: { notIn: ['a', 'b'] } })
+  it('excludes hidden authors through the relation so anonymous reports stay visible', () => {
+    expect(hiddenAuthorsWhere(['a', 'b'])).toEqual({ NOT: { author: { id: { in: ['a', 'b'] } } } })
   })
 
   it('appends the condition with AND so existing author filters are kept', () => {
@@ -26,7 +26,7 @@ describe('user block where builders', () => {
 
     expect(andWhere(where, hiddenAuthorsWhere(['hidden']))).toEqual({
       authorId: { in: ['followed'] },
-      AND: [{ status: ApprovalStatus.APPROVED }, { authorId: { notIn: ['hidden'] } }],
+      AND: [{ status: ApprovalStatus.APPROVED }, { NOT: { author: { id: { in: ['hidden'] } } } }],
     })
   })
 
@@ -34,7 +34,7 @@ describe('user block where builders', () => {
     const where: Prisma.ListingWhereInput = { AND: { gameId: 'g1' } }
 
     expect(andWhere(where, hiddenAuthorsWhere(['hidden']))).toEqual({
-      AND: [{ gameId: 'g1' }, { authorId: { notIn: ['hidden'] } }],
+      AND: [{ gameId: 'g1' }, { NOT: { author: { id: { in: ['hidden'] } } } }],
     })
   })
 

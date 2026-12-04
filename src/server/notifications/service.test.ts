@@ -511,7 +511,15 @@ describe('NotificationService', () => {
       await serviceInternals.notifyGameFollowers(makeEvent(), [], 'listing')
 
       expect(mockPrisma.userBlock.findMany).toHaveBeenCalledWith({
-        where: { OR: [{ blockerId: 'author-1' }, { blockedId: 'author-1' }] },
+        where: {
+          OR: [
+            { blockedId: 'author-1' },
+            {
+              blockerId: 'author-1',
+              blocked: { role: { notIn: [Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN] } },
+            },
+          ],
+        },
         select: { blockerId: true, blockedId: true },
       })
       expect(getScheduledUserIds()).toEqual(['blocked-moderator'])

@@ -4,11 +4,13 @@ export function excludeUserIds(hiddenUserIds: readonly string[]): Prisma.StringF
   return hiddenUserIds.length > 0 ? { notIn: [...hiddenUserIds] } : undefined
 }
 
+// Reports of deleted accounts keep a null authorId. A scalar `notIn` drops NULL rows, the relation
+// filter does not. Never spread it next to another NOT; use `andWhere` there.
 export function hiddenAuthorsWhere(
   hiddenUserIds: readonly string[],
-): { authorId: Prisma.StringFilter } | undefined {
-  const filter = excludeUserIds(hiddenUserIds)
-  return filter ? { authorId: filter } : undefined
+): { NOT: { author: Prisma.UserWhereInput } } | undefined {
+  if (hiddenUserIds.length === 0) return undefined
+  return { NOT: { author: { id: { in: [...hiddenUserIds] } } } }
 }
 
 export function andWhere<Where extends { AND?: Where | Where[] }>(

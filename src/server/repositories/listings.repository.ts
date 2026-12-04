@@ -698,16 +698,18 @@ export class ListingsRepository extends BaseRepository {
   async listFeatured(limit: number = 10, viewerId?: string) {
     const hiddenUserIds = await this.userBlocks.hiddenUserIds(viewerId)
     const listings = await this.prisma.listing.findMany({
-      where: {
-        status: ApprovalStatus.APPROVED,
-        game: {
+      where: andWhere<Prisma.ListingWhereInput>(
+        {
           status: ApprovalStatus.APPROVED,
+          game: {
+            status: ApprovalStatus.APPROVED,
+          },
+          // Filter by success rate using materialized column
+          successRate: { gte: 0.7 },
+          voteCount: { gte: 1 }, // Ensure at least one vote
         },
-        // Filter by success rate using materialized column
-        successRate: { gte: 0.7 },
-        voteCount: { gte: 1 }, // Ensure at least one vote
-        ...hiddenAuthorsWhere(hiddenUserIds),
-      },
+        hiddenAuthorsWhere(hiddenUserIds),
+      ),
       take: limit,
       orderBy: [
         { successRate: 'desc' }, // Wilson Score accounts for both rate and confidence
@@ -747,14 +749,16 @@ export class ListingsRepository extends BaseRepository {
   async listHomeFeatured(options: { viewerId?: string; showNsfw?: boolean }) {
     const hiddenUserIds = await this.userBlocks.hiddenUserIds(options.viewerId)
     const listings = await this.prisma.listing.findMany({
-      where: {
-        status: ApprovalStatus.APPROVED,
-        game: {
+      where: andWhere<Prisma.ListingWhereInput>(
+        {
           status: ApprovalStatus.APPROVED,
-          ...(options.showNsfw ? {} : { isErotic: false }),
+          game: {
+            status: ApprovalStatus.APPROVED,
+            ...(options.showNsfw ? {} : { isErotic: false }),
+          },
         },
-        ...hiddenAuthorsWhere(hiddenUserIds),
-      },
+        hiddenAuthorsWhere(hiddenUserIds),
+      ),
       orderBy: { createdAt: 'desc' },
       take: 3,
       include: ListingsRepository.includes.forHomeFeatured,
@@ -762,7 +766,11 @@ export class ListingsRepository extends BaseRepository {
 
     const verifiedDevelopers = listings.length
       ? await this.prisma.verifiedDeveloper.findMany({
-          where: { OR: listings.map((l) => ({ userId: l.authorId, emulatorId: l.emulatorId })) },
+          where: {
+            OR: listings.flatMap((l) =>
+              l.authorId ? [{ userId: l.authorId, emulatorId: l.emulatorId }] : [],
+            ),
+          },
           select: { userId: true, emulatorId: true },
         })
       : []

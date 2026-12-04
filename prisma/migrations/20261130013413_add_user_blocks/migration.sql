@@ -1,4 +1,4 @@
--- Hand-edited after `prisma migrate diff`: one transaction, plus the move of BLOCKED
+-- Hand-edited after `prisma migrate diff`: one transaction, plus the copy of BLOCKED
 -- relationships into user_blocks. Generated statements are unchanged.
 BEGIN;
 
@@ -24,14 +24,12 @@ ALTER TABLE "user_blocks" ADD CONSTRAINT "user_blocks_blockerId_fkey" FOREIGN KE
 -- AddForeignKey
 ALTER TABLE "user_blocks" ADD CONSTRAINT "user_blocks_blockedId_fkey" FOREIGN KEY ("blockedId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- Move blocks stored as BLOCKED relationships (sender blocked receiver). One statement,
--- so a row is deleted only if it was copied.
-WITH moved AS (
-    DELETE FROM "user_relationships"
-    WHERE "status" = 'BLOCKED'
-    RETURNING "id", "senderId", "receiverId", "createdAt"
-)
+-- Copy blocks stored as BLOCKED relationships (sender blocked receiver). The rows stay until the
+-- release that drops BLOCKED, so the previous release keeps honouring them during the rollout
+-- and after a rollback.
 INSERT INTO "user_blocks" ("id", "blockerId", "blockedId", "createdAt")
-SELECT "id", "senderId", "receiverId", "createdAt" FROM moved;
+SELECT "id", "senderId", "receiverId", "createdAt" FROM "user_relationships"
+WHERE "status" = 'BLOCKED'
+ON CONFLICT DO NOTHING;
 
 COMMIT;

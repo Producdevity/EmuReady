@@ -4,7 +4,7 @@ import { calculateOffset, paginate } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { blockBetweenWhere } from '@/server/utils/user-block-filters'
 import { ROLE_HIERARCHY, roleIncludesRole } from '@/utils/permission-system'
-import { Role } from '@orm'
+import { RelationshipStatus, RelationshipType, Role } from '@orm'
 import { Prisma } from '@orm/client'
 
 const BLOCKED_USER_SELECT = {
@@ -68,10 +68,10 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
     return this.pairRelation(viewerId, authorId, { blocker: NOT_STAFF })
   }
 
-  /** Every block partner in either direction, regardless of role. */
-  async partnerIds(userId: string): Promise<string[]> {
+  /** Users whose `hiddenUserIds` contain `userId`: everyone they blocked unless staff, and their blockers. */
+  async viewersHiding(userId: string): Promise<string[]> {
     const rows = await this.prisma.userBlock.findMany({
-      where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+      where: { OR: [{ blockedId: userId }, { blockerId: userId, blocked: NOT_STAFF }] },
       select: BLOCK_PAIR_SELECT,
     })
     return partnerIdsOf(userId, rows)
@@ -116,6 +116,24 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
             { senderId: blockedId, receiverId: blockerId },
           ]
           await tx.userRelationship.deleteMany({ where: { OR: pair } })
+          // Legacy copy so the previous release still enforces the block after a rollback.
+          // Drop together with RelationshipStatus.BLOCKED.
+          await tx.userRelationship.upsert({
+            where: {
+              senderId_receiverId_type: {
+                senderId: blockerId,
+                receiverId: blockedId,
+                type: RelationshipType.FRIEND,
+              },
+            },
+            create: {
+              senderId: blockerId,
+              receiverId: blockedId,
+              type: RelationshipType.FRIEND,
+              status: RelationshipStatus.BLOCKED,
+            },
+            update: { status: RelationshipStatus.BLOCKED },
+          })
           await tx.userFollow.deleteMany({
             where: {
               OR: [
@@ -137,7 +155,18 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
 
   unblock(blockerId: string, blockedId: string) {
     return this.executeWrite(
-      () => this.prisma.userBlock.deleteMany({ where: { blockerId, blockedId } }),
+      () =>
+        this.inTransaction(async (tx) => {
+          // Legacy copy written by `block`.
+          await tx.userRelationship.deleteMany({
+            where: {
+              senderId: blockerId,
+              receiverId: blockedId,
+              status: RelationshipStatus.BLOCKED,
+            },
+          })
+          return tx.userBlock.deleteMany({ where: { blockerId, blockedId } })
+        }),
       'unblock',
     )
   }

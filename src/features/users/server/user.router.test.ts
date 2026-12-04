@@ -266,7 +266,9 @@ describe('user profile transport', () => {
     expect(database.vote.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          listing: expect.objectContaining({ authorId: { notIn: ['someone-else'] } }),
+          listing: expect.objectContaining({
+            AND: [{ NOT: { author: { id: { in: ['someone-else'] } } } }],
+          }),
         }),
       }),
     )
