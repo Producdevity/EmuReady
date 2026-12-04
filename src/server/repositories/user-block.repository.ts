@@ -4,7 +4,7 @@ import { calculateOffset, paginate } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { blockBetweenWhere } from '@/server/utils/user-block-filters'
 import { ROLE_HIERARCHY, roleIncludesRole } from '@/utils/permission-system'
-import { RelationshipStatus, Role } from '@orm'
+import { Role } from '@orm'
 import { Prisma } from '@orm/client'
 
 const BLOCKED_USER_SELECT = {
@@ -25,14 +25,6 @@ const BLOCK_PAIR_SELECT = {
   blockerId: true,
   blockedId: true,
 } satisfies Prisma.UserBlockSelect
-
-// Leaves legacy BLOCKED rows: some hold blocks not yet copied to user_blocks. Listed rather than
-// `not: BLOCKED` so the query keeps working once that value is dropped.
-const FRIENDSHIP_STATUSES = [
-  RelationshipStatus.PENDING,
-  RelationshipStatus.ACCEPTED,
-  RelationshipStatus.DECLINED,
-]
 
 const STAFF_ROLES = ROLE_HIERARCHY.filter((role) => roleIncludesRole(role, Role.MODERATOR))
 const NOT_STAFF = { role: { notIn: STAFF_ROLES } } satisfies Prisma.UserWhereInput
@@ -123,9 +115,7 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
             { senderId: blockerId, receiverId: blockedId },
             { senderId: blockedId, receiverId: blockerId },
           ]
-          await tx.userRelationship.deleteMany({
-            where: { OR: pair, status: { in: FRIENDSHIP_STATUSES } },
-          })
+          await tx.userRelationship.deleteMany({ where: { OR: pair } })
           await tx.userFollow.deleteMany({
             where: {
               OR: [

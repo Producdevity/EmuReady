@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
-import { RelationshipStatus, Role } from '@orm'
+import { Role } from '@orm'
 import { UserBlockRepository } from './user-block.repository'
 
 const mocks = vi.hoisted(() => {
@@ -39,13 +39,6 @@ describe('UserBlockRepository.block', () => {
           { senderId: 'me', receiverId: 'target' },
           { senderId: 'target', receiverId: 'me' },
         ],
-        status: {
-          in: [
-            RelationshipStatus.PENDING,
-            RelationshipStatus.ACCEPTED,
-            RelationshipStatus.DECLINED,
-          ],
-        },
       },
     })
     expect(mocks.userFollow.deleteMany).toHaveBeenCalledWith({
