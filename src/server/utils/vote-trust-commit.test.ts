@@ -19,8 +19,8 @@ const database = vi.hoisted(() => ({
   pcListing: { findUnique: vi.fn() },
   vote: { findUnique: vi.fn(), create: vi.fn() },
   pcListingVote: { findUnique: vi.fn(), create: vi.fn() },
-  comment: { findUnique: vi.fn(), update: vi.fn() },
-  pcListingComment: { findUnique: vi.fn(), update: vi.fn() },
+  comment: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
+  pcListingComment: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
   commentVote: { findUnique: vi.fn(), create: vi.fn() },
   pcListingCommentVote: { findUnique: vi.fn(), create: vi.fn() },
   trustActionLog: { create: vi.fn() },
@@ -136,6 +136,10 @@ beforeEach(() => {
   }
   database.comment.findUnique.mockResolvedValue(comment)
   database.pcListingComment.findUnique.mockResolvedValue(comment)
+  database.comment.findMany.mockResolvedValue([{ id: commentId, parentId: null, userId: authorId }])
+  database.pcListingComment.findMany.mockResolvedValue([
+    { id: commentId, parentId: null, userId: authorId },
+  ])
   database.comment.update.mockResolvedValue({ ...comment, score: 1 })
   database.pcListingComment.update.mockResolvedValue({ ...comment, score: 1 })
   for (const model of [

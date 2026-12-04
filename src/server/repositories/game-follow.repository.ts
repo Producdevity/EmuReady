@@ -4,6 +4,7 @@ import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { ApprovalStatus } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import { hiddenList, visibleList, hiddenCounts, visibleCounts } from './types'
+import { UserBlockRepository } from './user-block.repository'
 import type { VisibilityContext, VisibilityGatedList, VisibilityGatedCounts } from './types'
 import type { Prisma } from '@orm/client'
 
@@ -29,6 +30,7 @@ type GameFollowListItem = Prisma.GameFollowGetPayload<{
 
 export class GameFollowRepository extends BaseRepository {
   static readonly selects = gameFollowSelects
+  private readonly userBlocks = new UserBlockRepository(this.prisma)
 
   async follow(userId: string, gameId: string) {
     return this.handleDatabaseOperation(async () => {
@@ -98,6 +100,7 @@ export class GameFollowRepository extends BaseRepository {
     return this.handleDatabaseOperation(async () => {
       const isHidden = await this.checkFollowVisibility(userId, ctx)
       if (isHidden) return hiddenList()
+      if (await this.isBlockedFor(userId, ctx)) return hiddenList()
 
       const offset = calculateOffset({ page }, limit)
       const where: Prisma.GameFollowWhereInput = {
@@ -149,12 +152,18 @@ export class GameFollowRepository extends BaseRepository {
     return this.handleDatabaseOperation(async () => {
       const isHidden = await this.checkFollowVisibility(userId, ctx)
       if (isHidden) return hiddenCounts()
+      if (await this.isBlockedFor(userId, ctx)) return hiddenCounts()
 
       const count = await this.prisma.gameFollow.count({
         where: { userId, game: { status: ApprovalStatus.APPROVED } },
       })
       return visibleCounts({ followedGames: count })
     }, 'GameFollow')
+  }
+
+  private async isBlockedFor(userId: string, ctx?: VisibilityContext): Promise<boolean> {
+    if (!ctx?.requestingUserId) return false
+    return (await this.userBlocks.hiddenUserIds(ctx.requestingUserId)).includes(userId)
   }
 
   private async checkFollowVisibility(userId: string, ctx?: VisibilityContext): Promise<boolean> {

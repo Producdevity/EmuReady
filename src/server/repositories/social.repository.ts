@@ -459,8 +459,10 @@ export class SocialRepository extends BaseRepository {
     }
   }
 
+  // `currentUserId` scopes follows; `viewerId` applies blocks and is null on API-key-only requests.
   async getActivityFeed(
     currentUserId: string,
+    viewerId: string | null,
     page: number,
     limit: number,
     options?: { scope?: 'following' | 'community'; type?: 'all' | 'listing' | 'pcListing' },
@@ -486,7 +488,7 @@ export class SocialRepository extends BaseRepository {
       pcAuthorFilter = { in: followedIds }
     }
 
-    const hiddenFilter = excludeUserIds(await this.blocks.hiddenUserIds(currentUserId))
+    const hiddenFilter = excludeUserIds(viewerId ? await this.blocks.hiddenUserIds(viewerId) : [])
     const activityFilter = {
       author: { settings: { showActivityInFeed: true } },
       ...(hiddenFilter ? { AND: [{ authorId: hiddenFilter }] } : {}),

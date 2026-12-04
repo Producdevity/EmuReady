@@ -549,7 +549,7 @@ export class PcListingsRepository extends BaseRepository {
   }
 
   async commentTargets(pcListingId: string, parentId?: string | null) {
-    const [pcListing, parent, thread] = await Promise.all([
+    const [pcListing, parent, authorIds] = await Promise.all([
       this.prisma.pcListing.findUnique({ where: { id: pcListingId }, select: { authorId: true } }),
       parentId
         ? this.prisma.pcListingComment.findUnique({
@@ -557,13 +557,18 @@ export class PcListingsRepository extends BaseRepository {
             select: { pcListingId: true, userId: true },
           })
         : Promise.resolve(null),
-      parentId ? this.commentThreadSkeleton(pcListingId) : Promise.resolve([]),
+      parentId ? this.replyChainAuthorIds(pcListingId, parentId) : Promise.resolve([]),
     ])
     return {
       pcListing,
       parent,
-      threadAuthorIds: parentId ? threadAuthorIds(thread, parentId) : [],
+      threadAuthorIds: authorIds,
     }
+  }
+
+  /** Authors of `commentId` and every comment above it. */
+  async replyChainAuthorIds(pcListingId: string, commentId: string) {
+    return threadAuthorIds(await this.commentThreadSkeleton(pcListingId), commentId)
   }
 
   // Includes deleted comments, so replies under a hidden user's deleted comment are found too.

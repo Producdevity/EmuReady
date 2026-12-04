@@ -87,6 +87,28 @@ describe('mobile preferences.profile', () => {
       id: OWNER_ID,
       bio: null,
       _count: { listings: 0, votes: 0, comments: 0 },
+      blockedByViewer: true,
+    })
+  })
+
+  it('does not flag a private profile as blocked by the viewer', async () => {
+    mocks.checkProfileAccess.mockResolvedValue({
+      accessible: false,
+      reason: PROFILE_ACCESS_REASONS.PRIVATE,
+    })
+
+    await expect(createCaller(VIEWER_ID).profile({ userId: OWNER_ID })).resolves.toMatchObject({
+      id: OWNER_ID,
+      blockedByViewer: false,
+    })
+  })
+
+  it('returns the full profile unflagged when it is accessible', async () => {
+    mocks.checkProfileAccess.mockResolvedValue({ accessible: true })
+
+    await expect(createCaller(VIEWER_ID).profile({ userId: OWNER_ID })).resolves.toMatchObject({
+      id: OWNER_ID,
+      blockedByViewer: false,
     })
   })
 

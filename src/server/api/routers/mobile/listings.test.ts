@@ -69,10 +69,12 @@ const models = vi.hoisted(() => ({
 }))
 vi.mock('@/server/db', () => ({ prisma: models }))
 
+const mockReplyChainAuthorIds = vi.hoisted(() => vi.fn())
 vi.mock('@/server/repositories/comments.repository', () => ({
   CommentsRepository: vi.fn().mockImplementation(function MockCommentsRepository() {
     return {
       listByListing: vi.fn().mockResolvedValue([]),
+      replyChainAuthorIds: mockReplyChainAuthorIds,
     }
   }),
 }))
@@ -90,6 +92,8 @@ const { mobileListingsRouter } = await import('./listings')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'
 const AUTHOR_ID = '00000000-0000-4000-a000-000000000002'
+const REPORT_AUTHOR_ID = '00000000-0000-4000-a000-000000000003'
+const REPLIER_ID = '00000000-0000-4000-a000-000000000004'
 const LISTING_ID = '00000000-0000-4000-a000-000000000010'
 const COMMENT_ID = '00000000-0000-4000-a000-000000000020'
 const transaction: Prisma.TransactionClient = { ...database }
@@ -164,6 +168,7 @@ describe('mobile listings trust integration', () => {
     models.comment.update.mockReset().mockResolvedValue({ id: COMMENT_ID, score: 1 })
     models.comment.findUnique.mockReset()
     models.listing.findUnique.mockReset().mockResolvedValue({ authorId: AUTHOR_ID })
+    mockReplyChainAuthorIds.mockReset().mockResolvedValue([AUTHOR_ID])
   })
 
   describe('vote', () => {
@@ -491,6 +496,34 @@ describe('mobile listings trust integration', () => {
       await caller.voteComment({ commentId: COMMENT_ID, value: true })
 
       expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
+    })
+
+    it('rejects a vote on a reply below a block partner comment', async () => {
+      const { caller, prisma } = createCaller()
+      prisma.comment.findUnique.mockResolvedValue({
+        id: COMMENT_ID,
+        userId: REPLIER_ID,
+        listingId: LISTING_ID,
+        listing: { authorId: REPORT_AUTHOR_ID },
+      })
+      mockReplyChainAuthorIds.mockResolvedValue([REPLIER_ID, AUTHOR_ID])
+      prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+
+      await expect(caller.voteComment({ commentId: COMMENT_ID, value: true })).rejects.toThrow(
+        'Cannot interact with this user',
+      )
+
+      expect(mockReplyChainAuthorIds).toHaveBeenCalledWith(LISTING_ID, COMMENT_ID)
+      expect(prisma.userBlock.findFirst).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { blockerId: USER_ID, blockedId: { in: [REPORT_AUTHOR_ID, REPLIER_ID, AUTHOR_ID] } },
+            { blockedId: USER_ID, blockerId: { in: [REPORT_AUTHOR_ID, REPLIER_ID, AUTHOR_ID] } },
+          ],
+        },
+        select: { id: true },
+      })
+      expect(prisma.commentVote.create).not.toHaveBeenCalled()
     })
 
     it('fetches existingVote inside the $transaction callback', async () => {

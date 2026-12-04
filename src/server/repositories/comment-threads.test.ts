@@ -91,3 +91,34 @@ describe('comment threads for a viewer with a block', () => {
     expect(mocks.comment.findMany).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('reply chain authors', () => {
+  const thread = [
+    { id: 'root', parentId: null, userId: 'alice' },
+    { id: 'sibling', parentId: 'root', userId: 'carol' },
+    { id: 'reply', parentId: 'root', userId: 'bob' },
+    { id: 'deep', parentId: 'reply', userId: 'alice' },
+  ]
+
+  it('lists the comment author and every ancestor author once, from one thread query', async () => {
+    mocks.comment.findMany.mockResolvedValueOnce(thread)
+
+    await expect(
+      new CommentsRepository(prisma).replyChainAuthorIds('listing-1', 'deep'),
+    ).resolves.toEqual(['alice', 'bob'])
+    expect(mocks.comment.findMany).toHaveBeenCalledTimes(1)
+    expect(mocks.comment.findMany).toHaveBeenCalledWith({
+      where: { listingId: 'listing-1' },
+      select: { id: true, parentId: true, userId: true },
+    })
+  })
+
+  it('walks the PC report thread the same way', async () => {
+    mocks.pcListingComment.findMany.mockResolvedValueOnce(thread)
+
+    await expect(
+      new PcListingsRepository(prisma).replyChainAuthorIds('pc-1', 'deep'),
+    ).resolves.toEqual(['alice', 'bob'])
+    expect(mocks.pcListingComment.findMany).toHaveBeenCalledTimes(1)
+  })
+})

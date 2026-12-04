@@ -82,10 +82,15 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
         select: { id: true, name: true, createdAt: true },
       })
       if (!user) return null
-      return { ...user, bio: null, _count: { listings: 0, votes: 0, comments: 0 } }
+      return {
+        ...user,
+        bio: null,
+        _count: { listings: 0, votes: 0, comments: 0 },
+        blockedByViewer: access.reason === PROFILE_ACCESS_REASONS.BLOCKED,
+      }
     }
 
-    return await ctx.prisma.user.findUnique({
+    const user = await ctx.prisma.user.findUnique({
       where: { id: input.userId },
       select: {
         id: true,
@@ -95,6 +100,7 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
         _count: { select: { listings: true, votes: true, comments: true } },
       },
     })
+    return user ? { ...user, blockedByViewer: false } : null
   }),
 
   updateProfile: mobileProtectedProcedure

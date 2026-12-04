@@ -14,6 +14,8 @@ vi.mock('@orm/client', async () => {
   }
 })
 
+const userBlockFindMany = vi.fn()
+
 function createMockPrisma() {
   return {
     gameFollow: {
@@ -29,6 +31,9 @@ function createMockPrisma() {
     user: {
       findUnique: vi.fn(),
     },
+    userBlock: {
+      findMany: userBlockFindMany,
+    },
   } as unknown as PrismaClient
 }
 
@@ -37,6 +42,7 @@ describe('GameFollowRepository', () => {
   let repository: GameFollowRepository
 
   beforeEach(() => {
+    userBlockFindMany.mockReset().mockResolvedValue([])
     prisma = createMockPrisma()
     repository = new GameFollowRepository(prisma)
   })
@@ -182,6 +188,16 @@ describe('GameFollowRepository', () => {
       expect(prisma.user.findUnique).not.toHaveBeenCalled()
     })
 
+    it('hides the followed games of a block partner', async () => {
+      userBlockFindMany.mockResolvedValue([{ blockerId: 'user-1', blockedId: 'viewer' }])
+
+      const result = await repository.list('user-1', 1, 10, { requestingUserId: 'viewer' })
+
+      expect(result.visibility).toBe('hidden')
+      expect(prisma.gameFollow.findMany).not.toHaveBeenCalled()
+      expect(prisma.gameFollow.count).not.toHaveBeenCalled()
+    })
+
     it('should apply search filter to game title', async () => {
       vi.mocked(prisma.gameFollow.findMany).mockResolvedValueOnce([])
       vi.mocked(prisma.gameFollow.count).mockResolvedValueOnce(0)
@@ -304,6 +320,15 @@ describe('GameFollowRepository', () => {
       })
 
       expect(result.visibility).toBe('hidden')
+    })
+
+    it('hides the followed games count of a block partner', async () => {
+      userBlockFindMany.mockResolvedValue([{ blockerId: 'user-1', blockedId: 'viewer' }])
+
+      const result = await repository.counts('user-1', { requestingUserId: 'viewer' })
+
+      expect(result.visibility).toBe('hidden')
+      expect(prisma.gameFollow.count).not.toHaveBeenCalled()
     })
 
     it('should return visible counts when requester is owner', async () => {

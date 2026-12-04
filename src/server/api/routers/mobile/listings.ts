@@ -524,6 +524,11 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       })
       if (!comment) return ResourceError.comment.notFound()
 
+      const replyChainAuthorIds = await new CommentsRepository(ctx.prisma).replyChainAuthorIds(
+        comment.listingId,
+        comment.id,
+      )
+
       // Fetch `existingVote` inside the transaction: two concurrent votes
       // from the same user could both read null and both attempt to insert,
       // producing a Prisma P2002 on the second. Keeping the read and write
@@ -535,7 +540,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         })
         await createUserBlockService(tx).assertCanVote(
           userId,
-          [comment.userId, comment.listing.authorId],
+          [comment.listing.authorId, ...replyChainAuthorIds],
           { existing: existingVote?.value ?? null, next: input.value },
         )
 

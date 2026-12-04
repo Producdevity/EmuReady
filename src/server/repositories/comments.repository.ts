@@ -178,7 +178,7 @@ export class CommentsRepository extends BaseRepository {
   }
 
   async commentTargets(listingId: string, parentId?: string | null) {
-    const [listing, parent, thread] = await Promise.all([
+    const [listing, parent, authorIds] = await Promise.all([
       this.prisma.listing.findUnique({ where: { id: listingId }, select: { authorId: true } }),
       parentId
         ? this.prisma.comment.findUnique({
@@ -186,9 +186,14 @@ export class CommentsRepository extends BaseRepository {
             select: { listingId: true, userId: true },
           })
         : Promise.resolve(null),
-      parentId ? this.threadSkeleton(listingId) : Promise.resolve([]),
+      parentId ? this.replyChainAuthorIds(listingId, parentId) : Promise.resolve([]),
     ])
-    return { listing, parent, threadAuthorIds: parentId ? threadAuthorIds(thread, parentId) : [] }
+    return { listing, parent, threadAuthorIds: authorIds }
+  }
+
+  /** Authors of `commentId` and every comment above it. */
+  async replyChainAuthorIds(listingId: string, commentId: string) {
+    return threadAuthorIds(await this.threadSkeleton(listingId), commentId)
   }
 
   // List queries drop banned authors' comments, so subtrees are resolved on the whole thread.

@@ -68,6 +68,7 @@ it('hides the bookmark counts of a block partner', async () => {
     new BookmarkRepository(prisma).counts(userId, { requestingUserId: 'viewer' }),
   ).resolves.toEqual({ visibility: 'hidden' })
   expect(mocks.listingBookmark.count).not.toHaveBeenCalled()
+  expect(mocks.pcListingBookmark.count).not.toHaveBeenCalled()
 })
 
 describe.each(['handheld', 'pc'] as const)('%s bookmark browsing', (variant) => {
@@ -179,6 +180,7 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark browsing', (variant) => 
       visibility: 'hidden',
     })
     expect(model().findMany).not.toHaveBeenCalled()
+    expect(model().count).not.toHaveBeenCalled()
   })
 
   it('preserves moderator access to private bookmarks', async () => {

@@ -192,7 +192,7 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
       this.prisma.userBlock.findMany({
         where,
         select: BLOCK_ROW_SELECT,
-        orderBy: { createdAt: Prisma.SortOrder.desc },
+        orderBy: [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }],
         skip: calculateOffset({ page: query.page }, query.limit),
         take: query.limit,
       }),

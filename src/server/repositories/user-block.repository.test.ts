@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => {
       findFirst: vi.fn(),
       upsert: vi.fn(),
       deleteMany: vi.fn(),
+      count: vi.fn(),
     },
     userRelationship: { deleteMany: vi.fn(), upsert: vi.fn() },
     userFollow: { deleteMany: vi.fn() },
@@ -100,6 +101,33 @@ describe('UserBlockRepository.unblock', () => {
     expect(mocks.userBlock.deleteMany).toHaveBeenCalledWith({
       where: { blockerId: 'me', blockedId: 'target' },
     })
+  })
+})
+
+describe('UserBlockRepository.listBlocked', () => {
+  it('pages blocks newest first with the id as a stable tie-breaker', async () => {
+    const createdAt = new Date('2026-01-01T00:00:00Z')
+    const blocked = { id: 'a', name: 'A', profileImage: null, role: Role.USER, trustScore: 0 }
+    mocks.userBlock.findMany.mockResolvedValueOnce([{ id: 'block-1', createdAt, blocked }])
+    mocks.userBlock.count.mockResolvedValueOnce(21)
+
+    const result = await new UserBlockRepository(prisma).listBlocked('me', { page: 2, limit: 20 })
+
+    expect(mocks.userBlock.findMany).toHaveBeenCalledWith({
+      where: { blockerId: 'me' },
+      select: {
+        id: true,
+        createdAt: true,
+        blocked: {
+          select: { id: true, name: true, profileImage: true, role: true, trustScore: true },
+        },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: 20,
+      take: 20,
+    })
+    expect(result.items).toEqual([{ id: 'block-1', createdAt, receiver: blocked }])
+    expect(result.pagination).toMatchObject({ total: 21, page: 2, pages: 2 })
   })
 })
 

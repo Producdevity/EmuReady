@@ -261,6 +261,11 @@ export const commentsRouter = createTRPCRouter({
       return ResourceError.comment.notFound()
     }
 
+    const replyChainAuthorIds = await new PcListingsRepository(ctx.prisma).replyChainAuthorIds(
+      comment.pcListingId,
+      comment.id,
+    )
+
     const trustChanges: TrustScoreChange[] = []
     const result = await ctx.prisma.$transaction(async (tx) => {
       const existingVote = await tx.pcListingCommentVote.findUnique({
@@ -268,7 +273,7 @@ export const commentsRouter = createTRPCRouter({
       })
       await createUserBlockService(tx).assertCanVote(
         userId,
-        [comment.userId, comment.pcListing.authorId],
+        [comment.pcListing.authorId, ...replyChainAuthorIds],
         { existing: existingVote?.value ?? null, next: value },
       )
 
