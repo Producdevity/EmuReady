@@ -91,10 +91,6 @@ const ormMock = {
     PENDING: 'PENDING',
     ACCEPTED: 'ACCEPTED',
     DECLINED: 'DECLINED',
-    BLOCKED: 'BLOCKED',
-  },
-  RelationshipType: {
-    FRIEND: 'FRIEND',
   },
   TrustAction: {
     UPVOTE: 'UPVOTE',
