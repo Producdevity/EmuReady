@@ -5,6 +5,9 @@ import { PcListingsRepository } from './pc-listings.repository'
 
 const mocks = vi.hoisted(() => ({
   comment: { findMany: vi.fn() },
+  commentVote: { findMany: vi.fn() },
+  listing: { findUnique: vi.fn() },
+  pcListing: { findUnique: vi.fn() },
   pcListingComment: { findMany: vi.fn() },
   pcListingCommentVote: { findMany: vi.fn() },
   userBlock: { findMany: vi.fn() },
@@ -15,6 +18,44 @@ beforeEach(() => {
   vi.resetAllMocks()
   mocks.userBlock.findMany.mockResolvedValue([{ blockerId: 'me', blockedId: 'blocked' }])
   mocks.pcListingCommentVote.findMany.mockResolvedValue([])
+  mocks.commentVote.findMany.mockResolvedValue([])
+  mocks.listing.findUnique.mockResolvedValue({ authorId: null })
+  mocks.pcListing.findUnique.mockResolvedValue({ authorId: null })
+})
+
+describe('comments of a report hidden by a block', () => {
+  it('refuses the thread when the viewer blocked the report author', async () => {
+    mocks.listing.findUnique.mockResolvedValue({ authorId: 'blocked' })
+    mocks.comment.findMany.mockResolvedValue([])
+
+    await expect(
+      new CommentsRepository(prisma).listByListing('listing-1', undefined, 'me'),
+    ).rejects.toThrow('You blocked the author of this Compatibility Report')
+    await expect(
+      new CommentsRepository(prisma).listThread('listing-1', {
+        canSeeBannedUsers: false,
+        viewerId: 'me',
+      }),
+    ).rejects.toThrow('You blocked the author of this Compatibility Report')
+  })
+
+  it('refuses the PC thread when the report author blocked the viewer', async () => {
+    mocks.userBlock.findMany.mockResolvedValue([{ blockerId: 'blocked', blockedId: 'me' }])
+    mocks.pcListing.findUnique.mockResolvedValue({ authorId: 'blocked' })
+    mocks.pcListingComment.findMany.mockResolvedValue([])
+
+    await expect(new PcListingsRepository(prisma).listCommentThread('pc-1', 'me')).rejects.toThrow(
+      'This Compatibility Report is not available',
+    )
+  })
+
+  it('skips the report lookup for signed-out viewers', async () => {
+    mocks.comment.findMany.mockResolvedValue([])
+
+    await new CommentsRepository(prisma).listByListing('listing-1')
+
+    expect(mocks.listing.findUnique).not.toHaveBeenCalled()
+  })
 })
 
 describe('comment threads for a viewer with a block', () => {
