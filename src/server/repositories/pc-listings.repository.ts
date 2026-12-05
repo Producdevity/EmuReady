@@ -539,6 +539,7 @@ export class PcListingsRepository extends BaseRepository {
             select: { commentId: true, value: true },
           })
         : Promise.resolve([]),
+      this.assertThreadVisible(pcListingId, viewerId),
     ])
 
     const hiddenCommentIds =
@@ -552,6 +553,16 @@ export class PcListingsRepository extends BaseRepository {
         ...comment,
         userVote: votesByComment.get(comment.id) ?? null,
       }))
+  }
+
+  // A block that hides the report also hides its comments.
+  private async assertThreadVisible(pcListingId: string, viewerId: string | undefined) {
+    if (!viewerId) return
+    const report = await this.prisma.pcListing.findUnique({
+      where: { id: pcListingId },
+      select: { authorId: true },
+    })
+    await this.userBlocks.assertReportVisible(viewerId, report?.authorId ?? null)
   }
 
   async commentTargets(pcListingId: string, parentId?: string | null) {
