@@ -1,7 +1,9 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import analytics from '@/lib/analytics'
 import { logger } from '@/lib/logger'
 import { prisma as database } from '@/server/db'
+import { ListingsRepository } from '@/server/repositories/listings.repository'
+import { paginate } from '@/server/utils/pagination'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { type handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { type Prisma, Role, TrustAction, type Vote } from '@orm/client'
@@ -571,6 +573,43 @@ describe('mobile listings trust integration', () => {
         'Unsupported emulator type',
       )
       expect(prisma.userBlock.findMany).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('byUser viewer context', () => {
+    beforeEach(() => {
+      vi.spyOn(ListingsRepository.prototype, 'listByUserId').mockResolvedValue({
+        listings: [],
+        pagination: paginate({ total: 0, page: 1, limit: 20 }),
+      })
+    })
+
+    afterEach(() => {
+      vi.mocked(ListingsRepository.prototype.listByUserId).mockRestore()
+    })
+
+    it("lists a profile's reports with the signed-in viewer's visibility", async () => {
+      const { caller } = createCaller()
+
+      await caller.byUser({ userId: AUTHOR_ID })
+
+      expect(ListingsRepository.prototype.listByUserId).toHaveBeenCalledWith(AUTHOR_ID, {
+        userId: USER_ID,
+        userRole: Role.USER,
+        showNsfw: false,
+      })
+    })
+
+    it("ignores the API key owner's role and settings when no user is signed in", async () => {
+      const { caller } = createCaller(null)
+
+      await caller.byUser({ userId: AUTHOR_ID })
+
+      expect(ListingsRepository.prototype.listByUserId).toHaveBeenCalledWith(AUTHOR_ID, {
+        userId: undefined,
+        userRole: undefined,
+        showNsfw: undefined,
+      })
     })
   })
 })

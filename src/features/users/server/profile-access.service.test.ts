@@ -83,7 +83,7 @@ describe('profile access service', () => {
 
       const result = await checkProfileAccess(prisma, 'target', {
         currentUserId: 'viewer',
-        currentUserRole: Role.ADMIN,
+        currentUserRole: Role.USER,
       })
 
       expect(result).toEqual({ accessible: false, reason: PROFILE_ACCESS_REASONS.BLOCKED })

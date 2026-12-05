@@ -1357,6 +1357,40 @@ describe('pcListings trust integration', () => {
       expect(prisma.pcListingCommentVote.create).not.toHaveBeenCalled()
     })
 
+    it('still removes a vote cast before the block', async () => {
+      const { caller, prisma } = createCaller()
+      setupCommentMocks(prisma)
+      prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+      prisma.pcListingCommentVote.findUnique.mockResolvedValue({
+        userId: USER_ID,
+        commentId: COMMENT_ID,
+        value: true,
+      })
+
+      await caller.voteComment({ commentId: COMMENT_ID, value: true })
+
+      expect(prisma.pcListingCommentVote.delete).toHaveBeenCalledWith({
+        where: { userId_commentId: { userId: USER_ID, commentId: COMMENT_ID } },
+      })
+      expect(prisma.userBlock.findFirst).not.toHaveBeenCalled()
+    })
+
+    it('rejects changing a vote cast before the block', async () => {
+      const { caller, prisma } = createCaller()
+      setupCommentMocks(prisma)
+      prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+      prisma.pcListingCommentVote.findUnique.mockResolvedValue({
+        userId: USER_ID,
+        commentId: COMMENT_ID,
+        value: true,
+      })
+
+      await expect(caller.voteComment({ commentId: COMMENT_ID, value: false })).rejects.toThrow(
+        'Cannot interact with this user',
+      )
+      expect(prisma.pcListingCommentVote.update).not.toHaveBeenCalled()
+    })
+
     it('fetches existingVote inside the $transaction callback', async () => {
       const { caller, prisma } = createCaller()
       setupCommentMocks(prisma)
