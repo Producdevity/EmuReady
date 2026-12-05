@@ -53,6 +53,11 @@ function createCaller() {
   })
 }
 
+const blockPairWhere = [
+  expect.objectContaining({ blockerId: VIEWER_ID, blockedId: AUTHOR_ID }),
+  expect.objectContaining({ blockerId: AUTHOR_ID, blockedId: VIEWER_ID }),
+]
+
 describe('mobile pcListings.byId with blocks', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -67,6 +72,9 @@ describe('mobile pcListings.byId with blocks', () => {
       message: 'You blocked the author of this Compatibility Report',
     })
     expect(mocks.db.pcListingVote.findUnique).not.toHaveBeenCalled()
+    expect(mocks.db.userBlock.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { OR: blockPairWhere } }),
+    )
   })
 
   it('rejects as unavailable when the author blocked the viewer', async () => {
@@ -76,5 +84,8 @@ describe('mobile pcListings.byId with blocks', () => {
       message: 'This Compatibility Report is not available',
     })
     expect(mocks.db.pcListingVote.findUnique).not.toHaveBeenCalled()
+    expect(mocks.db.userBlock.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { OR: blockPairWhere } }),
+    )
   })
 })

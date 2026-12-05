@@ -343,7 +343,15 @@ describe('GamesRepository - byId viewer filtering', () => {
         include: expect.objectContaining({
           listings: expect.objectContaining({
             where: expect.objectContaining({
-              AND: expect.arrayContaining([{ NOT: { author: { id: { in: [HIDDEN_ID] } } } }]),
+              AND: [
+                {
+                  OR: [
+                    { authorId: null, status: ApprovalStatus.APPROVED },
+                    { author: { userBans: expect.objectContaining({ none: expect.anything() }) } },
+                  ],
+                },
+                { NOT: { author: { id: { in: [HIDDEN_ID] } } } },
+              ],
             }),
           }),
         }),
