@@ -4,6 +4,7 @@ import type { PrismaClient } from '@orm/client'
 const validateSteamAppIdsMock = vi.hoisted(() => vi.fn())
 const matchSteamAppIdsToNamesMock = vi.hoisted(() => vi.fn())
 const batchBySteamAppIdsMock = vi.hoisted(() => vi.fn())
+const hiddenUserIdsMock = vi.hoisted(() => vi.fn())
 
 const steamBatchQueryCacheMock = vi.hoisted(() => ({
   get: vi.fn(),
@@ -17,6 +18,10 @@ const gamesRepositoryMock = vi.hoisted(() =>
     }
   }),
 )
+
+vi.mock('@/features/user-blocks/server/user-block.service', () => ({
+  createUserBlockService: () => ({ hiddenUserIds: hiddenUserIdsMock }),
+}))
 
 vi.mock('@/server/utils/cache', () => ({
   steamBatchQueryCache: steamBatchQueryCacheMock,
@@ -95,6 +100,7 @@ describe('lookupGamesBySteamAppIds', () => {
     vi.clearAllMocks()
     validateSteamAppIdsMock.mockReturnValue({ valid: true, errors: [] })
     steamBatchQueryCacheMock.get.mockReturnValue(undefined)
+    hiddenUserIdsMock.mockResolvedValue([])
   })
 
   it('rejects invalid Steam App IDs before cache, Steam metadata, or repository work', async () => {
@@ -193,5 +199,64 @@ describe('lookupGamesBySteamAppIds', () => {
       'batch:999,220:GameHub:1:false:true:none',
       response,
     )
+  })
+
+  describe('with a viewer who has blocks', () => {
+    const input = { steamAppIds: ['220'], maxListingsPerGame: 1 }
+
+    beforeEach(() => {
+      matchSteamAppIdsToNamesMock.mockResolvedValue([
+        { steamAppId: '220', gameName: 'Half-Life 2', matchStrategy: 'exact' },
+      ])
+      batchBySteamAppIdsMock.mockResolvedValue([])
+    })
+
+    it('resolves hidden users for the viewer and passes them to the repository', async () => {
+      hiddenUserIdsMock.mockResolvedValue(['user-b', 'user-a'])
+
+      await lookupGamesBySteamAppIds(input, { prisma, viewerId: 'viewer-1' })
+
+      expect(hiddenUserIdsMock).toHaveBeenCalledWith('viewer-1')
+      expect(batchBySteamAppIdsMock).toHaveBeenCalledWith(
+        expect.any(Map),
+        expect.objectContaining({ hiddenUserIds: ['user-b', 'user-a'] }),
+      )
+    })
+
+    it('keys the cache by the sorted hidden user IDs', async () => {
+      hiddenUserIdsMock.mockResolvedValue(['user-b', 'user-a'])
+
+      await lookupGamesBySteamAppIds(input, { prisma, viewerId: 'viewer-1' })
+
+      expect(steamBatchQueryCacheMock.get).toHaveBeenCalledWith(
+        'batch:220:all:1:false:false:user-a,user-b',
+      )
+      expect(steamBatchQueryCacheMock.set).toHaveBeenCalledWith(
+        'batch:220:all:1:false:false:user-a,user-b',
+        expect.anything(),
+      )
+    })
+
+    it('uses different cache keys for viewers with different blocks', async () => {
+      hiddenUserIdsMock.mockResolvedValueOnce(['user-a'])
+      await lookupGamesBySteamAppIds(input, { prisma, viewerId: 'viewer-1' })
+      hiddenUserIdsMock.mockResolvedValueOnce(['user-c'])
+      await lookupGamesBySteamAppIds(input, { prisma, viewerId: 'viewer-2' })
+      hiddenUserIdsMock.mockResolvedValueOnce([])
+      await lookupGamesBySteamAppIds(input, { prisma })
+
+      const keys = steamBatchQueryCacheMock.get.mock.calls.map((call) => call[0])
+      expect(new Set(keys).size).toBe(3)
+    })
+
+    it('shares one cache key between viewers hiding the same users', async () => {
+      hiddenUserIdsMock.mockResolvedValueOnce(['user-a', 'user-b'])
+      await lookupGamesBySteamAppIds(input, { prisma, viewerId: 'viewer-1' })
+      hiddenUserIdsMock.mockResolvedValueOnce(['user-b', 'user-a'])
+      await lookupGamesBySteamAppIds(input, { prisma, viewerId: 'viewer-2' })
+
+      const keys = steamBatchQueryCacheMock.get.mock.calls.map((call) => call[0])
+      expect(keys[0]).toBe(keys[1])
+    })
   })
 })

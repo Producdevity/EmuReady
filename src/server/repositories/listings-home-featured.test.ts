@@ -11,6 +11,9 @@ vi.mock('@/server/db', () => ({ prisma: mocks }))
 
 const AUTHOR_ID = 'author-1'
 const EMULATOR_ID = 'emulator-1'
+const VIEWER_ID = 'viewer-1'
+const BLOCKED_ID = 'blocked-1'
+const BLOCKER_ID = 'blocker-1'
 
 function anonymousReport(id: string) {
   return {
@@ -74,6 +77,35 @@ describe('ListingsRepository.listHomeFeatured', () => {
     )
     expect(mocks.verifiedDeveloper.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { OR: [] } }),
+    )
+  })
+
+  it('excludes reports by users the viewer blocked or who blocked the viewer', async () => {
+    mocks.userBlock.findMany.mockResolvedValueOnce([
+      { blockerId: VIEWER_ID, blockedId: BLOCKED_ID },
+      { blockerId: BLOCKER_ID, blockedId: VIEWER_ID },
+    ])
+    mocks.listing.findMany.mockResolvedValueOnce([])
+
+    await new ListingsRepository(prisma).listHomeFeatured({ viewerId: VIEWER_ID })
+
+    expect(mocks.listing.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: [{ NOT: { author: { id: { in: [BLOCKED_ID, BLOCKER_ID] } } } }],
+        }),
+      }),
+    )
+  })
+
+  it('adds no author filter without a viewer', async () => {
+    mocks.listing.findMany.mockResolvedValueOnce([])
+
+    await new ListingsRepository(prisma).listHomeFeatured({})
+
+    expect(mocks.userBlock.findMany).not.toHaveBeenCalled()
+    expect(mocks.listing.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.not.objectContaining({ AND: expect.anything() }) }),
     )
   })
 })
