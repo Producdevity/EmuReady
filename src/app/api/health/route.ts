@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { totalmem } from 'node:os'
+import { getHeapStatistics } from 'node:v8'
 import { connection, NextResponse } from 'next/server'
 import { createHealthService } from '@/features/health/server/health.service'
 import { prisma } from '@/server/db'
@@ -26,6 +27,7 @@ interface HealthResponse {
       heapTotal: number
       external: number
       arrayBuffers: number
+      heapLimit: number
       limit: number | null
       allocator: 'jemalloc' | 'default'
     }
@@ -112,6 +114,7 @@ export async function GET() {
           heapTotal: toMegabytes(memUsage.heapTotal),
           external: toMegabytes(memUsage.external),
           arrayBuffers: toMegabytes(memUsage.arrayBuffers),
+          heapLimit: toMegabytes(getHeapStatistics().heap_size_limit),
           limit: memoryLimit(),
           allocator: memoryAllocator(),
         },
