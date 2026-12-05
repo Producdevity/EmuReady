@@ -96,9 +96,10 @@ aliases intact for rollback until the user explicitly approves retirement.
 
 The runtime image preloads jemalloc because glibc malloc fragments under sharp
 image optimization. `/api/health` reports `system.memory.allocator`, the
-container memory `limit` (null when none is set) plus RSS (`used`), V8 heap and
-external memory in MB, so a deploy can be checked for the allocator and limit,
-and memory growth can be attributed to the JS heap or native memory.
+container memory `limit` (null when none is set), the V8 heap ceiling
+(`heapLimit`) plus RSS (`used`), V8 heap and external memory in MB, so a deploy
+can be checked for the allocator and limits, and memory growth can be attributed
+to the JS heap or native memory.
 Set a Coolify memory limit on each application so an overrun restarts only that
 container instead of triggering the host OOM killer.
 
