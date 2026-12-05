@@ -1,4 +1,5 @@
 import { totalmem } from 'node:os'
+import { getHeapStatistics } from 'node:v8'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const healthMocks = vi.hoisted(() => ({
@@ -55,6 +56,7 @@ describe('GET /api/health', () => {
           heapTotal: expect.any(Number),
           external: expect.any(Number),
           arrayBuffers: expect.any(Number),
+          heapLimit: expect.any(Number),
           limit: null,
           allocator: expect.stringMatching(/^(jemalloc|default)$/),
         },
@@ -75,6 +77,15 @@ describe('GET /api/health', () => {
     const body = await response.json()
 
     expect(body.system.memory.limit).toBe(limitMegabytes)
+  })
+
+  it('reports the V8 heap ceiling the process started with', async () => {
+    const response = await GET()
+    const body = await response.json()
+
+    expect(body.system.memory.heapLimit).toBe(
+      Math.round(getHeapStatistics().heap_size_limit / 1024 / 1024),
+    )
   })
 
   it('preserves the legacy unavailable auth status', async () => {
