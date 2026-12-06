@@ -10,7 +10,7 @@ Existing database records and cached clients may still request `.png` filenames.
 
 ## Prepared project artwork
 
-Sources were retrieved on 2026-11-12. Commit-pinned project assets are used where available. Marks remain owned by their respective projects.
+Sources were retrieved on 2026-11-12, except the x1-box, Peanuts Native, Banana Native, PSX2, Play! and Bachata S4 sources, which were retrieved on 2026-12-06. Commit-pinned project assets are used where available. Marks remain owned by their respective projects.
 
 | Output              | Source                                                                                                                                                                                           |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
