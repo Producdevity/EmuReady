@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs'
+import path from 'node:path'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { type PropsWithChildren, type ReactNode } from 'react'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
@@ -91,6 +93,18 @@ const mockMutate = vi.fn()
 const mockInvalidate = vi.fn()
 
 describe('EmulatorEditForm', () => {
+  it('offers every emulator logo in public assets', () => {
+    const logoNames = readdirSync(path.join(process.cwd(), 'public/assets/emulators'))
+      .filter((file) => file.endsWith('.webp') && file !== 'default.webp')
+      .map((file) => file.replace(/\.webp$/, ''))
+
+    render(<EmulatorEditForm emulator={mockEmulator} />)
+
+    for (const name of logoNames) {
+      expect(screen.getByTitle(name)).toBeInTheDocument()
+    }
+  })
+
   it('marks the WebP option selected for a stored PNG filename', () => {
     render(<EmulatorEditForm emulator={{ ...mockEmulator, logo: 'retroarch.png' }} />)
     expect(screen.getByTitle('retroarch')).toHaveAttribute('aria-pressed', 'true')
