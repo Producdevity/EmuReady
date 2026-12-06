@@ -11,6 +11,8 @@ describe('MarkNotificationReadSchema', () => {
     '',
     '123e4567-e89b-12d3-a456-426614174000',
     `c${'a'.repeat(500)}!`,
+    'xjld2cjxh0000qzrmn831i7rn',
+    'cjld2cjxh0000-zrmn831i7rn',
     undefined,
     null,
     123,
