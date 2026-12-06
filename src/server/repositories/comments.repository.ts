@@ -132,6 +132,7 @@ export class CommentsRepository extends BaseRepository {
         orderBy: { createdAt: this.sortOrder },
       }),
       this.userBlocks.hiddenUserIds(viewerId),
+      this.assertThreadVisible(listingId, viewerId),
     ])
     if (hiddenUserIds.length === 0) return comments
 
@@ -165,6 +166,7 @@ export class CommentsRepository extends BaseRepository {
             select: { commentId: true, value: true },
           })
         : Promise.resolve([]),
+      this.assertThreadVisible(listingId, options.viewerId),
     ])
 
     const hiddenCommentIds = await this.hiddenThreadCommentIds(listingId, hiddenUserIds)
@@ -175,6 +177,16 @@ export class CommentsRepository extends BaseRepository {
         ...comment,
         userVote: votesByComment.get(comment.id) ?? null,
       }))
+  }
+
+  // A block that hides the report also hides its comments.
+  private async assertThreadVisible(listingId: string, viewerId: string | undefined) {
+    if (!viewerId) return
+    const report = await this.prisma.listing.findUnique({
+      where: { id: listingId },
+      select: { authorId: true },
+    })
+    await this.userBlocks.assertReportVisible(viewerId, report?.authorId ?? null)
   }
 
   async commentTargets(listingId: string, parentId?: string | null) {

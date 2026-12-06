@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
-import { RelationshipStatus, RelationshipType, Role } from '@orm'
+import { RelationshipStatus, Role } from '@orm'
 import { UserBlockRepository } from './user-block.repository'
 
 const mocks = vi.hoisted(() => {
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => {
       deleteMany: vi.fn(),
       count: vi.fn(),
     },
-    userRelationship: { deleteMany: vi.fn(), upsert: vi.fn() },
+    userRelationship: { deleteMany: vi.fn() },
     userFollow: { deleteMany: vi.fn() },
     $transaction: vi.fn(),
   }
@@ -29,7 +29,7 @@ beforeEach(() => {
 })
 
 describe('UserBlockRepository.block', () => {
-  it('ends follows and friend relationships both ways and records the block and its legacy copy in one transaction', async () => {
+  it('ends follows and friend relationships both ways and records the block in one transaction', async () => {
     await new UserBlockRepository(prisma).block('me', 'target')
 
     expect(mocks.$transaction).toHaveBeenCalledTimes(1)
@@ -47,22 +47,6 @@ describe('UserBlockRepository.block', () => {
           ],
         },
       },
-    })
-    expect(mocks.userRelationship.upsert).toHaveBeenCalledWith({
-      where: {
-        senderId_receiverId_type: {
-          senderId: 'me',
-          receiverId: 'target',
-          type: RelationshipType.FRIEND,
-        },
-      },
-      create: {
-        senderId: 'me',
-        receiverId: 'target',
-        type: RelationshipType.FRIEND,
-        status: RelationshipStatus.BLOCKED,
-      },
-      update: { status: RelationshipStatus.BLOCKED },
     })
     expect(mocks.userFollow.deleteMany).toHaveBeenCalledWith({
       where: {
@@ -91,12 +75,22 @@ describe('UserBlockRepository.block', () => {
 })
 
 describe('UserBlockRepository.unblock', () => {
-  it('removes the block and the legacy BLOCKED relationship in one transaction', async () => {
+  it('removes the block and any legacy BLOCKED relationship in one transaction', async () => {
     await new UserBlockRepository(prisma).unblock('me', 'target')
 
     expect(mocks.$transaction).toHaveBeenCalledTimes(1)
     expect(mocks.userRelationship.deleteMany).toHaveBeenCalledWith({
-      where: { senderId: 'me', receiverId: 'target', status: RelationshipStatus.BLOCKED },
+      where: {
+        senderId: 'me',
+        receiverId: 'target',
+        status: {
+          notIn: [
+            RelationshipStatus.PENDING,
+            RelationshipStatus.ACCEPTED,
+            RelationshipStatus.DECLINED,
+          ],
+        },
+      },
     })
     expect(mocks.userBlock.deleteMany).toHaveBeenCalledWith({
       where: { blockerId: 'me', blockedId: 'target' },

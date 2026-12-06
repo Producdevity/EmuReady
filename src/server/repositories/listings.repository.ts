@@ -323,6 +323,7 @@ export class ListingsRepository extends BaseRepository {
 
     // My listings filter
     if (filters.myListings && filters.userId) where.authorId = filters.userId
+    if (filters.authorId) where.authorId = filters.authorId
 
     return andWhere(where, hiddenAuthorsWhere(hiddenUserIds))
   }
@@ -822,30 +823,9 @@ export class ListingsRepository extends BaseRepository {
     return this.list({ gameId, userId, limit: 100 })
   }
 
-  /**
-   * Get user's listings
-   */
-  async listByUserId(
-    userId: string,
-    includeUnapproved: boolean = false,
-    viewerId?: string,
-  ): ReturnType<ListingsRepository['list']> {
-    if (viewerId && viewerId !== userId) {
-      const hiddenUserIds = await this.userBlocks.hiddenUserIds(viewerId)
-      if (hiddenUserIds.includes(userId)) {
-        return { listings: [], pagination: paginate({ total: 0, page: 1, limit: 20 }) }
-      }
-    }
-
-    const filters: ListingFilters = {
-      authorId: userId,
-      userId,
-      myListings: true,
-    }
-
-    if (!includeUnapproved) filters.approvalStatus = ApprovalStatus.APPROVED
-
-    return this.list(filters)
+  /** Approved reports by `authorId`, as seen by the viewer described in `viewer`. */
+  listByUserId(authorId: string, viewer: Pick<ListingFilters, 'userId' | 'userRole' | 'showNsfw'>) {
+    return this.list({ ...viewer, authorId, approvalStatus: ApprovalStatus.APPROVED })
   }
 
   /**

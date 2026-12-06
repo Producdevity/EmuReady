@@ -4,7 +4,7 @@ import { calculateOffset, paginate } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { blockBetweenWhere } from '@/server/utils/user-block-filters'
 import { ROLE_HIERARCHY, roleIncludesRole } from '@/utils/permission-system'
-import { RelationshipStatus, RelationshipType, Role } from '@orm'
+import { RelationshipStatus, Role } from '@orm'
 import { Prisma } from '@orm/client'
 
 const BLOCKED_USER_SELECT = {
@@ -126,24 +126,6 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
           await tx.userRelationship.deleteMany({
             where: { OR: pair, status: { in: FRIENDSHIP_STATUSES } },
           })
-          // Legacy copy so the previous release still enforces the block after a rollback.
-          // Drop together with RelationshipStatus.BLOCKED.
-          await tx.userRelationship.upsert({
-            where: {
-              senderId_receiverId_type: {
-                senderId: blockerId,
-                receiverId: blockedId,
-                type: RelationshipType.FRIEND,
-              },
-            },
-            create: {
-              senderId: blockerId,
-              receiverId: blockedId,
-              type: RelationshipType.FRIEND,
-              status: RelationshipStatus.BLOCKED,
-            },
-            update: { status: RelationshipStatus.BLOCKED },
-          })
           await tx.userFollow.deleteMany({
             where: {
               OR: [
@@ -167,12 +149,13 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
     return this.executeWrite(
       () =>
         this.inTransaction(async (tx) => {
-          // Legacy copy written by `block`.
+          // The legacy BLOCKED row written by the previous release: the next migration copies
+          // remaining ones into user_blocks, so leaving it would restore the block.
           await tx.userRelationship.deleteMany({
             where: {
               senderId: blockerId,
               receiverId: blockedId,
-              status: RelationshipStatus.BLOCKED,
+              status: { notIn: FRIENDSHIP_STATUSES },
             },
           })
           return tx.userBlock.deleteMany({ where: { blockerId, blockedId } })
