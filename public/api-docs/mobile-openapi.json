@@ -2457,7 +2457,9 @@
         "properties": {
           "notificationId": {
             "type": "string",
-            "format": "uuid"
+            "pattern": "^[cC][^\\s-]{8,}$",
+            "minLength": 25,
+            "maxLength": 25
           }
         },
         "required": [
@@ -3332,6 +3334,19 @@
             "type": "string"
           }
         },
+        "additionalProperties": false
+      },
+      "MutationSuccessSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "success"
+        ],
         "additionalProperties": false
       }
     }
@@ -12288,7 +12303,7 @@
                 "$ref": "#/components/schemas/MarkNotificationReadSchema"
               },
               "example": {
-                "notificationId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                "notificationId": "example"
               }
             }
           },
@@ -17373,8 +17388,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from social.blockUser"
+                          "$ref": "#/components/schemas/MutationSuccessSchema"
                         }
                       }
                     }
@@ -17389,11 +17403,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from social.blockUser",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "success": true
                         }
                       }
                     }
@@ -17504,8 +17514,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from social.unblockUser"
+                          "$ref": "#/components/schemas/MutationSuccessSchema"
                         }
                       }
                     }
@@ -17520,11 +17529,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from social.unblockUser",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "success": true
                         }
                       }
                     }
