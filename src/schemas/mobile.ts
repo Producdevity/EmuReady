@@ -519,7 +519,7 @@ export const GetNotificationsSchema = z
   .describe('Get notifications with optional filters and pagination')
 
 export const MarkNotificationReadSchema = z.object({
-  notificationId: z.string().min(1),
+  notificationId: z.string().cuid().length(25),
 })
 
 // Mobile notification preference schemas
