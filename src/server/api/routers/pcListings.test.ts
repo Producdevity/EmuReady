@@ -31,18 +31,15 @@ vi.mock('@/server/utils/vote-counts', () => ({
   updatePcListingVoteCounts: vi.fn().mockResolvedValue(undefined),
 }))
 
-const mockEmitNotificationEvent = vi.fn()
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: mockEmitNotificationEvent },
-  NOTIFICATION_EVENTS: {
-    LISTING_VOTED: 'LISTING_VOTED',
-    COMMENT_VOTED: 'COMMENT_VOTED',
-    LISTING_COMMENTED: 'LISTING_COMMENTED',
-    COMMENT_REPLIED: 'COMMENT_REPLIED',
-    PC_LISTING_APPROVED: 'PC_LISTING_APPROVED',
-    PC_LISTING_REJECTED: 'PC_LISTING_REJECTED',
-    REPORT_CREATED: 'report.created',
-  },
+const mockRecordReportVoteNotification = vi.fn().mockResolvedValue(undefined)
+const mockRecordCommentVoted = vi.fn().mockResolvedValue(undefined)
+const mockRecordCommentCreated = vi.fn().mockResolvedValue(undefined)
+vi.mock('@/server/notifications/events/report-events', () => ({
+  recordReportVoted: (...args: unknown[]) => mockRecordReportVoteNotification(...args),
+}))
+vi.mock('@/server/notifications/events/comment-events', () => ({
+  recordCommentVoted: (...args: unknown[]) => mockRecordCommentVoted(...args),
+  recordCommentCreated: (...args: unknown[]) => mockRecordCommentCreated(...args),
 }))
 
 const mockCheckSpamContent = vi.fn().mockResolvedValue(undefined)
@@ -344,23 +341,22 @@ describe('pcListings trust integration', () => {
       expect(mockRepositoryGetExistingVote).not.toHaveBeenCalled()
     })
 
-    it('emits LISTING_VOTED on a new vote', async () => {
+    it('records LISTING_VOTED on a new vote', async () => {
       const { caller, prisma } = createCaller()
       prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
 
       await caller.vote({ pcListingId: LISTING_ID, value: true })
 
-      expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: 'LISTING_VOTED',
-          entityType: 'pcListing',
-          entityId: LISTING_ID,
-          payload: expect.objectContaining({ voteValue: true }),
-        }),
-      )
+      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(expect.anything(), {
+        listingId: LISTING_ID,
+        listingType: 'pc',
+        userId: USER_ID,
+        action: 'created',
+        value: true,
+      })
     })
 
-    it('emits LISTING_VOTED on a vote direction change', async () => {
+    it('records LISTING_VOTED on a vote direction change', async () => {
       const { caller, prisma } = createCaller()
       prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
       prisma.pcListingVote.findUnique.mockResolvedValue({
@@ -371,15 +367,13 @@ describe('pcListings trust integration', () => {
 
       await caller.vote({ pcListingId: LISTING_ID, value: false })
 
-      expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: 'LISTING_VOTED',
-          payload: expect.objectContaining({ voteValue: false }),
-        }),
+      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: 'updated', value: false }),
       )
     })
 
-    it('does NOT emit LISTING_VOTED on toggle-off (delete)', async () => {
+    it('passes the deleted action on toggle-off, which records nothing', async () => {
       const { caller, prisma } = createCaller()
       prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
       prisma.pcListingVote.findUnique.mockResolvedValue({
@@ -390,7 +384,10 @@ describe('pcListings trust integration', () => {
 
       await caller.vote({ pcListingId: LISTING_ID, value: true })
 
-      expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
+      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: 'deleted' }),
+      )
     })
 
     it('creates a vote', async () => {
@@ -414,27 +411,21 @@ describe('pcListings trust integration', () => {
       prisma.pcListingComment.update.mockResolvedValue({ id: COMMENT_ID, score: 1 })
     }
 
-    it('emits COMMENT_VOTED on a new upvote', async () => {
+    it('records COMMENT_VOTED on a new upvote', async () => {
       const { caller, prisma } = createCaller()
       setupComment(prisma)
 
       await caller.voteComment({ commentId: COMMENT_ID, value: true })
 
-      expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: 'COMMENT_VOTED',
-          entityType: 'comment',
-          entityId: COMMENT_ID,
-          payload: expect.objectContaining({
-            commentId: COMMENT_ID,
-            pcListingId: LISTING_ID,
-            voteValue: true,
-          }),
-        }),
-      )
+      expect(mockRecordCommentVoted).toHaveBeenCalledWith(expect.anything(), {
+        listingType: 'pc',
+        commentId: COMMENT_ID,
+        userId: USER_ID,
+        value: true,
+      })
     })
 
-    it('emits COMMENT_VOTED on a vote change', async () => {
+    it('does NOT record COMMENT_VOTED on a vote change', async () => {
       const { caller, prisma } = createCaller()
       setupComment(prisma)
       prisma.pcListingCommentVote.findUnique.mockResolvedValue({
@@ -445,15 +436,10 @@ describe('pcListings trust integration', () => {
 
       await caller.voteComment({ commentId: COMMENT_ID, value: false })
 
-      expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: 'COMMENT_VOTED',
-          payload: expect.objectContaining({ voteValue: false }),
-        }),
-      )
+      expect(mockRecordCommentVoted).not.toHaveBeenCalled()
     })
 
-    it('does NOT emit COMMENT_VOTED on toggle-off (remove)', async () => {
+    it('does NOT record COMMENT_VOTED on toggle-off (remove)', async () => {
       const { caller, prisma } = createCaller()
       setupComment(prisma)
       prisma.pcListingCommentVote.findUnique.mockResolvedValue({
@@ -464,7 +450,7 @@ describe('pcListings trust integration', () => {
 
       await caller.voteComment({ commentId: COMMENT_ID, value: true })
 
-      expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
+      expect(mockRecordCommentVoted).not.toHaveBeenCalled()
     })
   })
 

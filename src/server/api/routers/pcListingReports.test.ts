@@ -18,6 +18,9 @@ function createPrismaError(code: string): Error & { code: string } {
 
 function createMockPrisma() {
   const tx = {
+    notificationEvent: {
+      create: vi.fn().mockResolvedValue({ id: 'event-1' }),
+    },
     pcListing: {
       update: vi.fn().mockResolvedValue({ id: PC_LISTING_ID }),
     },

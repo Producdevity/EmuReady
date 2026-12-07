@@ -5,6 +5,7 @@ import {
   type SearchUsersSchema,
 } from '@/features/users/shared/user.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
+import { recordRoleChanged } from '@/server/notifications/events/user-events'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import {
   aggregateContributions,
@@ -34,6 +35,13 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
       throw AppError.conflict('A user with this email or username already exists')
     }
     throw AppError.databaseError(`User ${action}`)
+  }
+
+  async changeRole(input: Parameters<typeof recordRoleChanged>[1]): Promise<void> {
+    await this.inTransaction(async (tx) => {
+      await tx.user.update({ where: { id: input.userId }, data: { role: input.newRole } })
+      await recordRoleChanged(tx, input)
+    })
   }
 
   ownProfile(userId: string) {

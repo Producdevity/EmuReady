@@ -1,0 +1,63 @@
+import { type NotificationParams } from '@/features/notifications/shared/notification-params.schemas'
+import { NOTIFICATION_CATEGORY_BY_TYPE } from '@/features/notifications/shared/notification-types'
+import {
+  PrismaRepository,
+  type PrismaRepositoryClient,
+} from '@/server/persistence/prisma.repository'
+import { ROLE_HIERARCHY, roleIncludesRole } from '@/utils/permission-system'
+import { type NotificationType, Role } from '@orm'
+import { insertNotifications } from '@orm/sql'
+
+export type NotificationAudience =
+  | { kind: 'users'; userIds: readonly string[] }
+  | { kind: 'game_followers' | 'device' | 'soc'; targetId: string }
+  | { kind: 'entitled' }
+  | { kind: 'all' }
+
+export interface NotificationDraft {
+  eventId: string
+  audience: NotificationAudience
+  type: NotificationType
+  groupKey: string | null
+  params: NotificationParams
+  actorId: string | null
+  applyBanFilter: boolean
+  applyBlockFilter: boolean
+  mutedListingId: string | null
+  mutedPcListingId: string | null
+}
+
+// Staff stay reachable by people they blocked, matching UserBlockRepository.viewersHiding.
+const STAFF_ROLES = ROLE_HIERARCHY.filter((role) => roleIncludesRole(role, Role.MODERATOR))
+
+export class NotificationRecipientRepository extends PrismaRepository {
+  constructor(prisma: PrismaRepositoryClient) {
+    super(prisma)
+  }
+
+  // Returns how many notifications were created or merged.
+  async insert(draft: NotificationDraft): Promise<number> {
+    const audience = draft.audience
+    if (audience.kind === 'users' && audience.userIds.length === 0) return 0
+
+    const rows = await this.prisma.$queryRawTyped(
+      insertNotifications(
+        draft.eventId,
+        audience.kind,
+        audience.kind === 'users' ? [...audience.userIds] : [],
+        'targetId' in audience ? audience.targetId : null,
+        draft.type,
+        NOTIFICATION_CATEGORY_BY_TYPE[draft.type],
+        draft.groupKey,
+        draft.params,
+        draft.actorId,
+        draft.applyBanFilter,
+        draft.applyBlockFilter,
+        STAFF_ROLES,
+        draft.mutedListingId,
+        draft.mutedPcListingId,
+      ),
+    )
+    return rows[0]?.count ?? 0
+  }
+}

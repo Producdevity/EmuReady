@@ -32,6 +32,7 @@ import {
   invalidatePcListingSeo,
   invalidatePcListingSeoForUpdate,
 } from '@/server/cache/invalidation'
+import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
@@ -452,6 +453,13 @@ export const coreRouter = createTRPCRouter({
         listingType: 'pc',
         authorId: pcListing.authorId,
       })
+      await recordReportVoted(tx, {
+        listingId: pcListingId,
+        listingType: 'pc',
+        userId,
+        action: result.action,
+        value: value,
+      })
 
       return result
     })
@@ -460,10 +468,8 @@ export const coreRouter = createTRPCRouter({
     const voteEffects = new VoteEffectsService(new VoteEffectsRepository(ctx.prisma))
     await voteEffects.afterCommit({
       listingId: pcListingId,
-      listingType: 'pc',
       userId,
       action: voteResult.action,
-      voteId: voteResult.vote?.id ?? null,
       value,
       previousValue: voteResult.previousValue,
     })

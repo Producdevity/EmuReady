@@ -13,7 +13,10 @@ import {
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
 import { buildCommentTree, findCommentWithParent } from '@/server/api/utils/commentTree'
 import { canManageCommentPins } from '@/server/api/utils/pinPermissions'
-import { NOTIFICATION_EVENTS, notificationEventEmitter } from '@/server/notifications/eventEmitter'
+import {
+  recordCommentCreated,
+  recordCommentVoted,
+} from '@/server/notifications/events/comment-events'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { logAudit } from '@/server/services/audit.service'
 import { isUserBanned } from '@/server/utils/query-builders'
@@ -118,28 +121,23 @@ export const commentsRouter = createTRPCRouter({
         headers: ctx.headers,
       })
 
-      const comment = await ctx.prisma.pcListingComment.create({
-        data: { content, userId, pcListingId, parentId },
-        include: {
-          user: {
-            select: { id: true, name: true, profileImage: true, role: true },
+      const comment = await ctx.prisma.$transaction(async (tx) => {
+        const created = await tx.pcListingComment.create({
+          data: { content, userId, pcListingId, parentId },
+          include: {
+            user: {
+              select: { id: true, name: true, profileImage: true, role: true },
+            },
           },
-        },
-      })
-
-      notificationEventEmitter.emitNotificationEvent({
-        eventType: parentId
-          ? NOTIFICATION_EVENTS.COMMENT_REPLIED
-          : NOTIFICATION_EVENTS.LISTING_COMMENTED,
-        entityType: 'pcListing',
-        entityId: pcListingId,
-        triggeredBy: userId,
-        payload: {
-          pcListingId,
-          commentId: comment.id,
-          parentId,
-          commentText: content,
-        },
+        })
+        await recordCommentCreated(tx, {
+          listingType: 'pc',
+          reportId: pcListingId,
+          commentId: created.id,
+          parentId: parentId ?? null,
+          userId,
+        })
+        return created
       })
 
       analytics.engagement.comment({
@@ -327,18 +325,8 @@ export const commentsRouter = createTRPCRouter({
         })
       }
 
-      if (trustAction !== null && trustAction !== 'remove') {
-        notificationEventEmitter.emitNotificationEvent({
-          eventType: NOTIFICATION_EVENTS.COMMENT_VOTED,
-          entityType: 'comment',
-          entityId: comment.id,
-          triggeredBy: userId,
-          payload: {
-            pcListingId: comment.pcListingId,
-            commentId: comment.id,
-            voteValue: value,
-          },
-        })
+      if (!existingVote) {
+        await recordCommentVoted(tx, { listingType: 'pc', commentId, userId, value })
       }
 
       return voteResult

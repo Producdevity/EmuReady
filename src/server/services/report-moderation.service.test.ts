@@ -3,7 +3,14 @@ import { ApprovalTrustService } from '@/features/reports/approval/server/approva
 import { invalidateListingSeo, invalidatePcListingSeo } from '@/server/cache/invalidation'
 import { ReportModerationRepository } from '@/server/repositories/report-moderation.repository'
 import { TrustScoreRepository } from '@/server/repositories/trust-score.repository'
-import { ApprovalStatus, ReportReason, ReportStatus, type PrismaClient } from '@orm/client'
+import {
+  ApprovalStatus,
+  NotificationEventType,
+  NotificationSubjectType,
+  ReportReason,
+  ReportStatus,
+  type PrismaClient,
+} from '@orm/client'
 import { ReportModerationService } from './report-moderation.service'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
@@ -15,8 +22,10 @@ vi.mock('@/server/utils/cache/instances', () => ({
   invalidateCatalogCompatibilityCacheForDevice: vi.fn(),
   listingStatsCache: { delete: vi.fn() },
 }))
+const mockEventCreate = vi.hoisted(() => ({ create: vi.fn() }))
 vi.mock('@/server/utils/transactions', () => ({
-  withRetryTransaction: (_prisma: unknown, operation: (tx: unknown) => unknown) => operation({}),
+  withRetryTransaction: (_prisma: unknown, operation: (tx: unknown) => unknown) =>
+    operation({ notificationEvent: mockEventCreate }),
 }))
 
 const prisma = {} as PrismaClient
@@ -30,6 +39,7 @@ const pendingReport = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockEventCreate.create.mockResolvedValue({ id: 'event-1' })
   vi.spyOn(ApprovalTrustService.prototype, 'reconcile').mockResolvedValue(null)
   vi.spyOn(TrustScoreRepository.prototype, 'appendActions').mockResolvedValue({} as never)
   vi.spyOn(ReportModerationRepository.prototype, 'rejectListingFromReport').mockResolvedValue(
@@ -110,6 +120,20 @@ describe('ReportModerationService', () => {
       gameId: 'game-1',
       cpuId: 'cpu-1',
       gpuId: null,
+    })
+    expect(mockEventCreate.create).toHaveBeenCalledWith({
+      data: {
+        type: NotificationEventType.ABUSE_REPORT_RESOLVED,
+        actorId: 'reviewer-1',
+        subjectType: NotificationSubjectType.PC_LISTING,
+        subjectId: 'pc-1',
+        params: {
+          abuseReportId: 'report-1',
+          reporterId: 'reporter-1',
+          status: ReportStatus.RESOLVED,
+        },
+      },
+      select: { id: true },
     })
   })
 

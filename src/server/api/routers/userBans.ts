@@ -16,6 +16,7 @@ import {
   viewUserBansProcedure,
   protectedProcedure,
 } from '@/server/api/trpc'
+import { recordUserBanned, recordUserUnbanned } from '@/server/notifications/events/user-events'
 import { UserBansRepository } from '@/server/repositories/user-bans.repository'
 import { logAudit, buildDiff } from '@/server/services/audit.service'
 import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
@@ -94,6 +95,11 @@ export const userBansRouter = createTRPCRouter({
           reason,
           notes,
           expiresAt,
+        })
+        await recordUserBanned(tx, {
+          userId,
+          actorId: bannedById,
+          expiresAt: expiresAt ?? null,
         })
 
         let nullResult: Awaited<ReturnType<typeof nullifyUserVotes>> | null = null
@@ -227,6 +233,7 @@ export const userBansRouter = createTRPCRouter({
       ctx.prisma,
       async (tx, trustChanges) => {
         const liftedBan = await new UserBansRepository(tx).lift(id, unbannedById, notes)
+        await recordUserUnbanned(tx, { userId: ban.userId, actorId: unbannedById })
 
         let restoreResult: Awaited<ReturnType<typeof restoreUserVotes>> | null = null
         if (ban.votesNullified) {

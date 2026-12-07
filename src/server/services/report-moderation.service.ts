@@ -4,6 +4,7 @@ import { ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { invalidateListingSeo, invalidatePcListingSeo } from '@/server/cache/invalidation'
+import { recordAbuseReportResolved } from '@/server/notifications/events/report-events'
 import {
   ReportModerationRepository,
   type ListingReportModerationRecord,
@@ -204,6 +205,14 @@ export class ReportModerationService {
               reviewerId: input.reviewerId,
               reviewNotes: input.reviewNotes,
             })
+            await recordAbuseReportResolved(tx, {
+              reportType: 'handheld',
+              reportId: report.listingId,
+              abuseReportId: input.id,
+              reporterId: report.reportedById,
+              actorId: input.reviewerId,
+              status: input.status,
+            })
           }
 
           const updatedReport = await repository.updateListingReportStatus({
@@ -289,6 +298,14 @@ export class ReportModerationService {
               nextStatus: input.status,
               reviewerId: input.reviewerId,
               reviewNotes: input.reviewNotes,
+            })
+            await recordAbuseReportResolved(tx, {
+              reportType: 'pc',
+              reportId: report.pcListingId,
+              abuseReportId: input.reportId,
+              reporterId: report.reportedById,
+              actorId: input.reviewerId,
+              status: input.status,
             })
           }
 

@@ -32,25 +32,6 @@ export async function syncRoleToClerk(userId: string, role: Role): Promise<void>
 }
 
 /**
- * Updates a user's role in the database and syncs to Clerk
- */
-export async function updateUserRole(userId: string, newRole: Role): Promise<void> {
-  try {
-    // Update role in database first (source of truth)
-    await prisma.user.update({
-      where: { id: userId },
-      data: { role: newRole },
-    })
-
-    // Then sync to Clerk
-    await syncRoleToClerk(userId, newRole)
-  } catch (error) {
-    logger.error('Failed to update user role:', error)
-    throw error
-  }
-}
-
-/**
  * Syncs all user roles from database to Clerk
  * Useful for initial setup or bulk operations
  */

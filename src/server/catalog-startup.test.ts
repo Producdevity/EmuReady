@@ -7,7 +7,10 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/logger', () => ({ logger: mocks.logger }))
-vi.mock('./notifications/init', () => ({ initializeNotificationService: mocks.notification }))
+vi.mock('@/features/notifications/server/worker/notification.worker', () => ({
+  startNotificationWorker: mocks.notification,
+}))
+vi.mock('@/server/db', () => ({ prisma: {} }))
 
 beforeEach(() => {
   vi.resetModules()

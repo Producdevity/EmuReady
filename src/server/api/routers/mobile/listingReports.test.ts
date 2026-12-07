@@ -17,14 +17,6 @@ vi.mock('@/server/repositories/api-keys.repository', () => ({
   }),
 }))
 
-const mockEmitNotificationEvent = vi.fn()
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: mockEmitNotificationEvent },
-  NOTIFICATION_EVENTS: {
-    REPORT_CREATED: 'report.created',
-  },
-}))
-
 const { mobileListingReportsRouter } = await import('./listingReports')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'
@@ -81,7 +73,7 @@ describe('mobileListingReportsRouter create', () => {
     vi.clearAllMocks()
   })
 
-  it('creates a report and emits the same moderator notification event as web', async () => {
+  it('creates a report', async () => {
     const { caller, prisma } = createCaller()
 
     const result = await caller.create({
@@ -104,16 +96,5 @@ describe('mobileListingReportsRouter create', () => {
         }),
       }),
     )
-    expect(mockEmitNotificationEvent).toHaveBeenCalledWith({
-      eventType: 'report.created',
-      entityType: 'listingReport',
-      entityId: REPORT_ID,
-      triggeredBy: USER_ID,
-      payload: {
-        reportId: REPORT_ID,
-        reportReason: ReportReason.SPAM,
-        listingId: LISTING_ID,
-      },
-    })
   })
 })

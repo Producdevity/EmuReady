@@ -1,5 +1,4 @@
 import { ResourceError } from '@/lib/errors'
-import { emitReportCreatedNotification } from '@/server/notifications/reportEvents'
 import { type PrismaClient, type ReportReason } from '@orm/client'
 
 type CreateListingReportInput = {
@@ -59,14 +58,6 @@ export class ReportSubmissionService {
       },
     })
 
-    emitReportCreatedNotification({
-      type: 'listing',
-      reportId: report.id,
-      listingId: input.listingId,
-      reportedById: input.reportedById,
-      reason: input.reason,
-    })
-
     return report
   }
 
@@ -108,14 +99,6 @@ export class ReportSubmissionService {
           },
         },
       },
-    })
-
-    emitReportCreatedNotification({
-      type: 'pcListing',
-      reportId: report.id,
-      pcListingId: input.pcListingId,
-      reportedById: input.reportedById,
-      reason: input.reason,
     })
 
     return report

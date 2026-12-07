@@ -6,7 +6,8 @@ vi.unmock('@/server/api/trpc')
 vi.unmock('@/server/api/root')
 
 const mockHandleCommentVoteTrustEffects = vi.fn().mockResolvedValue(undefined)
-const mockEmitNotificationEvent = vi.fn()
+const mockRecordCommentCreated = vi.fn().mockResolvedValue(undefined)
+const mockRecordCommentVoted = vi.fn().mockResolvedValue(undefined)
 const mockCheckSpamContent = vi.fn().mockResolvedValue(undefined)
 const mockAnalyticsComment = vi.fn()
 const mockAnalyticsCommentVote = vi.fn()
@@ -19,13 +20,9 @@ vi.mock('@/server/utils/vote-trust-effects', () => ({
   handleVoteTrustEffects: vi.fn(),
 }))
 
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: mockEmitNotificationEvent },
-  NOTIFICATION_EVENTS: {
-    COMMENT_VOTED: 'COMMENT_VOTED',
-    LISTING_COMMENTED: 'LISTING_COMMENTED',
-    COMMENT_REPLIED: 'COMMENT_REPLIED',
-  },
+vi.mock('@/server/notifications/events/comment-events', () => ({
+  recordCommentCreated: (...args: unknown[]) => mockRecordCommentCreated(...args),
+  recordCommentVoted: (...args: unknown[]) => mockRecordCommentVoted(...args),
 }))
 
 vi.mock('@/server/utils/query-builders', () => ({
@@ -297,22 +294,21 @@ describe('handheld comments router — voteComment', () => {
     )
   })
 
-  it('emits COMMENT_VOTED on new upvote', async () => {
+  it('records COMMENT_VOTED in the vote transaction on new upvote', async () => {
     const { caller, prisma } = createCaller()
     setupCommentMocks(prisma)
 
     await caller.vote({ commentId: COMMENT_ID, value: true })
 
-    expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        eventType: 'COMMENT_VOTED',
-        entityId: COMMENT_ID,
-        payload: expect.objectContaining({ voteValue: true, commentId: COMMENT_ID }),
-      }),
-    )
+    expect(mockRecordCommentVoted).toHaveBeenCalledWith(expect.anything(), {
+      listingType: 'handheld',
+      commentId: COMMENT_ID,
+      userId: USER_ID,
+      value: true,
+    })
   })
 
-  it('does NOT emit COMMENT_VOTED on toggle-off', async () => {
+  it('does NOT record COMMENT_VOTED on toggle-off', async () => {
     const { caller, prisma } = createCaller()
     setupCommentMocks(prisma)
     prisma.commentVote.findUnique.mockResolvedValue({
@@ -323,7 +319,7 @@ describe('handheld comments router — voteComment', () => {
 
     await caller.vote({ commentId: COMMENT_ID, value: true })
 
-    expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
+    expect(mockRecordCommentVoted).not.toHaveBeenCalled()
   })
 
   it('fetches existingVote inside the $transaction callback', async () => {
@@ -365,7 +361,7 @@ describe('handheld comments router — create', () => {
     expect(prisma.comment.create).toHaveBeenCalled()
   })
 
-  it('emits listing comment notification and analytics for a top-level comment', async () => {
+  it('records a listing comment event and analytics for a top-level comment', async () => {
     const { caller } = createCaller()
 
     await caller.create({
@@ -373,17 +369,12 @@ describe('handheld comments router — create', () => {
       content: 'Runs well with these settings',
     })
 
-    expect(mockEmitNotificationEvent).toHaveBeenCalledWith({
-      eventType: 'LISTING_COMMENTED',
-      entityType: 'listing',
-      entityId: LISTING_ID,
-      triggeredBy: USER_ID,
-      payload: {
-        listingId: LISTING_ID,
-        commentId: COMMENT_ID,
-        parentId: undefined,
-        commentText: 'Runs well with these settings',
-      },
+    expect(mockRecordCommentCreated).toHaveBeenCalledWith(expect.anything(), {
+      listingType: 'handheld',
+      reportId: LISTING_ID,
+      commentId: COMMENT_ID,
+      parentId: null,
+      userId: USER_ID,
     })
     expect(mockAnalyticsComment).toHaveBeenCalledWith({
       action: 'created',
@@ -400,7 +391,7 @@ describe('handheld comments router — create', () => {
     })
   })
 
-  it('emits reply notification and analytics for a child comment', async () => {
+  it('records a reply event and analytics for a child comment', async () => {
     const { caller, prisma } = createCaller()
     prisma.comment.findUnique.mockResolvedValue({ listingId: LISTING_ID })
 
@@ -417,17 +408,13 @@ describe('handheld comments router — create', () => {
         }),
       }),
     )
-    expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        eventType: 'COMMENT_REPLIED',
-        payload: expect.objectContaining({
-          listingId: LISTING_ID,
-          commentId: COMMENT_ID,
-          parentId: PARENT_COMMENT_ID,
-          commentText: 'Replying with more settings',
-        }),
-      }),
-    )
+    expect(mockRecordCommentCreated).toHaveBeenCalledWith(expect.anything(), {
+      listingType: 'handheld',
+      reportId: LISTING_ID,
+      commentId: COMMENT_ID,
+      parentId: PARENT_COMMENT_ID,
+      userId: USER_ID,
+    })
     expect(mockAnalyticsComment).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'reply',
@@ -610,6 +597,6 @@ describe('handheld comments router — edit', () => {
         data: expect.objectContaining({ content: 'Runs well at 60 FPS', isEdited: true }),
       }),
     )
-    expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
+    expect(mockRecordCommentCreated).not.toHaveBeenCalled()
   })
 })

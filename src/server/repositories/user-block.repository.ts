@@ -194,11 +194,6 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
     ])
     return { blocking, blockedBy }
   }
-
-  private inTransaction<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
-    if ('$transaction' in this.prisma) return this.prisma.$transaction(operation)
-    return operation(this.prisma)
-  }
 }
 
 function partnerIdsOf(userId: string, rows: readonly { blockerId: string; blockedId: string }[]) {

@@ -17,7 +17,6 @@ const database = vi.hoisted(() => ({
   performanceScale: { findUnique: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
-vi.mock('@/server/notifications/reportEvents', () => ({ emitReportCreatedNotification: vi.fn() }))
 vi.mock('@/lib/trust/service', () => ({ canUserAutoApprove: vi.fn().mockResolvedValue(false) }))
 
 const textExamples = [

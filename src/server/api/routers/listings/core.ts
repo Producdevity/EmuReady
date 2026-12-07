@@ -26,7 +26,10 @@ import {
   invalidateSitemap,
   revalidateByTag,
 } from '@/server/cache/invalidation'
-import { NOTIFICATION_EVENTS, notificationEventEmitter } from '@/server/notifications/eventEmitter'
+import {
+  recordReportVoted,
+  recordDeveloperVerified,
+} from '@/server/notifications/events/report-events'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
 import { normalizeCustomFieldValues } from '@/server/utils/custom-field-values'
@@ -187,27 +190,11 @@ export const coreRouter = createTRPCRouter({
       customFieldValues: normalizeCustomFieldValues(payload.customFieldValues),
     })
 
-    // Post-create side effects (trust, notifications, analytics, cache)
+    // Post-create side effects (trust, analytics, cache)
     await applyTrustAction({
       userId: authorId,
       action: TrustAction.LISTING_CREATED,
       context: { listingId: newListing.id },
-    })
-
-    notificationEventEmitter.emitNotificationEvent({
-      eventType: NOTIFICATION_EVENTS.LISTING_CREATED,
-      entityType: 'listing',
-      entityId: newListing.id,
-      triggeredBy: authorId,
-      payload: {
-        listingId: newListing.id,
-        gameId: payload.gameId,
-        deviceId: payload.deviceId,
-        emulatorId: payload.emulatorId,
-        performanceId: payload.performanceId,
-        notes: payload.notes,
-        customFieldValues: payload.customFieldValues,
-      },
     })
 
     const game = await ctx.prisma.game.findUnique({
@@ -320,6 +307,13 @@ export const coreRouter = createTRPCRouter({
         listingType: 'handheld',
         authorId: listing.authorId,
       })
+      await recordReportVoted(tx, {
+        listingId: input.listingId,
+        listingType: 'handheld',
+        userId,
+        action: result.action,
+        value: input.value,
+      })
 
       return result
     })
@@ -328,10 +322,8 @@ export const coreRouter = createTRPCRouter({
     const voteEffects = new VoteEffectsService(new VoteEffectsRepository(ctx.prisma))
     await voteEffects.afterCommit({
       listingId: input.listingId,
-      listingType: 'handheld',
       userId,
       action: voteResult.action,
-      voteId: voteResult.vote?.id ?? null,
       value: input.value,
       previousValue: voteResult.previousValue,
     })
@@ -603,27 +595,14 @@ export const coreRouter = createTRPCRouter({
 
     if (existingVerification) return ResourceError.verifiedDeveloper.alreadyVerifiedListing()
 
-    // Create the verification
-    const verification = await ctx.prisma.listingDeveloperVerification.create({
-      data: { listingId: input.listingId, verifiedBy: userId, notes: input.notes },
-      include: { developer: { select: { id: true, name: true } } },
+    return ctx.prisma.$transaction(async (tx) => {
+      const verification = await tx.listingDeveloperVerification.create({
+        data: { listingId: input.listingId, verifiedBy: userId, notes: input.notes },
+        include: { developer: { select: { id: true, name: true } } },
+      })
+      await recordDeveloperVerified(tx, { reportId: input.listingId, actorId: userId })
+      return verification
     })
-
-    // Emit notification event for listing verification
-    notificationEventEmitter.emitNotificationEvent({
-      eventType: NOTIFICATION_EVENTS.LISTING_VERIFIED,
-      entityType: 'listing',
-      entityId: input.listingId,
-      triggeredBy: userId,
-      payload: {
-        listingId: input.listingId,
-        verificationId: verification.id,
-        verifierName: verification.developer.name,
-        emulatorName: listing.emulator.name,
-      },
-    })
-
-    return verification
   }),
 
   unverifyListing: protectedProcedure

@@ -6,9 +6,10 @@
  * If a service fails to initialize, it will be retried on next access.
  */
 
+import { startNotificationWorker } from '@/features/notifications/server/worker/notification.worker'
 import { logger } from '@/lib/logger'
+import { prisma } from '@/server/db'
 import { ms } from '@/utils/time'
-import { initializeNotificationService } from './notifications/init'
 import { initializeSwitchGameService } from './utils/switchGameInit'
 import { initializeThreeDsGameService } from './utils/threeDsGameInit'
 
@@ -39,13 +40,9 @@ if (process.env.NODE_ENV !== 'production') globalForServices.serviceStatus = ser
 const MAX_RETRY_ATTEMPTS = 3
 const RETRY_DELAY_MS = ms.seconds(5) // 5 seconds between retries
 
-/**
- * Initialize notification service with retry logic
- */
-async function initNotificationServiceWithRetry(): Promise<boolean> {
+async function startNotificationWorkerWithRetry(): Promise<boolean> {
   const status = serviceStatus.notification
 
-  logger.info('[init] Notification service status:', status)
   // Skip if already initialized
   if (status.initialized) return true
 
@@ -65,15 +62,15 @@ async function initNotificationServiceWithRetry(): Promise<boolean> {
   status.lastAttempt = new Date()
 
   try {
-    initializeNotificationService()
+    startNotificationWorker(prisma)
     status.initialized = true
     status.failureCount = 0
-    logger.info('[init] ✅ Notification service initialized successfully')
+    logger.info('[init] Notification worker started')
     return true
   } catch (error) {
     status.failureCount++
     logger.error(
-      `❌ Failed to initialize notification service (attempt ${status.failureCount}/${MAX_RETRY_ATTEMPTS}):`,
+      `[init] Failed to start notification worker (attempt ${status.failureCount}/${MAX_RETRY_ATTEMPTS}):`,
       error,
     )
     return false
@@ -108,12 +105,12 @@ async function initSwitchGameServiceWithRetry(): Promise<boolean> {
     await initializeSwitchGameService()
     status.initialized = true
     status.failureCount = 0
-    logger.info('✅ Switch game service initialized successfully')
+    logger.info('[init] Switch game service initialized')
     return true
   } catch (error) {
     status.failureCount++
     logger.error(
-      `❌ Failed to initialize switch game service (attempt ${status.failureCount}/${MAX_RETRY_ATTEMPTS}):`,
+      `[init] Failed to initialize switch game service (attempt ${status.failureCount}/${MAX_RETRY_ATTEMPTS}):`,
       error,
     )
     return false
@@ -144,12 +141,12 @@ async function initThreeDsGameServiceWithRetry(): Promise<boolean> {
     await initializeThreeDsGameService()
     status.initialized = true
     status.failureCount = 0
-    logger.info('✅ 3DS game service initialized successfully')
+    logger.info('[init] 3DS game service initialized')
     return true
   } catch (error) {
     status.failureCount++
     logger.error(
-      `❌ Failed to initialize 3DS game service (attempt ${status.failureCount}/${MAX_RETRY_ATTEMPTS}):`,
+      `[init] Failed to initialize 3DS game service (attempt ${status.failureCount}/${MAX_RETRY_ATTEMPTS}):`,
       error,
     )
     return false
@@ -160,18 +157,20 @@ async function initThreeDsGameServiceWithRetry(): Promise<boolean> {
  * Main initialization function that handles all services
  */
 export async function initializeServer(): Promise<void> {
-  logger.info('🚀 Initializing server services...')
+  logger.info('[init] Initializing server services')
 
-  const notificationSuccess = await initNotificationServiceWithRetry()
+  const notificationSuccess = await startNotificationWorkerWithRetry()
 
-  // Notification listeners must be registered before requests; catalog warmups can finish later.
+  // Catalog warmups download external data, so startup does not wait for them.
   void Promise.all([initSwitchGameServiceWithRetry(), initThreeDsGameServiceWithRetry()])
     .then(([switchGameSuccess, threeDsGameSuccess]) => {
       const allSuccess = notificationSuccess && switchGameSuccess && threeDsGameSuccess
       if (allSuccess) {
-        logger.info('✅ All server services initialized successfully')
+        logger.info('[init] All server services initialized')
       } else {
-        logger.warn('⚠️ Some services failed to initialize. They will be retried on next access.')
+        logger.warn(
+          '[init] Some services failed to initialize. They will be retried on next access.',
+        )
       }
     })
     .catch((error: unknown) => logger.error('[init] Failed to initialize catalog services', error))
@@ -183,7 +182,7 @@ export async function initializeServer(): Promise<void> {
 export async function ensureServicesInitialized(): Promise<void> {
   const promises: Promise<boolean>[] = []
 
-  if (!serviceStatus.notification.initialized) promises.push(initNotificationServiceWithRetry())
+  if (!serviceStatus.notification.initialized) promises.push(startNotificationWorkerWithRetry())
 
   if (!serviceStatus.switchGame.initialized) promises.push(initSwitchGameServiceWithRetry())
 

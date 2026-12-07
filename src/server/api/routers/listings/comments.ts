@@ -14,7 +14,7 @@ import {
 import { createTRPCRouter, publicProcedure, protectedProcedure } from '@/server/api/trpc'
 import { buildCommentTree, findCommentWithParent } from '@/server/api/utils/commentTree'
 import { canManageCommentPins } from '@/server/api/utils/pinPermissions'
-import { notificationEventEmitter, NOTIFICATION_EVENTS } from '@/server/notifications/eventEmitter'
+import { recordCommentVoted } from '@/server/notifications/events/comment-events'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { logAudit } from '@/server/services/audit.service'
 import { ListingCommentService } from '@/server/services/listing-comment.service'
@@ -142,18 +142,6 @@ export const commentsRouter = createTRPCRouter({
 
     await repository.delete(input.commentId)
 
-    // Emit notification event
-    notificationEventEmitter.emitNotificationEvent({
-      eventType: NOTIFICATION_EVENTS.COMMENT_DELETED,
-      entityType: 'comment',
-      entityId: comment.id,
-      triggeredBy: ctx.session.user.id,
-      payload: {
-        listingId: comment.listingId,
-        commentId: comment.id,
-      },
-    })
-
     if (wasPinned && comment.listing) {
       await ctx.prisma.listing.update({
         where: { id: comment.listing.id },
@@ -272,19 +260,8 @@ export const commentsRouter = createTRPCRouter({
         })
       }
 
-      // Notify comment author on new votes / direction changes; skip on toggle-off.
-      if (comment && trustActionNeeded !== null && trustActionNeeded !== 'remove') {
-        notificationEventEmitter.emitNotificationEvent({
-          eventType: NOTIFICATION_EVENTS.COMMENT_VOTED,
-          entityType: 'comment',
-          entityId: comment.id,
-          triggeredBy: ctx.session.user.id,
-          payload: {
-            listingId: comment.listingId,
-            commentId: comment.id,
-            voteValue: value,
-          },
-        })
+      if (trustActionNeeded === 'upvote' || trustActionNeeded === 'downvote') {
+        await recordCommentVoted(tx, { listingType: 'handheld', commentId, userId, value })
       }
 
       const finalVoteValue = existingVote?.value === value ? null : value

@@ -38,9 +38,12 @@ vi.mock('@/server/utils/vote-counts', () => ({
   updateListingVoteCounts: vi.fn(),
   updatePcListingVoteCounts: vi.fn(),
 }))
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: vi.fn() },
-  NOTIFICATION_EVENTS: { COMMENT_VOTED: 'COMMENT_VOTED' },
+vi.mock('@/server/notifications/events/report-events', () => ({
+  recordReportVoted: vi.fn(),
+}))
+vi.mock('@/server/notifications/events/comment-events', () => ({
+  recordCommentVoted: vi.fn(),
+  recordCommentCreated: vi.fn(),
 }))
 vi.mock('@/features/reports/voting/server/vote-effects.service', () => ({
   VoteEffectsService: class {

@@ -35,24 +35,21 @@ const database = vi.hoisted(() => ({
   game: { groupBy: vi.fn() },
   verifiedDeveloper: { findUnique: vi.fn() },
   userBlock: { findMany: vi.fn() },
+  notificationEvent: { create: vi.fn() },
   $queryRawTyped: vi.fn(),
+  $transaction: vi.fn(),
 }))
 const effects = vi.hoisted(() => ({
   invalidate: vi.fn(),
-  updateRole: vi.fn(),
+  syncRole: vi.fn(),
   updateClerk: vi.fn(),
-  notify: vi.fn(),
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 vi.mock('@/server/cache/invalidation', () => ({ invalidateUser: effects.invalidate }))
-vi.mock('@/server/utils/roleSync', () => ({ updateUserRole: effects.updateRole }))
+vi.mock('@/server/utils/roleSync', () => ({ syncRoleToClerk: effects.syncRole }))
 vi.mock('@clerk/nextjs/server', () => ({
   auth: vi.fn(),
   clerkClient: async () => ({ users: { updateUser: effects.updateClerk } }),
-}))
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  NOTIFICATION_EVENTS: { USER_ROLE_CHANGED: 'user.role.changed' },
-  notificationEventEmitter: { emitNotificationEvent: effects.notify },
 }))
 
 const userId = '00000000-0000-4000-a000-000000000001'
@@ -147,6 +144,10 @@ function preparePublicProfile(
 
 beforeEach(() => {
   vi.resetAllMocks()
+  database.$transaction.mockImplementation((operation: (tx: typeof database) => unknown) =>
+    operation(database),
+  )
+  database.notificationEvent.create.mockResolvedValue({ id: 'event-1' })
   database.userBlock.findMany.mockResolvedValue([])
   deleteAccount.mockResolvedValue(undefined)
   database.listing.findMany.mockResolvedValue([])
@@ -527,16 +528,20 @@ describe('user administration and edits', () => {
     expect(effects.invalidate).not.toHaveBeenCalled()
   })
 
-  it('does not announce role changes when synchronization fails', async () => {
+  it('keeps the committed role change when Clerk synchronization fails', async () => {
     database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.USER })
-    effects.updateRole.mockRejectedValue(new Error('Role synchronization failed'))
+    effects.syncRole.mockRejectedValue(new Error('Role synchronization failed'))
     await expect(
       caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
         userId: targetId,
         role: Role.AUTHOR,
       }),
     ).rejects.toThrow('Role synchronization failed')
-    expect(effects.notify).not.toHaveBeenCalled()
+    expect(database.user.update).toHaveBeenCalledWith({
+      where: { id: targetId },
+      data: { role: Role.AUTHOR },
+    })
+    expect(database.notificationEvent.create).toHaveBeenCalledOnce()
     expect(effects.invalidate).not.toHaveBeenCalled()
   })
 
@@ -601,7 +606,7 @@ describe('user administration and edits', () => {
     await expect(admin.updateRole({ userId, role: Role.USER })).rejects.toThrow(
       'cannot demote yourself',
     )
-    expect(effects.updateRole).not.toHaveBeenCalled()
+    expect(database.user.update).not.toHaveBeenCalled()
     expect(database.user.delete).not.toHaveBeenCalled()
     expect(deleteAccount).not.toHaveBeenCalled()
   })
@@ -616,21 +621,33 @@ describe('user administration and edits', () => {
           role: Role.SUPER_ADMIN,
         }),
       ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-      expect(effects.updateRole).not.toHaveBeenCalled()
+      expect(database.user.update).not.toHaveBeenCalled()
     },
   )
 
-  it('syncs an allowed role change, emits its notification, and returns a receipt', async () => {
+  it('records an allowed role change with its event, syncs Clerk and returns a receipt', async () => {
     database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.USER })
     const result = await caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
       userId: targetId,
       role: Role.AUTHOR,
     })
     expect(result).toEqual({ success: true })
-    expect(effects.updateRole).toHaveBeenCalledWith(targetId, Role.AUTHOR)
-    expect(effects.notify).toHaveBeenCalledWith(
-      expect.objectContaining({ triggeredBy: userId, entityId: targetId }),
-    )
+    expect(database.$transaction).toHaveBeenCalledOnce()
+    expect(database.user.update).toHaveBeenCalledWith({
+      where: { id: targetId },
+      data: { role: Role.AUTHOR },
+    })
+    expect(database.notificationEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        type: 'USER_ROLE_CHANGED',
+        actorId: userId,
+        subjectType: 'USER',
+        subjectId: targetId,
+        params: { oldRole: Role.USER, newRole: Role.AUTHOR },
+      }),
+      select: { id: true },
+    })
+    expect(effects.syncRole).toHaveBeenCalledWith(targetId, Role.AUTHOR)
     expect(effects.invalidate).toHaveBeenCalledWith(targetId)
     expect(database.user.findUnique).toHaveBeenCalledTimes(1)
   })

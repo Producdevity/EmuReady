@@ -13,6 +13,10 @@ process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test'
 vi.mock('@orm/sql', () => ({
   getTrendingDevices: vi.fn(() => ({ sql: 'getTrendingDevices', params: [] })),
   getTopContributors: vi.fn(() => ({ sql: 'getTopContributors', params: [] })),
+  claimNotificationEvents: vi.fn(() => ({ sql: 'claimNotificationEvents', params: [] })),
+  rescheduleNotificationEvent: vi.fn(() => ({ sql: 'rescheduleNotificationEvent', params: [] })),
+  insertNotifications: vi.fn(() => ({ sql: 'insertNotifications', params: [] })),
+  removeNotificationActor: vi.fn(() => ({ sql: 'removeNotificationActor', params: [] })),
 }))
 
 const ormMock = {
@@ -170,6 +174,46 @@ const ormMock = {
     CONTENT_FLAGGED: 'CONTENT_FLAGGED',
     ACCOUNT_WARNING: 'ACCOUNT_WARNING',
     ROLE_CHANGED: 'ROLE_CHANGED',
+    LISTING_DEVELOPER_VERIFIED: 'LISTING_DEVELOPER_VERIFIED',
+    GAME_SUBMISSION_REVIEWED: 'GAME_SUBMISSION_REVIEWED',
+  },
+  NotificationCategory: {
+    ENGAGEMENT: 'ENGAGEMENT',
+    CONTENT: 'CONTENT',
+    SYSTEM: 'SYSTEM',
+    MODERATION: 'MODERATION',
+    SOCIAL: 'SOCIAL',
+  },
+  NotificationEventType: {
+    LISTING_COMMENTED: 'LISTING_COMMENTED',
+    COMMENT_REPLIED: 'COMMENT_REPLIED',
+    LISTING_VOTED: 'LISTING_VOTED',
+    COMMENT_VOTED: 'COMMENT_VOTED',
+    LISTING_APPROVED: 'LISTING_APPROVED',
+    LISTING_REJECTED: 'LISTING_REJECTED',
+    LISTING_DEVELOPER_VERIFIED: 'LISTING_DEVELOPER_VERIFIED',
+    ABUSE_REPORT_RESOLVED: 'ABUSE_REPORT_RESOLVED',
+    USER_ROLE_CHANGED: 'USER_ROLE_CHANGED',
+    USER_BANNED: 'USER_BANNED',
+    USER_UNBANNED: 'USER_UNBANNED',
+    GAME_SUBMISSION_REVIEWED: 'GAME_SUBMISSION_REVIEWED',
+    RELEASE_PUBLISHED: 'RELEASE_PUBLISHED',
+    ANNOUNCEMENT: 'ANNOUNCEMENT',
+  },
+  NotificationSubjectType: {
+    LISTING: 'LISTING',
+    PC_LISTING: 'PC_LISTING',
+    COMMENT: 'COMMENT',
+    PC_COMMENT: 'PC_COMMENT',
+    GAME: 'GAME',
+    USER: 'USER',
+    RELEASE: 'RELEASE',
+  },
+  NotificationEventStatus: {
+    PENDING: 'PENDING',
+    PROCESSING: 'PROCESSING',
+    DONE: 'DONE',
+    FAILED: 'FAILED',
   },
   PermissionActionType: {
     PERMISSION_CREATED: 'PERMISSION_CREATED',

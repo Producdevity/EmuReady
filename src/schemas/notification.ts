@@ -39,7 +39,6 @@ export const CreateSystemNotificationSchema = z.object({
     NotificationType.FEATURE_ANNOUNCEMENT,
     NotificationType.POLICY_UPDATE,
   ]),
-  metadata: z.record(z.unknown()).optional(),
 })
 
 export const MarkAsReadSchema = z.object({

@@ -21,6 +21,7 @@ const root = vi.hoisted(() => ({
 const models = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
   userBan: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+  notificationEvent: { create: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: root }))
 vi.mock('@/server/services/audit.service', () => ({ logAudit: vi.fn(), buildDiff: vi.fn() }))
@@ -49,6 +50,7 @@ const transaction: Prisma.TransactionClient = {
   ...prisma,
   user: { ...prisma.user, ...models.user },
   userBan: { ...prisma.userBan, ...models.userBan },
+  notificationEvent: { ...prisma.notificationEvent, ...models.notificationEvent },
 }
 const change: TrustScoreChange = {
   userId,
@@ -165,6 +167,7 @@ beforeEach(() => {
   }))
   models.userBan.findUnique.mockResolvedValue(ban)
   models.userBan.findFirst.mockResolvedValue(null)
+  models.notificationEvent.create.mockResolvedValue({ id: 'event-1' })
   models.userBan.create.mockResolvedValue(ban)
   models.userBan.update.mockImplementation(async (input: { data: { isActive?: boolean } }) =>
     input.data.isActive === false ? lifted : ban,

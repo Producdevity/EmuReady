@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { logAudit } from '@/server/services/audit.service'
 import { nullifyUserVotes } from '@/server/services/vote-nullification.service'
-import { Prisma, Role } from '@orm/client'
+import { NotificationEventType, NotificationSubjectType, Prisma, Role } from '@orm/client'
 import { userBansRouter } from './userBans'
 
 vi.unmock('@orm')
@@ -17,6 +17,7 @@ const root = vi.hoisted(() => ({
 const models = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
   userBan: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+  notificationEvent: { create: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: root }))
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }))
@@ -32,6 +33,7 @@ const transaction: Prisma.TransactionClient = {
   ...prisma,
   user: { ...prisma.user, ...models.user },
   userBan: { ...prisma.userBan, ...models.userBan },
+  notificationEvent: { ...prisma.notificationEvent, ...models.notificationEvent },
 }
 const caller = userBansRouter.createCaller({
   prisma,
@@ -65,6 +67,7 @@ beforeEach(() => {
   models.userBan.findFirst.mockReset().mockResolvedValue(null)
   models.userBan.create.mockReset().mockResolvedValue(ban)
   models.userBan.update.mockResolvedValue(ban)
+  models.notificationEvent.create.mockResolvedValue({ id: 'event-1' })
   vi.mocked(nullifyUserVotes).mockResolvedValue({
     handheldVotesNullified: 0,
     pcVotesNullified: 0,
@@ -91,6 +94,20 @@ it('checks for an active ban inside the Serializable creation transaction', asyn
     expect.any(Function),
     expect.objectContaining({ isolationLevel: Prisma.TransactionIsolationLevel.Serializable }),
   )
+})
+
+it('records the ban notification event in the creation transaction', async () => {
+  await caller.create({ userId, reason: 'Spam' })
+  expect(models.notificationEvent.create).toHaveBeenCalledWith({
+    data: {
+      type: NotificationEventType.USER_BANNED,
+      actorId: adminId,
+      subjectType: NotificationSubjectType.USER,
+      subjectId: userId,
+      params: { expiresAt: null },
+    },
+    select: { id: true },
+  })
 })
 
 it('refuses an existing active ban without creating or nullifying votes', async () => {

@@ -49,11 +49,7 @@ export class ReportApprovalService {
       return this.persistDecision(input, report, repository, trustRepository)
     })
     if (result.changed) {
-      await completeReportApproval({
-        ...result,
-        actorId: input.actor.id,
-        notes: notificationNotes(result),
-      })
+      await completeReportApproval(result)
     }
     if (result.banReason !== null) {
       const errors =
@@ -115,11 +111,7 @@ export class ReportApprovalService {
       return decisions
     })
     for (const change of changes) {
-      await completeReportApproval({
-        ...change,
-        actorId: input.actor.id,
-        notes: notificationNotes(change),
-      })
+      await completeReportApproval(change)
     }
     return changes
   }
@@ -181,6 +173,14 @@ export class ReportApprovalService {
       newStatus,
       reason: notes ?? 'Report status changed',
     })
-    return { report, updated, changed: true, trustChange, banReason: ban?.reason ?? null, notes }
+    const banReason = ban?.reason ?? null
+    await repository.recordDecision({
+      reportType: input.reportType,
+      reportId: input.reportId,
+      actorId: input.actor.id,
+      status: newStatus,
+      reason: notificationNotes({ banReason, notes }),
+    })
+    return { report, updated, changed: true, trustChange, banReason, notes }
   }
 }

@@ -36,14 +36,6 @@ vi.mock('@/lib/trust/service', () => ({
   applyTrustAction: (...args: unknown[]) => mockApplyTrustAction(...args),
 }))
 
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: vi.fn() },
-  NOTIFICATION_EVENTS: {
-    LISTING_APPROVED: 'LISTING_APPROVED',
-    LISTING_REJECTED: 'LISTING_REJECTED',
-  },
-}))
-
 vi.mock('@/server/cache/invalidation', () => ({
   invalidateListingSeo: vi.fn().mockResolvedValue(undefined),
   invalidateListingsSeo: vi.fn().mockResolvedValue(undefined),

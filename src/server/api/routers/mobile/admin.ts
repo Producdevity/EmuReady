@@ -24,6 +24,8 @@ import {
   mobileManageUsersProcedure,
   mobileViewStatisticsProcedure,
 } from '@/server/api/mobileContext'
+import { recordAbuseReportResolved } from '@/server/notifications/events/report-events'
+import { recordUserBanned } from '@/server/notifications/events/user-events'
 import { logAudit } from '@/server/services/audit.service'
 import { paginate } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
@@ -321,19 +323,33 @@ export const mobileAdminRouter = createMobileTRPCRouter({
 
       if (!report) return ResourceError.listingReport.notFound()
 
-      return await ctx.prisma.listingReport.update({
-        where: { id: reportId },
-        data: {
-          status,
-          reviewedById: adminUserId,
-          reviewNotes: notes,
-          reviewedAt: new Date(),
-        },
-        include: {
-          listing: { select: { id: true } },
-          reportedBy: { select: { id: true, name: true } },
-          reviewedBy: { select: { id: true, name: true } },
-        },
+      return ctx.prisma.$transaction(async (tx) => {
+        const updated = await tx.listingReport.update({
+          where: { id: reportId },
+          data: {
+            status,
+            reviewedById: adminUserId,
+            reviewNotes: notes,
+            reviewedAt: new Date(),
+          },
+          include: {
+            listing: { select: { id: true } },
+            reportedBy: { select: { id: true, name: true } },
+            reviewedBy: { select: { id: true, name: true } },
+          },
+        })
+        const resolved = status === ReportStatus.RESOLVED || status === ReportStatus.DISMISSED
+        if (resolved && report.status !== status) {
+          await recordAbuseReportResolved(tx, {
+            reportType: 'handheld',
+            reportId: report.listingId,
+            abuseReportId: report.id,
+            reporterId: report.reportedById,
+            actorId: adminUserId,
+            status,
+          })
+        }
+        return updated
       })
     }),
 
@@ -413,18 +429,22 @@ export const mobileAdminRouter = createMobileTRPCRouter({
         return AppError.badRequest('Expiration date must be in the future')
       }
 
-      const created = await ctx.prisma.userBan.create({
-        data: {
-          userId,
-          reason,
-          bannedById: adminUserId,
-          expiresAt: expiresAt ? new Date(expiresAt) : null,
-          isActive: true,
-        },
-        include: {
-          user: { select: { id: true, name: true, email: true } },
-          bannedBy: { select: { id: true, name: true } },
-        },
+      const created = await ctx.prisma.$transaction(async (tx) => {
+        const ban = await tx.userBan.create({
+          data: {
+            userId,
+            reason,
+            bannedById: adminUserId,
+            expiresAt: expiresAt ? new Date(expiresAt) : null,
+            isActive: true,
+          },
+          include: {
+            user: { select: { id: true, name: true, email: true } },
+            bannedBy: { select: { id: true, name: true } },
+          },
+        })
+        await recordUserBanned(tx, { userId, actorId: adminUserId, expiresAt: ban.expiresAt })
+        return ban
       })
       void logAudit(ctx.prisma, {
         actorId: adminUserId,

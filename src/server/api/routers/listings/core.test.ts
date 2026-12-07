@@ -47,16 +47,9 @@ vi.mock('@/server/utils/vote-counts', () => ({
   updateListingVoteCounts: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: vi.fn() },
-  NOTIFICATION_EVENTS: {
-    LISTING_VOTED: 'LISTING_VOTED',
-    COMMENT_VOTED: 'COMMENT_VOTED',
-    LISTING_APPROVED: 'LISTING_APPROVED',
-    LISTING_REJECTED: 'LISTING_REJECTED',
-    COMMENT_REPLIED: 'COMMENT_REPLIED',
-    LISTING_COMMENTED: 'LISTING_COMMENTED',
-  },
+const mockRecordReportVoteNotification = vi.fn().mockResolvedValue(undefined)
+vi.mock('@/server/notifications/events/report-events', () => ({
+  recordReportVoted: (...args: unknown[]) => mockRecordReportVoteNotification(...args),
 }))
 
 vi.mock('@/server/utils/query-builders', () => ({

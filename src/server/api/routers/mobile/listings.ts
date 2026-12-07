@@ -28,7 +28,11 @@ import {
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
-import { NOTIFICATION_EVENTS, notificationEventEmitter } from '@/server/notifications/eventEmitter'
+import {
+  recordCommentCreated,
+  recordCommentVoted,
+} from '@/server/notifications/events/comment-events'
+import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { getDriverVersions } from '@/server/utils/driver-versions'
@@ -304,6 +308,13 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         listingType: 'handheld',
         authorId: listing.authorId,
       })
+      await recordReportVoted(tx, {
+        listingId: input.listingId,
+        listingType: 'handheld',
+        userId,
+        action: result.action,
+        value: input.value,
+      })
 
       return result
     })
@@ -312,10 +323,8 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     const voteEffects = new VoteEffectsService(new VoteEffectsRepository(ctx.prisma))
     await voteEffects.afterCommit({
       listingId: input.listingId,
-      listingType: 'handheld',
       userId,
       action: voteResult.action,
-      voteId: voteResult.action === 'deleted' ? null : voteResult.vote.id,
       value: input.value,
       previousValue: voteResult.previousValue,
     })
@@ -404,14 +413,24 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         ...targets.threadAuthorIds,
       ])
 
-      return await ctx.prisma.comment.create({
-        data: {
-          content,
-          listing: { connect: { id: listingId } },
-          user: { connect: { id: ctx.session.user.id } },
-          ...(parentId ? { parent: { connect: { id: parentId } } } : {}),
-        },
-        include: { user: { select: { id: true, name: true } } },
+      return ctx.prisma.$transaction(async (tx) => {
+        const comment = await tx.comment.create({
+          data: {
+            content,
+            listing: { connect: { id: listingId } },
+            user: { connect: { id: ctx.session.user.id } },
+            ...(parentId ? { parent: { connect: { id: parentId } } } : {}),
+          },
+          include: { user: { select: { id: true, name: true } } },
+        })
+        await recordCommentCreated(tx, {
+          listingType: 'handheld',
+          reportId: listingId,
+          commentId: comment.id,
+          parentId: parentId ?? null,
+          userId: ctx.session.user.id,
+        })
+        return comment
       })
     }),
 
@@ -603,20 +622,12 @@ export const mobileListingsRouter = createMobileTRPCRouter({
           })
         }
 
-        // Notify comment author on new votes / direction changes; skip on toggle-off.
-        // When trustActionNeeded is upvote/downvote/change, input.value is guaranteed non-null
-        // (null input.value always maps to 'remove' in the branching above).
-        if (trustActionNeeded !== null && trustActionNeeded !== 'remove' && input.value !== null) {
-          notificationEventEmitter.emitNotificationEvent({
-            eventType: NOTIFICATION_EVENTS.COMMENT_VOTED,
-            entityType: 'comment',
-            entityId: comment.id,
-            triggeredBy: userId,
-            payload: {
-              listingId: comment.listingId,
-              commentId: comment.id,
-              voteValue: input.value,
-            },
+        if (trustActionNeeded === 'upvote' || trustActionNeeded === 'downvote') {
+          await recordCommentVoted(tx, {
+            listingType: 'handheld',
+            commentId: input.commentId,
+            userId,
+            value: trustActionNeeded === 'upvote',
           })
         }
 

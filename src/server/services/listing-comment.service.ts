@@ -2,7 +2,7 @@ import { createUserBlockService } from '@/features/user-blocks/server/user-block
 import analytics from '@/lib/analytics'
 import { ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
-import { notificationEventEmitter, NOTIFICATION_EVENTS } from '@/server/notifications/eventEmitter'
+import { recordCommentCreated } from '@/server/notifications/events/comment-events'
 import { CommentsRepository, type MinimalComment } from '@/server/repositories/comments.repository'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { type PrismaClient } from '@orm/client'
@@ -50,14 +50,23 @@ export class ListingCommentService {
       headers: input.headers,
     })
 
-    const comment = await this.comments.createForListing({
-      content: input.content,
-      userId: input.userId,
-      listingId: input.listingId,
-      parentId: input.parentId ?? undefined,
+    const comment = await this.prisma.$transaction(async (tx) => {
+      const created = await new CommentsRepository(tx).createForListing({
+        content: input.content,
+        userId: input.userId,
+        listingId: input.listingId,
+        parentId: input.parentId ?? undefined,
+      })
+      await recordCommentCreated(tx, {
+        listingType: 'handheld',
+        reportId: input.listingId,
+        commentId: created.id,
+        parentId: input.parentId ?? null,
+        userId: input.userId,
+      })
+      return created
     })
 
-    this.emitCreatedNotification(comment.id, input)
     this.trackCreatedComment(comment.id, input)
     void this.trackFirstComment(input.userId).catch((error: unknown) => {
       logger.error('[ListingCommentService] Failed to track first comment analytics', error, {
@@ -67,23 +76,6 @@ export class ListingCommentService {
     })
 
     return comment
-  }
-
-  private emitCreatedNotification(commentId: string, input: CreateListingCommentInput): void {
-    notificationEventEmitter.emitNotificationEvent({
-      eventType: input.parentId
-        ? NOTIFICATION_EVENTS.COMMENT_REPLIED
-        : NOTIFICATION_EVENTS.LISTING_COMMENTED,
-      entityType: 'listing',
-      entityId: input.listingId,
-      triggeredBy: input.userId,
-      payload: {
-        listingId: input.listingId,
-        commentId,
-        parentId: input.parentId ?? undefined,
-        commentText: input.content,
-      },
-    })
   }
 
   private trackCreatedComment(commentId: string, input: CreateListingCommentInput): void {
