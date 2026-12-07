@@ -13,7 +13,7 @@ interface Env {
   GITHUB_SUPPORT_URL: string
   GITHUB_CONTRIBUTING_URL: string
   GITHUB_REQUEST_EMULATOR_URL: string
-  GITHUB_REQUEST_HARDWARE_URL: string
+  GITHUB_NEW_ISSUE_URL: string
   GITHUB_ISSUES_URL: string
   APP_URL: string
   GA_ID: string
@@ -70,7 +70,7 @@ export const env = {
   GITHUB_CONTRIBUTING_URL: `${GITHUB_URL}/blob/master/CONTRIBUTING.md`,
   GITHUB_REQUEST_EMULATOR_URL: `${GITHUB_URL}/issues/new?template=emulator_request.yml`,
 
-  GITHUB_REQUEST_HARDWARE_URL: `${GITHUB_URL}/issues/new?template=feature_request.yml`,
+  GITHUB_NEW_ISSUE_URL: `${GITHUB_URL}/issues/new`,
 
   GITHUB_ISSUES_URL: `${GITHUB_URL}/issues`,
 

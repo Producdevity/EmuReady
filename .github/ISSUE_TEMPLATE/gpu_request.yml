@@ -1,0 +1,51 @@
+name: GPU Request
+description: Request a GPU that is missing from the PC Compatibility Report form.
+title: "[GPU Request]: "
+labels: ["hardware-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Name the exact GPU model and link a source for it, so it can be added without guessing.
+
+  - type: checkboxes
+    id: existing-gpu
+    attributes:
+      label: Existing GPU Check
+      options:
+        - label: I searched the GPU list on the PC Compatibility Report form and this GPU is not there.
+          required: true
+
+  - type: input
+    id: gpu-manufacturer
+    attributes:
+      label: Manufacturer
+      placeholder: NVIDIA, AMD, Intel
+    validations:
+      required: true
+
+  - type: input
+    id: gpu-model
+    attributes:
+      label: Full Model Name
+      description: The exact model as the manufacturer names it.
+      placeholder: GeForce GTX 1660 Super
+    validations:
+      required: true
+
+  - type: input
+    id: gpu-source
+    attributes:
+      label: Source Link
+      description: An official product page or another reliable specification source.
+      placeholder: https://...
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional-notes
+    attributes:
+      label: Additional Notes
+      description: Variants, laptop or desktop version, or anything else we should know.
+    validations:
+      required: false
