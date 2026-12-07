@@ -11,6 +11,7 @@ it.each([
   const url = new URL(link.getAttribute('href') ?? '')
   expect(url.origin).toBe('https://github.com')
   expect(url.pathname).toBe('/Producdevity/EmuReady/issues/new')
+  expect([...url.searchParams.keys()]).toEqual(['template', 'title'])
   expect(url.searchParams.get('template')).toBe(template)
   expect(url.searchParams.get('title')).toBe(`[${hardwareType} Request]: `)
   expect(link).toHaveAttribute('target', '_blank')
