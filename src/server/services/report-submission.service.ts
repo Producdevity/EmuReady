@@ -64,6 +64,7 @@ export class ReportSubmissionService {
       reportId: report.id,
       listingId: input.listingId,
       reportedById: input.reportedById,
+      reason: input.reason,
     })
 
     return report
@@ -114,6 +115,7 @@ export class ReportSubmissionService {
       reportId: report.id,
       pcListingId: input.pcListingId,
       reportedById: input.reportedById,
+      reason: input.reason,
     })
 
     return report

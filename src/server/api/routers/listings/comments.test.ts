@@ -579,3 +579,37 @@ describe('handheld comments router — create', () => {
     expect(prisma.comment.create).toHaveBeenCalled()
   })
 })
+
+describe('handheld comments router — edit', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('updates the comment without sending a notification', async () => {
+    const { caller, prisma } = createCaller()
+    prisma.comment.findUnique.mockResolvedValue({
+      id: COMMENT_ID,
+      content: 'Runs well',
+      userId: USER_ID,
+      listingId: LISTING_ID,
+      deletedAt: null,
+      user: { id: USER_ID },
+      listing: { id: LISTING_ID, authorId: REPORT_AUTHOR_ID, pinnedCommentId: null },
+    })
+    prisma.comment.update.mockResolvedValue({
+      id: COMMENT_ID,
+      content: 'Runs well at 60 FPS',
+      listingId: LISTING_ID,
+    })
+
+    await caller.edit({ commentId: COMMENT_ID, content: 'Runs well at 60 FPS' })
+
+    expect(prisma.comment.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: COMMENT_ID },
+        data: expect.objectContaining({ content: 'Runs well at 60 FPS', isEdited: true }),
+      }),
+    )
+    expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
+  })
+})

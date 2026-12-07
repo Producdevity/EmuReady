@@ -109,12 +109,9 @@ describe('mobileListingReportsRouter create', () => {
       entityType: 'listingReport',
       entityId: REPORT_ID,
       triggeredBy: USER_ID,
-      includeTriggeredBy: true,
       payload: {
         reportId: REPORT_ID,
-        contentId: LISTING_ID,
-        contentType: 'Compatibility Report',
-        actionUrl: `/listings/${LISTING_ID}`,
+        reportReason: ReportReason.SPAM,
         listingId: LISTING_ID,
       },
     })

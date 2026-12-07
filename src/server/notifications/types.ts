@@ -3,6 +3,7 @@ import type {
   NotificationCategory,
   DeliveryChannel,
   NotificationDeliveryStatus,
+  ReportReason,
 } from '@orm/client'
 
 export interface NotificationData {
@@ -43,6 +44,8 @@ export interface NotificationEventPayload {
   deviceId?: string
   socId?: string
   userId?: string
+  reportId?: string
+  reportReason?: ReportReason
   [key: string]: unknown
 }
 
