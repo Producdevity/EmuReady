@@ -119,25 +119,11 @@ export const commentsRouter = createTRPCRouter({
 
     if (!canEdit) return ResourceError.comment.noPermission('edit')
 
-    const updatedComment = await repository.update(input.commentId, {
+    return repository.update(input.commentId, {
       content: input.content,
       isEdited: true,
       updatedAt: new Date(),
     })
-
-    notificationEventEmitter.emitNotificationEvent({
-      eventType: NOTIFICATION_EVENTS.LISTING_COMMENTED,
-      entityType: 'listing',
-      entityId: updatedComment.listingId,
-      triggeredBy: ctx.session.user.id,
-      payload: {
-        listingId: updatedComment.listingId,
-        commentId: updatedComment.id,
-        commentText: input.content,
-      },
-    })
-
-    return updatedComment
   }),
 
   delete: protectedProcedure.input(DeleteCommentSchema).mutation(async ({ ctx, input }) => {

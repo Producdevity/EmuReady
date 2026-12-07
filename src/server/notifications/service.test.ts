@@ -4,6 +4,7 @@ import {
   NotificationCategory,
   NotificationDeliveryStatus,
   NotificationType,
+  ReportReason,
   Role,
 } from '@orm/client'
 import { NOTIFICATION_EVENTS } from './eventEmitter'
@@ -18,6 +19,7 @@ interface NotificationContext {
   gameTitle?: string
   gameId?: string
   deviceName?: string
+  pcHardwareName?: string
   emulatorName?: string
 }
 
@@ -76,9 +78,11 @@ const mockPrisma = {
   pcListing: { findUnique: vi.fn() },
   user: { findUnique: vi.fn(), findMany: vi.fn() },
   comment: { findUnique: vi.fn() },
+  pcListingComment: { findUnique: vi.fn() },
   notification: {
     create: vi.fn(),
     findFirst: vi.fn(),
+    findMany: vi.fn(),
     findUnique: vi.fn(),
     count: vi.fn(),
     update: vi.fn(),
@@ -162,6 +166,7 @@ function resetMocks() {
   mockPrisma.userBan.findMany.mockResolvedValue([])
   mockPrisma.userBlock.findMany.mockResolvedValue([])
   mockPrisma.notification.findFirst.mockResolvedValue(null)
+  mockPrisma.notification.findMany.mockResolvedValue([])
   mockPrisma.notification.count.mockResolvedValue(0)
 }
 
@@ -196,6 +201,18 @@ function makeListingRecord(options: ListingMockOptions = {}) {
       socId: options.socId ?? null,
     },
     emulator: { id: emulatorId, name: emulatorName },
+  }
+}
+
+function makePcListingRecord(
+  options: { authorId?: string; gameId?: string; gameTitle?: string; hasGpu?: boolean } = {},
+) {
+  return {
+    authorId: options.authorId ?? 'pc-author-1',
+    game: { id: options.gameId ?? 'game-1', title: options.gameTitle ?? 'PC Game' },
+    cpu: { modelName: 'Ryzen 7 7800X3D', brand: { name: 'AMD' } },
+    gpu: options.hasGpu === false ? null : { modelName: 'RTX 4070', brand: { name: 'NVIDIA' } },
+    emulator: { id: 'emu-pc-1', name: 'RPCS3' },
   }
 }
 
@@ -324,7 +341,7 @@ describe('NotificationService', () => {
       expect(users).toContain('pc-author-1')
     })
 
-    it('report.created returns moderator and higher users', async () => {
+    it('report.created returns moderator and higher users except the reporter', async () => {
       mockPrisma.user.findMany.mockResolvedValue([
         { id: 'moderator-1' },
         { id: 'admin-1' },
@@ -338,7 +355,6 @@ describe('NotificationService', () => {
           entityType: 'listingReport',
           entityId: 'report-1',
           triggeredBy: 'reporter-1',
-          includeTriggeredBy: true,
           payload: { reportId: 'report-1', listingId: 'listing-1' },
         }),
       )
@@ -347,7 +363,7 @@ describe('NotificationService', () => {
         where: { role: { in: [Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN] } },
         select: { id: true },
       })
-      expect(users).toEqual(['moderator-1', 'admin-1', 'super-admin-1', 'reporter-1'])
+      expect(users).toEqual(['moderator-1', 'admin-1', 'super-admin-1'])
     })
 
     it('excludes the actor from recipients', async () => {
@@ -439,10 +455,7 @@ describe('NotificationService', () => {
     })
 
     it('pcListing.approved triggers notifyGameFollowers for pcListing', async () => {
-      mockPrisma.pcListing.findUnique.mockResolvedValue({
-        authorId: 'pc-author-1',
-        game: { id: 'game-1', title: 'PC Game' },
-      })
+      mockPrisma.pcListing.findUnique.mockResolvedValue(makePcListingRecord())
       mockPrisma.user.findUnique.mockResolvedValue({ name: 'Admin' })
       mockPrisma.notification.create.mockResolvedValue({ id: 'notif-2' })
       mockPrisma.notification.findUnique.mockResolvedValue({ id: 'notif-2' })
@@ -480,10 +493,7 @@ describe('NotificationService', () => {
     })
 
     it('pcListing.approved does NOT trigger notifyMatchingHardwareUsers', async () => {
-      mockPrisma.pcListing.findUnique.mockResolvedValue({
-        authorId: 'pc-author-1',
-        game: { id: 'game-1', title: 'PC Game' },
-      })
+      mockPrisma.pcListing.findUnique.mockResolvedValue(makePcListingRecord())
       mockPrisma.user.findUnique.mockResolvedValue({ name: 'Admin' })
       mockPrisma.notification.create.mockResolvedValue({ id: 'notif-2' })
       mockPrisma.notification.findUnique.mockResolvedValue({ id: 'notif-2' })
@@ -582,9 +592,9 @@ describe('NotificationService', () => {
     })
 
     it('creates notifications for game followers (PC listing)', async () => {
-      mockPrisma.pcListing.findUnique.mockResolvedValue({
-        game: { id: 'game-2', title: 'Elden Ring' },
-      })
+      mockPrisma.pcListing.findUnique.mockResolvedValue(
+        makePcListingRecord({ gameId: 'game-2', gameTitle: 'Elden Ring' }),
+      )
       mockGameFollowIterator(['pc-follower-1'])
       mockPrisma.user.findUnique.mockResolvedValue({ name: 'Admin' })
       mockPrisma.game.findUnique.mockResolvedValue({ id: 'game-2', title: 'Elden Ring' })
@@ -704,9 +714,9 @@ describe('NotificationService', () => {
 
   describe('enrichContextWithData', () => {
     it('enriches PC listing data when pcListingId is present', async () => {
-      mockPrisma.pcListing.findUnique.mockResolvedValue({
-        game: { id: 'game-1', title: 'PC Game Title' },
-      })
+      mockPrisma.pcListing.findUnique.mockResolvedValue(
+        makePcListingRecord({ gameTitle: 'PC Game Title' }),
+      )
       mockPrisma.user.findUnique.mockResolvedValue({ name: 'Admin' })
 
       const context = await serviceInternals.enrichContextWithData(
@@ -721,6 +731,8 @@ describe('NotificationService', () => {
       expect(context.listingTitle).toBe('PC Game Title')
       expect(context.gameTitle).toBe('PC Game Title')
       expect(context.gameId).toBe('game-1')
+      expect(context.pcHardwareName).toBe('AMD Ryzen 7 7800X3D / NVIDIA RTX 4070')
+      expect(context.emulatorName).toBe('RPCS3')
     })
 
     it('enriches handheld listing data when listingId is present', async () => {
@@ -804,7 +816,7 @@ describe('NotificationService', () => {
       )
 
       expect(result).toBe('batch-id-1')
-      expect(mockPrisma.notification.findFirst).toHaveBeenCalledWith(
+      expect(mockPrisma.notification.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             userId: 'author-1',
@@ -819,8 +831,8 @@ describe('NotificationService', () => {
         userId: 'author-1',
         type: NotificationType.LISTING_APPROVED,
         category: NotificationCategory.MODERATION,
-        title: 'Your listing has been approved',
-        message: 'Your listing "The Legend of Zelda" has been approved by Moderator',
+        title: 'Your Handheld Report has been approved',
+        message: 'Your Handheld Report "The Legend of Zelda" has been approved by Moderator',
         actionUrl: '/listings/listing-1',
         deliveryChannel: DeliveryChannel.IN_APP,
         metadata: {
@@ -832,9 +844,9 @@ describe('NotificationService', () => {
     })
 
     it('creates a scheduled PC listing approval notification with the PC listing URL', async () => {
-      mockPrisma.pcListing.findUnique.mockResolvedValue({
-        game: { id: 'game-2', title: 'Elden Ring' },
-      })
+      mockPrisma.pcListing.findUnique.mockResolvedValue(
+        makePcListingRecord({ gameId: 'game-2', gameTitle: 'Elden Ring' }),
+      )
       mockPrisma.user.findUnique.mockResolvedValue({ name: 'Moderator' })
 
       const result = await service.createNotificationFromEvent(
@@ -859,8 +871,8 @@ describe('NotificationService', () => {
         userId: 'pc-author-1',
         type: NotificationType.LISTING_APPROVED,
         category: NotificationCategory.MODERATION,
-        title: 'Your listing has been approved',
-        message: 'Your listing "Elden Ring" has been approved by Moderator',
+        title: 'Your PC Report has been approved',
+        message: 'Your PC Report "Elden Ring" has been approved by Moderator',
         actionUrl: '/pc-listings/pc-listing-1',
         deliveryChannel: DeliveryChannel.IN_APP,
         metadata: {
@@ -935,6 +947,244 @@ describe('NotificationService', () => {
       )
       expect(template.actionUrl).toBe('/listings/listing-101')
       expect(template.message).toContain('Mario')
+    })
+  })
+
+  describe('PC comment recipients', () => {
+    it('routes a PC reply to the parent PC comment author', async () => {
+      mockPrisma.pcListingComment.findUnique.mockImplementation(
+        ({ where }: { where: { id: string } }) =>
+          Promise.resolve({ userId: where.id === 'pc-parent-1' ? 'parent-author-1' : 'replier-1' }),
+      )
+
+      const users = await serviceInternals.getUsersForEvent(
+        makeEvent({
+          eventType: NOTIFICATION_EVENTS.COMMENT_REPLIED,
+          entityType: 'pcListing',
+          entityId: 'pc-listing-1',
+          triggeredBy: 'replier-1',
+          payload: {
+            pcListingId: 'pc-listing-1',
+            commentId: 'pc-reply-1',
+            parentId: 'pc-parent-1',
+          },
+        }),
+      )
+
+      expect(users).toEqual(['parent-author-1'])
+      expect(mockPrisma.pcListingComment.findUnique).toHaveBeenCalledWith({
+        where: { id: 'pc-parent-1' },
+        select: { userId: true },
+      })
+      expect(mockPrisma.comment.findUnique).not.toHaveBeenCalled()
+    })
+
+    it('still routes a handheld reply to the parent comment author', async () => {
+      mockPrisma.comment.findUnique.mockImplementation(({ where }: { where: { id: string } }) =>
+        Promise.resolve({ userId: where.id === 'parent-1' ? 'parent-author-1' : 'replier-1' }),
+      )
+
+      const users = await serviceInternals.getUsersForEvent(
+        makeEvent({
+          eventType: NOTIFICATION_EVENTS.COMMENT_REPLIED,
+          triggeredBy: 'replier-1',
+          payload: { listingId: 'listing-1', commentId: 'reply-1', parentId: 'parent-1' },
+        }),
+      )
+
+      expect(users).toEqual(['parent-author-1'])
+      expect(mockPrisma.pcListingComment.findUnique).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      { name: 'handheld', payload: { listingId: 'listing-1' }, model: 'comment' as const },
+      { name: 'PC', payload: { pcListingId: 'pc-listing-1' }, model: 'pcListingComment' as const },
+    ])('routes a $name comment vote to the comment author', async ({ payload, model }) => {
+      mockPrisma[model].findUnique.mockResolvedValue({ userId: 'comment-author-1' })
+
+      const users = await serviceInternals.getUsersForEvent(
+        makeEvent({
+          eventType: NOTIFICATION_EVENTS.COMMENT_VOTED,
+          entityType: 'comment',
+          entityId: 'comment-1',
+          triggeredBy: 'voter-1',
+          payload: { ...payload, commentId: 'comment-1', voteValue: true },
+        }),
+      )
+
+      expect(users).toEqual(['comment-author-1'])
+    })
+
+    it('builds a PC reply notification from the PC comment', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({ name: 'Sam' })
+      mockPrisma.pcListing.findUnique.mockResolvedValue(makePcListingRecord())
+      mockPrisma.pcListingComment.findUnique.mockResolvedValue({
+        id: 'pc-reply-1',
+        content: 'Try Vulkan',
+        parentId: 'pc-parent-1',
+      })
+
+      await service.createNotificationFromEvent(
+        makeEvent({
+          eventType: NOTIFICATION_EVENTS.COMMENT_REPLIED,
+          entityType: 'pcListing',
+          entityId: 'pc-listing-1',
+          triggeredBy: 'replier-1',
+          payload: {
+            pcListingId: 'pc-listing-1',
+            commentId: 'pc-reply-1',
+            parentId: 'pc-parent-1',
+          },
+        }),
+        'parent-author-1',
+      )
+
+      expect(mockScheduleNotification.mock.calls[0][0]).toMatchObject({
+        type: NotificationType.COMMENT_REPLY,
+        message: 'Sam replied to your comment: "Try Vulkan"',
+        actionUrl: '/pc-listings/pc-listing-1#comment-pc-reply-1',
+      })
+      expect(mockPrisma.comment.findUnique).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('report alerts', () => {
+    it('names the handheld setup and reason and links to the handheld admin reports', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValue(
+        makeListingRecord({
+          gameTitle: 'Zelda',
+          deviceModelName: 'Pocket 5',
+          emulatorName: 'Eden',
+        }),
+      )
+      mockPrisma.user.findUnique.mockResolvedValue({ name: 'Reporter' })
+
+      await service.createNotificationFromEvent(
+        makeEvent({
+          eventType: NOTIFICATION_EVENTS.REPORT_CREATED,
+          entityType: 'listingReport',
+          entityId: 'report-1',
+          triggeredBy: 'reporter-1',
+          payload: {
+            reportId: 'report-1',
+            reportReason: ReportReason.SPAM,
+            listingId: 'listing-1',
+          },
+        }),
+        'moderator-1',
+      )
+
+      expect(mockScheduleNotification.mock.calls[0][0]).toMatchObject({
+        userId: 'moderator-1',
+        type: NotificationType.REPORT_CREATED,
+        title: 'Handheld Report reported',
+        message:
+          'A user reported the Handheld Report for "Zelda" on Retroid Pocket 5 with Eden. Reason: Spam.',
+        actionUrl: '/admin/reports?type=handheld&search=Zelda',
+      })
+    })
+
+    it('names the PC hardware and links to the PC admin reports', async () => {
+      mockPrisma.pcListing.findUnique.mockResolvedValue(
+        makePcListingRecord({ gameTitle: 'Elden Ring', hasGpu: false }),
+      )
+      mockPrisma.user.findUnique.mockResolvedValue({ name: 'Reporter' })
+
+      await service.createNotificationFromEvent(
+        makeEvent({
+          eventType: NOTIFICATION_EVENTS.REPORT_CREATED,
+          entityType: 'pcListingReport',
+          entityId: 'report-2',
+          triggeredBy: 'reporter-1',
+          payload: {
+            reportId: 'report-2',
+            reportReason: ReportReason.MISLEADING_INFORMATION,
+            pcListingId: 'pc-listing-1',
+          },
+        }),
+        'moderator-1',
+      )
+
+      expect(mockScheduleNotification.mock.calls[0][0]).toMatchObject({
+        title: 'PC Report reported',
+        message:
+          'A user reported the PC Report for "Elden Ring" on AMD Ryzen 7 7800X3D / integrated graphics with RPCS3. Reason: Misleading Information.',
+        actionUrl: '/admin/reports?type=pc&search=Elden+Ring',
+      })
+    })
+  })
+
+  describe('deduplication', () => {
+    function voteEvent(listingId: string): NotificationEventData {
+      return makeEvent({
+        eventType: NOTIFICATION_EVENTS.LISTING_VOTED,
+        triggeredBy: 'voter-1',
+        payload: { listingId, voteValue: true },
+      })
+    }
+
+    beforeEach(() => {
+      mockPrisma.listing.findUnique.mockImplementation(({ where }: { where: { id: string } }) =>
+        Promise.resolve(makeListingRecord({ id: where.id })),
+      )
+      mockPrisma.user.findUnique.mockResolvedValue({ name: 'Voter' })
+    })
+
+    it('stores the canonical type and checks its window', async () => {
+      await service.createNotificationFromEvent(voteEvent('listing-1'), 'author-1')
+
+      expect(mockPrisma.notification.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            userId: 'author-1',
+            type: NotificationType.LISTING_VOTE_UP,
+          }),
+        }),
+      )
+      expect(mockScheduleNotification.mock.calls[0][0].type).toBe(NotificationType.LISTING_VOTE_UP)
+    })
+
+    it('keeps a notification about a different report inside the window', async () => {
+      mockPrisma.notification.findFirst.mockResolvedValue({ id: 'existing-1' })
+      mockPrisma.notification.findMany.mockResolvedValue([
+        { metadata: JSON.stringify({ listingId: 'listing-1', voteValue: true }) },
+      ])
+
+      const result = await service.createNotificationFromEvent(voteEvent('listing-2'), 'author-1')
+
+      expect(result).toBe('batch-id-1')
+      expect(mockScheduleNotification).toHaveBeenCalledTimes(1)
+    })
+
+    it('drops a notification about the same report inside the window', async () => {
+      mockPrisma.notification.findMany.mockResolvedValue([
+        { metadata: JSON.stringify({ listingId: 'listing-1', voteValue: true }) },
+      ])
+
+      const result = await service.createNotificationFromEvent(voteEvent('listing-1'), 'author-1')
+
+      expect(result).toBeNull()
+      expect(mockScheduleNotification).not.toHaveBeenCalled()
+    })
+
+    it('keeps a second report alert about a different report', async () => {
+      mockPrisma.notification.findFirst.mockResolvedValue({ id: 'existing-1' })
+      mockPrisma.notification.findMany.mockResolvedValue([
+        { metadata: JSON.stringify({ reportId: 'report-1', listingId: 'listing-1' }) },
+      ])
+
+      const result = await service.createNotificationFromEvent(
+        makeEvent({
+          eventType: NOTIFICATION_EVENTS.REPORT_CREATED,
+          entityType: 'listingReport',
+          entityId: 'report-2',
+          triggeredBy: 'reporter-2',
+          payload: { reportId: 'report-2', listingId: 'listing-1' },
+        }),
+        'moderator-1',
+      )
+
+      expect(result).toBe('batch-id-1')
     })
   })
 })

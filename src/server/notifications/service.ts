@@ -31,6 +31,7 @@ import type {
   NotificationEventPayload,
   NotificationServiceConfig,
 } from './types'
+import type { ListingType } from '@/schemas/common'
 
 // Moderation and system notifications are never suppressed by blocks.
 const BLOCK_FILTERED_EVENTS: ReadonlySet<string> = new Set([
@@ -43,6 +44,43 @@ const BLOCK_FILTERED_EVENTS: ReadonlySet<string> = new Set([
   'comment.upvoted',
   'comment.downvoted',
 ])
+
+const COMMENT_NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set([
+  NotificationType.LISTING_COMMENT,
+  NotificationType.COMMENT_REPLY,
+  NotificationType.USER_MENTION,
+  NotificationType.COMMENT_UPVOTED,
+  NotificationType.COMMENT_DOWNVOTED,
+])
+
+// The first of these present in a notification's metadata identifies what it is about.
+const DEDUPLICATION_TARGET_KEYS = [
+  'reportId',
+  'commentId',
+  'pcListingId',
+  'listingId',
+  'gameId',
+  'emulatorId',
+] as const
+
+function getDeduplicationTarget(metadata: Record<string, unknown> | undefined) {
+  if (!metadata) return null
+  for (const key of DEDUPLICATION_TARGET_KEYS) {
+    const value = metadata[key]
+    if (typeof value === 'string' && value.length > 0) return { key, value }
+  }
+  return null
+}
+
+function readStoredMetadata(metadata: Prisma.JsonValue): Record<string, unknown> | null {
+  const parsed: unknown = typeof metadata === 'string' ? JSON.parse(metadata) : metadata
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null
+  return Object.fromEntries(Object.entries(parsed))
+}
+
+function getReportTypeForEvent(eventData: NotificationEventData): ListingType {
+  return eventData.entityType === 'pcListing' || eventData.payload?.pcListingId ? 'pc' : 'handheld'
+}
 
 export class NotificationService {
   private config: NotificationServiceConfig
@@ -137,23 +175,26 @@ export class NotificationService {
       const shouldSend = await this.shouldSendNotification(userId, notificationType, eventData)
       if (!shouldSend) return null
 
-      const isDuplicate = await this.checkForDuplicateNotification(userId, notificationType)
+      const storedType = this.aliasPreferenceMap[notificationType] ?? notificationType
+
+      const enrichedContext = await this.enrichContextWithData(eventData, storedType)
+
+      const template = notificationTemplateEngine.generateTemplate(storedType, enrichedContext)
+
+      const isDuplicate = await this.checkForDuplicateNotification(
+        userId,
+        storedType,
+        template.metadata,
+      )
       if (isDuplicate) {
-        logger.log(`Skipping duplicate notification for user ${userId}, type ${notificationType}`)
+        logger.log(`Skipping duplicate notification for user ${userId}, type ${storedType}`)
         return null
       }
 
-      const enrichedContext = await this.enrichContextWithData(eventData, notificationType)
-
-      const template = notificationTemplateEngine.generateTemplate(
-        notificationType,
-        enrichedContext,
-      )
-
       const notificationData: NotificationData = {
         userId,
-        type: notificationType,
-        category: notificationTemplateEngine.getCategory(notificationType),
+        type: storedType,
+        category: notificationTemplateEngine.getCategory(storedType),
         title: template.title,
         message: template.message,
         actionUrl: template.actionUrl,
@@ -570,17 +611,19 @@ export class NotificationService {
         break
       }
 
+      case 'comment.voted':
       case 'comment.upvoted':
       case 'comment.downvoted':
       case 'comment.created':
-      case 'comment.replied':
+      case 'comment.replied': {
+        const reportType = getReportTypeForEvent(eventData)
         if (eventData.payload?.commentId && eventData.triggeredBy) {
-          const comment = await prisma.comment.findUnique({
-            where: { id: eventData.payload.commentId },
-            select: { userId: true },
-          })
-          if (comment && comment.userId !== eventData.triggeredBy) {
-            userIds.push(comment.userId)
+          const authorId = await this.recipientRepository.findCommentAuthor(
+            reportType,
+            eventData.payload.commentId,
+          )
+          if (authorId && authorId !== eventData.triggeredBy) {
+            userIds.push(authorId)
           }
         }
         if (
@@ -588,15 +631,16 @@ export class NotificationService {
           eventData.payload?.parentId &&
           eventData.triggeredBy
         ) {
-          const parentComment = await prisma.comment.findUnique({
-            where: { id: eventData.payload.parentId },
-            select: { userId: true },
-          })
-          if (parentComment && parentComment.userId !== eventData.triggeredBy) {
-            userIds.push(parentComment.userId)
+          const parentAuthorId = await this.recipientRepository.findCommentAuthor(
+            reportType,
+            eventData.payload.parentId,
+          )
+          if (parentAuthorId && parentAuthorId !== eventData.triggeredBy) {
+            userIds.push(parentAuthorId)
           }
         }
         break
+      }
 
       case 'listing.created':
         // Hardware-match notifications are sent on approval, not creation
@@ -793,6 +837,7 @@ export class NotificationService {
   private async checkForDuplicateNotification(
     userId: string,
     notificationType: NotificationType,
+    metadata: Record<string, unknown> | undefined,
   ): Promise<boolean> {
     try {
       const deduplicationWindows: Partial<Record<NotificationType, number>> = {
@@ -820,24 +865,32 @@ export class NotificationService {
       const windowMs = deduplicationWindows[notificationType] || ms.minutes(30)
       const windowStart = new Date(Date.now() - windowMs)
 
-      const existingNotification = await prisma.notification.findFirst({
+      const target = getDeduplicationTarget(metadata)
+
+      const recentNotifications = await prisma.notification.findMany({
         where: {
           userId,
           type: notificationType,
           createdAt: { gte: windowStart },
         },
-        select: { id: true, createdAt: true },
+        select: { metadata: true },
         orderBy: { createdAt: 'desc' },
+        take: 100,
       })
 
-      if (existingNotification) {
-        console.log(
+      const isDuplicate = recentNotifications.some((notification) => {
+        if (!target) return true
+        if (notification.metadata === null) return false
+        return readStoredMetadata(notification.metadata)?.[target.key] === target.value
+      })
+
+      if (isDuplicate) {
+        logger.log(
           `Duplicate notification detected for user ${userId}, type ${notificationType}, within ${windowMs / 1000}s window`,
         )
-        return true
       }
 
-      return false
+      return isDuplicate
     } catch (error) {
       console.error('Error checking for duplicate notifications:', error)
       return false
@@ -893,6 +946,9 @@ export class NotificationService {
           where: { id: payload.pcListingId },
           include: {
             game: { select: { title: true, id: true } },
+            cpu: { select: { modelName: true, brand: { select: { name: true } } } },
+            gpu: { select: { modelName: true, brand: { select: { name: true } } } },
+            emulator: { select: { name: true, id: true } },
           },
         })
 
@@ -901,19 +957,31 @@ export class NotificationService {
           context.listingTitle = pcListing.game.title
           context.gameTitle = pcListing.game.title
           context.gameId = pcListing.game.id
+          context.pcHardwareName = [
+            `${pcListing.cpu.brand.name} ${pcListing.cpu.modelName}`,
+            pcListing.gpu
+              ? `${pcListing.gpu.brand.name} ${pcListing.gpu.modelName}`
+              : 'integrated graphics',
+          ].join(' / ')
+          context.emulatorName = pcListing.emulator.name
+          context.emulatorId = pcListing.emulator.id
         }
       }
 
-      if (
-        payload.commentId &&
-        (notificationType === NotificationType.LISTING_COMMENT ||
-          notificationType === NotificationType.COMMENT_REPLY ||
-          notificationType === NotificationType.USER_MENTION ||
-          notificationType === NotificationType.COMMENT_ON_LISTING ||
-          notificationType === NotificationType.REPLY_TO_COMMENT ||
-          notificationType === NotificationType.COMMENT_UPVOTED ||
-          notificationType === NotificationType.COMMENT_DOWNVOTED)
-      ) {
+      const isCommentNotification = COMMENT_NOTIFICATION_TYPES.has(notificationType)
+
+      if (payload.commentId && isCommentNotification && context.pcListingId) {
+        const pcComment = await prisma.pcListingComment.findUnique({
+          where: { id: payload.commentId },
+          select: { id: true, content: true, parentId: true },
+        })
+
+        if (pcComment) {
+          context.commentId = pcComment.id
+          context.commentText = pcComment.content
+          context.parentCommentId = pcComment.parentId ?? undefined
+        }
+      } else if (payload.commentId && isCommentNotification) {
         const comment = await prisma.comment.findUnique({
           where: { id: payload.commentId },
           select: {
@@ -1048,13 +1116,10 @@ export class NotificationService {
         notificationType === NotificationType.REPORT_CREATED ||
         notificationType === NotificationType.REPORT_STATUS_CHANGED
       ) {
-        context.reportId = payload.reportId as string
-        context.status = payload.status as string
-        context.contentId = (payload.contentId || payload.listingId) as string
-        context.contentType = (payload.contentType || 'Listing') as string
-        context.actionUrl =
-          (payload.actionUrl as string) ||
-          (payload.listingId ? `/listings/${payload.listingId}` : undefined)
+        context.reportId = payload.reportId
+        context.reportReason = payload.reportReason
+        if (typeof payload.status === 'string') context.status = payload.status
+        if (typeof payload.actionUrl === 'string') context.actionUrl = payload.actionUrl
       }
 
       if (notificationType === NotificationType.VERIFIED_DEVELOPER && payload.emulatorId) {

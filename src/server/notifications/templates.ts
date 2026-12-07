@@ -1,5 +1,12 @@
+import { formatEnumLabel, formatUserRole } from '@/utils/format'
 import { sanitizeText } from '@/utils/sanitization'
-import { NotificationType, NotificationCategory } from '@orm/client'
+import {
+  NotificationType,
+  NotificationCategory,
+  ReportReason,
+  ReportStatus,
+  Role,
+} from '@orm/client'
 import type { NotificationTemplate } from './types'
 
 export interface TemplateContext {
@@ -7,6 +14,7 @@ export interface TemplateContext {
   gameTitle?: string
   emulatorName?: string
   deviceName?: string
+  pcHardwareName?: string
   socName?: string
   userName?: string
   commentText?: string
@@ -35,6 +43,9 @@ export interface TemplateContext {
   rejectionReason?: string
   contentId?: string
   contentType?: string
+  reportId?: string
+  reportReason?: string
+  status?: string
   flagReason?: string
   warningType?: string
   warningReason?: string
@@ -46,10 +57,68 @@ export interface TemplateContext {
   [key: string]: unknown
 }
 
+const REPORT_REASON_LABELS: Record<ReportReason, string> = {
+  [ReportReason.INAPPROPRIATE_CONTENT]: 'Inappropriate Content',
+  [ReportReason.SPAM]: 'Spam',
+  [ReportReason.MISLEADING_INFORMATION]: 'Misleading Information',
+  [ReportReason.FAKE_LISTING]: 'Fake Report',
+  [ReportReason.COPYRIGHT_VIOLATION]: 'Copyright Violation',
+  [ReportReason.OTHER]: 'Other',
+}
+
 function getReportUrl(context: TemplateContext) {
   if (context.listingId) return `/listings/${context.listingId}`
   if (context.pcListingId) return `/pc-listings/${context.pcListingId}`
   return undefined
+}
+
+function getCommentUrl(context: TemplateContext) {
+  const reportUrl = getReportUrl(context)
+  return reportUrl && context.commentId ? `${reportUrl}#comment-${context.commentId}` : reportUrl
+}
+
+function getReportLabel(context: TemplateContext) {
+  return context.pcListingId ? 'PC Report' : 'Handheld Report'
+}
+
+function getAdminReportsUrl(context: TemplateContext) {
+  const params = new URLSearchParams({ type: context.pcListingId ? 'pc' : 'handheld' })
+  if (context.gameTitle) params.set('search', context.gameTitle)
+  return `/admin/reports?${params.toString()}`
+}
+
+function formatReportReason(value: unknown) {
+  const reason = Object.values(ReportReason).find((candidate) => candidate === value)
+  return reason ? REPORT_REASON_LABELS[reason] : undefined
+}
+
+function formatReportStatus(value: unknown) {
+  const status = Object.values(ReportStatus).find((candidate) => candidate === value)
+  return status ? formatEnumLabel(status) : undefined
+}
+
+function formatRole(value: unknown) {
+  const role = Object.values(Role).find((candidate) => candidate === value)
+  return role ? formatUserRole(role) : undefined
+}
+
+function describeRoleChange(context: TemplateContext) {
+  const oldRole = formatRole(context.oldRole)
+  const newRole = formatRole(context.newRole)
+  if (oldRole && newRole) return `from ${oldRole} to ${newRole}`
+  if (newRole) return `to ${newRole}`
+  return ''
+}
+
+function describeReportedSetup(context: TemplateContext) {
+  const hardware = context.pcListingId ? context.pcHardwareName : context.deviceName
+  return [
+    context.gameTitle ? `"${context.gameTitle}"` : undefined,
+    hardware ? `on ${hardware}` : undefined,
+    context.emulatorName ? `with ${context.emulatorName}` : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
 class NotificationTemplateEngine {
@@ -65,12 +134,10 @@ class NotificationTemplateEngine {
   private initializeTemplates(): void {
     // Engagement notifications
     this.templates.set(NotificationType.LISTING_COMMENT, (context) => {
-      const reportUrl = getReportUrl(context)
       return {
-        title: 'New comment on your compatibility report',
-        message: `${context.userName || 'Someone'} commented on your compatibility report${context.listingTitle ? ` "${context.listingTitle}"` : ''}${context.commentText ? `: "${sanitizeText(context.commentText)}"` : ''}`,
-        actionUrl:
-          reportUrl && context.commentId ? `${reportUrl}#comment-${context.commentId}` : reportUrl,
+        title: 'New comment on your Compatibility Report',
+        message: `${context.userName || 'Someone'} commented on your Compatibility Report${context.listingTitle ? ` "${context.listingTitle}"` : ''}${context.commentText ? `: "${sanitizeText(context.commentText)}"` : ''}`,
+        actionUrl: getCommentUrl(context),
         metadata: {
           listingId: context.listingId,
           pcListingId: context.pcListingId,
@@ -81,8 +148,8 @@ class NotificationTemplateEngine {
     })
 
     this.templates.set(NotificationType.LISTING_VOTE_UP, (context) => ({
-      title: 'Your compatibility report received an upvote',
-      message: `${context.userName || 'Someone'} upvoted your compatibility report${context.listingTitle ? ` "${context.listingTitle}"` : ''}`,
+      title: 'Your Compatibility Report received an upvote',
+      message: `${context.userName || 'Someone'} upvoted your Compatibility Report${context.listingTitle ? ` "${context.listingTitle}"` : ''}`,
       actionUrl: getReportUrl(context),
       metadata: {
         listingId: context.listingId,
@@ -93,8 +160,8 @@ class NotificationTemplateEngine {
     }))
 
     this.templates.set(NotificationType.LISTING_VOTE_DOWN, (context) => ({
-      title: 'Your compatibility report received a downvote',
-      message: `${context.userName || 'Someone'} downvoted your compatibility report${context.listingTitle ? ` "${context.listingTitle}"` : ''}`,
+      title: 'Your Compatibility Report received a downvote',
+      message: `${context.userName || 'Someone'} downvoted your Compatibility Report${context.listingTitle ? ` "${context.listingTitle}"` : ''}`,
       actionUrl: getReportUrl(context),
       metadata: {
         listingId: context.listingId,
@@ -107,14 +174,10 @@ class NotificationTemplateEngine {
     this.templates.set(NotificationType.COMMENT_REPLY, (context) => ({
       title: 'Someone replied to your comment',
       message: `${context.userName || 'Someone'} replied to your comment${context.commentText ? `: "${sanitizeText(context.commentText)}"` : ''}`,
-      actionUrl:
-        context.listingId && context.commentId
-          ? `/listings/${context.listingId}#comment-${context.commentId}`
-          : context.listingId
-            ? `/listings/${context.listingId}`
-            : undefined,
+      actionUrl: getCommentUrl(context),
       metadata: {
         listingId: context.listingId,
+        pcListingId: context.pcListingId,
         commentId: context.commentId,
         parentCommentId: context.parentCommentId,
         commentText: context.commentText,
@@ -124,14 +187,10 @@ class NotificationTemplateEngine {
     this.templates.set(NotificationType.USER_MENTION, (context) => ({
       title: 'You were mentioned in a comment',
       message: `${context.userName || 'Someone'} mentioned you in a comment${context.commentText ? `: "${sanitizeText(context.commentText)}"` : ''}`,
-      actionUrl:
-        context.listingId && context.commentId
-          ? `/listings/${context.listingId}#comment-${context.commentId}`
-          : context.listingId
-            ? `/listings/${context.listingId}`
-            : undefined,
+      actionUrl: getCommentUrl(context),
       metadata: {
         listingId: context.listingId,
+        pcListingId: context.pcListingId,
         commentId: context.commentId,
         commentText: context.commentText,
       },
@@ -139,8 +198,8 @@ class NotificationTemplateEngine {
 
     // Content notifications
     this.templates.set(NotificationType.NEW_DEVICE_LISTING, (context) => ({
-      title: 'New listing for your preferred device',
-      message: `A new listing was added${context.deviceName ? ` for ${context.deviceName}` : ''}${context.listingTitle ? `: "${context.listingTitle}"` : ''}`,
+      title: 'New Handheld Report for your preferred device',
+      message: `A new Handheld Report was added${context.deviceName ? ` for ${context.deviceName}` : ''}${context.listingTitle ? `: "${context.listingTitle}"` : ''}`,
       actionUrl: context.listingId ? `/listings/${context.listingId}` : undefined,
       metadata: {
         listingId: context.listingId,
@@ -150,8 +209,8 @@ class NotificationTemplateEngine {
     }))
 
     this.templates.set(NotificationType.NEW_SOC_LISTING, (context) => ({
-      title: 'New listing for your preferred SOC',
-      message: `A new listing was added${context.socName ? ` for ${context.socName}` : ''}${context.listingTitle ? `: "${context.listingTitle}"` : ''}`,
+      title: 'New Handheld Report for your preferred SoC',
+      message: `A new Handheld Report was added${context.socName ? ` for ${context.socName}` : ''}${context.listingTitle ? `: "${context.listingTitle}"` : ''}`,
       actionUrl: context.listingId ? `/listings/${context.listingId}` : undefined,
       metadata: {
         listingId: context.listingId,
@@ -173,7 +232,7 @@ class NotificationTemplateEngine {
     this.templates.set(NotificationType.EMULATOR_UPDATED, (context) => ({
       title: 'Emulator you follow was updated',
       message: `${context.emulatorName || 'An emulator'} has been updated with new features`,
-      actionUrl: context.emulatorId ? `/admin/emulators/${context.emulatorId}` : undefined,
+      actionUrl: context.emulatorId ? `/emulators?emulatorId=${context.emulatorId}` : undefined,
       metadata: {
         emulatorId: context.emulatorId,
         emulatorName: context.emulatorName,
@@ -219,8 +278,8 @@ class NotificationTemplateEngine {
           ? `/listings/${context.listingId}`
           : undefined
       return {
-        title: 'Your listing has been approved',
-        message: `Your listing${context.listingTitle ? ` "${context.listingTitle}"` : ''} has been approved${context.approvedBy ? ` by ${context.approvedBy}` : ''}`,
+        title: `Your ${getReportLabel(context)} has been approved`,
+        message: `Your ${getReportLabel(context)}${context.listingTitle ? ` "${context.listingTitle}"` : ''} has been approved${context.approvedBy ? ` by ${context.approvedBy}` : ''}`,
         actionUrl,
         metadata: {
           listingId: context.listingId,
@@ -238,8 +297,8 @@ class NotificationTemplateEngine {
           ? `/listings/${context.listingId}`
           : undefined
       return {
-        title: 'Your listing has been rejected',
-        message: `Your listing${context.listingTitle ? ` "${context.listingTitle}"` : ''} has been rejected${context.rejectedBy ? ` by ${context.rejectedBy}` : ''}${context.rejectionReason ? `. Reason: ${context.rejectionReason}` : ''}`,
+        title: `Your ${getReportLabel(context)} has been rejected`,
+        message: `Your ${getReportLabel(context)}${context.listingTitle ? ` "${context.listingTitle}"` : ''} has been rejected${context.rejectedBy ? ` by ${context.rejectedBy}` : ''}${context.rejectionReason ? `. Reason: ${context.rejectionReason}` : ''}`,
         actionUrl,
         metadata: {
           listingId: context.listingId,
@@ -273,22 +332,25 @@ class NotificationTemplateEngine {
       },
     }))
 
-    this.templates.set(NotificationType.ROLE_CHANGED, (context) => ({
-      title: 'Your role has been updated',
-      message: `Your account role has been changed from ${context.oldRole} to ${context.newRole}${context.changedBy ? ` by ${context.changedBy}` : ''}`,
-      actionUrl: '/profile',
-      metadata: {
-        oldRole: context.oldRole,
-        newRole: context.newRole,
-        changedBy: context.changedBy,
-        changedAt: context.changedAt,
-      },
-    }))
+    this.templates.set(NotificationType.ROLE_CHANGED, (context) => {
+      const change = describeRoleChange(context)
+      return {
+        title: 'Your role has been updated',
+        message: `Your account role has been changed${change ? ` ${change}` : ''}${context.changedBy ? ` by ${context.changedBy}` : ''}`,
+        actionUrl: '/profile',
+        metadata: {
+          oldRole: context.oldRole,
+          newRole: context.newRole,
+          changedBy: context.changedBy,
+          changedAt: context.changedAt,
+        },
+      }
+    })
 
     // Game follow notifications
     this.templates.set(NotificationType.FOLLOWED_GAME_NEW_LISTING, (context) => ({
-      title: 'New listing for a game you follow',
-      message: `A new handheld compatibility listing was approved for "${context.gameTitle || 'a game you follow'}"`,
+      title: 'New Handheld Report for a game you follow',
+      message: `A new Handheld Report was approved for "${context.gameTitle || 'a game you follow'}"`,
       actionUrl: context.listingId
         ? `/listings/${context.listingId}`
         : context.gameId
@@ -301,8 +363,8 @@ class NotificationTemplateEngine {
     }))
 
     this.templates.set(NotificationType.FOLLOWED_GAME_NEW_PC_LISTING, (context) => ({
-      title: 'New PC listing for a game you follow',
-      message: `A new PC compatibility listing was approved for "${context.gameTitle || 'a game you follow'}"`,
+      title: 'New PC Report for a game you follow',
+      message: `A new PC Report was approved for "${context.gameTitle || 'a game you follow'}"`,
       actionUrl: context.pcListingId
         ? `/pc-listings/${context.pcListingId}`
         : context.gameId
@@ -324,14 +386,10 @@ class NotificationTemplateEngine {
     this.templates.set(NotificationType.COMMENT_UPVOTED, (context) => ({
       title: 'Your comment received an upvote',
       message: `${context.userName || 'Someone'} upvoted your comment${context.commentText ? `: "${sanitizeText(context.commentText)}"` : ''}`,
-      actionUrl:
-        context.listingId && context.commentId
-          ? `/listings/${context.listingId}#comment-${context.commentId}`
-          : context.listingId
-            ? `/listings/${context.listingId}`
-            : undefined,
+      actionUrl: getCommentUrl(context),
       metadata: {
         listingId: context.listingId,
+        pcListingId: context.pcListingId,
         commentId: context.commentId,
         voteId: context.voteId,
         voteValue: true,
@@ -341,14 +399,10 @@ class NotificationTemplateEngine {
     this.templates.set(NotificationType.COMMENT_DOWNVOTED, (context) => ({
       title: 'Your comment received a downvote',
       message: `${context.userName || 'Someone'} downvoted your comment${context.commentText ? `: "${sanitizeText(context.commentText)}"` : ''}`,
-      actionUrl:
-        context.listingId && context.commentId
-          ? `/listings/${context.listingId}#comment-${context.commentId}`
-          : context.listingId
-            ? `/listings/${context.listingId}`
-            : undefined,
+      actionUrl: getCommentUrl(context),
       metadata: {
         listingId: context.listingId,
+        pcListingId: context.pcListingId,
         commentId: context.commentId,
         voteId: context.voteId,
         voteValue: false,
@@ -377,26 +431,34 @@ class NotificationTemplateEngine {
     }))
 
     // Report templates
-    this.templates.set(NotificationType.REPORT_CREATED, (context) => ({
-      title: 'New report submitted',
-      message: `A new report has been created${context.contentType ? ` for ${context.contentType}` : ''}.`,
-      actionUrl: context.actionUrl || '/admin/reports',
-      metadata: {
-        contentId: context.contentId,
-        contentType: context.contentType,
-        reportId: context.reportId,
-      },
-    }))
+    this.templates.set(NotificationType.REPORT_CREATED, (context) => {
+      const setup = describeReportedSetup(context)
+      const reason = formatReportReason(context.reportReason)
+      return {
+        title: `${getReportLabel(context)} reported`,
+        message: `A user reported the ${getReportLabel(context)}${setup ? ` for ${setup}` : ''}${reason ? `. Reason: ${reason}` : ''}.`,
+        actionUrl: getAdminReportsUrl(context),
+        metadata: {
+          reportId: context.reportId,
+          listingId: context.listingId,
+          pcListingId: context.pcListingId,
+          reportReason: context.reportReason,
+        },
+      }
+    })
 
-    this.templates.set(NotificationType.REPORT_STATUS_CHANGED, (context) => ({
-      title: 'Your report status changed',
-      message: `The status of your report has changed${context.status ? ` to ${context.status}` : ''}.`,
-      actionUrl: context.actionUrl || '/reports',
-      metadata: {
-        reportId: context.reportId,
-        status: context.status,
-      },
-    }))
+    this.templates.set(NotificationType.REPORT_STATUS_CHANGED, (context) => {
+      const status = formatReportStatus(context.status)
+      return {
+        title: 'Your report status changed',
+        message: `The status of your report has changed${status ? ` to ${status}` : ''}.`,
+        actionUrl: context.actionUrl || getReportUrl(context),
+        metadata: {
+          reportId: context.reportId,
+          status: context.status,
+        },
+      }
+    })
 
     // Developer verification
     this.templates.set(NotificationType.VERIFIED_DEVELOPER, (context) => ({

@@ -265,7 +265,7 @@ function NotificationsPage() {
                   </span>
                 </div>
                 <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                  {stats.byCategory[category.value] || 0}
+                  {category.value === 'all' ? stats.total : (stats.byCategory[category.value] ?? 0)}
                 </div>
               </motion.div>
             ))}

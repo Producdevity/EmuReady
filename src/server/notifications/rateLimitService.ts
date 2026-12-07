@@ -7,7 +7,6 @@ export interface RateLimitRule {
   type: NotificationType | 'GLOBAL'
   maxRequests: number
   windowMs: number
-  userSpecific: boolean
 }
 
 export interface RateLimitStatus {
@@ -34,15 +33,13 @@ export class NotificationRateLimitService {
     this.startCleanupInterval()
   }
 
-  // Initialize default rate limiting rules
+  // Every rule counts per recipient, so a broadcast reaches each recipient.
   private initializeDefaultRules(): void {
     this.rules = [
-      // Global limits per user
       {
         type: 'GLOBAL',
         maxRequests: RATE_LIMITS.REQUESTS_PER_WINDOW,
         windowMs: RATE_LIMITS.WINDOW_SIZE_MS,
-        userSpecific: true,
       },
 
       // Engagement notifications (aggressive rate limiting)
@@ -50,25 +47,21 @@ export class NotificationRateLimitService {
         type: NotificationType.LISTING_COMMENT,
         maxRequests: 10,
         windowMs: ms.minutes(10),
-        userSpecific: true,
       },
       {
         type: NotificationType.LISTING_VOTE_UP,
         maxRequests: 20,
         windowMs: ms.minutes(15),
-        userSpecific: true,
       },
       {
         type: NotificationType.LISTING_VOTE_DOWN,
         maxRequests: 10,
         windowMs: ms.minutes(15),
-        userSpecific: true,
       },
       {
         type: NotificationType.COMMENT_REPLY,
         maxRequests: 15,
         windowMs: ms.minutes(10),
-        userSpecific: true,
       },
 
       // Content notifications (moderate rate limiting)
@@ -76,13 +69,11 @@ export class NotificationRateLimitService {
         type: NotificationType.NEW_DEVICE_LISTING,
         maxRequests: 5,
         windowMs: ms.minutes(30),
-        userSpecific: false,
       },
       {
         type: NotificationType.GAME_ADDED,
         maxRequests: 10,
         windowMs: ms.hours(1),
-        userSpecific: false,
       },
 
       // System notifications (conservative rate limiting)
@@ -90,13 +81,11 @@ export class NotificationRateLimitService {
         type: NotificationType.MAINTENANCE_NOTICE,
         maxRequests: 1,
         windowMs: ms.days(1),
-        userSpecific: false,
       },
       {
         type: NotificationType.FEATURE_ANNOUNCEMENT,
         maxRequests: 2,
         windowMs: ms.hours(12),
-        userSpecific: false,
       },
 
       // Moderation notifications
@@ -104,13 +93,11 @@ export class NotificationRateLimitService {
         type: NotificationType.LISTING_APPROVED,
         maxRequests: 50,
         windowMs: ms.hours(1),
-        userSpecific: true,
       },
       {
         type: NotificationType.LISTING_REJECTED,
         maxRequests: 50,
         windowMs: ms.hours(1),
-        userSpecific: true,
       },
     ]
   }
@@ -171,7 +158,7 @@ export class NotificationRateLimitService {
       }
     }
 
-    const key = rule.userSpecific ? `${ruleType}:${userId}` : ruleType
+    const key = `${ruleType}:${userId}`
     const entry = this.limits.get(key)
 
     if (!entry) {
@@ -215,7 +202,7 @@ export class NotificationRateLimitService {
     const rule = this.rules.find((r) => r.type === ruleType)
     if (!rule) return
 
-    const key = rule.userSpecific ? `${ruleType}:${userId}` : ruleType
+    const key = `${ruleType}:${userId}`
     const entry = this.limits.get(key)
 
     if (!entry || now >= entry.resetTime) {
@@ -295,8 +282,6 @@ export class NotificationRateLimitService {
     const status = []
 
     for (const rule of this.rules) {
-      if (!rule.userSpecific) continue
-
       const key = `${rule.type}:${userId}`
       const entry = this.limits.get(key)
 
