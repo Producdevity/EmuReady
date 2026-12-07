@@ -89,8 +89,8 @@ export const CreateGameSchema = z.object({
   imageUrl: OptionalGameImageUrlSchema,
   boxartUrl: OptionalGameImageUrlSchema,
   bannerUrl: OptionalGameImageUrlSchema,
-  tgdbGameId: SignedInt32Schema.nullable().optional(), // TODO: store in metadata
-  igdbGameId: z.number().nullable().optional(), // TODO: For IGDB game creation (stored in metadata for now)
+  tgdbGameId: SignedInt32Schema.nullable().optional(),
+  igdbGameId: z.number().nullable().optional(), // saved as metadata.igdbId
   isErotic: z.boolean().optional(),
 })
 
