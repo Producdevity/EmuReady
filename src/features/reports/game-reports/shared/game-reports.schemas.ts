@@ -4,11 +4,6 @@ export const GAME_REPORTS_PAGE_SIZE = { default: 20, max: 50 } as const
 
 const CURSOR_SEPARATOR = '_'
 
-export interface GameReportsCursor {
-  createdAt: Date
-  id: string
-}
-
 export function encodeGameReportsCursor(position: GameReportsCursor): string {
   return `${position.createdAt.toISOString()}${CURSOR_SEPARATOR}${position.id}`
 }
@@ -54,6 +49,8 @@ export const GameReportSchema = z.object({
   emulator: z.object({ name: z.string() }),
   performance: z.object({ label: z.string(), rank: z.number().int() }),
 })
+
+export type GameReportsCursor = Pick<z.output<typeof GameReportSchema>, 'createdAt' | 'id'>
 
 export const GameReportsPageSchema = z.object({
   items: z.array(GameReportSchema),

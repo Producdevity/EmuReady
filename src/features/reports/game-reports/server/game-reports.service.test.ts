@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
+import { calculateWilsonScore } from '@/utils/wilson-score'
 import { GameReportsRepository } from './game-reports.repository'
 import { GameReportsService } from './game-reports.service'
 import { type GameReportPageRecord } from './persistence/game-reports.prisma'
@@ -143,7 +144,7 @@ describe('GameReportsService.page', () => {
       createdAt: new Date(tied),
       upVotes: 3,
       downVotes: 1,
-      successRate: expect.any(Number),
+      successRate: calculateWilsonScore(3, 1),
       device: { modelName: 'Odin 2', brand: { name: 'AYN' } },
       emulator: { name: 'Eden' },
       performance: { label: 'Perfect', rank: 1 },

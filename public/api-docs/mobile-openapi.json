@@ -9955,6 +9955,7 @@
                               "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                               "deviceId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                               "emulatorId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "notes": null,
                               "createdAt": "example",
                               "upVotes": 1,
                               "downVotes": 1,
@@ -9973,7 +9974,8 @@
                                 "rank": 1
                               }
                             }
-                          ]
+                          ],
+                          "nextCursor": null
                         }
                       }
                     }
@@ -11872,7 +11874,8 @@
                 "$ref": "#/components/schemas/VoteCommentSchema"
               },
               "example": {
-                "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                "value": null
               }
             }
           },

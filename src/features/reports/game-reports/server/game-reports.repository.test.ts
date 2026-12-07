@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { Prisma } from '@orm/client'
@@ -20,9 +20,16 @@ const orderBy = [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.de
 describe('GameReportsRepository.pageByGame', () => {
   const repository = new GameReportsRepository(prisma)
 
+  // buildListWhere reads the clock for the active-block filter, so expected and actual must share it.
   beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'))
     vi.clearAllMocks()
     database.listing.findMany.mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('reads the first page with the legacy visibility rules and the slim select', async () => {

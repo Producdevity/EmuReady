@@ -6,6 +6,7 @@ import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { paginate } from '@/server/utils/pagination'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { type handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
+import { calculateWilsonScore } from '@/utils/wilson-score'
 import { type Prisma, Role, TrustAction, type Vote } from '@orm/client'
 
 vi.unmock('@/server/api/trpc')
@@ -616,7 +617,7 @@ describe('mobile listings trust integration', () => {
 
 describe('reports by game', () => {
   const GAME_ID = '00000000-0000-4000-a000-000000000030'
-  const OLDER_LISTING_ID = '00000000-0000-4000-a000-000000000011'
+  const OLDER_LISTING_ID = '00000000-0000-4000-a000-000000000009'
   const record = {
     id: LISTING_ID,
     deviceId: '00000000-0000-4000-a000-000000000040',
@@ -679,7 +680,7 @@ describe('reports by game', () => {
             createdAt: record.createdAt,
             upVotes: 4,
             downVotes: 1,
-            successRate: expect.any(Number),
+            successRate: calculateWilsonScore(4, 1),
             device: record.device,
             emulator: record.emulator,
             performance: record.performance,
