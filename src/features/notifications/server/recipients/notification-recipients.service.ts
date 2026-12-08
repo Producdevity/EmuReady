@@ -113,21 +113,33 @@ export class NotificationRecipientsService {
         ]
       case NotificationEventType.GAME_SUBMISSION_REVIEWED:
         return this.notifyGameSubmitter(eventId, event)
+      // Broadcasts have no actor, so they also reach the admin who sent them.
       case NotificationEventType.RELEASE_PUBLISHED:
         return [
-          this.draft(eventId, event, { kind: 'entitled' }, NotificationType.FEATURE_ANNOUNCEMENT, {
-            kind: 'release',
-            versionName: event.params.versionName,
-          }),
+          this.draft(
+            eventId,
+            event,
+            { kind: 'entitled' },
+            NotificationType.FEATURE_ANNOUNCEMENT,
+            { kind: 'release', versionName: event.params.versionName },
+            { actorId: null },
+          ),
         ]
       case NotificationEventType.ANNOUNCEMENT:
         return [
-          this.draft(eventId, event, { kind: 'all' }, event.params.notificationType, {
-            kind: 'announcement',
-            title: event.params.title,
-            message: event.params.message,
-            actionUrl: event.params.actionUrl,
-          }),
+          this.draft(
+            eventId,
+            event,
+            { kind: 'all' },
+            event.params.notificationType,
+            {
+              kind: 'announcement',
+              title: event.params.title,
+              message: event.params.message,
+              actionUrl: event.params.actionUrl,
+            },
+            { actorId: null },
+          ),
         ]
     }
   }

@@ -1,9 +1,9 @@
 -- Creates one notification per recipient of an event, or merges the event into the recipient's
 -- unread row with the same group key, counting it in eventCount. The actor is recorded in
 -- notification_actors. The audience picks which candidate branch is used.
--- Filters: actor, active bans, blocks (in both directions; staff stay reachable by people they
--- blocked), the per-type in-app preference (inAppEnabledByDefault when the user never set it)
--- and the per-report mute. Hardware matches also need
+-- Filters: actor, active bans, blocks (in both directions, except that a staff recipient still
+-- hears from an actor who blocked them), the per-type in-app preference (else the preference saved
+-- under the type's legacy alias, else inAppEnabledByDefault) and the per-report mute. Hardware matches also need
 -- notifyOnNewListings. With skipBannedActor, an actor with an active ban notifies nobody.
 -- Each recipient is recorded in notification_deliveries. A recipient already recorded for this
 -- event is skipped, which gives the first audience processed for an event precedence over later
@@ -34,6 +34,7 @@
 -- @param {Boolean} $17:skipBannedActor
 -- @param {Int} $18:claimedAttempts
 -- @param {Boolean} $19:inAppEnabledByDefault
+-- @param {String} $20:preferenceAliasType?
 
 WITH candidates AS (
   SELECT source."userId"
@@ -103,6 +104,8 @@ recipients AS (
   JOIN "User" AS u ON u.id = c."userId"
   LEFT JOIN notification_preferences AS pref
     ON pref."userId" = c."userId" AND pref.type = $5::notification_type
+  LEFT JOIN notification_preferences AS alias_pref
+    ON alias_pref."userId" = c."userId" AND alias_pref.type = $20::notification_type
   LEFT JOIN user_settings AS settings ON settings."userId" = c."userId"
   WHERE ($9::text IS NULL OR c."userId" <> $9::text)
     AND (
@@ -115,7 +118,7 @@ recipients AS (
           AND (ban."expiresAt" IS NULL OR ban."expiresAt" > now())
       )
     )
-    AND COALESCE(pref."inAppEnabled", $19::boolean)
+    AND COALESCE(pref."inAppEnabled", alias_pref."inAppEnabled", $19::boolean)
     AND ($2 NOT IN ('device', 'soc') OR COALESCE(settings."notifyOnNewListings", true))
     AND (
       NOT $10::boolean

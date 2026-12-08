@@ -2,6 +2,7 @@ import { type NotificationParams } from '@/features/notifications/shared/notific
 import {
   isInAppEnabledByDefault,
   NOTIFICATION_CATEGORY_BY_TYPE,
+  preferenceAliasType,
 } from '@/features/notifications/shared/notification-types'
 import {
   PrismaRepository,
@@ -37,7 +38,7 @@ export interface NotificationDraft {
   mutedPcListingId: string | null
 }
 
-// The staff audience. Staff also stay reachable by people they blocked, as in
+// The staff audience. A staff recipient also still hears from an actor who blocked them, as in
 // UserBlockRepository.hiddenUserIds.
 const STAFF_ROLES = ROLE_HIERARCHY.filter(isNotificationStaff)
 
@@ -102,6 +103,7 @@ export class NotificationRecipientRepository extends PrismaRepository {
         draft.skipBannedActor,
         claimedAttempts,
         isInAppEnabledByDefault(draft.type),
+        preferenceAliasType(draft.type),
       ),
     )
     return {

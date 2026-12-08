@@ -360,7 +360,7 @@ describe('NotificationRecipientsService', () => {
     expect(drafts).toEqual([])
   })
 
-  it('sends a stable release to entitled users', async () => {
+  it('sends a stable release to entitled users, the publisher included', async () => {
     const drafts = await service().plan('event-1', {
       type: NotificationEventType.RELEASE_PUBLISHED,
       actorId: 'admin-1',
@@ -374,6 +374,30 @@ describe('NotificationRecipientsService', () => {
         audience: { kind: 'entitled' },
         type: NotificationType.FEATURE_ANNOUNCEMENT,
         params: { kind: 'release', versionName: '1.2.0' },
+        actorId: null,
+      }),
+    ])
+  })
+
+  it('sends an announcement to every user, the sending admin included', async () => {
+    const drafts = await service().plan('event-1', {
+      type: NotificationEventType.ANNOUNCEMENT,
+      actorId: 'admin-1',
+      subjectType: null,
+      subjectId: null,
+      params: {
+        notificationType: NotificationType.MAINTENANCE_NOTICE,
+        title: 'Maintenance',
+        message: 'Down for an hour',
+        actionUrl: null,
+      },
+    })
+
+    expect(drafts).toEqual([
+      expect.objectContaining({
+        audience: { kind: 'all' },
+        type: NotificationType.MAINTENANCE_NOTICE,
+        actorId: null,
       }),
     ])
   })

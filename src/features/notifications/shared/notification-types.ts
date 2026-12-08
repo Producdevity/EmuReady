@@ -54,6 +54,16 @@ export function canonicalNotificationType(type: NotificationType): NotificationT
   return CANONICAL_TYPE_BY_ALIAS[type] ?? type
 }
 
+const ALIAS_BY_CANONICAL_TYPE: Partial<Record<NotificationType, NotificationType>> =
+  Object.fromEntries(
+    Object.entries(CANONICAL_TYPE_BY_ALIAS).map(([alias, canonical]) => [canonical, alias]),
+  )
+
+// The legacy alias a preference for this type may still be saved under.
+export function preferenceAliasType(type: NotificationType): NotificationType | null {
+  return ALIAS_BY_CANONICAL_TYPE[type] ?? null
+}
+
 export type NotificationPreferenceAudience = 'everyone' | 'staff'
 
 export interface NotificationPreferenceItem {

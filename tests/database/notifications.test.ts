@@ -303,6 +303,64 @@ describe('recipient filters', () => {
     expect(names([off, on, unset], received)).toEqual(['on', 'unset'])
   })
 
+  it('falls back to a preference saved under the legacy alias of the type', async () => {
+    const [aliasOff, aliasOffCanonicalOn, unset] = await createUsers(
+      'aliasOff',
+      'aliasOffCanonicalOn',
+      'unset',
+    )
+    await db.notificationPreference.createMany({
+      data: [
+        { userId: aliasOff.id, type: NotificationType.COMMENT_ON_LISTING, inAppEnabled: false },
+        {
+          userId: aliasOffCanonicalOn.id,
+          type: NotificationType.COMMENT_ON_LISTING,
+          inAppEnabled: false,
+        },
+        {
+          userId: aliasOffCanonicalOn.id,
+          type: NotificationType.LISTING_COMMENT,
+          inAppEnabled: true,
+        },
+      ],
+    })
+    const users = [aliasOff, aliasOffCanonicalOn, unset]
+
+    const received = await deliver({
+      audience: { kind: 'users', userIds: users.map((user) => user.id) },
+      type: NotificationType.LISTING_COMMENT,
+    })
+    expect(names(users, received)).toEqual(['aliasOffCanonicalOn', 'unset'])
+  })
+
+  it('reaches the admin who sent an announcement', async () => {
+    const admin = await createUser('admin', Role.ADMIN)
+    const member = await createUser('member')
+    const [draft] = await new NotificationRecipientsService(db).plan('unused', {
+      type: NotificationEventType.ANNOUNCEMENT,
+      actorId: admin.id,
+      subjectType: null,
+      subjectId: null,
+      params: {
+        notificationType: NotificationType.MAINTENANCE_NOTICE,
+        title: 'Maintenance',
+        message: 'Down for an hour',
+        actionUrl: null,
+      },
+    })
+    if (!draft) throw new Error('The announcement planned no draft')
+    expect(draft.audience).toEqual({ kind: 'all' })
+
+    // Delivered to two users instead of everyone, so other tests' users receive nothing.
+    const received = await deliver({
+      type: draft.type,
+      params: draft.params,
+      actorId: draft.actorId,
+      audience: { kind: 'users', userIds: [admin.id, member.id] },
+    })
+    expect(names([admin, member], received)).toEqual(['admin', 'member'])
+  })
+
   it('skips users who muted the Handheld Report or the PC Report', async () => {
     const [author, muted, listening] = await createUsers('author', 'muted', 'listening')
     const handheld = await createHandheldReport(author)
