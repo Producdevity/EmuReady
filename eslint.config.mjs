@@ -105,6 +105,7 @@ const eslintConfig = [
       '*.log',
       '*.tsbuildinfo',
       '**/.agents/**',
+      '.claude/**',
       '.clerk/**',
       '.husky/**',
       '.idea/**',
