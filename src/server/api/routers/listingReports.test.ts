@@ -62,9 +62,11 @@ function createMockPrisma() {
 
   return {
     ...tx,
+    notificationEvent: { create: vi.fn() },
     $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) =>
       callback(tx),
     ),
+    transaction: tx,
   }
 }
 
@@ -140,7 +142,8 @@ describe('listingReportsRouter create', () => {
     })
 
     expect(prisma.$transaction).toHaveBeenCalled()
-    expect(prisma.notificationEvent.create).toHaveBeenCalledWith({
+    expect(prisma.notificationEvent.create).not.toHaveBeenCalled()
+    expect(prisma.transaction.notificationEvent.create).toHaveBeenCalledWith({
       data: {
         type: NotificationEventType.ABUSE_REPORT_RESOLVED,
         actorId: USER_ID,

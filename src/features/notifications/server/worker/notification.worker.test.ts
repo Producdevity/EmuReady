@@ -31,6 +31,50 @@ import { NotificationRecipientsService } from '../recipients/notification-recipi
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }))
 
+// Records the client each repository was built with, so a test can tell the transaction client
+// from the root client.
+const clientOf = vi.hoisted(() => new Map<unknown, unknown>())
+vi.mock('@/server/notifications/events/notification-event.repository', async (importOriginal) => {
+  const actual = await importOriginal<{
+    NotificationEventRepository: typeof NotificationEventRepository
+  }>()
+  class RecordingEventRepository extends actual.NotificationEventRepository {
+    constructor(...args: ConstructorParameters<typeof actual.NotificationEventRepository>) {
+      super(...args)
+      clientOf.set(this, args[0])
+    }
+  }
+  return { ...actual, NotificationEventRepository: RecordingEventRepository }
+})
+vi.mock('../recipients/notification-recipient.repository', async (importOriginal) => {
+  const actual = await importOriginal<{
+    NotificationRecipientRepository: typeof NotificationRecipientRepository
+  }>()
+  class RecordingRecipientRepository extends actual.NotificationRecipientRepository {
+    constructor(...args: ConstructorParameters<typeof actual.NotificationRecipientRepository>) {
+      super(...args)
+      clientOf.set(this, args[0])
+    }
+  }
+  return { ...actual, NotificationRecipientRepository: RecordingRecipientRepository }
+})
+vi.mock('../recipients/notification-delivery.repository', async (importOriginal) => {
+  const actual = await importOriginal<{
+    NotificationDeliveryRepository: typeof NotificationDeliveryRepository
+  }>()
+  class RecordingDeliveryRepository extends actual.NotificationDeliveryRepository {
+    constructor(...args: ConstructorParameters<typeof actual.NotificationDeliveryRepository>) {
+      super(...args)
+      clientOf.set(this, args[0])
+    }
+  }
+  return { ...actual, NotificationDeliveryRepository: RecordingDeliveryRepository }
+})
+
+function clientsOf(spy: MockInstance): unknown[] {
+  return spy.mock.contexts.map((context) => clientOf.get(context))
+}
+
 const NOW = new Date('2026-12-08T12:00:00Z').getTime()
 const now = () => NOW
 
@@ -180,6 +224,10 @@ describe('NotificationWorker.runOnce', () => {
     expect(complete).toHaveBeenNthCalledWith(1, 'event-1', 1, 1)
     expect(complete).toHaveBeenNthCalledWith(2, 'event-2', 1, 0)
     expect(prisma.$transaction).toHaveBeenCalledTimes(2)
+    expect(clientsOf(insert)).toEqual([tx, tx])
+    expect(clientsOf(countForEvent)).toEqual([tx, tx])
+    expect(clientsOf(complete)).toEqual([tx, tx])
+    expect(clientsOf(clear)).toEqual([prisma, prisma])
     expect(clear).toHaveBeenCalledWith('event-1', 5000)
   })
 
@@ -318,6 +366,8 @@ describe('NotificationWorker.runOnce', () => {
       expect.any(Function),
     )
     expect(complete).toHaveBeenCalledWith('event-1', 1, 1200)
+    expect(clientsOf(insertInChunks)).toEqual([prisma])
+    expect(clientsOf(complete)).toEqual([prisma])
     expect(clear).toHaveBeenCalledWith('event-1', 5000)
   })
 

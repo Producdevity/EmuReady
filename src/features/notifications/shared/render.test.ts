@@ -57,6 +57,20 @@ describe('renderNotification', () => {
     })
   })
 
+  it('links a PC Report comment to the comment', () => {
+    const result = render(NotificationType.LISTING_COMMENT, {
+      kind: 'report',
+      report: pc,
+      commentId: 'comment-1',
+    })
+    expect(result).toEqual({
+      title: 'New comment on your PC Report',
+      message:
+        'Alice commented on your PC Report for Bloodborne on Ryzen 7 7800X3D / RTX 4070 with shadPS4.',
+      actionUrl: '/pc-listings/pc-1#comment-comment-1',
+    })
+  })
+
   it.each([
     [1, 'New upvote on your comment', 'Alice upvoted'],
     [2, '2 people upvoted your comment', 'Alice and 1 other person upvoted'],

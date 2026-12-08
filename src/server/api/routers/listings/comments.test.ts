@@ -98,6 +98,7 @@ function createMockPrisma() {
   return {
     ...mockTx,
     $transaction: vi.fn(async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)),
+    transaction: mockTx,
   }
 }
 
@@ -300,7 +301,7 @@ describe('handheld comments router — voteComment', () => {
 
     await caller.vote({ commentId: COMMENT_ID, value: true })
 
-    expect(mockRecordCommentVoted).toHaveBeenCalledWith(expect.anything(), {
+    expect(mockRecordCommentVoted).toHaveBeenCalledWith(prisma.transaction, {
       listingType: 'handheld',
       commentId: COMMENT_ID,
       userId: USER_ID,
@@ -321,7 +322,7 @@ describe('handheld comments router — voteComment', () => {
     await caller.vote({ commentId: COMMENT_ID, value: true })
 
     expect(mockRecordCommentVoted).toHaveBeenCalledWith(
-      expect.anything(),
+      prisma.transaction,
       expect.objectContaining({ action: 'deleted' }),
     )
   })
@@ -366,14 +367,14 @@ describe('handheld comments router — create', () => {
   })
 
   it('records a listing comment event and analytics for a top-level comment', async () => {
-    const { caller } = createCaller()
+    const { caller, prisma } = createCaller()
 
     await caller.create({
       listingId: LISTING_ID,
       content: 'Runs well with these settings',
     })
 
-    expect(mockRecordCommentCreated).toHaveBeenCalledWith(expect.anything(), {
+    expect(mockRecordCommentCreated).toHaveBeenCalledWith(prisma.transaction, {
       listingType: 'handheld',
       reportId: LISTING_ID,
       commentId: COMMENT_ID,
@@ -412,7 +413,7 @@ describe('handheld comments router — create', () => {
         }),
       }),
     )
-    expect(mockRecordCommentCreated).toHaveBeenCalledWith(expect.anything(), {
+    expect(mockRecordCommentCreated).toHaveBeenCalledWith(prisma.transaction, {
       listingType: 'handheld',
       reportId: LISTING_ID,
       commentId: COMMENT_ID,

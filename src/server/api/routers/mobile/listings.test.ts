@@ -108,7 +108,8 @@ const REPORT_AUTHOR_ID = '00000000-0000-4000-a000-000000000003'
 const REPLIER_ID = '00000000-0000-4000-a000-000000000004'
 const LISTING_ID = '00000000-0000-4000-a000-000000000010'
 const COMMENT_ID = '00000000-0000-4000-a000-000000000020'
-const transaction: Prisma.TransactionClient = { ...database }
+// Its own $transaction spy, so a call made with the root client does not match it.
+const transaction: Prisma.TransactionClient = { ...database, $transaction: vi.fn() }
 const trustChange: TrustScoreChange = {
   userId: USER_ID,
   action: TrustAction.UPVOTE,
@@ -344,6 +345,22 @@ describe('mobile listings trust integration', () => {
       }
     })
 
+    it('fails the vote and publishes no vote effects when LISTING_VOTED cannot be recorded', async () => {
+      const { caller } = createCaller()
+      const error = new Error('outbox unavailable')
+      mockHandleListingVoteTrustEffects.mockImplementation(async (input) => {
+        input.trustChanges.push(trustChange)
+      })
+      mockRecordReportVoteNotification.mockRejectedValueOnce(error)
+
+      await expect(caller.vote({ listingId: LISTING_ID, value: true })).rejects.toThrow(
+        'outbox unavailable',
+      )
+      expect(trackTrustScoreChange).not.toHaveBeenCalled()
+      expect(analytics.engagement.vote).not.toHaveBeenCalled()
+      expect(analytics.userJourney.firstTimeAction).not.toHaveBeenCalled()
+    })
+
     it('publishes no vote effects when the transaction fails to commit', async () => {
       const { caller, prisma } = createCaller()
       mockHandleListingVoteTrustEffects.mockImplementation(async (input) => {
@@ -475,7 +492,7 @@ describe('mobile listings trust integration', () => {
 
       await caller.voteComment({ commentId: COMMENT_ID, value: true })
 
-      expect(mockRecordCommentVoted).toHaveBeenCalledWith(expect.anything(), {
+      expect(mockRecordCommentVoted).toHaveBeenCalledWith(transaction, {
         listingType: 'handheld',
         commentId: COMMENT_ID,
         userId: USER_ID,
