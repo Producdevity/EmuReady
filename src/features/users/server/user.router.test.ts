@@ -461,6 +461,19 @@ describe('user profile transport', () => {
   })
 })
 
+// A transaction client separate from the root client, so a write made outside the transaction
+// does not reach these spies.
+function roleChangeTransaction() {
+  const tx = {
+    user: { update: vi.fn().mockResolvedValue({ id: targetId }) },
+    notificationEvent: { create: vi.fn().mockResolvedValue({ id: 'event-1' }) },
+  }
+  database.$transaction.mockImplementationOnce((operation: (client: typeof tx) => unknown) =>
+    operation(tx),
+  )
+  return tx
+}
+
 describe('user administration and edits', () => {
   it('validates admin list, search, and statistics responses', async () => {
     const admin = caller({ permissions: [PERMISSIONS.VIEW_USER_BANS, PERMISSIONS.VIEW_STATISTICS] })
@@ -530,6 +543,7 @@ describe('user administration and edits', () => {
 
   it('keeps the committed role change when Clerk synchronization fails', async () => {
     database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.USER })
+    const tx = roleChangeTransaction()
     effects.syncRole.mockRejectedValue(new Error('Role synchronization failed'))
     await expect(
       caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
@@ -537,11 +551,11 @@ describe('user administration and edits', () => {
         role: Role.AUTHOR,
       }),
     ).rejects.toThrow('Role synchronization failed')
-    expect(database.user.update).toHaveBeenCalledWith({
-      where: { id: targetId },
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: targetId, role: Role.USER },
       data: { role: Role.AUTHOR },
     })
-    expect(database.notificationEvent.create).toHaveBeenCalledOnce()
+    expect(tx.notificationEvent.create).toHaveBeenCalledOnce()
     expect(effects.invalidate).not.toHaveBeenCalled()
   })
 
@@ -607,6 +621,7 @@ describe('user administration and edits', () => {
       'cannot demote yourself',
     )
     expect(database.user.update).not.toHaveBeenCalled()
+    expect(effects.syncRole).not.toHaveBeenCalled()
     expect(database.user.delete).not.toHaveBeenCalled()
     expect(deleteAccount).not.toHaveBeenCalled()
   })
@@ -622,22 +637,26 @@ describe('user administration and edits', () => {
         }),
       ).rejects.toMatchObject({ code: 'FORBIDDEN' })
       expect(database.user.update).not.toHaveBeenCalled()
+      expect(effects.syncRole).not.toHaveBeenCalled()
     },
   )
 
   it('records an allowed role change with its event, syncs Clerk and returns a receipt', async () => {
     database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.USER })
+    const tx = roleChangeTransaction()
     const result = await caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
       userId: targetId,
       role: Role.AUTHOR,
     })
     expect(result).toEqual({ success: true })
     expect(database.$transaction).toHaveBeenCalledOnce()
-    expect(database.user.update).toHaveBeenCalledWith({
-      where: { id: targetId },
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: targetId, role: Role.USER },
       data: { role: Role.AUTHOR },
     })
-    expect(database.notificationEvent.create).toHaveBeenCalledWith({
+    expect(database.user.update).not.toHaveBeenCalled()
+    expect(database.notificationEvent.create).not.toHaveBeenCalled()
+    expect(tx.notificationEvent.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         type: 'USER_ROLE_CHANGED',
         actorId: userId,
@@ -650,6 +669,21 @@ describe('user administration and edits', () => {
     expect(effects.syncRole).toHaveBeenCalledWith(targetId, Role.AUTHOR)
     expect(effects.invalidate).toHaveBeenCalledWith(targetId)
     expect(database.user.findUnique).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a role changed by someone else since it was read, without an event or Clerk sync', async () => {
+    database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.USER })
+    const tx = roleChangeTransaction()
+    tx.user.update.mockRejectedValue(Object.assign(new Error('Not found'), { code: 'P2025' }))
+    await expect(
+      caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
+        userId: targetId,
+        role: Role.AUTHOR,
+      }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    expect(tx.notificationEvent.create).not.toHaveBeenCalled()
+    expect(effects.syncRole).not.toHaveBeenCalled()
+    expect(effects.invalidate).not.toHaveBeenCalled()
   })
 
   it('treats assigning the current role as a no-op without an event or Clerk sync', async () => {

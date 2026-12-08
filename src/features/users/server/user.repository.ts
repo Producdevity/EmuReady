@@ -24,12 +24,14 @@ import {
 } from './persistence/user.query'
 import * as selects from './persistence/user.selects'
 
-type WriteContext = 'update'
+type WriteContext = 'update' | 'changeRole'
 
 export class UserRepository extends PrismaWriteRepository<WriteContext> {
   protected translateWriteError(error: unknown, action: WriteContext): never {
     if (isPrismaError(error, PRISMA_ERROR_CODES.RECORD_NOT_FOUND)) {
-      throw ResourceError.user.notFound()
+      throw action === 'changeRole'
+        ? ResourceError.user.roleChanged()
+        : ResourceError.user.notFound()
     }
     if (isPrismaError(error, PRISMA_ERROR_CODES.UNIQUE_CONSTRAINT_VIOLATION)) {
       throw AppError.conflict('A user with this email or username already exists')
@@ -37,11 +39,20 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     throw AppError.databaseError(`User ${action}`)
   }
 
+  // Applies only while the user still has oldRole, so a concurrent change is reported instead of
+  // overwritten and the recorded event names the role that was actually replaced.
   async changeRole(input: Parameters<typeof recordRoleChanged>[1]): Promise<void> {
-    await this.inTransaction(async (tx) => {
-      await tx.user.update({ where: { id: input.userId }, data: { role: input.newRole } })
-      await recordRoleChanged(tx, input)
-    })
+    await this.executeWrite(
+      () =>
+        this.inTransaction(async (tx) => {
+          await tx.user.update({
+            where: { id: input.userId, role: input.oldRole },
+            data: { role: input.newRole },
+          })
+          await recordRoleChanged(tx, input)
+        }),
+      'changeRole',
+    )
   }
 
   ownProfile(userId: string) {
