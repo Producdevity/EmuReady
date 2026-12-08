@@ -25,17 +25,6 @@ export class NotificationPreferencesRepository extends BaseRepository {
     )
   }
 
-  async getByType(userId: string, type: NotificationType) {
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.notificationPreference.findUnique({
-          where: { userId_type: { userId, type } },
-          select: NotificationPreferencesRepository.selects.default,
-        }),
-      'NotificationPreference',
-    )
-  }
-
   async upsertPreference(
     userId: string,
     type: NotificationType,

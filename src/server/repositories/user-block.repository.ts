@@ -76,15 +76,6 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
     return this.pairRelation(viewerId, authorId, { blocker: NOT_STAFF })
   }
 
-  /** Users whose `hiddenUserIds` contain `userId`: everyone they blocked unless staff, and their blockers. */
-  async viewersHiding(userId: string): Promise<string[]> {
-    const rows = await this.prisma.userBlock.findMany({
-      where: { OR: [{ blockedId: userId }, { blockerId: userId, blocked: NOT_STAFF }] },
-      select: BLOCK_PAIR_SELECT,
-    })
-    return partnerIdsOf(userId, rows)
-  }
-
   private async pairRelation(
     viewerId: string,
     targetId: string,
