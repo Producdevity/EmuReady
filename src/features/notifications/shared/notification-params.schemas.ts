@@ -4,7 +4,8 @@ import { InternalPathSchema } from './notifications.schemas'
 
 const reportTypeSchema = z.enum(['handheld', 'pc'])
 
-// Stored in Notification.params: ids plus a snapshot of the display text at event time.
+// Stored in Notification.params: ids plus a snapshot of the display text, read from the report
+// when the worker delivers the event, not when the event was recorded.
 export const reportSnapshotSchema = z.object({
   reportType: reportTypeSchema,
   id: z.string(),
