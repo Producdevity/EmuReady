@@ -1,10 +1,10 @@
 # EmuReady Public Integration API (mobile-compatible tRPC)
 
-*Auto-generated on: 2026-12-06T13:13:42.995Z*
+*Auto-generated on: 2026-12-07T23:44:56.951Z*
 
 ## Summary
-- **Total Endpoints**: 113
-- **Public Endpoints**: 65
+- **Total Endpoints**: 114
+- **Public Endpoints**: 66
 - **Protected Endpoints**: 48
 - **OpenAPI Version**: 3.0.0
 
@@ -299,179 +299,186 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 40. **byGame**
 - **Method**: GET
 - **Path**: `/listings.byGame`
-- **Description**: Get listings by game
+- **Description**: Legacy: up to 100 full reports for a game. Kept for app 1.1.x (game screen and compatibility tool); remove once the minimum supported app version uses byGamePaged.
 - **Tags**: listings
 
 
-#### 41. **byId**
+#### 41. **byGamePaged**
+- **Method**: GET
+- **Path**: `/listings.byGamePaged`
+- **Description**: Get a page of a game's reports, newest first. Pass the returned nextCursor to read the next page.
+- **Tags**: listings
+
+
+#### 42. **byId**
 - **Method**: GET
 - **Path**: `/listings.byId`
 - **Description**: Get listing by ID
 - **Tags**: listings
 
 
-#### 42. **comments**
+#### 43. **comments**
 - **Method**: GET
 - **Path**: `/listings.comments`
 - **Description**: Get listing comments
 - **Tags**: listings
 
 
-#### 43. **getEmulatorConfig**
+#### 44. **getEmulatorConfig**
 - **Method**: GET
 - **Path**: `/listings.getEmulatorConfig`
 - **Description**: Get emulator configuration for a listing Returns the configuration file content that the mobile app can use to launch the game with the correct settings
 - **Tags**: listings
 
 
-#### 44. **byId**
+#### 45. **byId**
 - **Method**: GET
 - **Path**: `/pcListings.byId`
 - **Description**: Get a single PC listing by ID (mobile) Matches web visibility rules and returns materialized stats + userVote
 - **Tags**: pcListings
 
 
-#### 45. **get**
+#### 46. **get**
 - **Method**: GET
 - **Path**: `/pcListings.get`
 - **Description**: Get PC listings with pagination and filtering
 - **Tags**: pcListings
 
 
-#### 46. **cpus**
+#### 47. **cpus**
 - **Method**: GET
 - **Path**: `/pcListings.cpus`
 - **Description**: Get CPUs for PC compatibility report filters.
 - **Tags**: pcListings
 
 
-#### 47. **gpus**
+#### 48. **gpus**
 - **Method**: GET
 - **Path**: `/pcListings.gpus`
 - **Description**: Get GPUs for PC compatibility report filters.
 - **Tags**: pcListings
 
 
-#### 48. **searchGameImages**
+#### 49. **searchGameImages**
 - **Method**: GET
 - **Path**: `/rawg.searchGameImages`
 - **Description**: Search for game images in RAWG database
 - **Tags**: rawg
 
 
-#### 49. **searchGames**
+#### 50. **searchGames**
 - **Method**: GET
 - **Path**: `/rawg.searchGames`
 - **Description**: Search for games in RAWG database
 - **Tags**: rawg
 
 
-#### 50. **getGameImages**
+#### 51. **getGameImages**
 - **Method**: GET
 - **Path**: `/rawg.getGameImages`
 - **Description**: Get game images by ID
 - **Tags**: rawg
 
 
-#### 51. **getFollowers**
+#### 52. **getFollowers**
 - **Method**: GET
 - **Path**: `/social.getFollowers`
 - **Description**: getFollowers - social
 - **Tags**: social
 
 
-#### 52. **getFollowing**
+#### 53. **getFollowing**
 - **Method**: GET
 - **Path**: `/social.getFollowing`
 - **Description**: getFollowing - social
 - **Tags**: social
 
 
-#### 53. **isFollowing**
+#### 54. **isFollowing**
 - **Method**: GET
 - **Path**: `/social.isFollowing`
 - **Description**: isFollowing - social
 - **Tags**: social
 
 
-#### 54. **getFollowCounts**
+#### 55. **getFollowCounts**
 - **Method**: GET
 - **Path**: `/social.getFollowCounts`
 - **Description**: getFollowCounts - social
 - **Tags**: social
 
 
-#### 55. **getBulkFollowStatuses**
+#### 56. **getBulkFollowStatuses**
 - **Method**: GET
 - **Path**: `/social.getBulkFollowStatuses`
 - **Description**: getBulkFollowStatuses - social
 - **Tags**: social
 
 
-#### 56. **getRelationshipStatus**
+#### 57. **getRelationshipStatus**
 - **Method**: GET
 - **Path**: `/social.getRelationshipStatus`
 - **Description**: getRelationshipStatus - social
 - **Tags**: social
 
 
-#### 57. **get**
+#### 58. **get**
 - **Method**: GET
 - **Path**: `/socs.get`
 - **Description**: Get SoCs with search, filtering, and pagination
 - **Tags**: socs
 
 
-#### 58. **getById**
+#### 59. **getById**
 - **Method**: GET
 - **Path**: `/socs.getById`
 - **Description**: Get SoC by ID
 - **Tags**: socs
 
 
-#### 59. **searchGameImages**
+#### 60. **searchGameImages**
 - **Method**: GET
 - **Path**: `/tgdb.searchGameImages`
 - **Description**: Search for game images in TGDB database
 - **Tags**: tgdb
 
 
-#### 60. **searchGames**
+#### 61. **searchGames**
 - **Method**: GET
 - **Path**: `/tgdb.searchGames`
 - **Description**: Search for games in TGDB database
 - **Tags**: tgdb
 
 
-#### 61. **getGameImageUrls**
+#### 62. **getGameImageUrls**
 - **Method**: GET
 - **Path**: `/tgdb.getGameImageUrls`
 - **Description**: Get game image URLs for a specific game
 - **Tags**: tgdb
 
 
-#### 62. **getGameImages**
+#### 63. **getGameImages**
 - **Method**: GET
 - **Path**: `/tgdb.getGameImages`
 - **Description**: Get game images by game IDs
 - **Tags**: tgdb
 
 
-#### 63. **getPlatforms**
+#### 64. **getPlatforms**
 - **Method**: GET
 - **Path**: `/tgdb.getPlatforms`
 - **Description**: Get available platforms from TGDB
 - **Tags**: tgdb
 
 
-#### 64. **userInfo**
+#### 65. **userInfo**
 - **Method**: GET
 - **Path**: `/trust.userInfo`
 - **Description**: Get trust info for a specific user (public)
 - **Tags**: trust
 
 
-#### 65. **byId**
+#### 66. **byId**
 - **Method**: GET
 - **Path**: `/users.byId`
 - **Description**: Get user profile by ID (public user profiles)

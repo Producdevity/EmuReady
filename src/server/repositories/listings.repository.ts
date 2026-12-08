@@ -719,15 +719,18 @@ export class ListingsRepository extends BaseRepository {
     const hiddenUserIds = await this.userBlocks.hiddenUserIds(viewerId)
     const listings = await this.prisma.listing.findMany({
       where: andWhere<Prisma.ListingWhereInput>(
-        {
-          status: ApprovalStatus.APPROVED,
-          game: {
+        andWhere<Prisma.ListingWhereInput>(
+          {
             status: ApprovalStatus.APPROVED,
+            game: {
+              status: ApprovalStatus.APPROVED,
+            },
+            // Filter by success rate using materialized column
+            successRate: { gte: 0.7 },
+            voteCount: { gte: 1 }, // Ensure at least one vote
           },
-          // Filter by success rate using materialized column
-          successRate: { gte: 0.7 },
-          voteCount: { gte: 1 }, // Ensure at least one vote
-        },
+          buildReportAuthorVisibilityFilter(null, viewerId),
+        ),
         hiddenAuthorsWhere(hiddenUserIds),
       ),
       take: limit,
@@ -774,13 +777,16 @@ export class ListingsRepository extends BaseRepository {
     const hiddenUserIds = await this.userBlocks.hiddenUserIds(options.viewerId)
     const listings = await this.prisma.listing.findMany({
       where: andWhere<Prisma.ListingWhereInput>(
-        {
-          status: ApprovalStatus.APPROVED,
-          game: {
+        andWhere<Prisma.ListingWhereInput>(
+          {
             status: ApprovalStatus.APPROVED,
-            ...(options.showNsfw ? {} : { isErotic: false }),
+            game: {
+              status: ApprovalStatus.APPROVED,
+              ...(options.showNsfw ? {} : { isErotic: false }),
+            },
           },
-        },
+          buildReportAuthorVisibilityFilter(null, options.viewerId),
+        ),
         hiddenAuthorsWhere(hiddenUserIds),
       ),
       orderBy: { createdAt: 'desc' },

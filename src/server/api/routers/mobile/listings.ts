@@ -1,3 +1,8 @@
+import { createGameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
+import {
+  GameReportsPageSchema,
+  GetGameReportsPageSchema,
+} from '@/features/reports/game-reports/shared/game-reports.schemas'
 import { VoteEffectsRepository } from '@/features/reports/voting/server/vote-effects.repository'
 import { VoteEffectsService } from '@/features/reports/voting/server/vote-effects.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
@@ -125,12 +130,21 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   }),
 
   /**
-   * Get listings by game
+   * Legacy: up to 100 full reports for a game. Kept for app 1.1.x (game screen and compatibility
+   * tool); remove once the minimum supported app version uses byGamePaged.
    */
   byGame: mobilePublicProcedure.input(GetListingsByGameSchema).query(async ({ ctx, input }) => {
     const repository = new ListingsRepository(ctx.prisma)
     return await repository.listByGameId(input.gameId, ctx.viewerId ?? undefined)
   }),
+
+  /**
+   * Get a page of a game's reports, newest first. Pass the returned nextCursor to read the next page.
+   */
+  byGamePaged: mobilePublicProcedure
+    .input(GetGameReportsPageSchema)
+    .output(GameReportsPageSchema)
+    .query(({ ctx, input }) => createGameReportsService(ctx.prisma).page(input, ctx.viewerId)),
 
   /**
    * Get listing by ID
