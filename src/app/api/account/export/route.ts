@@ -1,5 +1,6 @@
 import { auth } from '@clerk/nextjs/server'
 import { connection, NextResponse } from 'next/server'
+import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
 import { prisma } from '@/server/db'
 
 export async function GET() {
@@ -14,96 +15,92 @@ export async function GET() {
     }
 
     // Fetch all user data
-    const [user, listings, pcListings, comments, votes, commentVotes, devices, notifications] =
-      await Promise.all([
-        // User profile
-        prisma.user.findUnique({
-          where: { clerkId: userId },
-          select: {
-            id: true,
-            clerkId: true,
-            name: true,
-            email: true,
-            profileImage: true,
-            role: true,
-            bio: true,
-            createdAt: true,
-            trustScore: true,
-            // Don't include sensitive data like permissions
-          },
-        }),
-        // User's listings
-        prisma.listing.findMany({
-          where: { author: { clerkId: userId } },
-          include: {
-            game: { select: { title: true } },
-            device: { include: { brand: { select: { name: true } } } },
-            emulator: { select: { name: true } },
-            performance: { select: { label: true, rank: true } },
-          },
-        }),
-        // User's PC listings
-        prisma.pcListing.findMany({
-          where: { author: { clerkId: userId } },
-          include: {
-            game: { select: { title: true } },
-            emulator: { select: { name: true } },
-            performance: { select: { label: true, rank: true } },
-          },
-        }),
-        // User's comments
-        prisma.comment.findMany({
-          where: { user: { clerkId: userId } },
-          select: {
-            id: true,
-            content: true,
-            createdAt: true,
-            updatedAt: true,
-            listing: { select: { id: true, game: { select: { title: true } } } },
-          },
-        }),
-        // User's votes on listings
-        prisma.vote.findMany({
-          where: { user: { clerkId: userId } },
-          select: {
-            id: true,
-            value: true,
-            listing: { select: { id: true, game: { select: { title: true } } } },
-          },
-        }),
-        // User's votes on comments
-        prisma.commentVote.findMany({
-          where: { user: { clerkId: userId } },
-          select: {
-            id: true,
-            value: true,
-            createdAt: true,
-            comment: { select: { id: true, content: true } },
-          },
-        }),
-        // User's devices - Note: Device model doesn't have an addedBy field
-        // so we'll skip this for now
-        Promise.resolve([]),
-        // User's notifications
-        prisma.notification.findMany({
-          where: { userId: userId },
-          select: {
-            id: true,
-            type: true,
-            title: true,
-            message: true,
-            actionUrl: true,
-            isRead: true,
-            createdAt: true,
-          },
-          orderBy: { createdAt: 'desc' },
-          take: 100, // Limit to last 100 notifications
-        }),
-      ])
+    const [user, listings, pcListings, comments, votes, commentVotes, devices] = await Promise.all([
+      // User profile
+      prisma.user.findUnique({
+        where: { clerkId: userId },
+        select: {
+          id: true,
+          clerkId: true,
+          name: true,
+          email: true,
+          profileImage: true,
+          role: true,
+          bio: true,
+          createdAt: true,
+          trustScore: true,
+          // Don't include sensitive data like permissions
+        },
+      }),
+      // User's listings
+      prisma.listing.findMany({
+        where: { author: { clerkId: userId } },
+        include: {
+          game: { select: { title: true } },
+          device: { include: { brand: { select: { name: true } } } },
+          emulator: { select: { name: true } },
+          performance: { select: { label: true, rank: true } },
+        },
+      }),
+      // User's PC listings
+      prisma.pcListing.findMany({
+        where: { author: { clerkId: userId } },
+        include: {
+          game: { select: { title: true } },
+          emulator: { select: { name: true } },
+          performance: { select: { label: true, rank: true } },
+        },
+      }),
+      // User's comments
+      prisma.comment.findMany({
+        where: { user: { clerkId: userId } },
+        select: {
+          id: true,
+          content: true,
+          createdAt: true,
+          updatedAt: true,
+          listing: { select: { id: true, game: { select: { title: true } } } },
+        },
+      }),
+      // User's votes on listings
+      prisma.vote.findMany({
+        where: { user: { clerkId: userId } },
+        select: {
+          id: true,
+          value: true,
+          listing: { select: { id: true, game: { select: { title: true } } } },
+        },
+      }),
+      // User's votes on comments
+      prisma.commentVote.findMany({
+        where: { user: { clerkId: userId } },
+        select: {
+          id: true,
+          value: true,
+          createdAt: true,
+          comment: { select: { id: true, content: true } },
+        },
+      }),
+      // User's devices - Note: Device model doesn't have an addedBy field
+      // so we'll skip this for now
+      Promise.resolve([]),
+    ])
 
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
+
+    // The 100 most recent, rendered as in the inbox: newer notifications store only params.
+    const inbox = await new NotificationInboxService(prisma).list(user.id, { limit: 100 })
+    const notifications = inbox.notifications.map((notification) => ({
+      id: notification.id,
+      type: notification.type,
+      title: notification.title,
+      message: notification.message,
+      actionUrl: notification.actionUrl,
+      isRead: notification.isRead,
+      createdAt: notification.createdAt,
+    }))
 
     // Compile all data into a structured format
     const exportData = {
