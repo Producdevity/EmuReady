@@ -1,3 +1,4 @@
+import { isInAppEnabledByDefault } from '@/features/notifications/shared/notification-types'
 import { BaseRepository } from './base.repository'
 import type { NotificationType, Prisma } from '@orm/client'
 
@@ -24,17 +25,6 @@ export class NotificationPreferencesRepository extends BaseRepository {
     )
   }
 
-  async getByType(userId: string, type: NotificationType) {
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.notificationPreference.findUnique({
-          where: { userId_type: { userId, type } },
-          select: NotificationPreferencesRepository.selects.default,
-        }),
-      'NotificationPreference',
-    )
-  }
-
   async upsertPreference(
     userId: string,
     type: NotificationType,
@@ -48,7 +38,7 @@ export class NotificationPreferencesRepository extends BaseRepository {
           create: {
             userId,
             type,
-            inAppEnabled: preferences.inAppEnabled ?? true,
+            inAppEnabled: preferences.inAppEnabled ?? isInAppEnabledByDefault(type),
             emailEnabled: preferences.emailEnabled ?? false,
           },
         }),

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { NotificationIdSchema } from '@/features/notifications/shared/notifications.schemas'
 import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
 import { CreateListingBaseSchema, CreatePcListingBaseSchema } from '@/schemas/listingCreate'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
@@ -519,7 +520,7 @@ export const GetNotificationsSchema = z
   .describe('Get notifications with optional filters and pagination')
 
 export const MarkNotificationReadSchema = z.object({
-  notificationId: z.string().cuid().length(25),
+  notificationId: NotificationIdSchema,
 })
 
 // Mobile notification preference schemas

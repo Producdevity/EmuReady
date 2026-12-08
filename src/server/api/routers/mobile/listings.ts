@@ -33,9 +33,12 @@ import {
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
-import { NOTIFICATION_EVENTS, notificationEventEmitter } from '@/server/notifications/eventEmitter'
+import { recordCommentVoted } from '@/server/notifications/events/comment-events'
+import { recordReportVoted } from '@/server/notifications/events/report-events'
+import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
+import { ReportCommentService } from '@/server/services/report-comment.service'
 import { getDriverVersions } from '@/server/utils/driver-versions'
 import { ConfigTypeUtils, type EmulatorConfigType } from '@/server/utils/emulator-config/constants'
 import {
@@ -318,6 +321,13 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         listingType: 'handheld',
         authorId: listing.authorId,
       })
+      await recordReportVoted(tx, {
+        listingId: input.listingId,
+        listingType: 'handheld',
+        userId,
+        action: result.action,
+        value: input.value,
+      })
 
       return result
     })
@@ -326,10 +336,8 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     const voteEffects = new VoteEffectsService(new VoteEffectsRepository(ctx.prisma))
     await voteEffects.afterCommit({
       listingId: input.listingId,
-      listingType: 'handheld',
       userId,
       action: voteResult.action,
-      voteId: voteResult.action === 'deleted' ? null : voteResult.vote.id,
       value: input.value,
       previousValue: voteResult.previousValue,
     })
@@ -396,36 +404,13 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   createComment: mobileProtectedProcedure
     .input(CreateCommentSchema)
     .mutation(async ({ ctx, input }) => {
-      const { listingId, content, parentId } = input
-
-      await checkSpamContent({
-        prisma: ctx.prisma,
+      return new ReportCommentService(ctx.prisma).createHandheld({
+        reportId: input.listingId,
+        content: input.content,
         userId: ctx.session.user.id,
-        content,
-        entityType: 'comment',
-      })
-
-      // If replying to a comment, validate parent existence and ownership
-      const targets = await new CommentsRepository(ctx.prisma).commentTargets(listingId, parentId)
-      if (!targets.listing) return ResourceError.listing.notFound()
-      if (parentId) {
-        if (!targets.parent) return ResourceError.comment.parentNotFound()
-        if (targets.parent.listingId !== listingId)
-          return AppError.badRequest('Parent comment does not belong to this listing')
-      }
-      await createUserBlockService(ctx.prisma).assertCanInteract(ctx.session.user.id, [
-        targets.listing.authorId,
-        ...targets.threadAuthorIds,
-      ])
-
-      return await ctx.prisma.comment.create({
-        data: {
-          content,
-          listing: { connect: { id: listingId } },
-          user: { connect: { id: ctx.session.user.id } },
-          ...(parentId ? { parent: { connect: { id: parentId } } } : {}),
-        },
-        include: { user: { select: { id: true, name: true } } },
+        parentId: input.parentId,
+        challengeMode: 'block',
+        headers: ctx.headers,
       })
     }),
 
@@ -557,6 +542,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         const existingVote = await tx.commentVote.findUnique({
           where: { userId_commentId: { userId, commentId: input.commentId } },
         })
+        if (!existingVote && input.value === null) return { message: 'No vote to remove' }
         await createUserBlockService(tx).assertCanVote(
           userId,
           [comment.listing.authorId, ...replyChainAuthorIds],
@@ -566,6 +552,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         let voteResult: unknown
         let scoreChange: number
         let trustActionNeeded: 'upvote' | 'downvote' | 'change' | 'remove' | null
+        let voteAction: VoteAction
 
         if (existingVote) {
           if (input.value === null || existingVote.value === input.value) {
@@ -576,6 +563,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
             scoreChange = existingVote.value ? -1 : 1
             voteResult = { message: 'Vote removed' }
             trustActionNeeded = 'remove'
+            voteAction = 'deleted'
           } else {
             // Change vote
             voteResult = await tx.commentVote.update({
@@ -584,14 +572,15 @@ export const mobileListingsRouter = createMobileTRPCRouter({
             })
             scoreChange = input.value ? 2 : -2
             trustActionNeeded = 'change'
+            voteAction = 'updated'
           }
         } else {
-          // New vote
           voteResult = await tx.commentVote.create({
             data: { userId, commentId: input.commentId, value: !!input.value },
           })
           scoreChange = input.value ? 1 : -1
           trustActionNeeded = input.value ? 'upvote' : 'downvote'
+          voteAction = 'created'
         }
 
         // Update the comment score
@@ -617,22 +606,13 @@ export const mobileListingsRouter = createMobileTRPCRouter({
           })
         }
 
-        // Notify comment author on new votes / direction changes; skip on toggle-off.
-        // When trustActionNeeded is upvote/downvote/change, input.value is guaranteed non-null
-        // (null input.value always maps to 'remove' in the branching above).
-        if (trustActionNeeded !== null && trustActionNeeded !== 'remove' && input.value !== null) {
-          notificationEventEmitter.emitNotificationEvent({
-            eventType: NOTIFICATION_EVENTS.COMMENT_VOTED,
-            entityType: 'comment',
-            entityId: comment.id,
-            triggeredBy: userId,
-            payload: {
-              listingId: comment.listingId,
-              commentId: comment.id,
-              voteValue: input.value,
-            },
-          })
-        }
+        await recordCommentVoted(tx, {
+          listingType: 'handheld',
+          commentId: input.commentId,
+          userId,
+          action: voteAction,
+          value: !!input.value,
+        })
 
         // Analytics
         const finalVoteValue =

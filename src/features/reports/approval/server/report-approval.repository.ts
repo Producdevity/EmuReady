@@ -3,6 +3,7 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { type UpdateListingAdminSchema } from '@/schemas/listing'
 import { type UpdatePcListingAdminSchema } from '@/schemas/pcListing'
+import { recordReportDecision } from '@/server/notifications/events/report-events'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { toPrismaCustomFieldValue } from '@/server/utils/prisma-json'
@@ -52,6 +53,10 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
         operation(new ReportApprovalRepository(this.owner, tx), new ApprovalTrustRepository(tx)),
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     )
+  }
+
+  async recordDecision(input: Parameters<typeof recordReportDecision>[1]): Promise<void> {
+    await recordReportDecision(this.prisma, input)
   }
 
   async find(target: Target) {

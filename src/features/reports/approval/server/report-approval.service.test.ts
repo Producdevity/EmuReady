@@ -51,6 +51,7 @@ function setup(
     return ids.map((reportId) => ({ ...record, id: reportId, status: statusOf(reportId) }))
   })
   const verified = vi.spyOn(repository, 'isVerifiedDeveloper').mockResolvedValue(true)
+  const recordDecision = vi.spyOn(repository, 'recordDecision').mockResolvedValue()
   const update = vi.spyOn(repository, 'setStatus').mockImplementation(async (input) => {
     if (input.reportId === record.id) record.status = input.status
     else statuses.set(input.reportId, input.status)
@@ -81,6 +82,7 @@ function setup(
     pending,
     verified,
     update,
+    recordDecision,
     append,
     history,
     contribution: () => contribution,
@@ -108,6 +110,16 @@ for (const reportType of ['handheld', 'pc'] as const) {
           )
           expect(run.transaction).toHaveBeenCalledOnce()
           expect(completeReportApproval).toHaveBeenCalledTimes(from === to ? 0 : 1)
+          expect(run.recordDecision).toHaveBeenCalledTimes(from === to ? 0 : 1)
+          if (from !== to) {
+            expect(run.recordDecision).toHaveBeenCalledWith(
+              expect.objectContaining({
+                reportId: run.record.id,
+                actorId: 'reviewer-1',
+                status: to,
+              }),
+            )
+          }
           if (from === to) expect(run.append).not.toHaveBeenCalled()
         })
       }
@@ -250,7 +262,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.append).not.toHaveBeenCalled()
     })
 
-    it('rejects a banned author atomically before reporting why approval failed', async () => {
+    it('rejects a banned author atomically without an undeliverable author notification', async () => {
       const run = setup(reportType, ApprovalStatus.PENDING)
       run.record.author.userBans.push({ reason: 'Spam', expiresAt: null })
       await expect(
@@ -263,9 +275,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.record.status).toBe(ApprovalStatus.REJECTED)
       expect(run.contribution()).toBe(-8)
       expect(completeReportApproval).toHaveBeenCalledOnce()
-      const notes = vi.mocked(completeReportApproval).mock.calls[0]?.[0].notes
-      expect(notes).toMatch(/banned/)
-      expect(notes).not.toContain('Spam')
+      expect(run.recordDecision).not.toHaveBeenCalled()
     })
 
     it('ignores expired bans', async () => {
@@ -382,8 +392,11 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.update).toHaveBeenCalledWith(
         expect.objectContaining({ notes: 'Verified risk signals' }),
       )
-      expect(completeReportApproval).toHaveBeenCalledWith(
-        expect.objectContaining({ notes: 'Verified risk signals' }),
+      expect(run.recordDecision).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: ApprovalStatus.REJECTED,
+          reason: 'Verified risk signals',
+        }),
       )
     })
   })

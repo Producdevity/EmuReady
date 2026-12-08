@@ -1,20 +1,25 @@
+import { type z } from 'zod'
 import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { TrustService } from '@/lib/trust/service'
-import { type ApproveGameInput } from '@/schemas/game'
+import { type ApproveGameInput, type OverrideGameStatusSchema } from '@/schemas/game'
 import { requireActorPermission, type Actor } from '@/server/auth/actor'
 import {
   invalidateGameRelatedContent,
   invalidateSitemap,
   revalidateByTag,
 } from '@/server/cache/invalidation'
+import { recordGameSubmissionReviewed } from '@/server/notifications/events/game-events'
 import { gameStatsCache } from '@/server/utils/cache'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, TrustAction } from '@orm'
+import { requireGameStatusOverride } from './game-moderation.policy'
 import { type GameModerationRepository } from './game-moderation.repository'
 import { type GameModerationRecord } from './persistence/game-moderation.prisma'
 import { type GameModerationStatus } from '../shared/game-moderation.schemas'
+
+type GameStatusOverride = Pick<z.infer<typeof OverrideGameStatusSchema>, 'gameId' | 'newStatus'>
 
 export const GAME_STATS_CACHE_KEY = 'game-stats'
 
@@ -29,6 +34,13 @@ export class GameModerationService {
       if (!game) return ResourceError.game.notFound()
       if (game.status !== ApprovalStatus.PENDING) return ResourceError.game.alreadyProcessed()
       const result = await repository.setStatus(input.id, input.status, user.userId)
+      await recordGameSubmissionReviewed(transaction, {
+        gameId: game.id,
+        submittedBy: game.submittedBy,
+        actorId: user.userId,
+        oldStatus: game.status,
+        newStatus: input.status,
+      })
       await applyDecisionTrust(
         TrustService.inTransaction(transaction, trustChanges),
         result,
@@ -39,14 +51,28 @@ export class GameModerationService {
       return { result, trustChanges }
     })
     this.complete(committed.trustChanges)
-    await invalidateGameRelatedContent(input.id)
-    if (input.status === ApprovalStatus.APPROVED) {
-      await invalidateSitemap()
-      await revalidateByTag('games')
-      await revalidateByTag(`game-${input.id}`)
-      await revalidateByTag(`system-${committed.result.systemId}`)
-    }
-    return { status: committed.result.status }
+    await invalidateStatusChange(committed.result)
+    return committed.result
+  }
+
+  async overrideStatus(actor: Actor, input: GameStatusOverride) {
+    const user = requireGameStatusOverride(actor)
+    const result = await this.repository.transaction(async (repository, transaction) => {
+      const game = await repository.find(input.gameId)
+      if (!game) return ResourceError.game.notFound()
+      const updated = await repository.overrideStatus(input.gameId, input.newStatus, user.userId)
+      await recordGameSubmissionReviewed(transaction, {
+        gameId: game.id,
+        submittedBy: game.submittedBy,
+        actorId: user.userId,
+        oldStatus: game.status,
+        newStatus: input.newStatus,
+      })
+      return updated
+    })
+    gameStatsCache.delete(GAME_STATS_CACHE_KEY)
+    await invalidateStatusChange(result)
+    return result
   }
 
   async approveMany(actor: Actor, gameIds: string[]) {
@@ -81,7 +107,16 @@ export class GameModerationService {
         user.userId,
       )
       const trust = TrustService.inTransaction(transaction, trustChanges)
-      for (const game of games) await applyDecisionTrust(trust, game, status, user.userId, true)
+      for (const game of games) {
+        await recordGameSubmissionReviewed(transaction, {
+          gameId: game.id,
+          submittedBy: game.submittedBy,
+          actorId: user.userId,
+          oldStatus: game.status,
+          newStatus: status,
+        })
+        await applyDecisionTrust(trust, game, status, user.userId, true)
+      }
       return { games, trustChanges }
     })
     this.complete(committed.trustChanges)
@@ -92,6 +127,17 @@ export class GameModerationService {
     for (const change of trustChanges) trackTrustScoreChange(change)
     gameStatsCache.delete(GAME_STATS_CACHE_KEY)
   }
+}
+
+async function invalidateStatusChange(
+  game: Pick<GameModerationRecord, 'id' | 'systemId' | 'status'>,
+) {
+  await invalidateGameRelatedContent(game.id)
+  if (game.status !== ApprovalStatus.APPROVED) return
+  await invalidateSitemap()
+  await revalidateByTag('games')
+  await revalidateByTag(`game-${game.id}`)
+  await revalidateByTag(`system-${game.systemId}`)
 }
 
 async function applyDecisionTrust(

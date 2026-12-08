@@ -14,10 +14,11 @@ import {
 import { createTRPCRouter, publicProcedure, protectedProcedure } from '@/server/api/trpc'
 import { buildCommentTree, findCommentWithParent } from '@/server/api/utils/commentTree'
 import { canManageCommentPins } from '@/server/api/utils/pinPermissions'
-import { notificationEventEmitter, NOTIFICATION_EVENTS } from '@/server/notifications/eventEmitter'
+import { recordCommentVoted } from '@/server/notifications/events/comment-events'
+import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { logAudit } from '@/server/services/audit.service'
-import { ListingCommentService } from '@/server/services/listing-comment.service'
+import { ReportCommentService } from '@/server/services/report-comment.service'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { handleCommentVoteTrustEffects } from '@/server/utils/vote-trust-effects'
@@ -27,10 +28,13 @@ import { AuditAction, AuditEntityType, Role } from '@orm/client'
 
 export const commentsRouter = createTRPCRouter({
   create: protectedProcedure.input(CreateCommentSchema).mutation(async ({ ctx, input }) => {
-    const service = new ListingCommentService(ctx.prisma)
-    return service.create({
-      ...input,
+    return new ReportCommentService(ctx.prisma).createHandheld({
+      reportId: input.listingId,
+      content: input.content,
       userId: ctx.session.user.id,
+      parentId: input.parentId,
+      challengeMode: 'challenge',
+      humanVerificationToken: input.humanVerificationToken,
       headers: ctx.headers,
     })
   }),
@@ -142,18 +146,6 @@ export const commentsRouter = createTRPCRouter({
 
     await repository.delete(input.commentId)
 
-    // Emit notification event
-    notificationEventEmitter.emitNotificationEvent({
-      eventType: NOTIFICATION_EVENTS.COMMENT_DELETED,
-      entityType: 'comment',
-      entityId: comment.id,
-      triggeredBy: ctx.session.user.id,
-      payload: {
-        listingId: comment.listingId,
-        commentId: comment.id,
-      },
-    })
-
     if (wasPinned && comment.listing) {
       await ctx.prisma.listing.update({
         where: { id: comment.listing.id },
@@ -217,6 +209,7 @@ export const commentsRouter = createTRPCRouter({
       let voteResult
       let scoreChange: number
       let trustActionNeeded: 'upvote' | 'downvote' | 'change' | 'remove' | null
+      let voteAction: VoteAction
 
       if (existingVote) {
         // If vote is the same, remove the vote (toggle)
@@ -229,6 +222,7 @@ export const commentsRouter = createTRPCRouter({
           scoreChange = existingVote.value ? -1 : 1
           voteResult = { message: 'Vote removed' }
           trustActionNeeded = 'remove'
+          voteAction = 'deleted'
         } else {
           voteResult = await tx.commentVote.update({
             where: { userId_commentId: { userId, commentId } },
@@ -238,6 +232,7 @@ export const commentsRouter = createTRPCRouter({
           // Update score: changing from downvote to upvote = +2, from upvote to downvote = -2
           scoreChange = value ? 2 : -2
           trustActionNeeded = 'change'
+          voteAction = 'updated'
         }
       } else {
         voteResult = await tx.commentVote.create({
@@ -247,6 +242,7 @@ export const commentsRouter = createTRPCRouter({
         // Update score: +1 for upvote, -1 for downvote
         scoreChange = value ? 1 : -1
         trustActionNeeded = value ? 'upvote' : 'downvote'
+        voteAction = 'created'
       }
 
       // Update the comment score
@@ -272,20 +268,13 @@ export const commentsRouter = createTRPCRouter({
         })
       }
 
-      // Notify comment author on new votes / direction changes; skip on toggle-off.
-      if (comment && trustActionNeeded !== null && trustActionNeeded !== 'remove') {
-        notificationEventEmitter.emitNotificationEvent({
-          eventType: NOTIFICATION_EVENTS.COMMENT_VOTED,
-          entityType: 'comment',
-          entityId: comment.id,
-          triggeredBy: ctx.session.user.id,
-          payload: {
-            listingId: comment.listingId,
-            commentId: comment.id,
-            voteValue: value,
-          },
-        })
-      }
+      await recordCommentVoted(tx, {
+        listingType: 'handheld',
+        commentId,
+        userId,
+        action: voteAction,
+        value,
+      })
 
       const finalVoteValue = existingVote?.value === value ? null : value
       analytics.engagement.commentVote({

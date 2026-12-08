@@ -30,7 +30,6 @@ import { gamesRouter } from './routers/games'
 import { igdbRouter } from './routers/igdb'
 import { listingReportsRouter } from './routers/listingReports'
 import { listingsRouter } from './routers/listings'
-import { listingVerificationsRouter } from './routers/listingVerifications'
 import { mobileRouter } from './routers/mobile'
 import { notificationsRouter } from './routers/notifications'
 import { pcListingReportsRouter } from './routers/pcListingReports'
@@ -93,7 +92,6 @@ export const appRouter = createTRPCRouter({
   igdb: igdbRouter,
   mobile: mobileRouter,
   verifiedDevelopers: verifiedDevelopersRouter,
-  listingVerifications: listingVerificationsRouter,
   listingReports: listingReportsRouter,
   titleIdTools: titleIdToolsRouter,
   releases: releasesRouter,

@@ -37,15 +37,6 @@ vi.mock('@/server/cache/invalidation', () => ({
   revalidateByTag: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: vi.fn() },
-  NOTIFICATION_EVENTS: {
-    GAME_STATUS_APPROVED: 'GAME_STATUS_APPROVED',
-    GAME_STATUS_REJECTED: 'GAME_STATUS_REJECTED',
-    GAME_STATUS_OVERRIDDEN: 'GAME_STATUS_OVERRIDDEN',
-  },
-}))
-
 vi.mock('@/lib/analytics', () => ({
   default: { performance: { errorOccurred: vi.fn() } },
 }))

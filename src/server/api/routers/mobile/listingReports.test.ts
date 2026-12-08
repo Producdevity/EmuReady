@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ReportReason, Role } from '@orm/client'
+import { NotificationEventType, NotificationSubjectType, ReportReason, Role } from '@orm/client'
 
 vi.unmock('@/server/api/mobileContext')
 
@@ -17,14 +17,6 @@ vi.mock('@/server/repositories/api-keys.repository', () => ({
   }),
 }))
 
-const mockEmitNotificationEvent = vi.fn()
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: mockEmitNotificationEvent },
-  NOTIFICATION_EVENTS: {
-    REPORT_CREATED: 'report.created',
-  },
-}))
-
 const { mobileListingReportsRouter } = await import('./listingReports')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'
@@ -33,16 +25,9 @@ const LISTING_ID = '00000000-0000-4000-a000-000000000010'
 const REPORT_ID = '00000000-0000-4000-a000-000000000020'
 
 function createMockPrisma() {
-  return {
-    listing: {
-      findUnique: vi.fn().mockResolvedValue({
-        id: LISTING_ID,
-        authorId: AUTHOR_ID,
-        author: { id: AUTHOR_ID },
-      }),
-    },
+  const transaction = {
+    notificationEvent: { create: vi.fn().mockResolvedValue({ id: 'event-1' }) },
     listingReport: {
-      findUnique: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({
         id: REPORT_ID,
         listingId: LISTING_ID,
@@ -50,11 +35,25 @@ function createMockPrisma() {
       }),
     },
   }
+  const prisma = {
+    $transaction: vi.fn((operation: (tx: typeof transaction) => Promise<unknown>) =>
+      operation(transaction),
+    ),
+    notificationEvent: { create: vi.fn() },
+    listing: {
+      findUnique: vi.fn().mockResolvedValue({
+        id: LISTING_ID,
+        authorId: AUTHOR_ID,
+        author: { id: AUTHOR_ID },
+      }),
+    },
+    listingReport: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn() },
+  }
+  return { prisma, transaction }
 }
 
-type MockPrisma = ReturnType<typeof createMockPrisma>
-
-function createCaller(prisma: MockPrisma = createMockPrisma()) {
+function createCaller() {
+  const { prisma, transaction } = createMockPrisma()
   return {
     caller: mobileListingReportsRouter.createCaller({
       session: {
@@ -73,6 +72,7 @@ function createCaller(prisma: MockPrisma = createMockPrisma()) {
       viewerId: USER_ID,
     }),
     prisma,
+    transaction,
   }
 }
 
@@ -81,8 +81,8 @@ describe('mobileListingReportsRouter create', () => {
     vi.clearAllMocks()
   })
 
-  it('creates a report and emits the same moderator notification event as web', async () => {
-    const { caller, prisma } = createCaller()
+  it('creates a report', async () => {
+    const { caller, prisma, transaction } = createCaller()
 
     const result = await caller.create({
       listingId: LISTING_ID,
@@ -95,7 +95,8 @@ describe('mobileListingReportsRouter create', () => {
       success: true,
       message: 'Report submitted successfully',
     })
-    expect(prisma.listingReport.create).toHaveBeenCalledWith(
+    expect(prisma.listingReport.create).not.toHaveBeenCalled()
+    expect(transaction.listingReport.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           listingId: LISTING_ID,
@@ -104,16 +105,24 @@ describe('mobileListingReportsRouter create', () => {
         }),
       }),
     )
-    expect(mockEmitNotificationEvent).toHaveBeenCalledWith({
-      eventType: 'report.created',
-      entityType: 'listingReport',
-      entityId: REPORT_ID,
-      triggeredBy: USER_ID,
-      payload: {
-        reportId: REPORT_ID,
-        reportReason: ReportReason.SPAM,
-        listingId: LISTING_ID,
+  })
+
+  it('alerts moderators through an event recorded in the same transaction', async () => {
+    const { caller, prisma, transaction } = createCaller()
+
+    await caller.create({ listingId: LISTING_ID, reason: ReportReason.SPAM })
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1)
+    expect(prisma.notificationEvent.create).not.toHaveBeenCalled()
+    expect(transaction.notificationEvent.create).toHaveBeenCalledExactlyOnceWith({
+      data: {
+        type: NotificationEventType.ABUSE_REPORT_CREATED,
+        actorId: USER_ID,
+        subjectType: NotificationSubjectType.LISTING,
+        subjectId: LISTING_ID,
+        params: { abuseReportId: REPORT_ID },
       },
+      select: { id: true },
     })
   })
 })

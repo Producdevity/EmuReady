@@ -45,12 +45,10 @@ import {
 import { createActorFromSession } from '@/server/auth/actor'
 import {
   invalidateGame,
-  invalidateGameRelatedContent,
   invalidateListPages,
   invalidateSitemap,
   revalidateByTag,
 } from '@/server/cache/invalidation'
-import { notificationEventEmitter, NOTIFICATION_EVENTS } from '@/server/notifications/eventEmitter'
 import { assertCanEditOwnPendingGame } from '@/server/policies/game-edit.policy'
 import { assertGameImageUrlsAllowed } from '@/server/policies/game-image-url.policy'
 import { GamesRepository } from '@/server/repositories/games.repository'
@@ -567,12 +565,13 @@ export const gamesRouter = createTRPCRouter({
   approveGame: approveGamesProcedure
     .input(ApproveGameSchema)
     .output(GameModerationResultSchema)
-    .mutation(({ ctx, input }) =>
-      new GameModerationService(new GameModerationRepository(ctx.prisma)).review(
+    .mutation(async ({ ctx, input }) => {
+      const game = await new GameModerationService(new GameModerationRepository(ctx.prisma)).review(
         createActorFromSession(ctx.session),
         input,
-      ),
-    ),
+      )
+      return { status: game.status }
+    }),
 
   bulkApproveGames: approveGamesProcedure
     .input(BulkApproveGamesSchema)
@@ -705,105 +704,22 @@ export const gamesRouter = createTRPCRouter({
   // SUPER_ADMIN only: Override game status regardless of current state
   overrideStatus: superAdminProcedure
     .input(OverrideGameStatusSchema)
+    .output(GameModerationResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const { gameId, newStatus, overrideNotes } = input
-      const superAdminUserId = ctx.session.user.id
-
-      const gameToOverride = await ctx.prisma.game.findUnique({
-        where: { id: gameId },
-      })
-
-      if (!gameToOverride) return ResourceError.game.notFound()
-
-      const updatedGame = await ctx.prisma.game.update({
-        where: { id: gameId },
-        data: {
-          status: newStatus,
-          approvedBy: superAdminUserId,
-          approvedAt: new Date(),
-        },
-        include: {
-          system: true,
-          submitter: { select: { id: true, name: true, email: true } },
-          approver: { select: { id: true, name: true, email: true } },
-        },
-      })
-
-      gameStatsCache.delete(GAME_STATS_CACHE_KEY) // Invalidate cache when game status changes
-
-      // Invalidate SEO cache
-      await invalidateGameRelatedContent(gameId)
-      if (newStatus === ApprovalStatus.APPROVED) {
-        await invalidateSitemap()
-        await revalidateByTag('games')
-        await revalidateByTag(`game-${gameId}`)
-        await revalidateByTag(`system-${gameToOverride.systemId}`)
-      }
-
-      // Emit notification event for game status override
-      if (gameToOverride.submittedBy) {
-        notificationEventEmitter.emitNotificationEvent({
-          eventType: NOTIFICATION_EVENTS.GAME_STATUS_OVERRIDDEN,
-          entityType: 'game',
-          entityId: gameId,
-          triggeredBy: superAdminUserId,
-          payload: {
-            gameId,
-            overriddenBy: superAdminUserId,
-            overriddenAt: updatedGame.approvedAt,
-            newStatus,
-            overrideNotes,
-          },
-        })
-      }
-
-      return {
-        ...updatedGame,
-        overrideNotes,
-      }
+      const game = await new GameModerationService(
+        new GameModerationRepository(ctx.prisma),
+      ).overrideStatus(createActorFromSession(ctx.session), input)
+      return { status: game.status }
     }),
 
   // ADMIN and SUPER_ADMIN: Update game status (same as override but with role check)
   updateStatus: approveGamesProcedure
     .input(OverrideGameStatusSchema)
+    .output(GameModerationResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const { gameId, newStatus, overrideNotes } = input
-      const adminUserId = ctx.session.user.id
-
-      const gameToUpdate = await ctx.prisma.game.findUnique({
-        where: { id: gameId },
-      })
-
-      if (!gameToUpdate) return ResourceError.game.notFound()
-
-      const updatedGame = await ctx.prisma.game.update({
-        where: { id: gameId },
-        data: {
-          status: newStatus,
-          approvedBy: adminUserId,
-          approvedAt: new Date(),
-        },
-        include: {
-          system: true,
-          submitter: { select: { id: true, name: true, email: true } },
-          approver: { select: { id: true, name: true, email: true } },
-        },
-      })
-
-      gameStatsCache.delete(GAME_STATS_CACHE_KEY) // Invalidate cache when game status changes
-
-      // Invalidate SEO cache
-      await invalidateGameRelatedContent(gameId)
-      if (newStatus === ApprovalStatus.APPROVED) {
-        await invalidateSitemap()
-        await revalidateByTag('games')
-        await revalidateByTag(`game-${gameId}`)
-        await revalidateByTag(`system-${gameToUpdate.systemId}`)
-      }
-
-      return {
-        ...updatedGame,
-        notes: overrideNotes,
-      }
+      const game = await new GameModerationService(
+        new GameModerationRepository(ctx.prisma),
+      ).overrideStatus(createActorFromSession(ctx.session), input)
+      return { status: game.status }
     }),
 })

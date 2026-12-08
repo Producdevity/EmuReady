@@ -1,5 +1,4 @@
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import analytics from '@/lib/analytics'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
   CreatePcListingCommentSchema,
@@ -13,11 +12,12 @@ import {
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
 import { buildCommentTree, findCommentWithParent } from '@/server/api/utils/commentTree'
 import { canManageCommentPins } from '@/server/api/utils/pinPermissions'
-import { NOTIFICATION_EVENTS, notificationEventEmitter } from '@/server/notifications/eventEmitter'
+import { recordCommentVoted } from '@/server/notifications/events/comment-events'
+import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { logAudit } from '@/server/services/audit.service'
+import { ReportCommentService } from '@/server/services/report-comment.service'
 import { isUserBanned } from '@/server/utils/query-builders'
-import { checkSpamContent } from '@/server/utils/spam-check'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { handleCommentVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { canDeleteComment, canEditComment } from '@/utils/permissions'
@@ -89,68 +89,15 @@ export const commentsRouter = createTRPCRouter({
   create: protectedProcedure
     .input(CreatePcListingCommentSchema)
     .mutation(async ({ ctx, input }) => {
-      const { pcListingId, content, parentId, humanVerificationToken } = input
-      const userId = ctx.session.user.id
-
-      const targets = await new PcListingsRepository(ctx.prisma).commentTargets(
-        pcListingId,
-        parentId,
-      )
-
-      if (!targets.pcListing) return ResourceError.pcListing.notFound()
-
-      if (parentId && targets.parent?.pcListingId !== pcListingId) {
-        return ResourceError.comment.parentNotFound()
-      }
-
-      await createUserBlockService(ctx.prisma).assertCanInteract(userId, [
-        targets.pcListing.authorId,
-        ...targets.threadAuthorIds,
-      ])
-
-      await checkSpamContent({
-        prisma: ctx.prisma,
-        userId,
-        content,
-        entityType: 'pcComment',
+      return new ReportCommentService(ctx.prisma).createPc({
+        reportId: input.pcListingId,
+        content: input.content,
+        userId: ctx.session.user.id,
+        parentId: input.parentId,
         challengeMode: 'challenge',
-        humanVerificationToken,
+        humanVerificationToken: input.humanVerificationToken,
         headers: ctx.headers,
       })
-
-      const comment = await ctx.prisma.pcListingComment.create({
-        data: { content, userId, pcListingId, parentId },
-        include: {
-          user: {
-            select: { id: true, name: true, profileImage: true, role: true },
-          },
-        },
-      })
-
-      notificationEventEmitter.emitNotificationEvent({
-        eventType: parentId
-          ? NOTIFICATION_EVENTS.COMMENT_REPLIED
-          : NOTIFICATION_EVENTS.LISTING_COMMENTED,
-        entityType: 'pcListing',
-        entityId: pcListingId,
-        triggeredBy: userId,
-        payload: {
-          pcListingId,
-          commentId: comment.id,
-          parentId,
-          commentText: content,
-        },
-      })
-
-      analytics.engagement.comment({
-        action: parentId ? 'reply' : 'created',
-        commentId: comment.id,
-        listingId: pcListingId,
-        isReply: !!parentId,
-        contentLength: content.length,
-      })
-
-      return comment
     }),
 
   edit: protectedProcedure.input(UpdatePcListingCommentSchema).mutation(async ({ ctx, input }) => {
@@ -280,6 +227,7 @@ export const commentsRouter = createTRPCRouter({
       let voteResult
       let scoreChange: number
       let trustAction: 'upvote' | 'downvote' | 'change' | 'remove' | null
+      let voteAction: VoteAction
 
       if (existingVote) {
         if (existingVote.value === value) {
@@ -289,6 +237,7 @@ export const commentsRouter = createTRPCRouter({
           scoreChange = existingVote.value ? -1 : 1
           voteResult = { message: 'Vote removed' }
           trustAction = 'remove'
+          voteAction = 'deleted'
         } else {
           voteResult = await tx.pcListingCommentVote.update({
             where: { userId_commentId: { userId, commentId } },
@@ -296,6 +245,7 @@ export const commentsRouter = createTRPCRouter({
           })
           scoreChange = value ? 2 : -2
           trustAction = 'change'
+          voteAction = 'updated'
         }
       } else {
         voteResult = await tx.pcListingCommentVote.create({
@@ -303,6 +253,7 @@ export const commentsRouter = createTRPCRouter({
         })
         scoreChange = value ? 1 : -1
         trustAction = value ? 'upvote' : 'downvote'
+        voteAction = 'created'
       }
 
       const updatedComment = await tx.pcListingComment.update({
@@ -327,19 +278,13 @@ export const commentsRouter = createTRPCRouter({
         })
       }
 
-      if (trustAction !== null && trustAction !== 'remove') {
-        notificationEventEmitter.emitNotificationEvent({
-          eventType: NOTIFICATION_EVENTS.COMMENT_VOTED,
-          entityType: 'comment',
-          entityId: comment.id,
-          triggeredBy: userId,
-          payload: {
-            pcListingId: comment.pcListingId,
-            commentId: comment.id,
-            voteValue: value,
-          },
-        })
-      }
+      await recordCommentVoted(tx, {
+        listingType: 'pc',
+        commentId,
+        userId,
+        action: voteAction,
+        value,
+      })
 
       return voteResult
     })

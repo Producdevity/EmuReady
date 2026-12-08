@@ -1,12 +1,16 @@
 import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
+import { announcementNotificationTypeSchema } from '@/features/notifications/shared/notification-events.schemas'
+import {
+  InternalPathSchema,
+  NotificationIdSchema,
+} from '@/features/notifications/shared/notifications.schemas'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { NotificationCategory, NotificationType } from '@orm'
 
 export const GetNotificationsSchema = z
   .object({
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
-    offset: z.number().int().safe().min(0).optional(),
     page: z.number().int().safe().min(1).optional(),
     isRead: z.boolean().optional(),
     category: z.nativeEnum(NotificationCategory).optional(),
@@ -33,21 +37,16 @@ export const UpdateListingNotificationPreferenceSchema = z.object({
 export const CreateSystemNotificationSchema = z.object({
   title: z.string().max(255),
   message: z.string(),
-  actionUrl: z.string().optional(),
-  type: z.enum([
-    NotificationType.MAINTENANCE_NOTICE,
-    NotificationType.FEATURE_ANNOUNCEMENT,
-    NotificationType.POLICY_UPDATE,
-  ]),
-  metadata: z.record(z.unknown()).optional(),
+  actionUrl: InternalPathSchema.optional(),
+  type: announcementNotificationTypeSchema,
 })
 
 export const MarkAsReadSchema = z.object({
-  notificationId: z.string(),
+  notificationId: NotificationIdSchema,
 })
 
 export const DeleteNotificationSchema = z.object({
-  notificationId: z.string(),
+  notificationId: NotificationIdSchema,
 })
 
 export const GetListingPreferencesSchema = z.object({

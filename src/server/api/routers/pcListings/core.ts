@@ -1,3 +1,9 @@
+import { toPcVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
+import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
+import {
+  PcDeveloperVerificationSchema,
+  RemovedPcDeveloperVerificationSchema,
+} from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import { VoteEffectsRepository } from '@/features/reports/voting/server/vote-effects.repository'
 import { VoteEffectsService } from '@/features/reports/voting/server/vote-effects.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
@@ -23,7 +29,7 @@ import {
 import {
   createListingProcedure,
   createTRPCRouter,
-  permissionProcedure,
+  developerProcedure,
   protectedProcedure,
   publicProcedure,
 } from '@/server/api/trpc'
@@ -32,6 +38,7 @@ import {
   invalidatePcListingSeo,
   invalidatePcListingSeoForUpdate,
 } from '@/server/cache/invalidation'
+import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
@@ -42,7 +49,7 @@ import { checkSpamContent } from '@/server/utils/spam-check'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { updatePcListingVoteCounts } from '@/server/utils/vote-counts'
 import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
-import { PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { hasRolePermission, isModerator } from '@/utils/permissions'
 import { ApprovalStatus, Role, TrustAction, type PcListingVote } from '@orm'
 import { invalidatePcListingStatsCache } from './utils'
@@ -452,6 +459,13 @@ export const coreRouter = createTRPCRouter({
         listingType: 'pc',
         authorId: pcListing.authorId,
       })
+      await recordReportVoted(tx, {
+        listingId: pcListingId,
+        listingType: 'pc',
+        userId,
+        action: result.action,
+        value: value,
+      })
 
       return result
     })
@@ -460,10 +474,8 @@ export const coreRouter = createTRPCRouter({
     const voteEffects = new VoteEffectsService(new VoteEffectsRepository(ctx.prisma))
     await voteEffects.afterCommit({
       listingId: pcListingId,
-      listingType: 'pc',
       userId,
       action: voteResult.action,
-      voteId: voteResult.vote?.id ?? null,
       value,
       previousValue: voteResult.previousValue,
     })
@@ -522,64 +534,30 @@ export const coreRouter = createTRPCRouter({
     }),
   },
 
-  // Verification
-  verify: permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)
+  verify: developerProcedure
     .input(VerifyPcListingAdminSchema)
+    .output(PcDeveloperVerificationSchema)
     .mutation(async ({ ctx, input }) => {
-      const { pcListingId, notes } = input
-      const verifierId = ctx.session.user.id
-
-      const pcListing = await ctx.prisma.pcListing.findUnique({
-        where: { id: pcListingId },
+      const verification = await createDeveloperVerificationService(ctx.prisma).verify({
+        reportType: 'pc',
+        reportId: input.pcListingId,
+        actorId: ctx.session.user.id,
+        notes: input.notes,
       })
-
-      if (!pcListing) {
-        return ResourceError.pcListing.notFound()
-      }
-
-      const existingVerification = await ctx.prisma.pcListingDeveloperVerification.findUnique({
-        where: {
-          pcListingId_verifiedBy: {
-            pcListingId,
-            verifiedBy: verifierId,
-          },
-        },
-      })
-
-      if (existingVerification) {
-        return AppError.badRequest('You have already verified this listing')
-      }
-
-      return ctx.prisma.pcListingDeveloperVerification.create({
-        data: {
-          pcListingId,
-          verifiedBy: verifierId,
-          notes,
-        },
-        include: {
-          developer: { select: { id: true, name: true } },
-        },
-      })
+      return toPcVerification(verification)
     }),
 
-  removeVerification: permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)
+  removeVerification: protectedProcedure
     .input(RemovePcListingVerificationSchema)
+    .output(RemovedPcDeveloperVerificationSchema)
     .mutation(async ({ ctx, input }) => {
-      const verification = await ctx.prisma.pcListingDeveloperVerification.findUnique({
-        where: { id: input.verificationId },
+      const verification = await createDeveloperVerificationService(ctx.prisma).unverify({
+        reportType: 'pc',
+        verificationId: input.verificationId,
+        actorId: ctx.session.user.id,
+        requestingUserRole: ctx.session.user.role,
       })
-
-      if (!verification) {
-        return ResourceError.verification.notFound()
-      }
-
-      if (verification.verifiedBy !== ctx.session.user.id && !isModerator(ctx.session.user.role)) {
-        return ResourceError.verification.canOnlyRemoveOwn()
-      }
-
-      return ctx.prisma.pcListingDeveloperVerification.delete({
-        where: { id: input.verificationId },
-      })
+      return toPcVerification(verification)
     }),
 
   getVerifications: publicProcedure

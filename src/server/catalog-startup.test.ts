@@ -7,11 +7,15 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/logger', () => ({ logger: mocks.logger }))
-vi.mock('./notifications/init', () => ({ initializeNotificationService: mocks.notification }))
+vi.mock('@/features/notifications/server/worker/notification.worker', () => ({
+  startNotificationWorker: mocks.notification,
+}))
+vi.mock('@/server/db', () => ({ prisma: {} }))
 
 beforeEach(() => {
   vi.resetModules()
   vi.resetAllMocks()
+  mocks.notification.mockReturnValue(true)
   vi.useFakeTimers()
   vi.stubEnv('NODE_ENV', 'production')
   vi.stubEnv('CI', '')
@@ -42,7 +46,7 @@ describe('real catalog startup', () => {
     await server.initializeServerOnce()
     await vi.waitFor(() => {
       expect(server.getServiceStatus()).toMatchObject({
-        notification: { initialized: true },
+        notificationWorker: { running: true },
         switchGame: { initialized: true },
         threeDsGame: { initialized: true },
       })
