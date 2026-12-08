@@ -1313,7 +1313,7 @@ describe('retention', () => {
     ).toEqual([pruned.listing.id, done.listing.id].sort())
   })
 
-  it('deletes the claim of a FAILED event before the event reaches its retention', async () => {
+  it('deletes the claim of a FAILED event in the same pass that prunes the event', async () => {
     const [author] = await createUsers('author')
     const report = await createHandheldReport(author)
     const failed = await createProcessedEvent(NotificationEventStatus.FAILED, daysAgo(91))
