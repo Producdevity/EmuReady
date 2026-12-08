@@ -34,10 +34,13 @@ vi.mock('@/server/utils/vote-counts', () => ({
 const mockRecordReportVoteNotification = vi.fn().mockResolvedValue(undefined)
 const mockRecordCommentVoted = vi.fn().mockResolvedValue(undefined)
 const mockRecordCommentCreated = vi.fn().mockResolvedValue(undefined)
-const mockRecordDeveloperVerified = vi.fn().mockResolvedValue(undefined)
 vi.mock('@/server/notifications/events/report-events', () => ({
   recordReportVoted: (...args: unknown[]) => mockRecordReportVoteNotification(...args),
-  recordDeveloperVerified: (...args: unknown[]) => mockRecordDeveloperVerified(...args),
+}))
+
+const developerVerification = vi.hoisted(() => ({ verify: vi.fn(), unverify: vi.fn() }))
+vi.mock('@/features/reports/developer-verification/server/developer-verification.service', () => ({
+  createDeveloperVerificationService: () => developerVerification,
 }))
 vi.mock('@/server/notifications/events/comment-events', () => ({
   recordCommentVoted: (...args: unknown[]) => mockRecordCommentVoted(...args),
@@ -160,6 +163,7 @@ const LISTING_ID_B = '00000000-0000-4000-a000-000000000011'
 const LISTING_ID_C = '00000000-0000-4000-a000-000000000012'
 const LISTING_ID_D = '00000000-0000-4000-a000-000000000013'
 const COMMENT_ID = '00000000-0000-4000-a000-000000000020'
+const VERIFICATION_ID = '00000000-0000-4000-a000-000000000050'
 
 function createMockPrisma() {
   const mockTx = {
@@ -231,10 +235,6 @@ function createMockPrisma() {
     verifiedDeveloper: {
       findMany: vi.fn().mockResolvedValue([]),
     },
-    pcListingDeveloperVerification: {
-      findUnique: vi.fn().mockResolvedValue(null),
-      create: vi.fn().mockResolvedValue({ id: 'verification-1', pcListingId: LISTING_ID }),
-    },
     userBlock: {
       findMany: vi.fn().mockResolvedValue([]),
       findFirst: vi.fn().mockResolvedValue(null),
@@ -295,22 +295,62 @@ describe('pcListings trust integration', () => {
   })
 
   describe('verify', () => {
-    it('records the developer verification as a PC Report event in the same transaction', async () => {
-      const { caller, prisma } = createCaller({
-        userId: ADMIN_ID,
-        role: Role.ADMIN,
-        permissions: [PERMISSIONS.APPROVE_LISTINGS],
-      })
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
+    const verification = {
+      id: 'verification-1',
+      reportId: LISTING_ID,
+      authorId: AUTHOR_ID,
+      verifiedBy: USER_ID,
+      verifiedAt: new Date('2026-12-01T00:00:00Z'),
+      notes: 'Runs well',
+      developer: { id: USER_ID, name: 'Developer', profileImage: null },
+    }
 
-      await caller.verify({ pcListingId: LISTING_ID })
+    it('verifies through the developer verification service and keeps the PC response shape', async () => {
+      developerVerification.verify.mockResolvedValue(verification)
+      const { caller } = createCaller({ role: Role.DEVELOPER })
 
-      expect(prisma.$transaction).toHaveBeenCalled()
-      expect(prisma.pcListingDeveloperVerification.create).toHaveBeenCalled()
-      expect(mockRecordDeveloperVerified).toHaveBeenCalledWith(expect.anything(), {
+      const result = await caller.verify({ pcListingId: LISTING_ID, notes: 'Runs well' })
+
+      expect(developerVerification.verify).toHaveBeenCalledWith({
         reportType: 'pc',
         reportId: LISTING_ID,
-        actorId: ADMIN_ID,
+        actorId: USER_ID,
+        notes: 'Runs well',
+      })
+      expect(result).toEqual({
+        id: 'verification-1',
+        pcListingId: LISTING_ID,
+        verifiedBy: USER_ID,
+        verifiedAt: verification.verifiedAt,
+        notes: 'Runs well',
+        developer: { id: USER_ID, name: 'Developer' },
+      })
+    })
+
+    it('requires the developer role', async () => {
+      const { caller } = createCaller({ role: Role.USER })
+
+      await expect(caller.verify({ pcListingId: LISTING_ID })).rejects.toThrow()
+      expect(developerVerification.verify).not.toHaveBeenCalled()
+    })
+
+    it('removes a verification through the service', async () => {
+      developerVerification.unverify.mockResolvedValue(verification)
+      const { caller } = createCaller({ role: Role.DEVELOPER })
+
+      const result = await caller.removeVerification({ verificationId: VERIFICATION_ID })
+
+      expect(developerVerification.unverify).toHaveBeenCalledWith({
+        reportType: 'pc',
+        verificationId: VERIFICATION_ID,
+        actorId: USER_ID,
+      })
+      expect(result).toEqual({
+        id: 'verification-1',
+        pcListingId: LISTING_ID,
+        verifiedBy: USER_ID,
+        verifiedAt: verification.verifiedAt,
+        notes: 'Runs well',
       })
     })
   })
@@ -438,7 +478,7 @@ describe('pcListings trust integration', () => {
       prisma.pcListingComment.update.mockResolvedValue({ id: COMMENT_ID, score: 1 })
     }
 
-    it('records COMMENT_VOTED on a new upvote', async () => {
+    it('passes a new vote to the COMMENT_VOTED rule', async () => {
       const { caller, prisma } = createCaller()
       setupComment(prisma)
 
@@ -448,11 +488,12 @@ describe('pcListings trust integration', () => {
         listingType: 'pc',
         commentId: COMMENT_ID,
         userId: USER_ID,
+        action: 'created',
         value: true,
       })
     })
 
-    it('does NOT record COMMENT_VOTED on a vote change', async () => {
+    it('passes a flipped vote to the COMMENT_VOTED rule', async () => {
       const { caller, prisma } = createCaller()
       setupComment(prisma)
       prisma.pcListingCommentVote.findUnique.mockResolvedValue({
@@ -463,10 +504,13 @@ describe('pcListings trust integration', () => {
 
       await caller.voteComment({ commentId: COMMENT_ID, value: false })
 
-      expect(mockRecordCommentVoted).not.toHaveBeenCalled()
+      expect(mockRecordCommentVoted).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: 'updated', value: false }),
+      )
     })
 
-    it('does NOT record COMMENT_VOTED on toggle-off (remove)', async () => {
+    it('passes a removed vote to the COMMENT_VOTED rule', async () => {
       const { caller, prisma } = createCaller()
       setupComment(prisma)
       prisma.pcListingCommentVote.findUnique.mockResolvedValue({
@@ -477,7 +521,10 @@ describe('pcListings trust integration', () => {
 
       await caller.voteComment({ commentId: COMMENT_ID, value: true })
 
-      expect(mockRecordCommentVoted).not.toHaveBeenCalled()
+      expect(mockRecordCommentVoted).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: 'deleted' }),
+      )
     })
   })
 

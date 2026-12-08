@@ -33,6 +33,7 @@ import {
   recordCommentVoted,
 } from '@/server/notifications/events/comment-events'
 import { recordReportVoted } from '@/server/notifications/events/report-events'
+import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { getDriverVersions } from '@/server/utils/driver-versions'
@@ -562,6 +563,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         const existingVote = await tx.commentVote.findUnique({
           where: { userId_commentId: { userId, commentId: input.commentId } },
         })
+        if (!existingVote && input.value === null) return { message: 'No vote to remove' }
         await createUserBlockService(tx).assertCanVote(
           userId,
           [comment.listing.authorId, ...replyChainAuthorIds],
@@ -571,6 +573,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         let voteResult: unknown
         let scoreChange: number
         let trustActionNeeded: 'upvote' | 'downvote' | 'change' | 'remove' | null
+        let voteAction: VoteAction
 
         if (existingVote) {
           if (input.value === null || existingVote.value === input.value) {
@@ -581,6 +584,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
             scoreChange = existingVote.value ? -1 : 1
             voteResult = { message: 'Vote removed' }
             trustActionNeeded = 'remove'
+            voteAction = 'deleted'
           } else {
             // Change vote
             voteResult = await tx.commentVote.update({
@@ -589,14 +593,15 @@ export const mobileListingsRouter = createMobileTRPCRouter({
             })
             scoreChange = input.value ? 2 : -2
             trustActionNeeded = 'change'
+            voteAction = 'updated'
           }
         } else {
-          // New vote
           voteResult = await tx.commentVote.create({
             data: { userId, commentId: input.commentId, value: !!input.value },
           })
           scoreChange = input.value ? 1 : -1
           trustActionNeeded = input.value ? 'upvote' : 'downvote'
+          voteAction = 'created'
         }
 
         // Update the comment score
@@ -622,14 +627,13 @@ export const mobileListingsRouter = createMobileTRPCRouter({
           })
         }
 
-        if (trustActionNeeded === 'upvote' || trustActionNeeded === 'downvote') {
-          await recordCommentVoted(tx, {
-            listingType: 'handheld',
-            commentId: input.commentId,
-            userId,
-            value: trustActionNeeded === 'upvote',
-          })
-        }
+        await recordCommentVoted(tx, {
+          listingType: 'handheld',
+          commentId: input.commentId,
+          userId,
+          action: voteAction,
+          value: !!input.value,
+        })
 
         // Analytics
         const finalVoteValue =

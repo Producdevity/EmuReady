@@ -455,7 +455,7 @@ describe('mobile listings trust integration', () => {
       )
     })
 
-    it('records COMMENT_VOTED on a new upvote', async () => {
+    it('passes a new vote to the COMMENT_VOTED rule', async () => {
       const { caller, prisma } = createCaller()
       prisma.comment.findUnique.mockResolvedValue({
         id: COMMENT_ID,
@@ -471,11 +471,12 @@ describe('mobile listings trust integration', () => {
         listingType: 'handheld',
         commentId: COMMENT_ID,
         userId: USER_ID,
+        action: 'created',
         value: true,
       })
     })
 
-    it('does NOT record COMMENT_VOTED on toggle-off (remove)', async () => {
+    it('passes a removed vote to the COMMENT_VOTED rule', async () => {
       const { caller, prisma } = createCaller()
       prisma.comment.findUnique.mockResolvedValue({
         id: COMMENT_ID,
@@ -491,6 +492,26 @@ describe('mobile listings trust integration', () => {
 
       await caller.voteComment({ commentId: COMMENT_ID, value: true })
 
+      expect(mockRecordCommentVoted).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: 'deleted' }),
+      )
+    })
+
+    it('does nothing when asked to remove a vote that does not exist', async () => {
+      const { caller, prisma } = createCaller()
+      prisma.comment.findUnique.mockResolvedValue({
+        id: COMMENT_ID,
+        userId: AUTHOR_ID,
+        listingId: LISTING_ID,
+        listing: { authorId: AUTHOR_ID },
+      })
+      prisma.commentVote.findUnique.mockResolvedValue(null)
+
+      await caller.voteComment({ commentId: COMMENT_ID, value: null })
+
+      expect(prisma.commentVote.create).not.toHaveBeenCalled()
+      expect(prisma.comment.update).not.toHaveBeenCalled()
       expect(mockRecordCommentVoted).not.toHaveBeenCalled()
     })
 

@@ -294,7 +294,7 @@ describe('handheld comments router — voteComment', () => {
     )
   })
 
-  it('records COMMENT_VOTED in the vote transaction on new upvote', async () => {
+  it('passes a new vote to the COMMENT_VOTED rule inside the vote transaction', async () => {
     const { caller, prisma } = createCaller()
     setupCommentMocks(prisma)
 
@@ -304,11 +304,12 @@ describe('handheld comments router — voteComment', () => {
       listingType: 'handheld',
       commentId: COMMENT_ID,
       userId: USER_ID,
+      action: 'created',
       value: true,
     })
   })
 
-  it('does NOT record COMMENT_VOTED on toggle-off', async () => {
+  it('passes a removed vote to the COMMENT_VOTED rule', async () => {
     const { caller, prisma } = createCaller()
     setupCommentMocks(prisma)
     prisma.commentVote.findUnique.mockResolvedValue({
@@ -319,7 +320,10 @@ describe('handheld comments router — voteComment', () => {
 
     await caller.vote({ commentId: COMMENT_ID, value: true })
 
-    expect(mockRecordCommentVoted).not.toHaveBeenCalled()
+    expect(mockRecordCommentVoted).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ action: 'deleted' }),
+    )
   })
 
   it('fetches existingVote inside the $transaction callback', async () => {
