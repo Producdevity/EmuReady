@@ -6,12 +6,6 @@ export const NOTIFICATION_INBOX_SELECT = {
   category: true,
   params: true,
   eventCount: true,
-  // The most recent actor who still has an account.
-  actors: {
-    select: { user: { select: { name: true } } },
-    orderBy: { createdAt: 'desc' },
-    take: 1,
-  },
   lastEventAt: true,
   title: true,
   message: true,
@@ -22,7 +16,7 @@ export const NOTIFICATION_INBOX_SELECT = {
 
 export type NotificationInboxRecord = Prisma.NotificationGetPayload<{
   select: typeof NOTIFICATION_INBOX_SELECT
-}> & { actorCount: number }
+}> & { latestActorName: string | null; actorCount: number }
 
 export const NOTIFICATION_INBOX_ORDER = [
   { lastEventAt: 'desc' },

@@ -164,7 +164,7 @@ deliveries AS (
 ),
 written AS (
   INSERT INTO notifications (
-    id, "userId", type, category, event_id, group_key, open_group_key, params,
+    id, "userId", type, category, group_key, params,
     event_count, last_event_at, "isRead", "createdAt", "updatedAt"
   )
   SELECT
@@ -172,8 +172,6 @@ written AS (
     r."userId",
     $5::notification_type,
     $6::notification_category,
-    $1,
-    $7::text,
     $7::text,
     $8::jsonb,
     1,
@@ -182,9 +180,8 @@ written AS (
     now(),
     now()
   FROM recipients AS r
-  ON CONFLICT ("userId", open_group_key) DO UPDATE SET
+  ON CONFLICT ("userId", group_key) WHERE group_key IS NOT NULL AND "isRead" = false DO UPDATE SET
     event_count = notifications.event_count + 1,
-    event_id = EXCLUDED.event_id,
     last_event_at = EXCLUDED.last_event_at,
     params = EXCLUDED.params,
     "updatedAt" = EXCLUDED."updatedAt"

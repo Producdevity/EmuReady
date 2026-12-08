@@ -1,17 +1,36 @@
-import { notificationEventSchema, type NotificationEventInput } from '@/schemas/notification-events'
+import {
+  notificationEventSchema,
+  type NotificationEventInput,
+} from '@/features/notifications/shared/notification-events.schemas'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { NotificationEventStatus, type NotificationEventType } from '@orm'
+import {
+  NotificationEventStatus,
+  type NotificationEventType,
+  type NotificationSubjectType,
+} from '@orm'
 import {
   claimNotificationEvents,
   deleteProcessedNotificationEvents,
+  lockNotificationRetention,
   renewNotificationEventLease,
   rescheduleNotificationEvent,
 } from '@orm/sql'
 
 export type ClaimedNotificationEvent = claimNotificationEvents.Result
+
+// For actions a user can undo and repeat: the actor triggers at most one event of this type per
+// subject for as long as the event row is kept.
+export function oncePerActorAndSubject(event: {
+  type: NotificationEventType
+  subjectType: NotificationSubjectType
+  subjectId: string
+  actorId: string
+}): { dedupeKey: string } {
+  return { dedupeKey: [event.type, event.subjectType, event.subjectId, event.actorId].join(':') }
+}
 
 type FinalStatus = typeof NotificationEventStatus.DONE | typeof NotificationEventStatus.FAILED
 
@@ -22,19 +41,26 @@ export class NotificationEventRepository extends PrismaRepository {
     super(prisma)
   }
 
-  async record(input: NotificationEventInput): Promise<string> {
+  // Returns whether a new event was recorded. Only an event with a dedupe key may be skipped: a
+  // taken key is the expected outcome of a repeated action, not an error.
+  async record(input: NotificationEventInput, options?: { dedupeKey: string }): Promise<boolean> {
     const event = notificationEventSchema.parse(input)
-    const row = await this.prisma.notificationEvent.create({
-      data: {
-        type: event.type,
-        actorId: event.actorId,
-        subjectType: event.subjectType,
-        subjectId: event.subjectId,
-        params: event.params,
-      },
-      select: { id: true },
+    const data = {
+      type: event.type,
+      actorId: event.actorId,
+      subjectType: event.subjectType,
+      subjectId: event.subjectId,
+      params: event.params,
+    }
+    if (!options) {
+      await this.prisma.notificationEvent.create({ data, select: { id: true } })
+      return true
+    }
+    const result = await this.prisma.notificationEvent.createMany({
+      data: { ...data, dedupeKey: options.dedupeKey },
+      skipDuplicates: true,
     })
-    return row.id
+    return result.count > 0
   }
 
   async claim(input: {
@@ -107,5 +133,12 @@ export class NotificationEventRepository extends PrismaRepository {
       deleteProcessedNotificationEvents(status, retentionDays, batchSize),
     )
     return row?.count ?? 0
+  }
+
+  // Must run inside a transaction: the lock is released when it ends. Returns false when another
+  // worker is running retention.
+  async tryLockRetention(): Promise<boolean> {
+    const [row] = await this.prisma.$queryRawTyped(lockNotificationRetention())
+    return row?.locked === true
   }
 }

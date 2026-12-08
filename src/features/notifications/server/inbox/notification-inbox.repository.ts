@@ -3,7 +3,7 @@ import {
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { type NotificationCategory, type Prisma } from '@orm'
-import { deleteReadNotifications } from '@orm/sql'
+import { deleteReadNotifications, getNotificationActorSummaries } from '@orm/sql'
 import {
   NOTIFICATION_INBOX_ORDER,
   NOTIFICATION_INBOX_SELECT,
@@ -24,10 +24,7 @@ function inboxWhere(userId: string, filter: InboxFilter): Prisma.NotificationWhe
 }
 
 // Marking a row read closes its group, so the next event for that group starts a new row.
-const READ_DATA = {
-  isRead: true,
-  openGroupKey: null,
-} satisfies Prisma.NotificationUpdateManyMutationInput
+const READ_DATA = { isRead: true } satisfies Prisma.NotificationUpdateManyMutationInput
 
 export class NotificationInboxRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
@@ -47,14 +44,20 @@ export class NotificationInboxRepository extends PrismaRepository {
       take: page.take,
     })
     if (records.length === 0) return []
-    // Counted for the page only: a relation _count in the select aggregates the whole actors table.
-    const counts = await this.prisma.notificationActor.groupBy({
-      by: ['notificationId'],
-      where: { notificationId: { in: records.map((record) => record.id) } },
-      _count: { _all: true },
+    // A relation select of actors fetches every actor row of the page, so actors are read per
+    // notification with a limit instead.
+    const summaries = await this.prisma.$queryRawTyped(
+      getNotificationActorSummaries(records.map((record) => record.id)),
+    )
+    const summaryById = new Map(summaries.map((summary) => [summary.notificationId, summary]))
+    return records.map((record) => {
+      const summary = summaryById.get(record.id)
+      return {
+        ...record,
+        latestActorName: summary?.latestActorName ?? null,
+        actorCount: summary?.actorCount ?? 0,
+      }
     })
-    const countById = new Map(counts.map((row) => [row.notificationId, row._count._all]))
-    return records.map((record) => ({ ...record, actorCount: countById.get(record.id) ?? 0 }))
   }
 
   async count(userId: string, filter: InboxFilter): Promise<number> {

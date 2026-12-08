@@ -1,7 +1,10 @@
 import { type ListingType } from '@/schemas/common'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { NotificationEventType } from '@orm'
-import { NotificationEventRepository } from './notification-event.repository'
+import {
+  NotificationEventRepository,
+  oncePerActorAndSubject,
+} from './notification-event.repository'
 import { commentSubjectType, reportSubjectType } from './report-subjects'
 import { type VoteAction, voteNotifies } from './vote-actions'
 
@@ -47,11 +50,12 @@ export async function recordCommentVoted(
   },
 ): Promise<void> {
   if (!voteNotifies(input.action)) return
-  await new NotificationEventRepository(tx).record({
+  const event = {
     type: NotificationEventType.COMMENT_VOTED,
     actorId: input.userId,
     subjectType: commentSubjectType(input.listingType),
     subjectId: input.commentId,
     params: { value: input.value },
-  })
+  }
+  await new NotificationEventRepository(tx).record(event, oncePerActorAndSubject(event))
 }

@@ -23,6 +23,16 @@ vi.mock('@orm/sql', () => ({
   })),
   clearNotificationDeliveries: vi.fn(() => ({ sql: 'clearNotificationDeliveries', params: [] })),
   deleteReadNotifications: vi.fn(() => ({ sql: 'deleteReadNotifications', params: [] })),
+  deleteStaleNotificationFanouts: vi.fn(() => ({
+    sql: 'deleteStaleNotificationFanouts',
+    params: [],
+  })),
+  claimNotificationFanout: vi.fn(() => ({ sql: 'claimNotificationFanout', params: [] })),
+  lockNotificationRetention: vi.fn(() => ({ sql: 'lockNotificationRetention', params: [] })),
+  getNotificationActorSummaries: vi.fn(() => ({
+    sql: 'getNotificationActorSummaries',
+    params: [],
+  })),
 }))
 
 const ormMock = {
@@ -196,8 +206,10 @@ const ormMock = {
     LISTING_VOTED: 'LISTING_VOTED',
     COMMENT_VOTED: 'COMMENT_VOTED',
     LISTING_APPROVED: 'LISTING_APPROVED',
+    LISTING_PUBLISHED: 'LISTING_PUBLISHED',
     LISTING_REJECTED: 'LISTING_REJECTED',
     LISTING_DEVELOPER_VERIFIED: 'LISTING_DEVELOPER_VERIFIED',
+    ABUSE_REPORT_CREATED: 'ABUSE_REPORT_CREATED',
     ABUSE_REPORT_RESOLVED: 'ABUSE_REPORT_RESOLVED',
     USER_ROLE_CHANGED: 'USER_ROLE_CHANGED',
     USER_BANNED: 'USER_BANNED',

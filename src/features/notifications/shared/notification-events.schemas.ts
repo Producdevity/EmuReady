@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { InternalPathSchema } from '@/features/notifications/shared/notifications.schemas'
 import {
   ApprovalStatus,
   NotificationEventType,
@@ -8,6 +7,7 @@ import {
   ReportStatus,
   Role,
 } from '@orm'
+import { InternalPathSchema } from './notifications.schemas'
 
 const reportSubjectTypeSchema = z.enum([
   NotificationSubjectType.LISTING,
@@ -64,6 +64,11 @@ export const notificationEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal(NotificationEventType.LISTING_APPROVED),
+    ...reportEventFields,
+    params: z.object({}),
+  }),
+  z.object({
+    type: z.literal(NotificationEventType.LISTING_PUBLISHED),
     ...reportEventFields,
     params: z.object({}),
   }),

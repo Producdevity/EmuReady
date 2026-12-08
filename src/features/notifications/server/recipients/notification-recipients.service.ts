@@ -1,8 +1,11 @@
 import {
+  type NotificationEvent,
+  type NotificationEventOf,
+} from '@/features/notifications/shared/notification-events.schemas'
+import {
   type NewReportTarget,
   type NotificationParams,
 } from '@/features/notifications/shared/notification-params.schemas'
-import { type NotificationEvent, type NotificationEventOf } from '@/schemas/notification-events'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import {
   ApprovalStatus,
@@ -10,6 +13,7 @@ import {
   NotificationSubjectType,
   NotificationType,
 } from '@orm'
+import { NotificationFanoutRepository } from './notification-fanout.repository'
 import {
   type NotificationAudience,
   type NotificationDraft,
@@ -40,9 +44,11 @@ function users(...userIds: (string | null)[]): NotificationAudience {
 // users come before drafts for query-defined audiences.
 export class NotificationRecipientsService {
   private readonly subjects: NotificationSubjectRepository
+  private readonly fanouts: NotificationFanoutRepository
 
   constructor(prisma: PrismaRepositoryClient) {
     this.subjects = new NotificationSubjectRepository(prisma)
+    this.fanouts = new NotificationFanoutRepository(prisma)
   }
 
   async plan(eventId: string, event: NotificationEvent): Promise<NotificationDraft[]> {
@@ -57,6 +63,8 @@ export class NotificationRecipientsService {
         return this.notifyCommentAuthor(eventId, event)
       case NotificationEventType.LISTING_APPROVED:
         return this.notifyApproval(eventId, event)
+      case NotificationEventType.LISTING_PUBLISHED:
+        return this.notifyNewReport(eventId, event)
       case NotificationEventType.LISTING_REJECTED:
         return this.notifyRejection(eventId, event)
       case NotificationEventType.ABUSE_REPORT_CREATED:
@@ -254,8 +262,7 @@ export class NotificationRecipientsService {
   ): Promise<NotificationDraft[]> {
     const report = await this.subjects.findReport(event.subjectType, event.subjectId)
     if (!report) return []
-
-    const drafts = [
+    return [
       this.draft(
         eventId,
         event,
@@ -265,14 +272,26 @@ export class NotificationRecipientsService {
         { report },
       ),
     ]
-    // The report may have been rejected again before the event was processed.
-    if (report.status !== ApprovalStatus.APPROVED) return drafts
+  }
+
+  private async notifyNewReport(
+    eventId: string,
+    event: NotificationEventOf<typeof NotificationEventType.LISTING_PUBLISHED>,
+  ): Promise<NotificationDraft[]> {
+    const report = await this.subjects.findReport(event.subjectType, event.subjectId)
+    // The report may have been rejected again before the event was processed; a later approval
+    // records another event.
+    if (!report || report.status !== ApprovalStatus.APPROVED) return []
+    // Each approval publishes the report again, but only the first event to claim it notifies.
+    if (!(await this.fanouts.claim(event.subjectType, event.subjectId, eventId))) return []
 
     // New-report notices are grouped per game, device or SoC and report kind, so a burst of
     // approvals reads "3 new Handheld Reports for ...". The report author is the actor: they are
-    // never told about their own report and people who blocked them are skipped. Audiences run
-    // in this order and each person gets at most one notice per report.
+    // never told about their own report, people who blocked them are skipped and a banned
+    // author's report reaches nobody. Audiences run in this order and each person gets at most
+    // one notice per report.
     const reportType = report.snapshot.reportType
+    const drafts: NotificationDraft[] = []
     const groups: {
       audience: NotificationAudience
       type: NotificationType
@@ -312,6 +331,7 @@ export class NotificationRecipientsService {
           {
             actorId: report.authorId,
             applyBlockFilter: true,
+            skipBannedActor: true,
             groupKey: `new-reports:${group.target.kind}:${group.target.id}:${reportType}`,
           },
         ),

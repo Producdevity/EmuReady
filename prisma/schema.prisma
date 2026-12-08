@@ -574,11 +574,7 @@ model Notification {
   userId          String
   type            NotificationType
   category        NotificationCategory
-  // Latest event merged into this row.
-  eventId         String?                    @map("event_id")
   groupKey        String?                    @map("group_key")
-  // Equals groupKey while unread and null once read: the target of the collapse upsert.
-  openGroupKey    String?                    @map("open_group_key")
   params          Json?
   // Events merged into this row, including the first.
   eventCount      Int                        @default(1) @map("event_count")
@@ -597,13 +593,12 @@ model Notification {
   updatedAt DateTime @updatedAt
 
   user   User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  event  NotificationEvent?  @relation(fields: [eventId], references: [id], onDelete: SetNull, map: "notifications_event_id_fkey")
   actors NotificationActor[]
 
-  @@unique([userId, openGroupKey], map: "notifications_user_id_open_group_key_key")
+  // A user has at most one unread row per group: the target of the collapse upsert.
+  @@unique([userId, groupKey], map: "notifications_user_id_unread_group_key_key", where: { groupKey: { not: null }, isRead: false })
   @@index([userId, isRead])
   @@index([userId, lastEventAt(sort: Desc)], map: "notifications_user_id_last_event_at_idx")
-  @@index([eventId], map: "notifications_event_id_idx")
   // Retention deletes read rows by age.
   @@index([lastEventAt], map: "notifications_read_last_event_at_idx", where: { isRead: true })
   @@map("notifications")
@@ -620,6 +615,8 @@ model NotificationActor {
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([notificationId, userId])
+  // Latest actor per notification for the inbox.
+  @@index([notificationId, createdAt(sort: Desc)], map: "notification_actors_notification_id_created_at_idx")
   @@index([userId])
   @@map("notification_actors")
 }
@@ -670,17 +667,32 @@ model NotificationEvent {
   lockedUntil    DateTime?                @map("locked_until")
   lastError      String?                  @map("last_error")
   recipientCount Int?                     @map("recipient_count")
+  // Set for actions a user can undo and repeat: one event per key while the row is kept.
+  dedupeKey      String?                  @unique @map("dedupe_key")
   processedAt    DateTime?
   createdAt      DateTime                 @default(now())
 
   actor         User?                  @relation("NotificationEventActor", fields: [actorId], references: [id], onDelete: SetNull)
-  notifications Notification[]
   deliveries    NotificationDelivery[]
 
   @@index([status, availableAt])
   @@index([processedAt], map: "notification_events_processed_at_idx")
   @@index([actorId])
   @@map("notification_events")
+}
+
+// A report's new-report notices go out once: the first LISTING_PUBLISHED event processed while
+// the report is approved claims the report, and later ones send nothing. Kept for good, unlike
+// the events, which are pruned; no foreign key for that reason. Retention removes the rows of
+// deleted reports.
+model NotificationSubjectFanout {
+  subjectType NotificationSubjectType @map("subject_type")
+  subjectId   String                  @map("subject_id")
+  eventId     String                  @map("event_id")
+  createdAt   DateTime                @default(now()) @map("created_at")
+
+  @@id([subjectType, subjectId])
+  @@map("notification_subject_fanouts")
 }
 
 // Users an event has been delivered to while it is processed. A retried chunk skips them, so
@@ -703,6 +715,7 @@ enum NotificationEventType {
   LISTING_VOTED
   COMMENT_VOTED
   LISTING_APPROVED
+  LISTING_PUBLISHED
   LISTING_REJECTED
   LISTING_DEVELOPER_VERIFIED
   ABUSE_REPORT_CREATED

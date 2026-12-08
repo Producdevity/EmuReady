@@ -1,4 +1,4 @@
-import { type AnnouncementNotificationType } from '@/schemas/notification-events'
+import { type AnnouncementNotificationType } from '@/features/notifications/shared/notification-events.schemas'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { NotificationEventType, NotificationSubjectType } from '@orm'
 import { NotificationEventRepository } from './notification-event.repository'

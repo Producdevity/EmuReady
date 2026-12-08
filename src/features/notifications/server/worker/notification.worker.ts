@@ -1,15 +1,19 @@
+import {
+  type NotificationEvent,
+  notificationEventSchema,
+} from '@/features/notifications/shared/notification-events.schemas'
 import { AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
-import { type NotificationEvent, notificationEventSchema } from '@/schemas/notification-events'
 import {
   type ClaimedNotificationEvent,
   NotificationEventRepository,
 } from '@/server/notifications/events/notification-event.repository'
 import { ms } from '@/utils/time'
 import { NotificationEventStatus, NotificationEventType } from '@orm'
-import { type PrismaClient } from '@orm/client'
+import { type PrismaClient, type Prisma } from '@orm/client'
 import { NotificationInboxRepository } from '../inbox/notification-inbox.repository'
 import { NotificationDeliveryRepository } from '../recipients/notification-delivery.repository'
+import { NotificationFanoutRepository } from '../recipients/notification-fanout.repository'
 import {
   isBulkAudience,
   NotificationRecipientRepository,
@@ -39,7 +43,19 @@ const EVENT_RETENTION_DAYS = {
 const READ_NOTIFICATION_RETENTION_MONTHS = 6
 const NOTIFICATION_RETENTION_BATCH_SIZE = 5000
 
+// Announcements and releases reach every entitled user or every user, which takes minutes on a
+// large user base. They are claimed in their own lane so that they never delay other notices.
+const BULK_EVENT_TYPES: readonly NotificationEventType[] = [
+  NotificationEventType.ANNOUNCEMENT,
+  NotificationEventType.RELEASE_PUBLISHED,
+]
 const KNOWN_EVENT_TYPES = Object.values(NotificationEventType)
+export const CLAIM_LANES = {
+  standard: KNOWN_EVENT_TYPES.filter((type) => !BULK_EVENT_TYPES.includes(type)),
+  bulk: KNOWN_EVENT_TYPES.filter((type) => BULK_EVENT_TYPES.includes(type)),
+} as const satisfies Record<string, NotificationEventType[]>
+type ClaimLane = keyof typeof CLAIM_LANES
+type Loop = ClaimLane | 'retention'
 
 export function retryDelaySeconds(attempts: number): number {
   const index = Math.min(Math.max(attempts, 1), RETRY_DELAYS_SECONDS.length) - 1
@@ -59,40 +75,97 @@ function lostClaim(eventId: string): never {
 }
 
 export class NotificationWorker {
-  private timer: ReturnType<typeof setTimeout> | null = null
+  private readonly timers = new Map<Loop, ReturnType<typeof setTimeout>>()
+  private readonly running = new Map<Loop, Promise<void>>()
+  private readonly claimFailures: Record<ClaimLane, number> = { standard: 0, bulk: 0 }
   private started = false
   private stopRequested = false
-  private running: Promise<void> | null = null
-  private claimFailures = 0
-  private lastRetentionAt = 0
 
   constructor(
     private readonly prisma: PrismaClient,
     private readonly now: () => number = Date.now,
   ) {}
 
+  // Each claim lane polls on its own. Retention first runs one interval after the start, so
+  // instances restarting together during a deploy do not all run it at once.
   start(): void {
     if (this.started) return
     this.started = true
     this.stopRequested = false
-    this.schedule(0)
+    for (const lane of Object.keys(CLAIM_LANES) as ClaimLane[]) {
+      this.schedule(lane, 0, () => this.claimTick(lane))
+    }
+    this.schedule('retention', RETENTION_INTERVAL_MS, () => this.retentionTick())
   }
 
-  // Stops claiming new batches and resolves once the batch in progress has finished.
+  // Stops claiming new batches and resolves once the batches in progress have finished.
   async stop(): Promise<void> {
     this.stopRequested = true
     this.started = false
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = null
-    await this.running
+    for (const timer of this.timers.values()) clearTimeout(timer)
+    this.timers.clear()
+    await Promise.all(this.running.values())
   }
 
-  // Claims and processes one batch. Returns the number of events claimed.
+  // Claims and processes one batch per lane. Returns the number of events claimed.
   async runOnce(): Promise<number> {
+    let claimed = 0
+    for (const lane of Object.keys(CLAIM_LANES) as ClaimLane[]) {
+      claimed += await this.runLane(lane)
+    }
+    return claimed
+  }
+
+  // Deletes processed events and read notifications past their retention, and the fan-out claims
+  // of deleted reports and FAILED events, one batch per transaction. Each batch takes the retention lock first and
+  // the pass ends when another worker holds it. Returns the number of rows deleted.
+  async deleteExpired(): Promise<number> {
+    const batches: { size: number; run: (tx: Prisma.TransactionClient) => Promise<number> }[] = [
+      ...(
+        Object.entries(EVENT_RETENTION_DAYS) as [keyof typeof EVENT_RETENTION_DAYS, number][]
+      ).map(([status, days]) => ({
+        size: EVENT_RETENTION_BATCH_SIZE,
+        run: (tx: Prisma.TransactionClient) =>
+          new NotificationEventRepository(tx).deleteProcessed(
+            status,
+            days,
+            EVENT_RETENTION_BATCH_SIZE,
+          ),
+      })),
+      {
+        size: NOTIFICATION_RETENTION_BATCH_SIZE,
+        run: (tx: Prisma.TransactionClient) =>
+          new NotificationInboxRepository(tx).deleteRead(
+            READ_NOTIFICATION_RETENTION_MONTHS,
+            NOTIFICATION_RETENTION_BATCH_SIZE,
+          ),
+      },
+      {
+        size: EVENT_RETENTION_BATCH_SIZE,
+        run: (tx: Prisma.TransactionClient) =>
+          new NotificationFanoutRepository(tx).deleteStale(EVENT_RETENTION_BATCH_SIZE),
+      },
+    ]
+    let deleted = 0
+    for (const batch of batches) {
+      for (;;) {
+        if (this.stopRequested) return deleted
+        const count = await this.prisma.$transaction(async (tx) =>
+          (await new NotificationEventRepository(tx).tryLockRetention()) ? batch.run(tx) : null,
+        )
+        if (count === null) return deleted
+        deleted += count
+        if (count < batch.size) break
+      }
+    }
+    return deleted
+  }
+
+  private async runLane(lane: ClaimLane): Promise<number> {
     const claimed = await new NotificationEventRepository(this.prisma).claim({
       limit: BATCH_SIZE,
       leaseSeconds: LEASE_SECONDS,
-      knownTypes: KNOWN_EVENT_TYPES,
+      knownTypes: CLAIM_LANES[lane],
       maxAttempts: MAX_ATTEMPTS,
     })
     for (const event of claimed) {
@@ -102,75 +175,45 @@ export class NotificationWorker {
     return claimed.length
   }
 
-  // Deletes processed events and read notifications past their retention, one batch at a time.
-  // Returns the number of rows deleted.
-  async deleteExpired(): Promise<number> {
-    const events = new NotificationEventRepository(this.prisma)
-    const notifications = new NotificationInboxRepository(this.prisma)
-    const batches: { size: number; run: () => Promise<number> }[] = [
-      ...(
-        Object.entries(EVENT_RETENTION_DAYS) as [keyof typeof EVENT_RETENTION_DAYS, number][]
-      ).map(([status, days]) => ({
-        size: EVENT_RETENTION_BATCH_SIZE,
-        run: () => events.deleteProcessed(status, days, EVENT_RETENTION_BATCH_SIZE),
-      })),
-      {
-        size: NOTIFICATION_RETENTION_BATCH_SIZE,
-        run: () =>
-          notifications.deleteRead(
-            READ_NOTIFICATION_RETENTION_MONTHS,
-            NOTIFICATION_RETENTION_BATCH_SIZE,
-          ),
-      },
-    ]
-    let deleted = 0
-    for (const batch of batches) {
-      for (;;) {
-        if (this.stopRequested) return deleted
-        const count = await batch.run()
-        deleted += count
-        if (count < batch.size) break
-      }
-    }
-    return deleted
-  }
-
-  private schedule(delayMs: number): void {
+  // Runs tick after delayMs, then again after the delay it returns, until the worker stops.
+  private schedule(loop: Loop, delayMs: number, tick: () => Promise<number>): void {
     if (this.stopRequested) return
-    this.timer = setTimeout(() => {
-      this.running = this.tick().finally(() => {
-        this.running = null
-      })
+    const timer = setTimeout(() => {
+      this.timers.delete(loop)
+      this.running.set(
+        loop,
+        tick()
+          .then((nextDelayMs) => this.schedule(loop, nextDelayMs, tick))
+          .finally(() => this.running.delete(loop)),
+      )
     }, delayMs)
-    this.timer.unref()
+    timer.unref()
+    this.timers.set(loop, timer)
   }
 
-  private async tick(): Promise<void> {
-    let claimed = 0
+  // Returns the delay before the lane's next claim.
+  private async claimTick(lane: ClaimLane): Promise<number> {
     try {
-      claimed = await this.runOnce()
-      this.claimFailures = 0
+      const claimed = await this.runLane(lane)
+      this.claimFailures[lane] = 0
+      return claimed === BATCH_SIZE ? 0 : POLL_INTERVAL_MS
     } catch (error) {
-      this.claimFailures += 1
+      this.claimFailures[lane] += 1
       // Logged once per failure streak, so an unreachable database does not flood the logs.
-      if (this.claimFailures === 1) {
-        logger.error('[notifications] Failed to claim notification events', error)
+      if (this.claimFailures[lane] === 1) {
+        logger.error('[notifications] Failed to claim notification events', error, { lane })
       }
+      return claimBackoffMs(this.claimFailures[lane])
     }
-    await this.runRetentionIfDue()
-
-    if (this.claimFailures > 0) this.schedule(claimBackoffMs(this.claimFailures))
-    else this.schedule(claimed === BATCH_SIZE ? 0 : POLL_INTERVAL_MS)
   }
 
-  private async runRetentionIfDue(): Promise<void> {
-    if (this.now() - this.lastRetentionAt < RETENTION_INTERVAL_MS) return
-    this.lastRetentionAt = this.now()
+  private async retentionTick(): Promise<number> {
     try {
       await this.deleteExpired()
     } catch (error) {
       logger.error('[notifications] Failed to delete expired notifications and events', error)
     }
+    return RETENTION_INTERVAL_MS
   }
 
   // Never throws: a failure to record the outcome leaves the event to be reclaimed after its

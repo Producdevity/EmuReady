@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
+import { announcementNotificationTypeSchema } from '@/features/notifications/shared/notification-events.schemas'
 import {
   InternalPathSchema,
   NotificationIdSchema,
 } from '@/features/notifications/shared/notifications.schemas'
-import { announcementNotificationTypeSchema } from '@/schemas/notification-events'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { NotificationCategory, NotificationType } from '@orm'
 

@@ -7,9 +7,10 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { ROLE_HIERARCHY, roleIncludesRole } from '@/utils/permission-system'
-import { type NotificationType, Role } from '@orm'
+import { ROLE_HIERARCHY } from '@/utils/permission-system'
+import { type NotificationType } from '@orm'
 import { insertNotifications } from '@orm/sql'
+import { isNotificationStaff } from '../preferences/notification-preference.policy'
 
 export type NotificationAudience =
   | { kind: 'users'; userIds: readonly string[] }
@@ -36,9 +37,9 @@ export interface NotificationDraft {
   mutedPcListingId: string | null
 }
 
-// Moderators and above. They are the staff audience, and stay reachable by people they blocked,
-// matching UserBlockRepository.viewersHiding.
-const STAFF_ROLES = ROLE_HIERARCHY.filter((role) => roleIncludesRole(role, Role.MODERATOR))
+// The staff audience. Staff also stay reachable by people they blocked, as in
+// UserBlockRepository.hiddenUserIds.
+const STAFF_ROLES = ROLE_HIERARCHY.filter(isNotificationStaff)
 
 export class NotificationRecipientRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {

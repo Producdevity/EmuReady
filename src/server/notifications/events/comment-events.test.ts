@@ -2,16 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NotificationEventType, NotificationSubjectType, type Prisma } from '@orm/client'
 import { recordCommentVoted } from './comment-events'
 
-const create = vi.fn()
-const tx = { notificationEvent: { create } } as unknown as Prisma.TransactionClient
+const createMany = vi.fn()
+const tx = { notificationEvent: { createMany } } as unknown as Prisma.TransactionClient
 
 beforeEach(() => {
   vi.clearAllMocks()
-  create.mockResolvedValue({ id: 'event-1' })
+  createMany.mockResolvedValue({ count: 1 })
 })
 
 describe('recordCommentVoted', () => {
-  it('records COMMENT_VOTED for a new vote', async () => {
+  it('records COMMENT_VOTED for a new vote, keyed by voter and comment', async () => {
     await recordCommentVoted(tx, {
       listingType: 'pc',
       commentId: 'comment-1',
@@ -19,15 +19,16 @@ describe('recordCommentVoted', () => {
       action: 'created',
       value: true,
     })
-    expect(create).toHaveBeenCalledWith({
+    expect(createMany).toHaveBeenCalledWith({
       data: {
         type: NotificationEventType.COMMENT_VOTED,
         actorId: 'voter-1',
         subjectType: NotificationSubjectType.PC_COMMENT,
         subjectId: 'comment-1',
         params: { value: true },
+        dedupeKey: 'COMMENT_VOTED:PC_COMMENT:comment-1:voter-1',
       },
-      select: { id: true },
+      skipDuplicates: true,
     })
   })
 
@@ -39,6 +40,6 @@ describe('recordCommentVoted', () => {
       action,
       value: false,
     })
-    expect(create).not.toHaveBeenCalled()
+    expect(createMany).not.toHaveBeenCalled()
   })
 })

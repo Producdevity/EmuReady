@@ -14,7 +14,7 @@ function toInboxItem(record: NotificationInboxRecord): NotificationInboxItem {
       : renderNotification({
           type: record.type,
           params: record.params,
-          actorName: record.actors[0]?.user.name ?? null,
+          actorName: record.latestActorName,
           actorCount: record.actorCount,
           eventCount: record.eventCount,
         })

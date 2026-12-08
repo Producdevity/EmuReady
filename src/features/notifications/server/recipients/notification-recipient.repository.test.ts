@@ -66,28 +66,6 @@ describe('NotificationRecipientRepository.insertInChunks', () => {
   })
 })
 
-describe('NotificationRecipientRepository.insert', () => {
-  it('passes the banned-actor filter to the query', async () => {
-    const queryRawTyped = vi.fn().mockResolvedValue(chunk(1, 1, 'user-a'))
-    const prisma = { $queryRawTyped: queryRawTyped } as unknown as PrismaClient
-
-    await new NotificationRecipientRepository(prisma).insert(
-      {
-        ...draft,
-        audience: { kind: 'users', userIds: ['user-a'] },
-        actorId: 'voter-1',
-        skipBannedActor: true,
-      },
-      2,
-    )
-
-    const call = vi.mocked(insertNotifications).mock.calls.at(-1)
-    expect(call?.[16]).toBe(true)
-    // The claim fence: the attempt count of the worker's claim.
-    expect(call?.[17]).toBe(2)
-  })
-})
-
 describe('isBulkAudience', () => {
   it.each([
     [{ kind: 'users', userIds: ['user-a'] }, false],

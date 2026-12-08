@@ -7,6 +7,7 @@ import {
   type PrismaClient,
   ReportStatus,
 } from '@orm/client'
+import { NotificationFanoutRepository } from './notification-fanout.repository'
 import { NotificationRecipientsService } from './notification-recipients.service'
 import {
   NotificationSubjectRepository,
@@ -33,6 +34,7 @@ const handheldReport: ReportSubject = {
 
 let findReport: MockInstance<NotificationSubjectRepository['findReport']>
 let findComment: MockInstance<NotificationSubjectRepository['findComment']>
+let claimFanout: MockInstance<NotificationFanoutRepository['claim']>
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -40,6 +42,7 @@ beforeEach(() => {
     .spyOn(NotificationSubjectRepository.prototype, 'findReport')
     .mockResolvedValue(handheldReport)
   findComment = vi.spyOn(NotificationSubjectRepository.prototype, 'findComment')
+  claimFanout = vi.spyOn(NotificationFanoutRepository.prototype, 'claim').mockResolvedValue(true)
 })
 
 function service() {
@@ -47,7 +50,7 @@ function service() {
 }
 
 describe('NotificationRecipientsService', () => {
-  it('groups report votes by direction and filters blocked and banned voters', async () => {
+  it('plans a downvote notice for the author with the block and ban filters set', async () => {
     const drafts = await service().plan('event-1', {
       type: NotificationEventType.LISTING_VOTED,
       actorId: 'voter-1',
@@ -98,7 +101,7 @@ describe('NotificationRecipientsService', () => {
     )
   })
 
-  it('notifies the author first, then game followers, device and SoC owners on approval', async () => {
+  it('tells only the author about an approval', async () => {
     const drafts = await service().plan('event-1', {
       type: NotificationEventType.LISTING_APPROVED,
       actorId: 'moderator-1',
@@ -107,9 +110,35 @@ describe('NotificationRecipientsService', () => {
       params: {},
     })
 
-    expect(drafts).toHaveLength(4)
     expect(drafts.map((draft) => [draft.audience, draft.type, draft.actorId])).toEqual([
       [{ kind: 'users', userIds: ['author-1'] }, NotificationType.LISTING_APPROVED, 'moderator-1'],
+    ])
+  })
+
+  it('tells the author about an approval of a report rejected again since', async () => {
+    findReport.mockResolvedValue({ ...handheldReport, status: ApprovalStatus.REJECTED })
+
+    const drafts = await service().plan('event-1', {
+      type: NotificationEventType.LISTING_APPROVED,
+      actorId: 'moderator-1',
+      subjectType: NotificationSubjectType.LISTING,
+      subjectId: 'listing-1',
+      params: {},
+    })
+
+    expect(drafts).toHaveLength(1)
+  })
+
+  it('tells game followers, device and SoC owners about a published report, as its author', async () => {
+    const drafts = await service().plan('event-1', {
+      type: NotificationEventType.LISTING_PUBLISHED,
+      actorId: 'moderator-1',
+      subjectType: NotificationSubjectType.LISTING,
+      subjectId: 'listing-1',
+      params: {},
+    })
+
+    expect(drafts.map((draft) => [draft.audience, draft.type, draft.actorId])).toEqual([
       [
         { kind: 'game_followers', targetId: 'game-1' },
         NotificationType.FOLLOWED_GAME_NEW_LISTING,
@@ -118,12 +147,46 @@ describe('NotificationRecipientsService', () => {
       [{ kind: 'device', targetId: 'device-1' }, NotificationType.NEW_DEVICE_LISTING, 'author-1'],
       [{ kind: 'soc', targetId: 'soc-1' }, NotificationType.NEW_SOC_LISTING, 'author-1'],
     ])
-    expect(drafts.slice(1).every((draft) => draft.applyBlockFilter)).toBe(true)
+    expect(drafts.every((draft) => draft.applyBlockFilter && draft.skipBannedActor)).toBe(true)
+    expect(claimFanout).toHaveBeenCalledExactlyOnceWith(
+      NotificationSubjectType.LISTING,
+      'listing-1',
+      'event-1',
+    )
+  })
+
+  it('notifies nobody when an earlier publication of the report holds the claim', async () => {
+    claimFanout.mockResolvedValue(false)
+
+    const drafts = await service().plan('event-2', {
+      type: NotificationEventType.LISTING_PUBLISHED,
+      actorId: 'moderator-1',
+      subjectType: NotificationSubjectType.LISTING,
+      subjectId: 'listing-1',
+      params: {},
+    })
+
+    expect(drafts).toEqual([])
+  })
+
+  it('notifies nobody about a published report that is no longer approved', async () => {
+    findReport.mockResolvedValue({ ...handheldReport, status: ApprovalStatus.REJECTED })
+
+    const drafts = await service().plan('event-1', {
+      type: NotificationEventType.LISTING_PUBLISHED,
+      actorId: 'author-1',
+      subjectType: NotificationSubjectType.LISTING,
+      subjectId: 'listing-1',
+      params: {},
+    })
+
+    expect(drafts).toEqual([])
+    expect(claimFanout).not.toHaveBeenCalled()
   })
 
   it('groups new-report notices per game, device and SoC and report kind', async () => {
     const drafts = await service().plan('event-1', {
-      type: NotificationEventType.LISTING_APPROVED,
+      type: NotificationEventType.LISTING_PUBLISHED,
       actorId: 'moderator-1',
       subjectType: NotificationSubjectType.LISTING,
       subjectId: 'listing-1',
@@ -131,7 +194,6 @@ describe('NotificationRecipientsService', () => {
     })
 
     expect(drafts.map((draft) => [draft.groupKey, draft.params])).toEqual([
-      [null, { kind: 'report', report: handheldReport.snapshot, commentId: null }],
       [
         'new-reports:game:game-1:handheld',
         {
@@ -159,7 +221,7 @@ describe('NotificationRecipientsService', () => {
     ])
   })
 
-  it('tells only followers of the game about an approved PC Report', async () => {
+  it('tells only followers of the game about a published PC Report', async () => {
     findReport.mockResolvedValue({
       ...handheldReport,
       subjectType: NotificationSubjectType.PC_LISTING,
@@ -169,7 +231,7 @@ describe('NotificationRecipientsService', () => {
     })
 
     const drafts = await service().plan('event-1', {
-      type: NotificationEventType.LISTING_APPROVED,
+      type: NotificationEventType.LISTING_PUBLISHED,
       actorId: 'moderator-1',
       subjectType: NotificationSubjectType.PC_LISTING,
       subjectId: 'pc-1',
@@ -177,7 +239,6 @@ describe('NotificationRecipientsService', () => {
     })
 
     expect(drafts.map((draft) => [draft.type, draft.groupKey])).toEqual([
-      [NotificationType.LISTING_APPROVED, null],
       [NotificationType.FOLLOWED_GAME_NEW_PC_LISTING, 'new-reports:game:game-1:pc'],
     ])
   })
@@ -283,20 +344,6 @@ describe('NotificationRecipientsService', () => {
       mutedListingId: null,
       mutedPcListingId: 'pc-1',
     })
-  })
-
-  it('only tells the author when the report is no longer approved', async () => {
-    findReport.mockResolvedValue({ ...handheldReport, status: ApprovalStatus.REJECTED })
-
-    const drafts = await service().plan('event-1', {
-      type: NotificationEventType.LISTING_APPROVED,
-      actorId: 'moderator-1',
-      subjectType: NotificationSubjectType.LISTING,
-      subjectId: 'listing-1',
-      params: {},
-    })
-
-    expect(drafts).toHaveLength(1)
   })
 
   it('notifies nobody when the report was deleted', async () => {
