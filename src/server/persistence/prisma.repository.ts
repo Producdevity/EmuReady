@@ -4,6 +4,13 @@ export type PrismaRepositoryClient = PrismaClient | Prisma.TransactionClient
 
 export abstract class PrismaRepository {
   protected constructor(protected readonly prisma: PrismaRepositoryClient) {}
+
+  // A repository built on a transaction client joins that transaction instead of opening one.
+  protected inTransaction<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return '$transaction' in this.prisma
+      ? this.prisma.$transaction(operation)
+      : operation(this.prisma)
+  }
 }
 
 export abstract class PrismaWriteRepository<WriteContext> extends PrismaRepository {

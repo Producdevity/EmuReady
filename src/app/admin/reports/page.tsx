@@ -123,7 +123,9 @@ function AdminReportsPage() {
     storageKey: storageKeys.columnVisibility.adminReports,
   })
 
-  const [selectedReportKind, setSelectedReportKind] = useState<AdminReportKind>('handheld')
+  const reportKindParam = table.additionalParams.type
+  const selectedReportKind: AdminReportKind =
+    reportKindParam && isAdminReportKind(reportKindParam) ? reportKindParam : 'handheld'
   const [selectedReason, setSelectedReason] = useState<ReportReasonFilter>('')
   const [selectedStatus, setSelectedStatus] = useState<ReportStatusFilter>('')
   const [reportDetailsModalReport, setReportDetailsModalReport] =
@@ -325,8 +327,7 @@ function AdminReportsPage() {
             value={selectedReportKind}
             onChange={(value) => {
               if (!isAdminReportKind(value)) return
-              setSelectedReportKind(value)
-              table.setPage(1)
+              table.setAdditionalParam('type', value)
             }}
           />
           <Dropdown

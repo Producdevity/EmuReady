@@ -5,6 +5,10 @@ import { logger } from '@/lib/logger'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { invalidateListingSeo, invalidatePcListingSeo } from '@/server/cache/invalidation'
 import {
+  recordAbuseReportResolved,
+  recordReportDecision,
+} from '@/server/notifications/events/report-events'
+import {
   ReportModerationRepository,
   type ListingReportModerationRecord,
   type PcListingReportModerationRecord,
@@ -55,6 +59,10 @@ interface UpdatePcListingReportStatusInput {
   status: ReportStatus
   reviewNotes?: string
   reviewerId: string
+}
+
+function rejectionReason(reviewNotes: string | undefined): string {
+  return reviewNotes ?? 'Rejected due to confirmed content report'
 }
 
 function isFinalReportStatus(status: ReportStatus): boolean {
@@ -192,7 +200,14 @@ export class ReportModerationService {
               actorId: input.reviewerId,
               previousStatus: ApprovalStatus.APPROVED,
               newStatus: ApprovalStatus.REJECTED,
-              reason: input.reviewNotes ?? 'Rejected due to confirmed content report',
+              reason: rejectionReason(input.reviewNotes),
+            })
+            await recordReportDecision(tx, {
+              reportType: 'handheld',
+              reportId: report.listingId,
+              actorId: input.reviewerId,
+              status: ApprovalStatus.REJECTED,
+              reason: rejectionReason(input.reviewNotes),
             })
           }
 
@@ -203,6 +218,14 @@ export class ReportModerationService {
               nextStatus: input.status,
               reviewerId: input.reviewerId,
               reviewNotes: input.reviewNotes,
+            })
+            await recordAbuseReportResolved(tx, {
+              reportType: 'handheld',
+              reportId: report.listingId,
+              abuseReportId: input.id,
+              reporterId: report.reportedById,
+              actorId: input.reviewerId,
+              status: input.status,
             })
           }
 
@@ -278,7 +301,14 @@ export class ReportModerationService {
               actorId: input.reviewerId,
               previousStatus: ApprovalStatus.APPROVED,
               newStatus: ApprovalStatus.REJECTED,
-              reason: input.reviewNotes ?? 'Rejected due to confirmed content report',
+              reason: rejectionReason(input.reviewNotes),
+            })
+            await recordReportDecision(tx, {
+              reportType: 'pc',
+              reportId: report.pcListingId,
+              actorId: input.reviewerId,
+              status: ApprovalStatus.REJECTED,
+              reason: rejectionReason(input.reviewNotes),
             })
           }
 
@@ -289,6 +319,14 @@ export class ReportModerationService {
               nextStatus: input.status,
               reviewerId: input.reviewerId,
               reviewNotes: input.reviewNotes,
+            })
+            await recordAbuseReportResolved(tx, {
+              reportType: 'pc',
+              reportId: report.pcListingId,
+              abuseReportId: input.reportId,
+              reporterId: report.reportedById,
+              actorId: input.reviewerId,
+              status: input.status,
             })
           }
 

@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { APPROVAL_TRUST_SOURCE } from '@/features/reports/approval/shared/approval-trust.types'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, ReportReason, ReportStatus, Role, TrustAction } from '@orm/client'
+import {
+  ApprovalStatus,
+  NotificationEventType,
+  NotificationSubjectType,
+  ReportReason,
+  ReportStatus,
+  Role,
+  TrustAction,
+} from '@orm/client'
 
 vi.unmock('@/server/api/trpc')
 vi.unmock('@/server/api/root')
-
-const mockEmitNotificationEvent = vi.fn()
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: mockEmitNotificationEvent },
-  NOTIFICATION_EVENTS: {
-    REPORT_CREATED: 'report.created',
-  },
-}))
 
 const { listingReportsRouter } = await import('./listingReports')
 
@@ -23,6 +23,9 @@ const REPORT_ID = '00000000-0000-4000-a000-000000000020'
 
 function createMockPrisma() {
   const tx = {
+    notificationEvent: {
+      create: vi.fn().mockResolvedValue({ id: 'event-1' }),
+    },
     listing: {
       findUnique: vi.fn().mockResolvedValue({
         id: LISTING_ID,
@@ -59,9 +62,11 @@ function createMockPrisma() {
 
   return {
     ...tx,
+    notificationEvent: { create: vi.fn() },
     $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) =>
       callback(tx),
     ),
+    transaction: tx,
   }
 }
 
@@ -95,7 +100,7 @@ describe('listingReportsRouter create', () => {
     vi.clearAllMocks()
   })
 
-  it('creates a report and emits a moderator notification event', async () => {
+  it('creates a report', async () => {
     const { caller, prisma } = createCaller()
 
     const report = await caller.create({
@@ -114,20 +119,6 @@ describe('listingReportsRouter create', () => {
         }),
       }),
     )
-    expect(mockEmitNotificationEvent).toHaveBeenCalledWith({
-      eventType: 'report.created',
-      entityType: 'listingReport',
-      entityId: REPORT_ID,
-      triggeredBy: USER_ID,
-      includeTriggeredBy: true,
-      payload: {
-        reportId: REPORT_ID,
-        contentId: LISTING_ID,
-        contentType: 'Compatibility Report',
-        actionUrl: `/listings/${LISTING_ID}`,
-        listingId: LISTING_ID,
-      },
-    })
   })
 
   it('updates report status, listing status, and trust effects inside one transaction', async () => {
@@ -151,6 +142,21 @@ describe('listingReportsRouter create', () => {
     })
 
     expect(prisma.$transaction).toHaveBeenCalled()
+    expect(prisma.notificationEvent.create).not.toHaveBeenCalled()
+    expect(prisma.transaction.notificationEvent.create).toHaveBeenCalledWith({
+      data: {
+        type: NotificationEventType.ABUSE_REPORT_RESOLVED,
+        actorId: USER_ID,
+        subjectType: NotificationSubjectType.LISTING,
+        subjectId: LISTING_ID,
+        params: {
+          abuseReportId: REPORT_ID,
+          reporterId: USER_ID,
+          status: ReportStatus.RESOLVED,
+        },
+      },
+      select: { id: true },
+    })
     expect(prisma.listing.update).toHaveBeenCalledWith({
       where: { id: LISTING_ID },
       data: expect.objectContaining({

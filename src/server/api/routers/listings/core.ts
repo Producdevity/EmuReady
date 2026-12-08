@@ -1,3 +1,9 @@
+import { toHandheldVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
+import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
+import {
+  HandheldDeveloperVerificationSchema,
+  VerificationRemovedSchema,
+} from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import { VoteEffectsRepository } from '@/features/reports/voting/server/vote-effects.repository'
 import { VoteEffectsService } from '@/features/reports/voting/server/vote-effects.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
@@ -18,6 +24,7 @@ import {
   authorProcedure,
   createListingProcedure,
   createTRPCRouter,
+  developerProcedure,
   protectedProcedure,
   publicProcedure,
 } from '@/server/api/trpc'
@@ -26,7 +33,7 @@ import {
   invalidateSitemap,
   revalidateByTag,
 } from '@/server/cache/invalidation'
-import { NOTIFICATION_EVENTS, notificationEventEmitter } from '@/server/notifications/eventEmitter'
+import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
 import { normalizeCustomFieldValues } from '@/server/utils/custom-field-values'
@@ -187,27 +194,11 @@ export const coreRouter = createTRPCRouter({
       customFieldValues: normalizeCustomFieldValues(payload.customFieldValues),
     })
 
-    // Post-create side effects (trust, notifications, analytics, cache)
+    // Post-create side effects (trust, analytics, cache)
     await applyTrustAction({
       userId: authorId,
       action: TrustAction.LISTING_CREATED,
       context: { listingId: newListing.id },
-    })
-
-    notificationEventEmitter.emitNotificationEvent({
-      eventType: NOTIFICATION_EVENTS.LISTING_CREATED,
-      entityType: 'listing',
-      entityId: newListing.id,
-      triggeredBy: authorId,
-      payload: {
-        listingId: newListing.id,
-        gameId: payload.gameId,
-        deviceId: payload.deviceId,
-        emulatorId: payload.emulatorId,
-        performanceId: payload.performanceId,
-        notes: payload.notes,
-        customFieldValues: payload.customFieldValues,
-      },
     })
 
     const game = await ctx.prisma.game.findUnique({
@@ -320,6 +311,13 @@ export const coreRouter = createTRPCRouter({
         listingType: 'handheld',
         authorId: listing.authorId,
       })
+      await recordReportVoted(tx, {
+        listingId: input.listingId,
+        listingType: 'handheld',
+        userId,
+        action: result.action,
+        value: input.value,
+      })
 
       return result
     })
@@ -328,10 +326,8 @@ export const coreRouter = createTRPCRouter({
     const voteEffects = new VoteEffectsService(new VoteEffectsRepository(ctx.prisma))
     await voteEffects.afterCommit({
       listingId: input.listingId,
-      listingType: 'handheld',
       userId,
       action: voteResult.action,
-      voteId: voteResult.vote?.id ?? null,
       value: input.value,
       previousValue: voteResult.previousValue,
     })
@@ -571,77 +567,28 @@ export const coreRouter = createTRPCRouter({
       return listing
     }),
 
-  verifyListing: protectedProcedure.input(VerifyListingSchema).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id
-
-    // Get the listing with emulator information
-    const listing = await ctx.prisma.listing.findUnique({
-      where: { id: input.listingId },
-      include: { emulator: true, author: { select: { id: true, name: true } } },
-    })
-
-    if (!listing) return ResourceError.listing.notFound()
-
-    // Check if user is verified developer for this emulator
-    const verifiedDeveloper = await ctx.prisma.verifiedDeveloper.findUnique({
-      where: { userId_emulatorId: { userId: userId, emulatorId: listing.emulatorId } },
-    })
-
-    if (!verifiedDeveloper) {
-      return ResourceError.verifiedDeveloper.mustBeVerifiedToVerify(listing.emulator.name)
-    }
-
-    // Prevent developers from verifying their own listings
-    if (listing.authorId === userId) {
-      return ResourceError.verifiedDeveloper.cannotVerifyOwnListings()
-    }
-
-    // Check if verification already exists
-    const existingVerification = await ctx.prisma.listingDeveloperVerification.findUnique({
-      where: { listingId_verifiedBy: { listingId: input.listingId, verifiedBy: userId } },
-    })
-
-    if (existingVerification) return ResourceError.verifiedDeveloper.alreadyVerifiedListing()
-
-    // Create the verification
-    const verification = await ctx.prisma.listingDeveloperVerification.create({
-      data: { listingId: input.listingId, verifiedBy: userId, notes: input.notes },
-      include: { developer: { select: { id: true, name: true } } },
-    })
-
-    // Emit notification event for listing verification
-    notificationEventEmitter.emitNotificationEvent({
-      eventType: NOTIFICATION_EVENTS.LISTING_VERIFIED,
-      entityType: 'listing',
-      entityId: input.listingId,
-      triggeredBy: userId,
-      payload: {
-        listingId: input.listingId,
-        verificationId: verification.id,
-        verifierName: verification.developer.name,
-        emulatorName: listing.emulator.name,
-      },
-    })
-
-    return verification
-  }),
+  verifyListing: developerProcedure
+    .input(VerifyListingSchema)
+    .output(HandheldDeveloperVerificationSchema)
+    .mutation(async ({ ctx, input }) => {
+      const verification = await createDeveloperVerificationService(ctx.prisma).verify({
+        reportType: 'handheld',
+        reportId: input.listingId,
+        actorId: ctx.session.user.id,
+        notes: input.notes,
+      })
+      return toHandheldVerification(verification)
+    }),
 
   unverifyListing: protectedProcedure
     .input(UnverifyListingSchema)
+    .output(VerificationRemovedSchema)
     .mutation(async ({ ctx, input }) => {
-      const userId = ctx.session.user.id
-
-      // Check if verification exists
-      const verification = await ctx.prisma.listingDeveloperVerification.findUnique({
-        where: { listingId_verifiedBy: { listingId: input.listingId, verifiedBy: userId } },
-        include: { listing: { include: { emulator: true } } },
+      await createDeveloperVerificationService(ctx.prisma).unverify({
+        reportType: 'handheld',
+        reportId: input.listingId,
+        actorId: ctx.session.user.id,
       })
-
-      if (!verification) return ResourceError.verification.notFound()
-
-      // Delete the verification
-      await ctx.prisma.listingDeveloperVerification.delete({ where: { id: verification.id } })
-
       return { message: 'Verification removed successfully' }
     }),
 })

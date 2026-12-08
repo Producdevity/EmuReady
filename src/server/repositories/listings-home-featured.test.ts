@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
+import { buildReportAuthorVisibilityFilter } from '@/server/utils/query-builders'
 import { ListingsRepository } from './listings.repository'
 
 const mocks = vi.hoisted(() => ({
@@ -29,9 +30,15 @@ function anonymousReport(id: string) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-01T00:00:00Z'))
   vi.resetAllMocks()
   mocks.userBlock.findMany.mockResolvedValue([])
   mocks.verifiedDeveloper.findMany.mockResolvedValue([])
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('ListingsRepository.listHomeFeatured', () => {
@@ -92,20 +99,43 @@ describe('ListingsRepository.listHomeFeatured', () => {
     expect(mocks.listing.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          AND: [{ NOT: { author: { id: { in: [BLOCKED_ID, BLOCKER_ID] } } } }],
+          AND: [
+            buildReportAuthorVisibilityFilter(null, VIEWER_ID),
+            { NOT: { author: { id: { in: [BLOCKED_ID, BLOCKER_ID] } } } },
+          ],
         }),
       }),
     )
   })
 
-  it('adds no author filter without a viewer', async () => {
+  it('hides reports by banned authors without a viewer and skips the block lookup', async () => {
     mocks.listing.findMany.mockResolvedValueOnce([])
 
     await new ListingsRepository(prisma).listHomeFeatured({})
 
     expect(mocks.userBlock.findMany).not.toHaveBeenCalled()
     expect(mocks.listing.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.not.objectContaining({ AND: expect.anything() }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: [buildReportAuthorVisibilityFilter(null, undefined)],
+        }),
+      }),
+    )
+  })
+})
+
+describe('ListingsRepository.listFeatured', () => {
+  it('hides reports by banned authors, which the report detail would refuse to open', async () => {
+    mocks.listing.findMany.mockResolvedValueOnce([])
+
+    await new ListingsRepository(prisma).listFeatured(10)
+
+    expect(mocks.listing.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: [buildReportAuthorVisibilityFilter(null, undefined)],
+        }),
+      }),
     )
   })
 })

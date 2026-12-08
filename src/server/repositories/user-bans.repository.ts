@@ -142,10 +142,10 @@ export class UserBansRepository extends BaseRepository {
 
     if (!ban) throw ResourceError.userBan.notFound()
 
-    return this.handleDatabaseOperation(
+    const { count } = await this.handleDatabaseOperation(
       () =>
-        this.prisma.userBan.update({
-          where: { id },
+        this.prisma.userBan.updateMany({
+          where: { id, isActive: true },
           data: {
             isActive: false,
             unbannedById,
@@ -156,10 +156,25 @@ export class UserBansRepository extends BaseRepository {
                 : `Unban notes: ${unbannedNotes}`
               : ban.notes,
           },
-          include: UserBansRepository.includes.default,
         }),
       'UserBan',
     )
+    if (count === 0) return null
+
+    const lifted = await this.prisma.userBan.findUnique({
+      where: { id },
+      include: UserBansRepository.includes.default,
+    })
+    if (!lifted) throw ResourceError.userBan.notFound()
+    return lifted
+  }
+
+  // A ban that is not lifted keeps its nullified votes nullified, expired or not.
+  async hasOtherVoteNullifyingBan(userId: string, banId: string) {
+    const count = await this.prisma.userBan.count({
+      where: { userId, id: { not: banId }, isActive: true, votesNullified: true },
+    })
+    return count > 0
   }
 
   async delete(id: string) {

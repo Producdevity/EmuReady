@@ -1,14 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { invalidateListingsSeo, invalidatePcListingsSeo } from '@/server/cache/invalidation'
 import { prisma } from '@/server/db'
-import { NOTIFICATION_EVENTS, notificationEventEmitter } from '@/server/notifications/eventEmitter'
 import { trackTrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, Role, type UserBan } from '@orm'
 import { ApprovalTrustRepository } from './approval-trust.repository'
 import { ReportAdminEditService } from './report-admin-edit.service'
 import { ReportApprovalRepository } from './report-approval.repository'
-import type * as NotificationEvents from '@/server/notifications/eventEmitter'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 vi.mock('@/server/utils/trust-score-analytics', () => ({ trackTrustScoreChange: vi.fn() }))
@@ -17,10 +15,6 @@ vi.mock('@/server/cache/invalidation', () => ({
   invalidatePcListingSeo: vi.fn(),
   invalidateListingsSeo: vi.fn(),
   invalidatePcListingsSeo: vi.fn(),
-}))
-vi.mock('@/server/notifications/eventEmitter', async (importOriginal) => ({
-  ...(await importOriginal<typeof NotificationEvents>()),
-  notificationEventEmitter: { emitNotificationEvent: vi.fn() },
 }))
 vi.mock('@/server/utils/cache/instances', () => ({
   listingStatsCache: { delete: vi.fn() },
@@ -69,6 +63,7 @@ function setup(status: ApprovalStatus = ApprovalStatus.REJECTED) {
     processedAt: new Date(),
     processedNotes: null,
   }))
+  const recordDecision = vi.spyOn(bound, 'recordDecision').mockResolvedValue()
   vi.spyOn(trust, 'statusContribution').mockResolvedValue(-8)
   const append = vi.spyOn(trust, 'appendReconciliation').mockResolvedValue(106)
   const actor = {
@@ -87,6 +82,7 @@ function setup(status: ApprovalStatus = ApprovalStatus.REJECTED) {
     service: new ReportAdminEditService(repository),
     repository,
     bound,
+    recordDecision,
     trust,
     transaction,
     userBans,
@@ -142,14 +138,13 @@ describe('admin report edits', () => {
         expect(trackTrustScoreChange).not.toHaveBeenCalled()
         expect(invalidateListingsSeo).not.toHaveBeenCalled()
         expect(invalidatePcListingsSeo).not.toHaveBeenCalled()
-        expect(notificationEventEmitter.emitNotificationEvent).not.toHaveBeenCalled()
+        expect(run.recordDecision).toHaveBeenCalledOnce()
       } finally {
         commit.resolve()
       }
       await edit
       expect(run.transaction).toHaveBeenCalledOnce()
       expect(trackTrustScoreChange).toHaveBeenCalledOnce()
-      expect(notificationEventEmitter.emitNotificationEvent).toHaveBeenCalledOnce()
       expect(reportType === 'handheld' ? run.updateHandheld : run.updatePc).toHaveBeenCalledOnce()
     },
   )
@@ -208,7 +203,7 @@ describe('admin report edits', () => {
     expect(run.append).not.toHaveBeenCalled()
     expect(trackTrustScoreChange).not.toHaveBeenCalled()
     expect(invalidateListingsSeo).not.toHaveBeenCalled()
-    expect(notificationEventEmitter.emitNotificationEvent).not.toHaveBeenCalled()
+    expect(run.recordDecision).not.toHaveBeenCalled()
   })
 
   it.each(['handheld', 'pc'] as const)(
@@ -231,12 +226,12 @@ describe('admin report edits', () => {
           expect.objectContaining({ gameId: 'new-game', cpuId: 'new-cpu' }),
         ])
       }
-      expect(notificationEventEmitter.emitNotificationEvent).not.toHaveBeenCalled()
+      expect(run.recordDecision).not.toHaveBeenCalled()
     },
   )
 
   it.each(['handheld', 'pc'] as const)(
-    'notifies a committed %s rejection but does not notify a reset to Pending',
+    'records each committed %s status change in the edit transaction',
     async (reportType) => {
       const run = setup(ApprovalStatus.APPROVED)
       const statuses = [ApprovalStatus.REJECTED, ApprovalStatus.PENDING]
@@ -260,16 +255,15 @@ describe('admin report edits', () => {
           )
         }
       }
-      expect(notificationEventEmitter.emitNotificationEvent).toHaveBeenCalledExactlyOnceWith(
+      expect(run.recordDecision.mock.calls.map(([call]) => call)).toEqual([
         expect.objectContaining({
-          eventType:
-            reportType === 'handheld'
-              ? NOTIFICATION_EVENTS.LISTING_REJECTED
-              : NOTIFICATION_EVENTS.PC_LISTING_REJECTED,
-          entityId: 'report-1',
-          triggeredBy: run.actor.id,
+          reportType,
+          reportId: 'report-1',
+          actorId: run.actor.id,
+          status: ApprovalStatus.REJECTED,
         }),
-      )
+        expect.objectContaining({ status: ApprovalStatus.PENDING }),
+      ])
     },
   )
 

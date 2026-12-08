@@ -12,7 +12,6 @@ import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role } from '@orm'
 import { ApprovalTrustService } from './approval-trust.service'
-import { notifyReportDecision } from './report-approval.effects'
 import { type ApprovalActor } from './report-approval.policy'
 import { type ReportApprovalRepository } from './report-approval.repository'
 
@@ -95,18 +94,19 @@ export class ReportAdminEditService {
         newStatus: updated.status,
         reason: 'Report updated by moderator',
       })
+      if (previous.status !== updated.status) {
+        await repository.recordDecision({
+          reportType: target.reportType,
+          reportId: target.reportId,
+          actorId: actor.id,
+          status: updated.status,
+          reason: updated.processedNotes,
+        })
+      }
       return { previous, updated, change }
     })
     trackTrustScoreChange(result.change)
     await invalidateEditedReport(result.previous, result.updated)
-    if (result.previous.status !== result.updated.status) {
-      notifyReportDecision({
-        report: result.updated,
-        updated: result.updated,
-        actorId: actor.id,
-        notes: result.updated.processedNotes,
-      })
-    }
     return {
       id: result.updated.id,
       status: result.updated.status,

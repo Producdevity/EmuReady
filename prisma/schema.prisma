@@ -1,7 +1,7 @@
 generator client {
   provider        = "prisma-client"
   output          = "./generated/client"
-  previewFeatures = ["typedSql"]
+  previewFeatures = ["typedSql", "partialIndexes"]
 }
 
 datasource db {
@@ -77,88 +77,89 @@ enum ApiUsagePeriod {
 }
 
 model User {
-  id                          String                            @id @default(uuid())
-  clerkId                     String                            @unique
-  email                       String                            @unique
-  name                        String?
-  bio                         String?
-  profileImage                String?
-  role                        Role                              @default(USER)
-  createdAt                   DateTime                          @default(now())
+  id                         String                            @id @default(uuid())
+  clerkId                    String                            @unique
+  email                      String                            @unique
+  name                       String?
+  bio                        String?
+  profileImage               String?
+  role                       Role                              @default(USER)
+  createdAt                  DateTime                          @default(now())
   // Trust system fields
-  trustScore                  Int                               @default(0)
-  lastActiveAt                DateTime                          @default(now())
+  trustScore                 Int                               @default(0)
+  lastActiveAt               DateTime                          @default(now())
   // User preferences (these have moves to UserSettings and are deprecated)
-  defaultToUserDevices        Boolean                           @default(false) // TODO: remove after confirming data migration to UserSettings
-  defaultToUserSocs           Boolean                           @default(false) // TODO: remove after confirming data migration to UserSettings
-  notifyOnNewListings         Boolean                           @default(true) // TODO: remove after confirming data migration to UserSettings
-  showNsfw                    Boolean                           @default(false) // TODO: remove after confirming data migration to UserSettings
-  lastUsedDeviceId            String? // Track the last used device TODO: remove after confirming data migration to UserSettings
+  defaultToUserDevices       Boolean                           @default(false) // TODO: remove after confirming data migration to UserSettings
+  defaultToUserSocs          Boolean                           @default(false) // TODO: remove after confirming data migration to UserSettings
+  notifyOnNewListings        Boolean                           @default(true) // TODO: remove after confirming data migration to UserSettings
+  showNsfw                   Boolean                           @default(false) // TODO: remove after confirming data migration to UserSettings
+  lastUsedDeviceId           String? // Track the last used device TODO: remove after confirming data migration to UserSettings
   // Relations
-  settings                    UserSettings?
-  comments                    Comment[]
-  listings                    Listing[]
-  pcListings                  PcListing[]
-  processedListings           Listing[]                         @relation("ListingsProcessedByAdmin")
-  processedPcListings         PcListing[]                       @relation("PcListingsProcessedByAdmin")
-  submittedGames              Game[]                            @relation("GamesSubmittedByUser")
-  approvedGames               Game[]                            @relation("GamesApprovedByAdmin")
-  votes                       Vote[]
-  commentVotes                CommentVote[]
-  pcListingVotes              PcListingVote[]
-  pcListingComments           PcListingComment[]
-  pcListingCommentVotes       PcListingCommentVote[]
-  pinnedListings              Listing[]                         @relation("ListingPinnedBy")
-  pinnedPcListings            PcListing[]                       @relation("PcListingPinnedBy")
-  devicePreferences           UserDevicePreference[]
-  socPreferences              UserSocPreference[]
-  pcPresets                   UserPcPreset[]
-  notifications               Notification[]
-  notificationPreferences     NotificationPreference[]
-  listingNotificationPrefs    ListingNotificationPreference[]
-  pcListingNotificationPrefs  PcListingNotificationPreference[]
-  triggeredNotificationEvents NotificationEvent[]
-  trustActionLogs             TrustActionLog[]
+  settings                   UserSettings?
+  comments                   Comment[]
+  listings                   Listing[]
+  pcListings                 PcListing[]
+  processedListings          Listing[]                         @relation("ListingsProcessedByAdmin")
+  processedPcListings        PcListing[]                       @relation("PcListingsProcessedByAdmin")
+  submittedGames             Game[]                            @relation("GamesSubmittedByUser")
+  approvedGames              Game[]                            @relation("GamesApprovedByAdmin")
+  votes                      Vote[]
+  commentVotes               CommentVote[]
+  pcListingVotes             PcListingVote[]
+  pcListingComments          PcListingComment[]
+  pcListingCommentVotes      PcListingCommentVote[]
+  pinnedListings             Listing[]                         @relation("ListingPinnedBy")
+  pinnedPcListings           PcListing[]                       @relation("PcListingPinnedBy")
+  devicePreferences          UserDevicePreference[]
+  socPreferences             UserSocPreference[]
+  pcPresets                  UserPcPreset[]
+  notifications              Notification[]
+  notificationPreferences    NotificationPreference[]
+  listingNotificationPrefs   ListingNotificationPreference[]
+  pcListingNotificationPrefs PcListingNotificationPreference[]
+  notificationEventsActed    NotificationEvent[]               @relation("NotificationEventActor")
+  notificationActs           NotificationActor[]
+  trustActionLogs            TrustActionLog[]
   // Verified developer relations
-  verifiedDeveloperFor        VerifiedDeveloper[]               @relation("UserVerifiedDeveloper")
-  verifiedDeveloperBy         VerifiedDeveloper[]               @relation("VerifiedBy")
-  developerVerifications      ListingDeveloperVerification[]
-  pcDeveloperVerifications    PcListingDeveloperVerification[]
+  verifiedDeveloperFor       VerifiedDeveloper[]               @relation("UserVerifiedDeveloper")
+  verifiedDeveloperBy        VerifiedDeveloper[]               @relation("VerifiedBy")
+  developerVerifications     ListingDeveloperVerification[]
+  pcDeveloperVerifications   PcListingDeveloperVerification[]
   // Permission system relations
-  assignedRolePermissions     RolePermission[]
-  permissionActionLogs        PermissionActionLog[]
+  assignedRolePermissions    RolePermission[]
+  permissionActionLogs       PermissionActionLog[]
   // Report and ban system relations
-  reportsSubmitted            ListingReport[]                   @relation("UserReports")
-  reportsReviewed             ListingReport[]                   @relation("ReportsReviewed")
-  pcReportsSubmitted          PcListingReport[]                 @relation("UserPcReports")
-  pcReportsReviewed           PcListingReport[]                 @relation("PcReportsReviewed")
-  userBans                    UserBan[]                         @relation("UserBans")
-  bansCreated                 UserBan[]                         @relation("BansCreated")
-  bansLifted                  UserBan[]                         @relation("BansLifted")
+  reportsSubmitted           ListingReport[]                   @relation("UserReports")
+  reportsReviewed            ListingReport[]                   @relation("ReportsReviewed")
+  pcReportsSubmitted         PcListingReport[]                 @relation("UserPcReports")
+  pcReportsReviewed          PcListingReport[]                 @relation("PcReportsReviewed")
+  userBans                   UserBan[]                         @relation("UserBans")
+  bansCreated                UserBan[]                         @relation("BansCreated")
+  bansLifted                 UserBan[]                         @relation("BansLifted")
   // Audit log back-relations
-  auditLogsAsActor            AuditLog[]                        @relation("AuditActor")
-  auditLogsAsTarget           AuditLog[]                        @relation("AuditTargetUser")
+  auditLogsAsActor           AuditLog[]                        @relation("AuditActor")
+  auditLogsAsTarget          AuditLog[]                        @relation("AuditTargetUser")
   // Badge system relations
-  userBadges                  UserBadge[]
-  badgesCreated               Badge[]                           @relation("BadgesCreatedBy")
-  badgeAssignments            UserBadge[]                       @relation("BadgeAssignments")
+  userBadges                 UserBadge[]
+  badgesCreated              Badge[]                           @relation("BadgesCreatedBy")
+  badgeAssignments           UserBadge[]                       @relation("BadgeAssignments")
   // API access relations
-  apiKeys                     ApiKey[]
+  apiKeys                    ApiKey[]
   // Android distribution relations
-  entitlements                Entitlement[]
-  downloads                   Download[]
-  externalAccounts            ExternalAccount[]
+  entitlements               Entitlement[]
+  downloads                  Download[]
+  externalAccounts           ExternalAccount[]
   // Social relations
-  following                   UserFollow[]                      @relation("UserFollowing")
-  followers                   UserFollow[]                      @relation("UserFollowers")
-  sentRelationships           UserRelationship[]                @relation("RelationshipSender")
-  receivedRelationships       UserRelationship[]                @relation("RelationshipReceiver")
-  blocksCreated               UserBlock[]                       @relation("UserBlocksCreated")
-  blocksReceived              UserBlock[]                       @relation("UserBlocksReceived")
+  following                  UserFollow[]                      @relation("UserFollowing")
+  followers                  UserFollow[]                      @relation("UserFollowers")
+  sentRelationships          UserRelationship[]                @relation("RelationshipSender")
+  receivedRelationships      UserRelationship[]                @relation("RelationshipReceiver")
+  blocksCreated              UserBlock[]                       @relation("UserBlocksCreated")
+  blocksReceived             UserBlock[]                       @relation("UserBlocksReceived")
   // Bookmark and game follow relations
-  listingBookmarks            ListingBookmark[]
-  pcListingBookmarks          PcListingBookmark[]
-  gameFollows                 GameFollow[]
+  listingBookmarks           ListingBookmark[]
+  pcListingBookmarks         PcListingBookmark[]
+  gameFollows                GameFollow[]
 }
 
 model UserSettings {
@@ -242,6 +243,7 @@ model UserDevicePreference {
 
   @@unique([userId, deviceId])
   @@index([userId])
+  @@index([deviceId, userId], map: "user_device_preference_device_id_user_id_idx")
 }
 
 model UserSocPreference {
@@ -256,6 +258,7 @@ model UserSocPreference {
   soc  SoC  @relation(fields: [socId], references: [id], onDelete: Cascade)
 
   @@unique([userId, socId])
+  @@index([socId, userId], map: "user_soc_preferences_soc_id_user_id_idx")
   @@map("user_soc_preferences")
 }
 
@@ -567,27 +570,55 @@ model ListingCustomFieldValue {
 
 // Notification System Models
 model Notification {
-  id              String                     @id @default(cuid())
+  id              String                     @id @default(uuid())
   userId          String
   type            NotificationType
   category        NotificationCategory
-  title           String                     @db.VarChar(255)
-  message         String                     @db.Text
+  groupKey        String?                    @map("group_key")
+  params          Json?
+  // Events merged into this row, including the first.
+  eventCount      Int                        @default(1) @map("event_count")
+  lastEventAt     DateTime                   @default(now()) @map("last_event_at")
+  // title, message, actionUrl and metadata belong to legacy rows (params is null).
+  title           String?                    @db.VarChar(255)
+  message         String?                    @db.Text
   actionUrl       String?
   metadata        Json?
   isRead          Boolean                    @default(false)
+  // Not written by the event pipeline.
   deliveryChannel DeliveryChannel            @default(IN_APP)
   deliveryStatus  NotificationDeliveryStatus @default(PENDING)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  actors NotificationActor[]
 
+  // A user has at most one unread row per group: the target of the collapse upsert.
+  @@unique([userId, groupKey], map: "notifications_user_id_unread_group_key_key", where: { groupKey: { not: null }, isRead: false })
   @@index([userId, isRead])
-  @@index([userId, createdAt])
-  @@index([type, createdAt])
+  @@index([userId, lastEventAt(sort: Desc)], map: "notifications_user_id_last_event_at_idx")
+  // Retention deletes read rows by age.
+  @@index([lastEventAt], map: "notifications_read_last_event_at_idx", where: { isRead: true })
   @@map("notifications")
+}
+
+// Distinct users whose events were merged into a notification. createdAt is the time of the
+// actor's latest event in the row.
+model NotificationActor {
+  notificationId String   @map("notification_id")
+  userId         String   @map("user_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([notificationId, userId])
+  // Latest actor per notification for the inbox.
+  @@index([notificationId, createdAt(sort: Desc)], map: "notification_actors_notification_id_created_at_idx")
+  @@index([userId])
+  @@map("notification_actors")
 }
 
 model NotificationPreference {
@@ -623,21 +654,101 @@ model ListingNotificationPreference {
 }
 
 model NotificationEvent {
-  id          String    @id @default(cuid())
-  eventType   String
-  entityType  String
-  entityId    String
-  triggeredBy String?
-  payload     Json?
-  processedAt DateTime?
+  id             String                   @id @default(uuid())
+  type           NotificationEventType
+  actorId        String?                  @map("actor_id")
+  subjectType    NotificationSubjectType? @map("subject_type")
+  subjectId      String?                  @map("subject_id")
+  // Validated by the event type's Zod schema.
+  params         Json
+  status         NotificationEventStatus  @default(PENDING)
+  attempts       Int                      @default(0)
+  availableAt    DateTime                 @default(now()) @map("available_at")
+  lockedUntil    DateTime?                @map("locked_until")
+  lastError      String?                  @map("last_error")
+  recipientCount Int?                     @map("recipient_count")
+  // Set for actions a user can undo and repeat: one event per key while the row is kept.
+  dedupeKey      String?                  @unique @map("dedupe_key")
+  processedAt    DateTime?
+  createdAt      DateTime                 @default(now())
 
-  createdAt DateTime @default(now())
+  actor         User?                  @relation("NotificationEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  deliveries    NotificationDelivery[]
 
-  triggeredByUser User? @relation(fields: [triggeredBy], references: [id], onDelete: SetNull)
-
-  @@index([eventType, createdAt])
-  @@index([entityType, entityId])
+  @@index([status, availableAt])
+  @@index([processedAt], map: "notification_events_processed_at_idx")
+  @@index([actorId])
   @@map("notification_events")
+}
+
+// A report's new-report notices go out once: the first LISTING_PUBLISHED event processed while
+// the report is approved claims the report, and later ones send nothing. Kept for good, unlike
+// the events, which are pruned; no foreign key for that reason. Retention removes the rows of
+// deleted reports.
+model NotificationSubjectFanout {
+  subjectType NotificationSubjectType @map("subject_type")
+  subjectId   String                  @map("subject_id")
+  eventId     String                  @map("event_id")
+  createdAt   DateTime                @default(now()) @map("created_at")
+
+  @@id([subjectType, subjectId])
+  @@map("notification_subject_fanouts")
+}
+
+// Users an event has been delivered to while it is processed. A retried chunk skips them, so
+// grouped rows are merged once per event and user, and each user gets at most one notice per
+// event. Cleared when the event completes; no user foreign key, so rows of deleted users stay
+// until then.
+model NotificationDelivery {
+  eventId String @map("event_id")
+  userId  String @map("user_id")
+
+  event NotificationEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
+  @@map("notification_deliveries")
+}
+
+enum NotificationEventType {
+  LISTING_COMMENTED
+  COMMENT_REPLIED
+  LISTING_VOTED
+  COMMENT_VOTED
+  LISTING_APPROVED
+  LISTING_PUBLISHED
+  LISTING_REJECTED
+  LISTING_DEVELOPER_VERIFIED
+  ABUSE_REPORT_CREATED
+  ABUSE_REPORT_RESOLVED
+  USER_ROLE_CHANGED
+  USER_BANNED
+  USER_UNBANNED
+  GAME_SUBMISSION_REVIEWED
+  RELEASE_PUBLISHED
+  ANNOUNCEMENT
+
+  @@map("notification_event_type")
+}
+
+enum NotificationSubjectType {
+  LISTING
+  PC_LISTING
+  COMMENT
+  PC_COMMENT
+  GAME
+  USER
+  RELEASE
+
+  @@map("notification_subject_type")
+}
+
+enum NotificationEventStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+
+  @@map("notification_event_status")
 }
 
 // Notification Enums
@@ -690,6 +801,9 @@ enum NotificationType {
   FOLLOWED_USER_NEW_PC_LISTING
   FOLLOWED_GAME_NEW_LISTING
   FOLLOWED_GAME_NEW_PC_LISTING
+
+  LISTING_DEVELOPER_VERIFIED
+  GAME_SUBMISSION_REVIEWED
 
   @@map("notification_type")
 }
@@ -1485,6 +1599,6 @@ model GameFollow {
 
   @@unique([userId, gameId])
   @@index([userId])
-  @@index([gameId])
+  @@index([gameId, userId], map: "game_follows_game_id_user_id_idx")
   @@map("game_follows")
 }

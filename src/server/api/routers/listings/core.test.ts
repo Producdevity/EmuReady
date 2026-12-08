@@ -47,16 +47,14 @@ vi.mock('@/server/utils/vote-counts', () => ({
   updateListingVoteCounts: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: vi.fn() },
-  NOTIFICATION_EVENTS: {
-    LISTING_VOTED: 'LISTING_VOTED',
-    COMMENT_VOTED: 'COMMENT_VOTED',
-    LISTING_APPROVED: 'LISTING_APPROVED',
-    LISTING_REJECTED: 'LISTING_REJECTED',
-    COMMENT_REPLIED: 'COMMENT_REPLIED',
-    LISTING_COMMENTED: 'LISTING_COMMENTED',
-  },
+const mockRecordReportVoteNotification = vi.fn().mockResolvedValue(undefined)
+vi.mock('@/server/notifications/events/report-events', () => ({
+  recordReportVoted: (...args: unknown[]) => mockRecordReportVoteNotification(...args),
+}))
+
+const developerVerification = vi.hoisted(() => ({ verify: vi.fn(), unverify: vi.fn() }))
+vi.mock('@/features/reports/developer-verification/server/developer-verification.service', () => ({
+  createDeveloperVerificationService: () => developerVerification,
 }))
 
 vi.mock('@/server/utils/query-builders', () => ({
@@ -434,6 +432,61 @@ describe('handheld listings trust integration (core.ts)', () => {
       expect(trustCall.tx).toBeDefined()
       expect(trustCall.tx).toHaveProperty('vote')
       expect(trustCall.tx).toHaveProperty('listing')
+    })
+  })
+
+  describe('developer verification', () => {
+    const verification = {
+      id: 'verification-1',
+      reportId: LISTING_ID,
+      authorId: AUTHOR_ID,
+      verifiedBy: USER_ID,
+      verifiedAt: new Date('2026-12-01T00:00:00Z'),
+      notes: null,
+      developer: { id: USER_ID, name: 'Developer', profileImage: null },
+    }
+
+    it('verifies through the developer verification service and keeps the response shape', async () => {
+      developerVerification.verify.mockResolvedValue(verification)
+      const { caller } = createCaller({ role: Role.DEVELOPER })
+
+      const result = await caller.verifyListing({ listingId: LISTING_ID })
+
+      expect(developerVerification.verify).toHaveBeenCalledWith({
+        reportType: 'handheld',
+        reportId: LISTING_ID,
+        actorId: USER_ID,
+        notes: undefined,
+      })
+      expect(result).toEqual({
+        id: 'verification-1',
+        listingId: LISTING_ID,
+        verifiedBy: USER_ID,
+        verifiedAt: verification.verifiedAt,
+        notes: null,
+        developer: { id: USER_ID, name: 'Developer' },
+      })
+    })
+
+    it('requires the developer role', async () => {
+      const { caller } = createCaller({ role: Role.USER })
+
+      await expect(caller.verifyListing({ listingId: LISTING_ID })).rejects.toThrow()
+      expect(developerVerification.verify).not.toHaveBeenCalled()
+    })
+
+    it('unverifies the caller verification for the report', async () => {
+      developerVerification.unverify.mockResolvedValue(verification)
+      const { caller } = createCaller({ role: Role.DEVELOPER })
+
+      const result = await caller.unverifyListing({ listingId: LISTING_ID })
+
+      expect(developerVerification.unverify).toHaveBeenCalledWith({
+        reportType: 'handheld',
+        reportId: LISTING_ID,
+        actorId: USER_ID,
+      })
+      expect(result).toEqual({ message: 'Verification removed successfully' })
     })
   })
 })

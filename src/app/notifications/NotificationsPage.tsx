@@ -3,6 +3,7 @@
 import { SignInButton, useUser } from '@clerk/nextjs'
 import { motion } from 'framer-motion'
 import { Bell, Filter, Trash2, Check, Settings, Search } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Pagination, LocalizedDate } from '@/components/ui'
@@ -239,13 +240,13 @@ function NotificationsPage() {
                 <div className="text-sm text-gray-600 dark:text-gray-400">Unread</div>
               </div>
             )}
-            <button
-              onClick={() => router.push('/profile')}
+            <Link
+              href="/profile?tab=notifications"
               className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
             >
               <Settings className="w-4 h-4" />
               Settings
-            </button>
+            </Link>
           </div>
         </div>
 
@@ -265,7 +266,7 @@ function NotificationsPage() {
                   </span>
                 </div>
                 <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                  {stats.byCategory[category.value] || 0}
+                  {category.value === 'all' ? stats.total : (stats.byCategory[category.value] ?? 0)}
                 </div>
               </motion.div>
             ))}

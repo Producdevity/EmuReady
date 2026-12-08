@@ -46,7 +46,6 @@ export class AccountDeletionRepository extends PrismaRepository {
               })
             }
             await removeVoteContributions(tx, user.id)
-            await tx.notificationEvent.deleteMany({ where: { triggeredBy: user.id } })
             await tx.auditLog.updateMany({
               where: { OR: [{ actorId: user.id }, { targetUserId: user.id }] },
               data: { metadata: Prisma.DbNull, ipAddress: null, userAgent: null, requestId: null },

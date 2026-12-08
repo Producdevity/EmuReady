@@ -1,4 +1,9 @@
-import { AppError, ResourceError } from '@/lib/errors'
+import { toHandheldVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
+import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
+import {
+  MobileDeveloperVerificationSchema,
+  VerificationRemovedSchema,
+} from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import {
   GetListingVerificationsSchema,
   GetMyVerificationsSchema,
@@ -50,48 +55,15 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
    */
   verifyListing: mobileDeveloperProcedure
     .input(VerifyListingSchema)
+    .output(MobileDeveloperVerificationSchema)
     .mutation(async ({ ctx, input }) => {
-      const { listingId, notes } = input
-      const userId = ctx.session.user.id
-
-      // Get the listing to check the emulator
-      const listing = await ctx.prisma.listing.findUnique({
-        where: { id: listingId },
-        include: {
-          emulator: { select: { id: true, name: true } },
-          game: { select: { title: true } },
-          author: { select: { name: true } },
-        },
+      const verification = await createDeveloperVerificationService(ctx.prisma).verify({
+        reportType: 'handheld',
+        reportId: input.listingId,
+        actorId: ctx.session.user.id,
+        notes: input.notes,
       })
-
-      if (!listing) return ResourceError.listing.notFound()
-
-      // Check if user is a verified developer for this emulator
-      const verifiedDeveloper = await ctx.prisma.verifiedDeveloper.findUnique({
-        where: {
-          userId_emulatorId: { userId, emulatorId: listing.emulatorId },
-        },
-      })
-
-      if (!verifiedDeveloper) {
-        return ResourceError.verifiedDeveloper.mustBeVerifiedToVerify(listing.emulator.name)
-      }
-
-      // Check if already verified by this developer
-      const existingVerification = await ctx.prisma.listingDeveloperVerification.findUnique({
-        where: { listingId_verifiedBy: { listingId, verifiedBy: userId } },
-      })
-
-      if (existingVerification) {
-        return AppError.conflict('You have already verified this listing')
-      }
-
-      return await ctx.prisma.listingDeveloperVerification.create({
-        data: { listingId, verifiedBy: userId, notes },
-        include: {
-          developer: { select: { id: true, name: true, profileImage: true } },
-        },
-      })
+      return toHandheldVerification(verification)
     }),
 
   /**
@@ -99,24 +71,14 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
    */
   removeVerification: mobileDeveloperProcedure
     .input(RemoveVerificationSchema)
+    .output(VerificationRemovedSchema)
     .mutation(async ({ ctx, input }) => {
-      const userId = ctx.session.user.id
-
-      // Find the verification and ensure it belongs to the current user
-      const verification = await ctx.prisma.listingDeveloperVerification.findUnique({
-        where: { id: input.verificationId },
+      await createDeveloperVerificationService(ctx.prisma).unverify({
+        reportType: 'handheld',
+        verificationId: input.verificationId,
+        actorId: ctx.session.user.id,
+        requestingUserRole: ctx.session.user.role,
       })
-
-      if (!verification) return ResourceError.verification.notFound()
-
-      if (verification.verifiedBy !== userId) {
-        return ResourceError.verification.canOnlyRemoveOwn()
-      }
-
-      await ctx.prisma.listingDeveloperVerification.delete({
-        where: { id: input.verificationId },
-      })
-
       return { message: 'Verification removed successfully' }
     }),
 

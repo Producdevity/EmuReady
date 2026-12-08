@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import analytics from '@/lib/analytics'
 import { logger } from '@/lib/logger'
 import { prisma } from '@/server/db'
-import { notificationEventEmitter } from '@/server/notifications/eventEmitter'
 import { TrustAction } from '@orm'
 import { VoteEffectsRepository } from './vote-effects.repository'
 import { VoteEffectsService } from './vote-effects.service'
@@ -19,19 +18,13 @@ vi.mock('@/lib/analytics', () => ({
     userJourney: { firstTimeAction: vi.fn() },
   },
 }))
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  NOTIFICATION_EVENTS: { LISTING_VOTED: 'listing.voted' },
-  notificationEventEmitter: { emitNotificationEvent: vi.fn() },
-}))
 
 const service = new VoteEffectsService(new VoteEffectsRepository(prisma))
 
-describe.each(['handheld', 'pc'] as const)('%s committed vote effects', (listingType) => {
+describe('committed vote effects', () => {
   const base = {
-    listingType,
     listingId: 'report-1',
     userId: 'voter-1',
-    voteId: 'vote-1',
     value: true,
   }
 
@@ -40,20 +33,9 @@ describe.each(['handheld', 'pc'] as const)('%s committed vote effects', (listing
     database.trustActionLog.findMany.mockResolvedValue([{ id: 'first-vote-action' }])
   })
 
-  it('notifies and tracks a new vote using the correct report context', async () => {
+  it('tracks a new vote', async () => {
     await service.afterCommit({ ...base, action: 'created', previousValue: null })
 
-    expect(notificationEventEmitter.emitNotificationEvent).toHaveBeenCalledExactlyOnceWith({
-      eventType: 'listing.voted',
-      entityType: listingType === 'handheld' ? 'listing' : 'pcListing',
-      entityId: base.listingId,
-      triggeredBy: base.userId,
-      payload: {
-        [listingType === 'handheld' ? 'listingId' : 'pcListingId']: base.listingId,
-        voteId: base.voteId,
-        voteValue: true,
-      },
-    })
     expect(analytics.engagement.vote).toHaveBeenCalledExactlyOnceWith({
       listingId: base.listingId,
       voteValue: true,
@@ -77,9 +59,8 @@ describe.each(['handheld', 'pc'] as const)('%s committed vote effects', (listing
     expect(logger.error).not.toHaveBeenCalled()
   })
 
-  it('tracks removal without sending a vote notification', async () => {
-    await service.afterCommit({ ...base, voteId: null, action: 'deleted', previousValue: true })
-    expect(notificationEventEmitter.emitNotificationEvent).not.toHaveBeenCalled()
+  it('tracks removal', async () => {
+    await service.afterCommit({ ...base, action: 'deleted', previousValue: true })
     expect(analytics.engagement.vote).toHaveBeenCalledExactlyOnceWith({
       listingId: base.listingId,
       voteValue: null,
@@ -118,25 +99,9 @@ describe.each(['handheld', 'pc'] as const)('%s committed vote effects', (listing
       service.afterCommit({ ...base, action: 'created', previousValue: null }),
     ).resolves.toBeUndefined()
 
-    expect(notificationEventEmitter.emitNotificationEvent).toHaveBeenCalledOnce()
     expect(analytics.engagement.vote).toHaveBeenCalledOnce()
     expect(analytics.userJourney.firstTimeAction).not.toHaveBeenCalled()
     expect(logger.error).toHaveBeenCalledWith('Committed vote milestone analytics failed', error)
-  })
-
-  it('continues analytics if a notification listener throws', async () => {
-    const error = new Error('Listener failed')
-    vi.mocked(notificationEventEmitter.emitNotificationEvent).mockImplementation(() => {
-      throw error
-    })
-
-    await expect(
-      service.afterCommit({ ...base, action: 'created', previousValue: null }),
-    ).resolves.toBeUndefined()
-
-    expect(analytics.engagement.vote).toHaveBeenCalledOnce()
-    expect(analytics.userJourney.firstTimeAction).toHaveBeenCalledOnce()
-    expect(logger.error).toHaveBeenCalledWith('Committed vote notification failed', error)
   })
 
   it('continues milestone tracking if engagement analytics throws', async () => {
@@ -149,7 +114,6 @@ describe.each(['handheld', 'pc'] as const)('%s committed vote effects', (listing
       service.afterCommit({ ...base, action: 'created', previousValue: null }),
     ).resolves.toBeUndefined()
 
-    expect(notificationEventEmitter.emitNotificationEvent).toHaveBeenCalledOnce()
     expect(analytics.userJourney.firstTimeAction).toHaveBeenCalledOnce()
     expect(logger.error).toHaveBeenCalledWith('Committed vote analytics failed', error)
   })

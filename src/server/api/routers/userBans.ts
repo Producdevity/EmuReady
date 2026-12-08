@@ -16,10 +16,12 @@ import {
   viewUserBansProcedure,
   protectedProcedure,
 } from '@/server/api/trpc'
+import { recordUserBanned } from '@/server/notifications/events/user-events'
 import { UserBansRepository } from '@/server/repositories/user-bans.repository'
 import { logAudit, buildDiff } from '@/server/services/audit.service'
 import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
-import { nullifyUserVotes, restoreUserVotes } from '@/server/services/vote-nullification.service'
+import { liftActiveUserBan } from '@/server/services/user-ban-lift.service'
+import { nullifyUserVotes } from '@/server/services/vote-nullification.service'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { AuditAction, AuditEntityType, Role } from '@orm/client'
@@ -94,6 +96,11 @@ export const userBansRouter = createTRPCRouter({
           reason,
           notes,
           expiresAt,
+        })
+        await recordUserBanned(tx, {
+          userId,
+          actorId: bannedById,
+          expiresAt: expiresAt ?? null,
         })
 
         let nullResult: Awaited<ReturnType<typeof nullifyUserVotes>> | null = null
@@ -226,20 +233,13 @@ export const userBansRouter = createTRPCRouter({
     const { lifted, restorationResult } = await withTrustScoreTransaction(
       ctx.prisma,
       async (tx, trustChanges) => {
-        const liftedBan = await new UserBansRepository(tx).lift(id, unbannedById, notes)
-
-        let restoreResult: Awaited<ReturnType<typeof restoreUserVotes>> | null = null
-        if (ban.votesNullified) {
-          restoreResult = await restoreUserVotes(tx, {
-            trustChanges,
-            userId: ban.userId,
-            adminUserId: ctx.session.user.id,
-            reason: `Ban lifted: ${ban.reason}`,
-            headers: ctx.headers,
-          })
-        }
-
-        return { lifted: liftedBan, restorationResult: restoreResult }
+        const result = await liftActiveUserBan(tx, trustChanges, {
+          ban,
+          actorId: unbannedById,
+          notes,
+          headers: ctx.headers,
+        })
+        return result ?? ResourceError.userBan.alreadyInactive()
       },
     )
 
@@ -290,8 +290,8 @@ export const userBansRouter = createTRPCRouter({
       return ResourceError.userBan.insufficientPermissions()
     }
 
-    // Mark as archived: keep the record, ensure it's inactive, append archive note
-    const archiveNote = `Archived by ${ctx.session.user.id} on ${new Date().toISOString()}`
+    const actorId = ctx.session.user.id
+    const archiveNote = `Archived by ${actorId} on ${new Date().toISOString()}`
 
     const prev = {
       reason: ban.reason,
@@ -300,16 +300,25 @@ export const userBansRouter = createTRPCRouter({
       isActive: ban.isActive,
     }
 
-    const archived = await repository.update(input.id, {
-      isActive: false,
-      unbannedAt: ban.unbannedAt ?? new Date(),
-      unbannedBy: ban.unbannedById
-        ? undefined
-        : {
-            connect: { id: ctx.session.user.id },
-          },
-      notes: ban.notes ? `${ban.notes}\n\n${archiveNote}` : archiveNote,
-    })
+    // Archiving an active ban lifts it first, with the same effects as the lift endpoint.
+    const { archived, restorationResult } = await withTrustScoreTransaction(
+      ctx.prisma,
+      async (tx, trustChanges) => {
+        const lift = ban.isActive
+          ? await liftActiveUserBan(tx, trustChanges, { ban, actorId, headers: ctx.headers })
+          : null
+        const transactionRepository = new UserBansRepository(tx)
+        const current = await transactionRepository.byId(input.id)
+        if (!current) return ResourceError.userBan.notFound()
+        const archivedBan = await transactionRepository.update(input.id, {
+          isActive: false,
+          unbannedAt: current.unbannedAt ?? new Date(),
+          unbannedBy: current.unbannedById ? undefined : { connect: { id: actorId } },
+          notes: current.notes ? `${current.notes}\n\n${archiveNote}` : archiveNote,
+        })
+        return { archived: archivedBan, restorationResult: lift?.restorationResult ?? null }
+      },
+    )
     const next = {
       reason: archived.reason,
       notes: archived.notes ?? null,
@@ -317,12 +326,16 @@ export const userBansRouter = createTRPCRouter({
       isActive: archived.isActive,
     }
     void logAudit(ctx.prisma, {
-      actorId: ctx.session.user.id,
+      actorId,
       action: AuditAction.ARCHIVE,
       entityType: AuditEntityType.USER_BAN,
       entityId: input.id,
       targetUserId: archived.user.id,
-      metadata: { archived: true, diff: buildDiff(prev, next) },
+      metadata: {
+        archived: true,
+        diff: buildDiff(prev, next),
+        ...(restorationResult ? { restorationResult } : {}),
+      },
       headers: ctx.headers,
     })
     return archived

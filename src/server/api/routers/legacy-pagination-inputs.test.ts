@@ -18,7 +18,6 @@ import { emulatorsRouter } from './emulators'
 import { gamesRouter } from './games'
 import { listingReportsRouter } from './listingReports'
 import { adminRouter as handheldRouter } from './listings/admin'
-import { listingVerificationsRouter } from './listingVerifications'
 import { notificationsRouter } from './notifications'
 import { pcListingReportsRouter } from './pcListingReports'
 import { adminRouter as pcRouter } from './pcListings/admin'
@@ -42,7 +41,6 @@ const models = vi.hoisted(() => ({
   badge: { findMany: vi.fn(), count: vi.fn() },
   notification: { findMany: vi.fn(), count: vi.fn() },
   userBan: { findMany: vi.fn(), count: vi.fn() },
-  listingDeveloperVerification: { findMany: vi.fn(), count: vi.fn() },
   verifiedDeveloper: { findMany: vi.fn(), count: vi.fn() },
   game: { findMany: vi.fn(), count: vi.fn() },
   listing: { findMany: vi.fn(), count: vi.fn() },
@@ -85,7 +83,6 @@ const socs = socsRouter.createCaller(context)
 const badges = badgesRouter.createCaller(context)
 const notifications = notificationsRouter.createCaller(context)
 const bans = userBansRouter.createCaller(context)
-const verifications = listingVerificationsRouter.createCaller(context)
 const developers = verifiedDevelopersRouter.createCaller(context)
 const games = gamesRouter.createCaller(context)
 const handheld = handheldRouter.createCaller(context)
@@ -109,7 +106,6 @@ const fractionalLimits = [
   { name: 'badges', run: (limit: number) => badges.get({ limit }) },
   { name: 'notifications', run: (limit: number) => notifications.get({ limit }) },
   { name: 'user bans', run: (limit: number) => bans.get({ limit }) },
-  { name: 'verifications', run: (limit: number) => verifications.getMyVerifications({ limit }) },
   {
     name: 'verified developers',
     run: (limit: number) => developers.getVerifiedDevelopers({ limit }),
@@ -151,10 +147,6 @@ const pages = [
     run: (page: number, limit: number) => notifications.get({ page, limit }),
   },
   { name: 'user bans', run: (page: number, limit: number) => bans.get({ page, limit }) },
-  {
-    name: 'verifications',
-    run: (page: number, limit: number) => verifications.getMyVerifications({ page, limit }),
-  },
   {
     name: 'verified developers',
     run: (page: number, limit: number) => developers.getVerifiedDevelopers({ page, limit }),

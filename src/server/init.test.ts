@@ -8,7 +8,10 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/logger', () => ({ logger: mocks.logger }))
-vi.mock('./notifications/init', () => ({ initializeNotificationService: mocks.notification }))
+vi.mock('@/features/notifications/server/worker/notification.worker', () => ({
+  startNotificationWorker: mocks.notification,
+}))
+vi.mock('@/server/db', () => ({ prisma: {} }))
 vi.mock('./utils/switchGameInit', () => ({ initializeSwitchGameService: mocks.switchGame }))
 vi.mock('./utils/threeDsGameInit', () => ({ initializeThreeDsGameService: mocks.threeDsGame }))
 
@@ -17,6 +20,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   Reflect.deleteProperty(globalThis, 'initializationPromise')
   Reflect.deleteProperty(globalThis, 'serviceStatus')
+  mocks.notification.mockReturnValue(true)
 })
 
 afterEach(() => {
@@ -25,7 +29,7 @@ afterEach(() => {
 })
 
 describe('server startup', () => {
-  it('registers notification listeners once without waiting for stalled catalog downloads', async () => {
+  it('starts the notification worker once without waiting for stalled catalog downloads', async () => {
     mocks.switchGame.mockReturnValue(new Promise<void>(() => {}))
     mocks.threeDsGame.mockReturnValue(new Promise<void>(() => {}))
     const server = await import('./init')
@@ -37,10 +41,25 @@ describe('server startup', () => {
     expect(mocks.switchGame).toHaveBeenCalledTimes(1)
     expect(mocks.threeDsGame).toHaveBeenCalledTimes(1)
     expect(server.getServiceStatus()).toMatchObject({
-      notification: { initialized: true },
+      notificationWorker: { running: true },
       switchGame: { initialized: false },
       threeDsGame: { initialized: false },
     })
+  })
+
+  it('reports the notification worker as off when it did not start', async () => {
+    mocks.notification.mockReturnValue(false)
+    mocks.switchGame.mockResolvedValue()
+    mocks.threeDsGame.mockResolvedValue()
+    const server = await import('./init')
+
+    await server.initializeServerOnce()
+
+    expect(mocks.logger.info).toHaveBeenCalledWith(
+      '[init] Notification worker is off (NOTIFICATIONS_WORKER=off)',
+    )
+    expect(mocks.logger.info).not.toHaveBeenCalledWith('[init] Notification worker started')
+    expect(server.getServiceStatus()).toMatchObject({ notificationWorker: { running: false } })
   })
 
   it('records an initializer rejection without rejecting server startup', async () => {
@@ -53,7 +72,7 @@ describe('server startup', () => {
 
     await vi.waitFor(() => {
       expect(mocks.logger.warn).toHaveBeenCalledWith(
-        '⚠️ Some services failed to initialize. They will be retried on next access.',
+        '[init] Some services failed to initialize. They will be retried on next access.',
       )
     })
     expect(mocks.notification).toHaveBeenCalledTimes(1)
