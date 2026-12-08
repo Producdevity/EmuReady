@@ -39,23 +39,20 @@ export class NotificationInboxService {
     this.repository = new NotificationInboxRepository(prisma)
   }
 
-  async list(
-    userId: string,
-    input: InboxFilter & { limit: number; page?: number; offset?: number },
-  ) {
+  // Pages only: an arbitrary offset could not be reported as a page position.
+  async list(userId: string, input: InboxFilter & { limit: number; page?: number }) {
     const filter = { isRead: input.isRead, category: input.category }
-    const skip = calculateOffset({ page: input.page, offset: input.offset }, input.limit)
+    const page = input.page ?? 1
     const [records, total] = await Promise.all([
-      this.repository.list(userId, filter, { skip, take: input.limit }),
+      this.repository.list(userId, filter, {
+        skip: calculateOffset({ page }, input.limit),
+        take: input.limit,
+      }),
       this.repository.count(userId, filter),
     ])
     return {
       notifications: records.map(toInboxItem),
-      pagination: paginate({
-        total,
-        page: input.page ?? Math.floor(skip / input.limit) + 1,
-        limit: input.limit,
-      }),
+      pagination: paginate({ total, page, limit: input.limit }),
     }
   }
 

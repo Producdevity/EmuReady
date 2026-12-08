@@ -25,7 +25,7 @@ function NotificationCenter(props: Props) {
   const [isLoading, setIsLoading] = useState(false)
 
   const notificationsQuery = api.notifications.get.useQuery(
-    { limit: 10, offset: 0 },
+    { limit: 10 },
     {
       enabled: !!user && isOpen,
       refetchOnWindowFocus: isOpen,
