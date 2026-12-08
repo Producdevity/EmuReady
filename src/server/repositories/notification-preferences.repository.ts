@@ -1,3 +1,4 @@
+import { isInAppEnabledByDefault } from '@/features/notifications/shared/notification-types'
 import { BaseRepository } from './base.repository'
 import type { NotificationType, Prisma } from '@orm/client'
 
@@ -48,7 +49,7 @@ export class NotificationPreferencesRepository extends BaseRepository {
           create: {
             userId,
             type,
-            inAppEnabled: preferences.inAppEnabled ?? true,
+            inAppEnabled: preferences.inAppEnabled ?? isInAppEnabledByDefault(type),
             emailEnabled: preferences.emailEnabled ?? false,
           },
         }),

@@ -1,10 +1,17 @@
+import { z } from 'zod'
 import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
 import {
   canonicalNotificationType,
+  isInAppEnabledByDefault,
   NOTIFICATION_CATEGORY_BY_TYPE,
-  PREFERENCE_NOTIFICATION_TYPES,
+  NOTIFICATION_PREFERENCE_ITEMS,
 } from '@/features/notifications/shared/notification-types'
-import { MobileNotificationPageSchema } from '@/features/notifications/shared/notifications.schemas'
+import {
+  MobileNotificationPageSchema,
+  MobileNotificationPreferenceTypeSchema,
+  NotificationPreferenceSchema,
+} from '@/features/notifications/shared/notifications.schemas'
+import { MutationSuccessSchema } from '@/schemas/common'
 import {
   GetNotificationsSchema,
   MarkNotificationReadSchema,
@@ -12,8 +19,6 @@ import {
 } from '@/schemas/mobile'
 import { createMobileTRPCRouter, mobileProtectedProcedure } from '@/server/api/mobileContext'
 import { NotificationPreferencesRepository } from '@/server/repositories/notification-preferences.repository'
-import { formatEnumLabel } from '@/utils/format'
-import { NotificationType, Role } from '@orm/client'
 
 export const mobileNotificationsRouter = createMobileTRPCRouter({
   get: mobileProtectedProcedure
@@ -41,65 +46,59 @@ export const mobileNotificationsRouter = createMobileTRPCRouter({
       }
     }),
 
-  unreadCount: mobileProtectedProcedure.query(async ({ ctx }) =>
-    new NotificationInboxService(ctx.prisma).unreadCount(ctx.session.user.id),
-  ),
+  unreadCount: mobileProtectedProcedure
+    .output(z.number().int())
+    .query(async ({ ctx }) =>
+      new NotificationInboxService(ctx.prisma).unreadCount(ctx.session.user.id),
+    ),
 
   markAsRead: mobileProtectedProcedure
     .input(MarkNotificationReadSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      await new NotificationInboxService(ctx.prisma).markReadStrict(
+      await new NotificationInboxService(ctx.prisma).markRead(
         ctx.session.user.id,
         input.notificationId,
       )
-      return { success: true }
+      return { success: true as const }
     }),
 
-  markAllAsRead: mobileProtectedProcedure.mutation(async ({ ctx }) => {
-    await new NotificationInboxService(ctx.prisma).markAllRead(ctx.session.user.id)
-    return { success: true }
-  }),
+  markAllAsRead: mobileProtectedProcedure
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx }) => {
+      await new NotificationInboxService(ctx.prisma).markAllRead(ctx.session.user.id)
+      return { success: true as const }
+    }),
 
-  // Preferences subgroup following cpus-style naming (get/update)
   preferences: createMobileTRPCRouter({
-    get: mobileProtectedProcedure.query(async ({ ctx }) => {
-      return await ctx.prisma.notificationPreference.findMany({
-        where: { userId: ctx.session.user.id },
-        orderBy: { type: 'asc' },
-      })
-    }),
-    // Return the available notification types with categories and default behavior
+    get: mobileProtectedProcedure
+      .output(z.array(NotificationPreferenceSchema))
+      .query(async ({ ctx }) =>
+        new NotificationPreferencesRepository(ctx.prisma).list(ctx.session.user.id),
+      ),
     types: createMobileTRPCRouter({
-      get: mobileProtectedProcedure.query(async ({ ctx }) => {
-        const defaultsOffForNonModerators = new Set<NotificationType>([
-          NotificationType.MAINTENANCE_NOTICE,
-          NotificationType.FEATURE_ANNOUNCEMENT,
-          NotificationType.POLICY_UPDATE,
-        ])
-
-        const isModeratorOrAbove =
-          ctx.session.user.role === Role.MODERATOR ||
-          ctx.session.user.role === Role.ADMIN ||
-          ctx.session.user.role === Role.SUPER_ADMIN
-
-        return PREFERENCE_NOTIFICATION_TYPES.map((type) => ({
-          type,
-          category: NOTIFICATION_CATEGORY_BY_TYPE[type],
-          label: formatEnumLabel(type),
-          defaultInAppEnabled: isModeratorOrAbove || !defaultsOffForNonModerators.has(type),
-          defaultEmailEnabled: false,
-        }))
-      }),
+      get: mobileProtectedProcedure
+        .output(z.array(MobileNotificationPreferenceTypeSchema))
+        .query(() =>
+          NOTIFICATION_PREFERENCE_ITEMS.map((item) => ({
+            type: item.type,
+            category: NOTIFICATION_CATEGORY_BY_TYPE[item.type],
+            label: item.label,
+            defaultInAppEnabled: isInAppEnabledByDefault(item.type),
+            defaultEmailEnabled: false,
+          })),
+        ),
     }),
     update: mobileProtectedProcedure
       .input(UpdateNotificationPreferenceMobileSchema)
+      .output(MutationSuccessSchema)
       .mutation(async ({ ctx, input }) => {
         await new NotificationPreferencesRepository(ctx.prisma).upsertPreference(
           ctx.session.user.id,
           canonicalNotificationType(input.type),
           { inAppEnabled: input.inAppEnabled, emailEnabled: input.emailEnabled },
         )
-        return { success: true }
+        return { success: true as const }
       }),
   }),
 })

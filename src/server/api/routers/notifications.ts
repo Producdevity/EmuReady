@@ -1,6 +1,13 @@
+import { z } from 'zod'
 import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
 import { canonicalNotificationType } from '@/features/notifications/shared/notification-types'
-import { NotificationInboxPageSchema } from '@/features/notifications/shared/notifications.schemas'
+import {
+  NotificationInboxPageSchema,
+  NotificationPreferenceSchema,
+  NotificationStatsSchema,
+  ReportNotificationPreferenceSchema,
+} from '@/features/notifications/shared/notifications.schemas'
+import { MutationSuccessSchema } from '@/schemas/common'
 import {
   BulkUpdateNotificationPreferencesSchema,
   CreateSystemNotificationSchema,
@@ -12,9 +19,8 @@ import {
   UpdateNotificationPreferenceSchema,
 } from '@/schemas/notification'
 import { adminProcedure, createTRPCRouter, protectedProcedure } from '@/server/api/trpc'
-import { NotificationOutboxRepository } from '@/server/notifications/events/notification-outbox.repository'
+import { recordAnnouncement } from '@/server/notifications/events/broadcast-events'
 import { NotificationPreferencesRepository } from '@/server/repositories/notification-preferences.repository'
-import { NotificationEventType } from '@orm/client'
 
 export const notificationsRouter = createTRPCRouter({
   get: protectedProcedure
@@ -24,46 +30,60 @@ export const notificationsRouter = createTRPCRouter({
       new NotificationInboxService(ctx.prisma).list(ctx.session.user.id, input),
     ),
 
-  getUnreadCount: protectedProcedure.query(async ({ ctx }) =>
-    new NotificationInboxService(ctx.prisma).unreadCount(ctx.session.user.id),
-  ),
+  getUnreadCount: protectedProcedure
+    .output(z.number().int())
+    .query(async ({ ctx }) =>
+      new NotificationInboxService(ctx.prisma).unreadCount(ctx.session.user.id),
+    ),
 
-  markAsRead: protectedProcedure.input(MarkAsReadSchema).mutation(async ({ ctx, input }) => {
-    await new NotificationInboxService(ctx.prisma).markRead(
-      ctx.session.user.id,
-      input.notificationId,
-    )
-    return { success: true }
-  }),
+  markAsRead: protectedProcedure
+    .input(MarkAsReadSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      await new NotificationInboxService(ctx.prisma).markRead(
+        ctx.session.user.id,
+        input.notificationId,
+      )
+      return { success: true as const }
+    }),
 
-  markAllAsRead: protectedProcedure.mutation(async ({ ctx }) => {
+  markAllAsRead: protectedProcedure.output(MutationSuccessSchema).mutation(async ({ ctx }) => {
     await new NotificationInboxService(ctx.prisma).markAllRead(ctx.session.user.id)
-    return { success: true }
+    return { success: true as const }
   }),
 
-  delete: protectedProcedure.input(DeleteNotificationSchema).mutation(async ({ ctx, input }) => {
-    await new NotificationInboxService(ctx.prisma).delete(ctx.session.user.id, input.notificationId)
-    return { success: true }
-  }),
+  delete: protectedProcedure
+    .input(DeleteNotificationSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      await new NotificationInboxService(ctx.prisma).delete(
+        ctx.session.user.id,
+        input.notificationId,
+      )
+      return { success: true as const }
+    }),
 
-  getPreferences: protectedProcedure.query(async ({ ctx }) => {
-    const repo = new NotificationPreferencesRepository(ctx.prisma)
-    return repo.list(ctx.session.user.id)
-  }),
+  getPreferences: protectedProcedure
+    .output(z.array(NotificationPreferenceSchema))
+    .query(async ({ ctx }) =>
+      new NotificationPreferencesRepository(ctx.prisma).list(ctx.session.user.id),
+    ),
 
   updatePreference: protectedProcedure
     .input(UpdateNotificationPreferenceSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       await new NotificationPreferencesRepository(ctx.prisma).upsertPreference(
         ctx.session.user.id,
         canonicalNotificationType(input.type),
         { inAppEnabled: input.inAppEnabled, emailEnabled: input.emailEnabled },
       )
-      return { success: true }
+      return { success: true as const }
     }),
 
   bulkUpdatePreferences: protectedProcedure
     .input(BulkUpdateNotificationPreferencesSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       const repo = new NotificationPreferencesRepository(ctx.prisma)
       await Promise.all(
@@ -74,11 +94,12 @@ export const notificationsRouter = createTRPCRouter({
           }),
         ),
       )
-      return { success: true }
+      return { success: true as const }
     }),
 
   getListingPreferences: protectedProcedure
     .input(GetListingPreferencesSchema)
+    .output(ReportNotificationPreferenceSchema)
     .query(async ({ ctx, input }) => {
       const repo = new NotificationPreferencesRepository(ctx.prisma)
       const preference = await repo.getListingPreference(ctx.session.user.id, input.listingId)
@@ -87,34 +108,31 @@ export const notificationsRouter = createTRPCRouter({
 
   updateListingPreference: protectedProcedure
     .input(UpdateListingNotificationPreferenceSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       await new NotificationPreferencesRepository(ctx.prisma).upsertListingPreference(
         ctx.session.user.id,
         input.listingId,
         input.isEnabled,
       )
-      return { success: true }
+      return { success: true as const }
     }),
 
   createSystemNotification: adminProcedure
     .input(CreateSystemNotificationSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      await new NotificationOutboxRepository(ctx.prisma).record({
-        type: NotificationEventType.ANNOUNCEMENT,
+      await recordAnnouncement(ctx.prisma, {
         actorId: ctx.session.user.id,
-        subjectType: null,
-        subjectId: null,
-        params: {
-          notificationType: input.type,
-          title: input.title,
-          message: input.message,
-          actionUrl: input.actionUrl ?? null,
-        },
+        notificationType: input.type,
+        title: input.title,
+        message: input.message,
+        actionUrl: input.actionUrl ?? null,
       })
-      return { success: true }
+      return { success: true as const }
     }),
 
-  getNotificationStats: protectedProcedure.query(async ({ ctx }) =>
-    new NotificationInboxService(ctx.prisma).stats(ctx.session.user.id),
-  ),
+  getNotificationStats: protectedProcedure
+    .output(NotificationStatsSchema)
+    .query(async ({ ctx }) => new NotificationInboxService(ctx.prisma).stats(ctx.session.user.id)),
 })

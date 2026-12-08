@@ -6,10 +6,9 @@ import {
   AdminDeleteReleaseSchema,
 } from '@/schemas/releasesAdmin'
 import { createTRPCRouter, adminProcedure } from '@/server/api/trpc'
-import { NotificationOutboxRepository } from '@/server/notifications/events/notification-outbox.repository'
 import { ReleasesRepository } from '@/server/repositories/releases.repository'
 import { presignPutObject, putJson, deleteObject } from '@/server/services/r2.service'
-import { NotificationEventType, NotificationSubjectType } from '@orm/client'
+import { ReleaseService } from '@/server/services/release.service'
 
 export const adminReleasesRouter = createTRPCRouter({
   getUploadUrl: adminProcedure.input(AdminGetUploadUrlSchema).mutation(async ({ input }) => {
@@ -25,21 +24,11 @@ export const adminReleasesRouter = createTRPCRouter({
     })
     return { key, url }
   }),
-  create: adminProcedure.input(AdminCreateReleaseSchema).mutation(async ({ ctx, input }) => {
-    return ctx.prisma.$transaction(async (tx) => {
-      const release = await new ReleasesRepository(tx).create(input)
-      if (input.channel === 'stable') {
-        await new NotificationOutboxRepository(tx).record({
-          type: NotificationEventType.RELEASE_PUBLISHED,
-          actorId: ctx.session.user.id,
-          subjectType: NotificationSubjectType.RELEASE,
-          subjectId: release.id,
-          params: { versionName: input.versionName },
-        })
-      }
-      return release
-    })
-  }),
+  create: adminProcedure
+    .input(AdminCreateReleaseSchema)
+    .mutation(async ({ ctx, input }) =>
+      new ReleaseService(ctx.prisma).create(ctx.session.user.id, input),
+    ),
 
   list: adminProcedure.input(AdminListReleasesSchema).query(async ({ ctx, input }) => {
     const repo = new ReleasesRepository(ctx.prisma)
