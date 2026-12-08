@@ -6,7 +6,13 @@ import { createActorFromSession } from '@/server/auth/actor'
 import { prisma } from '@/server/db'
 import { gameStatsCache } from '@/server/utils/cache'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, Prisma, Role } from '@orm/client'
+import {
+  ApprovalStatus,
+  NotificationEventType,
+  NotificationSubjectType,
+  Prisma,
+  Role,
+} from '@orm/client'
 import { gamesRouter } from './games'
 
 vi.unmock('@orm')
@@ -18,11 +24,13 @@ const root = vi.hoisted(() => ({
   game: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   user: { update: vi.fn() },
   trustActionLog: { create: vi.fn() },
+  notificationEvent: { create: vi.fn() },
 }))
 const models = vi.hoisted(() => ({
   game: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   user: { update: vi.fn() },
   trustActionLog: { create: vi.fn() },
+  notificationEvent: { create: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: root }))
 vi.mock('@/lib/analytics', () => ({
@@ -42,7 +50,7 @@ vi.mock('@/server/cache/invalidation', () => ({
 const adminId = '00000000-0000-4000-a000-000000000001'
 const firstId = '00000000-0000-4000-a000-000000000010'
 const secondId = '00000000-0000-4000-a000-000000000011'
-function game(id: string, submittedBy = 'author-1') {
+function game(id: string, submittedBy: string | null = 'author-1') {
   return { id, title: id, systemId: 'system-1', submittedBy, status: ApprovalStatus.PENDING }
 }
 const transaction: Prisma.TransactionClient = {
@@ -50,21 +58,38 @@ const transaction: Prisma.TransactionClient = {
   game: { ...prisma.game, ...models.game },
   user: { ...prisma.user, ...models.user },
   trustActionLog: { ...prisma.trustActionLog, ...models.trustActionLog },
+  notificationEvent: { ...prisma.notificationEvent, ...models.notificationEvent },
 }
-const caller = gamesRouter.createCaller({
-  prisma,
-  headers: new Headers(),
-  session: {
-    user: {
-      id: adminId,
-      name: 'Admin',
-      email: 'admin@example.com',
-      role: Role.ADMIN,
-      permissions: [PERMISSIONS.APPROVE_GAMES],
-      showNsfw: false,
+function createCaller(role: Role) {
+  return gamesRouter.createCaller({
+    prisma,
+    headers: new Headers(),
+    session: {
+      user: {
+        id: adminId,
+        name: 'Admin',
+        email: 'admin@example.com',
+        role,
+        permissions: [PERMISSIONS.APPROVE_GAMES],
+        showNsfw: false,
+      },
     },
-  },
-})
+  })
+}
+const caller = createCaller(Role.ADMIN)
+const superAdmin = createCaller(Role.SUPER_ADMIN)
+function reviewedEvent(gameId: string, status: ApprovalStatus) {
+  return {
+    data: expect.objectContaining({
+      type: NotificationEventType.GAME_SUBMISSION_REVIEWED,
+      actorId: adminId,
+      subjectType: NotificationSubjectType.GAME,
+      subjectId: gameId,
+      params: { status },
+    }),
+    select: { id: true },
+  }
+}
 beforeEach(() => {
   vi.clearAllMocks()
   root.$transaction
@@ -78,6 +103,10 @@ beforeEach(() => {
   root.game.findUnique.mockImplementation(() => {
     throw new Error('Pending games must be read inside the transaction')
   })
+  root.notificationEvent.create.mockImplementation(() => {
+    throw new Error('Notification events must be recorded inside the transaction')
+  })
+  models.notificationEvent.create.mockResolvedValue({ id: 'event-1' })
   models.game.findMany.mockReset().mockResolvedValue([game(secondId)])
   models.game.findUnique.mockReset().mockResolvedValue(game(firstId))
   models.game.updateMany.mockResolvedValue({ count: 1 })
@@ -97,6 +126,9 @@ describe('game moderation transactions', () => {
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(service.approveMany(actor, [firstId])).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(service.rejectMany(actor, [firstId])).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(
+      service.overrideStatus(actor, { gameId: firstId, newStatus: ApprovalStatus.APPROVED }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     expect(root.$transaction).not.toHaveBeenCalled()
   })
 
@@ -292,4 +324,130 @@ describe('game moderation transactions', () => {
       expect(gameStatsCache.delete).not.toHaveBeenCalled()
     },
   )
+})
+
+describe('game submission review notices', () => {
+  it.each([ApprovalStatus.APPROVED, ApprovalStatus.REJECTED])(
+    'records one notice in the review transaction when a pending game is %s',
+    async (status) => {
+      models.game.update.mockResolvedValue({ ...game(firstId), status })
+      await caller.approveGame({ id: firstId, status })
+      expect(models.notificationEvent.create).toHaveBeenCalledOnce()
+      expect(models.notificationEvent.create).toHaveBeenCalledWith(reviewedEvent(firstId, status))
+    },
+  )
+
+  it('records no notice for a game nobody submitted', async () => {
+    models.game.findUnique.mockResolvedValue(game(firstId, null))
+    models.game.update.mockResolvedValue({
+      ...game(firstId, null),
+      status: ApprovalStatus.APPROVED,
+    })
+    await caller.approveGame({ id: firstId, status: ApprovalStatus.APPROVED })
+    expect(models.notificationEvent.create).not.toHaveBeenCalled()
+  })
+
+  it('records no notice when the review refuses an already processed game', async () => {
+    models.game.findUnique.mockResolvedValue({ ...game(firstId), status: ApprovalStatus.APPROVED })
+    await expect(
+      caller.approveGame({ id: firstId, status: ApprovalStatus.APPROVED }),
+    ).rejects.toThrow()
+    expect(models.notificationEvent.create).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['approve', ApprovalStatus.APPROVED],
+    ['reject', ApprovalStatus.REJECTED],
+  ] as const)('records one notice per changed game during bulk %s', async (decision, status) => {
+    models.game.findMany.mockResolvedValue([game(firstId), game(secondId)])
+    models.game.updateMany.mockResolvedValue({ count: 2 })
+    if (decision === 'approve') await caller.bulkApproveGames({ gameIds: [firstId, secondId] })
+    else await caller.bulkRejectGames({ gameIds: [firstId, secondId] })
+    expect(models.notificationEvent.create).toHaveBeenCalledTimes(2)
+    expect(models.notificationEvent.create).toHaveBeenCalledWith(reviewedEvent(firstId, status))
+    expect(models.notificationEvent.create).toHaveBeenCalledWith(reviewedEvent(secondId, status))
+  })
+
+  it('skips bulk notices for games nobody submitted', async () => {
+    models.game.findMany.mockResolvedValue([game(firstId, null), game(secondId)])
+    models.game.updateMany.mockResolvedValue({ count: 2 })
+    await caller.bulkApproveGames({ gameIds: [firstId, secondId] })
+    expect(models.notificationEvent.create).toHaveBeenCalledOnce()
+    expect(models.notificationEvent.create).toHaveBeenCalledWith(
+      reviewedEvent(secondId, ApprovalStatus.APPROVED),
+    )
+  })
+
+  it.each([
+    [ApprovalStatus.PENDING, ApprovalStatus.APPROVED],
+    [ApprovalStatus.APPROVED, ApprovalStatus.REJECTED],
+    [ApprovalStatus.REJECTED, ApprovalStatus.APPROVED],
+  ])('records a notice when an override moves a game from %s to %s', async (from, to) => {
+    models.game.findUnique.mockResolvedValue({ ...game(firstId), status: from })
+    models.game.update.mockResolvedValue({ ...game(firstId), status: to })
+    const result = await superAdmin.overrideStatus({
+      gameId: firstId,
+      newStatus: to,
+      overrideNotes: 'Corrected',
+    })
+    expect(result).toMatchObject({ id: firstId, status: to, overrideNotes: 'Corrected' })
+    expect(models.notificationEvent.create).toHaveBeenCalledOnce()
+    expect(models.notificationEvent.create).toHaveBeenCalledWith(reviewedEvent(firstId, to))
+    expect(models.game.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: firstId },
+        data: expect.objectContaining({ status: to, approvedBy: adminId }),
+      }),
+    )
+    expect(root.$transaction).toHaveBeenCalledOnce()
+    expect(gameStatsCache.delete).toHaveBeenCalledOnce()
+  })
+
+  it.each([ApprovalStatus.APPROVED, ApprovalStatus.REJECTED])(
+    'records no notice when an override keeps the game %s',
+    async (status) => {
+      models.game.findUnique.mockResolvedValue({ ...game(firstId), status })
+      models.game.update.mockResolvedValue({ ...game(firstId), status })
+      await superAdmin.overrideStatus({ gameId: firstId, newStatus: status })
+      expect(models.notificationEvent.create).not.toHaveBeenCalled()
+    },
+  )
+
+  it('records no notice when an override moves a game back to pending', async () => {
+    models.game.findUnique.mockResolvedValue({ ...game(firstId), status: ApprovalStatus.APPROVED })
+    models.game.update.mockResolvedValue({ ...game(firstId), status: ApprovalStatus.PENDING })
+    await superAdmin.overrideStatus({ gameId: firstId, newStatus: ApprovalStatus.PENDING })
+    expect(models.notificationEvent.create).not.toHaveBeenCalled()
+    expect(models.game.update).toHaveBeenCalledOnce()
+  })
+
+  it('refuses to override a missing game without writing', async () => {
+    models.game.findUnique.mockResolvedValue(null)
+    await expect(
+      superAdmin.overrideStatus({ gameId: firstId, newStatus: ApprovalStatus.APPROVED }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(models.game.update).not.toHaveBeenCalled()
+    expect(models.notificationEvent.create).not.toHaveBeenCalled()
+  })
+
+  it('records the notice for an admin status update through the same override', async () => {
+    models.game.update.mockResolvedValue({ ...game(firstId), status: ApprovalStatus.REJECTED })
+    const result = await caller.updateStatus({
+      gameId: firstId,
+      newStatus: ApprovalStatus.REJECTED,
+      overrideNotes: 'Duplicate',
+    })
+    expect(result).toMatchObject({ status: ApprovalStatus.REJECTED, notes: 'Duplicate' })
+    expect(models.notificationEvent.create).toHaveBeenCalledWith(
+      reviewedEvent(firstId, ApprovalStatus.REJECTED),
+    )
+    expect(models.trustActionLog.create).not.toHaveBeenCalled()
+  })
+
+  it('keeps the status override restricted to super admins', async () => {
+    await expect(
+      caller.overrideStatus({ gameId: firstId, newStatus: ApprovalStatus.APPROVED }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    expect(root.$transaction).not.toHaveBeenCalled()
+  })
 })

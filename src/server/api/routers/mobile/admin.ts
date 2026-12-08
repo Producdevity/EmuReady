@@ -1,3 +1,5 @@
+import { GameModerationRepository } from '@/features/games/moderation/server/game-moderation.repository'
+import { GameModerationService } from '@/features/games/moderation/server/game-moderation.service'
 import { ReportApprovalRepository } from '@/features/reports/approval/server/report-approval.repository'
 import { ReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
 import { ReportApprovalResultSchema } from '@/features/reports/approval/shared/report-approval.schemas'
@@ -24,6 +26,7 @@ import {
   mobileManageUsersProcedure,
   mobileViewStatisticsProcedure,
 } from '@/server/api/mobileContext'
+import { createActorFromSession } from '@/server/auth/actor'
 import { recordAbuseReportResolved } from '@/server/notifications/events/report-events'
 import { recordUserBanned } from '@/server/notifications/events/user-events'
 import { logAudit } from '@/server/services/audit.service'
@@ -215,59 +218,24 @@ export const mobileAdminRouter = createMobileTRPCRouter({
    */
   approveGame: mobileApproveGamesProcedure
     .input(MobileAdminApproveGameSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { gameId } = input
-      const adminUserId = ctx.session.user.id
-
-      const game = await ctx.prisma.game.findUnique({ where: { id: gameId } })
-
-      if (!game) return ResourceError.game.notFound()
-
-      if (game.status !== ApprovalStatus.PENDING) return ResourceError.game.alreadyProcessed()
-
-      return await ctx.prisma.game.update({
-        where: { id: gameId },
-        data: {
-          status: ApprovalStatus.APPROVED,
-          approvedBy: adminUserId,
-          approvedAt: new Date(),
-        },
-        include: {
-          system: true,
-          submitter: { select: { id: true, name: true, email: true } },
-        },
-      })
-    }),
+    .mutation(({ ctx, input }) =>
+      new GameModerationService(new GameModerationRepository(ctx.prisma)).review(
+        createActorFromSession(ctx.session),
+        { id: input.gameId, status: ApprovalStatus.APPROVED },
+      ),
+    ),
 
   /**
    * Reject a game
    */
   rejectGame: mobileApproveGamesProcedure
     .input(MobileAdminRejectGameSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { gameId } = input
-      const adminUserId = ctx.session.user.id
-
-      const game = await ctx.prisma.game.findUnique({ where: { id: gameId } })
-
-      if (!game) return ResourceError.game.notFound()
-
-      if (game.status !== ApprovalStatus.PENDING) return ResourceError.game.alreadyProcessed()
-
-      return await ctx.prisma.game.update({
-        where: { id: gameId },
-        data: {
-          status: ApprovalStatus.REJECTED,
-          approvedBy: adminUserId,
-          approvedAt: new Date(),
-          // TODO: Add rejectionNotes field to schema
-        },
-        include: {
-          system: true,
-          submitter: { select: { id: true, name: true, email: true } },
-        },
-      })
-    }),
+    .mutation(({ ctx, input }) =>
+      new GameModerationService(new GameModerationRepository(ctx.prisma)).review(
+        createActorFromSession(ctx.session),
+        { id: input.gameId, status: ApprovalStatus.REJECTED, notes: input.notes },
+      ),
+    ),
 
   /**
    * Get user reports
