@@ -59,19 +59,21 @@ describe('NotificationRecipientsService', () => {
       params: { value: false },
     })
 
-    expect(drafts).toContainEqual({
-      eventId: 'event-1',
-      audience: { kind: 'users', userIds: ['author-1'] },
-      type: NotificationType.LISTING_VOTE_DOWN,
-      groupKey: 'listing-vote-down:LISTING:listing-1',
-      params: { kind: 'report', report: handheldReport.snapshot, commentId: null },
-      actorId: 'voter-1',
-      applyBanFilter: true,
-      applyBlockFilter: true,
-      skipBannedActor: true,
-      mutedListingId: 'listing-1',
-      mutedPcListingId: null,
-    })
+    expect(drafts).toEqual([
+      {
+        eventId: 'event-1',
+        audience: { kind: 'users', userIds: ['author-1'] },
+        type: NotificationType.LISTING_VOTE_DOWN,
+        groupKey: 'listing-vote-down:LISTING:listing-1',
+        params: { kind: 'report', report: handheldReport.snapshot, commentId: null },
+        actorId: 'voter-1',
+        applyBanFilter: true,
+        applyBlockFilter: true,
+        skipBannedActor: true,
+        mutedListingId: 'listing-1',
+        mutedPcListingId: null,
+      },
+    ])
   })
 
   it('notifies the parent comment author about a reply', async () => {
@@ -91,14 +93,14 @@ describe('NotificationRecipientsService', () => {
     })
 
     expect(findComment).toHaveBeenCalledWith(NotificationSubjectType.COMMENT, 'parent-1')
-    expect(drafts).toContainEqual(
+    expect(drafts).toEqual([
       expect.objectContaining({
         audience: { kind: 'users', userIds: ['parent-author'] },
         type: NotificationType.COMMENT_REPLY,
         groupKey: 'reply:parent-1',
         params: { kind: 'report', report: handheldReport.snapshot, commentId: 'reply-1' },
       }),
-    )
+    ])
   })
 
   it('tells only the author about an approval', async () => {
@@ -126,7 +128,13 @@ describe('NotificationRecipientsService', () => {
       params: {},
     })
 
-    expect(drafts).toHaveLength(1)
+    expect(drafts).toEqual([
+      expect.objectContaining({
+        audience: { kind: 'users', userIds: ['author-1'] },
+        type: NotificationType.LISTING_APPROVED,
+        actorId: 'moderator-1',
+      }),
+    ])
   })
 
   it('tells game followers, device and SoC owners about a published report, as its author', async () => {
@@ -252,7 +260,7 @@ describe('NotificationRecipientsService', () => {
       params: { abuseReportId: 'abuse-1' },
     })
 
-    expect(drafts).toContainEqual(
+    expect(drafts).toEqual([
       expect.objectContaining({
         audience: { kind: 'staff' },
         type: NotificationType.REPORT_CREATED,
@@ -262,7 +270,7 @@ describe('NotificationRecipientsService', () => {
         applyBanFilter: true,
         applyBlockFilter: false,
       }),
-    )
+    ])
   })
 
   it.each([
@@ -411,13 +419,13 @@ describe('NotificationRecipientsService', () => {
       params: { expiresAt: null },
     })
 
-    expect(drafts).toContainEqual(
+    expect(drafts).toEqual([
       expect.objectContaining({
         audience: { kind: 'users', userIds: ['user-1'] },
         type: NotificationType.USER_BANNED,
         params: { kind: 'ban', expiresAt: null },
         applyBanFilter: false,
       }),
-    )
+    ])
   })
 })

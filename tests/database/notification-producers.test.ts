@@ -166,7 +166,6 @@ describe('producers', () => {
   function eventsAbout(subjectId: string) {
     return db.notificationEvent.findMany({
       where: { subjectId },
-      orderBy: { createdAt: 'asc' },
       select: { type: true, actorId: true, params: true },
     })
   }
@@ -245,6 +244,9 @@ describe('producers', () => {
     expect(
       await notificationsFor(audience.deviceOwner.id, NotificationType.NEW_DEVICE_LISTING),
     ).toHaveLength(0)
+    expect(
+      await notificationsFor(audience.socOwner.id, NotificationType.NEW_SOC_LISTING),
+    ).toHaveLength(0)
   })
 
   it('rejects approved content when its abuse report is resolved, once', async () => {
@@ -287,13 +289,14 @@ describe('producers', () => {
       }),
     ).rejects.toThrow()
 
-    expect((await eventsAbout(handheld.listing.id)).map((event) => event.type)).toEqual([
-      NotificationEventType.LISTING_REJECTED,
-      NotificationEventType.ABUSE_REPORT_RESOLVED,
-    ])
-    expect((await eventsAbout(pc.pcListing.id))[0]?.params).toEqual({
-      reason: 'Rejected due to confirmed content report',
-    })
+    // Events of one transaction share a timestamp, so they are compared as sets.
+    expect((await eventsAbout(handheld.listing.id)).map((event) => event.type).sort()).toEqual(
+      [NotificationEventType.ABUSE_REPORT_RESOLVED, NotificationEventType.LISTING_REJECTED].sort(),
+    )
+    const pcEvents = await eventsAbout(pc.pcListing.id)
+    expect(
+      pcEvents.find((event) => event.type === NotificationEventType.LISTING_REJECTED)?.params,
+    ).toEqual({ reason: 'Rejected due to confirmed content report' })
     await drain()
     const rejected = await notificationsFor(author.id, NotificationType.LISTING_REJECTED)
     expect(rejected.map((row) => row.params)).toEqual(

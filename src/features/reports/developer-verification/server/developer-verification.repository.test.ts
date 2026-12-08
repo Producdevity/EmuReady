@@ -42,6 +42,10 @@ describe('DeveloperVerificationRepository', () => {
   const repository = new DeveloperVerificationRepository(prisma)
 
   it('runs operations in a serializable transaction bound to the transaction client', async () => {
+    const transaction = { ...database, $transaction: vi.fn() }
+    database.$transaction.mockImplementationOnce(
+      async (operation: (client: typeof transaction) => Promise<unknown>) => operation(transaction),
+    )
     await repository.transaction(async (scoped) => {
       await scoped.recordVerified({
         reportType: 'pc',
@@ -54,11 +58,12 @@ describe('DeveloperVerificationRepository', () => {
       expect.any(Function),
       expect.objectContaining({ isolationLevel: Prisma.TransactionIsolationLevel.Serializable }),
     )
-    expect(recordDeveloperVerified).toHaveBeenCalledWith(database, {
+    expect(recordDeveloperVerified).toHaveBeenCalledExactlyOnceWith(transaction, {
       reportType: 'pc',
       reportId: 'report-1',
       actorId: 'developer-1',
     })
+    expect(recordDeveloperVerified.mock.calls[0]?.[0]).toBe(transaction)
   })
 
   it('refuses to write trust outside a transaction', () => {
