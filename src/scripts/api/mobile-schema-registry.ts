@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import * as cpuSchemas from '@/features/hardware/cpu/shared/cpu.schemas'
 import * as gpuSchemas from '@/features/hardware/gpu/shared/gpu.schemas'
+import * as gameReportsSchemas from '@/features/reports/game-reports/shared/game-reports.schemas'
 import * as commonSchemas from '@/schemas/common'
 import * as mobileSchemas from '@/schemas/mobile'
 import * as mobileAuthSchemas from '@/schemas/mobileAuth'
@@ -9,6 +10,7 @@ import * as paginationSchemas from '@/schemas/pagination'
 const schemaModules: Record<string, unknown>[] = [
   commonSchemas,
   cpuSchemas,
+  gameReportsSchemas,
   gpuSchemas,
   mobileSchemas,
   mobileAuthSchemas,

@@ -296,6 +296,11 @@ function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown
     const propType = propSchema.type as string
 
     // Only include required fields and some common optional ones in examples
+    if (isRequired && Array.isArray(propSchema.type) && propSchema.type.includes('null')) {
+      example[propName] = null
+      continue
+    }
+
     if (isRequired || ['search', 'limit', 'page'].includes(propName)) {
       switch (propType) {
         case 'string':

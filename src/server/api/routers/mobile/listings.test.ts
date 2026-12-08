@@ -6,6 +6,7 @@ import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { paginate } from '@/server/utils/pagination'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { type handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
+import { calculateWilsonScore } from '@/utils/wilson-score'
 import { type Prisma, Role, TrustAction, type Vote } from '@orm/client'
 
 vi.unmock('@/server/api/trpc')
@@ -64,7 +65,7 @@ const models = vi.hoisted(() => ({
   vote: { create: vi.fn(), delete: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
   commentVote: { create: vi.fn(), delete: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
   comment: { findUnique: vi.fn(), update: vi.fn() },
-  listing: { findUnique: vi.fn() },
+  listing: { findUnique: vi.fn(), findMany: vi.fn() },
   trustActionLog: { findMany: vi.fn() },
   userBlock: { findMany: vi.fn(), findFirst: vi.fn() },
   $transaction: vi.fn(),
@@ -611,5 +612,109 @@ describe('mobile listings trust integration', () => {
         showNsfw: undefined,
       })
     })
+  })
+})
+
+describe('reports by game', () => {
+  const GAME_ID = '00000000-0000-4000-a000-000000000030'
+  const OLDER_LISTING_ID = '00000000-0000-4000-a000-000000000009'
+  const record = {
+    id: LISTING_ID,
+    deviceId: '00000000-0000-4000-a000-000000000040',
+    emulatorId: '00000000-0000-4000-a000-000000000050',
+    notes: 'Runs at full speed',
+    createdAt: new Date('2026-11-01T12:00:00.000Z'),
+    upvoteCount: 4,
+    downvoteCount: 1,
+    device: { modelName: 'Odin 2', brand: { name: 'AYN' } },
+    emulator: { name: 'Eden' },
+    performance: { label: 'Perfect', rank: 1 },
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    models.userBlock.findMany.mockReset().mockResolvedValue([])
+    models.listing.findMany
+      .mockReset()
+      .mockResolvedValue([record, { ...record, id: OLDER_LISTING_ID }])
+  })
+
+  describe('legacy byGame', () => {
+    const legacyResponse = {
+      listings: [],
+      pagination: paginate({ total: 0, page: 1, limit: 100 }),
+    }
+
+    beforeEach(() => {
+      vi.spyOn(ListingsRepository.prototype, 'listByGameId').mockResolvedValue(legacyResponse)
+    })
+
+    afterEach(() => {
+      vi.mocked(ListingsRepository.prototype.listByGameId).mockRestore()
+    })
+
+    it('keeps the full legacy response when an app 1.1.x client sends a limit', async () => {
+      const { caller } = createCaller()
+
+      const appInput = { gameId: GAME_ID, limit: 50 }
+
+      await expect(caller.byGame(appInput)).resolves.toBe(legacyResponse)
+      expect(ListingsRepository.prototype.listByGameId).toHaveBeenCalledWith(GAME_ID, USER_ID)
+      expect(models.listing.findMany).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('byGamePaged', () => {
+    it('returns one slim page and a cursor when more reports follow', async () => {
+      const { caller } = createCaller()
+
+      const page = await caller.byGamePaged({ gameId: GAME_ID, limit: 1 })
+
+      expect(page).toEqual({
+        items: [
+          {
+            id: LISTING_ID,
+            deviceId: record.deviceId,
+            emulatorId: record.emulatorId,
+            notes: record.notes,
+            createdAt: record.createdAt,
+            upVotes: 4,
+            downVotes: 1,
+            successRate: calculateWilsonScore(4, 1),
+            device: record.device,
+            emulator: record.emulator,
+            performance: record.performance,
+          },
+        ],
+        nextCursor: `2026-11-01T12:00:00.000Z_${LISTING_ID}`,
+      })
+      expect(models.listing.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 2 }))
+    })
+
+    it('reads the next page from the cursor', async () => {
+      const { caller } = createCaller(null)
+      models.listing.findMany.mockResolvedValue([])
+
+      const page = await caller.byGamePaged({
+        gameId: GAME_ID,
+        cursor: `2026-11-01T12:00:00.000Z_${LISTING_ID}`,
+      })
+
+      expect(page).toEqual({ items: [], nextCursor: null })
+      expect(models.listing.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 21 }))
+      expect(models.userBlock.findMany).not.toHaveBeenCalled()
+    })
+
+    it.each([{ limit: 51 }, { limit: 0 }, { cursor: 'not-a-cursor' }])(
+      'rejects %j before querying',
+      async (input) => {
+        const { caller } = createCaller()
+
+        await expect(caller.byGamePaged({ gameId: GAME_ID, ...input })).rejects.toMatchObject({
+          code: 'BAD_REQUEST',
+        })
+        expect(models.listing.findMany).not.toHaveBeenCalled()
+      },
+    )
   })
 })
