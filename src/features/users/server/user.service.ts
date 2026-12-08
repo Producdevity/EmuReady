@@ -251,7 +251,11 @@ export class UserService {
     ) {
       return ResourceError.user.needsPermissionToAssignSuperAdmin()
     }
-    if (target.role === input.role) return { success: true }
+    if (target.role === input.role) {
+      // An earlier attempt may have saved the role and then failed to sync it to Clerk.
+      await syncRoleToClerk(target.id, input.role)
+      return { success: true }
+    }
     await this.repository.changeRole({
       userId: target.id,
       actorId: user.userId,

@@ -52,6 +52,18 @@ describe('NotificationPreferences', () => {
     expect(screen.getByText('Comments on your reports')).toBeInTheDocument()
   })
 
+  it('names each toggle by its visible label and description', () => {
+    render(
+      <NotificationPreferences
+        notificationPreferencesQuery={loaded}
+        preferencesQuery={noUserPreferences}
+      />,
+    )
+    expect(
+      screen.getByRole('switch', { name: 'Comments on your reports' }),
+    ).toHaveAccessibleDescription('Someone comments on a report you wrote')
+  })
+
   it('shows an error instead of the toggles when the preference items fail to load', () => {
     items.query = { data: undefined, isPending: false, error: new Error('Network down') }
     render(

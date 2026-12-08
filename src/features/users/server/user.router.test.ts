@@ -686,7 +686,7 @@ describe('user administration and edits', () => {
     expect(effects.invalidate).not.toHaveBeenCalled()
   })
 
-  it('treats assigning the current role as a no-op without an event or Clerk sync', async () => {
+  it('resyncs Clerk without writing or an event when the role is already saved', async () => {
     database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.AUTHOR })
     const result = await caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
       userId: targetId,
@@ -696,7 +696,7 @@ describe('user administration and edits', () => {
     expect(database.$transaction).not.toHaveBeenCalled()
     expect(database.user.update).not.toHaveBeenCalled()
     expect(database.notificationEvent.create).not.toHaveBeenCalled()
-    expect(effects.syncRole).not.toHaveBeenCalled()
+    expect(effects.syncRole).toHaveBeenCalledExactlyOnceWith(targetId, Role.AUTHOR)
     expect(effects.invalidate).not.toHaveBeenCalled()
   })
 

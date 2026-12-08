@@ -176,6 +176,17 @@ describe('async hardware preference saves', () => {
     saved = initialPreferences
   })
 
+  it('names each preference switch by its visible label', () => {
+    renderPreferences()
+    for (const name of [
+      'Default to My Devices',
+      'Default to My SOCs',
+      'Notify on New Reports',
+      'Show Mature Content',
+    ])
+      expect(screen.getByRole('switch', { name })).toBeInTheDocument()
+  })
+
   it('keeps a later selection visible while earlier responses arrive, and serializes writes', async () => {
     const first = Promise.withResolvers<void>()
     const second = Promise.withResolvers<void>()

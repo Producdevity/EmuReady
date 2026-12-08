@@ -1,7 +1,6 @@
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useState, useEffect, useCallback, useRef, type ChangeEvent } from 'react'
 import { PAGINATION, UI_CONSTANTS } from '@/data/constants'
-import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { AdminTableParamsSchema } from '@/schemas/common'
 import { validateClientData } from '@/utils/client-validation'
 
@@ -47,6 +46,44 @@ export interface UseAdminTableReturn<TSortField extends string> {
 
 const STANDARD_TABLE_PARAMS = ['search', 'page', 'sortField', 'sortDirection']
 
+function readUrlState<TSortField extends string>(
+  params: URLSearchParams,
+  enableUrlState: boolean,
+  opts: Pick<
+    UseAdminTableOptions<TSortField>,
+    'additionalParams' | 'defaultSortField' | 'defaultSortDirection'
+  >,
+) {
+  const fallback = { search: '', page: 1, sortField: null, sortDirection: null }
+  const validated = enableUrlState
+    ? validateClientData(
+        {
+          search: params.get('search') ?? '',
+          page: parseInt(params.get('page') ?? '1', 10),
+          sortField: params.get('sortField'),
+          sortDirection: params.get('sortDirection'),
+        },
+        AdminTableParamsSchema,
+        fallback,
+      )
+    : fallback
+  // All non-standard params are captured for reading (e.g., table.additionalParams.brandId),
+  // but only keys in managedAdditionalKeysRef are written back by updateUrl.
+  const additionalParams: Record<string, string> = { ...(opts.additionalParams ?? {}) }
+  if (enableUrlState) {
+    params.forEach((value, key) => {
+      if (!STANDARD_TABLE_PARAMS.includes(key)) additionalParams[key] = value
+    })
+  }
+  return {
+    search: validated.search,
+    page: validated.page,
+    sortField: (validated.sortField as TSortField | null) ?? opts.defaultSortField ?? null,
+    sortDirection: validated.sortDirection ?? opts.defaultSortDirection ?? null,
+    additionalParams,
+  }
+}
+
 export function useAdminTable<TSortField extends string>(
   opts: UseAdminTableOptions<TSortField> = {},
 ): UseAdminTableReturn<TSortField> {
@@ -62,63 +99,49 @@ export function useAdminTable<TSortField extends string>(
     new Set(Object.keys(opts.additionalParams ?? {})),
   )
 
-  // Initialize state from URL params or defaults with validation
-  const getValidatedParams = () => {
-    if (!enableUrlState) {
-      return {
-        search: '',
-        page: 1,
-        sortField: null,
-        sortDirection: null,
-      }
-    }
-
-    const rawParams = {
-      search: searchParams.get('search') ?? '',
-      page: parseInt(searchParams.get('page') ?? '1', 10),
-      sortField: searchParams.get('sortField'),
-      sortDirection: searchParams.get('sortDirection'),
-    }
-
-    return validateClientData(rawParams, AdminTableParamsSchema, {
-      search: '',
-      page: 1,
-      sortField: null,
-      sortDirection: null,
-    })
-  }
-
-  const validatedParams = getValidatedParams()
-
-  const [search, setSearchState] = useState(validatedParams.search)
-  const [page, setPageState] = useState(validatedParams.page)
-  const [sortField, setSortFieldState] = useState<TSortField | null>(
-    (validatedParams.sortField as TSortField) ?? opts.defaultSortField ?? null,
-  )
-  const [sortDirection, setSortDirectionState] = useState<SortDirection>(
-    validatedParams.sortDirection ?? opts.defaultSortDirection ?? null,
-  )
-
-  // Initialize additional parameters from URL.
-  // All non-standard params are captured for reading (e.g., table.additionalParams.brandId),
-  // but only keys in managedAdditionalKeysRef are written back by updateUrl.
-  const [additionalParams, setAdditionalParams] = useState<Record<string, string>>(() => {
-    const initialParams: Record<string, string> = { ...(opts.additionalParams ?? {}) }
-
-    if (enableUrlState) {
-      searchParams.forEach((value, key) => {
-        if (!STANDARD_TABLE_PARAMS.includes(key)) {
-          initialParams[key] = value
-        }
-      })
-    }
-
-    return initialParams
-  })
-
-  // Debounced search for API calls
-  const debouncedSearch = useDebouncedValue(search, searchDebounceMs)
+  const [initial] = useState(() => readUrlState(searchParams, enableUrlState, opts))
+  const [search, setSearchState] = useState(initial.search)
+  const [debouncedSearch, setDebouncedSearch] = useState(initial.search)
+  const [page, setPageState] = useState(initial.page)
+  const [sortField, setSortFieldState] = useState<TSortField | null>(initial.sortField)
+  const [sortDirection, setSortDirectionState] = useState<SortDirection>(initial.sortDirection)
+  const [additionalParams, setAdditionalParams] = useState(initial.additionalParams)
   const isSearching = search !== debouncedSearch
+
+  useEffect(() => {
+    if (search === debouncedSearch) return
+    const timer = setTimeout(() => setDebouncedSearch(search), searchDebounceMs)
+    return () => clearTimeout(timer)
+  }, [search, debouncedSearch, searchDebounceMs])
+
+  // Back/forward and links to the same page change the URL without remounting the table, so any
+  // query this hook did not write itself is read back into its state.
+  const query = searchParams.toString()
+  const lastQueryRef = useRef(query)
+  const writtenQueriesRef = useRef(new Set<string>())
+  useEffect(() => {
+    if (!enableUrlState || query === lastQueryRef.current) return
+    lastQueryRef.current = query
+    if (writtenQueriesRef.current.delete(query)) return
+    writtenQueriesRef.current.clear()
+    const state = readUrlState(new URLSearchParams(query), enableUrlState, {
+      additionalParams: opts.additionalParams,
+      defaultSortField: opts.defaultSortField,
+      defaultSortDirection: opts.defaultSortDirection,
+    })
+    setSearchState(state.search)
+    setDebouncedSearch(state.search)
+    setPageState(state.page)
+    setSortFieldState(state.sortField)
+    setSortDirectionState(state.sortDirection)
+    setAdditionalParams(state.additionalParams)
+  }, [
+    enableUrlState,
+    query,
+    opts.additionalParams,
+    opts.defaultSortField,
+    opts.defaultSortDirection,
+  ])
 
   // Update URL when state changes.
   // Reads from current URL to preserve params managed by external code (e.g., modal userId).
@@ -127,6 +150,7 @@ export function useAdminTable<TSortField extends string>(
     if (!enableUrlState) return
 
     const params = new URLSearchParams(window.location.search)
+    const currentQuery = params.toString()
 
     // Standard table params — always managed by this hook
     const setOrDelete = (key: string, value: string | null | undefined) => {
@@ -144,9 +168,10 @@ export function useAdminTable<TSortField extends string>(
       setOrDelete(key, additionalParams[key] || null)
     }
 
-    const url = params.toString()
-      ? `${window.location.pathname}?${params.toString()}`
-      : window.location.pathname
+    const nextQuery = params.toString()
+    if (nextQuery === currentQuery) return
+    writtenQueriesRef.current.add(nextQuery)
+    const url = nextQuery ? `${window.location.pathname}?${nextQuery}` : window.location.pathname
     router.replace(url, { scroll: false })
   }, [enableUrlState, debouncedSearch, page, sortField, sortDirection, additionalParams, router])
 

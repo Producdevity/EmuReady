@@ -7,22 +7,17 @@ import { useAdminTable } from './useAdminTable'
 const mockPush = vi.fn()
 const mockReplace = vi.fn()
 const mockSearchParams = new URLSearchParams()
+const mockRouter = { push: mockPush, replace: mockReplace }
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: mockPush,
-    replace: mockReplace,
-  }),
+  useRouter: () => mockRouter,
   useSearchParams: () => mockSearchParams,
 }))
 
 describe('useAdminTable', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    // Reset search params
-    mockSearchParams.forEach((_, key) => {
-      mockSearchParams.delete(key)
-    })
+    for (const key of [...mockSearchParams.keys()]) mockSearchParams.delete(key)
   })
 
   describe('initialization', () => {
@@ -285,6 +280,54 @@ describe('useAdminTable', () => {
       expect(typeof returnValue.handleSearchChange).toBe('function')
       expect(typeof returnValue.handleSort).toBe('function')
       expect(typeof returnValue.resetFilters).toBe('function')
+    })
+  })
+
+  describe('URL navigation', () => {
+    function navigate(query: string) {
+      window.history.replaceState(null, '', `/admin/reports?${query}`)
+      for (const key of [...mockSearchParams.keys()]) mockSearchParams.delete(key)
+      new URLSearchParams(query).forEach((value, key) => mockSearchParams.set(key, value))
+    }
+
+    beforeEach(() => {
+      window.history.replaceState(null, '', '/admin/reports')
+      mockReplace.mockImplementation((url: string) => window.history.replaceState(null, '', url))
+    })
+
+    it('reads back a URL changed by back/forward or a link to the same page', () => {
+      navigate('type=handheld')
+      const { result, rerender } = renderHook(() => useAdminTable())
+      expect(result.current.additionalParams.type).toBe('handheld')
+
+      navigate('type=pc&search=zelda&page=3&sortField=createdAt&sortDirection=desc')
+      rerender()
+
+      expect(result.current.additionalParams.type).toBe('pc')
+      expect(result.current.search).toBe('zelda')
+      expect(result.current.debouncedSearch).toBe('zelda')
+      expect(result.current.page).toBe(3)
+      expect(result.current.sortField).toBe('createdAt')
+      expect(result.current.sortDirection).toBe('desc')
+      expect(mockReplace).not.toHaveBeenCalled()
+    })
+
+    it('ignores its own URL writes even when they are reflected late', () => {
+      const { result, rerender } = renderHook(() => useAdminTable())
+      act(() => result.current.setPage(2))
+      act(() => result.current.setPage(3))
+      expect(mockReplace.mock.calls.map((call) => call[0])).toEqual([
+        '/admin/reports?page=2',
+        '/admin/reports?page=3',
+      ])
+
+      mockSearchParams.set('page', '2')
+      rerender()
+      expect(result.current.page).toBe(3)
+      mockSearchParams.set('page', '3')
+      rerender()
+      expect(result.current.page).toBe(3)
+      expect(mockReplace).toHaveBeenCalledTimes(2)
     })
   })
 })
