@@ -58,6 +58,12 @@ export const NotificationPreferenceSchema = z.object({
   emailEnabled: z.boolean(),
 })
 
+export const NotificationPreferenceItemSchema = z.object({
+  type: z.nativeEnum(NotificationType),
+  label: z.string(),
+  description: z.string(),
+})
+
 export const ReportNotificationPreferenceSchema = z.object({ isEnabled: z.boolean() })
 
 export const MobileNotificationPreferenceTypeSchema = z.object({

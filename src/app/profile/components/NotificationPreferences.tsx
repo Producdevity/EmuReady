@@ -5,8 +5,6 @@ import {
   isInAppEnabledByDefault,
   NOTIFICATION_CATEGORY_BY_TYPE,
   NOTIFICATION_CATEGORY_DETAILS,
-  NOTIFICATION_PREFERENCE_ITEMS,
-  PREFERENCE_NOTIFICATION_TYPES,
 } from '@/features/notifications/shared/notification-types'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -32,15 +30,18 @@ interface Props {
   }
 }
 
-const SECTIONS = NOTIFICATION_CATEGORY_DETAILS.map((details) => ({
-  ...details,
-  items: NOTIFICATION_PREFERENCE_ITEMS.filter(
-    (item) => NOTIFICATION_CATEGORY_BY_TYPE[item.type] === details.category,
-  ),
-})).filter((section) => section.items.length > 0)
+type NotificationPreferenceItems = RouterOutput['notifications']['getPreferenceItems']
+
+function buildSections(items: NotificationPreferenceItems) {
+  return NOTIFICATION_CATEGORY_DETAILS.map((details) => ({
+    ...details,
+    items: items.filter((item) => NOTIFICATION_CATEGORY_BY_TYPE[item.type] === details.category),
+  })).filter((section) => section.items.length > 0)
+}
 
 function NotificationPreferences(props: Props) {
   const utils = api.useUtils()
+  const itemsQuery = api.notifications.getPreferenceItems.useQuery()
 
   const updateSinglePreference = api.notifications.updatePreference.useMutation({
     onSuccess: () => {
@@ -79,10 +80,12 @@ function NotificationPreferences(props: Props) {
     )
   }
 
-  const allEnabled = PREFERENCE_NOTIFICATION_TYPES.every(isEnabled)
+  const items = itemsQuery.data ?? []
+  const sections = buildSections(items)
+  const allEnabled = items.every((item) => isEnabled(item.type))
   const isMutating = updateSinglePreference.isPending || bulkUpdatePreferences.isPending
 
-  if (props.notificationPreferencesQuery.isPending) {
+  if (props.notificationPreferencesQuery.isPending || itemsQuery.isPending) {
     return (
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
         <div className="animate-pulse">
@@ -131,7 +134,7 @@ function NotificationPreferences(props: Props) {
           checked={allEnabled}
           onChange={(value) =>
             bulkUpdatePreferences.mutate({
-              types: [...PREFERENCE_NOTIFICATION_TYPES],
+              types: items.map((item) => item.type),
               inAppEnabled: value,
             })
           }
@@ -139,7 +142,7 @@ function NotificationPreferences(props: Props) {
         />
       </SettingsSection>
 
-      {SECTIONS.map((section, index) => (
+      {sections.map((section, index) => (
         <SettingsSection
           key={section.category}
           title={section.title}

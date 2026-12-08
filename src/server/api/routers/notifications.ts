@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
+import { listNotificationPreferenceItems } from '@/features/notifications/server/preferences/notification-preference.policy'
 import { canonicalNotificationType } from '@/features/notifications/shared/notification-types'
 import {
   NotificationInboxPageSchema,
+  NotificationPreferenceItemSchema,
   NotificationPreferenceSchema,
   NotificationStatsSchema,
   ReportNotificationPreferenceSchema,
@@ -62,6 +64,10 @@ export const notificationsRouter = createTRPCRouter({
       )
       return { success: true as const }
     }),
+
+  getPreferenceItems: protectedProcedure
+    .output(z.array(NotificationPreferenceItemSchema))
+    .query(({ ctx }) => listNotificationPreferenceItems(ctx.session.user.role)),
 
   getPreferences: protectedProcedure
     .output(z.array(NotificationPreferenceSchema))

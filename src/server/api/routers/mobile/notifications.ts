@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
+import { listNotificationPreferenceItems } from '@/features/notifications/server/preferences/notification-preference.policy'
 import {
   canonicalNotificationType,
   isInAppEnabledByDefault,
   NOTIFICATION_CATEGORY_BY_TYPE,
-  NOTIFICATION_PREFERENCE_ITEMS,
 } from '@/features/notifications/shared/notification-types'
 import {
   MobileNotificationPageSchema,
@@ -79,8 +79,8 @@ export const mobileNotificationsRouter = createMobileTRPCRouter({
     types: createMobileTRPCRouter({
       get: mobileProtectedProcedure
         .output(z.array(MobileNotificationPreferenceTypeSchema))
-        .query(() =>
-          NOTIFICATION_PREFERENCE_ITEMS.map((item) => ({
+        .query(({ ctx }) =>
+          listNotificationPreferenceItems(ctx.session.user.role).map((item) => ({
             type: item.type,
             category: NOTIFICATION_CATEGORY_BY_TYPE[item.type],
             label: item.label,

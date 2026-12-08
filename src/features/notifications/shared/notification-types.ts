@@ -54,10 +54,14 @@ export function canonicalNotificationType(type: NotificationType): NotificationT
   return CANONICAL_TYPE_BY_ALIAS[type] ?? type
 }
 
+export type NotificationPreferenceAudience = 'everyone' | 'staff'
+
 export interface NotificationPreferenceItem {
   type: NotificationType
   label: string
   description: string
+  // Omitted means everyone.
+  audience?: NotificationPreferenceAudience
 }
 
 // Types that stay off until the user turns them on. Every other type is on by default.
@@ -67,8 +71,7 @@ export function isInAppEnabledByDefault(type: NotificationType): boolean {
   return !OFF_BY_DEFAULT_TYPES.has(type)
 }
 
-// The types offered as preferences, in display order. Shown as-is on the web settings page and in
-// the mobile app.
+// The types offered as preferences, in display order. Only types an event produces are listed.
 export const NOTIFICATION_PREFERENCE_ITEMS: readonly NotificationPreferenceItem[] = [
   {
     type: NotificationType.LISTING_COMMENT,
@@ -101,11 +104,6 @@ export const NOTIFICATION_PREFERENCE_ITEMS: readonly NotificationPreferenceItem[
     description: 'When someone downvotes one of your comments',
   },
   {
-    type: NotificationType.USER_MENTION,
-    label: 'Mentions',
-    description: 'When someone mentions you',
-  },
-  {
     type: NotificationType.FOLLOWED_GAME_NEW_LISTING,
     label: 'New Handheld Reports for Followed Games',
     description: 'When Handheld Reports are approved for a game you follow',
@@ -131,16 +129,6 @@ export const NOTIFICATION_PREFERENCE_ITEMS: readonly NotificationPreferenceItem[
     description: 'When a game you submitted is approved or rejected',
   },
   {
-    type: NotificationType.GAME_ADDED,
-    label: 'New Games',
-    description: 'When new games are added',
-  },
-  {
-    type: NotificationType.EMULATOR_UPDATED,
-    label: 'Emulator Updates',
-    description: 'When emulators are updated',
-  },
-  {
     type: NotificationType.FEATURE_ANNOUNCEMENT,
     label: 'Announcements and Releases',
     description: 'New features, announcements and new app versions',
@@ -154,16 +142,6 @@ export const NOTIFICATION_PREFERENCE_ITEMS: readonly NotificationPreferenceItem[
     type: NotificationType.POLICY_UPDATE,
     label: 'Policy Updates',
     description: 'Changes to the terms of service and policies',
-  },
-  {
-    type: NotificationType.WEEKLY_DIGEST,
-    label: 'Weekly Digest',
-    description: 'A weekly summary of activity',
-  },
-  {
-    type: NotificationType.MONTHLY_ACTIVE_BONUS,
-    label: 'Monthly Activity Bonus',
-    description: 'When a monthly activity bonus is awarded',
   },
   {
     type: NotificationType.LISTING_APPROVED,
@@ -189,16 +167,7 @@ export const NOTIFICATION_PREFERENCE_ITEMS: readonly NotificationPreferenceItem[
     type: NotificationType.REPORT_CREATED,
     label: 'New Abuse Reports (moderators)',
     description: 'When someone files an abuse report about a Handheld or PC Report',
-  },
-  {
-    type: NotificationType.CONTENT_FLAGGED,
-    label: 'Content Flagged',
-    description: 'When your content is flagged',
-  },
-  {
-    type: NotificationType.ACCOUNT_WARNING,
-    label: 'Account Warnings',
-    description: 'Warnings about your account',
+    audience: 'staff',
   },
   {
     type: NotificationType.ROLE_CHANGED,
@@ -215,15 +184,7 @@ export const NOTIFICATION_PREFERENCE_ITEMS: readonly NotificationPreferenceItem[
     label: 'Ban Lifted',
     description: 'When a ban on your account is lifted',
   },
-  {
-    type: NotificationType.VERIFIED_DEVELOPER,
-    label: 'Verified Developer',
-    description: 'When you are verified as a developer for an emulator',
-  },
 ]
-
-export const PREFERENCE_NOTIFICATION_TYPES: readonly NotificationType[] =
-  NOTIFICATION_PREFERENCE_ITEMS.map((item) => item.type)
 
 // Category headings, in display order.
 export const NOTIFICATION_CATEGORY_DETAILS: readonly {
