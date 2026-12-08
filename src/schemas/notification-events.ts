@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { InternalPathSchema } from '@/features/notifications/shared/notifications.schemas'
 import {
   ApprovalStatus,
   NotificationEventType,
@@ -77,6 +78,11 @@ export const notificationEventSchema = z.discriminatedUnion('type', [
     params: z.object({}),
   }),
   z.object({
+    type: z.literal(NotificationEventType.ABUSE_REPORT_CREATED),
+    ...reportEventFields,
+    params: z.object({ abuseReportId: z.string() }),
+  }),
+  z.object({
     type: z.literal(NotificationEventType.ABUSE_REPORT_RESOLVED),
     ...reportEventFields,
     params: z.object({
@@ -124,11 +130,12 @@ export const notificationEventSchema = z.discriminatedUnion('type', [
       notificationType: announcementNotificationTypeSchema,
       title: z.string(),
       message: z.string(),
-      actionUrl: z.string().nullable(),
+      actionUrl: InternalPathSchema.nullable(),
     }),
   }),
 ])
 
+export type AnnouncementNotificationType = z.output<typeof announcementNotificationTypeSchema>
 export type NotificationEventInput = z.input<typeof notificationEventSchema>
 export type NotificationEvent = z.output<typeof notificationEventSchema>
 export type NotificationEventOf<T extends NotificationEventType> = Extract<

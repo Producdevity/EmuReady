@@ -1,14 +1,36 @@
-import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
 import { logger } from '@/lib/logger'
-import { NotificationEventType, NotificationSubjectType, type PrismaClient } from '@orm/client'
-import { MAX_ATTEMPTS, NotificationWorker, retryDelaySeconds } from './notification.worker'
 import {
   type ClaimedNotificationEvent,
   NotificationEventRepository,
-} from '../events/notification-event.repository'
+} from '@/server/notifications/events/notification-event.repository'
+import { ms } from '@/utils/time'
+import {
+  NotificationEventStatus,
+  NotificationEventType,
+  NotificationSubjectType,
+  NotificationType,
+  type PrismaClient,
+} from '@orm/client'
+import {
+  MAX_ATTEMPTS,
+  NotificationWorker,
+  PARAMS_SKEW_MAX_AGE_MS,
+  retryDelaySeconds,
+  startNotificationWorker,
+} from './notification.worker'
+import { NotificationInboxRepository } from '../inbox/notification-inbox.repository'
+import { NotificationDeliveryRepository } from '../recipients/notification-delivery.repository'
+import {
+  type NotificationDraft,
+  NotificationRecipientRepository,
+} from '../recipients/notification-recipient.repository'
 import { NotificationRecipientsService } from '../recipients/notification-recipients.service'
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }))
+
+const NOW = new Date('2026-12-08T12:00:00Z').getTime()
+const now = () => NOW
 
 const tx = {}
 const prisma = {
@@ -24,8 +46,29 @@ function claimed(overrides: Partial<ClaimedNotificationEvent> = {}): ClaimedNoti
     subjectId: 'listing-1',
     params: { value: true },
     attempts: 1,
+    createdAt: new Date(NOW - ms.minutes(1)),
     ...overrides,
   }
+}
+
+const authorDraft: NotificationDraft = {
+  eventId: 'event-1',
+  audience: { kind: 'users', userIds: ['author-1'] },
+  type: NotificationType.LISTING_VOTE_UP,
+  groupKey: 'listing-vote-up:LISTING:listing-1',
+  params: { kind: 'abuseReports' },
+  actorId: 'voter-1',
+  applyBanFilter: true,
+  applyBlockFilter: true,
+  skipBannedActor: true,
+  mutedListingId: 'listing-1',
+  mutedPcListingId: null,
+}
+const followersDraft: NotificationDraft = {
+  ...authorDraft,
+  audience: { kind: 'game_followers', targetId: 'game-1' },
+  type: NotificationType.FOLLOWED_GAME_NEW_LISTING,
+  groupKey: 'new-reports:game:game-1:handheld',
 }
 
 let claim: MockInstance<NotificationEventRepository['claim']>
@@ -33,28 +76,51 @@ let renewLease: MockInstance<NotificationEventRepository['renewLease']>
 let complete: MockInstance<NotificationEventRepository['complete']>
 let fail: MockInstance<NotificationEventRepository['fail']>
 let reschedule: MockInstance<NotificationEventRepository['reschedule']>
-let deliver: MockInstance<NotificationRecipientsService['deliver']>
+let deleteProcessed: MockInstance<NotificationEventRepository['deleteProcessed']>
+let plan: MockInstance<NotificationRecipientsService['plan']>
+let insert: MockInstance<NotificationRecipientRepository['insert']>
+let insertInChunks: MockInstance<NotificationRecipientRepository['insertInChunks']>
+let countForEvent: MockInstance<NotificationDeliveryRepository['countForEvent']>
+let clear: MockInstance<NotificationDeliveryRepository['clear']>
+let deleteRead: MockInstance<NotificationInboxRepository['deleteRead']>
 
 beforeEach(() => {
   vi.clearAllMocks()
   claim = vi.spyOn(NotificationEventRepository.prototype, 'claim').mockResolvedValue([])
   renewLease = vi.spyOn(NotificationEventRepository.prototype, 'renewLease').mockResolvedValue(true)
   complete = vi.spyOn(NotificationEventRepository.prototype, 'complete').mockResolvedValue(true)
-  fail = vi.spyOn(NotificationEventRepository.prototype, 'fail').mockResolvedValue()
-  reschedule = vi.spyOn(NotificationEventRepository.prototype, 'reschedule').mockResolvedValue()
-  deliver = vi.spyOn(NotificationRecipientsService.prototype, 'deliver').mockResolvedValue(1)
+  fail = vi.spyOn(NotificationEventRepository.prototype, 'fail').mockResolvedValue(true)
+  reschedule = vi.spyOn(NotificationEventRepository.prototype, 'reschedule').mockResolvedValue(true)
+  deleteProcessed = vi
+    .spyOn(NotificationEventRepository.prototype, 'deleteProcessed')
+    .mockResolvedValue(0)
+  plan = vi.spyOn(NotificationRecipientsService.prototype, 'plan').mockResolvedValue([authorDraft])
+  insert = vi.spyOn(NotificationRecipientRepository.prototype, 'insert').mockResolvedValue(1)
+  insertInChunks = vi
+    .spyOn(NotificationRecipientRepository.prototype, 'insertInChunks')
+    .mockResolvedValue(1)
+  countForEvent = vi
+    .spyOn(NotificationDeliveryRepository.prototype, 'countForEvent')
+    .mockResolvedValue(1)
+  clear = vi.spyOn(NotificationDeliveryRepository.prototype, 'clear').mockResolvedValue(1)
+  deleteRead = vi.spyOn(NotificationInboxRepository.prototype, 'deleteRead').mockResolvedValue(0)
 })
 
-describe('NotificationWorker', () => {
-  it('claims a batch with a lease and completes each event in one transaction', async () => {
+describe('NotificationWorker.runOnce', () => {
+  it('claims only the event types this build knows and completes each event in one transaction', async () => {
     claim.mockResolvedValue([claimed(), claimed({ id: 'event-2' })])
-    deliver.mockResolvedValueOnce(1).mockResolvedValueOnce(0)
+    countForEvent.mockResolvedValueOnce(1).mockResolvedValueOnce(0)
 
-    const count = await new NotificationWorker(prisma).runOnce()
+    const count = await new NotificationWorker(prisma, now).runOnce()
 
     expect(count).toBe(2)
-    expect(claim).toHaveBeenCalledWith(20, 60)
-    expect(deliver).toHaveBeenCalledWith('event-1', {
+    expect(claim).toHaveBeenCalledWith({
+      limit: 20,
+      leaseSeconds: 60,
+      knownTypes: Object.values(NotificationEventType),
+      maxAttempts: MAX_ATTEMPTS,
+    })
+    expect(plan).toHaveBeenCalledWith('event-1', {
       type: NotificationEventType.LISTING_VOTED,
       actorId: 'voter-1',
       subjectType: NotificationSubjectType.LISTING,
@@ -62,59 +128,93 @@ describe('NotificationWorker', () => {
       params: { value: true },
     })
     expect(renewLease).toHaveBeenCalledWith('event-1', 1, 60)
+    expect(insert).toHaveBeenCalledWith(authorDraft, 1)
+    expect(insertInChunks).not.toHaveBeenCalled()
     expect(complete).toHaveBeenNthCalledWith(1, 'event-1', 1, 1)
     expect(complete).toHaveBeenNthCalledWith(2, 'event-2', 1, 0)
     expect(prisma.$transaction).toHaveBeenCalledTimes(2)
+    expect(clear).toHaveBeenCalledWith('event-1', 5000)
   })
 
   it('reschedules a failed event with backoff', async () => {
     claim.mockResolvedValue([claimed({ attempts: 2 })])
-    deliver.mockRejectedValue(new Error('deadlock'))
+    plan.mockRejectedValue(new Error('deadlock'))
 
-    await new NotificationWorker(prisma).runOnce()
+    await new NotificationWorker(prisma, now).runOnce()
 
     expect(complete).not.toHaveBeenCalled()
-    expect(reschedule).toHaveBeenCalledWith('event-1', 2, 60, 0, 'deadlock')
+    expect(reschedule).toHaveBeenCalledWith('event-1', 2, 60, 'deadlock')
     expect(fail).not.toHaveBeenCalled()
   })
 
   it('marks an event failed after the last attempt', async () => {
     claim.mockResolvedValue([claimed({ attempts: MAX_ATTEMPTS })])
-    deliver.mockRejectedValue(new Error('still broken'))
+    plan.mockRejectedValue(new Error('still broken'))
 
-    await new NotificationWorker(prisma).runOnce()
+    await new NotificationWorker(prisma, now).runOnce()
 
     expect(fail).toHaveBeenCalledWith('event-1', MAX_ATTEMPTS, 'still broken')
     expect(reschedule).not.toHaveBeenCalled()
-    expect(logger.error).toHaveBeenCalled()
+    expect(logger.error).toHaveBeenCalledWith(
+      '[notifications] Notification event failed',
+      expect.any(Error),
+      { eventId: 'event-1' },
+    )
   })
 
-  it('leaves unknown event types for a newer instance without counting the attempt', async () => {
-    claim.mockResolvedValue([claimed({ type: 'FUTURE_EVENT' })])
+  it('does not log a failure when another worker already owns the event', async () => {
+    claim.mockResolvedValue([claimed({ attempts: MAX_ATTEMPTS })])
+    plan.mockRejectedValue(new Error('still broken'))
+    fail.mockResolvedValue(false)
 
-    await new NotificationWorker(prisma).runOnce()
+    await new NotificationWorker(prisma, now).runOnce()
 
-    expect(deliver).not.toHaveBeenCalled()
-    expect(reschedule).toHaveBeenCalledWith('event-1', 1, 60, -1, 'Unknown event type FUTURE_EVENT')
+    expect(fail).toHaveBeenCalled()
+    expect(logger.error).not.toHaveBeenCalled()
   })
 
-  it('fails events whose params do not match the schema without retrying', async () => {
-    claim.mockResolvedValue([claimed({ params: { value: 'yes' } })])
+  it('retries recent events whose params this build cannot parse, as a newer build may own them', async () => {
+    claim.mockResolvedValue([claimed({ params: { value: 'yes' }, attempts: 3 })])
 
-    await new NotificationWorker(prisma).runOnce()
+    await new NotificationWorker(prisma, now).runOnce()
 
-    expect(deliver).not.toHaveBeenCalled()
-    expect(fail).toHaveBeenCalledWith('event-1', 1, expect.any(String))
+    expect(plan).not.toHaveBeenCalled()
+    expect(reschedule).toHaveBeenCalledWith(
+      'event-1',
+      3,
+      retryDelaySeconds(3),
+      expect.stringContaining('Invalid params'),
+    )
+    expect(fail).not.toHaveBeenCalled()
+  })
+
+  it('fails events with unparseable params once they are older than the deploy window', async () => {
+    claim.mockResolvedValue([
+      claimed({
+        params: { value: 'yes' },
+        createdAt: new Date(NOW - PARAMS_SKEW_MAX_AGE_MS),
+      }),
+    ])
+
+    await new NotificationWorker(prisma, now).runOnce()
+
+    expect(plan).not.toHaveBeenCalled()
+    expect(fail).toHaveBeenCalledWith('event-1', 1, expect.stringContaining('Invalid params'))
     expect(reschedule).not.toHaveBeenCalled()
+    expect(logger.error).toHaveBeenCalledWith(
+      '[notifications] Notification event has invalid params',
+      expect.anything(),
+      { eventId: 'event-1' },
+    )
   })
 
   it('skips an event another worker reclaimed after the lease ran out', async () => {
     claim.mockResolvedValue([claimed()])
     renewLease.mockResolvedValue(false)
 
-    await new NotificationWorker(prisma).runOnce()
+    await new NotificationWorker(prisma, now).runOnce()
 
-    expect(deliver).not.toHaveBeenCalled()
+    expect(plan).not.toHaveBeenCalled()
     expect(complete).not.toHaveBeenCalled()
     expect(reschedule).not.toHaveBeenCalled()
   })
@@ -123,16 +223,32 @@ describe('NotificationWorker', () => {
     claim.mockResolvedValue([claimed()])
     complete.mockResolvedValue(false)
 
-    await new NotificationWorker(prisma).runOnce()
+    await new NotificationWorker(prisma, now).runOnce()
 
-    expect(deliver).toHaveBeenCalled()
+    expect(plan).toHaveBeenCalled()
+    expect(clear).not.toHaveBeenCalled()
     await expect(vi.mocked(prisma.$transaction).mock.results[0]?.value).rejects.toThrow(
       'Lost the claim',
     )
-    expect(reschedule).toHaveBeenCalledWith('event-1', 1, 10, 0, expect.stringContaining('Lost'))
+    expect(reschedule).toHaveBeenCalledWith('event-1', 1, 10, expect.stringContaining('Lost'))
   })
 
-  it('delivers broadcasts outside a transaction', async () => {
+  it('continues the batch when recording an outcome throws', async () => {
+    claim.mockResolvedValue([claimed(), claimed({ id: 'event-2' })])
+    plan.mockRejectedValueOnce(new Error('deadlock'))
+    reschedule.mockRejectedValueOnce(new Error('connection reset'))
+
+    await new NotificationWorker(prisma, now).runOnce()
+
+    expect(logger.error).toHaveBeenCalledWith(
+      '[notifications] Failed to record a notification event outcome',
+      expect.any(Error),
+      { eventId: 'event-1' },
+    )
+    expect(complete).toHaveBeenCalledWith('event-2', 1, 1)
+  })
+
+  it('writes query-defined audiences in chunks outside a transaction', async () => {
     claim.mockResolvedValue([
       claimed({
         type: NotificationEventType.RELEASE_PUBLISHED,
@@ -142,17 +258,201 @@ describe('NotificationWorker', () => {
         params: { versionName: '1.2.0' },
       }),
     ])
-    deliver.mockResolvedValue(500)
+    plan.mockResolvedValue([{ ...followersDraft, audience: { kind: 'entitled' } }])
+    countForEvent.mockResolvedValue(1200)
 
-    await new NotificationWorker(prisma).runOnce()
+    await new NotificationWorker(prisma, now).runOnce()
 
     expect(prisma.$transaction).not.toHaveBeenCalled()
-    expect(complete).toHaveBeenCalledWith('event-1', 1, 500)
+    expect(insertInChunks).toHaveBeenCalledWith(
+      expect.objectContaining({ audience: { kind: 'entitled' } }),
+      1,
+      1000,
+      expect.any(Function),
+    )
+    expect(complete).toHaveBeenCalledWith('event-1', 1, 1200)
+    expect(clear).toHaveBeenCalledWith('event-1', 5000)
   })
 
+  it('writes explicit users in a transaction, then query-defined audiences in chunks', async () => {
+    claim.mockResolvedValue([claimed()])
+    plan.mockResolvedValue([authorDraft, followersDraft])
+    countForEvent.mockResolvedValue(40_001)
+
+    await new NotificationWorker(prisma, now).runOnce()
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1)
+    expect(insert).toHaveBeenCalledWith(authorDraft, 1)
+    expect(insert).toHaveBeenCalledTimes(1)
+    expect(insertInChunks).toHaveBeenCalledWith(followersDraft, 1, 1000, expect.any(Function))
+    expect(insert.mock.invocationCallOrder[0]).toBeLessThan(
+      insertInChunks.mock.invocationCallOrder[0] ?? 0,
+    )
+    expect(complete).toHaveBeenCalledTimes(1)
+    expect(complete).toHaveBeenCalledWith('event-1', 1, 40_001)
+  })
+
+  it('renews the lease before each chunk and stops when the claim is lost', async () => {
+    claim.mockResolvedValue([claimed()])
+    plan.mockResolvedValue([followersDraft])
+    insertInChunks.mockImplementation(async (_draft, _attempts, _size, beforeChunk) => {
+      await beforeChunk()
+      return 1
+    })
+    renewLease.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+
+    await new NotificationWorker(prisma, now).runOnce()
+
+    expect(complete).not.toHaveBeenCalled()
+    expect(clear).not.toHaveBeenCalled()
+    expect(reschedule).toHaveBeenCalledWith('event-1', 1, 10, expect.stringContaining('Lost'))
+  })
+
+  it('leaves the delivery records when another worker completed the event', async () => {
+    claim.mockResolvedValue([claimed()])
+    plan.mockResolvedValue([followersDraft])
+    complete.mockResolvedValue(false)
+
+    await new NotificationWorker(prisma, now).runOnce()
+
+    expect(clear).not.toHaveBeenCalled()
+    expect(reschedule).not.toHaveBeenCalled()
+  })
+
+  it('keeps a completed event completed when clearing its delivery records fails', async () => {
+    claim.mockResolvedValue([claimed()])
+    clear.mockRejectedValue(new Error('connection reset'))
+
+    await new NotificationWorker(prisma, now).runOnce()
+
+    expect(complete).toHaveBeenCalledWith('event-1', 1, 1)
+    expect(reschedule).not.toHaveBeenCalled()
+    expect(fail).not.toHaveBeenCalled()
+    expect(logger.error).toHaveBeenCalledWith(
+      '[notifications] Failed to clear notification deliveries',
+      expect.any(Error),
+      { eventId: 'event-1' },
+    )
+  })
+})
+
+describe('NotificationWorker.deleteExpired', () => {
+  it('deletes processed events and old read notifications in batches until a batch comes back short', async () => {
+    deleteProcessed.mockResolvedValueOnce(1000).mockResolvedValueOnce(400).mockResolvedValueOnce(7)
+    deleteRead.mockResolvedValueOnce(5000).mockResolvedValueOnce(3)
+
+    const deleted = await new NotificationWorker(prisma, now).deleteExpired()
+
+    expect(deleted).toBe(1407 + 5003)
+    expect(deleteProcessed.mock.calls).toEqual([
+      [NotificationEventStatus.DONE, 30, 1000],
+      [NotificationEventStatus.DONE, 30, 1000],
+      [NotificationEventStatus.FAILED, 90, 1000],
+    ])
+    expect(deleteRead.mock.calls).toEqual([
+      [6, 5000],
+      [6, 5000],
+    ])
+  })
+})
+
+describe('NotificationWorker lifecycle', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('backs off after a claim error and logs once per failure streak', async () => {
+    claim.mockRejectedValue(new Error('database unreachable'))
+    const worker = new NotificationWorker(prisma, now)
+
+    worker.start()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(claim).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(ms.seconds(3))
+    expect(claim).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(ms.seconds(1))
+    expect(claim).toHaveBeenCalledTimes(2)
+
+    await vi.advanceTimersByTimeAsync(ms.seconds(8))
+    expect(claim).toHaveBeenCalledTimes(3)
+    expect(
+      vi
+        .mocked(logger.error)
+        .mock.calls.filter(
+          ([message]) => message === '[notifications] Failed to claim notification events',
+        ),
+    ).toHaveLength(1)
+
+    await worker.stop()
+  })
+
+  it('runs retention at most once an hour', async () => {
+    let clock = NOW
+    const worker = new NotificationWorker(prisma, () => clock)
+
+    worker.start()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(deleteProcessed).toHaveBeenCalledTimes(2)
+    expect(deleteRead).toHaveBeenCalledTimes(1)
+
+    clock += ms.minutes(30)
+    await vi.advanceTimersByTimeAsync(ms.seconds(2))
+    expect(deleteProcessed).toHaveBeenCalledTimes(2)
+
+    clock += ms.minutes(31)
+    await vi.advanceTimersByTimeAsync(ms.seconds(2))
+    expect(deleteProcessed).toHaveBeenCalledTimes(4)
+    expect(deleteRead).toHaveBeenCalledTimes(2)
+
+    await worker.stop()
+  })
+
+  it('stops claiming once stopped and finishes the event in progress first', async () => {
+    let release: () => void = () => {}
+    claim.mockResolvedValue([claimed(), claimed({ id: 'event-2' })])
+    plan.mockImplementationOnce(
+      () =>
+        new Promise<NotificationDraft[]>((resolve) => {
+          release = () => resolve([authorDraft])
+        }),
+    )
+    const worker = new NotificationWorker(prisma, now)
+
+    worker.start()
+    await vi.advanceTimersByTimeAsync(0)
+    const stopped = worker.stop()
+    release()
+    await stopped
+
+    expect(complete).toHaveBeenCalledTimes(1)
+    expect(complete).toHaveBeenCalledWith('event-1', 1, 1)
+    await vi.advanceTimersByTimeAsync(ms.minutes(1))
+    expect(claim).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('retryDelaySeconds', () => {
   it('backs off 10 s, 1 min, 5 min, 30 min, then 2 h', () => {
     expect([1, 2, 3, 4, 5, 6, 9].map(retryDelaySeconds)).toEqual([
       10, 60, 300, 1800, 7200, 7200, 7200,
     ])
+  })
+})
+
+describe('startNotificationWorker', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('does not start when NOTIFICATIONS_WORKER is off', () => {
+    vi.stubEnv('NOTIFICATIONS_WORKER', 'off')
+
+    expect(startNotificationWorker(prisma)).toBe(false)
+    expect(claim).not.toHaveBeenCalled()
   })
 })

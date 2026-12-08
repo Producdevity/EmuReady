@@ -6,16 +6,21 @@ import { ReportSubmissionService } from './report-submission.service'
 
 vi.unmock('@orm')
 vi.unmock('@orm/client')
-const database = vi.hoisted(() => ({
-  listing: { findUnique: vi.fn() },
-  listingReport: { findUnique: vi.fn(), create: vi.fn() },
-  pcListing: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
-  pcListingReport: { findUnique: vi.fn(), create: vi.fn() },
-  game: { findUnique: vi.fn() },
-  cpu: { findUnique: vi.fn() },
-  emulator: { findUnique: vi.fn() },
-  performanceScale: { findUnique: vi.fn() },
-}))
+const database = vi.hoisted(() => {
+  const client = {
+    $transaction: vi.fn((operation: (tx: unknown) => Promise<unknown>) => operation(client)),
+    notificationEvent: { create: vi.fn().mockResolvedValue({ id: 'event-1' }) },
+    listing: { findUnique: vi.fn() },
+    listingReport: { findUnique: vi.fn(), create: vi.fn() },
+    pcListing: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
+    pcListingReport: { findUnique: vi.fn(), create: vi.fn() },
+    game: { findUnique: vi.fn() },
+    cpu: { findUnique: vi.fn() },
+    emulator: { findUnique: vi.fn() },
+    performanceScale: { findUnique: vi.fn() },
+  }
+  return client
+})
 vi.mock('@/server/db', () => ({ prisma: database }))
 vi.mock('@/lib/trust/service', () => ({ canUserAutoApprove: vi.fn().mockResolvedValue(false) }))
 

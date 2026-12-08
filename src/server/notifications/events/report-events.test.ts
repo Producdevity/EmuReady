@@ -69,35 +69,32 @@ describe('recordReportDecision', () => {
 })
 
 describe('recordReportVoted', () => {
-  it.each(['created', 'updated'] as const)(
-    'records LISTING_VOTED when a vote is %s',
-    async (action) => {
-      await recordReportVoted(tx, {
-        listingId: 'pc-1',
-        listingType: 'pc',
-        userId: 'voter-1',
-        action,
-        value: false,
-      })
-      expect(create).toHaveBeenCalledWith({
-        data: {
-          type: NotificationEventType.LISTING_VOTED,
-          actorId: 'voter-1',
-          subjectType: NotificationSubjectType.PC_LISTING,
-          subjectId: 'pc-1',
-          params: { value: false },
-        },
-        select: { id: true },
-      })
-    },
-  )
+  it('records LISTING_VOTED for a new vote', async () => {
+    await recordReportVoted(tx, {
+      listingId: 'pc-1',
+      listingType: 'pc',
+      userId: 'voter-1',
+      action: 'created',
+      value: false,
+    })
+    expect(create).toHaveBeenCalledWith({
+      data: {
+        type: NotificationEventType.LISTING_VOTED,
+        actorId: 'voter-1',
+        subjectType: NotificationSubjectType.PC_LISTING,
+        subjectId: 'pc-1',
+        params: { value: false },
+      },
+      select: { id: true },
+    })
+  })
 
-  it('records nothing when a vote is removed', async () => {
+  it.each(['updated', 'deleted'] as const)('records nothing when a vote is %s', async (action) => {
     await recordReportVoted(tx, {
       listingId: 'listing-1',
       listingType: 'handheld',
       userId: 'voter-1',
-      action: 'deleted',
+      action,
       value: true,
     })
     expect(create).not.toHaveBeenCalled()

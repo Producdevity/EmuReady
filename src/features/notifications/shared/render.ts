@@ -1,6 +1,7 @@
 import { formatEnumLabel, formatUserRole } from '@/utils/format'
 import { ApprovalStatus, NotificationType } from '@orm'
 import {
+  type NewReportTarget,
   notificationParamsSchema,
   type NotificationParams,
   type ReportSnapshot,
@@ -15,9 +16,10 @@ export interface RenderedNotification {
 export interface RenderInput {
   type: NotificationType
   params: unknown
-  // Null when the last actor deleted their account.
+  // The most recent actor who still has an account; null when none is left.
   actorName: string | null
   actorCount: number
+  eventCount: number
 }
 
 type ParamsOf<K extends NotificationParams['kind']> = Extract<NotificationParams, { kind: K }>
@@ -28,8 +30,12 @@ const FALLBACK: RenderedNotification = {
   actionUrl: null,
 }
 
+function reportTypeLabel(reportType: ReportSnapshot['reportType']): string {
+  return reportType === 'pc' ? 'PC Report' : 'Handheld Report'
+}
+
 function reportLabel(report: ReportSnapshot): string {
-  return report.reportType === 'pc' ? 'PC Report' : 'Handheld Report'
+  return reportTypeLabel(report.reportType)
 }
 
 function describeSetup(report: ReportSnapshot): string {
@@ -136,43 +142,78 @@ function renderEngagement(
         message: `${actors} verified your ${label} for ${setup}.`,
         actionUrl: url,
       }
-    case NotificationType.FOLLOWED_GAME_NEW_LISTING:
-    case NotificationType.FOLLOWED_GAME_NEW_PC_LISTING:
-      return {
-        title: `New ${label} for a game you follow`,
-        message: `A new ${label} was approved for ${setup}.`,
-        actionUrl: url,
-      }
-    case NotificationType.NEW_DEVICE_LISTING:
-      return {
-        title: `New ${label} for your device`,
-        message: `A new ${label} was approved for ${setup}.`,
-        actionUrl: url,
-      }
-    case NotificationType.NEW_SOC_LISTING:
-      return {
-        title: `New ${label} for your SoC`,
-        message: `A new ${label} was approved for ${setup}.`,
-        actionUrl: url,
-      }
     default:
       return null
   }
 }
 
-function formatDate(value: string): string {
-  return value.slice(0, 10)
+const BAN_EXPIRY_FORMAT = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'UTC',
+})
+
+// Rendered on the server without the reader's time zone, so the time is given in UTC.
+function formatBanExpiry(value: string): string {
+  return `${BAN_EXPIRY_FORMAT.format(new Date(value))} UTC`
+}
+
+function newReportsUrl(target: NewReportTarget): string {
+  switch (target.kind) {
+    case 'game':
+      return `/games/${target.id}`
+    case 'device':
+      return `/listings?deviceIds=${encodeURIComponent(target.id)}`
+    case 'soc':
+      return `/listings?socIds=${encodeURIComponent(target.id)}`
+  }
+}
+
+function newReportsReason(target: NewReportTarget): string {
+  switch (target.kind) {
+    case 'game':
+      return 'a game you follow'
+    case 'device':
+      return 'a device you own'
+    case 'soc':
+      return 'a SoC in a device you own'
+  }
+}
+
+function renderNewReports(params: ParamsOf<'newReports'>, eventCount: number) {
+  const label = reportTypeLabel(params.reportType)
+  const name = params.target.name
+  const reason = newReportsReason(params.target)
+  return {
+    title: eventCount > 1 ? `${eventCount} new ${label}s for ${name}` : `New ${label} for ${name}`,
+    message:
+      eventCount > 1
+        ? `${eventCount} new ${label}s were approved for ${name}, ${reason}.`
+        : `A new ${label} was approved for ${name}, ${reason}.`,
+    actionUrl: newReportsUrl(params.target),
+  }
 }
 
 function renderParams(
   type: NotificationType,
   params: NotificationParams,
   actors: string,
-  actorCount: number,
+  input: RenderInput,
 ): RenderedNotification | null {
   switch (params.kind) {
     case 'report':
-      return renderEngagement(type, params, actors, actorCount)
+      return renderEngagement(type, params, actors, input.actorCount)
+    case 'newReports':
+      return renderNewReports(params, input.eventCount)
+    case 'abuseReports':
+      return {
+        title: input.eventCount > 1 ? `${input.eventCount} new abuse reports` : 'New abuse report',
+        message:
+          input.eventCount > 1
+            ? `${input.eventCount} new abuse reports are waiting for review.`
+            : 'A new abuse report is waiting for review.',
+        actionUrl: '/admin/reports',
+      }
     case 'reportRejected': {
       const label = reportLabel(params.report)
       const reason = params.reason ? ` Reason: ${params.reason}` : ''
@@ -184,8 +225,8 @@ function renderParams(
     }
     case 'abuseReport':
       return {
-        title: 'Your report was reviewed',
-        message: `The status of your report about the ${reportLabel(params.report)} for ${describeSetup(params.report)} changed to ${formatEnumLabel(params.status)}.`,
+        title: 'Your abuse report was reviewed',
+        message: `Your abuse report about ${describeSetup(params.report)} was marked ${formatEnumLabel(params.status).toLowerCase()}.`,
         actionUrl: reportUrl(params.report),
       }
     case 'role':
@@ -195,7 +236,7 @@ function renderParams(
         actionUrl: '/profile',
       }
     case 'ban': {
-      const until = params.expiresAt ? ` until ${formatDate(params.expiresAt)}` : ''
+      const until = params.expiresAt ? ` until ${formatBanExpiry(params.expiresAt)}` : ''
       return {
         title: 'Your account has been banned',
         message: `Your account has been banned${until}. See the terms of service for the rules.`,
@@ -224,7 +265,7 @@ function renderParams(
       return {
         title: `New Stable Release Available: v${params.versionName}`,
         message: `A new stable version (v${params.versionName}) is now available for download.`,
-        actionUrl: '/profile?tab=downloads',
+        actionUrl: '/downloads',
       }
     case 'announcement':
       return { title: params.title, message: params.message, actionUrl: params.actionUrl }
@@ -235,5 +276,5 @@ export function renderNotification(input: RenderInput): RenderedNotification {
   const parsed = notificationParamsSchema.safeParse(input.params)
   if (!parsed.success) return FALLBACK
   const actors = describeActors(input.actorName, input.actorCount)
-  return renderParams(input.type, parsed.data, actors, input.actorCount) ?? FALLBACK
+  return renderParams(input.type, parsed.data, actors, input) ?? FALLBACK
 }

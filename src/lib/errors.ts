@@ -419,8 +419,6 @@ export class ResourceError {
 
   static notification = {
     notFound: () => AppError.notFound('Notification'),
-    canOnlyMarkOwnAsRead: () =>
-      AppError.forbidden('You can only mark your own notifications as read'),
   }
 
   static customField = {

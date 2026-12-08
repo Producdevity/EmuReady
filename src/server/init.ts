@@ -26,12 +26,10 @@ const globalForServices = globalThis as unknown as {
 }
 
 const serviceStatus: Record<string, ServiceStatus> = globalForServices.serviceStatus ?? {
-  notification: { initialized: false, lastAttempt: null, failureCount: 0 },
   switchGame: { initialized: false, lastAttempt: null, failureCount: 0 },
   threeDsGame: { initialized: false, lastAttempt: null, failureCount: 0 },
 }
 
-serviceStatus.notification ??= { initialized: false, lastAttempt: null, failureCount: 0 }
 serviceStatus.switchGame ??= { initialized: false, lastAttempt: null, failureCount: 0 }
 serviceStatus.threeDsGame ??= { initialized: false, lastAttempt: null, failureCount: 0 }
 
@@ -40,41 +38,15 @@ if (process.env.NODE_ENV !== 'production') globalForServices.serviceStatus = ser
 const MAX_RETRY_ATTEMPTS = 3
 const RETRY_DELAY_MS = ms.seconds(5) // 5 seconds between retries
 
-async function startNotificationWorkerWithRetry(): Promise<boolean> {
-  const status = serviceStatus.notification
+let notificationWorkerRunning = false
 
-  // Skip if already initialized
-  if (status.initialized) return true
-
-  // Skip if we've exceeded max retries recently
-  if (status.failureCount >= MAX_RETRY_ATTEMPTS) {
-    const timeSinceLastAttempt = status.lastAttempt
-      ? Date.now() - status.lastAttempt.getTime()
-      : Infinity
-
-    // Only retry after delay if we've failed too many times
-    if (timeSinceLastAttempt < RETRY_DELAY_MS) return false
-
-    // Reset failure count after delay for another round of attempts
-    status.failureCount = 0
-  }
-
-  status.lastAttempt = new Date()
-
-  try {
-    startNotificationWorker(prisma)
-    status.initialized = true
-    status.failureCount = 0
-    logger.info('[init] Notification worker started')
-    return true
-  } catch (error) {
-    status.failureCount++
-    logger.error(
-      `[init] Failed to start notification worker (attempt ${status.failureCount}/${MAX_RETRY_ATTEMPTS}):`,
-      error,
-    )
-    return false
-  }
+function startNotifications(): void {
+  notificationWorkerRunning = startNotificationWorker(prisma)
+  logger.info(
+    notificationWorkerRunning
+      ? '[init] Notification worker started'
+      : '[init] Notification worker is off (NOTIFICATIONS_WORKER=off)',
+  )
 }
 
 /**
@@ -159,13 +131,12 @@ async function initThreeDsGameServiceWithRetry(): Promise<boolean> {
 export async function initializeServer(): Promise<void> {
   logger.info('[init] Initializing server services')
 
-  const notificationSuccess = await startNotificationWorkerWithRetry()
+  startNotifications()
 
   // Catalog warmups download external data, so startup does not wait for them.
   void Promise.all([initSwitchGameServiceWithRetry(), initThreeDsGameServiceWithRetry()])
     .then(([switchGameSuccess, threeDsGameSuccess]) => {
-      const allSuccess = notificationSuccess && switchGameSuccess && threeDsGameSuccess
-      if (allSuccess) {
+      if (switchGameSuccess && threeDsGameSuccess) {
         logger.info('[init] All server services initialized')
       } else {
         logger.warn(
@@ -182,8 +153,6 @@ export async function initializeServer(): Promise<void> {
 export async function ensureServicesInitialized(): Promise<void> {
   const promises: Promise<boolean>[] = []
 
-  if (!serviceStatus.notification.initialized) promises.push(startNotificationWorkerWithRetry())
-
   if (!serviceStatus.switchGame.initialized) promises.push(initSwitchGameServiceWithRetry())
 
   if (!serviceStatus.threeDsGame.initialized) promises.push(initThreeDsGameServiceWithRetry())
@@ -196,7 +165,7 @@ export async function ensureServicesInitialized(): Promise<void> {
  */
 export function getServiceStatus() {
   return {
-    notification: { ...serviceStatus.notification },
+    notificationWorker: { running: notificationWorkerRunning },
     switchGame: { ...serviceStatus.switchGame },
     threeDsGame: { ...serviceStatus.threeDsGame },
   }

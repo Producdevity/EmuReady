@@ -1,30 +1,22 @@
 import { type ListingType } from '@/schemas/common'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { NotificationEventType } from '@orm'
-import { NotificationOutboxRepository } from './notification-outbox.repository'
+import { NotificationEventRepository } from './notification-event.repository'
 import { commentSubjectType, reportSubjectType } from './report-subjects'
-
-interface CommentCreatedInput {
-  listingType: ListingType
-  reportId: string
-  commentId: string
-  parentId: string | null
-  userId: string
-}
-
-interface CommentVotedInput {
-  listingType: ListingType
-  commentId: string
-  userId: string
-  value: boolean
-}
+import { type VoteAction, voteNotifies } from './vote-actions'
 
 // Call inside the transaction that creates the comment.
 export async function recordCommentCreated(
   tx: PrismaRepositoryClient,
-  input: CommentCreatedInput,
+  input: {
+    listingType: ListingType
+    reportId: string
+    commentId: string
+    parentId: string | null
+    userId: string
+  },
 ): Promise<void> {
-  const events = new NotificationOutboxRepository(tx)
+  const events = new NotificationEventRepository(tx)
   const subject = {
     actorId: input.userId,
     subjectType: reportSubjectType(input.listingType),
@@ -43,12 +35,19 @@ export async function recordCommentCreated(
       }))
 }
 
-// Call inside the vote transaction, only for the user's first vote on the comment.
+// Call inside the vote transaction with what the vote did.
 export async function recordCommentVoted(
   tx: PrismaRepositoryClient,
-  input: CommentVotedInput,
+  input: {
+    listingType: ListingType
+    commentId: string
+    userId: string
+    action: VoteAction
+    value: boolean
+  },
 ): Promise<void> {
-  await new NotificationOutboxRepository(tx).record({
+  if (!voteNotifies(input.action)) return
+  await new NotificationEventRepository(tx).record({
     type: NotificationEventType.COMMENT_VOTED,
     actorId: input.userId,
     subjectType: commentSubjectType(input.listingType),

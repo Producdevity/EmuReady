@@ -5,24 +5,26 @@ export const NOTIFICATION_INBOX_SELECT = {
   type: true,
   category: true,
   params: true,
-  actorIds: true,
-  lastActor: { select: { name: true } },
+  eventCount: true,
+  // The most recent actor who still has an account.
+  actors: {
+    select: { user: { select: { name: true } } },
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+  },
   lastEventAt: true,
   title: true,
   message: true,
   actionUrl: true,
   metadata: true,
   isRead: true,
-  createdAt: true,
 } satisfies Prisma.NotificationSelect
 
 export type NotificationInboxRecord = Prisma.NotificationGetPayload<{
   select: typeof NOTIFICATION_INBOX_SELECT
-}>
+}> & { actorCount: number }
 
-// Legacy rows have no lastEventAt until the backfill runs; they are always older than new rows.
 export const NOTIFICATION_INBOX_ORDER = [
-  { lastEventAt: { sort: 'desc', nulls: 'last' } },
-  { createdAt: 'desc' },
+  { lastEventAt: 'desc' },
   { id: 'desc' },
 ] satisfies Prisma.NotificationOrderByWithRelationInput[]

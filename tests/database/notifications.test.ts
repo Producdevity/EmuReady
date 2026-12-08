@@ -1,16 +1,29 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { NotificationEventRepository } from '@/features/notifications/server/events/notification-event.repository'
 import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
+import { NotificationDeliveryRepository } from '@/features/notifications/server/recipients/notification-delivery.repository'
 import {
   type NotificationDraft,
   NotificationRecipientRepository,
 } from '@/features/notifications/server/recipients/notification-recipient.repository'
-import { NotificationWorker } from '@/features/notifications/server/worker/notification.worker'
+import {
+  MAX_ATTEMPTS,
+  NotificationWorker,
+} from '@/features/notifications/server/worker/notification.worker'
 import { recordCommentCreated } from '@/server/notifications/events/comment-events'
-import { recordReportVoted } from '@/server/notifications/events/report-events'
+import { NotificationEventRepository } from '@/server/notifications/events/notification-event.repository'
+import {
+  recordReportDecision,
+  recordReportVoted,
+} from '@/server/notifications/events/report-events'
 import { createPrismaClient } from '@/server/prisma-client'
-import { NotificationEventStatus, NotificationEventType, NotificationType } from '@orm/client'
+import {
+  ApprovalStatus,
+  NotificationCategory,
+  NotificationEventStatus,
+  NotificationEventType,
+  NotificationType,
+} from '@orm/client'
 
 const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
 if (
@@ -24,6 +37,15 @@ const db = createPrismaClient()
 const worker = new NotificationWorker(db)
 const inbox = new NotificationInboxService(db)
 const prefix = `notifications-${randomUUID()}`
+const ALL_EVENT_TYPES = Object.values(NotificationEventType)
+
+function claimArgs(knownTypes: NotificationEventType[] = ALL_EVENT_TYPES) {
+  return { limit: 20, leaseSeconds: 60, knownTypes, maxAttempts: MAX_ATTEMPTS }
+}
+
+function daysAgo(days: number) {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+}
 
 async function createUser(name: string) {
   return db.user.create({
@@ -32,8 +54,8 @@ async function createUser(name: string) {
 }
 
 async function createFixtures() {
-  const [author, alice, bob, carol, blocked, banned] = await Promise.all(
-    ['author', 'alice', 'bob', 'carol', 'blocked', 'banned'].map(createUser),
+  const [author, alice, bob, carol, dave, blocked, banned] = await Promise.all(
+    ['author', 'alice', 'bob', 'carol', 'dave', 'blocked', 'banned'].map(createUser),
   )
   const system = await db.system.create({ data: { name: prefix } })
   const brand = await db.deviceBrand.create({ data: { name: `${prefix}-brand` } })
@@ -53,7 +75,7 @@ async function createFixtures() {
   await db.userBlock.create({ data: { blockerId: author.id, blockedId: blocked.id } })
   await db.userBan.create({ data: { userId: banned.id, reason: 'test' } })
   return {
-    users: { author, alice, bob, carol, blocked, banned },
+    users: { author, alice, bob, carol, dave, blocked, banned },
     system,
     brand,
     device,
@@ -66,6 +88,7 @@ async function createFixtures() {
 
 let fixtures: Awaited<ReturnType<typeof createFixtures>>
 const actorlessEventIds: string[] = []
+const extraListingIds: string[] = []
 
 async function drain() {
   while ((await worker.runOnce()) > 0) {
@@ -85,11 +108,95 @@ async function vote(userId: string, value = true) {
   )
 }
 
+async function notificationsFor(userId: string, type: NotificationType) {
+  return db.notification.findMany({ where: { userId, type }, orderBy: { createdAt: 'asc' } })
+}
+
 async function authorNotifications(type: NotificationType) {
-  return db.notification.findMany({
-    where: { userId: fixtures.users.author.id, type },
-    orderBy: { createdAt: 'asc' },
+  return notificationsFor(fixtures.users.author.id, type)
+}
+
+// Newest actor first, as the inbox renders them.
+async function actorIds(notificationId: string | undefined) {
+  const actors = await db.notificationActor.findMany({
+    where: { notificationId },
+    orderBy: { createdAt: 'desc' },
+    select: { userId: true },
   })
+  return actors.map((actor) => actor.userId)
+}
+
+async function createApprovedListing() {
+  const listing = await db.listing.create({
+    data: {
+      gameId: fixtures.game.id,
+      deviceId: fixtures.device.id,
+      emulatorId: fixtures.emulator.id,
+      performanceId: fixtures.performance.id,
+      authorId: fixtures.users.author.id,
+      status: ApprovalStatus.APPROVED,
+    },
+  })
+  extraListingIds.push(listing.id)
+  return listing
+}
+
+async function approve(listingId: string) {
+  await db.$transaction((tx) =>
+    recordReportDecision(tx, {
+      reportType: 'handheld',
+      reportId: listingId,
+      actorId: fixtures.users.carol.id,
+      status: ApprovalStatus.APPROVED,
+      reason: null,
+    }),
+  )
+}
+
+function announcementDraft(eventId: string, userIds: string[]): NotificationDraft {
+  return {
+    eventId,
+    audience: { kind: 'users', userIds },
+    type: NotificationType.FEATURE_ANNOUNCEMENT,
+    groupKey: null,
+    params: { kind: 'announcement', title: 'Hello', message: 'World', actionUrl: null },
+    actorId: null,
+    applyBanFilter: true,
+    applyBlockFilter: false,
+    skipBannedActor: false,
+    mutedListingId: null,
+    mutedPcListingId: null,
+  }
+}
+
+// An event as the worker holds it after a claim with the given attempt count.
+async function createClaimedEvent(attempts: number) {
+  const event = await db.notificationEvent.create({
+    data: {
+      type: NotificationEventType.ANNOUNCEMENT,
+      actorId: null,
+      params: {},
+      status: NotificationEventStatus.PROCESSING,
+      attempts,
+      lockedUntil: new Date(Date.now() + 60_000),
+    },
+  })
+  actorlessEventIds.push(event.id)
+  return event
+}
+
+async function createProcessedEvent(status: NotificationEventStatus, processedAt: Date) {
+  const event = await db.notificationEvent.create({
+    data: {
+      type: NotificationEventType.ANNOUNCEMENT,
+      actorId: null,
+      params: {},
+      status,
+      processedAt,
+    },
+  })
+  actorlessEventIds.push(event.id)
+  return event
 }
 
 describe('notification pipeline', () => {
@@ -104,7 +211,9 @@ describe('notification pipeline', () => {
       await db.notificationEvent.deleteMany({
         where: { OR: [{ actorId: { in: userIds } }, { id: { in: actorlessEventIds } }] },
       })
-      await db.listing.delete({ where: { id: fixtures.listing.id } })
+      await db.listing.deleteMany({
+        where: { id: { in: [fixtures.listing.id, ...extraListingIds] } },
+      })
       await db.user.deleteMany({ where: { clerkId: { startsWith: prefix } } })
       await db.game.delete({ where: { id: fixtures.game.id } })
       await db.device.delete({ where: { id: fixtures.device.id } })
@@ -116,7 +225,8 @@ describe('notification pipeline', () => {
     await db.$disconnect()
   })
 
-  it('collapses votes into one open row and renders the newest actor first', async () => {
+  it('collapses votes into one open row, counts events and renders the newest actor first', async () => {
+    await vote(fixtures.users.bob.id)
     await vote(fixtures.users.alice.id)
     await vote(fixtures.users.bob.id)
     await vote(fixtures.users.alice.id)
@@ -124,7 +234,8 @@ describe('notification pipeline', () => {
 
     const rows = await authorNotifications(NotificationType.LISTING_VOTE_UP)
     expect(rows).toHaveLength(1)
-    expect(rows[0]?.actorIds).toEqual([fixtures.users.bob.id, fixtures.users.alice.id])
+    expect(rows[0]?.eventCount).toBe(4)
+    expect(await actorIds(rows[0]?.id)).toEqual([fixtures.users.alice.id, fixtures.users.bob.id])
 
     const page = await inbox.list(fixtures.users.author.id, { limit: 10 })
     const item = page.notifications.find((n) => n.id === rows[0]?.id)
@@ -162,10 +273,11 @@ describe('notification pipeline', () => {
 
     const up = await authorNotifications(NotificationType.LISTING_VOTE_UP)
     expect(up).toHaveLength(1)
-    expect(up[0]?.actorIds).not.toContain(fixtures.users.author.id)
-    expect(up[0]?.actorIds).not.toContain(fixtures.users.blocked.id)
+    expect(await actorIds(up[0]?.id)).toEqual([fixtures.users.alice.id, fixtures.users.bob.id])
+    expect(up[0]?.eventCount).toBe(4)
     const down = await authorNotifications(NotificationType.LISTING_VOTE_DOWN)
-    expect(down.map((row) => row.actorIds)).toEqual([[fixtures.users.carol.id]])
+    expect(down).toHaveLength(1)
+    expect(await actorIds(down[0]?.id)).toEqual([fixtures.users.carol.id])
     expect(await db.notification.count({ where: { userId: fixtures.users.banned.id } })).toBe(0)
   })
 
@@ -178,7 +290,8 @@ describe('notification pipeline', () => {
 
     const rows = await authorNotifications(NotificationType.LISTING_VOTE_UP)
     expect(rows).toHaveLength(2)
-    expect(rows[1]?.actorIds).toEqual([fixtures.users.carol.id])
+    expect(await actorIds(rows[1]?.id)).toEqual([fixtures.users.carol.id])
+    expect(rows[1]?.eventCount).toBe(1)
     expect(rows[1]?.isRead).toBe(false)
   })
 
@@ -243,14 +356,14 @@ describe('notification pipeline', () => {
       await release.promise
     })
     await locked.promise
-    const whileLocked = await events.claim(20, 60)
+    const whileLocked = await events.claim(claimArgs())
     release.resolve()
     await holder
     expect(whileLocked.map((event) => event.id)).not.toContain(pending.id)
 
-    const claimed = await events.claim(20, 60)
+    const claimed = await events.claim(claimArgs())
     expect(claimed.map((event) => event.id)).toContain(pending.id)
-    expect(await events.claim(20, 60)).not.toContainEqual(
+    expect(await events.claim(claimArgs())).not.toContainEqual(
       expect.objectContaining({ id: pending.id }),
     )
 
@@ -258,14 +371,14 @@ describe('notification pipeline', () => {
       where: { id: pending.id },
       data: { lockedUntil: new Date(Date.now() - 1000) },
     })
-    const reclaimed = await events.claim(20, 60)
+    const reclaimed = await events.claim(claimArgs())
     expect(reclaimed.find((event) => event.id === pending.id)?.attempts).toBe(2)
 
     // The first claim (attempts 1) lost the event: its writes change nothing.
     expect(await events.renewLease(pending.id, 1, 60)).toBe(false)
     expect(await events.complete(pending.id, 1, 0)).toBe(false)
-    await events.reschedule(pending.id, 1, 0, 0, 'stale')
-    await events.fail(pending.id, 1, 'stale')
+    expect(await events.reschedule(pending.id, 1, 0, 'stale')).toBe(false)
+    expect(await events.fail(pending.id, 1, 'stale')).toBe(false)
     expect(
       await db.notificationEvent.findUniqueOrThrow({
         where: { id: pending.id },
@@ -275,46 +388,240 @@ describe('notification pipeline', () => {
 
     expect(await events.renewLease(pending.id, 2, 60)).toBe(true)
     expect(await events.complete(pending.id, 2, 0)).toBe(true)
-    await events.reschedule(pending.id, 2, 0, 0, 'late')
+    expect(await events.reschedule(pending.id, 2, 0, 'late')).toBe(false)
     expect(
       (await db.notificationEvent.findUniqueOrThrow({ where: { id: pending.id } })).status,
     ).toBe(NotificationEventStatus.DONE)
   })
 
-  it('writes a large audience in chunks without duplicates', async () => {
-    const event = await db.notificationEvent.create({
-      data: {
-        type: NotificationEventType.ANNOUNCEMENT,
-        actorId: null,
-        params: {},
-        status: NotificationEventStatus.DONE,
-      },
-    })
-    actorlessEventIds.push(event.id)
+  it('writes a large audience in chunks and a retried chunk writes nothing new', async () => {
+    const event = await createClaimedEvent(1)
     const { author, alice, bob, carol } = fixtures.users
-    const userIds = [author.id, alice.id, bob.id, carol.id]
-    const draft: NotificationDraft = {
-      eventId: event.id,
-      audience: { kind: 'users', userIds },
-      type: NotificationType.FEATURE_ANNOUNCEMENT,
-      groupKey: null,
-      params: { kind: 'announcement', title: 'Hello', message: 'World', actionUrl: null },
-      actorId: null,
-      applyBanFilter: true,
-      applyBlockFilter: false,
-      mutedListingId: null,
-      mutedPcListingId: null,
-    }
+    const draft = announcementDraft(event.id, [author.id, alice.id, bob.id, carol.id])
     const recipients = new NotificationRecipientRepository(db)
     let chunks = 0
     const beforeChunk = async () => {
       chunks += 1
     }
 
-    expect(await recipients.insertInChunks(draft, 3, beforeChunk)).toBe(4)
+    expect(await recipients.insertInChunks(draft, 1, 3, beforeChunk)).toBe(4)
     expect(chunks).toBe(2)
-    // A retry writes nothing new.
-    expect(await recipients.insertInChunks(draft, 3, beforeChunk)).toBe(0)
+    expect(await recipients.insertInChunks(draft, 1, 3, beforeChunk)).toBe(0)
     expect(await db.notification.count({ where: { eventId: event.id } })).toBe(4)
+    expect(await new NotificationDeliveryRepository(db).countForEvent(event.id)).toBe(4)
+  })
+
+  it('merges a retried grouped event once, even after a later event took the row', async () => {
+    const { author, alice, bob } = fixtures.users
+    const first = await createClaimedEvent(1)
+    const second = await createClaimedEvent(1)
+    const grouped = (eventId: string, actorId: string): NotificationDraft => ({
+      ...announcementDraft(eventId, [author.id]),
+      groupKey: `${prefix}-retry`,
+      actorId,
+    })
+    const recipients = new NotificationRecipientRepository(db)
+
+    expect(await recipients.insert(grouped(first.id, alice.id), 1)).toBe(1)
+    expect(await recipients.insert(grouped(second.id, bob.id), 1)).toBe(1)
+    // The first event is retried after its row was merged into by the second.
+    expect(await recipients.insert(grouped(first.id, alice.id), 1)).toBe(0)
+
+    const [row] = await db.notification.findMany({
+      where: { userId: author.id, groupKey: `${prefix}-retry` },
+    })
+    expect(row?.eventCount).toBe(2)
+    expect((await actorIds(row?.id)).sort()).toEqual([alice.id, bob.id].sort())
+  })
+
+  it('writes nothing for a claim that is no longer held', async () => {
+    const event = await createClaimedEvent(2)
+    const recipients = new NotificationRecipientRepository(db)
+
+    expect(await recipients.insert(announcementDraft(event.id, [fixtures.users.alice.id]), 1)).toBe(
+      0,
+    )
+    expect(await db.notification.count({ where: { eventId: event.id } })).toBe(0)
+    expect(await new NotificationDeliveryRepository(db).countForEvent(event.id)).toBe(0)
+  })
+
+  it('clears the delivery records once the worker completes an event', async () => {
+    await vote(fixtures.users.carol.id)
+    const pending = await db.notificationEvent.findFirstOrThrow({
+      where: { actorId: fixtures.users.carol.id, status: NotificationEventStatus.PENDING },
+    })
+    await drain()
+
+    expect(
+      await db.notificationEvent.findUniqueOrThrow({
+        where: { id: pending.id },
+        select: { status: true, recipientCount: true },
+      }),
+    ).toEqual({ status: NotificationEventStatus.DONE, recipientCount: 1 })
+    expect(await new NotificationDeliveryRepository(db).countForEvent(pending.id)).toBe(0)
+  })
+
+  it('drops a deleted actor from the row and keeps the other actors', async () => {
+    await vote(fixtures.users.dave.id)
+    const event = await db.notificationEvent.findFirstOrThrow({
+      where: { actorId: fixtures.users.dave.id },
+    })
+    actorlessEventIds.push(event.id)
+    await drain()
+    const [open] = (await authorNotifications(NotificationType.LISTING_VOTE_UP)).filter(
+      (row) => !row.isRead,
+    )
+    expect(await actorIds(open?.id)).toEqual([fixtures.users.dave.id, fixtures.users.carol.id])
+
+    await db.user.delete({ where: { id: fixtures.users.dave.id } })
+
+    expect(await actorIds(open?.id)).toEqual([fixtures.users.carol.id])
+    const page = await inbox.list(fixtures.users.author.id, { limit: 10 })
+    expect(page.notifications.find((n) => n.id === open?.id)).toMatchObject({
+      title: 'New upvote on your Handheld Report',
+      message: expect.stringMatching(/^carol upvoted your Handheld Report for /),
+    })
+  })
+
+  it('tells each follower and owner once per approved report and groups later reports', async () => {
+    const { alice, bob } = fixtures.users
+    await db.gameFollow.create({ data: { userId: alice.id, gameId: fixtures.game.id } })
+    await db.userDevicePreference.createMany({
+      data: [alice, bob].map((user) => ({ userId: user.id, deviceId: fixtures.device.id })),
+    })
+
+    await approve((await createApprovedListing()).id)
+    await drain()
+
+    const aliceGame = await notificationsFor(alice.id, NotificationType.FOLLOWED_GAME_NEW_LISTING)
+    expect(aliceGame).toHaveLength(1)
+    expect(await notificationsFor(alice.id, NotificationType.NEW_DEVICE_LISTING)).toHaveLength(0)
+    const bobDevice = await notificationsFor(bob.id, NotificationType.NEW_DEVICE_LISTING)
+    expect(bobDevice).toHaveLength(1)
+    expect(await notificationsFor(bob.id, NotificationType.FOLLOWED_GAME_NEW_LISTING)).toHaveLength(
+      0,
+    )
+
+    await approve((await createApprovedListing()).id)
+    await drain()
+
+    const grouped = await notificationsFor(alice.id, NotificationType.FOLLOWED_GAME_NEW_LISTING)
+    expect(grouped).toHaveLength(1)
+    expect(grouped[0]?.eventCount).toBe(2)
+    expect(grouped[0]?.groupKey).toBe(`new-reports:game:${fixtures.game.id}:handheld`)
+    const page = await inbox.list(alice.id, { limit: 20 })
+    expect(page.notifications.find((n) => n.id === grouped[0]?.id)).toMatchObject({
+      title: '2 new Handheld Reports for Metroid Prime',
+      message: '2 new Handheld Reports were approved for Metroid Prime, a game you follow.',
+      actionUrl: `/games/${fixtures.game.id}`,
+    })
+    expect(
+      (await notificationsFor(bob.id, NotificationType.NEW_DEVICE_LISTING))[0]?.eventCount,
+    ).toBe(2)
+  })
+
+  it('only claims event types this build knows', async () => {
+    await drain()
+    await vote(fixtures.users.carol.id)
+    const pending = await db.notificationEvent.findFirstOrThrow({
+      where: { actorId: fixtures.users.carol.id, status: NotificationEventStatus.PENDING },
+    })
+    const events = new NotificationEventRepository(db)
+
+    const skipped = await events.claim(claimArgs([NotificationEventType.ANNOUNCEMENT]))
+    expect(skipped.map((event) => event.id)).not.toContain(pending.id)
+
+    const claimed = await events.claim(claimArgs())
+    const event = claimed.find((candidate) => candidate.id === pending.id)
+    expect(event?.attempts).toBe(1)
+    expect(await events.complete(pending.id, 1, 0)).toBe(true)
+  })
+
+  it('fails an event whose lease expired on its last attempt instead of retrying it', async () => {
+    const event = await db.notificationEvent.create({
+      data: {
+        type: NotificationEventType.ANNOUNCEMENT,
+        actorId: null,
+        params: {},
+        status: NotificationEventStatus.PROCESSING,
+        attempts: MAX_ATTEMPTS,
+        lockedUntil: new Date(Date.now() - 1000),
+      },
+    })
+    actorlessEventIds.push(event.id)
+
+    const claimed = await new NotificationEventRepository(db).claim(claimArgs())
+
+    expect(claimed.map((candidate) => candidate.id)).not.toContain(event.id)
+    expect(
+      await db.notificationEvent.findUniqueOrThrow({
+        where: { id: event.id },
+        select: { status: true, lockedUntil: true, lastError: true, attempts: true },
+      }),
+    ).toEqual({
+      status: NotificationEventStatus.FAILED,
+      lockedUntil: null,
+      lastError: 'The lease expired during the last attempt',
+      attempts: MAX_ATTEMPTS,
+    })
+  })
+
+  it('deletes old processed events and old read notifications, and keeps unread ones', async () => {
+    const oldDone = await createProcessedEvent(NotificationEventStatus.DONE, daysAgo(31))
+    const recentDone = await createProcessedEvent(NotificationEventStatus.DONE, daysAgo(29))
+    const oldFailed = await createProcessedEvent(NotificationEventStatus.FAILED, daysAgo(91))
+    const recentFailed = await createProcessedEvent(NotificationEventStatus.FAILED, daysAgo(89))
+    const notification = await db.notification.create({
+      data: {
+        userId: fixtures.users.alice.id,
+        type: NotificationType.FEATURE_ANNOUNCEMENT,
+        category: NotificationCategory.SYSTEM,
+        eventId: oldDone.id,
+        params: { kind: 'announcement', title: 'Hello', message: 'World', actionUrl: null },
+      },
+    })
+
+    const sevenMonthsAgo = daysAgo(213)
+    const announcement = {
+      userId: fixtures.users.bob.id,
+      type: NotificationType.FEATURE_ANNOUNCEMENT,
+      category: NotificationCategory.SYSTEM,
+      params: { kind: 'announcement', title: 'Hello', message: 'World', actionUrl: null },
+    }
+    const oldRead = await db.notification.create({
+      data: { ...announcement, isRead: true, lastEventAt: sevenMonthsAgo },
+    })
+    const oldUnread = await db.notification.create({
+      data: { ...announcement, lastEventAt: sevenMonthsAgo },
+    })
+    const recentRead = await db.notification.create({
+      data: { ...announcement, isRead: true, lastEventAt: daysAgo(150) },
+    })
+    await db.notificationActor.create({
+      data: { notificationId: oldRead.id, userId: fixtures.users.alice.id },
+    })
+
+    expect(await worker.deleteExpired()).toBeGreaterThanOrEqual(3)
+
+    const kept = await db.notification.findMany({
+      where: { id: { in: [oldRead.id, oldUnread.id, recentRead.id] } },
+      select: { id: true },
+    })
+    expect(kept.map((row) => row.id).sort()).toEqual([oldUnread.id, recentRead.id].sort())
+    expect(await db.notificationActor.count({ where: { notificationId: oldRead.id } })).toBe(0)
+
+    const remaining = await db.notificationEvent.findMany({
+      where: { id: { in: [oldDone.id, recentDone.id, oldFailed.id, recentFailed.id] } },
+      select: { id: true },
+    })
+    expect(remaining.map((event) => event.id).sort()).toEqual(
+      [recentDone.id, recentFailed.id].sort(),
+    )
+    expect(
+      await db.notification.findUniqueOrThrow({
+        where: { id: notification.id },
+        select: { eventId: true },
+      }),
+    ).toEqual({ eventId: null })
   })
 })

@@ -18,8 +18,14 @@ const pc = {
   emulator: 'shadPS4',
 } as const
 
-function render(type: NotificationType, params: unknown, actorCount = 1, actorName = 'Alice') {
-  return renderNotification({ type, params, actorName, actorCount })
+function render(
+  type: NotificationType,
+  params: unknown,
+  actorCount = 1,
+  actorName: string | null = 'Alice',
+  eventCount = 1,
+) {
+  return renderNotification({ type, params, actorName, actorCount, eventCount })
 }
 
 describe('renderNotification', () => {
@@ -79,13 +85,13 @@ describe('renderNotification', () => {
     })
   })
 
-  it('falls back to "Someone" when the last actor deleted their account', () => {
-    const result = renderNotification({
-      type: NotificationType.COMMENT_REPLY,
-      params: { kind: 'report', report: handheld, commentId: 'comment-1' },
-      actorName: null,
-      actorCount: 1,
-    })
+  it('falls back to "Someone" when no actor still has an account', () => {
+    const result = render(
+      NotificationType.COMMENT_REPLY,
+      { kind: 'report', report: handheld, commentId: 'comment-1' },
+      1,
+      null,
+    )
     expect(result.message.startsWith('Someone replied to your comment')).toBe(true)
   })
 
@@ -108,7 +114,7 @@ describe('renderNotification', () => {
     expect(result).toEqual({
       title: 'Your account has been banned',
       message:
-        'Your account has been banned until 2027-01-15. See the terms of service for the rules.',
+        'Your account has been banned until Jan 15, 2027, 12:00 PM UTC. See the terms of service for the rules.',
       actionUrl: '/terms',
     })
   })
@@ -128,8 +134,59 @@ describe('renderNotification', () => {
         status: ReportStatus.RESOLVED,
       }).message,
     ).toBe(
-      'The status of your report about the Handheld Report for Metroid Prime on Retroid Pocket 5 with Dolphin changed to Resolved.',
+      'Your abuse report about Metroid Prime on Retroid Pocket 5 with Dolphin was marked resolved.',
     )
+  })
+
+  it.each([
+    [
+      'game',
+      { kind: 'game', id: 'game-1', name: 'Metroid Prime' },
+      'a game you follow',
+      '/games/game-1',
+    ],
+    [
+      'device',
+      { kind: 'device', id: 'device-1', name: 'Retroid Pocket 5' },
+      'a device you own',
+      '/listings?deviceIds=device-1',
+    ],
+    [
+      'soc',
+      { kind: 'soc', id: 'soc-1', name: 'Qualcomm Snapdragon 865' },
+      'a SoC in a device you own',
+      '/listings?socIds=soc-1',
+    ],
+  ] as const)(
+    'counts grouped new reports for a %s and links to them',
+    (_kind, target, reason, url) => {
+      const params = { kind: 'newReports', reportType: 'handheld', target }
+      expect(render(NotificationType.NEW_DEVICE_LISTING, params, 1, 'Alice', 1)).toEqual({
+        title: `New Handheld Report for ${target.name}`,
+        message: `A new Handheld Report was approved for ${target.name}, ${reason}.`,
+        actionUrl: url,
+      })
+      expect(render(NotificationType.NEW_DEVICE_LISTING, params, 2, 'Alice', 3)).toEqual({
+        title: `3 new Handheld Reports for ${target.name}`,
+        message: `3 new Handheld Reports were approved for ${target.name}, ${reason}.`,
+        actionUrl: url,
+      })
+    },
+  )
+
+  it('counts new abuse reports for moderators and links to the queue', () => {
+    expect(render(NotificationType.REPORT_CREATED, { kind: 'abuseReports' }, 4, 'Bob', 4)).toEqual({
+      title: '4 new abuse reports',
+      message: '4 new abuse reports are waiting for review.',
+      actionUrl: '/admin/reports',
+    })
+  })
+
+  it('links release notices to the downloads page', () => {
+    expect(
+      render(NotificationType.FEATURE_ANNOUNCEMENT, { kind: 'release', versionName: '1.2.0' })
+        .actionUrl,
+    ).toBe('/downloads')
   })
 
   it('never says "listing" in user-facing text', () => {
@@ -140,19 +197,25 @@ describe('renderNotification', () => {
         commentId: null,
       }),
       render(NotificationType.FOLLOWED_GAME_NEW_PC_LISTING, {
-        kind: 'report',
-        report: pc,
-        commentId: null,
+        kind: 'newReports',
+        reportType: 'pc',
+        target: { kind: 'game', id: 'game-1', name: 'Bloodborne' },
       }),
-      render(NotificationType.NEW_DEVICE_LISTING, {
-        kind: 'report',
+      render(
+        NotificationType.NEW_SOC_LISTING,
+        {
+          kind: 'newReports',
+          reportType: 'handheld',
+          target: { kind: 'soc', id: 'soc-1', name: 'Qualcomm Snapdragon 865' },
+        },
+        1,
+        'Alice',
+        2,
+      ),
+      render(NotificationType.REPORT_STATUS_CHANGED, {
+        kind: 'abuseReport',
         report: handheld,
-        commentId: null,
-      }),
-      render(NotificationType.NEW_SOC_LISTING, {
-        kind: 'report',
-        report: handheld,
-        commentId: null,
+        status: ReportStatus.RESOLVED,
       }),
       render(NotificationType.LISTING_DEVELOPER_VERIFIED, {
         kind: 'report',

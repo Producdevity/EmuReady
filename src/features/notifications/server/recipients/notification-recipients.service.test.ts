@@ -7,7 +7,6 @@ import {
   type PrismaClient,
   ReportStatus,
 } from '@orm/client'
-import { NotificationRecipientRepository } from './notification-recipient.repository'
 import { NotificationRecipientsService } from './notification-recipients.service'
 import {
   NotificationSubjectRepository,
@@ -21,8 +20,8 @@ const handheldReport: ReportSubject = {
   authorId: 'author-1',
   status: ApprovalStatus.APPROVED,
   gameId: 'game-1',
-  deviceId: 'device-1',
-  socId: 'soc-1',
+  device: { id: 'device-1', name: 'Retroid Pocket 5' },
+  soc: { id: 'soc-1', name: 'Qualcomm Snapdragon 865' },
   snapshot: {
     reportType: 'handheld',
     id: 'listing-1',
@@ -32,13 +31,11 @@ const handheldReport: ReportSubject = {
   },
 }
 
-let insert: MockInstance<NotificationRecipientRepository['insert']>
 let findReport: MockInstance<NotificationSubjectRepository['findReport']>
 let findComment: MockInstance<NotificationSubjectRepository['findComment']>
 
 beforeEach(() => {
   vi.clearAllMocks()
-  insert = vi.spyOn(NotificationRecipientRepository.prototype, 'insert').mockResolvedValue(1)
   findReport = vi
     .spyOn(NotificationSubjectRepository.prototype, 'findReport')
     .mockResolvedValue(handheldReport)
@@ -50,8 +47,8 @@ function service() {
 }
 
 describe('NotificationRecipientsService', () => {
-  it('groups report votes by direction and filters blocked voters', async () => {
-    await service().deliver('event-1', {
+  it('groups report votes by direction and filters blocked and banned voters', async () => {
+    const drafts = await service().plan('event-1', {
       type: NotificationEventType.LISTING_VOTED,
       actorId: 'voter-1',
       subjectType: NotificationSubjectType.LISTING,
@@ -59,7 +56,7 @@ describe('NotificationRecipientsService', () => {
       params: { value: false },
     })
 
-    expect(insert).toHaveBeenCalledWith({
+    expect(drafts).toContainEqual({
       eventId: 'event-1',
       audience: { kind: 'users', userIds: ['author-1'] },
       type: NotificationType.LISTING_VOTE_DOWN,
@@ -68,6 +65,7 @@ describe('NotificationRecipientsService', () => {
       actorId: 'voter-1',
       applyBanFilter: true,
       applyBlockFilter: true,
+      skipBannedActor: true,
       mutedListingId: 'listing-1',
       mutedPcListingId: null,
     })
@@ -81,7 +79,7 @@ describe('NotificationRecipientsService', () => {
       reportId: 'listing-1',
     })
 
-    await service().deliver('event-1', {
+    const drafts = await service().plan('event-1', {
       type: NotificationEventType.COMMENT_REPLIED,
       actorId: 'replier-1',
       subjectType: NotificationSubjectType.LISTING,
@@ -90,7 +88,7 @@ describe('NotificationRecipientsService', () => {
     })
 
     expect(findComment).toHaveBeenCalledWith(NotificationSubjectType.COMMENT, 'parent-1')
-    expect(insert).toHaveBeenCalledWith(
+    expect(drafts).toContainEqual(
       expect.objectContaining({
         audience: { kind: 'users', userIds: ['parent-author'] },
         type: NotificationType.COMMENT_REPLY,
@@ -101,7 +99,7 @@ describe('NotificationRecipientsService', () => {
   })
 
   it('notifies the author first, then game followers, device and SoC owners on approval', async () => {
-    const count = await service().deliver('event-1', {
+    const drafts = await service().plan('event-1', {
       type: NotificationEventType.LISTING_APPROVED,
       actorId: 'moderator-1',
       subjectType: NotificationSubjectType.LISTING,
@@ -109,28 +107,22 @@ describe('NotificationRecipientsService', () => {
       params: {},
     })
 
-    expect(count).toBe(4)
-    expect(insert.mock.calls.map(([draft]) => [draft.audience, draft.type, draft.actorId])).toEqual(
+    expect(drafts).toHaveLength(4)
+    expect(drafts.map((draft) => [draft.audience, draft.type, draft.actorId])).toEqual([
+      [{ kind: 'users', userIds: ['author-1'] }, NotificationType.LISTING_APPROVED, 'moderator-1'],
       [
-        [
-          { kind: 'users', userIds: ['author-1'] },
-          NotificationType.LISTING_APPROVED,
-          'moderator-1',
-        ],
-        [
-          { kind: 'game_followers', targetId: 'game-1' },
-          NotificationType.FOLLOWED_GAME_NEW_LISTING,
-          'author-1',
-        ],
-        [{ kind: 'device', targetId: 'device-1' }, NotificationType.NEW_DEVICE_LISTING, 'author-1'],
-        [{ kind: 'soc', targetId: 'soc-1' }, NotificationType.NEW_SOC_LISTING, 'author-1'],
+        { kind: 'game_followers', targetId: 'game-1' },
+        NotificationType.FOLLOWED_GAME_NEW_LISTING,
+        'author-1',
       ],
-    )
-    expect(insert.mock.calls.slice(1).every(([draft]) => draft.applyBlockFilter)).toBe(true)
+      [{ kind: 'device', targetId: 'device-1' }, NotificationType.NEW_DEVICE_LISTING, 'author-1'],
+      [{ kind: 'soc', targetId: 'soc-1' }, NotificationType.NEW_SOC_LISTING, 'author-1'],
+    ])
+    expect(drafts.slice(1).every((draft) => draft.applyBlockFilter)).toBe(true)
   })
 
-  it('never groups new-report notices, so each approved report keeps its own row', async () => {
-    await service().deliver('event-1', {
+  it('groups new-report notices per game, device and SoC and report kind', async () => {
+    const drafts = await service().plan('event-1', {
       type: NotificationEventType.LISTING_APPROVED,
       actorId: 'moderator-1',
       subjectType: NotificationSubjectType.LISTING,
@@ -138,7 +130,78 @@ describe('NotificationRecipientsService', () => {
       params: {},
     })
 
-    expect(insert.mock.calls.map(([draft]) => draft.groupKey)).toEqual([null, null, null, null])
+    expect(drafts.map((draft) => [draft.groupKey, draft.params])).toEqual([
+      [null, { kind: 'report', report: handheldReport.snapshot, commentId: null }],
+      [
+        'new-reports:game:game-1:handheld',
+        {
+          kind: 'newReports',
+          reportType: 'handheld',
+          target: { kind: 'game', id: 'game-1', name: 'Metroid Prime' },
+        },
+      ],
+      [
+        'new-reports:device:device-1:handheld',
+        {
+          kind: 'newReports',
+          reportType: 'handheld',
+          target: { kind: 'device', id: 'device-1', name: 'Retroid Pocket 5' },
+        },
+      ],
+      [
+        'new-reports:soc:soc-1:handheld',
+        {
+          kind: 'newReports',
+          reportType: 'handheld',
+          target: { kind: 'soc', id: 'soc-1', name: 'Qualcomm Snapdragon 865' },
+        },
+      ],
+    ])
+  })
+
+  it('tells only followers of the game about an approved PC Report', async () => {
+    findReport.mockResolvedValue({
+      ...handheldReport,
+      subjectType: NotificationSubjectType.PC_LISTING,
+      device: null,
+      soc: null,
+      snapshot: { ...handheldReport.snapshot, reportType: 'pc', id: 'pc-1' },
+    })
+
+    const drafts = await service().plan('event-1', {
+      type: NotificationEventType.LISTING_APPROVED,
+      actorId: 'moderator-1',
+      subjectType: NotificationSubjectType.PC_LISTING,
+      subjectId: 'pc-1',
+      params: {},
+    })
+
+    expect(drafts.map((draft) => [draft.type, draft.groupKey])).toEqual([
+      [NotificationType.LISTING_APPROVED, null],
+      [NotificationType.FOLLOWED_GAME_NEW_PC_LISTING, 'new-reports:game:game-1:pc'],
+    ])
+  })
+
+  it('alerts staff about a new abuse report in one grouped row per moderator', async () => {
+    const drafts = await service().plan('event-1', {
+      type: NotificationEventType.ABUSE_REPORT_CREATED,
+      actorId: 'reporter-1',
+      subjectType: NotificationSubjectType.LISTING,
+      subjectId: 'listing-1',
+      params: { abuseReportId: 'abuse-1' },
+    })
+
+    expect(drafts).toContainEqual(
+      expect.objectContaining({
+        audience: { kind: 'staff' },
+        type: NotificationType.REPORT_CREATED,
+        groupKey: 'abuse-reports',
+        params: { kind: 'abuseReports' },
+        actorId: 'reporter-1',
+        applyBanFilter: true,
+        applyBlockFilter: false,
+      }),
+    )
   })
 
   it.each([
@@ -187,9 +250,9 @@ describe('NotificationRecipientsService', () => {
       },
     ],
   ] as const)('honours the per-report mute for %s', async (_name, event) => {
-    await service().deliver('event-1', event)
+    const drafts = await service().plan('event-1', event)
 
-    expect(insert.mock.calls[0]?.[0]).toMatchObject({
+    expect(drafts[0]).toMatchObject({
       mutedListingId: 'listing-1',
       mutedPcListingId: null,
     })
@@ -208,7 +271,7 @@ describe('NotificationRecipientsService', () => {
       },
     })
 
-    await service().deliver('event-1', {
+    const drafts = await service().plan('event-1', {
       type: NotificationEventType.LISTING_REJECTED,
       actorId: 'moderator-1',
       subjectType: NotificationSubjectType.PC_LISTING,
@@ -216,7 +279,7 @@ describe('NotificationRecipientsService', () => {
       params: { reason: null },
     })
 
-    expect(insert.mock.calls[0]?.[0]).toMatchObject({
+    expect(drafts[0]).toMatchObject({
       mutedListingId: null,
       mutedPcListingId: 'pc-1',
     })
@@ -225,7 +288,7 @@ describe('NotificationRecipientsService', () => {
   it('only tells the author when the report is no longer approved', async () => {
     findReport.mockResolvedValue({ ...handheldReport, status: ApprovalStatus.REJECTED })
 
-    await service().deliver('event-1', {
+    const drafts = await service().plan('event-1', {
       type: NotificationEventType.LISTING_APPROVED,
       actorId: 'moderator-1',
       subjectType: NotificationSubjectType.LISTING,
@@ -233,13 +296,13 @@ describe('NotificationRecipientsService', () => {
       params: {},
     })
 
-    expect(insert).toHaveBeenCalledTimes(1)
+    expect(drafts).toHaveLength(1)
   })
 
   it('notifies nobody when the report was deleted', async () => {
     findReport.mockResolvedValue(null)
 
-    const count = await service().deliver('event-1', {
+    const drafts = await service().plan('event-1', {
       type: NotificationEventType.LISTING_COMMENTED,
       actorId: 'commenter-1',
       subjectType: NotificationSubjectType.LISTING,
@@ -247,12 +310,29 @@ describe('NotificationRecipientsService', () => {
       params: { commentId: 'comment-1' },
     })
 
-    expect(count).toBe(0)
-    expect(insert).not.toHaveBeenCalled()
+    expect(drafts).toEqual([])
+  })
+
+  it('sends a stable release to entitled users', async () => {
+    const drafts = await service().plan('event-1', {
+      type: NotificationEventType.RELEASE_PUBLISHED,
+      actorId: 'admin-1',
+      subjectType: NotificationSubjectType.RELEASE,
+      subjectId: 'release-1',
+      params: { versionName: '1.2.0' },
+    })
+
+    expect(drafts).toEqual([
+      expect.objectContaining({
+        audience: { kind: 'entitled' },
+        type: NotificationType.FEATURE_ANNOUNCEMENT,
+        params: { kind: 'release', versionName: '1.2.0' },
+      }),
+    ])
   })
 
   it('reaches banned users about their own ban', async () => {
-    await service().deliver('event-1', {
+    const drafts = await service().plan('event-1', {
       type: NotificationEventType.USER_BANNED,
       actorId: 'moderator-1',
       subjectType: NotificationSubjectType.USER,
@@ -260,7 +340,7 @@ describe('NotificationRecipientsService', () => {
       params: { expiresAt: null },
     })
 
-    expect(insert).toHaveBeenCalledWith(
+    expect(drafts).toContainEqual(
       expect.objectContaining({
         audience: { kind: 'users', userIds: ['user-1'] },
         type: NotificationType.USER_BANNED,

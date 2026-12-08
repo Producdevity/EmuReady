@@ -1,8 +1,9 @@
 import { type ListingType } from '@/schemas/common'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { ApprovalStatus, NotificationEventType, type ReportStatus } from '@orm'
-import { NotificationOutboxRepository } from './notification-outbox.repository'
+import { NotificationEventRepository } from './notification-event.repository'
 import { reportSubjectType } from './report-subjects'
+import { type VoteAction, voteNotifies } from './vote-actions'
 
 interface ReportDecisionInput {
   reportType: ListingType
@@ -18,7 +19,7 @@ export async function recordReportDecision(
   input: ReportDecisionInput,
 ): Promise<void> {
   if (input.status === ApprovalStatus.PENDING) return
-  const events = new NotificationOutboxRepository(tx)
+  const events = new NotificationEventRepository(tx)
   const subject = {
     actorId: input.actorId,
     subjectType: reportSubjectType(input.reportType),
@@ -38,12 +39,26 @@ export async function recordDeveloperVerified(
   tx: PrismaRepositoryClient,
   input: { reportType: ListingType; reportId: string; actorId: string },
 ): Promise<void> {
-  await new NotificationOutboxRepository(tx).record({
+  await new NotificationEventRepository(tx).record({
     type: NotificationEventType.LISTING_DEVELOPER_VERIFIED,
     actorId: input.actorId,
     subjectType: reportSubjectType(input.reportType),
     subjectId: input.reportId,
     params: {},
+  })
+}
+
+// Call inside the transaction that creates the abuse report.
+export async function recordAbuseReportCreated(
+  tx: PrismaRepositoryClient,
+  input: { reportType: ListingType; reportId: string; abuseReportId: string; reporterId: string },
+): Promise<void> {
+  await new NotificationEventRepository(tx).record({
+    type: NotificationEventType.ABUSE_REPORT_CREATED,
+    actorId: input.reporterId,
+    subjectType: reportSubjectType(input.reportType),
+    subjectId: input.reportId,
+    params: { abuseReportId: input.abuseReportId },
   })
 }
 
@@ -59,7 +74,7 @@ export async function recordAbuseReportResolved(
     status: ReportStatus
   },
 ): Promise<void> {
-  await new NotificationOutboxRepository(tx).record({
+  await new NotificationEventRepository(tx).record({
     type: NotificationEventType.ABUSE_REPORT_RESOLVED,
     actorId: input.actorId,
     subjectType: reportSubjectType(input.reportType),
@@ -72,19 +87,19 @@ export async function recordAbuseReportResolved(
   })
 }
 
-// Call inside the vote transaction. Removing a vote notifies nobody.
+// Call inside the vote transaction with what the vote did.
 export async function recordReportVoted(
   tx: PrismaRepositoryClient,
   input: {
     listingId: string
     listingType: ListingType
     userId: string
-    action: 'created' | 'updated' | 'deleted'
+    action: VoteAction
     value: boolean
   },
 ): Promise<void> {
-  if (input.action === 'deleted') return
-  await new NotificationOutboxRepository(tx).record({
+  if (!voteNotifies(input.action)) return
+  await new NotificationEventRepository(tx).record({
     type: NotificationEventType.LISTING_VOTED,
     actorId: input.userId,
     subjectType: reportSubjectType(input.listingType),

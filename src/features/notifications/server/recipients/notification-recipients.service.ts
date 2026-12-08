@@ -1,4 +1,7 @@
-import { type NotificationParams } from '@/features/notifications/shared/notification-params.schemas'
+import {
+  type NewReportTarget,
+  type NotificationParams,
+} from '@/features/notifications/shared/notification-params.schemas'
 import { type NotificationEvent, type NotificationEventOf } from '@/schemas/notification-events'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import {
@@ -10,7 +13,6 @@ import {
 import {
   type NotificationAudience,
   type NotificationDraft,
-  NotificationRecipientRepository,
 } from './notification-recipient.repository'
 import {
   NotificationSubjectRepository,
@@ -18,39 +20,32 @@ import {
 } from './notification-subject.repository'
 
 type DraftOptions = Partial<
-  Pick<NotificationDraft, 'groupKey' | 'applyBanFilter' | 'applyBlockFilter' | 'actorId'>
+  Pick<
+    NotificationDraft,
+    'groupKey' | 'applyBanFilter' | 'applyBlockFilter' | 'actorId' | 'skipBannedActor'
+  >
 > & { report?: ReportSubject }
 
-const BROADCAST_CHUNK_SIZE = 1000
-
-// Events whose audience can be every user. The worker delivers them outside a transaction, in
-// chunks, and completes them afterwards.
-export function isBroadcastEvent(type: NotificationEventType): boolean {
-  return (
-    type === NotificationEventType.RELEASE_PUBLISHED || type === NotificationEventType.ANNOUNCEMENT
-  )
+// Votes, comments and replies: blocks apply in both directions and a banned actor notifies nobody.
+function engagement(report: ReportSubject, groupKey: string): DraftOptions {
+  return { report, groupKey, applyBlockFilter: true, skipBannedActor: true }
 }
 
 function users(...userIds: (string | null)[]): NotificationAudience {
   return { kind: 'users', userIds: userIds.filter((id): id is string => id !== null) }
 }
 
-// Resolves an event's recipients and writes their notifications. Audiences run in precedence
-// order: a recipient reached by an earlier audience of the same event is skipped by later ones.
+// Resolves the notifications an event produces. Drafts come in precedence order: a recipient
+// reached by an earlier draft of the same event is skipped by later ones. Drafts for explicit
+// users come before drafts for query-defined audiences.
 export class NotificationRecipientsService {
   private readonly subjects: NotificationSubjectRepository
-  private readonly recipients: NotificationRecipientRepository
 
-  // beforeBroadcastChunk runs before each chunk of a broadcast audience and throws to stop.
-  constructor(
-    prisma: PrismaRepositoryClient,
-    private readonly beforeBroadcastChunk: () => Promise<void> = async () => {},
-  ) {
+  constructor(prisma: PrismaRepositoryClient) {
     this.subjects = new NotificationSubjectRepository(prisma)
-    this.recipients = new NotificationRecipientRepository(prisma)
   }
 
-  async deliver(eventId: string, event: NotificationEvent): Promise<number> {
+  async plan(eventId: string, event: NotificationEvent): Promise<NotificationDraft[]> {
     switch (event.type) {
       case NotificationEventType.LISTING_COMMENTED:
       case NotificationEventType.LISTING_VOTED:
@@ -64,62 +59,81 @@ export class NotificationRecipientsService {
         return this.notifyApproval(eventId, event)
       case NotificationEventType.LISTING_REJECTED:
         return this.notifyRejection(eventId, event)
+      case NotificationEventType.ABUSE_REPORT_CREATED:
+        // Moderators see every abuse report, so blocks do not apply.
+        return [
+          this.draft(
+            eventId,
+            event,
+            { kind: 'staff' },
+            NotificationType.REPORT_CREATED,
+            { kind: 'abuseReports' },
+            { groupKey: 'abuse-reports' },
+          ),
+        ]
       case NotificationEventType.ABUSE_REPORT_RESOLVED:
         return this.notifyReporter(eventId, event)
       case NotificationEventType.USER_ROLE_CHANGED:
-        return this.write(eventId, event, users(event.subjectId), NotificationType.ROLE_CHANGED, {
-          kind: 'role',
-          oldRole: event.params.oldRole,
-          newRole: event.params.newRole,
-        })
+        return [
+          this.draft(eventId, event, users(event.subjectId), NotificationType.ROLE_CHANGED, {
+            kind: 'role',
+            oldRole: event.params.oldRole,
+            newRole: event.params.newRole,
+          }),
+        ]
       case NotificationEventType.USER_BANNED:
-        return this.write(
-          eventId,
-          event,
-          users(event.subjectId),
-          NotificationType.USER_BANNED,
-          { kind: 'ban', expiresAt: event.params.expiresAt },
-          { applyBanFilter: false },
-        )
+        return [
+          this.draft(
+            eventId,
+            event,
+            users(event.subjectId),
+            NotificationType.USER_BANNED,
+            { kind: 'ban', expiresAt: event.params.expiresAt },
+            { applyBanFilter: false },
+          ),
+        ]
       case NotificationEventType.USER_UNBANNED:
-        return this.write(
-          eventId,
-          event,
-          users(event.subjectId),
-          NotificationType.USER_UNBANNED,
-          { kind: 'unban' },
-          { applyBanFilter: false },
-        )
+        return [
+          this.draft(
+            eventId,
+            event,
+            users(event.subjectId),
+            NotificationType.USER_UNBANNED,
+            { kind: 'unban' },
+            { applyBanFilter: false },
+          ),
+        ]
       case NotificationEventType.GAME_SUBMISSION_REVIEWED:
         return this.notifyGameSubmitter(eventId, event)
       case NotificationEventType.RELEASE_PUBLISHED:
-        return this.write(
-          eventId,
-          event,
-          { kind: 'entitled' },
-          NotificationType.FEATURE_ANNOUNCEMENT,
-          { kind: 'release', versionName: event.params.versionName },
-        )
+        return [
+          this.draft(eventId, event, { kind: 'entitled' }, NotificationType.FEATURE_ANNOUNCEMENT, {
+            kind: 'release',
+            versionName: event.params.versionName,
+          }),
+        ]
       case NotificationEventType.ANNOUNCEMENT:
-        return this.write(eventId, event, { kind: 'all' }, event.params.notificationType, {
-          kind: 'announcement',
-          title: event.params.title,
-          message: event.params.message,
-          actionUrl: event.params.actionUrl,
-        })
+        return [
+          this.draft(eventId, event, { kind: 'all' }, event.params.notificationType, {
+            kind: 'announcement',
+            title: event.params.title,
+            message: event.params.message,
+            actionUrl: event.params.actionUrl,
+          }),
+        ]
     }
   }
 
-  private write(
+  private draft(
     eventId: string,
     event: NotificationEvent,
     audience: NotificationAudience,
     type: NotificationType,
     params: NotificationParams,
     options: DraftOptions = {},
-  ): Promise<number> {
+  ): NotificationDraft {
     const report = options.report
-    const draft: NotificationDraft = {
+    return {
       eventId,
       audience,
       type,
@@ -128,14 +142,12 @@ export class NotificationRecipientsService {
       actorId: options.actorId === undefined ? event.actorId : options.actorId,
       applyBanFilter: options.applyBanFilter ?? true,
       applyBlockFilter: options.applyBlockFilter ?? false,
+      skipBannedActor: options.skipBannedActor ?? false,
       mutedListingId:
         report?.subjectType === NotificationSubjectType.LISTING ? report.snapshot.id : null,
       mutedPcListingId:
         report?.subjectType === NotificationSubjectType.PC_LISTING ? report.snapshot.id : null,
     }
-    return audience.kind === 'all' || audience.kind === 'entitled'
-      ? this.recipients.insertInChunks(draft, BROADCAST_CHUNK_SIZE, this.beforeBroadcastChunk)
-      : this.recipients.insert(draft)
   }
 
   private async notifyReportAuthor(
@@ -145,194 +157,224 @@ export class NotificationRecipientsService {
       | typeof NotificationEventType.LISTING_VOTED
       | typeof NotificationEventType.LISTING_DEVELOPER_VERIFIED
     >,
-  ): Promise<number> {
+  ): Promise<NotificationDraft[]> {
     const report = await this.subjects.findReport(event.subjectType, event.subjectId)
-    if (!report) return 0
+    if (!report) return []
     const subjectKey = `${event.subjectType}:${event.subjectId}`
 
     switch (event.type) {
       case NotificationEventType.LISTING_COMMENTED:
-        return this.write(
-          eventId,
-          event,
-          users(report.authorId),
-          NotificationType.LISTING_COMMENT,
-          { kind: 'report', report: report.snapshot, commentId: event.params.commentId },
-          { report, groupKey: `listing-comment:${subjectKey}`, applyBlockFilter: true },
-        )
+        return [
+          this.draft(
+            eventId,
+            event,
+            users(report.authorId),
+            NotificationType.LISTING_COMMENT,
+            { kind: 'report', report: report.snapshot, commentId: event.params.commentId },
+            engagement(report, `listing-comment:${subjectKey}`),
+          ),
+        ]
       case NotificationEventType.LISTING_VOTED: {
         const direction = event.params.value ? 'up' : 'down'
-        return this.write(
-          eventId,
-          event,
-          users(report.authorId),
-          event.params.value
-            ? NotificationType.LISTING_VOTE_UP
-            : NotificationType.LISTING_VOTE_DOWN,
-          { kind: 'report', report: report.snapshot, commentId: null },
-          { report, groupKey: `listing-vote-${direction}:${subjectKey}`, applyBlockFilter: true },
-        )
+        return [
+          this.draft(
+            eventId,
+            event,
+            users(report.authorId),
+            event.params.value
+              ? NotificationType.LISTING_VOTE_UP
+              : NotificationType.LISTING_VOTE_DOWN,
+            { kind: 'report', report: report.snapshot, commentId: null },
+            engagement(report, `listing-vote-${direction}:${subjectKey}`),
+          ),
+        ]
       }
       case NotificationEventType.LISTING_DEVELOPER_VERIFIED:
-        return this.write(
-          eventId,
-          event,
-          users(report.authorId),
-          NotificationType.LISTING_DEVELOPER_VERIFIED,
-          { kind: 'report', report: report.snapshot, commentId: null },
-          { report },
-        )
+        return [
+          this.draft(
+            eventId,
+            event,
+            users(report.authorId),
+            NotificationType.LISTING_DEVELOPER_VERIFIED,
+            { kind: 'report', report: report.snapshot, commentId: null },
+            { report },
+          ),
+        ]
     }
   }
 
   private async notifyReplyTarget(
     eventId: string,
     event: NotificationEventOf<typeof NotificationEventType.COMMENT_REPLIED>,
-  ): Promise<number> {
+  ): Promise<NotificationDraft[]> {
     const report = await this.subjects.findReport(event.subjectType, event.subjectId)
-    if (!report) return 0
+    if (!report) return []
     const commentType =
       event.subjectType === NotificationSubjectType.LISTING
         ? NotificationSubjectType.COMMENT
         : NotificationSubjectType.PC_COMMENT
     const parent = await this.subjects.findComment(commentType, event.params.parentId)
-    if (!parent) return 0
-    return this.write(
-      eventId,
-      event,
-      users(parent.authorId),
-      NotificationType.COMMENT_REPLY,
-      { kind: 'report', report: report.snapshot, commentId: event.params.commentId },
-      { report, groupKey: `reply:${parent.id}`, applyBlockFilter: true },
-    )
+    if (!parent) return []
+    return [
+      this.draft(
+        eventId,
+        event,
+        users(parent.authorId),
+        NotificationType.COMMENT_REPLY,
+        { kind: 'report', report: report.snapshot, commentId: event.params.commentId },
+        engagement(report, `reply:${parent.id}`),
+      ),
+    ]
   }
 
   private async notifyCommentAuthor(
     eventId: string,
     event: NotificationEventOf<typeof NotificationEventType.COMMENT_VOTED>,
-  ): Promise<number> {
+  ): Promise<NotificationDraft[]> {
     const comment = await this.subjects.findComment(event.subjectType, event.subjectId)
-    if (!comment) return 0
+    if (!comment) return []
     const report = await this.subjects.findReport(comment.reportSubjectType, comment.reportId)
-    if (!report) return 0
+    if (!report) return []
     const direction = event.params.value ? 'up' : 'down'
-    return this.write(
-      eventId,
-      event,
-      users(comment.authorId),
-      event.params.value ? NotificationType.COMMENT_UPVOTED : NotificationType.COMMENT_DOWNVOTED,
-      { kind: 'report', report: report.snapshot, commentId: comment.id },
-      { report, groupKey: `comment-vote-${direction}:${comment.id}`, applyBlockFilter: true },
-    )
+    return [
+      this.draft(
+        eventId,
+        event,
+        users(comment.authorId),
+        event.params.value ? NotificationType.COMMENT_UPVOTED : NotificationType.COMMENT_DOWNVOTED,
+        { kind: 'report', report: report.snapshot, commentId: comment.id },
+        engagement(report, `comment-vote-${direction}:${comment.id}`),
+      ),
+    ]
   }
 
   private async notifyApproval(
     eventId: string,
     event: NotificationEventOf<typeof NotificationEventType.LISTING_APPROVED>,
-  ): Promise<number> {
+  ): Promise<NotificationDraft[]> {
     const report = await this.subjects.findReport(event.subjectType, event.subjectId)
-    if (!report) return 0
-    const params: NotificationParams = { kind: 'report', report: report.snapshot, commentId: null }
+    if (!report) return []
 
-    let count = await this.write(
-      eventId,
-      event,
-      users(report.authorId),
-      NotificationType.LISTING_APPROVED,
-      params,
-      { report },
-    )
+    const drafts = [
+      this.draft(
+        eventId,
+        event,
+        users(report.authorId),
+        NotificationType.LISTING_APPROVED,
+        { kind: 'report', report: report.snapshot, commentId: null },
+        { report },
+      ),
+    ]
     // The report may have been rejected again before the event was processed.
-    if (report.status !== ApprovalStatus.APPROVED) return count
+    if (report.status !== ApprovalStatus.APPROVED) return drafts
 
-    // New-report notices name the report author as the actor, so the author is never told about
-    // their own report and people who blocked them are skipped. They are not grouped: each notice
-    // is about a different report.
-    const contentOptions: DraftOptions = { actorId: report.authorId, applyBlockFilter: true }
-    const isHandheld = report.subjectType === NotificationSubjectType.LISTING
-
-    count += await this.write(
-      eventId,
-      event,
-      { kind: 'game_followers', targetId: report.gameId },
-      isHandheld
-        ? NotificationType.FOLLOWED_GAME_NEW_LISTING
-        : NotificationType.FOLLOWED_GAME_NEW_PC_LISTING,
-      params,
-      contentOptions,
-    )
-    if (report.deviceId) {
-      count += await this.write(
-        eventId,
-        event,
-        { kind: 'device', targetId: report.deviceId },
-        NotificationType.NEW_DEVICE_LISTING,
-        params,
-        contentOptions,
+    // New-report notices are grouped per game, device or SoC and report kind, so a burst of
+    // approvals reads "3 new Handheld Reports for ...". The report author is the actor: they are
+    // never told about their own report and people who blocked them are skipped. Audiences run
+    // in this order and each person gets at most one notice per report.
+    const reportType = report.snapshot.reportType
+    const groups: {
+      audience: NotificationAudience
+      type: NotificationType
+      target: NewReportTarget
+    }[] = [
+      {
+        audience: { kind: 'game_followers', targetId: report.gameId },
+        type:
+          reportType === 'handheld'
+            ? NotificationType.FOLLOWED_GAME_NEW_LISTING
+            : NotificationType.FOLLOWED_GAME_NEW_PC_LISTING,
+        target: { kind: 'game', id: report.gameId, name: report.snapshot.gameTitle },
+      },
+    ]
+    if (report.device) {
+      groups.push({
+        audience: { kind: 'device', targetId: report.device.id },
+        type: NotificationType.NEW_DEVICE_LISTING,
+        target: { kind: 'device', ...report.device },
+      })
+    }
+    if (report.soc) {
+      groups.push({
+        audience: { kind: 'soc', targetId: report.soc.id },
+        type: NotificationType.NEW_SOC_LISTING,
+        target: { kind: 'soc', ...report.soc },
+      })
+    }
+    for (const group of groups) {
+      drafts.push(
+        this.draft(
+          eventId,
+          event,
+          group.audience,
+          group.type,
+          { kind: 'newReports', reportType, target: group.target },
+          {
+            actorId: report.authorId,
+            applyBlockFilter: true,
+            groupKey: `new-reports:${group.target.kind}:${group.target.id}:${reportType}`,
+          },
+        ),
       )
     }
-    if (report.socId) {
-      count += await this.write(
-        eventId,
-        event,
-        { kind: 'soc', targetId: report.socId },
-        NotificationType.NEW_SOC_LISTING,
-        params,
-        contentOptions,
-      )
-    }
-    return count
+    return drafts
   }
 
   private async notifyRejection(
     eventId: string,
     event: NotificationEventOf<typeof NotificationEventType.LISTING_REJECTED>,
-  ): Promise<number> {
+  ): Promise<NotificationDraft[]> {
     const report = await this.subjects.findReport(event.subjectType, event.subjectId)
-    if (!report) return 0
-    return this.write(
-      eventId,
-      event,
-      users(report.authorId),
-      NotificationType.LISTING_REJECTED,
-      { kind: 'reportRejected', report: report.snapshot, reason: event.params.reason },
-      { report },
-    )
+    if (!report) return []
+    return [
+      this.draft(
+        eventId,
+        event,
+        users(report.authorId),
+        NotificationType.LISTING_REJECTED,
+        { kind: 'reportRejected', report: report.snapshot, reason: event.params.reason },
+        { report },
+      ),
+    ]
   }
 
   private async notifyReporter(
     eventId: string,
     event: NotificationEventOf<typeof NotificationEventType.ABUSE_REPORT_RESOLVED>,
-  ): Promise<number> {
+  ): Promise<NotificationDraft[]> {
     const report = await this.subjects.findReport(event.subjectType, event.subjectId)
-    if (!report) return 0
-    return this.write(
-      eventId,
-      event,
-      users(event.params.reporterId),
-      NotificationType.REPORT_STATUS_CHANGED,
-      { kind: 'abuseReport', report: report.snapshot, status: event.params.status },
-      { report },
-    )
+    if (!report) return []
+    return [
+      this.draft(
+        eventId,
+        event,
+        users(event.params.reporterId),
+        NotificationType.REPORT_STATUS_CHANGED,
+        { kind: 'abuseReport', report: report.snapshot, status: event.params.status },
+        { report },
+      ),
+    ]
   }
 
   private async notifyGameSubmitter(
     eventId: string,
     event: NotificationEventOf<typeof NotificationEventType.GAME_SUBMISSION_REVIEWED>,
-  ): Promise<number> {
+  ): Promise<NotificationDraft[]> {
     const game = await this.subjects.findGame(event.subjectId)
-    if (!game) return 0
-    return this.write(
-      eventId,
-      event,
-      users(game.submittedBy),
-      NotificationType.GAME_SUBMISSION_REVIEWED,
-      {
-        kind: 'gameSubmission',
-        gameId: game.id,
-        gameTitle: game.title,
-        status: event.params.status,
-      },
-    )
+    if (!game) return []
+    return [
+      this.draft(
+        eventId,
+        event,
+        users(game.submittedBy),
+        NotificationType.GAME_SUBMISSION_REVIEWED,
+        {
+          kind: 'gameSubmission',
+          gameId: game.id,
+          gameTitle: game.title,
+          status: event.params.status,
+        },
+      ),
+    ]
   }
 }

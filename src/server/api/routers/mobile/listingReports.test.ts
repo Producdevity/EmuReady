@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ReportReason, Role } from '@orm/client'
+import { NotificationEventType, NotificationSubjectType, ReportReason, Role } from '@orm/client'
 
 vi.unmock('@/server/api/mobileContext')
 
@@ -25,7 +25,9 @@ const LISTING_ID = '00000000-0000-4000-a000-000000000010'
 const REPORT_ID = '00000000-0000-4000-a000-000000000020'
 
 function createMockPrisma() {
-  return {
+  const prisma = {
+    $transaction: vi.fn((operation: (tx: unknown) => Promise<unknown>) => operation(prisma)),
+    notificationEvent: { create: vi.fn().mockResolvedValue({ id: 'event-1' }) },
     listing: {
       findUnique: vi.fn().mockResolvedValue({
         id: LISTING_ID,
@@ -42,6 +44,7 @@ function createMockPrisma() {
       }),
     },
   }
+  return prisma
 }
 
 type MockPrisma = ReturnType<typeof createMockPrisma>
@@ -96,5 +99,23 @@ describe('mobileListingReportsRouter create', () => {
         }),
       }),
     )
+  })
+
+  it('alerts moderators through an event recorded in the same transaction', async () => {
+    const { caller, prisma } = createCaller()
+
+    await caller.create({ listingId: LISTING_ID, reason: ReportReason.SPAM })
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1)
+    expect(prisma.notificationEvent.create).toHaveBeenCalledWith({
+      data: {
+        type: NotificationEventType.ABUSE_REPORT_CREATED,
+        actorId: USER_ID,
+        subjectType: NotificationSubjectType.LISTING,
+        subjectId: LISTING_ID,
+        params: { abuseReportId: REPORT_ID },
+      },
+      select: { id: true },
+    })
   })
 })

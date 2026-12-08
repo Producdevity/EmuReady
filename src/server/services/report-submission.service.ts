@@ -1,4 +1,5 @@
 import { ResourceError } from '@/lib/errors'
+import { recordAbuseReportCreated } from '@/server/notifications/events/report-events'
 import { type PrismaClient, type ReportReason } from '@orm/client'
 
 type CreateListingReportInput = {
@@ -41,24 +42,31 @@ export class ReportSubmissionService {
 
     if (existingReport) return ResourceError.listingReport.alreadyExists()
 
-    const report = await this.prisma.listingReport.create({
-      data: {
-        listingId: input.listingId,
-        reportedById: input.reportedById,
-        reason: input.reason,
-        description: input.description?.trim(),
-      },
-      include: {
-        listing: {
-          include: {
-            game: { select: { title: true } },
-            author: { select: { name: true } },
+    return this.prisma.$transaction(async (tx) => {
+      const report = await tx.listingReport.create({
+        data: {
+          listingId: input.listingId,
+          reportedById: input.reportedById,
+          reason: input.reason,
+          description: input.description?.trim(),
+        },
+        include: {
+          listing: {
+            include: {
+              game: { select: { title: true } },
+              author: { select: { name: true } },
+            },
           },
         },
-      },
+      })
+      await recordAbuseReportCreated(tx, {
+        reportType: 'handheld',
+        reportId: input.listingId,
+        abuseReportId: report.id,
+        reporterId: input.reportedById,
+      })
+      return report
     })
-
-    return report
   }
 
   async createPcListingReport(input: CreatePcListingReportInput) {
@@ -84,23 +92,30 @@ export class ReportSubmissionService {
 
     if (existingReport) return ResourceError.pcListingReport.alreadyExists()
 
-    const report = await this.prisma.pcListingReport.create({
-      data: {
-        pcListingId: input.pcListingId,
-        reportedById: input.reportedById,
-        reason: input.reason,
-        description: input.description?.trim(),
-      },
-      include: {
-        pcListing: {
-          include: {
-            game: { select: { title: true } },
-            author: { select: { name: true } },
+    return this.prisma.$transaction(async (tx) => {
+      const report = await tx.pcListingReport.create({
+        data: {
+          pcListingId: input.pcListingId,
+          reportedById: input.reportedById,
+          reason: input.reason,
+          description: input.description?.trim(),
+        },
+        include: {
+          pcListing: {
+            include: {
+              game: { select: { title: true } },
+              author: { select: { name: true } },
+            },
           },
         },
-      },
+      })
+      await recordAbuseReportCreated(tx, {
+        reportType: 'pc',
+        reportId: input.pcListingId,
+        abuseReportId: report.id,
+        reporterId: input.reportedById,
+      })
+      return report
     })
-
-    return report
   }
 }

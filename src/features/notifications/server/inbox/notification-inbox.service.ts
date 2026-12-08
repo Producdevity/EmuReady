@@ -14,8 +14,9 @@ function toInboxItem(record: NotificationInboxRecord): NotificationInboxItem {
       : renderNotification({
           type: record.type,
           params: record.params,
-          actorName: record.lastActor?.name ?? null,
-          actorCount: record.actorIds.length,
+          actorName: record.actors[0]?.user.name ?? null,
+          actorCount: record.actorCount,
+          eventCount: record.eventCount,
         })
 
   return {
@@ -27,7 +28,7 @@ function toInboxItem(record: NotificationInboxRecord): NotificationInboxItem {
     actionUrl: rendered.actionUrl,
     metadata: record.metadata,
     isRead: record.isRead,
-    createdAt: record.lastEventAt ?? record.createdAt,
+    createdAt: record.lastEventAt,
   }
 }
 
@@ -62,16 +63,12 @@ export class NotificationInboxService {
     return this.repository.count(userId, { isRead: false })
   }
 
+  // Marking a read notification again succeeds. Another user's notification is reported as not
+  // found, so ids cannot be probed.
   async markRead(userId: string, id: string): Promise<void> {
-    await this.repository.markRead(userId, id)
-  }
-
-  // Mobile keeps its explicit not-found and ownership errors.
-  async markReadStrict(userId: string, id: string): Promise<void> {
-    const ownerId = await this.repository.findOwnerId(id)
-    if (ownerId === null) return ResourceError.notification.notFound()
-    if (ownerId !== userId) return ResourceError.notification.canOnlyMarkOwnAsRead()
-    await this.repository.markRead(userId, id)
+    if ((await this.repository.markRead(userId, id)) === 0) {
+      return ResourceError.notification.notFound()
+    }
   }
 
   async markAllRead(userId: string): Promise<void> {

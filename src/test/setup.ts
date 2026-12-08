@@ -17,7 +17,12 @@ vi.mock('@orm/sql', () => ({
   rescheduleNotificationEvent: vi.fn(() => ({ sql: 'rescheduleNotificationEvent', params: [] })),
   renewNotificationEventLease: vi.fn(() => ({ sql: 'renewNotificationEventLease', params: [] })),
   insertNotifications: vi.fn(() => ({ sql: 'insertNotifications', params: [] })),
-  removeNotificationActor: vi.fn(() => ({ sql: 'removeNotificationActor', params: [] })),
+  deleteProcessedNotificationEvents: vi.fn(() => ({
+    sql: 'deleteProcessedNotificationEvents',
+    params: [],
+  })),
+  clearNotificationDeliveries: vi.fn(() => ({ sql: 'clearNotificationDeliveries', params: [] })),
+  deleteReadNotifications: vi.fn(() => ({ sql: 'deleteReadNotifications', params: [] })),
 }))
 
 const ormMock = {

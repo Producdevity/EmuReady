@@ -1,14 +1,24 @@
 import { z } from 'zod'
 import { ApprovalStatus, ReportStatus, Role } from '@orm'
+import { InternalPathSchema } from './notifications.schemas'
+
+const reportTypeSchema = z.enum(['handheld', 'pc'])
 
 // Stored in Notification.params: ids plus a snapshot of the display text at event time.
 export const reportSnapshotSchema = z.object({
-  reportType: z.enum(['handheld', 'pc']),
+  reportType: reportTypeSchema,
   id: z.string(),
   gameTitle: z.string(),
   // Device for Handheld Reports, CPU and GPU for PC Reports.
   hardware: z.string(),
   emulator: z.string(),
+})
+
+// What a grouped new-report notice is about: a followed game, or a device or SoC the user owns.
+export const newReportTargetSchema = z.object({
+  kind: z.enum(['game', 'device', 'soc']),
+  id: z.string(),
+  name: z.string(),
 })
 
 export const notificationParamsSchema = z.discriminatedUnion('kind', [
@@ -27,6 +37,12 @@ export const notificationParamsSchema = z.discriminatedUnion('kind', [
     report: reportSnapshotSchema,
     status: z.nativeEnum(ReportStatus),
   }),
+  z.object({
+    kind: z.literal('newReports'),
+    reportType: reportTypeSchema,
+    target: newReportTargetSchema,
+  }),
+  z.object({ kind: z.literal('abuseReports') }),
   z.object({
     kind: z.literal('role'),
     oldRole: z.nativeEnum(Role),
@@ -48,9 +64,10 @@ export const notificationParamsSchema = z.discriminatedUnion('kind', [
     kind: z.literal('announcement'),
     title: z.string(),
     message: z.string(),
-    actionUrl: z.string().nullable(),
+    actionUrl: InternalPathSchema.nullable(),
   }),
 ])
 
+export type NewReportTarget = z.output<typeof newReportTargetSchema>
 export type ReportSnapshot = z.output<typeof reportSnapshotSchema>
 export type NotificationParams = z.output<typeof notificationParamsSchema>

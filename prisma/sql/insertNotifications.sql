@@ -1,11 +1,20 @@
 -- Creates one notification per recipient of an event, or merges the event into the recipient's
--- unread row with the same group key. The audience picks which candidate branch is used.
+-- unread row with the same group key, counting it in eventCount. The actor is recorded in
+-- notification_actors. The audience picks which candidate branch is used.
 -- Filters: actor, active bans, blocks (in both directions; staff stay reachable by people they
--- blocked), the per-type in-app preference and the per-report mute. Hardware matches also need
--- notifyOnNewListings. A recipient who already has a row for this event is skipped, which gives
--- the first audience processed for an event precedence over later ones, and makes a retry safe.
+-- blocked), the per-type in-app preference (inAppEnabledByDefault when the user never set it)
+-- and the per-report mute. Hardware matches also need
+-- notifyOnNewListings. With skipBannedActor, an actor with an active ban notifies nobody.
+-- Each recipient is recorded in notification_deliveries. A recipient already recorded for this
+-- event is skipped, which gives the first audience processed for an event precedence over later
+-- ones and makes a retried chunk merge nothing twice. The statement writes nothing unless the
+-- event is still held by the claim with claimedAttempts, so a worker that lost its claim cannot
+-- write after the worker that reclaimed the event.
 -- Large audiences are written in chunks of chunkSize candidates ordered by user id, starting after
--- afterUserId. Without a chunk size, every candidate is written at once.
+-- afterUserId. Without a chunk size, every candidate is written at once. Only the audience's
+-- branch returns rows. Each branch is ordered and limited on its own, so a chunk reads only its
+-- index range, and yields a user at most once (the follow and ownership tables are unique per user
+-- and target).
 -- @param {String} $1:eventId
 -- @param {String} $2:audience
 -- @param $3:userIds
@@ -22,28 +31,71 @@
 -- @param {String} $14:pcListingId?
 -- @param {String} $15:afterUserId?
 -- @param {Int} $16:chunkSize?
+-- @param {Boolean} $17:skipBannedActor
+-- @param {Int} $18:claimedAttempts
+-- @param {Boolean} $19:inAppEnabledByDefault
 
 WITH candidates AS (
-  SELECT DISTINCT source."userId"
+  SELECT source."userId"
   FROM (
-    SELECT unnest($3::text[]) AS "userId" WHERE $2 = 'users'
+    (
+      SELECT u.id AS "userId" FROM "User" AS u
+      WHERE $2 = 'users' AND u.id = ANY($3::text[])
+        AND ($15::text IS NULL OR u.id > $15::text)
+      ORDER BY u.id LIMIT $16::int
+    )
     UNION ALL
-    SELECT gf."userId" FROM game_follows AS gf WHERE $2 = 'game_followers' AND gf."gameId" = $4
+    (
+      SELECT gf."userId" FROM game_follows AS gf
+      WHERE $2 = 'game_followers' AND gf."gameId" = $4
+        AND ($15::text IS NULL OR gf."userId" > $15::text)
+      ORDER BY gf."userId" LIMIT $16::int
+    )
     UNION ALL
-    SELECT udp."userId" FROM "UserDevicePreference" AS udp WHERE $2 = 'device' AND udp."deviceId" = $4
+    (
+      SELECT udp."userId" FROM "UserDevicePreference" AS udp
+      WHERE $2 = 'device' AND udp."deviceId" = $4
+        AND ($15::text IS NULL OR udp."userId" > $15::text)
+      ORDER BY udp."userId" LIMIT $16::int
+    )
     UNION ALL
-    SELECT usp."userId" FROM user_soc_preferences AS usp WHERE $2 = 'soc' AND usp."socId" = $4
+    (
+      SELECT usp."userId" FROM user_soc_preferences AS usp
+      WHERE $2 = 'soc' AND usp."socId" = $4
+        AND ($15::text IS NULL OR usp."userId" > $15::text)
+      ORDER BY usp."userId" LIMIT $16::int
+    )
     UNION ALL
-    SELECT ent."userId" FROM "Entitlement" AS ent
-    WHERE $2 = 'entitled'
-      AND ent.status = 'ACTIVE'
-      AND (ent."revokedAt" IS NULL OR ent."revokedAt" > now())
+    (
+      SELECT u.id FROM "User" AS u
+      WHERE $2 = 'entitled'
+        AND ($15::text IS NULL OR u.id > $15::text)
+        AND EXISTS (
+          SELECT 1 FROM "Entitlement" AS ent
+          WHERE ent."userId" = u.id
+            AND ent.status = 'ACTIVE'
+            AND (ent."revokedAt" IS NULL OR ent."revokedAt" > now())
+        )
+      ORDER BY u.id LIMIT $16::int
+    )
     UNION ALL
-    SELECT u.id FROM "User" AS u WHERE $2 = 'all'
+    (
+      SELECT u.id FROM "User" AS u
+      WHERE $2 = 'staff' AND u.role = ANY($12::"Role"[])
+        AND ($15::text IS NULL OR u.id > $15::text)
+      ORDER BY u.id LIMIT $16::int
+    )
+    UNION ALL
+    (
+      SELECT u.id FROM "User" AS u
+      WHERE $2 = 'all' AND ($15::text IS NULL OR u.id > $15::text)
+      ORDER BY u.id LIMIT $16::int
+    )
   ) AS source
-  WHERE $15::text IS NULL OR source."userId" > $15::text
-  ORDER BY source."userId"
-  LIMIT $16::int
+  WHERE EXISTS (
+    SELECT 1 FROM notification_events AS claimed
+    WHERE claimed.id = $1 AND claimed.status = 'PROCESSING' AND claimed.attempts = $18
+  )
 ),
 recipients AS (
   SELECT c."userId"
@@ -53,7 +105,17 @@ recipients AS (
     ON pref."userId" = c."userId" AND pref.type = $5::notification_type
   LEFT JOIN user_settings AS settings ON settings."userId" = c."userId"
   WHERE ($9::text IS NULL OR c."userId" <> $9::text)
-    AND COALESCE(pref."inAppEnabled", true)
+    AND (
+      NOT $17::boolean
+      OR $9::text IS NULL
+      OR NOT EXISTS (
+        SELECT 1 FROM user_bans AS ban
+        WHERE ban."userId" = $9::text
+          AND ban."isActive"
+          AND (ban."expiresAt" IS NULL OR ban."expiresAt" > now())
+      )
+    )
+    AND COALESCE(pref."inAppEnabled", $19::boolean)
     AND ($2 NOT IN ('device', 'soc') OR COALESCE(settings."notifyOnNewListings", true))
     AND (
       NOT $10::boolean
@@ -92,14 +154,18 @@ recipients AS (
       )
     )
     AND NOT EXISTS (
-      SELECT 1 FROM notifications AS existing
-      WHERE existing."userId" = c."userId" AND existing."eventId" = $1
+      SELECT 1 FROM notification_deliveries AS delivered
+      WHERE delivered.event_id = $1 AND delivered.user_id = c."userId"
     )
+),
+deliveries AS (
+  INSERT INTO notification_deliveries (event_id, user_id)
+  SELECT $1, r."userId" FROM recipients AS r
 ),
 written AS (
   INSERT INTO notifications (
-    id, "userId", type, category, "eventId", "groupKey", "openGroupKey", params,
-    "actorIds", "lastActorId", "lastEventAt", "isRead", "createdAt", "updatedAt"
+    id, "userId", type, category, event_id, group_key, open_group_key, params,
+    event_count, last_event_at, "isRead", "createdAt", "updatedAt"
   )
   SELECT
     gen_random_uuid()::text,
@@ -110,27 +176,26 @@ written AS (
     $7::text,
     $7::text,
     $8::jsonb,
-    CASE WHEN $9::text IS NULL THEN ARRAY[]::text[] ELSE ARRAY[$9::text] END,
-    $9::text,
+    1,
     now(),
     false,
     now(),
     now()
   FROM recipients AS r
-  ON CONFLICT ("userId", "openGroupKey") DO UPDATE SET
-    "actorIds" = CASE
-      WHEN EXCLUDED."lastActorId" IS NULL THEN notifications."actorIds"
-      ELSE array_append(
-        array_remove(notifications."actorIds", EXCLUDED."lastActorId"),
-        EXCLUDED."lastActorId"
-      )
-    END,
-    "lastActorId" = COALESCE(EXCLUDED."lastActorId", notifications."lastActorId"),
-    "eventId" = EXCLUDED."eventId",
-    "lastEventAt" = EXCLUDED."lastEventAt",
+  ON CONFLICT ("userId", open_group_key) DO UPDATE SET
+    event_count = notifications.event_count + 1,
+    event_id = EXCLUDED.event_id,
+    last_event_at = EXCLUDED.last_event_at,
     params = EXCLUDED.params,
     "updatedAt" = EXCLUDED."updatedAt"
-  RETURNING 1
+  RETURNING id
+),
+actors AS (
+  INSERT INTO notification_actors (notification_id, user_id, created_at)
+  SELECT w.id, $9::text, now()
+  FROM written AS w
+  WHERE $9::text IS NOT NULL
+  ON CONFLICT (notification_id, user_id) DO UPDATE SET created_at = EXCLUDED.created_at
 )
 SELECT
   (SELECT count(*)::int FROM written) AS "count",

@@ -3,7 +3,6 @@ import { PrismaRepository } from '@/server/persistence/prisma.repository'
 import { isRetryableTransactionError } from '@/server/utils/prisma-errors'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { ApprovalStatus, Prisma, TrustAction, type PrismaClient } from '@orm/client'
-import { removeNotificationActor } from '@orm/sql'
 
 type AccountIdentity = { id: string } | { clerkId: string }
 
@@ -47,7 +46,6 @@ export class AccountDeletionRepository extends PrismaRepository {
               })
             }
             await removeVoteContributions(tx, user.id)
-            await tx.$queryRawTyped(removeNotificationActor(user.id))
             await tx.auditLog.updateMany({
               where: { OR: [{ actorId: user.id }, { targetUserId: user.id }] },
               data: { metadata: Prisma.DbNull, ipAddress: null, userAgent: null, requestId: null },

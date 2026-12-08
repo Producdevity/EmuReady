@@ -1,7 +1,7 @@
 generator client {
   provider        = "prisma-client"
   output          = "./generated/client"
-  previewFeatures = ["typedSql"]
+  previewFeatures = ["typedSql", "partialIndexes"]
 }
 
 datasource db {
@@ -118,7 +118,7 @@ model User {
   listingNotificationPrefs   ListingNotificationPreference[]
   pcListingNotificationPrefs PcListingNotificationPreference[]
   notificationEventsActed    NotificationEvent[]               @relation("NotificationEventActor")
-  notificationsLastActed     Notification[]                    @relation("NotificationLastActor")
+  notificationActs           NotificationActor[]
   trustActionLogs            TrustActionLog[]
   // Verified developer relations
   verifiedDeveloperFor       VerifiedDeveloper[]               @relation("UserVerifiedDeveloper")
@@ -243,7 +243,7 @@ model UserDevicePreference {
 
   @@unique([userId, deviceId])
   @@index([userId])
-  @@index([deviceId])
+  @@index([deviceId, userId], map: "user_device_preference_device_id_user_id_idx")
 }
 
 model UserSocPreference {
@@ -258,7 +258,7 @@ model UserSocPreference {
   soc  SoC  @relation(fields: [socId], references: [id], onDelete: Cascade)
 
   @@unique([userId, socId])
-  @@index([socId])
+  @@index([socId, userId], map: "user_soc_preferences_soc_id_user_id_idx")
   @@map("user_soc_preferences")
 }
 
@@ -570,21 +570,19 @@ model ListingCustomFieldValue {
 
 // Notification System Models
 model Notification {
-  id              String                     @id @default(cuid())
+  id              String                     @id @default(uuid())
   userId          String
   type            NotificationType
   category        NotificationCategory
   // Latest event merged into this row.
-  eventId         String?
-  groupKey        String?
+  eventId         String?                    @map("event_id")
+  groupKey        String?                    @map("group_key")
   // Equals groupKey while unread and null once read: the target of the collapse upsert.
-  openGroupKey    String?
+  openGroupKey    String?                    @map("open_group_key")
   params          Json?
-  // Distinct actors merged into this row, newest last.
-  actorIds        String[]                   @default([])
-  lastActorId     String?
-  // Nullable until legacy rows are backfilled from createdAt.
-  lastEventAt     DateTime?
+  // Events merged into this row, including the first.
+  eventCount      Int                        @default(1) @map("event_count")
+  lastEventAt     DateTime                   @default(now()) @map("last_event_at")
   // title, message, actionUrl and metadata belong to legacy rows (params is null).
   title           String?                    @db.VarChar(255)
   message         String?                    @db.Text
@@ -598,16 +596,32 @@ model Notification {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  event     NotificationEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
-  lastActor User?              @relation("NotificationLastActor", fields: [lastActorId], references: [id], onDelete: SetNull)
+  user   User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event  NotificationEvent?  @relation(fields: [eventId], references: [id], onDelete: SetNull, map: "notifications_event_id_fkey")
+  actors NotificationActor[]
 
-  @@unique([userId, eventId])
-  @@unique([userId, openGroupKey])
+  @@unique([userId, openGroupKey], map: "notifications_user_id_open_group_key_key")
   @@index([userId, isRead])
-  @@index([userId, lastEventAt(sort: Desc)])
-  @@index([lastEventAt])
+  @@index([userId, lastEventAt(sort: Desc)], map: "notifications_user_id_last_event_at_idx")
+  @@index([eventId], map: "notifications_event_id_idx")
+  // Retention deletes read rows by age.
+  @@index([lastEventAt], map: "notifications_read_last_event_at_idx", where: { isRead: true })
   @@map("notifications")
+}
+
+// Distinct users whose events were merged into a notification. createdAt is the time of the
+// actor's latest event in the row.
+model NotificationActor {
+  notificationId String   @map("notification_id")
+  userId         String   @map("user_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([notificationId, userId])
+  @@index([userId])
+  @@map("notification_actors")
 }
 
 model NotificationPreference {
@@ -645,27 +659,42 @@ model ListingNotificationPreference {
 model NotificationEvent {
   id             String                   @id @default(uuid())
   type           NotificationEventType
-  actorId        String?
-  subjectType    NotificationSubjectType?
-  subjectId      String?
+  actorId        String?                  @map("actor_id")
+  subjectType    NotificationSubjectType? @map("subject_type")
+  subjectId      String?                  @map("subject_id")
   // Validated by the event type's Zod schema.
   params         Json
   status         NotificationEventStatus  @default(PENDING)
   attempts       Int                      @default(0)
-  availableAt    DateTime                 @default(now())
-  lockedUntil    DateTime?
-  lastError      String?
-  recipientCount Int?
+  availableAt    DateTime                 @default(now()) @map("available_at")
+  lockedUntil    DateTime?                @map("locked_until")
+  lastError      String?                  @map("last_error")
+  recipientCount Int?                     @map("recipient_count")
   processedAt    DateTime?
   createdAt      DateTime                 @default(now())
 
-  actor         User?          @relation("NotificationEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actor         User?                  @relation("NotificationEventActor", fields: [actorId], references: [id], onDelete: SetNull)
   notifications Notification[]
+  deliveries    NotificationDelivery[]
 
   @@index([status, availableAt])
-  @@index([subjectType, subjectId])
-  @@index([processedAt])
+  @@index([processedAt], map: "notification_events_processed_at_idx")
+  @@index([actorId])
   @@map("notification_events")
+}
+
+// Users an event has been delivered to while it is processed. A retried chunk skips them, so
+// grouped rows are merged once per event and user, and each user gets at most one notice per
+// event. Cleared when the event completes; no user foreign key, so rows of deleted users stay
+// until then.
+model NotificationDelivery {
+  eventId String @map("event_id")
+  userId  String @map("user_id")
+
+  event NotificationEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
+  @@map("notification_deliveries")
 }
 
 enum NotificationEventType {
@@ -676,6 +705,7 @@ enum NotificationEventType {
   LISTING_APPROVED
   LISTING_REJECTED
   LISTING_DEVELOPER_VERIFIED
+  ABUSE_REPORT_CREATED
   ABUSE_REPORT_RESOLVED
   USER_ROLE_CHANGED
   USER_BANNED
@@ -1556,6 +1586,6 @@ model GameFollow {
 
   @@unique([userId, gameId])
   @@index([userId])
-  @@index([gameId])
+  @@index([gameId, userId], map: "game_follows_game_id_user_id_idx")
   @@map("game_follows")
 }

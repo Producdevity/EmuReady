@@ -5,6 +5,6 @@
 -- @param {Int} $3:leaseSeconds
 
 UPDATE notification_events
-SET "lockedUntil" = now() + make_interval(secs => $3)
+SET locked_until = now() + make_interval(secs => $3)
 WHERE id = $1 AND status = 'PROCESSING' AND attempts = $2
 RETURNING id

@@ -3,6 +3,7 @@ import {
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { type NotificationCategory, type Prisma } from '@orm'
+import { deleteReadNotifications } from '@orm/sql'
 import {
   NOTIFICATION_INBOX_ORDER,
   NOTIFICATION_INBOX_SELECT,
@@ -38,30 +39,31 @@ export class NotificationInboxRepository extends PrismaRepository {
     filter: InboxFilter,
     page: { skip: number; take: number },
   ): Promise<NotificationInboxRecord[]> {
-    return this.prisma.notification.findMany({
+    const records = await this.prisma.notification.findMany({
       where: inboxWhere(userId, filter),
       select: NOTIFICATION_INBOX_SELECT,
       orderBy: NOTIFICATION_INBOX_ORDER,
       skip: page.skip,
       take: page.take,
     })
+    if (records.length === 0) return []
+    // Counted for the page only: a relation _count in the select aggregates the whole actors table.
+    const counts = await this.prisma.notificationActor.groupBy({
+      by: ['notificationId'],
+      where: { notificationId: { in: records.map((record) => record.id) } },
+      _count: { _all: true },
+    })
+    const countById = new Map(counts.map((row) => [row.notificationId, row._count._all]))
+    return records.map((record) => ({ ...record, actorCount: countById.get(record.id) ?? 0 }))
   }
 
   async count(userId: string, filter: InboxFilter): Promise<number> {
     return this.prisma.notification.count({ where: inboxWhere(userId, filter) })
   }
 
-  async findOwnerId(id: string): Promise<string | null> {
-    const row = await this.prisma.notification.findUnique({
-      where: { id },
-      select: { userId: true },
-    })
-    return row?.userId ?? null
-  }
-
   async markRead(userId: string, id: string): Promise<number> {
     const result = await this.prisma.notification.updateMany({
-      where: { id, userId, isRead: false },
+      where: { id, userId },
       data: READ_DATA,
     })
     return result.count
@@ -86,5 +88,13 @@ export class NotificationInboxRepository extends PrismaRepository {
       where: { userId },
       _count: { id: true },
     })
+  }
+
+  // Deletes one batch of read notifications past their retention; returns the number deleted.
+  async deleteRead(retentionMonths: number, batchSize: number): Promise<number> {
+    const [row] = await this.prisma.$queryRawTyped(
+      deleteReadNotifications(retentionMonths, batchSize),
+    )
+    return row?.count ?? 0
   }
 }

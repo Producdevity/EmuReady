@@ -23,14 +23,19 @@ export type CommentSubjectType =
   | typeof NotificationSubjectType.COMMENT
   | typeof NotificationSubjectType.PC_COMMENT
 
+interface NamedSubject {
+  id: string
+  name: string
+}
+
 export interface ReportSubject {
   subjectType: ReportSubjectType
   authorId: string | null
   status: ApprovalStatus
   gameId: string
   // Handheld Reports only.
-  deviceId: string | null
-  socId: string | null
+  device: NamedSubject | null
+  soc: NamedSubject | null
   snapshot: ReportSnapshot
 }
 
@@ -51,8 +56,13 @@ function toListingSubject(record: ListingSubjectRecord): ReportSubject {
     authorId: record.authorId,
     status: record.status,
     gameId: record.gameId,
-    deviceId: record.device.id,
-    socId: record.device.socId,
+    device: { id: record.device.id, name: brandedName(record.device) },
+    soc: record.device.soc
+      ? {
+          id: record.device.soc.id,
+          name: `${record.device.soc.manufacturer} ${record.device.soc.name}`,
+        }
+      : null,
     snapshot: {
       reportType: 'handheld',
       id: record.id,
@@ -70,8 +80,8 @@ function toPcListingSubject(record: PcListingSubjectRecord): ReportSubject {
     authorId: record.authorId,
     status: record.status,
     gameId: record.gameId,
-    deviceId: null,
-    socId: null,
+    device: null,
+    soc: null,
     snapshot: {
       reportType: 'pc',
       id: record.id,

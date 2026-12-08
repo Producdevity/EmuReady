@@ -1,5 +1,8 @@
 import { type NotificationParams } from '@/features/notifications/shared/notification-params.schemas'
-import { NOTIFICATION_CATEGORY_BY_TYPE } from '@/features/notifications/shared/notification-types'
+import {
+  isInAppEnabledByDefault,
+  NOTIFICATION_CATEGORY_BY_TYPE,
+} from '@/features/notifications/shared/notification-types'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
@@ -11,8 +14,13 @@ import { insertNotifications } from '@orm/sql'
 export type NotificationAudience =
   | { kind: 'users'; userIds: readonly string[] }
   | { kind: 'game_followers' | 'device' | 'soc'; targetId: string }
-  | { kind: 'entitled' }
-  | { kind: 'all' }
+  | { kind: 'staff' | 'entitled' | 'all' }
+
+// Audiences defined by a query rather than a short list of users. They can reach tens of
+// thousands of people, so they are written in chunks instead of one transaction.
+export function isBulkAudience(audience: NotificationAudience): boolean {
+  return audience.kind !== 'users' && audience.kind !== 'staff'
+}
 
 export interface NotificationDraft {
   eventId: string
@@ -23,11 +31,13 @@ export interface NotificationDraft {
   actorId: string | null
   applyBanFilter: boolean
   applyBlockFilter: boolean
+  skipBannedActor: boolean
   mutedListingId: string | null
   mutedPcListingId: string | null
 }
 
-// Staff stay reachable by people they blocked, matching UserBlockRepository.viewersHiding.
+// Moderators and above. They are the staff audience, and stay reachable by people they blocked,
+// matching UserBlockRepository.viewersHiding.
 const STAFF_ROLES = ROLE_HIERARCHY.filter((role) => roleIncludesRole(role, Role.MODERATOR))
 
 export class NotificationRecipientRepository extends PrismaRepository {
@@ -35,11 +45,12 @@ export class NotificationRecipientRepository extends PrismaRepository {
     super(prisma)
   }
 
-  // Returns how many notifications were created or merged.
-  async insert(draft: NotificationDraft): Promise<number> {
+  // Writes the whole audience in one statement. Returns how many notifications were created or
+  // merged. claimedAttempts is the attempt count of the worker's claim on the event.
+  async insert(draft: NotificationDraft, claimedAttempts: number): Promise<number> {
     const audience = draft.audience
     if (audience.kind === 'users' && audience.userIds.length === 0) return 0
-    const chunk = await this.insertChunk(draft, null, null)
+    const chunk = await this.insertChunk(draft, claimedAttempts, null, null)
     return chunk.count
   }
 
@@ -47,6 +58,7 @@ export class NotificationRecipientRepository extends PrismaRepository {
   // one long transaction. beforeChunk runs before each chunk and throws to stop.
   async insertInChunks(
     draft: NotificationDraft,
+    claimedAttempts: number,
     chunkSize: number,
     beforeChunk: () => Promise<void>,
   ): Promise<number> {
@@ -54,7 +66,7 @@ export class NotificationRecipientRepository extends PrismaRepository {
     let afterUserId: string | null = null
     for (;;) {
       await beforeChunk()
-      const chunk = await this.insertChunk(draft, afterUserId, chunkSize)
+      const chunk = await this.insertChunk(draft, claimedAttempts, afterUserId, chunkSize)
       total += chunk.count
       if (chunk.candidateCount < chunkSize || chunk.lastCandidateId === null) return total
       afterUserId = chunk.lastCandidateId
@@ -63,6 +75,7 @@ export class NotificationRecipientRepository extends PrismaRepository {
 
   private async insertChunk(
     draft: NotificationDraft,
+    claimedAttempts: number,
     afterUserId: string | null,
     chunkSize: number | null,
   ) {
@@ -85,6 +98,9 @@ export class NotificationRecipientRepository extends PrismaRepository {
         draft.mutedPcListingId,
         afterUserId,
         chunkSize,
+        draft.skipBannedActor,
+        claimedAttempts,
+        isInAppEnabledByDefault(draft.type),
       ),
     )
     return {

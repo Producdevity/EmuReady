@@ -20,6 +20,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   Reflect.deleteProperty(globalThis, 'initializationPromise')
   Reflect.deleteProperty(globalThis, 'serviceStatus')
+  mocks.notification.mockReturnValue(true)
 })
 
 afterEach(() => {
@@ -40,10 +41,25 @@ describe('server startup', () => {
     expect(mocks.switchGame).toHaveBeenCalledTimes(1)
     expect(mocks.threeDsGame).toHaveBeenCalledTimes(1)
     expect(server.getServiceStatus()).toMatchObject({
-      notification: { initialized: true },
+      notificationWorker: { running: true },
       switchGame: { initialized: false },
       threeDsGame: { initialized: false },
     })
+  })
+
+  it('reports the notification worker as off when it did not start', async () => {
+    mocks.notification.mockReturnValue(false)
+    mocks.switchGame.mockResolvedValue()
+    mocks.threeDsGame.mockResolvedValue()
+    const server = await import('./init')
+
+    await server.initializeServerOnce()
+
+    expect(mocks.logger.info).toHaveBeenCalledWith(
+      '[init] Notification worker is off (NOTIFICATIONS_WORKER=off)',
+    )
+    expect(mocks.logger.info).not.toHaveBeenCalledWith('[init] Notification worker started')
+    expect(server.getServiceStatus()).toMatchObject({ notificationWorker: { running: false } })
   })
 
   it('records an initializer rejection without rejecting server startup', async () => {

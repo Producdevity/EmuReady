@@ -1,12 +1,12 @@
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { NotificationEventType, NotificationSubjectType, type Role } from '@orm'
-import { NotificationOutboxRepository } from './notification-outbox.repository'
+import { NotificationEventRepository } from './notification-event.repository'
 
 export async function recordRoleChanged(
   tx: PrismaRepositoryClient,
   input: { userId: string; actorId: string; oldRole: Role; newRole: Role },
 ): Promise<void> {
-  await new NotificationOutboxRepository(tx).record({
+  await new NotificationEventRepository(tx).record({
     type: NotificationEventType.USER_ROLE_CHANGED,
     actorId: input.actorId,
     subjectType: NotificationSubjectType.USER,
@@ -19,7 +19,7 @@ export async function recordUserBanned(
   tx: PrismaRepositoryClient,
   input: { userId: string; actorId: string; expiresAt: Date | null },
 ): Promise<void> {
-  await new NotificationOutboxRepository(tx).record({
+  await new NotificationEventRepository(tx).record({
     type: NotificationEventType.USER_BANNED,
     actorId: input.actorId,
     subjectType: NotificationSubjectType.USER,
@@ -32,7 +32,7 @@ export async function recordUserUnbanned(
   tx: PrismaRepositoryClient,
   input: { userId: string; actorId: string },
 ): Promise<void> {
-  await new NotificationOutboxRepository(tx).record({
+  await new NotificationEventRepository(tx).record({
     type: NotificationEventType.USER_UNBANNED,
     actorId: input.actorId,
     subjectType: NotificationSubjectType.USER,

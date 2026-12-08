@@ -11,7 +11,13 @@ export const LISTING_SUBJECT_SELECT = {
   status: true,
   gameId: true,
   game: { select: { title: true } },
-  device: { select: { id: true, socId: true, ...BRANDED_HARDWARE_SELECT } },
+  device: {
+    select: {
+      id: true,
+      ...BRANDED_HARDWARE_SELECT,
+      soc: { select: { id: true, name: true, manufacturer: true } },
+    },
+  },
   emulator: { select: { name: true } },
 } satisfies Prisma.ListingSelect
 
