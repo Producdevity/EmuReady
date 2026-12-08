@@ -5,11 +5,7 @@ import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { ApprovalStatus, Prisma } from '@orm'
 import { type PrismaClient } from '@orm/client'
-import {
-  GAME_MODERATION_SELECT,
-  GAME_REVIEW_RESULT_INCLUDE,
-  GAME_STATUS_OVERRIDE_INCLUDE,
-} from './persistence/game-moderation.prisma'
+import { GAME_MODERATION_SELECT } from './persistence/game-moderation.prisma'
 import { type GameModerationStatus } from '../shared/game-moderation.schemas'
 
 type WriteContext = 'review' | 'bulk review' | 'status override'
@@ -57,7 +53,7 @@ export class GameModerationRepository extends PrismaWriteRepository<WriteContext
           where: { id },
           // TODO: Add rejectionNotes field to schema
           data: { status, approvedBy: actorId, approvedAt: new Date() },
-          include: GAME_REVIEW_RESULT_INCLUDE,
+          select: GAME_MODERATION_SELECT,
         }),
       'review',
     )
@@ -69,7 +65,7 @@ export class GameModerationRepository extends PrismaWriteRepository<WriteContext
         this.prisma.game.update({
           where: { id },
           data: { status, approvedBy: actorId, approvedAt: new Date() },
-          include: GAME_STATUS_OVERRIDE_INCLUDE,
+          select: GAME_MODERATION_SELECT,
         }),
       'status override',
     )

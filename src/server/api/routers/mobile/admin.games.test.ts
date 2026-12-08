@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { GAME_MODERATION_SELECT } from '@/features/games/moderation/server/persistence/game-moderation.prisma'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import {
@@ -101,14 +102,9 @@ describe('mobile admin game decisions', () => {
     ['approveGame', ApprovalStatus.APPROVED],
     ['rejectGame', ApprovalStatus.REJECTED],
   ] as const)(
-    '%s reviews through the moderation transaction and keeps the game response',
+    '%s reviews through the moderation transaction and returns the reviewed game',
     async (procedure, status) => {
-      const reviewed = {
-        ...pendingGame,
-        status,
-        system: { id: 'system-1', name: 'System' },
-        submitter: { id: 'author-1', name: 'Author', email: 'author@example.com' },
-      }
+      const reviewed = { ...pendingGame, status }
       models.game.update.mockResolvedValue(reviewed)
       const result =
         procedure === 'approveGame'
@@ -118,7 +114,7 @@ describe('mobile admin game decisions', () => {
       expect(models.game.update).toHaveBeenCalledWith({
         where: { id: gameId },
         data: expect.objectContaining({ status, approvedBy: adminId }),
-        include: { system: true, submitter: { select: { id: true, name: true, email: true } } },
+        select: GAME_MODERATION_SELECT,
       })
       expect(models.notificationEvent.create).toHaveBeenCalledOnce()
       expect(models.notificationEvent.create).toHaveBeenCalledWith({

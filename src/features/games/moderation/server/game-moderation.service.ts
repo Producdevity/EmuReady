@@ -14,6 +14,7 @@ import { gameStatsCache } from '@/server/utils/cache'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, TrustAction } from '@orm'
+import { requireGameStatusOverride } from './game-moderation.policy'
 import { type GameModerationRepository } from './game-moderation.repository'
 import { type GameModerationRecord } from './persistence/game-moderation.prisma'
 import { type GameModerationStatus } from '../shared/game-moderation.schemas'
@@ -55,7 +56,7 @@ export class GameModerationService {
   }
 
   async overrideStatus(actor: Actor, input: GameStatusOverride) {
-    const user = requireActorPermission(actor, PERMISSIONS.APPROVE_GAMES)
+    const user = requireGameStatusOverride(actor)
     const result = await this.repository.transaction(async (repository, transaction) => {
       const game = await repository.find(input.gameId)
       if (!game) return ResourceError.game.notFound()

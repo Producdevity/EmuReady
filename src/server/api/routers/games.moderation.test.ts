@@ -60,7 +60,7 @@ const transaction: Prisma.TransactionClient = {
   trustActionLog: { ...prisma.trustActionLog, ...models.trustActionLog },
   notificationEvent: { ...prisma.notificationEvent, ...models.notificationEvent },
 }
-function createCaller(role: Role) {
+function createCaller(role: Role, permissions: string[] = [PERMISSIONS.APPROVE_GAMES]) {
   return gamesRouter.createCaller({
     prisma,
     headers: new Headers(),
@@ -70,7 +70,7 @@ function createCaller(role: Role) {
         name: 'Admin',
         email: 'admin@example.com',
         role,
-        permissions: [PERMISSIONS.APPROVE_GAMES],
+        permissions,
         showNsfw: false,
       },
     },
@@ -390,7 +390,7 @@ describe('game submission review notices', () => {
       newStatus: to,
       overrideNotes: 'Corrected',
     })
-    expect(result).toMatchObject({ id: firstId, status: to, overrideNotes: 'Corrected' })
+    expect(result).toEqual({ status: to })
     expect(models.notificationEvent.create).toHaveBeenCalledOnce()
     expect(models.notificationEvent.create).toHaveBeenCalledWith(reviewedEvent(firstId, to))
     expect(models.game.update).toHaveBeenCalledWith(
@@ -437,11 +437,20 @@ describe('game submission review notices', () => {
       newStatus: ApprovalStatus.REJECTED,
       overrideNotes: 'Duplicate',
     })
-    expect(result).toMatchObject({ status: ApprovalStatus.REJECTED, notes: 'Duplicate' })
+    expect(result).toEqual({ status: ApprovalStatus.REJECTED })
     expect(models.notificationEvent.create).toHaveBeenCalledWith(
       reviewedEvent(firstId, ApprovalStatus.REJECTED),
     )
     expect(models.trustActionLog.create).not.toHaveBeenCalled()
+  })
+
+  it('lets a super admin without APPROVE_GAMES override a status', async () => {
+    const result = await createCaller(Role.SUPER_ADMIN, []).overrideStatus({
+      gameId: firstId,
+      newStatus: ApprovalStatus.APPROVED,
+    })
+    expect(result).toEqual({ status: ApprovalStatus.APPROVED })
+    expect(models.game.update).toHaveBeenCalledOnce()
   })
 
   it('keeps the status override restricted to super admins', async () => {

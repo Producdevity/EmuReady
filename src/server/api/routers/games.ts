@@ -704,20 +704,22 @@ export const gamesRouter = createTRPCRouter({
   // SUPER_ADMIN only: Override game status regardless of current state
   overrideStatus: superAdminProcedure
     .input(OverrideGameStatusSchema)
+    .output(GameModerationResultSchema)
     .mutation(async ({ ctx, input }) => {
       const game = await new GameModerationService(
         new GameModerationRepository(ctx.prisma),
       ).overrideStatus(createActorFromSession(ctx.session), input)
-      return { ...game, overrideNotes: input.overrideNotes }
+      return { status: game.status }
     }),
 
   // ADMIN and SUPER_ADMIN: Update game status (same as override but with role check)
   updateStatus: approveGamesProcedure
     .input(OverrideGameStatusSchema)
+    .output(GameModerationResultSchema)
     .mutation(async ({ ctx, input }) => {
       const game = await new GameModerationService(
         new GameModerationRepository(ctx.prisma),
       ).overrideStatus(createActorFromSession(ctx.session), input)
-      return { ...game, notes: input.overrideNotes }
+      return { status: game.status }
     }),
 })
