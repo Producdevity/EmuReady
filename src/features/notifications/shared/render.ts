@@ -54,80 +54,111 @@ function describeActors(actorName: string | null, actorCount: number): string {
   return `${name} and ${others} other ${others === 1 ? 'person' : 'people'}`
 }
 
-function groupedTitle(actorCount: number, single: string, many: (count: number) => string) {
-  return actorCount > 1 ? many(actorCount) : single
+interface EngagementCounts {
+  actorCount: number
+  eventCount: number
+}
+
+interface EngagementTitles {
+  single: string
+  byActors: (count: number) => string
+  byEvents: (count: number) => string
+}
+
+function isRepeatedByOneActor(counts: EngagementCounts): boolean {
+  return counts.actorCount <= 1 && counts.eventCount > 1
+}
+
+function engagementTitle(counts: EngagementCounts, titles: EngagementTitles): string {
+  if (counts.actorCount > 1) return titles.byActors(counts.actorCount)
+  if (counts.eventCount > 1) return titles.byEvents(counts.eventCount)
+  return titles.single
 }
 
 function renderEngagement(
   type: NotificationType,
   params: ParamsOf<'report'>,
   actors: string,
-  actorCount: number,
+  counts: EngagementCounts,
 ): RenderedNotification | null {
   const report = params.report
   const label = reportLabel(report)
   const setup = describeSetup(report)
   const url = reportUrl(report, params.commentId)
+  const repeated = isRepeatedByOneActor(counts)
+  const times = counts.eventCount
 
   switch (type) {
     case NotificationType.LISTING_COMMENT:
       return {
-        title: groupedTitle(
-          actorCount,
-          `New comment on your ${label}`,
-          (count) => `${count} people commented on your ${label}`,
-        ),
-        message: `${actors} commented on your ${label} for ${setup}.`,
+        title: engagementTitle(counts, {
+          single: `New comment on your ${label}`,
+          byActors: (count) => `${count} people commented on your ${label}`,
+          byEvents: (count) => `${count} new comments on your ${label}`,
+        }),
+        message: repeated
+          ? `${actors} left ${times} comments on your ${label} for ${setup}.`
+          : `${actors} commented on your ${label} for ${setup}.`,
         actionUrl: url,
       }
     case NotificationType.COMMENT_REPLY:
       return {
-        title: groupedTitle(
-          actorCount,
-          'New reply to your comment',
-          (count) => `${count} people replied to your comment`,
-        ),
-        message: `${actors} replied to your comment on the ${label} for ${setup}.`,
+        title: engagementTitle(counts, {
+          single: 'New reply to your comment',
+          byActors: (count) => `${count} people replied to your comment`,
+          byEvents: (count) => `${count} new replies to your comment`,
+        }),
+        message: repeated
+          ? `${actors} left ${times} replies to your comment on the ${label} for ${setup}.`
+          : `${actors} replied to your comment on the ${label} for ${setup}.`,
         actionUrl: url,
       }
     case NotificationType.LISTING_VOTE_UP:
       return {
-        title: groupedTitle(
-          actorCount,
-          `New upvote on your ${label}`,
-          (count) => `${count} people upvoted your ${label}`,
-        ),
-        message: `${actors} upvoted your ${label} for ${setup}.`,
+        title: engagementTitle(counts, {
+          single: `New upvote on your ${label}`,
+          byActors: (count) => `${count} people upvoted your ${label}`,
+          byEvents: (count) => `${count} new upvotes on your ${label}`,
+        }),
+        message: repeated
+          ? `${actors} upvoted your ${label} for ${setup} ${times} times.`
+          : `${actors} upvoted your ${label} for ${setup}.`,
         actionUrl: url,
       }
     case NotificationType.LISTING_VOTE_DOWN:
       return {
-        title: groupedTitle(
-          actorCount,
-          `New downvote on your ${label}`,
-          (count) => `${count} people downvoted your ${label}`,
-        ),
-        message: `${actors} downvoted your ${label} for ${setup}.`,
+        title: engagementTitle(counts, {
+          single: `New downvote on your ${label}`,
+          byActors: (count) => `${count} people downvoted your ${label}`,
+          byEvents: (count) => `${count} new downvotes on your ${label}`,
+        }),
+        message: repeated
+          ? `${actors} downvoted your ${label} for ${setup} ${times} times.`
+          : `${actors} downvoted your ${label} for ${setup}.`,
         actionUrl: url,
       }
     case NotificationType.COMMENT_UPVOTED:
       return {
-        title: groupedTitle(
-          actorCount,
-          'New upvote on your comment',
-          (count) => `${count} people upvoted your comment`,
-        ),
-        message: `${actors} upvoted your comment on the ${label} for ${setup}.`,
+        title: engagementTitle(counts, {
+          single: 'New upvote on your comment',
+          byActors: (count) => `${count} people upvoted your comment`,
+          byEvents: (count) => `${count} new upvotes on your comment`,
+        }),
+        message: repeated
+          ? `${actors} upvoted your comment on the ${label} for ${setup} ${times} times.`
+          : `${actors} upvoted your comment on the ${label} for ${setup}.`,
         actionUrl: url,
       }
     case NotificationType.COMMENT_DOWNVOTED:
       return {
-        title: groupedTitle(
-          actorCount,
-          'New downvote on your comment',
-          (count) => `${count} people downvoted your comment`,
-        ),
-        message: `${actors} downvoted your comment on the ${label} for ${setup}.`,
+        title: engagementTitle(counts, {
+          single: 'New downvote on your comment',
+          byActors: (count) => `${count} people downvoted your comment`,
+          byEvents: (count) => `${count} new downvotes on your comment`,
+        }),
+        message: repeated
+          ? `${actors} downvoted your comment on the ${label} for ${setup} ${times} times.`
+          : `${actors} downvoted your comment on the ${label} for ${setup}.`,
         actionUrl: url,
       }
     case NotificationType.LISTING_APPROVED:
@@ -202,7 +233,7 @@ function renderParams(
 ): RenderedNotification | null {
   switch (params.kind) {
     case 'report':
-      return renderEngagement(type, params, actors, input.actorCount)
+      return renderEngagement(type, params, actors, input)
     case 'newReports':
       return renderNewReports(params, input.eventCount)
     case 'abuseReports':

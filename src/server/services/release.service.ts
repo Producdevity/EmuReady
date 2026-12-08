@@ -6,7 +6,7 @@ import { type PrismaClient } from '@orm/client'
 export class ReleaseService {
   constructor(private readonly prisma: PrismaClient) {}
 
-  // Stable releases notify every user, in the transaction that creates the release.
+  // The stable-release notice is recorded in the same transaction as the release.
   async create(actorId: string, input: AdminCreateReleaseInput) {
     return this.prisma.$transaction(async (tx) => {
       const release = await new ReleasesRepository(tx).create(input)
