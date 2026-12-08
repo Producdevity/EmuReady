@@ -1,5 +1,6 @@
 -- Deletes up to batchSize events with the given final status that were processed more than
--- retentionDays ago. Notifications keep their rows; their eventId is set to null.
+-- retentionDays ago. Notifications keep their rows; the event's delivery records go with it
+-- (foreign key cascade).
 -- @param $1:status
 -- @param {Int} $2:retentionDays
 -- @param {Int} $3:batchSize

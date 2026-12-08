@@ -116,11 +116,17 @@ export class NotificationWorker {
     return claimed
   }
 
-  // Deletes processed events and read notifications past their retention, and the fan-out claims
-  // of deleted reports and FAILED events, one batch per transaction. Each batch takes the retention lock first and
-  // the pass ends when another worker holds it. Returns the number of rows deleted.
+  // Deletes the fan-out claims of deleted reports and FAILED events, then processed events and
+  // read notifications past their retention, one batch per transaction. Each batch takes the
+  // retention lock first and the pass ends when another worker holds it, so a FAILED event is
+  // deleted only after its claim. Returns the number of rows deleted.
   async deleteExpired(): Promise<number> {
     const batches: { size: number; run: (tx: Prisma.TransactionClient) => Promise<number> }[] = [
+      {
+        size: EVENT_RETENTION_BATCH_SIZE,
+        run: (tx: Prisma.TransactionClient) =>
+          new NotificationFanoutRepository(tx).deleteStale(EVENT_RETENTION_BATCH_SIZE),
+      },
       ...(
         Object.entries(EVENT_RETENTION_DAYS) as [keyof typeof EVENT_RETENTION_DAYS, number][]
       ).map(([status, days]) => ({
@@ -139,11 +145,6 @@ export class NotificationWorker {
             READ_NOTIFICATION_RETENTION_MONTHS,
             NOTIFICATION_RETENTION_BATCH_SIZE,
           ),
-      },
-      {
-        size: EVENT_RETENTION_BATCH_SIZE,
-        run: (tx: Prisma.TransactionClient) =>
-          new NotificationFanoutRepository(tx).deleteStale(EVENT_RETENTION_BATCH_SIZE),
       },
     ]
     let deleted = 0

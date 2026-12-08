@@ -1,6 +1,7 @@
 -- Creates one notification per recipient of an event, or merges the event into the recipient's
 -- unread row with the same group key, counting it in eventCount. The actor is recorded in
--- notification_actors. The audience picks which candidate branch is used.
+-- notification_actors at the time of their latest event, so events delivered out of order keep the
+-- newest actor first. The audience picks which candidate branch is used.
 -- Filters: actor, active bans, blocks (in both directions, except that a staff recipient still
 -- hears from an actor who blocked them), the per-type in-app preference (else the preference saved
 -- under the type's legacy alias, else inAppEnabledByDefault) and the per-report mute. Hardware matches also need
@@ -8,8 +9,9 @@
 -- Each recipient is recorded in notification_deliveries. A recipient already recorded for this
 -- event is skipped, which gives the first audience processed for an event precedence over later
 -- ones and makes a retried chunk merge nothing twice. The statement writes nothing unless the
--- event is still held by the claim with claimedAttempts, so a worker that lost its claim cannot
--- write after the worker that reclaimed the event.
+-- event is still held by the claim with claimedAttempts. It share-locks the event row until its
+-- transaction ends, so the event cannot be reclaimed while the statement writes, and a reclaim
+-- committed before the lock is seen by it: a worker that lost its claim writes nothing.
 -- Large audiences are written in chunks of chunkSize candidates ordered by user id, starting after
 -- afterUserId. Without a chunk size, every candidate is written at once. Only the audience's
 -- branch returns rows. Each branch is ordered and limited on its own, so a chunk reads only its
@@ -36,7 +38,12 @@
 -- @param {Boolean} $19:inAppEnabledByDefault
 -- @param {String} $20:preferenceAliasType?
 
-WITH candidates AS (
+WITH held AS (
+  SELECT 1 FROM notification_events AS claimed
+  WHERE claimed.id = $1 AND claimed.status = 'PROCESSING' AND claimed.attempts = $18
+  FOR SHARE
+),
+candidates AS (
   SELECT source."userId"
   FROM (
     (
@@ -93,10 +100,7 @@ WITH candidates AS (
       ORDER BY u.id LIMIT $16::int
     )
   ) AS source
-  WHERE EXISTS (
-    SELECT 1 FROM notification_events AS claimed
-    WHERE claimed.id = $1 AND claimed.status = 'PROCESSING' AND claimed.attempts = $18
-  )
+  WHERE EXISTS (SELECT 1 FROM held)
 ),
 recipients AS (
   SELECT c."userId"
@@ -192,10 +196,12 @@ written AS (
 ),
 actors AS (
   INSERT INTO notification_actors (notification_id, user_id, created_at)
-  SELECT w.id, $9::text, now()
+  SELECT w.id, $9::text, event."createdAt"
   FROM written AS w
-  WHERE $9::text IS NOT NULL
-  ON CONFLICT (notification_id, user_id) DO UPDATE SET created_at = EXCLUDED.created_at
+  CROSS JOIN notification_events AS event
+  WHERE $9::text IS NOT NULL AND event.id = $1
+  ON CONFLICT (notification_id, user_id) DO UPDATE SET
+    created_at = GREATEST(notification_actors.created_at, EXCLUDED.created_at)
 )
 SELECT
   (SELECT count(*)::int FROM written) AS "count",

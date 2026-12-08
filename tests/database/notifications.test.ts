@@ -54,6 +54,8 @@ import {
   names,
   setupNotificationDatabase,
   trackActorlessEvent,
+  holdTransaction,
+  waitUntilBlockedBy,
 } from './notifications.fixtures'
 
 setupNotificationDatabase()
@@ -245,6 +247,38 @@ describe('grouping', () => {
     expect((await inboxItem(author.id, rows[0]?.id))?.message).toBe(
       `bob and 1 other person commented on your Handheld Report for ${report.setup} with ${catalog().emulator.name}.`,
     )
+  })
+
+  it('orders actors by the time of their latest event, whatever order the events are delivered in', async () => {
+    const [alice, bob, carol] = await createUsers('alice', 'bob', 'carol')
+    const groupKey = nextId()
+    async function deliverEventAt(actorId: string, createdAt: Date) {
+      const event = await db.notificationEvent.create({
+        data: {
+          type: NotificationEventType.ANNOUNCEMENT,
+          actorId,
+          params: {},
+          status: NotificationEventStatus.PROCESSING,
+          attempts: 1,
+          lockedUntil: daysAgo(-1),
+          createdAt,
+        },
+      })
+      await new NotificationRecipientRepository(db).insert(
+        { ...announcementDraft(event.id, [alice.id]), groupKey, actorId },
+        1,
+      )
+    }
+
+    await deliverEventAt(bob.id, daysAgo(1))
+    await deliverEventAt(carol.id, daysAgo(2))
+    const row = await db.notification.findFirstOrThrow({ where: { userId: alice.id, groupKey } })
+    expect(await actorIds(row.id)).toEqual([bob.id, carol.id])
+
+    // An older event of an actor already in the row does not move them back.
+    await deliverEventAt(bob.id, daysAgo(3))
+    expect(await actorIds(row.id)).toEqual([bob.id, carol.id])
+    expect((await db.notification.findUniqueOrThrow({ where: { id: row.id } })).eventCount).toBe(3)
   })
 
   it('drops a deleted actor from the row and keeps the other actors', async () => {
@@ -1051,6 +1085,48 @@ describe('worker', () => {
     expect(await new NotificationDeliveryRepository(db).countForEvent(event.id)).toBe(0)
   })
 
+  it('keeps an event from being reclaimed while a statement of its claim is still writing', async () => {
+    const [alice] = await createUsers('alice')
+    const event = await createClaimedEvent(1)
+    await db.notificationEvent.update({
+      where: { id: event.id },
+      data: { lockedUntil: daysAgo(1) },
+    })
+    const groupKey = nextId()
+    const unread = await db.notification.create({
+      data: {
+        userId: alice.id,
+        type: NotificationType.FEATURE_ANNOUNCEMENT,
+        category: NotificationCategory.SYSTEM,
+        groupKey,
+        params: ANNOUNCEMENT_PARAMS,
+      },
+    })
+    // Holds alice's unread row, so the delivery statement waits after it took the event.
+    const holder = holdTransaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM notifications WHERE id = ${unread.id} FOR UPDATE`
+    })
+    const pid = await holder.ready
+    const delivery = new NotificationRecipientRepository(db).insert(
+      { ...announcementDraft(event.id, [alice.id]), groupKey },
+      1,
+    )
+    try {
+      await waitUntilBlockedBy(pid)
+      const reclaimed = await new NotificationEventRepository(db).claim(
+        claimArgs([NotificationEventType.ANNOUNCEMENT]),
+      )
+      expect(reclaimed.map((claimed) => claimed.id)).not.toContain(event.id)
+    } finally {
+      await holder.release()
+    }
+
+    expect(await delivery).toBe(1)
+    expect(
+      (await db.notificationEvent.findUniqueOrThrow({ where: { id: event.id } })).attempts,
+    ).toBe(1)
+  })
+
   it('stops a chunked delivery once another worker reclaimed the event', async () => {
     const [author, ...followers] = await createUsers('author', 'a', 'b', 'c', 'd')
     const report = await createHandheldReport(author)
@@ -1235,6 +1311,60 @@ describe('retention', () => {
         .map((row) => row.subjectId)
         .sort(),
     ).toEqual([pruned.listing.id, done.listing.id].sort())
+  })
+
+  it('deletes the claim of a FAILED event before the event reaches its retention', async () => {
+    const [author] = await createUsers('author')
+    const report = await createHandheldReport(author)
+    const failed = await createProcessedEvent(NotificationEventStatus.FAILED, daysAgo(91))
+    await db.notificationSubjectFanout.create({
+      data: {
+        subjectType: NotificationSubjectType.LISTING,
+        subjectId: report.listing.id,
+        eventId: failed.id,
+      },
+    })
+
+    await worker.deleteExpired()
+
+    expect(await db.notificationEvent.count({ where: { id: failed.id } })).toBe(0)
+    expect(
+      await db.notificationSubjectFanout.count({ where: { subjectId: report.listing.id } }),
+    ).toBe(0)
+  })
+
+  it('keeps a claim another event took over while the sweep was deleting it', async () => {
+    const [author] = await createUsers('author')
+    const report = await createHandheldReport(author)
+    const failed = await createProcessedEvent(NotificationEventStatus.FAILED, new Date())
+    const takeover = await createClaimedEvent(1)
+    const subject = { subjectType: NotificationSubjectType.LISTING, subjectId: report.listing.id }
+    await db.notificationSubjectFanout.create({ data: { ...subject, eventId: failed.id } })
+    const holder = holdTransaction(async (tx) => {
+      expect(
+        await new NotificationFanoutRepository(tx).claim(
+          subject.subjectType,
+          subject.subjectId,
+          takeover.id,
+        ),
+      ).toBe(true)
+    })
+    const pid = await holder.ready
+    // The sweep read the claim while it still belonged to the FAILED event.
+    const sweep = new NotificationFanoutRepository(db).deleteStale(1000)
+    try {
+      await waitUntilBlockedBy(pid)
+    } finally {
+      await holder.release()
+    }
+    await sweep
+
+    expect(
+      await db.notificationSubjectFanout.findUnique({
+        where: { subjectType_subjectId: subject },
+        select: { eventId: true },
+      }),
+    ).toEqual({ eventId: takeover.id })
   })
 
   it('deletes nothing while another worker holds the retention lock', async () => {

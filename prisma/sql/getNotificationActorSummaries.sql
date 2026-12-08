@@ -1,5 +1,6 @@
--- For each given notification: the name of its newest actor and its number of actors. Actors whose
--- account was deleted are already gone (cascade). Each lookup reads one notification's index range.
+-- For each given notification: the name of its newest actor (by the time of their latest event) and
+-- its number of actors. Actors whose account was deleted are already gone (cascade). The count reads
+-- every actor entry of the notification; the newest actor is one index probe.
 -- @param $1:notificationIds
 
 SELECT

@@ -434,7 +434,7 @@ describe('NotificationWorker.runOnce', () => {
 })
 
 describe('NotificationWorker.deleteExpired', () => {
-  it('deletes processed events, old read notifications and stale claims in batches until a batch comes back short', async () => {
+  it('deletes stale claims, then processed events and old read notifications, in batches until a batch comes back short', async () => {
     deleteProcessed.mockResolvedValueOnce(1000).mockResolvedValueOnce(400).mockResolvedValueOnce(7)
     deleteRead.mockResolvedValueOnce(5000).mockResolvedValueOnce(3)
     deleteStaleFanouts.mockResolvedValueOnce(1000).mockResolvedValueOnce(2)
@@ -452,17 +452,20 @@ describe('NotificationWorker.deleteExpired', () => {
       [6, 5000],
     ])
     expect(deleteStaleFanouts.mock.calls).toEqual([[1000], [1000]])
+    expect(deleteStaleFanouts.mock.invocationCallOrder[1]).toBeLessThan(
+      deleteProcessed.mock.invocationCallOrder[0] ?? 0,
+    )
     expect(tryLockRetention).toHaveBeenCalledTimes(7)
   })
 
   it('ends the pass when another worker holds the retention lock', async () => {
-    deleteProcessed.mockResolvedValueOnce(1000)
+    deleteStaleFanouts.mockResolvedValueOnce(1000)
     tryLockRetention.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
 
     expect(await new NotificationWorker(prisma, now).deleteExpired()).toBe(1000)
-    expect(deleteProcessed).toHaveBeenCalledTimes(1)
+    expect(deleteStaleFanouts).toHaveBeenCalledTimes(1)
+    expect(deleteProcessed).not.toHaveBeenCalled()
     expect(deleteRead).not.toHaveBeenCalled()
-    expect(deleteStaleFanouts).not.toHaveBeenCalled()
   })
 })
 
