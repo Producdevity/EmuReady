@@ -27,9 +27,9 @@ import {
   mobileViewStatisticsProcedure,
 } from '@/server/api/mobileContext'
 import { createActorFromSession } from '@/server/auth/actor'
-import { recordAbuseReportResolved } from '@/server/notifications/events/report-events'
 import { recordUserBanned } from '@/server/notifications/events/user-events'
 import { logAudit } from '@/server/services/audit.service'
+import { ReportModerationService } from '@/server/services/report-moderation.service'
 import { paginate } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
 import { canBanUser } from '@/utils/permission-system'
@@ -282,42 +282,11 @@ export const mobileAdminRouter = createMobileTRPCRouter({
   updateReportStatus: mobileAdminProcedure
     .input(MobileAdminUpdateReportStatusSchema)
     .mutation(async ({ ctx, input }) => {
-      const { reportId, status, notes } = input
-      const adminUserId = ctx.session.user.id
-
-      const report = await ctx.prisma.listingReport.findUnique({
-        where: { id: reportId },
-      })
-
-      if (!report) return ResourceError.listingReport.notFound()
-
-      return ctx.prisma.$transaction(async (tx) => {
-        const updated = await tx.listingReport.update({
-          where: { id: reportId },
-          data: {
-            status,
-            reviewedById: adminUserId,
-            reviewNotes: notes,
-            reviewedAt: new Date(),
-          },
-          include: {
-            listing: { select: { id: true } },
-            reportedBy: { select: { id: true, name: true } },
-            reviewedBy: { select: { id: true, name: true } },
-          },
-        })
-        const resolved = status === ReportStatus.RESOLVED || status === ReportStatus.DISMISSED
-        if (resolved && report.status !== status) {
-          await recordAbuseReportResolved(tx, {
-            reportType: 'handheld',
-            reportId: report.listingId,
-            abuseReportId: report.id,
-            reporterId: report.reportedById,
-            actorId: adminUserId,
-            status,
-          })
-        }
-        return updated
+      return new ReportModerationService(ctx.prisma).updateListingReportStatus({
+        id: input.reportId,
+        status: input.status,
+        reviewNotes: input.notes,
+        reviewerId: ctx.session.user.id,
       })
     }),
 

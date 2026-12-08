@@ -4,7 +4,10 @@ import { ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { invalidateListingSeo, invalidatePcListingSeo } from '@/server/cache/invalidation'
-import { recordAbuseReportResolved } from '@/server/notifications/events/report-events'
+import {
+  recordAbuseReportResolved,
+  recordReportDecision,
+} from '@/server/notifications/events/report-events'
 import {
   ReportModerationRepository,
   type ListingReportModerationRecord,
@@ -56,6 +59,10 @@ interface UpdatePcListingReportStatusInput {
   status: ReportStatus
   reviewNotes?: string
   reviewerId: string
+}
+
+function rejectionReason(reviewNotes: string | undefined): string {
+  return reviewNotes ?? 'Rejected due to confirmed content report'
 }
 
 function isFinalReportStatus(status: ReportStatus): boolean {
@@ -193,7 +200,14 @@ export class ReportModerationService {
               actorId: input.reviewerId,
               previousStatus: ApprovalStatus.APPROVED,
               newStatus: ApprovalStatus.REJECTED,
-              reason: input.reviewNotes ?? 'Rejected due to confirmed content report',
+              reason: rejectionReason(input.reviewNotes),
+            })
+            await recordReportDecision(tx, {
+              reportType: 'handheld',
+              reportId: report.listingId,
+              actorId: input.reviewerId,
+              status: ApprovalStatus.REJECTED,
+              reason: rejectionReason(input.reviewNotes),
             })
           }
 
@@ -287,7 +301,14 @@ export class ReportModerationService {
               actorId: input.reviewerId,
               previousStatus: ApprovalStatus.APPROVED,
               newStatus: ApprovalStatus.REJECTED,
-              reason: input.reviewNotes ?? 'Rejected due to confirmed content report',
+              reason: rejectionReason(input.reviewNotes),
+            })
+            await recordReportDecision(tx, {
+              reportType: 'pc',
+              reportId: report.pcListingId,
+              actorId: input.reviewerId,
+              status: ApprovalStatus.REJECTED,
+              reason: rejectionReason(input.reviewNotes),
             })
           }
 

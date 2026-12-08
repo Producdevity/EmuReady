@@ -137,6 +137,118 @@ describe('ReportModerationService', () => {
     })
   })
 
+  it.each(['handheld', 'pc'] as const)(
+    'tells the author when a confirmed abuse report rejects their %s report',
+    async (reportType) => {
+      const listing = { status: ApprovalStatus.APPROVED, authorId: 'author-1', gameId: 'game-1' }
+      const service = new ReportModerationService(prisma)
+      if (reportType === 'handheld') {
+        vi.spyOn(
+          ReportModerationRepository.prototype,
+          'findListingReportForModeration',
+        ).mockResolvedValue({
+          ...pendingReport,
+          listingId: 'listing-1',
+          listing: { ...listing, deviceId: 'device-1', emulatorId: 'emulator-1' },
+        })
+        await service.updateListingReportStatus({
+          id: 'report-1',
+          status: ReportStatus.RESOLVED,
+          reviewNotes: 'Fabricated results',
+          reviewerId: 'reviewer-1',
+        })
+      } else {
+        vi.spyOn(
+          ReportModerationRepository.prototype,
+          'findPcListingReportForModeration',
+        ).mockResolvedValue({
+          ...pendingReport,
+          pcListingId: 'listing-1',
+          pcListing: { ...listing, cpuId: 'cpu-1', gpuId: null },
+        })
+        await service.updatePcListingReportStatus({
+          reportId: 'report-1',
+          status: ReportStatus.RESOLVED,
+          reviewNotes: 'Fabricated results',
+          reviewerId: 'reviewer-1',
+        })
+      }
+
+      expect(mockEventCreate.create).toHaveBeenCalledWith({
+        data: {
+          type: NotificationEventType.LISTING_REJECTED,
+          actorId: 'reviewer-1',
+          subjectType:
+            reportType === 'handheld'
+              ? NotificationSubjectType.LISTING
+              : NotificationSubjectType.PC_LISTING,
+          subjectId: 'listing-1',
+          params: { reason: 'Fabricated results' },
+        },
+        select: { id: true },
+      })
+    },
+  )
+
+  it('records no rejection when the reported content is not approved', async () => {
+    vi.spyOn(
+      ReportModerationRepository.prototype,
+      'findListingReportForModeration',
+    ).mockResolvedValue({
+      ...pendingReport,
+      listingId: 'listing-1',
+      listing: {
+        status: ApprovalStatus.PENDING,
+        authorId: 'author-1',
+        gameId: 'game-1',
+        deviceId: 'device-1',
+        emulatorId: 'emulator-1',
+      },
+    })
+    await new ReportModerationService(prisma).updateListingReportStatus({
+      id: 'report-1',
+      status: ReportStatus.RESOLVED,
+      reviewerId: 'reviewer-1',
+    })
+    expect(mockEventCreate.create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ type: NotificationEventType.ABUSE_REPORT_RESOLVED }),
+      }),
+    )
+  })
+
+  it.each([
+    { current: ReportStatus.RESOLVED, next: ReportStatus.DISMISSED, error: true },
+    { current: ReportStatus.RESOLVED, next: ReportStatus.RESOLVED, error: false },
+  ])(
+    'notifies nobody when a $current abuse report is set to $next',
+    async ({ current, next, error }) => {
+      vi.spyOn(
+        ReportModerationRepository.prototype,
+        'findListingReportForModeration',
+      ).mockResolvedValue({
+        ...pendingReport,
+        status: current,
+        listingId: 'listing-1',
+        listing: {
+          status: ApprovalStatus.APPROVED,
+          authorId: 'author-1',
+          gameId: 'game-1',
+          deviceId: 'device-1',
+          emulatorId: 'emulator-1',
+        },
+      })
+      const update = new ReportModerationService(prisma).updateListingReportStatus({
+        id: 'report-1',
+        status: next,
+        reviewerId: 'reviewer-1',
+      })
+      if (error) await expect(update).rejects.toThrow()
+      else await update
+      expect(mockEventCreate.create).not.toHaveBeenCalled()
+    },
+  )
+
   it('keeps the committed decision when cache invalidation fails', async () => {
     vi.mocked(invalidateListingSeo).mockRejectedValueOnce(new Error('revalidate failed'))
     vi.spyOn(
