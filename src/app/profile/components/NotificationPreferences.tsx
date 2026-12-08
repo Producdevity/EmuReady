@@ -80,11 +80,6 @@ function NotificationPreferences(props: Props) {
     )
   }
 
-  const items = itemsQuery.data ?? []
-  const sections = buildSections(items)
-  const allEnabled = items.every((item) => isEnabled(item.type))
-  const isMutating = updateSinglePreference.isPending || bulkUpdatePreferences.isPending
-
   if (props.notificationPreferencesQuery.isPending || itemsQuery.isPending) {
     return (
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
@@ -102,6 +97,22 @@ function NotificationPreferences(props: Props) {
       </div>
     )
   }
+
+  const loadError = itemsQuery.error ?? props.notificationPreferencesQuery.error
+  if (loadError) {
+    return (
+      <div className="text-center py-8">
+        <p className="text-red-600 dark:text-red-400">
+          Failed to load notification preferences: {getErrorMessage(loadError)}
+        </p>
+      </div>
+    )
+  }
+
+  const items = itemsQuery.data ?? []
+  const sections = buildSections(items)
+  const allEnabled = items.every((item) => isEnabled(item.type))
+  const isMutating = updateSinglePreference.isPending || bulkUpdatePreferences.isPending
 
   return (
     <div className="space-y-6">
