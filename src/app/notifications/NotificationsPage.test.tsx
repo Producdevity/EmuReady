@@ -50,3 +50,12 @@ it('shows the total on the All card and per-category counts on the others', () =
   expect(cardText('Content')).toBe('Content0')
   expect(cardText('Moderation')).toBe('Moderation3')
 })
+
+it('links Settings to the notifications tab of the profile', () => {
+  render(<NotificationsPage />)
+
+  expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+    'href',
+    '/profile?tab=notifications',
+  )
+})
