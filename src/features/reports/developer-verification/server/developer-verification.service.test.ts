@@ -200,7 +200,7 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
     expect(state.events).toHaveLength(1)
   })
 
-  it('does not notify the author again when the developer verifies, unverifies and verifies again', async () => {
+  it('records the event again but awards trust once when the developer verifies, unverifies and verifies again', async () => {
     const { service, state } = setup(reportType)
 
     await service.verify(verifyInput)
@@ -208,7 +208,8 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
     await service.verify(verifyInput)
 
     expect(state.verifications.size).toBe(1)
-    expect(state.events).toHaveLength(1)
+    // The outbox dedupe key keeps the second event from notifying while the first is retained.
+    expect(state.events).toEqual([state.events[0], state.events[0]])
     expect(trustTotal(state.trust)).toBe(14)
   })
 

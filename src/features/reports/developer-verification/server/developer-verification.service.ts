@@ -66,10 +66,7 @@ export class DeveloperVerificationService {
               metadata: verificationTrustMetadata(target),
             })
           : null
-      // The award entry outlives an unverify, so verifying again does not notify the author twice.
-      if (!history.some((entry) => entry.action === TrustAction.LISTING_DEVELOPER_VERIFIED)) {
-        await repository.recordVerified(target)
-      }
+      await repository.recordVerified(target)
       return { verification, trustChange }
     })
     trackTrustScoreChange(result.trustChange)

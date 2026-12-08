@@ -163,12 +163,12 @@ describe('recordReportVoted', () => {
 
 describe('recordDeveloperVerified', () => {
   it('keys the event by developer and report, so re-verifying does not notify again', async () => {
-    await recordDeveloperVerified(tx, {
-      reportType: 'handheld',
-      reportId: 'listing-1',
-      actorId: 'developer-1',
-    })
-    expect(createMany).toHaveBeenCalledWith({
+    const input = { reportType: 'handheld' as const, reportId: 'listing-1', actorId: 'developer-1' }
+    await recordDeveloperVerified(tx, input)
+    await recordDeveloperVerified(tx, input)
+    expect(createMany).toHaveBeenCalledTimes(2)
+    expect(createMany).toHaveBeenNthCalledWith(1, createMany.mock.calls[1]?.[0])
+    expect(createMany).toHaveBeenNthCalledWith(2, {
       data: {
         type: NotificationEventType.LISTING_DEVELOPER_VERIFIED,
         actorId: 'developer-1',

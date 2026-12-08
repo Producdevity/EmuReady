@@ -17,7 +17,8 @@ interface ReportDecisionInput {
 }
 
 // Call inside the transaction that changes the report status. The author hears about every
-// decision, and every approval publishes the report. A reset to pending notifies nobody.
+// decision made by someone else, and every approval publishes the report. A reset to pending
+// notifies nobody.
 export async function recordReportDecision(
   tx: PrismaRepositoryClient,
   input: ReportDecisionInput,
