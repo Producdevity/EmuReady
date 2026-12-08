@@ -112,10 +112,11 @@ export class NotificationSubjectRepository extends PrismaRepository {
     return pcListing ? toPcListingSubject(pcListing) : null
   }
 
+  // A deleted comment is not a subject: its votes and replies notify nobody.
   async findComment(subjectType: CommentSubjectType, id: string): Promise<CommentSubject | null> {
     if (subjectType === NotificationSubjectType.COMMENT) {
-      const comment = await this.prisma.comment.findUnique({
-        where: { id },
+      const comment = await this.prisma.comment.findFirst({
+        where: { id, deletedAt: null },
         select: COMMENT_SUBJECT_SELECT,
       })
       return comment
@@ -127,8 +128,8 @@ export class NotificationSubjectRepository extends PrismaRepository {
           }
         : null
     }
-    const comment = await this.prisma.pcListingComment.findUnique({
-      where: { id },
+    const comment = await this.prisma.pcListingComment.findFirst({
+      where: { id, deletedAt: null },
       select: PC_COMMENT_SUBJECT_SELECT,
     })
     return comment

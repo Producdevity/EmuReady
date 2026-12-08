@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
+import {
+  recordCommentCreated,
+  recordCommentVoted,
+} from '@/server/notifications/events/comment-events'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { ReportCommentService } from '@/server/services/report-comment.service'
@@ -69,6 +73,43 @@ describe('PC Reports', () => {
     await drain()
     const [reply] = await notificationsFor(alice.id, NotificationType.COMMENT_REPLY)
     expect((await inboxItem(alice.id, reply?.id))?.message).toMatch(/^bob replied to your comment/)
+  })
+})
+
+describe('comments', () => {
+  it('tells nobody about votes and replies on a comment deleted before the worker ran', async () => {
+    const [author, commenter, voter] = await createUsers('author', 'commenter', 'voter')
+    const report = await createHandheldReport(author)
+    const comment = await new ReportCommentService(db).createHandheld({
+      reportId: report.listing.id,
+      content: 'Runs well with the Vulkan backend',
+      userId: commenter.id,
+      challengeMode: 'block',
+    })
+    await drain()
+    await db.$transaction((tx) =>
+      recordCommentVoted(tx, {
+        listingType: 'handheld',
+        commentId: comment.id,
+        userId: voter.id,
+        action: 'created',
+        value: true,
+      }),
+    )
+    await db.$transaction((tx) =>
+      recordCommentCreated(tx, {
+        listingType: 'handheld',
+        reportId: report.listing.id,
+        commentId: randomUUID(),
+        parentId: comment.id,
+        userId: voter.id,
+      }),
+    )
+    await db.comment.update({ where: { id: comment.id }, data: { deletedAt: new Date() } })
+    await drain()
+
+    expect(await notificationsFor(commenter.id, NotificationType.COMMENT_UPVOTED)).toEqual([])
+    expect(await notificationsFor(commenter.id, NotificationType.COMMENT_REPLY)).toEqual([])
   })
 })
 
