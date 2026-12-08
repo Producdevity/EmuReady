@@ -1,5 +1,4 @@
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import analytics from '@/lib/analytics'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
   CreatePcListingCommentSchema,
@@ -13,15 +12,12 @@ import {
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
 import { buildCommentTree, findCommentWithParent } from '@/server/api/utils/commentTree'
 import { canManageCommentPins } from '@/server/api/utils/pinPermissions'
-import {
-  recordCommentCreated,
-  recordCommentVoted,
-} from '@/server/notifications/events/comment-events'
+import { recordCommentVoted } from '@/server/notifications/events/comment-events'
 import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { logAudit } from '@/server/services/audit.service'
+import { ReportCommentService } from '@/server/services/report-comment.service'
 import { isUserBanned } from '@/server/utils/query-builders'
-import { checkSpamContent } from '@/server/utils/spam-check'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { handleCommentVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { canDeleteComment, canEditComment } from '@/utils/permissions'
@@ -93,63 +89,15 @@ export const commentsRouter = createTRPCRouter({
   create: protectedProcedure
     .input(CreatePcListingCommentSchema)
     .mutation(async ({ ctx, input }) => {
-      const { pcListingId, content, parentId, humanVerificationToken } = input
-      const userId = ctx.session.user.id
-
-      const targets = await new PcListingsRepository(ctx.prisma).commentTargets(
-        pcListingId,
-        parentId,
-      )
-
-      if (!targets.pcListing) return ResourceError.pcListing.notFound()
-
-      if (parentId && targets.parent?.pcListingId !== pcListingId) {
-        return ResourceError.comment.parentNotFound()
-      }
-
-      await createUserBlockService(ctx.prisma).assertCanInteract(userId, [
-        targets.pcListing.authorId,
-        ...targets.threadAuthorIds,
-      ])
-
-      await checkSpamContent({
-        prisma: ctx.prisma,
-        userId,
-        content,
-        entityType: 'pcComment',
+      return new ReportCommentService(ctx.prisma).createPc({
+        reportId: input.pcListingId,
+        content: input.content,
+        userId: ctx.session.user.id,
+        parentId: input.parentId,
         challengeMode: 'challenge',
-        humanVerificationToken,
+        humanVerificationToken: input.humanVerificationToken,
         headers: ctx.headers,
       })
-
-      const comment = await ctx.prisma.$transaction(async (tx) => {
-        const created = await tx.pcListingComment.create({
-          data: { content, userId, pcListingId, parentId },
-          include: {
-            user: {
-              select: { id: true, name: true, profileImage: true, role: true },
-            },
-          },
-        })
-        await recordCommentCreated(tx, {
-          listingType: 'pc',
-          reportId: pcListingId,
-          commentId: created.id,
-          parentId: parentId ?? null,
-          userId,
-        })
-        return created
-      })
-
-      analytics.engagement.comment({
-        action: parentId ? 'reply' : 'created',
-        commentId: comment.id,
-        listingId: pcListingId,
-        isReply: !!parentId,
-        contentLength: content.length,
-      })
-
-      return comment
     }),
 
   edit: protectedProcedure.input(UpdatePcListingCommentSchema).mutation(async ({ ctx, input }) => {

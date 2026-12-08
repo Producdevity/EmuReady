@@ -2,7 +2,8 @@ import { ResourceError } from '@/lib/errors'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { type ListingType } from '@/schemas/common'
 import { trackTrustScoreChange } from '@/server/utils/trust-score-analytics'
-import { TrustAction, type TrustActionLog } from '@orm'
+import { isModerator } from '@/utils/permissions'
+import { type Role, TrustAction, type TrustActionLog } from '@orm'
 import { type PrismaClient } from '@orm/client'
 import { DeveloperVerificationRepository } from './developer-verification.repository'
 import {
@@ -17,9 +18,10 @@ interface VerifyInput {
   notes?: string | null
 }
 
+// By report, the actor removes their own verification. By id, moderators may remove anyone's.
 type UnverifyInput = { reportType: ListingType; actorId: string } & (
   | { reportId: string }
-  | { verificationId: string }
+  | { verificationId: string; requestingUserRole: Role }
 )
 
 function reportErrors(reportType: ListingType) {
@@ -85,7 +87,8 @@ export class DeveloperVerificationService {
               developerId: input.actorId,
             })
       if (!verification) return ResourceError.verification.notFound()
-      if (verification.verifiedBy !== input.actorId) {
+      const moderatorOverride = 'verificationId' in input && isModerator(input.requestingUserRole)
+      if (verification.verifiedBy !== input.actorId && !moderatorOverride) {
         return ResourceError.verification.canOnlyRemoveOwn()
       }
       await repository.delete(input.reportType, verification.id)

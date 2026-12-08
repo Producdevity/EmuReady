@@ -28,14 +28,12 @@ import {
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
-import {
-  recordCommentCreated,
-  recordCommentVoted,
-} from '@/server/notifications/events/comment-events'
+import { recordCommentVoted } from '@/server/notifications/events/comment-events'
 import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
+import { ReportCommentService } from '@/server/services/report-comment.service'
 import { getDriverVersions } from '@/server/utils/driver-versions'
 import { ConfigTypeUtils, type EmulatorConfigType } from '@/server/utils/emulator-config/constants'
 import {
@@ -392,46 +390,13 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   createComment: mobileProtectedProcedure
     .input(CreateCommentSchema)
     .mutation(async ({ ctx, input }) => {
-      const { listingId, content, parentId } = input
-
-      await checkSpamContent({
-        prisma: ctx.prisma,
+      return new ReportCommentService(ctx.prisma).createHandheld({
+        reportId: input.listingId,
+        content: input.content,
         userId: ctx.session.user.id,
-        content,
-        entityType: 'comment',
-      })
-
-      // If replying to a comment, validate parent existence and ownership
-      const targets = await new CommentsRepository(ctx.prisma).commentTargets(listingId, parentId)
-      if (!targets.listing) return ResourceError.listing.notFound()
-      if (parentId) {
-        if (!targets.parent) return ResourceError.comment.parentNotFound()
-        if (targets.parent.listingId !== listingId)
-          return AppError.badRequest('Parent comment does not belong to this listing')
-      }
-      await createUserBlockService(ctx.prisma).assertCanInteract(ctx.session.user.id, [
-        targets.listing.authorId,
-        ...targets.threadAuthorIds,
-      ])
-
-      return ctx.prisma.$transaction(async (tx) => {
-        const comment = await tx.comment.create({
-          data: {
-            content,
-            listing: { connect: { id: listingId } },
-            user: { connect: { id: ctx.session.user.id } },
-            ...(parentId ? { parent: { connect: { id: parentId } } } : {}),
-          },
-          include: { user: { select: { id: true, name: true } } },
-        })
-        await recordCommentCreated(tx, {
-          listingType: 'handheld',
-          reportId: listingId,
-          commentId: comment.id,
-          parentId: parentId ?? null,
-          userId: ctx.session.user.id,
-        })
-        return comment
+        parentId: input.parentId,
+        challengeMode: 'block',
+        headers: ctx.headers,
       })
     }),
 

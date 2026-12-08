@@ -77,6 +77,7 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
         reportType: 'handheld',
         verificationId: input.verificationId,
         actorId: ctx.session.user.id,
+        requestingUserRole: ctx.session.user.role,
       })
       return { message: 'Verification removed successfully' }
     }),

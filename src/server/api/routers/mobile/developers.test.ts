@@ -90,6 +90,7 @@ describe('mobile developer verification', () => {
       reportType: 'handheld',
       verificationId: VERIFICATION_ID,
       actorId: USER_ID,
+      requestingUserRole: Role.DEVELOPER,
     })
     expect(result).toEqual({ message: 'Verification removed successfully' })
   })

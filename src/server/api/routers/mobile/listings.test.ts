@@ -92,6 +92,13 @@ vi.mock('@/server/notifications/events/comment-events', () => ({
   recordCommentCreated: (...args: unknown[]) => mockRecordCommentCreated(...args),
 }))
 
+const mockCreateHandheldComment = vi.hoisted(() => vi.fn())
+vi.mock('@/server/services/report-comment.service', () => ({
+  ReportCommentService: class {
+    createHandheld = mockCreateHandheldComment
+  },
+}))
+
 const { mobileListingsRouter } = await import('./listings')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'
@@ -626,5 +633,28 @@ describe('mobile listings trust integration', () => {
         showNsfw: undefined,
       })
     })
+  })
+})
+
+describe('mobile comment creation', () => {
+  it('creates a Handheld Report comment through the shared service without a challenge', async () => {
+    const comment = { id: COMMENT_ID }
+    mockCreateHandheldComment.mockResolvedValue(comment)
+    const { caller } = createCaller()
+
+    const result = await caller.createComment({
+      listingId: LISTING_ID,
+      content: 'Runs well with these settings',
+    })
+
+    expect(mockCreateHandheldComment).toHaveBeenCalledExactlyOnceWith({
+      reportId: LISTING_ID,
+      content: 'Runs well with these settings',
+      userId: USER_ID,
+      parentId: undefined,
+      challengeMode: 'block',
+      headers: expect.any(Headers),
+    })
+    expect(result).toEqual(comment)
   })
 })

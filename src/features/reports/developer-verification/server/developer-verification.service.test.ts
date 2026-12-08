@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { type ListingType } from '@/schemas/common'
 import { prisma } from '@/server/db'
-import { TrustAction, type Prisma } from '@orm'
+import { Role, TrustAction, type Prisma } from '@orm'
 import {
   DeveloperVerificationRepository,
   type DeveloperVerification,
@@ -21,6 +21,7 @@ const REPORT_ID = 'report-1'
 const AUTHOR_ID = 'author-1'
 const DEVELOPER_ID = 'developer-1'
 const OTHER_DEVELOPER_ID = 'developer-2'
+const MODERATOR_ID = 'moderator-1'
 const EMULATOR_ID = 'emulator-1'
 
 const trustMetadataSchema = z.object({
@@ -238,7 +239,10 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
 
   it.each([
     { by: 'report', target: { reportId: REPORT_ID } },
-    { by: 'verification id', target: { verificationId: 'verification-1' } },
+    {
+      by: 'verification id',
+      target: { verificationId: 'verification-1', requestingUserRole: Role.DEVELOPER },
+    },
   ])('unverifies by $by and reverses the trust credit', async ({ target }) => {
     const { service, state } = setup(reportType)
     await service.verify(verifyInput)
@@ -276,9 +280,25 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
         reportType,
         verificationId: 'verification-1',
         actorId: OTHER_DEVELOPER_ID,
+        requestingUserRole: Role.DEVELOPER,
       }),
     ).rejects.toThrow('You can only remove your own verifications')
     expect(state.verifications.size).toBe(1)
+  })
+
+  it('lets a moderator remove another developer verification and reverses its credit', async () => {
+    const { service, state } = setup(reportType)
+    await service.verify(verifyInput)
+
+    await service.unverify({
+      reportType,
+      verificationId: 'verification-1',
+      actorId: MODERATOR_ID,
+      requestingUserRole: Role.MODERATOR,
+    })
+
+    expect(state.verifications.size).toBe(0)
+    expect(trustTotal(state.trust)).toBe(0)
   })
 
   it('rejects removing a missing verification', async () => {

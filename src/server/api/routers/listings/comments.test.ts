@@ -491,7 +491,7 @@ describe('handheld comments router — create', () => {
     await flushBackgroundTasks()
 
     expect(mockLoggerError).toHaveBeenCalledWith(
-      '[ListingCommentService] Failed to track first comment analytics',
+      '[ReportCommentService] Failed to track first comment analytics',
       expect.any(Error),
       {
         userId: USER_ID,

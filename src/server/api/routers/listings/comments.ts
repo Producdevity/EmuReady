@@ -18,7 +18,7 @@ import { recordCommentVoted } from '@/server/notifications/events/comment-events
 import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { logAudit } from '@/server/services/audit.service'
-import { ListingCommentService } from '@/server/services/listing-comment.service'
+import { ReportCommentService } from '@/server/services/report-comment.service'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { handleCommentVoteTrustEffects } from '@/server/utils/vote-trust-effects'
@@ -28,10 +28,13 @@ import { AuditAction, AuditEntityType, Role } from '@orm/client'
 
 export const commentsRouter = createTRPCRouter({
   create: protectedProcedure.input(CreateCommentSchema).mutation(async ({ ctx, input }) => {
-    const service = new ListingCommentService(ctx.prisma)
-    return service.create({
-      ...input,
+    return new ReportCommentService(ctx.prisma).createHandheld({
+      reportId: input.listingId,
+      content: input.content,
       userId: ctx.session.user.id,
+      parentId: input.parentId,
+      challengeMode: 'challenge',
+      humanVerificationToken: input.humanVerificationToken,
       headers: ctx.headers,
     })
   }),

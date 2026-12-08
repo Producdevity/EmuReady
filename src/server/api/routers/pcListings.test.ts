@@ -117,6 +117,7 @@ const mockRepositoryGetPendingListingRiskCandidates = vi.fn()
 const mockRepositoryGetPendingListingsByIds = vi.fn()
 const mockRepositoryGetVerifiedEmulatorIds = vi.fn()
 const mockRepositoryCommentTargets = vi.fn()
+const mockRepositoryCreateComment = vi.fn()
 const mockRepositoryReplyChainAuthorIds = vi.fn()
 
 vi.mock('@/server/repositories/pc-listings.repository', () => ({
@@ -131,6 +132,7 @@ vi.mock('@/server/repositories/pc-listings.repository', () => ({
       getPendingListingsByIds: mockRepositoryGetPendingListingsByIds,
       getVerifiedEmulatorIds: mockRepositoryGetVerifiedEmulatorIds,
       commentTargets: mockRepositoryCommentTargets,
+      createComment: mockRepositoryCreateComment,
       replyChainAuthorIds: mockRepositoryReplyChainAuthorIds,
       list: vi.fn().mockResolvedValue({ pcListings: [], pagination: {} }),
       getUserVote: vi.fn().mockResolvedValue(null),
@@ -284,6 +286,14 @@ describe('pcListings trust integration', () => {
       threadAuthorIds: [],
     })
     mockRepositoryReplyChainAuthorIds.mockResolvedValue([AUTHOR_ID])
+    mockRepositoryCreateComment.mockResolvedValue({
+      id: COMMENT_ID,
+      content: 'Runs well with these settings',
+      userId: USER_ID,
+      pcListingId: LISTING_ID,
+      parentId: null,
+      user: { id: USER_ID, name: 'Test User', profileImage: null, role: Role.USER },
+    })
     mockRepositoryGetPendingListings.mockResolvedValue({
       pcListings: [],
       pagination: { total: 0, pages: 0, page: 1, offset: 0, limit: 20 },
@@ -344,6 +354,7 @@ describe('pcListings trust integration', () => {
         reportType: 'pc',
         verificationId: VERIFICATION_ID,
         actorId: USER_ID,
+        requestingUserRole: Role.DEVELOPER,
       })
       expect(result).toEqual({
         id: 'verification-1',
@@ -546,7 +557,7 @@ describe('pcListings trust integration', () => {
         humanVerificationToken: undefined,
         headers: expect.any(Headers),
       })
-      expect(prisma.pcListingComment.create).toHaveBeenCalled()
+      expect(mockRepositoryCreateComment).toHaveBeenCalled()
     })
 
     it('passes a human verification token to the spam check when retrying comment creation', async () => {
@@ -567,7 +578,32 @@ describe('pcListings trust integration', () => {
         humanVerificationToken: 'verification-token',
         headers: expect.any(Headers),
       })
-      expect(prisma.pcListingComment.create).toHaveBeenCalled()
+      expect(mockRepositoryCreateComment).toHaveBeenCalled()
+    })
+
+    it('creates the comment and records its event in one transaction', async () => {
+      const { caller, prisma } = createCaller()
+
+      const comment = await caller.createComment({
+        pcListingId: LISTING_ID,
+        content: 'Runs well with these settings',
+      })
+
+      expect(comment.id).toBe(COMMENT_ID)
+      expect(prisma.$transaction).toHaveBeenCalledOnce()
+      expect(mockRepositoryCreateComment).toHaveBeenCalledWith({
+        content: 'Runs well with these settings',
+        userId: USER_ID,
+        pcListingId: LISTING_ID,
+        parentId: undefined,
+      })
+      expect(mockRecordCommentCreated).toHaveBeenCalledWith(expect.anything(), {
+        listingType: 'pc',
+        reportId: LISTING_ID,
+        commentId: COMMENT_ID,
+        parentId: null,
+        userId: USER_ID,
+      })
     })
 
     it('rejects replies anywhere below a block partner comment', async () => {
@@ -596,11 +632,11 @@ describe('pcListings trust integration', () => {
         },
         select: { id: true },
       })
-      expect(prisma.pcListingComment.create).not.toHaveBeenCalled()
+      expect(mockRepositoryCreateComment).not.toHaveBeenCalled()
     })
 
     it('rejects replies when the parent comment belongs to another PC report', async () => {
-      const { caller, prisma } = createCaller()
+      const { caller } = createCaller()
       mockRepositoryCommentTargets.mockResolvedValue({
         pcListing: { authorId: AUTHOR_ID },
         parent: { pcListingId: '00000000-0000-4000-a000-000000000099', userId: AUTHOR_ID },
@@ -616,7 +652,7 @@ describe('pcListings trust integration', () => {
       ).rejects.toThrow('Parent comment not found')
 
       expect(mockCheckSpamContent).not.toHaveBeenCalled()
-      expect(prisma.pcListingComment.create).not.toHaveBeenCalled()
+      expect(mockRepositoryCreateComment).not.toHaveBeenCalled()
     })
   })
 

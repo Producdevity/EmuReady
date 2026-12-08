@@ -555,6 +555,7 @@ export const coreRouter = createTRPCRouter({
         reportType: 'pc',
         verificationId: input.verificationId,
         actorId: ctx.session.user.id,
+        requestingUserRole: ctx.session.user.role,
       })
       return toPcVerification(verification)
     }),
