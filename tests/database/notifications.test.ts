@@ -2,11 +2,15 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { NotificationEventRepository } from '@/features/notifications/server/events/notification-event.repository'
 import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
+import {
+  type NotificationDraft,
+  NotificationRecipientRepository,
+} from '@/features/notifications/server/recipients/notification-recipient.repository'
 import { NotificationWorker } from '@/features/notifications/server/worker/notification.worker'
 import { recordCommentCreated } from '@/server/notifications/events/comment-events'
 import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { createPrismaClient } from '@/server/prisma-client'
-import { NotificationEventStatus, NotificationType } from '@orm/client'
+import { NotificationEventStatus, NotificationEventType, NotificationType } from '@orm/client'
 
 const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
 if (
@@ -61,6 +65,7 @@ async function createFixtures() {
 }
 
 let fixtures: Awaited<ReturnType<typeof createFixtures>>
+const actorlessEventIds: string[] = []
 
 async function drain() {
   while ((await worker.runOnce()) > 0) {
@@ -96,7 +101,9 @@ describe('notification pipeline', () => {
   afterAll(async () => {
     if (fixtures) {
       const userIds = Object.values(fixtures.users).map((user) => user.id)
-      await db.notificationEvent.deleteMany({ where: { actorId: { in: userIds } } })
+      await db.notificationEvent.deleteMany({
+        where: { OR: [{ actorId: { in: userIds } }, { id: { in: actorlessEventIds } }] },
+      })
       await db.listing.delete({ where: { id: fixtures.listing.id } })
       await db.user.deleteMany({ where: { clerkId: { startsWith: prefix } } })
       await db.game.delete({ where: { id: fixtures.game.id } })
@@ -253,6 +260,61 @@ describe('notification pipeline', () => {
     })
     const reclaimed = await events.claim(20, 60)
     expect(reclaimed.find((event) => event.id === pending.id)?.attempts).toBe(2)
-    await events.complete(pending.id, 0)
+
+    // The first claim (attempts 1) lost the event: its writes change nothing.
+    expect(await events.renewLease(pending.id, 1, 60)).toBe(false)
+    expect(await events.complete(pending.id, 1, 0)).toBe(false)
+    await events.reschedule(pending.id, 1, 0, 0, 'stale')
+    await events.fail(pending.id, 1, 'stale')
+    expect(
+      await db.notificationEvent.findUniqueOrThrow({
+        where: { id: pending.id },
+        select: { status: true, lastError: true },
+      }),
+    ).toEqual({ status: NotificationEventStatus.PROCESSING, lastError: null })
+
+    expect(await events.renewLease(pending.id, 2, 60)).toBe(true)
+    expect(await events.complete(pending.id, 2, 0)).toBe(true)
+    await events.reschedule(pending.id, 2, 0, 0, 'late')
+    expect(
+      (await db.notificationEvent.findUniqueOrThrow({ where: { id: pending.id } })).status,
+    ).toBe(NotificationEventStatus.DONE)
+  })
+
+  it('writes a large audience in chunks without duplicates', async () => {
+    const event = await db.notificationEvent.create({
+      data: {
+        type: NotificationEventType.ANNOUNCEMENT,
+        actorId: null,
+        params: {},
+        status: NotificationEventStatus.DONE,
+      },
+    })
+    actorlessEventIds.push(event.id)
+    const { author, alice, bob, carol } = fixtures.users
+    const userIds = [author.id, alice.id, bob.id, carol.id]
+    const draft: NotificationDraft = {
+      eventId: event.id,
+      audience: { kind: 'users', userIds },
+      type: NotificationType.FEATURE_ANNOUNCEMENT,
+      groupKey: null,
+      params: { kind: 'announcement', title: 'Hello', message: 'World', actionUrl: null },
+      actorId: null,
+      applyBanFilter: true,
+      applyBlockFilter: false,
+      mutedListingId: null,
+      mutedPcListingId: null,
+    }
+    const recipients = new NotificationRecipientRepository(db)
+    let chunks = 0
+    const beforeChunk = async () => {
+      chunks += 1
+    }
+
+    expect(await recipients.insertInChunks(draft, 3, beforeChunk)).toBe(4)
+    expect(chunks).toBe(2)
+    // A retry writes nothing new.
+    expect(await recipients.insertInChunks(draft, 3, beforeChunk)).toBe(0)
+    expect(await db.notification.count({ where: { eventId: event.id } })).toBe(4)
   })
 })

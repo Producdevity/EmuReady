@@ -11,6 +11,7 @@ import {
   mobileDeveloperProcedure,
   mobileProtectedProcedure,
 } from '@/server/api/mobileContext'
+import { recordDeveloperVerified } from '@/server/notifications/events/report-events'
 import { paginate } from '@/server/utils/pagination'
 
 export const mobileDevelopersRouter = createMobileTRPCRouter({
@@ -86,11 +87,19 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
         return AppError.conflict('You have already verified this listing')
       }
 
-      return await ctx.prisma.listingDeveloperVerification.create({
-        data: { listingId, verifiedBy: userId, notes },
-        include: {
-          developer: { select: { id: true, name: true, profileImage: true } },
-        },
+      return ctx.prisma.$transaction(async (tx) => {
+        const verification = await tx.listingDeveloperVerification.create({
+          data: { listingId, verifiedBy: userId, notes },
+          include: {
+            developer: { select: { id: true, name: true, profileImage: true } },
+          },
+        })
+        await recordDeveloperVerified(tx, {
+          reportType: 'handheld',
+          reportId: listingId,
+          actorId: userId,
+        })
+        return verification
       })
     }),
 

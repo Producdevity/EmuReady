@@ -5,6 +5,7 @@ import {
   NotificationSubjectType,
   NotificationType,
   type PrismaClient,
+  ReportStatus,
 } from '@orm/client'
 import { NotificationRecipientRepository } from './notification-recipient.repository'
 import { NotificationRecipientsService } from './notification-recipients.service'
@@ -126,6 +127,99 @@ describe('NotificationRecipientsService', () => {
       ],
     )
     expect(insert.mock.calls.slice(1).every(([draft]) => draft.applyBlockFilter)).toBe(true)
+  })
+
+  it('never groups new-report notices, so each approved report keeps its own row', async () => {
+    await service().deliver('event-1', {
+      type: NotificationEventType.LISTING_APPROVED,
+      actorId: 'moderator-1',
+      subjectType: NotificationSubjectType.LISTING,
+      subjectId: 'listing-1',
+      params: {},
+    })
+
+    expect(insert.mock.calls.map(([draft]) => draft.groupKey)).toEqual([null, null, null, null])
+  })
+
+  it.each([
+    [
+      'approval',
+      {
+        type: NotificationEventType.LISTING_APPROVED,
+        actorId: 'moderator-1',
+        subjectType: NotificationSubjectType.LISTING,
+        subjectId: 'listing-1',
+        params: {},
+      },
+    ],
+    [
+      'rejection',
+      {
+        type: NotificationEventType.LISTING_REJECTED,
+        actorId: 'moderator-1',
+        subjectType: NotificationSubjectType.LISTING,
+        subjectId: 'listing-1',
+        params: { reason: null },
+      },
+    ],
+    [
+      'developer verification',
+      {
+        type: NotificationEventType.LISTING_DEVELOPER_VERIFIED,
+        actorId: 'developer-1',
+        subjectType: NotificationSubjectType.LISTING,
+        subjectId: 'listing-1',
+        params: {},
+      },
+    ],
+    [
+      'abuse report resolution',
+      {
+        type: NotificationEventType.ABUSE_REPORT_RESOLVED,
+        actorId: 'moderator-1',
+        subjectType: NotificationSubjectType.LISTING,
+        subjectId: 'listing-1',
+        params: {
+          abuseReportId: 'abuse-1',
+          reporterId: 'reporter-1',
+          status: ReportStatus.RESOLVED,
+        },
+      },
+    ],
+  ] as const)('honours the per-report mute for %s', async (_name, event) => {
+    await service().deliver('event-1', event)
+
+    expect(insert.mock.calls[0]?.[0]).toMatchObject({
+      mutedListingId: 'listing-1',
+      mutedPcListingId: null,
+    })
+  })
+
+  it('honours the PC Report mute', async () => {
+    findReport.mockResolvedValue({
+      ...handheldReport,
+      subjectType: NotificationSubjectType.PC_LISTING,
+      snapshot: {
+        reportType: 'pc',
+        id: 'pc-1',
+        gameTitle: 'Metroid Prime',
+        hardware: 'Ryzen 7 / RTX 4070',
+        emulator: 'Dolphin',
+      },
+    })
+
+    await service().deliver('event-1', {
+      type: NotificationEventType.LISTING_REJECTED,
+      actorId: 'moderator-1',
+      subjectType: NotificationSubjectType.PC_LISTING,
+      subjectId: 'pc-1',
+      params: { reason: null },
+    })
+
+    expect(insert.mock.calls[0]?.[0]).toMatchObject({
+      mutedListingId: null,
+      mutedPcListingId: 'pc-1',
+    })
   })
 
   it('only tells the author when the report is no longer approved', async () => {

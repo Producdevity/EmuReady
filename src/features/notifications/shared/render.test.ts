@@ -65,6 +65,20 @@ describe('renderNotification', () => {
     expect(result.message.startsWith(messageStart)).toBe(true)
   })
 
+  it('says PC Report when a developer verifies a PC Report', () => {
+    const result = render(NotificationType.LISTING_DEVELOPER_VERIFIED, {
+      kind: 'report',
+      report: pc,
+      commentId: null,
+    })
+    expect(result).toEqual({
+      title: 'Your PC Report was verified by a developer',
+      message:
+        'Alice verified your PC Report for Bloodborne on Ryzen 7 7800X3D / RTX 4070 with shadPS4.',
+      actionUrl: '/pc-listings/pc-1',
+    })
+  })
+
   it('falls back to "Someone" when the last actor deleted their account', () => {
     const result = renderNotification({
       type: NotificationType.COMMENT_REPLY,

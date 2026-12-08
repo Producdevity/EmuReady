@@ -600,7 +600,11 @@ export const coreRouter = createTRPCRouter({
         data: { listingId: input.listingId, verifiedBy: userId, notes: input.notes },
         include: { developer: { select: { id: true, name: true } } },
       })
-      await recordDeveloperVerified(tx, { reportId: input.listingId, actorId: userId })
+      await recordDeveloperVerified(tx, {
+        reportType: 'handheld',
+        reportId: input.listingId,
+        actorId: userId,
+      })
       return verification
     })
   }),

@@ -21,6 +21,16 @@ type DraftOptions = Partial<
   Pick<NotificationDraft, 'groupKey' | 'applyBanFilter' | 'applyBlockFilter' | 'actorId'>
 > & { report?: ReportSubject }
 
+const BROADCAST_CHUNK_SIZE = 1000
+
+// Events whose audience can be every user. The worker delivers them outside a transaction, in
+// chunks, and completes them afterwards.
+export function isBroadcastEvent(type: NotificationEventType): boolean {
+  return (
+    type === NotificationEventType.RELEASE_PUBLISHED || type === NotificationEventType.ANNOUNCEMENT
+  )
+}
+
 function users(...userIds: (string | null)[]): NotificationAudience {
   return { kind: 'users', userIds: userIds.filter((id): id is string => id !== null) }
 }
@@ -31,7 +41,11 @@ export class NotificationRecipientsService {
   private readonly subjects: NotificationSubjectRepository
   private readonly recipients: NotificationRecipientRepository
 
-  constructor(prisma: PrismaRepositoryClient) {
+  // beforeBroadcastChunk runs before each chunk of a broadcast audience and throws to stop.
+  constructor(
+    prisma: PrismaRepositoryClient,
+    private readonly beforeBroadcastChunk: () => Promise<void> = async () => {},
+  ) {
     this.subjects = new NotificationSubjectRepository(prisma)
     this.recipients = new NotificationRecipientRepository(prisma)
   }
@@ -105,7 +119,7 @@ export class NotificationRecipientsService {
     options: DraftOptions = {},
   ): Promise<number> {
     const report = options.report
-    return this.recipients.insert({
+    const draft: NotificationDraft = {
       eventId,
       audience,
       type,
@@ -118,7 +132,10 @@ export class NotificationRecipientsService {
         report?.subjectType === NotificationSubjectType.LISTING ? report.snapshot.id : null,
       mutedPcListingId:
         report?.subjectType === NotificationSubjectType.PC_LISTING ? report.snapshot.id : null,
-    })
+    }
+    return audience.kind === 'all' || audience.kind === 'entitled'
+      ? this.recipients.insertInChunks(draft, BROADCAST_CHUNK_SIZE, this.beforeBroadcastChunk)
+      : this.recipients.insert(draft)
   }
 
   private async notifyReportAuthor(
@@ -163,6 +180,7 @@ export class NotificationRecipientsService {
           users(report.authorId),
           NotificationType.LISTING_DEVELOPER_VERIFIED,
           { kind: 'report', report: report.snapshot, commentId: null },
+          { report },
         )
     }
   }
@@ -222,12 +240,14 @@ export class NotificationRecipientsService {
       users(report.authorId),
       NotificationType.LISTING_APPROVED,
       params,
+      { report },
     )
     // The report may have been rejected again before the event was processed.
     if (report.status !== ApprovalStatus.APPROVED) return count
 
     // New-report notices name the report author as the actor, so the author is never told about
-    // their own report and people who blocked them are skipped.
+    // their own report and people who blocked them are skipped. They are not grouped: each notice
+    // is about a different report.
     const contentOptions: DraftOptions = { actorId: report.authorId, applyBlockFilter: true }
     const isHandheld = report.subjectType === NotificationSubjectType.LISTING
 
@@ -239,7 +259,7 @@ export class NotificationRecipientsService {
         ? NotificationType.FOLLOWED_GAME_NEW_LISTING
         : NotificationType.FOLLOWED_GAME_NEW_PC_LISTING,
       params,
-      { ...contentOptions, groupKey: `game-new:${report.subjectType}:${report.gameId}` },
+      contentOptions,
     )
     if (report.deviceId) {
       count += await this.write(
@@ -248,7 +268,7 @@ export class NotificationRecipientsService {
         { kind: 'device', targetId: report.deviceId },
         NotificationType.NEW_DEVICE_LISTING,
         params,
-        { ...contentOptions, groupKey: `device-new:${report.deviceId}` },
+        contentOptions,
       )
     }
     if (report.socId) {
@@ -258,7 +278,7 @@ export class NotificationRecipientsService {
         { kind: 'soc', targetId: report.socId },
         NotificationType.NEW_SOC_LISTING,
         params,
-        { ...contentOptions, groupKey: `soc-new:${report.socId}` },
+        contentOptions,
       )
     }
     return count
@@ -270,11 +290,14 @@ export class NotificationRecipientsService {
   ): Promise<number> {
     const report = await this.subjects.findReport(event.subjectType, event.subjectId)
     if (!report) return 0
-    return this.write(eventId, event, users(report.authorId), NotificationType.LISTING_REJECTED, {
-      kind: 'reportRejected',
-      report: report.snapshot,
-      reason: event.params.reason,
-    })
+    return this.write(
+      eventId,
+      event,
+      users(report.authorId),
+      NotificationType.LISTING_REJECTED,
+      { kind: 'reportRejected', report: report.snapshot, reason: event.params.reason },
+      { report },
+    )
   }
 
   private async notifyReporter(
@@ -289,6 +312,7 @@ export class NotificationRecipientsService {
       users(event.params.reporterId),
       NotificationType.REPORT_STATUS_CHANGED,
       { kind: 'abuseReport', report: report.snapshot, status: event.params.status },
+      { report },
     )
   }
 

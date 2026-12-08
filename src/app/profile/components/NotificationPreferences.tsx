@@ -22,8 +22,10 @@ const allTypes = [
   NotificationType.FRIEND_REQUEST_ACCEPTED,
   NotificationType.FRIEND_REQUEST_RECEIVED,
   NotificationType.GAME_ADDED,
+  NotificationType.GAME_SUBMISSION_REVIEWED,
   NotificationType.LISTING_APPROVED,
   NotificationType.LISTING_COMMENT,
+  NotificationType.LISTING_DEVELOPER_VERIFIED,
   NotificationType.LISTING_REJECTED,
   NotificationType.LISTING_VOTE_DOWN,
   NotificationType.LISTING_VOTE_UP,
@@ -292,6 +294,16 @@ function NotificationPreferences(props: Props) {
           key: NotificationType.LISTING_REJECTED,
           label: 'Report Rejected',
           description: 'When your reports are rejected',
+        },
+        {
+          key: NotificationType.LISTING_DEVELOPER_VERIFIED,
+          label: 'Report Verified by a Developer',
+          description: 'When an emulator developer verifies one of your reports',
+        },
+        {
+          key: NotificationType.GAME_SUBMISSION_REVIEWED,
+          label: 'Game Submission Reviewed',
+          description: 'When a game you submitted is approved or rejected',
         },
         {
           key: NotificationType.CONTENT_FLAGGED,

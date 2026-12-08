@@ -6,6 +6,7 @@ import {
   RemoveVerificationSchema,
   VerifyListingSchema,
 } from '@/schemas/listingVerification'
+import { recordDeveloperVerified } from '@/server/notifications/events/report-events'
 import { paginate } from '@/server/utils/pagination'
 import { TrustAction } from '@orm/client'
 import { createTRPCRouter, protectedProcedure } from '../trpc'
@@ -53,17 +54,17 @@ export const listingVerificationsRouter = createTRPCRouter({
 
     if (existingVerification) return ResourceError.verifiedDeveloper.alreadyVerifiedListing()
 
-    const verification = await ctx.prisma.listingDeveloperVerification.create({
-      data: {
-        listingId,
-        verifiedBy: userId,
-        notes,
-      },
-      include: {
-        developer: {
-          select: { id: true, name: true, profileImage: true },
-        },
-      },
+    const verification = await ctx.prisma.$transaction(async (tx) => {
+      const created = await tx.listingDeveloperVerification.create({
+        data: { listingId, verifiedBy: userId, notes },
+        include: { developer: { select: { id: true, name: true, profileImage: true } } },
+      })
+      await recordDeveloperVerified(tx, {
+        reportType: 'handheld',
+        reportId: listingId,
+        actorId: userId,
+      })
+      return created
     })
 
     // Award trust points to the listing author for developer verification

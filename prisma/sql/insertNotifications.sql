@@ -3,7 +3,9 @@
 -- Filters: actor, active bans, blocks (in both directions; staff stay reachable by people they
 -- blocked), the per-type in-app preference and the per-report mute. Hardware matches also need
 -- notifyOnNewListings. A recipient who already has a row for this event is skipped, which gives
--- the first audience processed for an event precedence over later ones.
+-- the first audience processed for an event precedence over later ones, and makes a retry safe.
+-- Large audiences are written in chunks of chunkSize candidates ordered by user id, starting after
+-- afterUserId. Without a chunk size, every candidate is written at once.
 -- @param {String} $1:eventId
 -- @param {String} $2:audience
 -- @param $3:userIds
@@ -18,6 +20,8 @@
 -- @param $12:staffRoles
 -- @param {String} $13:listingId?
 -- @param {String} $14:pcListingId?
+-- @param {String} $15:afterUserId?
+-- @param {Int} $16:chunkSize?
 
 WITH candidates AS (
   SELECT DISTINCT source."userId"
@@ -37,6 +41,9 @@ WITH candidates AS (
     UNION ALL
     SELECT u.id FROM "User" AS u WHERE $2 = 'all'
   ) AS source
+  WHERE $15::text IS NULL OR source."userId" > $15::text
+  ORDER BY source."userId"
+  LIMIT $16::int
 ),
 recipients AS (
   SELECT c."userId"
@@ -125,4 +132,7 @@ written AS (
     "updatedAt" = EXCLUDED."updatedAt"
   RETURNING 1
 )
-SELECT count(*)::int AS "count" FROM written
+SELECT
+  (SELECT count(*)::int FROM written) AS "count",
+  (SELECT count(*)::int FROM candidates) AS "candidateCount",
+  (SELECT max(c."userId") FROM candidates AS c) AS "lastCandidateId"

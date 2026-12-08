@@ -34,8 +34,10 @@ vi.mock('@/server/utils/vote-counts', () => ({
 const mockRecordReportVoteNotification = vi.fn().mockResolvedValue(undefined)
 const mockRecordCommentVoted = vi.fn().mockResolvedValue(undefined)
 const mockRecordCommentCreated = vi.fn().mockResolvedValue(undefined)
+const mockRecordDeveloperVerified = vi.fn().mockResolvedValue(undefined)
 vi.mock('@/server/notifications/events/report-events', () => ({
   recordReportVoted: (...args: unknown[]) => mockRecordReportVoteNotification(...args),
+  recordDeveloperVerified: (...args: unknown[]) => mockRecordDeveloperVerified(...args),
 }))
 vi.mock('@/server/notifications/events/comment-events', () => ({
   recordCommentVoted: (...args: unknown[]) => mockRecordCommentVoted(...args),
@@ -229,6 +231,10 @@ function createMockPrisma() {
     verifiedDeveloper: {
       findMany: vi.fn().mockResolvedValue([]),
     },
+    pcListingDeveloperVerification: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      create: vi.fn().mockResolvedValue({ id: 'verification-1', pcListingId: LISTING_ID }),
+    },
     userBlock: {
       findMany: vi.fn().mockResolvedValue([]),
       findFirst: vi.fn().mockResolvedValue(null),
@@ -286,6 +292,27 @@ describe('pcListings trust integration', () => {
     mockRepositoryGetPendingListingsByIds.mockResolvedValue([])
     mockComputeAuthorRiskProfiles.mockResolvedValue(new Map())
     mockComputeSubmissionRiskProfiles.mockResolvedValue(new Map())
+  })
+
+  describe('verify', () => {
+    it('records the developer verification as a PC Report event in the same transaction', async () => {
+      const { caller, prisma } = createCaller({
+        userId: ADMIN_ID,
+        role: Role.ADMIN,
+        permissions: [PERMISSIONS.APPROVE_LISTINGS],
+      })
+      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
+
+      await caller.verify({ pcListingId: LISTING_ID })
+
+      expect(prisma.$transaction).toHaveBeenCalled()
+      expect(prisma.pcListingDeveloperVerification.create).toHaveBeenCalled()
+      expect(mockRecordDeveloperVerified).toHaveBeenCalledWith(expect.anything(), {
+        reportType: 'pc',
+        reportId: LISTING_ID,
+        actorId: ADMIN_ID,
+      })
+    })
   })
 
   describe('vote', () => {

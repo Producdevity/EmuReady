@@ -15,6 +15,7 @@ vi.mock('@orm/sql', () => ({
   getTopContributors: vi.fn(() => ({ sql: 'getTopContributors', params: [] })),
   claimNotificationEvents: vi.fn(() => ({ sql: 'claimNotificationEvents', params: [] })),
   rescheduleNotificationEvent: vi.fn(() => ({ sql: 'rescheduleNotificationEvent', params: [] })),
+  renewNotificationEventLease: vi.fn(() => ({ sql: 'renewNotificationEventLease', params: [] })),
   insertNotifications: vi.fn(() => ({ sql: 'insertNotifications', params: [] })),
   removeNotificationActor: vi.fn(() => ({ sql: 'removeNotificationActor', params: [] })),
 }))

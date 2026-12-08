@@ -33,14 +33,15 @@ export async function recordReportDecision(
       }))
 }
 
+// Call inside the transaction that creates the developer verification.
 export async function recordDeveloperVerified(
   tx: PrismaRepositoryClient,
-  input: { reportId: string; actorId: string },
+  input: { reportType: ListingType; reportId: string; actorId: string },
 ): Promise<void> {
   await new NotificationOutboxRepository(tx).record({
     type: NotificationEventType.LISTING_DEVELOPER_VERIFIED,
     actorId: input.actorId,
-    subjectType: reportSubjectType('handheld'),
+    subjectType: reportSubjectType(input.reportType),
     subjectId: input.reportId,
     params: {},
   })

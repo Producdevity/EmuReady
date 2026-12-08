@@ -29,6 +29,7 @@ function claimed(overrides: Partial<ClaimedNotificationEvent> = {}): ClaimedNoti
 }
 
 let claim: MockInstance<NotificationEventRepository['claim']>
+let renewLease: MockInstance<NotificationEventRepository['renewLease']>
 let complete: MockInstance<NotificationEventRepository['complete']>
 let fail: MockInstance<NotificationEventRepository['fail']>
 let reschedule: MockInstance<NotificationEventRepository['reschedule']>
@@ -37,7 +38,8 @@ let deliver: MockInstance<NotificationRecipientsService['deliver']>
 beforeEach(() => {
   vi.clearAllMocks()
   claim = vi.spyOn(NotificationEventRepository.prototype, 'claim').mockResolvedValue([])
-  complete = vi.spyOn(NotificationEventRepository.prototype, 'complete').mockResolvedValue()
+  renewLease = vi.spyOn(NotificationEventRepository.prototype, 'renewLease').mockResolvedValue(true)
+  complete = vi.spyOn(NotificationEventRepository.prototype, 'complete').mockResolvedValue(true)
   fail = vi.spyOn(NotificationEventRepository.prototype, 'fail').mockResolvedValue()
   reschedule = vi.spyOn(NotificationEventRepository.prototype, 'reschedule').mockResolvedValue()
   deliver = vi.spyOn(NotificationRecipientsService.prototype, 'deliver').mockResolvedValue(1)
@@ -59,8 +61,9 @@ describe('NotificationWorker', () => {
       subjectId: 'listing-1',
       params: { value: true },
     })
-    expect(complete).toHaveBeenNthCalledWith(1, 'event-1', 1)
-    expect(complete).toHaveBeenNthCalledWith(2, 'event-2', 0)
+    expect(renewLease).toHaveBeenCalledWith('event-1', 1, 60)
+    expect(complete).toHaveBeenNthCalledWith(1, 'event-1', 1, 1)
+    expect(complete).toHaveBeenNthCalledWith(2, 'event-2', 1, 0)
     expect(prisma.$transaction).toHaveBeenCalledTimes(2)
   })
 
@@ -71,7 +74,7 @@ describe('NotificationWorker', () => {
     await new NotificationWorker(prisma).runOnce()
 
     expect(complete).not.toHaveBeenCalled()
-    expect(reschedule).toHaveBeenCalledWith('event-1', 60, 0, 'deadlock')
+    expect(reschedule).toHaveBeenCalledWith('event-1', 2, 60, 0, 'deadlock')
     expect(fail).not.toHaveBeenCalled()
   })
 
@@ -81,7 +84,7 @@ describe('NotificationWorker', () => {
 
     await new NotificationWorker(prisma).runOnce()
 
-    expect(fail).toHaveBeenCalledWith('event-1', 'still broken')
+    expect(fail).toHaveBeenCalledWith('event-1', MAX_ATTEMPTS, 'still broken')
     expect(reschedule).not.toHaveBeenCalled()
     expect(logger.error).toHaveBeenCalled()
   })
@@ -92,7 +95,7 @@ describe('NotificationWorker', () => {
     await new NotificationWorker(prisma).runOnce()
 
     expect(deliver).not.toHaveBeenCalled()
-    expect(reschedule).toHaveBeenCalledWith('event-1', 60, -1, 'Unknown event type FUTURE_EVENT')
+    expect(reschedule).toHaveBeenCalledWith('event-1', 1, 60, -1, 'Unknown event type FUTURE_EVENT')
   })
 
   it('fails events whose params do not match the schema without retrying', async () => {
@@ -101,8 +104,50 @@ describe('NotificationWorker', () => {
     await new NotificationWorker(prisma).runOnce()
 
     expect(deliver).not.toHaveBeenCalled()
-    expect(fail).toHaveBeenCalledWith('event-1', expect.any(String))
+    expect(fail).toHaveBeenCalledWith('event-1', 1, expect.any(String))
     expect(reschedule).not.toHaveBeenCalled()
+  })
+
+  it('skips an event another worker reclaimed after the lease ran out', async () => {
+    claim.mockResolvedValue([claimed()])
+    renewLease.mockResolvedValue(false)
+
+    await new NotificationWorker(prisma).runOnce()
+
+    expect(deliver).not.toHaveBeenCalled()
+    expect(complete).not.toHaveBeenCalled()
+    expect(reschedule).not.toHaveBeenCalled()
+  })
+
+  it('rolls the delivery back when the claim was lost before completing', async () => {
+    claim.mockResolvedValue([claimed()])
+    complete.mockResolvedValue(false)
+
+    await new NotificationWorker(prisma).runOnce()
+
+    expect(deliver).toHaveBeenCalled()
+    await expect(vi.mocked(prisma.$transaction).mock.results[0]?.value).rejects.toThrow(
+      'Lost the claim',
+    )
+    expect(reschedule).toHaveBeenCalledWith('event-1', 1, 10, 0, expect.stringContaining('Lost'))
+  })
+
+  it('delivers broadcasts outside a transaction', async () => {
+    claim.mockResolvedValue([
+      claimed({
+        type: NotificationEventType.RELEASE_PUBLISHED,
+        actorId: null,
+        subjectType: NotificationSubjectType.RELEASE,
+        subjectId: 'release-1',
+        params: { versionName: '1.2.0' },
+      }),
+    ])
+    deliver.mockResolvedValue(500)
+
+    await new NotificationWorker(prisma).runOnce()
+
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+    expect(complete).toHaveBeenCalledWith('event-1', 1, 500)
   })
 
   it('backs off 10 s, 1 min, 5 min, 30 min, then 2 h', () => {

@@ -39,7 +39,34 @@ export class NotificationRecipientRepository extends PrismaRepository {
   async insert(draft: NotificationDraft): Promise<number> {
     const audience = draft.audience
     if (audience.kind === 'users' && audience.userIds.length === 0) return 0
+    const chunk = await this.insertChunk(draft, null, null)
+    return chunk.count
+  }
 
+  // Writes the audience in separately committed chunks, so a large audience never runs inside
+  // one long transaction. beforeChunk runs before each chunk and throws to stop.
+  async insertInChunks(
+    draft: NotificationDraft,
+    chunkSize: number,
+    beforeChunk: () => Promise<void>,
+  ): Promise<number> {
+    let total = 0
+    let afterUserId: string | null = null
+    for (;;) {
+      await beforeChunk()
+      const chunk = await this.insertChunk(draft, afterUserId, chunkSize)
+      total += chunk.count
+      if (chunk.candidateCount < chunkSize || chunk.lastCandidateId === null) return total
+      afterUserId = chunk.lastCandidateId
+    }
+  }
+
+  private async insertChunk(
+    draft: NotificationDraft,
+    afterUserId: string | null,
+    chunkSize: number | null,
+  ) {
+    const audience = draft.audience
     const rows = await this.prisma.$queryRawTyped(
       insertNotifications(
         draft.eventId,
@@ -56,8 +83,14 @@ export class NotificationRecipientRepository extends PrismaRepository {
         STAFF_ROLES,
         draft.mutedListingId,
         draft.mutedPcListingId,
+        afterUserId,
+        chunkSize,
       ),
     )
-    return rows[0]?.count ?? 0
+    return {
+      count: rows[0]?.count ?? 0,
+      candidateCount: rows[0]?.candidateCount ?? 0,
+      lastCandidateId: rows[0]?.lastCandidateId ?? null,
+    }
   }
 }

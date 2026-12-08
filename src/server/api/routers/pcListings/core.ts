@@ -32,7 +32,10 @@ import {
   invalidatePcListingSeo,
   invalidatePcListingSeoForUpdate,
 } from '@/server/cache/invalidation'
-import { recordReportVoted } from '@/server/notifications/events/report-events'
+import {
+  recordDeveloperVerified,
+  recordReportVoted,
+} from '@/server/notifications/events/report-events'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
@@ -556,15 +559,17 @@ export const coreRouter = createTRPCRouter({
         return AppError.badRequest('You have already verified this listing')
       }
 
-      return ctx.prisma.pcListingDeveloperVerification.create({
-        data: {
-          pcListingId,
-          verifiedBy: verifierId,
-          notes,
-        },
-        include: {
-          developer: { select: { id: true, name: true } },
-        },
+      return ctx.prisma.$transaction(async (tx) => {
+        const verification = await tx.pcListingDeveloperVerification.create({
+          data: { pcListingId, verifiedBy: verifierId, notes },
+          include: { developer: { select: { id: true, name: true } } },
+        })
+        await recordDeveloperVerified(tx, {
+          reportType: 'pc',
+          reportId: pcListingId,
+          actorId: verifierId,
+        })
+        return verification
       })
     }),
 
