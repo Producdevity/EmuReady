@@ -15,7 +15,7 @@ const root = vi.hoisted(() => ({
   userBan: { findUnique: vi.fn() },
 }))
 const models = vi.hoisted(() => ({
-  userBan: { findUnique: vi.fn(), updateMany: vi.fn() },
+  userBan: { findUnique: vi.fn(), updateMany: vi.fn(), count: vi.fn() },
   notificationEvent: { create: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: root }))
@@ -70,6 +70,7 @@ beforeEach(() => {
     input.include ? lifted : { notes: null },
   )
   models.userBan.updateMany.mockResolvedValue({ count: 1 })
+  models.userBan.count.mockResolvedValue(0)
   models.notificationEvent.create.mockResolvedValue({ id: 'event-1' })
 })
 

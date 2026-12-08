@@ -169,6 +169,14 @@ export class UserBansRepository extends BaseRepository {
     return lifted
   }
 
+  // A ban that is not lifted keeps its nullified votes nullified, expired or not.
+  async hasOtherVoteNullifyingBan(userId: string, banId: string) {
+    const count = await this.prisma.userBan.count({
+      where: { userId, id: { not: banId }, isActive: true, votesNullified: true },
+    })
+    return count > 0
+  }
+
   async delete(id: string) {
     // Check if ban exists
     const ban = await this.byId(id)

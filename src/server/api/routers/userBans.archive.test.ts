@@ -21,7 +21,7 @@ const root = vi.hoisted(() => ({
   userBan: { findUnique: vi.fn() },
 }))
 const models = vi.hoisted(() => ({
-  userBan: { findUnique: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
+  userBan: { findUnique: vi.fn(), updateMany: vi.fn(), update: vi.fn(), count: vi.fn() },
   notificationEvent: { create: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: root }))
@@ -78,6 +78,7 @@ beforeEach(() => {
     input.select ? { notes: null } : liftedBan,
   )
   models.userBan.updateMany.mockResolvedValue({ count: 1 })
+  models.userBan.count.mockResolvedValue(0)
   models.userBan.update.mockImplementation(async (input: { data: { notes: string } }) => ({
     ...liftedBan,
     notes: input.data.notes,
@@ -104,6 +105,9 @@ it('lifts an active ban before archiving it and records one unban event', async 
     select: { id: true },
   })
   expect(restoreUserVotes).toHaveBeenCalledOnce()
+  expect(models.userBan.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+    models.userBan.update.mock.invocationCallOrder[0] ?? 0,
+  )
   expect(models.userBan.update).toHaveBeenCalledWith(
     expect.objectContaining({
       where: { id: banId },
@@ -118,6 +122,18 @@ it('lifts an active ban before archiving it and records one unban event', async 
     prisma,
     expect.objectContaining({ action: AuditAction.ARCHIVE }),
   )
+})
+
+it('keeps votes nullified while another vote-nullifying ban is not lifted', async () => {
+  models.userBan.count.mockResolvedValue(1)
+
+  await caller.delete({ id: banId })
+
+  expect(models.userBan.count).toHaveBeenCalledWith({
+    where: { userId, id: { not: banId }, isActive: true, votesNullified: true },
+  })
+  expect(models.notificationEvent.create).toHaveBeenCalledOnce()
+  expect(restoreUserVotes).not.toHaveBeenCalled()
 })
 
 it('archives an inactive ban without notifying anyone', async () => {

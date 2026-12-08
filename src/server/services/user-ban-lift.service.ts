@@ -18,11 +18,17 @@ export async function liftActiveUserBan(
   trustChanges: TrustScoreChange[],
   input: LiftActiveUserBanInput,
 ) {
-  const lifted = await new UserBansRepository(tx).lift(input.ban.id, input.actorId, input.notes)
+  const bans = new UserBansRepository(tx)
+  const lifted = await bans.lift(input.ban.id, input.actorId, input.notes)
   if (!lifted) return null
   await recordUserUnbanned(tx, { userId: input.ban.userId, actorId: input.actorId })
 
-  const restorationResult = input.ban.votesNullified
+  // Nullified votes are not tied to a ban, so they are restored only when the last ban that
+  // nullified them is lifted.
+  const restoreVotes =
+    input.ban.votesNullified &&
+    !(await bans.hasOtherVoteNullifyingBan(input.ban.userId, input.ban.id))
+  const restorationResult = restoreVotes
     ? await restoreUserVotes(tx, {
         trustChanges,
         userId: input.ban.userId,

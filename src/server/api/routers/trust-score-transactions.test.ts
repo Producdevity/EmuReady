@@ -26,6 +26,7 @@ const models = vi.hoisted(() => ({
     create: vi.fn(),
     update: vi.fn(),
     updateMany: vi.fn(),
+    count: vi.fn(),
   },
   notificationEvent: { create: vi.fn() },
 }))
@@ -176,6 +177,7 @@ beforeEach(() => {
   )
   models.userBan.updateMany.mockResolvedValue({ count: 1 })
   models.userBan.findFirst.mockResolvedValue(null)
+  models.userBan.count.mockResolvedValue(0)
   models.notificationEvent.create.mockResolvedValue({ id: 'event-1' })
   models.userBan.create.mockResolvedValue(ban)
   models.userBan.update.mockResolvedValue(ban)
