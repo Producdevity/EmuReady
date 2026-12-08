@@ -652,6 +652,20 @@ describe('user administration and edits', () => {
     expect(database.user.findUnique).toHaveBeenCalledTimes(1)
   })
 
+  it('treats assigning the current role as a no-op without an event or Clerk sync', async () => {
+    database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.AUTHOR })
+    const result = await caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
+      userId: targetId,
+      role: Role.AUTHOR,
+    })
+    expect(result).toEqual({ success: true })
+    expect(database.$transaction).not.toHaveBeenCalled()
+    expect(database.user.update).not.toHaveBeenCalled()
+    expect(database.notificationEvent.create).not.toHaveBeenCalled()
+    expect(effects.syncRole).not.toHaveBeenCalled()
+    expect(effects.invalidate).not.toHaveBeenCalled()
+  })
+
   it('returns only the canonical persisted name and bio after a profile write', async () => {
     database.user.findUnique.mockResolvedValue({
       id: userId,

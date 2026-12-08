@@ -251,6 +251,7 @@ export class UserService {
     ) {
       return ResourceError.user.needsPermissionToAssignSuperAdmin()
     }
+    if (target.role === input.role) return { success: true }
     await this.repository.changeRole({
       userId: target.id,
       actorId: user.userId,

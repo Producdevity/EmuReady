@@ -262,7 +262,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.append).not.toHaveBeenCalled()
     })
 
-    it('rejects a banned author atomically before reporting why approval failed', async () => {
+    it('rejects a banned author atomically without an undeliverable author notification', async () => {
       const run = setup(reportType, ApprovalStatus.PENDING)
       run.record.author.userBans.push({ reason: 'Spam', expiresAt: null })
       await expect(
@@ -275,9 +275,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.record.status).toBe(ApprovalStatus.REJECTED)
       expect(run.contribution()).toBe(-8)
       expect(completeReportApproval).toHaveBeenCalledOnce()
-      const reason = run.recordDecision.mock.calls[0]?.[0].reason
-      expect(reason).toMatch(/banned/)
-      expect(reason).not.toContain('Spam')
+      expect(run.recordDecision).not.toHaveBeenCalled()
     })
 
     it('ignores expired bans', async () => {

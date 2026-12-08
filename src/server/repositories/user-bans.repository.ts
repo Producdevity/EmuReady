@@ -142,10 +142,10 @@ export class UserBansRepository extends BaseRepository {
 
     if (!ban) throw ResourceError.userBan.notFound()
 
-    return this.handleDatabaseOperation(
+    const { count } = await this.handleDatabaseOperation(
       () =>
-        this.prisma.userBan.update({
-          where: { id },
+        this.prisma.userBan.updateMany({
+          where: { id, isActive: true },
           data: {
             isActive: false,
             unbannedById,
@@ -156,10 +156,17 @@ export class UserBansRepository extends BaseRepository {
                 : `Unban notes: ${unbannedNotes}`
               : ban.notes,
           },
-          include: UserBansRepository.includes.default,
         }),
       'UserBan',
     )
+    if (count === 0) return null
+
+    const lifted = await this.prisma.userBan.findUnique({
+      where: { id },
+      include: UserBansRepository.includes.default,
+    })
+    if (!lifted) throw ResourceError.userBan.notFound()
+    return lifted
   }
 
   async delete(id: string) {

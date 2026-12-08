@@ -29,13 +29,6 @@ type ChangeStatusInput = {
 // Keeps each Serializable transaction short enough to finish within its timeout under load.
 const REVIEW_BATCH_SIZE = 25
 
-// Ban reasons are moderator-only; the author is told only that the ban caused the rejection.
-function notificationNotes(change: { banReason: string | null; notes: string | null }) {
-  return change.banReason === null
-    ? change.notes
-    : 'Automatically rejected because your account is currently banned'
-}
-
 export class ReportApprovalService {
   constructor(private readonly repository: ReportApprovalRepository) {}
 
@@ -173,14 +166,16 @@ export class ReportApprovalService {
       newStatus,
       reason: notes ?? 'Report status changed',
     })
-    const banReason = ban?.reason ?? null
-    await repository.recordDecision({
-      reportType: input.reportType,
-      reportId: input.reportId,
-      actorId: input.actor.id,
-      status: newStatus,
-      reason: notificationNotes({ banReason, notes }),
-    })
-    return { report, updated, changed: true, trustChange, banReason, notes }
+    // Banned users receive no notifications, and the ban notice already told the author.
+    if (!ban) {
+      await repository.recordDecision({
+        reportType: input.reportType,
+        reportId: input.reportId,
+        actorId: input.actor.id,
+        status: newStatus,
+        reason: notes,
+      })
+    }
+    return { report, updated, changed: true, trustChange, banReason: ban?.reason ?? null, notes }
   }
 }

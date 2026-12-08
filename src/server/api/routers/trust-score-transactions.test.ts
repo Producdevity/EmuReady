@@ -20,7 +20,13 @@ const root = vi.hoisted(() => ({
 }))
 const models = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
-  userBan: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+  userBan: {
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    updateMany: vi.fn(),
+  },
   notificationEvent: { create: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: root }))
@@ -165,13 +171,14 @@ beforeEach(() => {
   models.user.findUnique.mockImplementation(async (input: { where: { id: string } }) => ({
     role: input.where.id === actorId ? Role.ADMIN : Role.USER,
   }))
-  models.userBan.findUnique.mockResolvedValue(ban)
+  models.userBan.findUnique.mockImplementation(async (input: { include?: unknown }) =>
+    input.include ? lifted : ban,
+  )
+  models.userBan.updateMany.mockResolvedValue({ count: 1 })
   models.userBan.findFirst.mockResolvedValue(null)
   models.notificationEvent.create.mockResolvedValue({ id: 'event-1' })
   models.userBan.create.mockResolvedValue(ban)
-  models.userBan.update.mockImplementation(async (input: { data: { isActive?: boolean } }) =>
-    input.data.isActive === false ? lifted : ban,
-  )
+  models.userBan.update.mockResolvedValue(ban)
   vi.mocked(nullifyUserVotes).mockImplementation(async (_tx, input) => {
     input.trustChanges.push(change)
     return nullification

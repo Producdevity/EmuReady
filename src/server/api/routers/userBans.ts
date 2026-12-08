@@ -233,6 +233,7 @@ export const userBansRouter = createTRPCRouter({
       ctx.prisma,
       async (tx, trustChanges) => {
         const liftedBan = await new UserBansRepository(tx).lift(id, unbannedById, notes)
+        if (!liftedBan) return ResourceError.userBan.alreadyInactive()
         await recordUserUnbanned(tx, { userId: ban.userId, actorId: unbannedById })
 
         let restoreResult: Awaited<ReturnType<typeof restoreUserVotes>> | null = null
