@@ -193,6 +193,9 @@ const operations = [
 
 beforeEach(() => {
   vi.clearAllMocks()
+  transaction.mockImplementation(async (run: (tx: typeof database) => Promise<unknown>) =>
+    run(database),
+  )
   database.userBlock.findMany.mockResolvedValue([])
   database.userBlock.findFirst.mockResolvedValue(null)
   database.performanceScale.findFirst.mockResolvedValue(null)

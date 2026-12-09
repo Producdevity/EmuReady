@@ -1,0 +1,51 @@
+name: CPU Request
+description: Request a CPU that is missing from the PC Compatibility Report form.
+title: "[CPU Request]: "
+labels: ["hardware-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Name the exact CPU model and link a source for it, so it can be added without guessing.
+
+  - type: checkboxes
+    id: existing-cpu
+    attributes:
+      label: Existing CPU Check
+      options:
+        - label: I searched the CPU list on the PC Compatibility Report form and this CPU is not there.
+          required: true
+
+  - type: input
+    id: cpu-manufacturer
+    attributes:
+      label: Manufacturer
+      placeholder: AMD, Intel, Apple, Qualcomm
+    validations:
+      required: true
+
+  - type: input
+    id: cpu-model
+    attributes:
+      label: Full Model Name
+      description: The exact model as the manufacturer names it.
+      placeholder: Ryzen 7 7800X3D
+    validations:
+      required: true
+
+  - type: input
+    id: cpu-source
+    attributes:
+      label: Source Link
+      description: An official product page or another reliable specification source.
+      placeholder: https://...
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional-notes
+    attributes:
+      label: Additional Notes
+      description: Variants, laptop or desktop version, or anything else we should know.
+    validations:
+      required: false

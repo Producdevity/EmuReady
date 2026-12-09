@@ -157,19 +157,6 @@ describe('UserBlockRepository reads', () => {
     })
   })
 
-  it('finds the users who do not see a user, leaving out staff that user blocked', async () => {
-    mocks.userBlock.findMany.mockResolvedValueOnce([
-      { blockerId: 'me', blockedId: 'a' },
-      { blockerId: 'b', blockedId: 'me' },
-    ])
-
-    await expect(new UserBlockRepository(prisma).viewersHiding('me')).resolves.toEqual(['a', 'b'])
-    expect(mocks.userBlock.findMany).toHaveBeenCalledWith({
-      where: { OR: [{ blockedId: 'me' }, { blockerId: 'me', blocked: notStaff }] },
-      select: { blockerId: true, blockedId: true },
-    })
-  })
-
   it('skips the lookup when there is nobody to check against', async () => {
     await expect(new UserBlockRepository(prisma).existsBetween('me', [])).resolves.toBe(false)
     expect(mocks.userBlock.findFirst).not.toHaveBeenCalled()

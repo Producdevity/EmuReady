@@ -3,6 +3,7 @@ import { createUserBlockService } from '@/features/user-blocks/server/user-block
 import { AppError, ResourceError } from '@/lib/errors'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
+import { recordReportPublished } from '@/server/notifications/events/report-events'
 import { pruneHiddenCommentSubtrees } from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
@@ -323,6 +324,7 @@ export class ListingsRepository extends BaseRepository {
 
     // My listings filter
     if (filters.myListings && filters.userId) where.authorId = filters.userId
+    if (filters.authorId) where.authorId = filters.authorId
 
     return andWhere(where, hiddenAuthorsWhere(hiddenUserIds))
   }
@@ -717,15 +719,18 @@ export class ListingsRepository extends BaseRepository {
     const hiddenUserIds = await this.userBlocks.hiddenUserIds(viewerId)
     const listings = await this.prisma.listing.findMany({
       where: andWhere<Prisma.ListingWhereInput>(
-        {
-          status: ApprovalStatus.APPROVED,
-          game: {
+        andWhere<Prisma.ListingWhereInput>(
+          {
             status: ApprovalStatus.APPROVED,
+            game: {
+              status: ApprovalStatus.APPROVED,
+            },
+            // Filter by success rate using materialized column
+            successRate: { gte: 0.7 },
+            voteCount: { gte: 1 }, // Ensure at least one vote
           },
-          // Filter by success rate using materialized column
-          successRate: { gte: 0.7 },
-          voteCount: { gte: 1 }, // Ensure at least one vote
-        },
+          buildReportAuthorVisibilityFilter(null, viewerId),
+        ),
         hiddenAuthorsWhere(hiddenUserIds),
       ),
       take: limit,
@@ -772,13 +777,16 @@ export class ListingsRepository extends BaseRepository {
     const hiddenUserIds = await this.userBlocks.hiddenUserIds(options.viewerId)
     const listings = await this.prisma.listing.findMany({
       where: andWhere<Prisma.ListingWhereInput>(
-        {
-          status: ApprovalStatus.APPROVED,
-          game: {
+        andWhere<Prisma.ListingWhereInput>(
+          {
             status: ApprovalStatus.APPROVED,
-            ...(options.showNsfw ? {} : { isErotic: false }),
+            game: {
+              status: ApprovalStatus.APPROVED,
+              ...(options.showNsfw ? {} : { isErotic: false }),
+            },
           },
-        },
+          buildReportAuthorVisibilityFilter(null, options.viewerId),
+        ),
         hiddenAuthorsWhere(hiddenUserIds),
       ),
       orderBy: { createdAt: 'desc' },
@@ -822,30 +830,9 @@ export class ListingsRepository extends BaseRepository {
     return this.list({ gameId, userId, limit: 100 })
   }
 
-  /**
-   * Get user's listings
-   */
-  async listByUserId(
-    userId: string,
-    includeUnapproved: boolean = false,
-    viewerId?: string,
-  ): ReturnType<ListingsRepository['list']> {
-    if (viewerId && viewerId !== userId) {
-      const hiddenUserIds = await this.userBlocks.hiddenUserIds(viewerId)
-      if (hiddenUserIds.includes(userId)) {
-        return { listings: [], pagination: paginate({ total: 0, page: 1, limit: 20 }) }
-      }
-    }
-
-    const filters: ListingFilters = {
-      authorId: userId,
-      userId,
-      myListings: true,
-    }
-
-    if (!includeUnapproved) filters.approvalStatus = ApprovalStatus.APPROVED
-
-    return this.list(filters)
+  /** Approved reports by `authorId`, as seen by the viewer described in `viewer`. */
+  listByUserId(authorId: string, viewer: Pick<ListingFilters, 'userId' | 'userRole' | 'showNsfw'>) {
+    return this.list({ ...viewer, authorId, approvalStatus: ApprovalStatus.APPROVED })
   }
 
   /**
@@ -930,6 +917,14 @@ export class ListingsRepository extends BaseRepository {
             customFieldDefinitionId: cfv.customFieldDefinitionId,
             value: cfv.value === null || cfv.value === undefined ? Prisma.JsonNull : cfv.value,
           })),
+        })
+      }
+
+      if (status === ApprovalStatus.APPROVED) {
+        await recordReportPublished(tx, {
+          reportType: 'handheld',
+          reportId: newListing.id,
+          actorId: authorId,
         })
       }
 

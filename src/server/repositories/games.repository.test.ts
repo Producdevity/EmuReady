@@ -204,6 +204,47 @@ describe('GamesRepository - batchBySteamAppIds', () => {
     )
   })
 
+  it('should exclude listings by hidden users', async () => {
+    const steamAppIdToName = new Map([['220', 'Half-Life 2']])
+
+    vi.mocked(prisma.game.findMany).mockResolvedValueOnce([mockGame1])
+
+    await repository.batchBySteamAppIds(steamAppIdToName, {
+      hiddenUserIds: ['hidden-1', 'hidden-2'],
+    })
+
+    expect(vi.mocked(prisma.game.findMany)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          listings: expect.objectContaining({
+            where: {
+              status: ApprovalStatus.APPROVED,
+              AND: [{ NOT: { author: { id: { in: ['hidden-1', 'hidden-2'] } } } }],
+            },
+          }),
+        }),
+      }),
+    )
+  })
+
+  it('should not add an author filter when no users are hidden', async () => {
+    const steamAppIdToName = new Map([['220', 'Half-Life 2']])
+
+    vi.mocked(prisma.game.findMany).mockResolvedValueOnce([mockGame1])
+
+    await repository.batchBySteamAppIds(steamAppIdToName, { hiddenUserIds: [] })
+
+    expect(vi.mocked(prisma.game.findMany)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          listings: expect.objectContaining({
+            where: { status: ApprovalStatus.APPROVED },
+          }),
+        }),
+      }),
+    )
+  })
+
   it('should handle large batches efficiently', async () => {
     const largeBatch = new Map<string, string>()
     const mockGames = []
@@ -250,5 +291,85 @@ describe('GamesRepository - batchBySteamAppIds', () => {
     const results = await repository.batchBySteamAppIds(emptyMap)
 
     expect(results).toHaveLength(0)
+  })
+})
+
+describe('GamesRepository - byId viewer filtering', () => {
+  const VIEWER_ID = 'viewer-1'
+  const HIDDEN_ID = 'hidden-1'
+
+  const findUnique = vi.fn()
+  const findBlocks = vi.fn()
+  let repository: GamesRepository
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    findUnique.mockResolvedValue(null)
+    findBlocks.mockResolvedValue([])
+    const prisma = {
+      game: { findUnique },
+      userBlock: { findMany: findBlocks },
+    } as unknown as PrismaClient
+    repository = new GamesRepository(prisma)
+  })
+
+  it('excludes reports by users hidden from the viewer', async () => {
+    findBlocks.mockResolvedValueOnce([{ blockerId: VIEWER_ID, blockedId: HIDDEN_ID }])
+
+    await repository.byId('game-1', true, VIEWER_ID)
+
+    const hiddenAuthors = { NOT: { author: { id: { in: [HIDDEN_ID] } } } }
+    expect(findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          listings: expect.objectContaining({
+            where: { status: ApprovalStatus.APPROVED, AND: [hiddenAuthors] },
+          }),
+          pcListings: expect.objectContaining({
+            where: { status: ApprovalStatus.APPROVED, AND: [hiddenAuthors] },
+          }),
+        }),
+      }),
+    )
+  })
+
+  it('combines the hidden-author filter with the banned-author filter', async () => {
+    findBlocks.mockResolvedValueOnce([{ blockerId: VIEWER_ID, blockedId: HIDDEN_ID }])
+
+    await repository.byId('game-1', false, VIEWER_ID)
+
+    expect(findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          listings: expect.objectContaining({
+            where: expect.objectContaining({
+              AND: [
+                {
+                  OR: [
+                    { authorId: null, status: ApprovalStatus.APPROVED },
+                    { author: { userBans: expect.objectContaining({ none: expect.anything() }) } },
+                  ],
+                },
+                { NOT: { author: { id: { in: [HIDDEN_ID] } } } },
+              ],
+            }),
+          }),
+        }),
+      }),
+    )
+  })
+
+  it('does not query blocks or filter authors without a viewer', async () => {
+    await repository.byId('game-1', true)
+
+    expect(findBlocks).not.toHaveBeenCalled()
+    expect(findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          listings: expect.objectContaining({ where: { status: ApprovalStatus.APPROVED } }),
+          pcListings: expect.objectContaining({ where: { status: ApprovalStatus.APPROVED } }),
+        }),
+      }),
+    )
   })
 })

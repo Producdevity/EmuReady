@@ -393,6 +393,7 @@ export class GamesRepository extends BaseRepository {
    *
    * @param id - The game's unique identifier
    * @param canSeeBannedUsers - Whether to include content from banned users
+   * @param viewerId - Reports by users hidden from this viewer (block either way) are excluded
    * @returns Complete game data with listings or null if not found
    */
   async byId(

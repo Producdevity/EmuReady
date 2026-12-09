@@ -29,8 +29,9 @@ Fixes # (issue)
 
 ## Checklist
 
-- [ ] My code follows the [style guidelines](https://github.com/Producdevity/EmuReady/blob/master/CONTRIBUTING.md#code-style) of this project
-- [ ] I have performed a self-review of my code
+- [ ] My code follows the [style guidelines](https://github.com/Producdevity/EmuReady/blob/staging/CONTRIBUTING.md#code-style) of this project
+- [ ] I have performed a self-review of my code and can explain every change
+- [ ] I used an AI assistant for this change (see [Understand what you submit](https://github.com/Producdevity/EmuReady/blob/staging/CONTRIBUTING.md#understand-what-you-submit))
 - [ ] I have updated relevant documentation, or no documentation update is needed
 - [ ] I have checked that all checks (lint, typecheck, test) pass
 

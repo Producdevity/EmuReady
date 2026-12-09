@@ -13,7 +13,6 @@ import { ResourceError } from '@/lib/errors'
 import { type MutationSuccess } from '@/schemas/common'
 import { requireActorPermission, requireUserActor, type Actor } from '@/server/auth/actor'
 import { invalidateUser } from '@/server/cache/invalidation'
-import { NOTIFICATION_EVENTS, notificationEventEmitter } from '@/server/notifications/eventEmitter'
 import { type UserBlockRepository } from '@/server/repositories/user-block.repository'
 import {
   buildTopContributorsSummary,
@@ -22,7 +21,7 @@ import {
   type RawContributor,
 } from '@/server/services/contributors.service'
 import { paginatedResponse } from '@/server/utils/pagination'
-import { updateUserRole } from '@/server/utils/roleSync'
+import { syncRoleToClerk } from '@/server/utils/roleSync'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { sanitizeBio } from '@/utils/sanitization'
 import { Role } from '@orm'
@@ -252,25 +251,19 @@ export class UserService {
     ) {
       return ResourceError.user.needsPermissionToAssignSuperAdmin()
     }
-    await updateUserRole(input.userId, input.role)
+    if (target.role === input.role) return { success: true }
+    await this.repository.changeRole({
+      userId: target.id,
+      actorId: user.userId,
+      oldRole: target.role,
+      newRole: input.role,
+    })
+    await syncRoleToClerk(target.id, input.role)
     analytics.admin.userRoleChanged({
       userId: target.id,
       adminId: user.userId,
       oldRole: target.role,
       newRole: input.role,
-    })
-    notificationEventEmitter.emitNotificationEvent({
-      eventType: NOTIFICATION_EVENTS.USER_ROLE_CHANGED,
-      entityType: 'user',
-      entityId: target.id,
-      triggeredBy: user.userId,
-      payload: {
-        userId: target.id,
-        oldRole: target.role,
-        newRole: input.role,
-        changedBy: user.userId,
-        changedAt: new Date().toISOString(),
-      },
     })
     await invalidateUser(input.userId)
     return { success: true }

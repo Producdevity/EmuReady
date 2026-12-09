@@ -336,7 +336,7 @@ function UserDetailsPage() {
                       <LocalizedDate date={userQuery.data.createdAt ?? new Date()} format="date" />
                     </span>
                   </div>
-                  {followCountsQuery.data && (
+                  {followCountsQuery.data && !blockedByViewer && (
                     <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400 justify-center lg:justify-start mb-3">
                       <button
                         type="button"

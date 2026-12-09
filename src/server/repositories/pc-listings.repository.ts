@@ -8,9 +8,11 @@ import { createUserBlockService } from '@/features/user-blocks/server/user-block
 import { AppError, ResourceError } from '@/lib/errors'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
+import { recordReportPublished } from '@/server/notifications/events/report-events'
 import { hiddenCommentSubtreeIds, threadAuthorIds } from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { toPrismaCustomFieldValue } from '@/server/utils/prisma-json'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { calculateWilsonScore } from '@/utils/wilson-score'
@@ -539,6 +541,7 @@ export class PcListingsRepository extends BaseRepository {
             select: { commentId: true, value: true },
           })
         : Promise.resolve([]),
+      this.assertThreadVisible(pcListingId, viewerId),
     ])
 
     const hiddenCommentIds =
@@ -552,6 +555,16 @@ export class PcListingsRepository extends BaseRepository {
         ...comment,
         userVote: votesByComment.get(comment.id) ?? null,
       }))
+  }
+
+  // A block that hides the report also hides its comments.
+  private async assertThreadVisible(pcListingId: string, viewerId: string | undefined) {
+    if (!viewerId) return
+    const report = await this.prisma.pcListing.findUnique({
+      where: { id: pcListingId },
+      select: { authorId: true },
+    })
+    await this.userBlocks.assertReportVisible(viewerId, report?.authorId ?? null)
   }
 
   async commentTargets(pcListingId: string, parentId?: string | null) {
@@ -570,6 +583,23 @@ export class PcListingsRepository extends BaseRepository {
       parent,
       threadAuthorIds: authorIds,
     }
+  }
+
+  createComment(input: {
+    content: string
+    userId: string
+    pcListingId: string
+    parentId?: string | null
+  }) {
+    return this.prisma.pcListingComment.create({
+      data: {
+        content: input.content,
+        userId: input.userId,
+        pcListingId: input.pcListingId,
+        parentId: input.parentId ?? null,
+      },
+      include: { user: { select: { id: true, name: true, profileImage: true, role: true } } },
+    })
   }
 
   /** Authors of `commentId` and every comment above it. */
@@ -790,48 +820,57 @@ export class PcListingsRepository extends BaseRepository {
     if (!isSystemCompatible)
       return AppError.badRequest("The selected emulator does not support this game's system")
 
-    const canAutoApprove = await canUserAutoApprove(authorId, this.prisma)
-    const isAuthorOrHigher = roleIncludesRole(userRole, Role.AUTHOR)
-    const status: ApprovalStatus =
-      canAutoApprove || isAuthorOrHigher ? ApprovalStatus.APPROVED : ApprovalStatus.PENDING
+    const created = await this.prisma.$transaction(async (tx) => {
+      const canAutoApprove = await canUserAutoApprove(authorId, tx)
+      const isAuthorOrHigher = roleIncludesRole(userRole, Role.AUTHOR)
+      const status: ApprovalStatus =
+        canAutoApprove || isAuthorOrHigher ? ApprovalStatus.APPROVED : ApprovalStatus.PENDING
 
-    // Create
-    const created = await this.prisma.pcListing.create({
-      data: {
-        gameId,
-        cpuId,
-        ...(gpuId ? { gpuId } : {}),
-        emulatorId,
-        performanceId,
-        memorySize,
-        os,
-        osVersion,
-        notes: notes?.trim() ?? null,
-        authorId,
-        status,
-        successRate: calculateWilsonScore(0, 0),
-        ...((canAutoApprove || isAuthorOrHigher) && {
-          processedByUserId: authorId,
-          processedAt: new Date(),
-          processedNotes:
-            isAuthorOrHigher && !canAutoApprove
-              ? 'Auto-approved (Author or higher role)'
-              : 'Auto-approved (Trusted user)',
-        }),
-      },
+      const pcListing = await tx.pcListing.create({
+        data: {
+          gameId,
+          cpuId,
+          ...(gpuId ? { gpuId } : {}),
+          emulatorId,
+          performanceId,
+          memorySize,
+          os,
+          osVersion,
+          notes: notes?.trim() ?? null,
+          authorId,
+          status,
+          successRate: calculateWilsonScore(0, 0),
+          ...((canAutoApprove || isAuthorOrHigher) && {
+            processedByUserId: authorId,
+            processedAt: new Date(),
+            processedNotes:
+              isAuthorOrHigher && !canAutoApprove
+                ? 'Auto-approved (Author or higher role)'
+                : 'Auto-approved (Trusted user)',
+          }),
+        },
+      })
+
+      if (customFieldValues && customFieldValues.length > 0) {
+        await tx.pcListingCustomFieldValue.createMany({
+          data: customFieldValues.map((cfv) => ({
+            pcListingId: pcListing.id,
+            customFieldDefinitionId: cfv.customFieldDefinitionId,
+            value: toPrismaCustomFieldValue(cfv.value),
+          })),
+        })
+      }
+
+      if (status === ApprovalStatus.APPROVED) {
+        await recordReportPublished(tx, {
+          reportType: 'pc',
+          reportId: pcListing.id,
+          actorId: authorId,
+        })
+      }
+      return pcListing
     })
 
-    if (customFieldValues && customFieldValues.length > 0) {
-      await this.prisma.pcListingCustomFieldValue.createMany({
-        data: customFieldValues.map((cfv) => ({
-          pcListingId: created.id,
-          customFieldDefinitionId: cfv.customFieldDefinitionId,
-          value: cfv.value as Prisma.InputJsonValue,
-        })),
-      })
-    }
-
-    // Return with standard include
     const result = await this.prisma.pcListing.findUnique({
       where: { id: created.id },
       include: PcListingsRepository.includes.forList,

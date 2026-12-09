@@ -1,3 +1,5 @@
+import { GameModerationRepository } from '@/features/games/moderation/server/game-moderation.repository'
+import { GameModerationService } from '@/features/games/moderation/server/game-moderation.service'
 import { ReportApprovalRepository } from '@/features/reports/approval/server/report-approval.repository'
 import { ReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
 import { ReportApprovalResultSchema } from '@/features/reports/approval/shared/report-approval.schemas'
@@ -24,7 +26,10 @@ import {
   mobileManageUsersProcedure,
   mobileViewStatisticsProcedure,
 } from '@/server/api/mobileContext'
+import { createActorFromSession } from '@/server/auth/actor'
+import { recordUserBanned } from '@/server/notifications/events/user-events'
 import { logAudit } from '@/server/services/audit.service'
+import { ReportModerationService } from '@/server/services/report-moderation.service'
 import { paginate } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
 import { canBanUser } from '@/utils/permission-system'
@@ -213,59 +218,24 @@ export const mobileAdminRouter = createMobileTRPCRouter({
    */
   approveGame: mobileApproveGamesProcedure
     .input(MobileAdminApproveGameSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { gameId } = input
-      const adminUserId = ctx.session.user.id
-
-      const game = await ctx.prisma.game.findUnique({ where: { id: gameId } })
-
-      if (!game) return ResourceError.game.notFound()
-
-      if (game.status !== ApprovalStatus.PENDING) return ResourceError.game.alreadyProcessed()
-
-      return await ctx.prisma.game.update({
-        where: { id: gameId },
-        data: {
-          status: ApprovalStatus.APPROVED,
-          approvedBy: adminUserId,
-          approvedAt: new Date(),
-        },
-        include: {
-          system: true,
-          submitter: { select: { id: true, name: true, email: true } },
-        },
-      })
-    }),
+    .mutation(({ ctx, input }) =>
+      new GameModerationService(new GameModerationRepository(ctx.prisma)).review(
+        createActorFromSession(ctx.session),
+        { id: input.gameId, status: ApprovalStatus.APPROVED },
+      ),
+    ),
 
   /**
    * Reject a game
    */
   rejectGame: mobileApproveGamesProcedure
     .input(MobileAdminRejectGameSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { gameId } = input
-      const adminUserId = ctx.session.user.id
-
-      const game = await ctx.prisma.game.findUnique({ where: { id: gameId } })
-
-      if (!game) return ResourceError.game.notFound()
-
-      if (game.status !== ApprovalStatus.PENDING) return ResourceError.game.alreadyProcessed()
-
-      return await ctx.prisma.game.update({
-        where: { id: gameId },
-        data: {
-          status: ApprovalStatus.REJECTED,
-          approvedBy: adminUserId,
-          approvedAt: new Date(),
-          // TODO: Add rejectionNotes field to schema
-        },
-        include: {
-          system: true,
-          submitter: { select: { id: true, name: true, email: true } },
-        },
-      })
-    }),
+    .mutation(({ ctx, input }) =>
+      new GameModerationService(new GameModerationRepository(ctx.prisma)).review(
+        createActorFromSession(ctx.session),
+        { id: input.gameId, status: ApprovalStatus.REJECTED, notes: input.notes },
+      ),
+    ),
 
   /**
    * Get user reports
@@ -312,28 +282,11 @@ export const mobileAdminRouter = createMobileTRPCRouter({
   updateReportStatus: mobileAdminProcedure
     .input(MobileAdminUpdateReportStatusSchema)
     .mutation(async ({ ctx, input }) => {
-      const { reportId, status, notes } = input
-      const adminUserId = ctx.session.user.id
-
-      const report = await ctx.prisma.listingReport.findUnique({
-        where: { id: reportId },
-      })
-
-      if (!report) return ResourceError.listingReport.notFound()
-
-      return await ctx.prisma.listingReport.update({
-        where: { id: reportId },
-        data: {
-          status,
-          reviewedById: adminUserId,
-          reviewNotes: notes,
-          reviewedAt: new Date(),
-        },
-        include: {
-          listing: { select: { id: true } },
-          reportedBy: { select: { id: true, name: true } },
-          reviewedBy: { select: { id: true, name: true } },
-        },
+      return new ReportModerationService(ctx.prisma).updateListingReportStatus({
+        id: input.reportId,
+        status: input.status,
+        reviewNotes: input.notes,
+        reviewerId: ctx.session.user.id,
       })
     }),
 
@@ -413,18 +366,22 @@ export const mobileAdminRouter = createMobileTRPCRouter({
         return AppError.badRequest('Expiration date must be in the future')
       }
 
-      const created = await ctx.prisma.userBan.create({
-        data: {
-          userId,
-          reason,
-          bannedById: adminUserId,
-          expiresAt: expiresAt ? new Date(expiresAt) : null,
-          isActive: true,
-        },
-        include: {
-          user: { select: { id: true, name: true, email: true } },
-          bannedBy: { select: { id: true, name: true } },
-        },
+      const created = await ctx.prisma.$transaction(async (tx) => {
+        const ban = await tx.userBan.create({
+          data: {
+            userId,
+            reason,
+            bannedById: adminUserId,
+            expiresAt: expiresAt ? new Date(expiresAt) : null,
+            isActive: true,
+          },
+          include: {
+            user: { select: { id: true, name: true, email: true } },
+            bannedBy: { select: { id: true, name: true } },
+          },
+        })
+        await recordUserBanned(tx, { userId, actorId: adminUserId, expiresAt: ban.expiresAt })
+        return ban
       })
       void logAudit(ctx.prisma, {
         actorId: adminUserId,

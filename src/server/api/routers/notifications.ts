@@ -1,4 +1,15 @@
-import { AppError } from '@/lib/errors'
+import { z } from 'zod'
+import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
+import { listNotificationPreferenceItems } from '@/features/notifications/server/preferences/notification-preference.policy'
+import { canonicalNotificationType } from '@/features/notifications/shared/notification-types'
+import {
+  NotificationInboxPageSchema,
+  NotificationPreferenceItemSchema,
+  NotificationPreferenceSchema,
+  NotificationStatsSchema,
+  ReportNotificationPreferenceSchema,
+} from '@/features/notifications/shared/notifications.schemas'
+import { MutationSuccessSchema } from '@/schemas/common'
 import {
   BulkUpdateNotificationPreferencesSchema,
   CreateSystemNotificationSchema,
@@ -9,68 +20,92 @@ import {
   UpdateListingNotificationPreferenceSchema,
   UpdateNotificationPreferenceSchema,
 } from '@/schemas/notification'
-import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc'
-import { notificationService } from '@/server/notifications/service'
+import { adminProcedure, createTRPCRouter, protectedProcedure } from '@/server/api/trpc'
+import { recordAnnouncement } from '@/server/notifications/events/broadcast-events'
 import { NotificationPreferencesRepository } from '@/server/repositories/notification-preferences.repository'
-import { hasRolePermission } from '@/utils/permissions'
-import { DeliveryChannel, NotificationCategory, Role } from '@orm/client'
 
 export const notificationsRouter = createTRPCRouter({
-  get: protectedProcedure.input(GetNotificationsSchema).query(async ({ ctx, input }) => {
-    return notificationService.getUserNotifications(ctx.session.user.id, input)
+  get: protectedProcedure
+    .input(GetNotificationsSchema)
+    .output(NotificationInboxPageSchema)
+    .query(async ({ ctx, input }) =>
+      new NotificationInboxService(ctx.prisma).list(ctx.session.user.id, input),
+    ),
+
+  getUnreadCount: protectedProcedure
+    .output(z.number().int())
+    .query(async ({ ctx }) =>
+      new NotificationInboxService(ctx.prisma).unreadCount(ctx.session.user.id),
+    ),
+
+  markAsRead: protectedProcedure
+    .input(MarkAsReadSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      await new NotificationInboxService(ctx.prisma).markRead(
+        ctx.session.user.id,
+        input.notificationId,
+      )
+      return { success: true as const }
+    }),
+
+  markAllAsRead: protectedProcedure.output(MutationSuccessSchema).mutation(async ({ ctx }) => {
+    await new NotificationInboxService(ctx.prisma).markAllRead(ctx.session.user.id)
+    return { success: true as const }
   }),
 
-  getUnreadCount: protectedProcedure.query(async ({ ctx }) =>
-    notificationService.getUnreadCount(ctx.session.user.id),
-  ),
+  delete: protectedProcedure
+    .input(DeleteNotificationSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      await new NotificationInboxService(ctx.prisma).delete(
+        ctx.session.user.id,
+        input.notificationId,
+      )
+      return { success: true as const }
+    }),
 
-  markAsRead: protectedProcedure.input(MarkAsReadSchema).mutation(async ({ ctx, input }) => {
-    await notificationService.markAsRead(input.notificationId, ctx.session.user.id)
-    return { success: true }
-  }),
+  getPreferenceItems: protectedProcedure
+    .output(z.array(NotificationPreferenceItemSchema))
+    .query(({ ctx }) => listNotificationPreferenceItems(ctx.session.user.role)),
 
-  markAllAsRead: protectedProcedure.mutation(async ({ ctx }) => {
-    await notificationService.markAllAsRead(ctx.session.user.id)
-    return { success: true }
-  }),
-
-  delete: protectedProcedure.input(DeleteNotificationSchema).mutation(async ({ ctx, input }) => {
-    await notificationService.deleteNotification(input.notificationId, ctx.session.user.id)
-    return { success: true }
-  }),
-
-  getPreferences: protectedProcedure.query(async ({ ctx }) => {
-    const repo = new NotificationPreferencesRepository(ctx.prisma)
-    return repo.list(ctx.session.user.id)
-  }),
+  getPreferences: protectedProcedure
+    .output(z.array(NotificationPreferenceSchema))
+    .query(async ({ ctx }) =>
+      new NotificationPreferencesRepository(ctx.prisma).list(ctx.session.user.id),
+    ),
 
   updatePreference: protectedProcedure
     .input(UpdateNotificationPreferenceSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      await notificationService.updateNotificationPreference(ctx.session.user.id, input.type, {
-        inAppEnabled: input.inAppEnabled,
-        emailEnabled: input.emailEnabled,
-      })
-
-      return { success: true }
+      await new NotificationPreferencesRepository(ctx.prisma).upsertPreference(
+        ctx.session.user.id,
+        canonicalNotificationType(input.type),
+        { inAppEnabled: input.inAppEnabled, emailEnabled: input.emailEnabled },
+      )
+      return { success: true as const }
     }),
 
   bulkUpdatePreferences: protectedProcedure
     .input(BulkUpdateNotificationPreferencesSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
+      const repo = new NotificationPreferencesRepository(ctx.prisma)
       await Promise.all(
         input.types.map((type) =>
-          notificationService.updateNotificationPreference(ctx.session.user.id, type, {
+          repo.upsertPreference(ctx.session.user.id, canonicalNotificationType(type), {
             inAppEnabled: input.inAppEnabled,
             emailEnabled: input.emailEnabled,
           }),
         ),
       )
-      return { success: true }
+      return { success: true as const }
     }),
 
   getListingPreferences: protectedProcedure
     .input(GetListingPreferencesSchema)
+    .output(ReportNotificationPreferenceSchema)
     .query(async ({ ctx, input }) => {
       const repo = new NotificationPreferencesRepository(ctx.prisma)
       const preference = await repo.getListingPreference(ctx.session.user.id, input.listingId)
@@ -79,83 +114,31 @@ export const notificationsRouter = createTRPCRouter({
 
   updateListingPreference: protectedProcedure
     .input(UpdateListingNotificationPreferenceSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      await notificationService.updateListingNotificationPreference(
+      await new NotificationPreferencesRepository(ctx.prisma).upsertListingPreference(
         ctx.session.user.id,
         input.listingId,
         input.isEnabled,
       )
-
-      return { success: true }
+      return { success: true as const }
     }),
 
-  // Admin endpoints for system notifications
-  createSystemNotification: protectedProcedure
+  createSystemNotification: adminProcedure
     .input(CreateSystemNotificationSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      // Check if user is admin
-      if (!hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
-        return AppError.insufficientRole()
-      }
-
-      // Get all users
-      const users = await ctx.prisma.user.findMany({
-        select: { id: true },
+      await recordAnnouncement(ctx.prisma, {
+        actorId: ctx.session.user.id,
+        notificationType: input.type,
+        title: input.title,
+        message: input.message,
+        actionUrl: input.actionUrl ?? null,
       })
-
-      // Create notification for each user
-      const notificationIds: string[] = []
-      for (const user of users) {
-        const notificationId = await notificationService.createNotification(
-          {
-            userId: user.id,
-            type: input.type,
-            category: NotificationCategory.SYSTEM,
-            title: input.title,
-            message: input.message,
-            actionUrl: input.actionUrl,
-            metadata: input.metadata,
-            deliveryChannel: DeliveryChannel.IN_APP,
-          },
-          { immediate: true }, // Admin system notifications should be delivered immediately
-        )
-        notificationIds.push(notificationId)
-      }
-
-      return { success: true, notificationIds }
+      return { success: true as const }
     }),
 
-  // Analytics endpoints
-  getNotificationStats: protectedProcedure.query(async ({ ctx }) => {
-    const [total, unread, byCategory] = await Promise.all([
-      ctx.prisma.notification.count({ where: { userId: ctx.session.user.id } }),
-      ctx.prisma.notification.count({
-        where: { userId: ctx.session.user.id, isRead: false },
-      }),
-      ctx.prisma.notification.groupBy({
-        by: ['category'],
-        where: { userId: ctx.session.user.id },
-        _count: { id: true },
-      }),
-    ])
-
-    return {
-      total,
-      unread,
-      byCategory: byCategory.reduce(
-        (acc, item) => {
-          acc[item.category] = item._count.id
-          return acc
-        },
-        {} as Record<string, number>,
-      ),
-    }
-  }),
-
-  // Admin endpoint for monitoring batching queue
-  getBatchingStatus: protectedProcedure.query(async ({ ctx }) => {
-    return hasRolePermission(ctx.session.user.role, Role.ADMIN)
-      ? notificationService.getBatchingQueueStatus()
-      : AppError.insufficientRole()
-  }),
+  getNotificationStats: protectedProcedure
+    .output(NotificationStatsSchema)
+    .query(async ({ ctx }) => new NotificationInboxService(ctx.prisma).stats(ctx.session.user.id)),
 })

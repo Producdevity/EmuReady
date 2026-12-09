@@ -31,18 +31,20 @@ vi.mock('@/server/utils/vote-counts', () => ({
   updatePcListingVoteCounts: vi.fn().mockResolvedValue(undefined),
 }))
 
-const mockEmitNotificationEvent = vi.fn()
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: mockEmitNotificationEvent },
-  NOTIFICATION_EVENTS: {
-    LISTING_VOTED: 'LISTING_VOTED',
-    COMMENT_VOTED: 'COMMENT_VOTED',
-    LISTING_COMMENTED: 'LISTING_COMMENTED',
-    COMMENT_REPLIED: 'COMMENT_REPLIED',
-    PC_LISTING_APPROVED: 'PC_LISTING_APPROVED',
-    PC_LISTING_REJECTED: 'PC_LISTING_REJECTED',
-    REPORT_CREATED: 'report.created',
-  },
+const mockRecordReportVoteNotification = vi.fn().mockResolvedValue(undefined)
+const mockRecordCommentVoted = vi.fn().mockResolvedValue(undefined)
+const mockRecordCommentCreated = vi.fn().mockResolvedValue(undefined)
+vi.mock('@/server/notifications/events/report-events', () => ({
+  recordReportVoted: (...args: unknown[]) => mockRecordReportVoteNotification(...args),
+}))
+
+const developerVerification = vi.hoisted(() => ({ verify: vi.fn(), unverify: vi.fn() }))
+vi.mock('@/features/reports/developer-verification/server/developer-verification.service', () => ({
+  createDeveloperVerificationService: () => developerVerification,
+}))
+vi.mock('@/server/notifications/events/comment-events', () => ({
+  recordCommentVoted: (...args: unknown[]) => mockRecordCommentVoted(...args),
+  recordCommentCreated: (...args: unknown[]) => mockRecordCommentCreated(...args),
 }))
 
 const mockCheckSpamContent = vi.fn().mockResolvedValue(undefined)
@@ -115,6 +117,7 @@ const mockRepositoryGetPendingListingRiskCandidates = vi.fn()
 const mockRepositoryGetPendingListingsByIds = vi.fn()
 const mockRepositoryGetVerifiedEmulatorIds = vi.fn()
 const mockRepositoryCommentTargets = vi.fn()
+const mockRepositoryCreateComment = vi.fn()
 const mockRepositoryReplyChainAuthorIds = vi.fn()
 
 vi.mock('@/server/repositories/pc-listings.repository', () => ({
@@ -129,6 +132,7 @@ vi.mock('@/server/repositories/pc-listings.repository', () => ({
       getPendingListingsByIds: mockRepositoryGetPendingListingsByIds,
       getVerifiedEmulatorIds: mockRepositoryGetVerifiedEmulatorIds,
       commentTargets: mockRepositoryCommentTargets,
+      createComment: mockRepositoryCreateComment,
       replyChainAuthorIds: mockRepositoryReplyChainAuthorIds,
       list: vi.fn().mockResolvedValue({ pcListings: [], pagination: {} }),
       getUserVote: vi.fn().mockResolvedValue(null),
@@ -161,6 +165,7 @@ const LISTING_ID_B = '00000000-0000-4000-a000-000000000011'
 const LISTING_ID_C = '00000000-0000-4000-a000-000000000012'
 const LISTING_ID_D = '00000000-0000-4000-a000-000000000013'
 const COMMENT_ID = '00000000-0000-4000-a000-000000000020'
+const VERIFICATION_ID = '00000000-0000-4000-a000-000000000050'
 
 function createMockPrisma() {
   const mockTx = {
@@ -241,6 +246,7 @@ function createMockPrisma() {
   return {
     ...mockTx,
     $transaction: vi.fn(async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)),
+    transaction: mockTx,
   }
 }
 
@@ -281,6 +287,14 @@ describe('pcListings trust integration', () => {
       threadAuthorIds: [],
     })
     mockRepositoryReplyChainAuthorIds.mockResolvedValue([AUTHOR_ID])
+    mockRepositoryCreateComment.mockResolvedValue({
+      id: COMMENT_ID,
+      content: 'Runs well with these settings',
+      userId: USER_ID,
+      pcListingId: LISTING_ID,
+      parentId: null,
+      user: { id: USER_ID, name: 'Test User', profileImage: null, role: Role.USER },
+    })
     mockRepositoryGetPendingListings.mockResolvedValue({
       pcListings: [],
       pagination: { total: 0, pages: 0, page: 1, offset: 0, limit: 20 },
@@ -289,6 +303,68 @@ describe('pcListings trust integration', () => {
     mockRepositoryGetPendingListingsByIds.mockResolvedValue([])
     mockComputeAuthorRiskProfiles.mockResolvedValue(new Map())
     mockComputeSubmissionRiskProfiles.mockResolvedValue(new Map())
+  })
+
+  describe('verify', () => {
+    const verification = {
+      id: 'verification-1',
+      reportId: LISTING_ID,
+      authorId: AUTHOR_ID,
+      verifiedBy: USER_ID,
+      verifiedAt: new Date('2026-12-01T00:00:00Z'),
+      notes: 'Runs well',
+      developer: { id: USER_ID, name: 'Developer', profileImage: null },
+    }
+
+    it('verifies through the developer verification service and keeps the PC response shape', async () => {
+      developerVerification.verify.mockResolvedValue(verification)
+      const { caller } = createCaller({ role: Role.DEVELOPER })
+
+      const result = await caller.verify({ pcListingId: LISTING_ID, notes: 'Runs well' })
+
+      expect(developerVerification.verify).toHaveBeenCalledWith({
+        reportType: 'pc',
+        reportId: LISTING_ID,
+        actorId: USER_ID,
+        notes: 'Runs well',
+      })
+      expect(result).toEqual({
+        id: 'verification-1',
+        pcListingId: LISTING_ID,
+        verifiedBy: USER_ID,
+        verifiedAt: verification.verifiedAt,
+        notes: 'Runs well',
+        developer: { id: USER_ID, name: 'Developer' },
+      })
+    })
+
+    it('requires the developer role', async () => {
+      const { caller } = createCaller({ role: Role.USER })
+
+      await expect(caller.verify({ pcListingId: LISTING_ID })).rejects.toThrow()
+      expect(developerVerification.verify).not.toHaveBeenCalled()
+    })
+
+    it('removes a verification through the service', async () => {
+      developerVerification.unverify.mockResolvedValue(verification)
+      const { caller } = createCaller({ role: Role.DEVELOPER })
+
+      const result = await caller.removeVerification({ verificationId: VERIFICATION_ID })
+
+      expect(developerVerification.unverify).toHaveBeenCalledWith({
+        reportType: 'pc',
+        verificationId: VERIFICATION_ID,
+        actorId: USER_ID,
+        requestingUserRole: Role.DEVELOPER,
+      })
+      expect(result).toEqual({
+        id: 'verification-1',
+        pcListingId: LISTING_ID,
+        verifiedBy: USER_ID,
+        verifiedAt: verification.verifiedAt,
+        notes: 'Runs well',
+      })
+    })
   })
 
   describe('vote', () => {
@@ -344,23 +420,22 @@ describe('pcListings trust integration', () => {
       expect(mockRepositoryGetExistingVote).not.toHaveBeenCalled()
     })
 
-    it('emits LISTING_VOTED on a new vote', async () => {
+    it('records LISTING_VOTED on a new vote', async () => {
       const { caller, prisma } = createCaller()
       prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
 
       await caller.vote({ pcListingId: LISTING_ID, value: true })
 
-      expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: 'LISTING_VOTED',
-          entityType: 'pcListing',
-          entityId: LISTING_ID,
-          payload: expect.objectContaining({ voteValue: true }),
-        }),
-      )
+      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(expect.anything(), {
+        listingId: LISTING_ID,
+        listingType: 'pc',
+        userId: USER_ID,
+        action: 'created',
+        value: true,
+      })
     })
 
-    it('emits LISTING_VOTED on a vote direction change', async () => {
+    it('records LISTING_VOTED on a vote direction change', async () => {
       const { caller, prisma } = createCaller()
       prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
       prisma.pcListingVote.findUnique.mockResolvedValue({
@@ -371,15 +446,13 @@ describe('pcListings trust integration', () => {
 
       await caller.vote({ pcListingId: LISTING_ID, value: false })
 
-      expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: 'LISTING_VOTED',
-          payload: expect.objectContaining({ voteValue: false }),
-        }),
+      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: 'updated', value: false }),
       )
     })
 
-    it('does NOT emit LISTING_VOTED on toggle-off (delete)', async () => {
+    it('passes the deleted action on toggle-off, which records nothing', async () => {
       const { caller, prisma } = createCaller()
       prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
       prisma.pcListingVote.findUnique.mockResolvedValue({
@@ -390,7 +463,10 @@ describe('pcListings trust integration', () => {
 
       await caller.vote({ pcListingId: LISTING_ID, value: true })
 
-      expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
+      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: 'deleted' }),
+      )
     })
 
     it('creates a vote', async () => {
@@ -414,27 +490,22 @@ describe('pcListings trust integration', () => {
       prisma.pcListingComment.update.mockResolvedValue({ id: COMMENT_ID, score: 1 })
     }
 
-    it('emits COMMENT_VOTED on a new upvote', async () => {
+    it('passes a new vote to the COMMENT_VOTED rule', async () => {
       const { caller, prisma } = createCaller()
       setupComment(prisma)
 
       await caller.voteComment({ commentId: COMMENT_ID, value: true })
 
-      expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: 'COMMENT_VOTED',
-          entityType: 'comment',
-          entityId: COMMENT_ID,
-          payload: expect.objectContaining({
-            commentId: COMMENT_ID,
-            pcListingId: LISTING_ID,
-            voteValue: true,
-          }),
-        }),
-      )
+      expect(mockRecordCommentVoted).toHaveBeenCalledWith(expect.anything(), {
+        listingType: 'pc',
+        commentId: COMMENT_ID,
+        userId: USER_ID,
+        action: 'created',
+        value: true,
+      })
     })
 
-    it('emits COMMENT_VOTED on a vote change', async () => {
+    it('passes a flipped vote to the COMMENT_VOTED rule', async () => {
       const { caller, prisma } = createCaller()
       setupComment(prisma)
       prisma.pcListingCommentVote.findUnique.mockResolvedValue({
@@ -445,15 +516,13 @@ describe('pcListings trust integration', () => {
 
       await caller.voteComment({ commentId: COMMENT_ID, value: false })
 
-      expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: 'COMMENT_VOTED',
-          payload: expect.objectContaining({ voteValue: false }),
-        }),
+      expect(mockRecordCommentVoted).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: 'updated', value: false }),
       )
     })
 
-    it('does NOT emit COMMENT_VOTED on toggle-off (remove)', async () => {
+    it('passes a removed vote to the COMMENT_VOTED rule', async () => {
       const { caller, prisma } = createCaller()
       setupComment(prisma)
       prisma.pcListingCommentVote.findUnique.mockResolvedValue({
@@ -464,7 +533,10 @@ describe('pcListings trust integration', () => {
 
       await caller.voteComment({ commentId: COMMENT_ID, value: true })
 
-      expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
+      expect(mockRecordCommentVoted).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: 'deleted' }),
+      )
     })
   })
 
@@ -486,7 +558,7 @@ describe('pcListings trust integration', () => {
         humanVerificationToken: undefined,
         headers: expect.any(Headers),
       })
-      expect(prisma.pcListingComment.create).toHaveBeenCalled()
+      expect(mockRepositoryCreateComment).toHaveBeenCalled()
     })
 
     it('passes a human verification token to the spam check when retrying comment creation', async () => {
@@ -507,7 +579,32 @@ describe('pcListings trust integration', () => {
         humanVerificationToken: 'verification-token',
         headers: expect.any(Headers),
       })
-      expect(prisma.pcListingComment.create).toHaveBeenCalled()
+      expect(mockRepositoryCreateComment).toHaveBeenCalled()
+    })
+
+    it('creates the comment and records its event in one transaction', async () => {
+      const { caller, prisma } = createCaller()
+
+      const comment = await caller.createComment({
+        pcListingId: LISTING_ID,
+        content: 'Runs well with these settings',
+      })
+
+      expect(comment.id).toBe(COMMENT_ID)
+      expect(prisma.$transaction).toHaveBeenCalledOnce()
+      expect(mockRepositoryCreateComment).toHaveBeenCalledWith({
+        content: 'Runs well with these settings',
+        userId: USER_ID,
+        pcListingId: LISTING_ID,
+        parentId: undefined,
+      })
+      expect(mockRecordCommentCreated).toHaveBeenCalledWith(prisma.transaction, {
+        listingType: 'pc',
+        reportId: LISTING_ID,
+        commentId: COMMENT_ID,
+        parentId: null,
+        userId: USER_ID,
+      })
     })
 
     it('rejects replies anywhere below a block partner comment', async () => {
@@ -536,11 +633,11 @@ describe('pcListings trust integration', () => {
         },
         select: { id: true },
       })
-      expect(prisma.pcListingComment.create).not.toHaveBeenCalled()
+      expect(mockRepositoryCreateComment).not.toHaveBeenCalled()
     })
 
     it('rejects replies when the parent comment belongs to another PC report', async () => {
-      const { caller, prisma } = createCaller()
+      const { caller } = createCaller()
       mockRepositoryCommentTargets.mockResolvedValue({
         pcListing: { authorId: AUTHOR_ID },
         parent: { pcListingId: '00000000-0000-4000-a000-000000000099', userId: AUTHOR_ID },
@@ -556,7 +653,7 @@ describe('pcListings trust integration', () => {
       ).rejects.toThrow('Parent comment not found')
 
       expect(mockCheckSpamContent).not.toHaveBeenCalled()
-      expect(prisma.pcListingComment.create).not.toHaveBeenCalled()
+      expect(mockRepositoryCreateComment).not.toHaveBeenCalled()
     })
   })
 
@@ -1355,6 +1452,40 @@ describe('pcListings trust integration', () => {
         select: { id: true },
       })
       expect(prisma.pcListingCommentVote.create).not.toHaveBeenCalled()
+    })
+
+    it('still removes a vote cast before the block', async () => {
+      const { caller, prisma } = createCaller()
+      setupCommentMocks(prisma)
+      prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+      prisma.pcListingCommentVote.findUnique.mockResolvedValue({
+        userId: USER_ID,
+        commentId: COMMENT_ID,
+        value: true,
+      })
+
+      await caller.voteComment({ commentId: COMMENT_ID, value: true })
+
+      expect(prisma.pcListingCommentVote.delete).toHaveBeenCalledWith({
+        where: { userId_commentId: { userId: USER_ID, commentId: COMMENT_ID } },
+      })
+      expect(prisma.userBlock.findFirst).not.toHaveBeenCalled()
+    })
+
+    it('rejects changing a vote cast before the block', async () => {
+      const { caller, prisma } = createCaller()
+      setupCommentMocks(prisma)
+      prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
+      prisma.pcListingCommentVote.findUnique.mockResolvedValue({
+        userId: USER_ID,
+        commentId: COMMENT_ID,
+        value: true,
+      })
+
+      await expect(caller.voteComment({ commentId: COMMENT_ID, value: false })).rejects.toThrow(
+        'Cannot interact with this user',
+      )
+      expect(prisma.pcListingCommentVote.update).not.toHaveBeenCalled()
     })
 
     it('fetches existingVote inside the $transaction callback', async () => {

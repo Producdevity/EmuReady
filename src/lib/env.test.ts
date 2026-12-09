@@ -39,15 +39,15 @@ describe('env', () => {
     'uses an absolute repository URL for blank GitHub configuration (%j)',
     async (value) => {
       const { env } = await loadEnv({ NEXT_PUBLIC_GITHUB_URL: value })
-      expect(new URL(env.GITHUB_REQUEST_HARDWARE_URL).toString()).toBe(
-        'https://github.com/Producdevity/EmuReady/issues/new?template=feature_request.yml',
+      expect(new URL(env.GITHUB_NEW_ISSUE_URL).toString()).toBe(
+        'https://github.com/Producdevity/EmuReady/issues/new',
       )
     },
   )
 
-  it('uses the configured repository for hardware requests', async () => {
+  it('uses the configured repository for new issues', async () => {
     const { env } = await loadEnv({ NEXT_PUBLIC_GITHUB_URL: 'https://github.com/example/fork' })
-    expect(new URL(env.GITHUB_REQUEST_HARDWARE_URL).pathname).toBe('/example/fork/issues/new')
+    expect(new URL(env.GITHUB_NEW_ISSUE_URL).pathname).toBe('/example/fork/issues/new')
   })
 
   it('uses explicit public app env for public production checks', async () => {

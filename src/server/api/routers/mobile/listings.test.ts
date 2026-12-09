@@ -1,9 +1,12 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import analytics from '@/lib/analytics'
 import { logger } from '@/lib/logger'
 import { prisma as database } from '@/server/db'
+import { ListingsRepository } from '@/server/repositories/listings.repository'
+import { paginate } from '@/server/utils/pagination'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { type handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
+import { calculateWilsonScore } from '@/utils/wilson-score'
 import { type Prisma, Role, TrustAction, type Vote } from '@orm/client'
 
 vi.unmock('@/server/api/trpc')
@@ -62,7 +65,7 @@ const models = vi.hoisted(() => ({
   vote: { create: vi.fn(), delete: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
   commentVote: { create: vi.fn(), delete: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
   comment: { findUnique: vi.fn(), update: vi.fn() },
-  listing: { findUnique: vi.fn() },
+  listing: { findUnique: vi.fn(), findMany: vi.fn() },
   trustActionLog: { findMany: vi.fn() },
   userBlock: { findMany: vi.fn(), findFirst: vi.fn() },
   $transaction: vi.fn(),
@@ -79,12 +82,21 @@ vi.mock('@/server/repositories/comments.repository', () => ({
   }),
 }))
 
-const mockEmitNotificationEvent = vi.fn()
-vi.mock('@/server/notifications/eventEmitter', () => ({
-  notificationEventEmitter: { emitNotificationEvent: mockEmitNotificationEvent },
-  NOTIFICATION_EVENTS: {
-    LISTING_VOTED: 'LISTING_VOTED',
-    COMMENT_VOTED: 'COMMENT_VOTED',
+const mockRecordReportVoteNotification = vi.fn()
+const mockRecordCommentVoted = vi.fn()
+const mockRecordCommentCreated = vi.fn()
+vi.mock('@/server/notifications/events/report-events', () => ({
+  recordReportVoted: (...args: unknown[]) => mockRecordReportVoteNotification(...args),
+}))
+vi.mock('@/server/notifications/events/comment-events', () => ({
+  recordCommentVoted: (...args: unknown[]) => mockRecordCommentVoted(...args),
+  recordCommentCreated: (...args: unknown[]) => mockRecordCommentCreated(...args),
+}))
+
+const mockCreateHandheldComment = vi.hoisted(() => vi.fn())
+vi.mock('@/server/services/report-comment.service', () => ({
+  ReportCommentService: class {
+    createHandheld = mockCreateHandheldComment
   },
 }))
 
@@ -96,7 +108,8 @@ const REPORT_AUTHOR_ID = '00000000-0000-4000-a000-000000000003'
 const REPLIER_ID = '00000000-0000-4000-a000-000000000004'
 const LISTING_ID = '00000000-0000-4000-a000-000000000010'
 const COMMENT_ID = '00000000-0000-4000-a000-000000000020'
-const transaction: Prisma.TransactionClient = { ...database }
+// Its own $transaction spy, so a call made with the root client does not match it.
+const transaction: Prisma.TransactionClient = { ...database, $transaction: vi.fn() }
 const trustChange: TrustScoreChange = {
   userId: USER_ID,
   action: TrustAction.UPVOTE,
@@ -141,7 +154,9 @@ function createCaller(viewerId: string | null = USER_ID) {
 describe('mobile listings trust integration', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockEmitNotificationEvent.mockReset()
+    mockRecordReportVoteNotification.mockReset().mockResolvedValue(undefined)
+    mockRecordCommentVoted.mockReset().mockResolvedValue(undefined)
+    mockRecordCommentCreated.mockReset().mockResolvedValue(undefined)
     mockHandleListingVoteTrustEffects.mockReset().mockResolvedValue(undefined)
     vi.mocked(analytics.engagement.vote).mockReset()
     vi.mocked(analytics.userJourney.firstTimeAction).mockReset()
@@ -234,28 +249,30 @@ describe('mobile listings trust integration', () => {
       )
     })
 
-    it('emits LISTING_VOTED on a new vote', async () => {
+    it('records LISTING_VOTED in the vote transaction', async () => {
       const { caller } = createCaller()
 
       await caller.vote({ listingId: LISTING_ID, value: true })
 
-      expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: 'LISTING_VOTED',
-          entityType: 'listing',
-          entityId: LISTING_ID,
-          payload: expect.objectContaining({ voteValue: true, listingId: LISTING_ID }),
-        }),
-      )
+      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(transaction, {
+        listingId: LISTING_ID,
+        listingType: 'handheld',
+        userId: USER_ID,
+        action: 'created',
+        value: true,
+      })
     })
 
-    it('does NOT emit LISTING_VOTED on toggle-off', async () => {
+    it('passes the deleted action on toggle-off, which records nothing', async () => {
       const { caller, prisma } = createCaller()
       prisma.vote.findUnique.mockResolvedValue(voteRecord(true))
 
       await caller.vote({ listingId: LISTING_ID, value: true })
 
-      expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
+      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(
+        transaction,
+        expect.objectContaining({ action: 'deleted' }),
+      )
     })
 
     it.each(['created', 'updated', 'deleted'] as const)(
@@ -317,7 +334,6 @@ describe('mobile listings trust integration', () => {
       try {
         await vi.waitFor(() => expect(mockHandleListingVoteTrustEffects).toHaveBeenCalledOnce())
         expect(trackTrustScoreChange).not.toHaveBeenCalled()
-        expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
         expect(analytics.engagement.vote).not.toHaveBeenCalled()
         expect(prisma.trustActionLog.findMany).not.toHaveBeenCalled()
         commit.resolve()
@@ -327,6 +343,22 @@ describe('mobile listings trust integration', () => {
       } finally {
         commit.resolve()
       }
+    })
+
+    it('fails the vote and publishes no vote effects when LISTING_VOTED cannot be recorded', async () => {
+      const { caller } = createCaller()
+      const error = new Error('outbox unavailable')
+      mockHandleListingVoteTrustEffects.mockImplementation(async (input) => {
+        input.trustChanges.push(trustChange)
+      })
+      mockRecordReportVoteNotification.mockRejectedValueOnce(error)
+
+      await expect(caller.vote({ listingId: LISTING_ID, value: true })).rejects.toThrow(
+        'outbox unavailable',
+      )
+      expect(trackTrustScoreChange).not.toHaveBeenCalled()
+      expect(analytics.engagement.vote).not.toHaveBeenCalled()
+      expect(analytics.userJourney.firstTimeAction).not.toHaveBeenCalled()
     })
 
     it('publishes no vote effects when the transaction fails to commit', async () => {
@@ -344,22 +376,17 @@ describe('mobile listings trust integration', () => {
         'Commit failed',
       )
       expect(trackTrustScoreChange).not.toHaveBeenCalled()
-      expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
       expect(analytics.engagement.vote).not.toHaveBeenCalled()
       expect(analytics.userJourney.firstTimeAction).not.toHaveBeenCalled()
       expect(prisma.trustActionLog.findMany).not.toHaveBeenCalled()
     })
 
-    it.each(['notification', 'analytics', 'milestone lookup'] as const)(
+    it.each(['analytics', 'milestone lookup'] as const)(
       'keeps a committed vote successful when %s fails',
       async (failure) => {
         const { caller, prisma } = createCaller()
         const error = new Error(`${failure} failed`)
-        if (failure === 'notification') {
-          mockEmitNotificationEvent.mockImplementationOnce(() => {
-            throw error
-          })
-        } else if (failure === 'analytics') {
+        if (failure === 'analytics') {
           vi.mocked(analytics.engagement.vote).mockImplementationOnce(() => {
             throw error
           })
@@ -453,7 +480,7 @@ describe('mobile listings trust integration', () => {
       )
     })
 
-    it('emits COMMENT_VOTED on a new upvote', async () => {
+    it('passes a new vote to the COMMENT_VOTED rule', async () => {
       const { caller, prisma } = createCaller()
       prisma.comment.findUnique.mockResolvedValue({
         id: COMMENT_ID,
@@ -465,21 +492,16 @@ describe('mobile listings trust integration', () => {
 
       await caller.voteComment({ commentId: COMMENT_ID, value: true })
 
-      expect(mockEmitNotificationEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: 'COMMENT_VOTED',
-          entityType: 'comment',
-          entityId: COMMENT_ID,
-          payload: expect.objectContaining({
-            commentId: COMMENT_ID,
-            listingId: LISTING_ID,
-            voteValue: true,
-          }),
-        }),
-      )
+      expect(mockRecordCommentVoted).toHaveBeenCalledWith(transaction, {
+        listingType: 'handheld',
+        commentId: COMMENT_ID,
+        userId: USER_ID,
+        action: 'created',
+        value: true,
+      })
     })
 
-    it('does NOT emit COMMENT_VOTED on toggle-off (remove)', async () => {
+    it('passes a removed vote to the COMMENT_VOTED rule', async () => {
       const { caller, prisma } = createCaller()
       prisma.comment.findUnique.mockResolvedValue({
         id: COMMENT_ID,
@@ -495,7 +517,27 @@ describe('mobile listings trust integration', () => {
 
       await caller.voteComment({ commentId: COMMENT_ID, value: true })
 
-      expect(mockEmitNotificationEvent).not.toHaveBeenCalled()
+      expect(mockRecordCommentVoted).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: 'deleted' }),
+      )
+    })
+
+    it('does nothing when asked to remove a vote that does not exist', async () => {
+      const { caller, prisma } = createCaller()
+      prisma.comment.findUnique.mockResolvedValue({
+        id: COMMENT_ID,
+        userId: AUTHOR_ID,
+        listingId: LISTING_ID,
+        listing: { authorId: AUTHOR_ID },
+      })
+      prisma.commentVote.findUnique.mockResolvedValue(null)
+
+      await caller.voteComment({ commentId: COMMENT_ID, value: null })
+
+      expect(prisma.commentVote.create).not.toHaveBeenCalled()
+      expect(prisma.comment.update).not.toHaveBeenCalled()
+      expect(mockRecordCommentVoted).not.toHaveBeenCalled()
     })
 
     it('rejects a vote on a reply below a block partner comment', async () => {
@@ -572,5 +614,169 @@ describe('mobile listings trust integration', () => {
       )
       expect(prisma.userBlock.findMany).not.toHaveBeenCalled()
     })
+  })
+
+  describe('byUser viewer context', () => {
+    beforeEach(() => {
+      vi.spyOn(ListingsRepository.prototype, 'listByUserId').mockResolvedValue({
+        listings: [],
+        pagination: paginate({ total: 0, page: 1, limit: 20 }),
+      })
+    })
+
+    afterEach(() => {
+      vi.mocked(ListingsRepository.prototype.listByUserId).mockRestore()
+    })
+
+    it("lists a profile's reports with the signed-in viewer's visibility", async () => {
+      const { caller } = createCaller()
+
+      await caller.byUser({ userId: AUTHOR_ID })
+
+      expect(ListingsRepository.prototype.listByUserId).toHaveBeenCalledWith(AUTHOR_ID, {
+        userId: USER_ID,
+        userRole: Role.USER,
+        showNsfw: false,
+      })
+    })
+
+    it("ignores the API key owner's role and settings when no user is signed in", async () => {
+      const { caller } = createCaller(null)
+
+      await caller.byUser({ userId: AUTHOR_ID })
+
+      expect(ListingsRepository.prototype.listByUserId).toHaveBeenCalledWith(AUTHOR_ID, {
+        userId: undefined,
+        userRole: undefined,
+        showNsfw: undefined,
+      })
+    })
+  })
+})
+
+describe('mobile comment creation', () => {
+  it('creates a Handheld Report comment through the shared service without a challenge', async () => {
+    const comment = { id: COMMENT_ID }
+    mockCreateHandheldComment.mockResolvedValue(comment)
+    const { caller } = createCaller()
+
+    const result = await caller.createComment({
+      listingId: LISTING_ID,
+      content: 'Runs well with these settings',
+    })
+
+    expect(mockCreateHandheldComment).toHaveBeenCalledExactlyOnceWith({
+      reportId: LISTING_ID,
+      content: 'Runs well with these settings',
+      userId: USER_ID,
+      parentId: undefined,
+      challengeMode: 'block',
+      headers: expect.any(Headers),
+    })
+    expect(result).toEqual(comment)
+  })
+})
+
+describe('reports by game', () => {
+  const GAME_ID = '00000000-0000-4000-a000-000000000030'
+  const OLDER_LISTING_ID = '00000000-0000-4000-a000-000000000009'
+  const record = {
+    id: LISTING_ID,
+    deviceId: '00000000-0000-4000-a000-000000000040',
+    emulatorId: '00000000-0000-4000-a000-000000000050',
+    notes: 'Runs at full speed',
+    createdAt: new Date('2026-11-01T12:00:00.000Z'),
+    upvoteCount: 4,
+    downvoteCount: 1,
+    device: { modelName: 'Odin 2', brand: { name: 'AYN' } },
+    emulator: { name: 'Eden' },
+    performance: { label: 'Perfect', rank: 1 },
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    models.userBlock.findMany.mockReset().mockResolvedValue([])
+    models.listing.findMany
+      .mockReset()
+      .mockResolvedValue([record, { ...record, id: OLDER_LISTING_ID }])
+  })
+
+  describe('legacy byGame', () => {
+    const legacyResponse = {
+      listings: [],
+      pagination: paginate({ total: 0, page: 1, limit: 100 }),
+    }
+
+    beforeEach(() => {
+      vi.spyOn(ListingsRepository.prototype, 'listByGameId').mockResolvedValue(legacyResponse)
+    })
+
+    afterEach(() => {
+      vi.mocked(ListingsRepository.prototype.listByGameId).mockRestore()
+    })
+
+    it('keeps the full legacy response when an app 1.1.x client sends a limit', async () => {
+      const { caller } = createCaller()
+
+      const appInput = { gameId: GAME_ID, limit: 50 }
+
+      await expect(caller.byGame(appInput)).resolves.toBe(legacyResponse)
+      expect(ListingsRepository.prototype.listByGameId).toHaveBeenCalledWith(GAME_ID, USER_ID)
+      expect(models.listing.findMany).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('byGamePaged', () => {
+    it('returns one slim page and a cursor when more reports follow', async () => {
+      const { caller } = createCaller()
+
+      const page = await caller.byGamePaged({ gameId: GAME_ID, limit: 1 })
+
+      expect(page).toEqual({
+        items: [
+          {
+            id: LISTING_ID,
+            deviceId: record.deviceId,
+            emulatorId: record.emulatorId,
+            notes: record.notes,
+            createdAt: record.createdAt,
+            upVotes: 4,
+            downVotes: 1,
+            successRate: calculateWilsonScore(4, 1),
+            device: record.device,
+            emulator: record.emulator,
+            performance: record.performance,
+          },
+        ],
+        nextCursor: `2026-11-01T12:00:00.000Z_${LISTING_ID}`,
+      })
+      expect(models.listing.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 2 }))
+    })
+
+    it('reads the next page from the cursor', async () => {
+      const { caller } = createCaller(null)
+      models.listing.findMany.mockResolvedValue([])
+
+      const page = await caller.byGamePaged({
+        gameId: GAME_ID,
+        cursor: `2026-11-01T12:00:00.000Z_${LISTING_ID}`,
+      })
+
+      expect(page).toEqual({ items: [], nextCursor: null })
+      expect(models.listing.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 21 }))
+      expect(models.userBlock.findMany).not.toHaveBeenCalled()
+    })
+
+    it.each([{ limit: 51 }, { limit: 0 }, { cursor: 'not-a-cursor' }])(
+      'rejects %j before querying',
+      async (input) => {
+        const { caller } = createCaller()
+
+        await expect(caller.byGamePaged({ gameId: GAME_ID, ...input })).rejects.toMatchObject({
+          code: 'BAD_REQUEST',
+        })
+        expect(models.listing.findMany).not.toHaveBeenCalled()
+      },
+    )
   })
 })

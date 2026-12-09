@@ -1,13 +1,6 @@
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
 import type { BatchBySteamAppIdsResponse, DeviceCompatibilityResponse } from '@/schemas/mobile'
-import type {
-  NotificationMetrics,
-  ChannelMetrics,
-  TypeMetrics,
-  UserEngagementMetrics,
-  TimeSeriesData,
-} from '@/server/notifications/analyticsService'
 import type { DriverVersionsResponse } from '@/types/driver-versions'
 import type {
   TGDBGamesByNameResponse,
@@ -15,7 +8,6 @@ import type {
   TGDBPlatformsResponse,
   GameImageOption,
 } from '@/types/tgdb'
-import type { NotificationType } from '@orm/client'
 
 export const gameStatsCache = new LRUCache<
   string,
@@ -41,24 +33,6 @@ export const listingStatsCache = new LRUCache<
 >({
   ttl: CACHE_DURATIONS.MEDIUM,
   max: 100,
-})
-
-export const notificationAnalyticsCache = new LRUCache<
-  string,
-  | NotificationMetrics
-  | ChannelMetrics
-  | TypeMetrics
-  | UserEngagementMetrics[]
-  | TimeSeriesData[]
-  | {
-      type: NotificationType
-      totalSent: number
-      openRate: number
-      clickRate: number
-    }[]
->({
-  ttl: CACHE_DURATIONS.LONG,
-  max: 200,
 })
 
 export const tgdbGamesCache = new LRUCache<string, TGDBGamesByNameResponse>({

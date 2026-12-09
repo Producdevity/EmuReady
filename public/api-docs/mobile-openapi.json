@@ -1781,6 +1781,151 @@
         ],
         "additionalProperties": false
       },
+      "GetGameReportsPageSchema": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "gameId"
+        ],
+        "additionalProperties": false
+      },
+      "GameReportsPageSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "deviceId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "emulatorId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "upVotes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "downVotes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "successRate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "device": {
+                  "type": "object",
+                  "properties": {
+                    "modelName": {
+                      "type": "string"
+                    },
+                    "brand": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "modelName",
+                    "brand"
+                  ],
+                  "additionalProperties": false
+                },
+                "emulator": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "performance": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "rank": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "rank"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "deviceId",
+                "emulatorId",
+                "notes",
+                "createdAt",
+                "upVotes",
+                "downVotes",
+                "successRate",
+                "device",
+                "emulator",
+                "performance"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
       "GetListingByIdSchema": {
         "type": "object",
         "properties": {
@@ -2457,7 +2602,9 @@
         "properties": {
           "notificationId": {
             "type": "string",
-            "format": "uuid"
+            "pattern": "^[cC][^\\s-]{8,}$",
+            "minLength": 25,
+            "maxLength": 25
           }
         },
         "required": [
@@ -3332,6 +3479,19 @@
             "type": "string"
           }
         },
+        "additionalProperties": false
+      },
+      "MutationSuccessSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "success"
+        ],
         "additionalProperties": false
       }
     }
@@ -9599,8 +9759,8 @@
     },
     "/listings.byGame": {
       "get": {
-        "summary": "Get listings by game",
-        "description": "Get listings by game",
+        "summary": "Legacy: up to 100 full reports for a game. Kept for app 1.1.x (game screen and compatibility tool); remove once the minimum supported app version uses byGamePaged.",
+        "description": "Legacy: up to 100 full reports for a game. Kept for app 1.1.x (game screen and compatibility tool); remove once the minimum supported app version uses byGamePaged.",
         "tags": [
           "listings"
         ],
@@ -9683,6 +9843,166 @@
                             "code": "BAD_REQUEST",
                             "httpStatus": 400,
                             "path": "listings.byGame",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/listings.byGamePaged": {
+      "get": {
+        "summary": "Get a page of a game's reports, newest first. Pass the returned nextCursor to read the next page.",
+        "description": "Get a page of a game's reports, newest first. Pass the returned nextCursor to read the next page.",
+        "tags": [
+          "listings"
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetGameReportsPageSchema schema. See components/schemas/GetGameReportsPageSchema for structure.",
+            "example": "{\"json\":{\"gameId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\",\"limit\":10}}"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/GameReportsPageSchema"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "items": [
+                            {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "deviceId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "emulatorId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "notes": null,
+                              "createdAt": "example",
+                              "upVotes": 1,
+                              "downVotes": 1,
+                              "successRate": 1,
+                              "device": {
+                                "modelName": "example",
+                                "brand": {
+                                  "name": "example"
+                                }
+                              },
+                              "emulator": {
+                                "name": "example"
+                              },
+                              "performance": {
+                                "label": "example",
+                                "rank": 1
+                              }
+                            }
+                          ],
+                          "nextCursor": null
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "listings.byGamePaged",
                             "zodError": {
                               "formErrors": [
                                 "Required"
@@ -11554,7 +11874,8 @@
                 "$ref": "#/components/schemas/VoteCommentSchema"
               },
               "example": {
-                "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                "value": null
               }
             }
           },
@@ -12288,7 +12609,7 @@
                 "$ref": "#/components/schemas/MarkNotificationReadSchema"
               },
               "example": {
-                "notificationId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                "notificationId": "example"
               }
             }
           },
@@ -17373,8 +17694,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from social.blockUser"
+                          "$ref": "#/components/schemas/MutationSuccessSchema"
                         }
                       }
                     }
@@ -17389,11 +17709,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from social.blockUser",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "success": true
                         }
                       }
                     }
@@ -17504,8 +17820,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from social.unblockUser"
+                          "$ref": "#/components/schemas/MutationSuccessSchema"
                         }
                       }
                     }
@@ -17520,11 +17835,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from social.unblockUser",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "success": true
                         }
                       }
                     }

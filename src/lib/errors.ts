@@ -419,8 +419,6 @@ export class ResourceError {
 
   static notification = {
     notFound: () => AppError.notFound('Notification'),
-    canOnlyMarkOwnAsRead: () =>
-      AppError.forbidden('You can only mark your own notifications as read'),
   }
 
   static customField = {
@@ -468,6 +466,8 @@ export class ResourceError {
       AppError.forbidden('You need permission to modify super admin users'),
     needsPermissionToAssignSuperAdmin: () =>
       AppError.forbidden('You need permission to assign super admin role'),
+    roleChanged: () =>
+      AppError.conflict("This user's role was changed by someone else. Refresh and try again."),
     notInDatabase: (userId: string) =>
       AppError.internalError(`User with ID ${userId} not found in database`),
   }

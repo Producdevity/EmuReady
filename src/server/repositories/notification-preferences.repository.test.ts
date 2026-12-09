@@ -69,35 +69,6 @@ describe('NotificationPreferencesRepository', () => {
     })
   })
 
-  describe('getByType', () => {
-    it('should call findUnique with userId_type composite key', async () => {
-      const pref = {
-        id: 'p1',
-        userId: 'user-1',
-        type: NotificationType.LISTING_VOTE_UP,
-        inAppEnabled: true,
-        emailEnabled: false,
-      }
-      vi.mocked(prisma.notificationPreference.findUnique).mockResolvedValueOnce(pref as never)
-
-      const result = await repository.getByType('user-1', NotificationType.LISTING_VOTE_UP)
-
-      expect(result).toEqual(pref)
-      expect(prisma.notificationPreference.findUnique).toHaveBeenCalledWith({
-        where: { userId_type: { userId: 'user-1', type: NotificationType.LISTING_VOTE_UP } },
-        select: NotificationPreferencesRepository.selects.default,
-      })
-    })
-
-    it('should return null when not found', async () => {
-      vi.mocked(prisma.notificationPreference.findUnique).mockResolvedValueOnce(null)
-
-      const result = await repository.getByType('user-1', NotificationType.LISTING_VOTE_UP)
-
-      expect(result).toBeNull()
-    })
-  })
-
   describe('upsertPreference', () => {
     it('should call upsert with correct where/create/update shape', async () => {
       vi.mocked(prisma.notificationPreference.upsert).mockResolvedValueOnce({

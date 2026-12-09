@@ -8,7 +8,7 @@ import { type PrismaClient } from '@orm/client'
 import { GAME_MODERATION_SELECT } from './persistence/game-moderation.prisma'
 import { type GameModerationStatus } from '../shared/game-moderation.schemas'
 
-type WriteContext = 'review' | 'bulk review'
+type WriteContext = 'review' | 'bulk review' | 'status override'
 
 export class GameModerationRepository extends PrismaWriteRepository<WriteContext> {
   constructor(
@@ -51,10 +51,23 @@ export class GameModerationRepository extends PrismaWriteRepository<WriteContext
       () =>
         this.prisma.game.update({
           where: { id },
+          // TODO: Add rejectionNotes field to schema
           data: { status, approvedBy: actorId, approvedAt: new Date() },
           select: GAME_MODERATION_SELECT,
         }),
       'review',
+    )
+  }
+
+  overrideStatus(id: string, status: ApprovalStatus, actorId: string) {
+    return this.executeWrite(
+      () =>
+        this.prisma.game.update({
+          where: { id },
+          data: { status, approvedBy: actorId, approvedAt: new Date() },
+          select: GAME_MODERATION_SELECT,
+        }),
+      'status override',
     )
   }
 

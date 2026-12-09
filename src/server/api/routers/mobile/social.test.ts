@@ -81,6 +81,16 @@ describe('mobile social.getActivityFeed', () => {
 
     await createCaller(VIEWER_ID).getActivityFeed({ scope: 'community', page: 1, limit: 10 })
 
+    expect(mocks.db.userBlock.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [
+            { blockerId: VIEWER_ID },
+            { blockedId: VIEWER_ID, blocked: { role: { notIn: expect.any(Array) } } },
+          ],
+        },
+      }),
+    )
     expect(mocks.db.listing.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ AND: [{ authorId: { notIn: [BLOCKED_ID] } }] }),
