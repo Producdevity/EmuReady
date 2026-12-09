@@ -377,6 +377,55 @@ describe('grouping', () => {
     expect(await titleOf(row.id)).toBe('latest')
   })
 
+  it('keeps the newest params when an older event waits for a newer delivery to commit', async () => {
+    const [alice, bob, carol, dave] = await createUsers('alice', 'bob', 'carol', 'dave')
+    const groupKey = nextId()
+    async function claimedEventAt(actorId: string, createdAt: Date) {
+      return db.notificationEvent.create({
+        data: {
+          type: NotificationEventType.ANNOUNCEMENT,
+          actorId,
+          params: {},
+          status: NotificationEventStatus.PROCESSING,
+          attempts: 1,
+          lockedUntil: daysAgo(-1),
+          createdAt,
+        },
+      })
+    }
+    function draft(eventId: string, actorId: string, title: string) {
+      return {
+        ...announcementDraft(eventId, [alice.id]),
+        groupKey,
+        actorId,
+        params: { ...ANNOUNCEMENT_PARAMS, title },
+      }
+    }
+
+    const first = await claimedEventAt(bob.id, daysAgo(3))
+    await new NotificationRecipientRepository(db).insert(draft(first.id, bob.id, 'oldest'), 1)
+    const newest = await claimedEventAt(carol.id, daysAgo(1))
+    const older = await claimedEventAt(dave.id, daysAgo(2))
+
+    const newestDelivery = holdTransaction(async (tx) => {
+      await new NotificationRecipientRepository(tx).insert(draft(newest.id, carol.id, 'newest'), 1)
+    })
+    const newestPid = await newestDelivery.ready
+    // Starts before the newest delivery commits, so its snapshot predates it.
+    const olderDelivery = new NotificationRecipientRepository(db).insert(
+      draft(older.id, dave.id, 'older'),
+      1,
+    )
+    await waitUntilBlockedBy(newestPid)
+    await newestDelivery.release()
+    await olderDelivery
+
+    const row = await db.notification.findFirstOrThrow({ where: { userId: alice.id, groupKey } })
+    expect(row.eventCount).toBe(3)
+    expect(z.object({ title: z.string() }).parse(row.params).title).toBe('newest')
+    expect(await actorIds(row.id)).toEqual([carol.id, dave.id, bob.id])
+  })
+
   it('drops a deleted actor from the row and keeps the other actors', async () => {
     const [author, dave, frank, gina] = await createUsers('author', 'dave', 'frank', 'gina')
     const report = await createHandheldReport(author)

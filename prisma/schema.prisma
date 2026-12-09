@@ -579,6 +579,8 @@ model Notification {
   // Events merged into this row, including the first.
   eventCount      Int                        @default(1) @map("event_count")
   lastEventAt     DateTime                   @default(now()) @map("last_event_at")
+  // Creation time of the event whose params the row holds; null on rows written before it existed.
+  paramsEventAt   DateTime?                  @map("params_event_at")
   // title, message, actionUrl and metadata belong to legacy rows (params is null).
   title           String?                    @db.VarChar(255)
   message         String?                    @db.Text

@@ -169,7 +169,7 @@ deliveries AS (
 ),
 written AS (
   INSERT INTO notifications (
-    id, "userId", type, category, group_key, params,
+    id, "userId", type, category, group_key, params, params_event_at,
     event_count, last_event_at, "isRead", "createdAt", "updatedAt"
   )
   SELECT
@@ -179,6 +179,7 @@ written AS (
     $6::notification_category,
     $7::text,
     $8::jsonb,
+    (SELECT event."createdAt" FROM notification_events AS event WHERE event.id = $1),
     1,
     now(),
     false,
@@ -189,17 +190,11 @@ written AS (
     event_count = notifications.event_count + 1,
     last_event_at = EXCLUDED.last_event_at,
     params = CASE
-      WHEN (SELECT event."createdAt" FROM notification_events AS event WHERE event.id = $1)
-        >= COALESCE(
-          (
-            SELECT max(a.created_at) FROM notification_actors AS a
-            WHERE a.notification_id = notifications.id
-          ),
-          '-infinity'
-        )
+      WHEN EXCLUDED.params_event_at >= COALESCE(notifications.params_event_at, '-infinity')
       THEN EXCLUDED.params
       ELSE notifications.params
     END,
+    params_event_at = GREATEST(notifications.params_event_at, EXCLUDED.params_event_at),
     "updatedAt" = EXCLUDED."updatedAt"
   RETURNING id
 ),
