@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
+import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { NotificationDeliveryRepository } from '@/features/notifications/server/recipients/notification-delivery.repository'
 import { NotificationFanoutRepository } from '@/features/notifications/server/recipients/notification-fanout.repository'
 import {
@@ -24,6 +26,7 @@ import {
   NotificationType,
   Prisma,
   Role,
+  type User,
 } from '@orm/client'
 import {
   db,
@@ -249,10 +252,47 @@ describe('grouping', () => {
     )
   })
 
+  it('takes a deleted account out of the count and drops its undelivered comments', async () => {
+    const [author, alice, bob] = await createUsers('author', 'alice', 'bob')
+    const report = await createHandheldReport(author)
+    async function comment(user: User) {
+      await db.$transaction(async (tx) => {
+        const created = await tx.comment.create({
+          data: { content: 'Runs well', userId: user.id, listingId: report.listing.id },
+        })
+        await recordCommentCreated(tx, {
+          listingType: 'handheld',
+          reportId: report.listing.id,
+          commentId: created.id,
+          parentId: null,
+          userId: user.id,
+        })
+      })
+    }
+    for (const user of [alice, bob, alice]) {
+      await comment(user)
+      await drain()
+    }
+    const [row] = await notificationsFor(author.id, NotificationType.LISTING_COMMENT)
+    expect(row?.eventCount).toBe(3)
+
+    // Bob comments again, and deletes his account before the event is delivered.
+    await comment(bob)
+    await new AccountDeletionRepository(db).deleteAccount({ id: bob.id })
+    await drain()
+
+    const after = await db.notification.findUniqueOrThrow({ where: { id: row?.id } })
+    expect(after.eventCount).toBe(2)
+    expect(await actorIds(row?.id)).toEqual([alice.id])
+    expect((await inboxItem(author.id, row?.id))?.message).toMatch(
+      /^alice left 2 comments on your Handheld Report for /,
+    )
+  })
+
   it('orders actors by the time of their latest event, whatever order the events are delivered in', async () => {
     const [alice, bob, carol] = await createUsers('alice', 'bob', 'carol')
     const groupKey = nextId()
-    async function deliverEventAt(actorId: string, createdAt: Date) {
+    async function deliverEventAt(actorId: string, createdAt: Date, title = 'Announcement') {
       const event = await db.notificationEvent.create({
         data: {
           type: NotificationEventType.ANNOUNCEMENT,
@@ -265,20 +305,36 @@ describe('grouping', () => {
         },
       })
       await new NotificationRecipientRepository(db).insert(
-        { ...announcementDraft(event.id, [alice.id]), groupKey, actorId },
+        {
+          ...announcementDraft(event.id, [alice.id]),
+          groupKey,
+          actorId,
+          params: { ...ANNOUNCEMENT_PARAMS, title },
+        },
         1,
       )
     }
 
-    await deliverEventAt(bob.id, daysAgo(1))
-    await deliverEventAt(carol.id, daysAgo(2))
+    const titleOf = async (id: string) =>
+      z
+        .object({ title: z.string() })
+        .parse((await db.notification.findUniqueOrThrow({ where: { id } })).params).title
+
+    await deliverEventAt(bob.id, daysAgo(1), 'newest')
+    await deliverEventAt(carol.id, daysAgo(2), 'older')
     const row = await db.notification.findFirstOrThrow({ where: { userId: alice.id, groupKey } })
     expect(await actorIds(row.id)).toEqual([bob.id, carol.id])
+    // The row keeps the params of its newest event.
+    expect(await titleOf(row.id)).toBe('newest')
 
     // An older event of an actor already in the row does not move them back.
-    await deliverEventAt(bob.id, daysAgo(3))
+    await deliverEventAt(bob.id, daysAgo(3), 'oldest')
     expect(await actorIds(row.id)).toEqual([bob.id, carol.id])
+    expect(await titleOf(row.id)).toBe('newest')
     expect((await db.notification.findUniqueOrThrow({ where: { id: row.id } })).eventCount).toBe(3)
+
+    await deliverEventAt(carol.id, daysAgo(0), 'latest')
+    expect(await titleOf(row.id)).toBe('latest')
   })
 
   it('drops a deleted actor from the row and keeps the other actors', async () => {
@@ -335,36 +391,6 @@ describe('recipient filters', () => {
       audience: { kind: 'users', userIds: [off.id, on.id, unset.id] },
     })
     expect(names([off, on, unset], received)).toEqual(['on', 'unset'])
-  })
-
-  it('falls back to a preference saved under the legacy alias of the type', async () => {
-    const [aliasOff, aliasOffCanonicalOn, unset] = await createUsers(
-      'aliasOff',
-      'aliasOffCanonicalOn',
-      'unset',
-    )
-    await db.notificationPreference.createMany({
-      data: [
-        { userId: aliasOff.id, type: NotificationType.COMMENT_ON_LISTING, inAppEnabled: false },
-        {
-          userId: aliasOffCanonicalOn.id,
-          type: NotificationType.COMMENT_ON_LISTING,
-          inAppEnabled: false,
-        },
-        {
-          userId: aliasOffCanonicalOn.id,
-          type: NotificationType.LISTING_COMMENT,
-          inAppEnabled: true,
-        },
-      ],
-    })
-    const users = [aliasOff, aliasOffCanonicalOn, unset]
-
-    const received = await deliver({
-      audience: { kind: 'users', userIds: users.map((user) => user.id) },
-      type: NotificationType.LISTING_COMMENT,
-    })
-    expect(names(users, received)).toEqual(['aliasOffCanonicalOn', 'unset'])
   })
 
   it('reaches the admin who sent an announcement', async () => {

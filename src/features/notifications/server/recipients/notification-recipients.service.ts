@@ -30,6 +30,14 @@ type DraftOptions = Partial<
   >
 > & { report?: ReportSubject }
 
+const ENGAGEMENT_EVENT_TYPES: ReadonlySet<NotificationEventType> = new Set([
+  NotificationEventType.LISTING_COMMENTED,
+  NotificationEventType.COMMENT_REPLIED,
+  NotificationEventType.LISTING_VOTED,
+  NotificationEventType.COMMENT_VOTED,
+  NotificationEventType.LISTING_DEVELOPER_VERIFIED,
+])
+
 // Votes, comments and replies: blocks apply in both directions and a banned actor notifies nobody.
 function engagement(report: ReportSubject, groupKey: string): DraftOptions {
   return { report, groupKey, applyBlockFilter: true, skipBannedActor: true }
@@ -52,6 +60,9 @@ export class NotificationRecipientsService {
   }
 
   async plan(eventId: string, event: NotificationEvent): Promise<NotificationDraft[]> {
+    // Engagement is always recorded with its actor. A missing actor means the account was deleted,
+    // and its comments and votes with it.
+    if (event.actorId === null && ENGAGEMENT_EVENT_TYPES.has(event.type)) return []
     switch (event.type) {
       case NotificationEventType.LISTING_COMMENTED:
       case NotificationEventType.LISTING_VOTED:

@@ -114,6 +114,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
           if (from !== to) {
             expect(run.recordDecision).toHaveBeenCalledWith(
               expect.objectContaining({
+                reportType,
                 reportId: run.record.id,
                 actorId: 'reviewer-1',
                 status: to,
@@ -377,6 +378,13 @@ for (const reportType of ['handheld', 'pc'] as const) {
       ])
       expect(run.update).toHaveBeenCalledTimes(60)
       expect(completeReportApproval).toHaveBeenCalledTimes(60)
+      expect(
+        run.recordDecision.mock.calls.map(([decision]) => [
+          decision.reportType,
+          decision.reportId,
+          decision.status,
+        ]),
+      ).toEqual(sorted.map((reportId) => [reportType, reportId, ApprovalStatus.APPROVED]))
       expect(result).toEqual({ approvedCount: 60, rejectedCount: 0, skippedCount: 0 })
     })
 

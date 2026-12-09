@@ -609,6 +609,8 @@ model Notification {
 model NotificationActor {
   notificationId String   @map("notification_id")
   userId         String   @map("user_id")
+  // This actor's events merged into the notification; subtracted from it when the account is deleted.
+  eventCount     Int      @default(1) @map("event_count")
   createdAt      DateTime @default(now()) @map("created_at")
 
   notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)

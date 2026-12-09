@@ -25,10 +25,12 @@ describe('isNotificationStaff', () => {
 
 describe('listNotificationPreferenceItems', () => {
   it.each([Role.USER, Role.AUTHOR, Role.DEVELOPER])('hides staff-only items from %s', (role) => {
-    expect(types(role)).not.toContain(NotificationType.REPORT_CREATED)
-    expect(types(role)).toHaveLength(
-      NOTIFICATION_PREFERENCE_ITEMS.filter((item) => item.audience !== 'staff').length,
+    expect(types(role)).toEqual(
+      NOTIFICATION_PREFERENCE_ITEMS.filter((item) => item.audience !== 'staff').map(
+        (item) => item.type,
+      ),
     )
+    expect(types(role)).not.toContain(NotificationType.REPORT_CREATED)
   })
 
   it.each([Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN])('lists every item for %s', (role) => {
