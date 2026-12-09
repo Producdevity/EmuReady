@@ -409,8 +409,11 @@ describe('renderNotification', () => {
     }
   })
 
-  it('returns a generic notification for params it cannot read', () => {
-    expect(render(NotificationType.LISTING_COMMENT, { kind: 'unknown' })).toEqual({
+  it.each([
+    [NotificationType.LISTING_COMMENT, { kind: 'unknown' }],
+    [NotificationType.USER_BANNED, { kind: 'ban', expiresAt: 'next week' }],
+  ])('returns a generic %s notification for params it cannot read', (type, params) => {
+    expect(render(type, params)).toEqual({
       title: 'Notification',
       message: 'You have a new notification.',
       actionUrl: null,

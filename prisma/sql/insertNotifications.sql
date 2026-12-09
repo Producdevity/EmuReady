@@ -1,11 +1,12 @@
 -- Creates one notification per recipient of an event, or merges the event into the recipient's
--- unread row with the same group key, counting it in eventCount. The actor is recorded in
--- notification_actors at the time of their latest event, so events delivered out of order keep the
--- newest actor first. The audience picks which candidate branch is used.
+-- unread row with the same group key, counting it in eventCount. The row keeps the params of its
+-- newest event. The actor is recorded in notification_actors with their number of events, at the
+-- time of their latest event, so events delivered out of order keep the newest actor first. The
+-- audience picks which candidate branch is used.
 -- Filters: actor, active bans, blocks (in both directions, except that a staff recipient still
--- hears from an actor who blocked them), the per-type in-app preference (else the preference saved
--- under the type's legacy alias, else inAppEnabledByDefault) and the per-report mute. Hardware matches also need
--- notifyOnNewListings. With skipBannedActor, an actor with an active ban notifies nobody.
+-- hears from an actor who blocked them), the per-type in-app preference (else
+-- inAppEnabledByDefault) and the per-report mute. Hardware matches also need notifyOnNewListings.
+-- With skipBannedActor, an actor with an active ban notifies nobody.
 -- Each recipient is recorded in notification_deliveries. A recipient already recorded for this
 -- event is skipped, which gives the first audience processed for an event precedence over later
 -- ones and makes a retried chunk merge nothing twice. The statement writes nothing unless the
@@ -36,7 +37,6 @@
 -- @param {Boolean} $17:skipBannedActor
 -- @param {Int} $18:claimedAttempts
 -- @param {Boolean} $19:inAppEnabledByDefault
--- @param {String} $20:preferenceAliasType?
 
 WITH held AS (
   SELECT 1 FROM notification_events AS claimed
@@ -108,8 +108,6 @@ recipients AS (
   JOIN "User" AS u ON u.id = c."userId"
   LEFT JOIN notification_preferences AS pref
     ON pref."userId" = c."userId" AND pref.type = $5::notification_type
-  LEFT JOIN notification_preferences AS alias_pref
-    ON alias_pref."userId" = c."userId" AND alias_pref.type = $20::notification_type
   LEFT JOIN user_settings AS settings ON settings."userId" = c."userId"
   WHERE ($9::text IS NULL OR c."userId" <> $9::text)
     AND (
@@ -122,7 +120,7 @@ recipients AS (
           AND (ban."expiresAt" IS NULL OR ban."expiresAt" > now())
       )
     )
-    AND COALESCE(pref."inAppEnabled", alias_pref."inAppEnabled", $19::boolean)
+    AND COALESCE(pref."inAppEnabled", $19::boolean)
     AND ($2 NOT IN ('device', 'soc') OR COALESCE(settings."notifyOnNewListings", true))
     AND (
       NOT $10::boolean
@@ -171,7 +169,7 @@ deliveries AS (
 ),
 written AS (
   INSERT INTO notifications (
-    id, "userId", type, category, group_key, params,
+    id, "userId", type, category, group_key, params, params_event_at,
     event_count, last_event_at, "isRead", "createdAt", "updatedAt"
   )
   SELECT
@@ -181,6 +179,7 @@ written AS (
     $6::notification_category,
     $7::text,
     $8::jsonb,
+    (SELECT event."createdAt" FROM notification_events AS event WHERE event.id = $1),
     1,
     now(),
     false,
@@ -190,7 +189,12 @@ written AS (
   ON CONFLICT ("userId", group_key) WHERE group_key IS NOT NULL AND "isRead" = false DO UPDATE SET
     event_count = notifications.event_count + 1,
     last_event_at = EXCLUDED.last_event_at,
-    params = EXCLUDED.params,
+    params = CASE
+      WHEN EXCLUDED.params_event_at >= COALESCE(notifications.params_event_at, '-infinity')
+      THEN EXCLUDED.params
+      ELSE notifications.params
+    END,
+    params_event_at = GREATEST(notifications.params_event_at, EXCLUDED.params_event_at),
     "updatedAt" = EXCLUDED."updatedAt"
   RETURNING id
 ),
@@ -201,6 +205,7 @@ actors AS (
   CROSS JOIN notification_events AS event
   WHERE $9::text IS NOT NULL AND event.id = $1
   ON CONFLICT (notification_id, user_id) DO UPDATE SET
+    event_count = notification_actors.event_count + 1,
     created_at = GREATEST(notification_actors.created_at, EXCLUDED.created_at)
 )
 SELECT

@@ -4,7 +4,7 @@ import { logAudit } from '@/server/services/audit.service'
 import { nullifyUserVotes, restoreUserVotes } from '@/server/services/vote-nullification.service'
 import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { Role, TrustAction } from '@orm'
+import { NotificationEventType, NotificationSubjectType, Role, TrustAction } from '@orm'
 import { type Prisma } from '@orm/client'
 import { userBansRouter } from './userBans'
 import { voteInvestigationRouter } from './voteInvestigation'
@@ -122,6 +122,7 @@ const operations = [
     },
     result: nullification,
     audited: false,
+    event: null,
   },
   {
     name: 'restore votes',
@@ -133,6 +134,7 @@ const operations = [
     params: { userId, adminUserId: actorId, reason: 'Moderation', headers },
     result: restoration,
     audited: false,
+    event: null,
   },
   {
     name: 'ban and nullify',
@@ -150,6 +152,13 @@ const operations = [
     },
     result: ban,
     audited: true,
+    event: {
+      type: NotificationEventType.USER_BANNED,
+      actorId,
+      subjectType: NotificationSubjectType.USER,
+      subjectId: userId,
+      params: { expiresAt: null },
+    },
   },
   {
     name: 'lift ban and restore',
@@ -159,6 +168,13 @@ const operations = [
     params: { userId, adminUserId: actorId, reason: 'Ban lifted: Spam', headers },
     result: lifted,
     audited: true,
+    event: {
+      type: NotificationEventType.USER_UNBANNED,
+      actorId,
+      subjectType: NotificationSubjectType.USER,
+      subjectId: userId,
+      params: {},
+    },
   },
 ]
 
@@ -212,6 +228,13 @@ describe.each(operations)('$name trust transaction', (operation) => {
         transaction,
         expect.objectContaining(operation.params),
       )
+      // Only the transaction client has notificationEvent, so the event commits with the ban.
+      if (operation.event)
+        expect(models.notificationEvent.create).toHaveBeenCalledExactlyOnceWith({
+          data: operation.event,
+          select: { id: true },
+        })
+      else expect(models.notificationEvent.create).not.toHaveBeenCalled()
       expect(root.$transaction).toHaveBeenCalledWith(expect.any(Function), {
         isolationLevel: 'Serializable',
         maxWait: 120_000,

@@ -2,7 +2,6 @@ import { type NotificationParams } from '@/features/notifications/shared/notific
 import {
   isInAppEnabledByDefault,
   NOTIFICATION_CATEGORY_BY_TYPE,
-  preferenceAliasType,
 } from '@/features/notifications/shared/notification-types'
 import {
   PrismaRepository,
@@ -103,7 +102,6 @@ export class NotificationRecipientRepository extends PrismaRepository {
         draft.skipBannedActor,
         claimedAttempts,
         isInAppEnabledByDefault(draft.type),
-        preferenceAliasType(draft.type),
       ),
     )
     return {

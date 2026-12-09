@@ -246,6 +246,7 @@ function createMockPrisma() {
   return {
     ...mockTx,
     $transaction: vi.fn(async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)),
+    transaction: mockTx,
   }
 }
 
@@ -597,7 +598,7 @@ describe('pcListings trust integration', () => {
         pcListingId: LISTING_ID,
         parentId: undefined,
       })
-      expect(mockRecordCommentCreated).toHaveBeenCalledWith(expect.anything(), {
+      expect(mockRecordCommentCreated).toHaveBeenCalledWith(prisma.transaction, {
         listingType: 'pc',
         reportId: LISTING_ID,
         commentId: COMMENT_ID,
