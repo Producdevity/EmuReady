@@ -107,11 +107,6 @@ const ormMock = {
     ADMIN: 'ADMIN',
     SUPER_ADMIN: 'SUPER_ADMIN',
   },
-  RelationshipStatus: {
-    PENDING: 'PENDING',
-    ACCEPTED: 'ACCEPTED',
-    DECLINED: 'DECLINED',
-  },
   TrustAction: {
     UPVOTE: 'UPVOTE',
     DOWNVOTE: 'DOWNVOTE',
