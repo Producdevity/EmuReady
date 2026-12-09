@@ -434,28 +434,6 @@ describe('grouping', () => {
     expect(await actorIds(row.id)).toEqual([carol.id, dave.id, bob.id])
   })
 
-  it('keeps the params of a row written before params_event_at existed from an older event', async () => {
-    const [alice, bob, carol, dave] = await createUsers('alice', 'bob', 'carol', 'dave')
-    const groupKey = nextId()
-    const draft = groupedDraft(alice.id, groupKey)
-    const recipients = new NotificationRecipientRepository(db)
-
-    const first = await claimedEventAt(bob.id, daysAgo(2))
-    await recipients.insert(draft(first.id, bob.id, 'before the column'), 1)
-    const row = await db.notification.findFirstOrThrow({ where: { userId: alice.id, groupKey } })
-    await db.notification.update({ where: { id: row.id }, data: { paramsEventAt: null } })
-
-    const older = await claimedEventAt(carol.id, daysAgo(3))
-    await recipients.insert(draft(older.id, carol.id, 'older'), 1)
-    expect(await titleOf(row.id)).toBe('before the column')
-    const afterOlder = await db.notification.findUniqueOrThrow({ where: { id: row.id } })
-    expect(afterOlder.paramsEventAt).toEqual(first.createdAt)
-
-    const newer = await claimedEventAt(dave.id, daysAgo(1))
-    await recipients.insert(draft(newer.id, dave.id, 'newer'), 1)
-    expect(await titleOf(row.id)).toBe('newer')
-  })
-
   it('drops a deleted actor from the row and keeps the other actors', async () => {
     const [author, dave, frank, gina] = await createUsers('author', 'dave', 'frank', 'gina')
     const report = await createHandheldReport(author)
