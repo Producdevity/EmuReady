@@ -3,7 +3,6 @@
 import { type UseQueryResult } from '@tanstack/react-query'
 import { Smartphone, Cpu, Settings } from 'lucide-react'
 import { useState } from 'react'
-import { AnimatedToggle } from '@/components/ui'
 import DeviceMultiSelect from '@/features/hardware/device/client/components/DeviceMultiSelect'
 import SocMultiSelect from '@/features/hardware/soc/client/components/SocMultiSelect'
 import analytics from '@/lib/analytics'
@@ -11,6 +10,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
+import ToggleRow from './ToggleRow'
 
 type UserPreferencesData = RouterOutput['userPreferences']['get']
 
@@ -156,57 +156,33 @@ function DeviceAndSocPreferences(props: Props) {
         </div>
 
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-medium text-gray-900 dark:text-white">Default to My Devices</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Automatically filter reports to show only your preferred devices
-              </p>
-            </div>
-            <AnimatedToggle
-              checked={preferences.defaultToUserDevices}
-              onChange={(value) => handleDevicePreferenceChange('defaultToUserDevices', value)}
-            />
-          </div>
+          <ToggleRow
+            label="Default to My Devices"
+            description="Automatically filter reports to show only your preferred devices"
+            checked={preferences.defaultToUserDevices}
+            onChange={(value) => handleDevicePreferenceChange('defaultToUserDevices', value)}
+          />
 
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-medium text-gray-900 dark:text-white">Default to My SOCs</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Automatically filter reports to show only your preferred SOCs
-              </p>
-            </div>
-            <AnimatedToggle
-              checked={preferences.defaultToUserSocs}
-              onChange={(value) => handleDevicePreferenceChange('defaultToUserSocs', value)}
-            />
-          </div>
+          <ToggleRow
+            label="Default to My SOCs"
+            description="Automatically filter reports to show only your preferred SOCs"
+            checked={preferences.defaultToUserSocs}
+            onChange={(value) => handleDevicePreferenceChange('defaultToUserSocs', value)}
+          />
 
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-medium text-gray-900 dark:text-white">Notify on New Reports</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Get notified when new compatibility reports match your preferred devices/SOCs
-              </p>
-            </div>
-            <AnimatedToggle
-              checked={preferences.notifyOnNewListings}
-              onChange={(value) => handleDevicePreferenceChange('notifyOnNewListings', value)}
-            />
-          </div>
+          <ToggleRow
+            label="Notify on New Reports"
+            description="Get notified when new compatibility reports match your preferred devices/SOCs"
+            checked={preferences.notifyOnNewListings}
+            onChange={(value) => handleDevicePreferenceChange('notifyOnNewListings', value)}
+          />
 
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-medium text-gray-900 dark:text-white">Show Mature Content</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Include erotic 18+ games in results
-              </p>
-            </div>
-            <AnimatedToggle
-              checked={preferences.showNsfw}
-              onChange={(value) => handleDevicePreferenceChange('showNsfw', value)}
-            />
-          </div>
+          <ToggleRow
+            label="Show Mature Content"
+            description="Include erotic 18+ games in results"
+            checked={preferences.showNsfw}
+            onChange={(value) => handleDevicePreferenceChange('showNsfw', value)}
+          />
         </div>
       </div>
 

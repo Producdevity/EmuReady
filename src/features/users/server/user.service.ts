@@ -21,7 +21,7 @@ import {
   type RawContributor,
 } from '@/server/services/contributors.service'
 import { paginatedResponse } from '@/server/utils/pagination'
-import { syncRoleToClerk } from '@/server/utils/roleSync'
+import { publishRoleToClerk } from '@/server/utils/roleSync'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { sanitizeBio } from '@/utils/sanitization'
 import { Role } from '@orm'
@@ -251,21 +251,31 @@ export class UserService {
     ) {
       return ResourceError.user.needsPermissionToAssignSuperAdmin()
     }
-    if (target.role === input.role) return { success: true }
-    await this.repository.changeRole({
-      userId: target.id,
-      actorId: user.userId,
-      oldRole: target.role,
-      newRole: input.role,
-    })
-    await syncRoleToClerk(target.id, input.role)
-    analytics.admin.userRoleChanged({
-      userId: target.id,
-      adminId: user.userId,
-      oldRole: target.role,
-      newRole: input.role,
-    })
-    await invalidateUser(input.userId)
+    const changed = target.role !== input.role
+    if (changed) {
+      await this.repository.changeRole({
+        userId: target.id,
+        actorId: user.userId,
+        oldRole: target.role,
+        newRole: input.role,
+      })
+    }
+    // Runs even when the role is already saved: an earlier attempt may have saved it and then failed
+    // to reach Clerk.
+    const storedRole = await this.repository.publishStoredRole(target.id, (stored) =>
+      publishRoleToClerk(stored.clerkId, stored.role),
+    )
+    if (changed) {
+      analytics.admin.userRoleChanged({
+        userId: target.id,
+        adminId: user.userId,
+        oldRole: target.role,
+        newRole: input.role,
+      })
+      await invalidateUser(input.userId)
+    }
+    if (storedRole === null) return ResourceError.user.notFound()
+    if (storedRole !== input.role) return ResourceError.user.roleChanged()
     return { success: true }
   }
 
