@@ -377,30 +377,38 @@ describe('grouping', () => {
     expect(await titleOf(row.id)).toBe('latest')
   })
 
+  async function claimedEventAt(actorId: string, createdAt: Date) {
+    return db.notificationEvent.create({
+      data: {
+        type: NotificationEventType.ANNOUNCEMENT,
+        actorId,
+        params: {},
+        status: NotificationEventStatus.PROCESSING,
+        attempts: 1,
+        lockedUntil: daysAgo(-1),
+        createdAt,
+      },
+    })
+  }
+
+  function groupedDraft(recipientId: string, groupKey: string) {
+    return (eventId: string, actorId: string, title: string) => ({
+      ...announcementDraft(eventId, [recipientId]),
+      groupKey,
+      actorId,
+      params: { ...ANNOUNCEMENT_PARAMS, title },
+    })
+  }
+
+  async function titleOf(id: string) {
+    const row = await db.notification.findUniqueOrThrow({ where: { id } })
+    return z.object({ title: z.string() }).parse(row.params).title
+  }
+
   it('keeps the newest params when an older event waits for a newer delivery to commit', async () => {
     const [alice, bob, carol, dave] = await createUsers('alice', 'bob', 'carol', 'dave')
     const groupKey = nextId()
-    async function claimedEventAt(actorId: string, createdAt: Date) {
-      return db.notificationEvent.create({
-        data: {
-          type: NotificationEventType.ANNOUNCEMENT,
-          actorId,
-          params: {},
-          status: NotificationEventStatus.PROCESSING,
-          attempts: 1,
-          lockedUntil: daysAgo(-1),
-          createdAt,
-        },
-      })
-    }
-    function draft(eventId: string, actorId: string, title: string) {
-      return {
-        ...announcementDraft(eventId, [alice.id]),
-        groupKey,
-        actorId,
-        params: { ...ANNOUNCEMENT_PARAMS, title },
-      }
-    }
+    const draft = groupedDraft(alice.id, groupKey)
 
     const first = await claimedEventAt(bob.id, daysAgo(3))
     await new NotificationRecipientRepository(db).insert(draft(first.id, bob.id, 'oldest'), 1)
@@ -422,8 +430,30 @@ describe('grouping', () => {
 
     const row = await db.notification.findFirstOrThrow({ where: { userId: alice.id, groupKey } })
     expect(row.eventCount).toBe(3)
-    expect(z.object({ title: z.string() }).parse(row.params).title).toBe('newest')
+    expect(await titleOf(row.id)).toBe('newest')
     expect(await actorIds(row.id)).toEqual([carol.id, dave.id, bob.id])
+  })
+
+  it('keeps the params of a row written before params_event_at existed from an older event', async () => {
+    const [alice, bob, carol, dave] = await createUsers('alice', 'bob', 'carol', 'dave')
+    const groupKey = nextId()
+    const draft = groupedDraft(alice.id, groupKey)
+    const recipients = new NotificationRecipientRepository(db)
+
+    const first = await claimedEventAt(bob.id, daysAgo(2))
+    await recipients.insert(draft(first.id, bob.id, 'before the column'), 1)
+    const row = await db.notification.findFirstOrThrow({ where: { userId: alice.id, groupKey } })
+    await db.notification.update({ where: { id: row.id }, data: { paramsEventAt: null } })
+
+    const older = await claimedEventAt(carol.id, daysAgo(3))
+    await recipients.insert(draft(older.id, carol.id, 'older'), 1)
+    expect(await titleOf(row.id)).toBe('before the column')
+    const afterOlder = await db.notification.findUniqueOrThrow({ where: { id: row.id } })
+    expect(afterOlder.paramsEventAt).toEqual(first.createdAt)
+
+    const newer = await claimedEventAt(dave.id, daysAgo(1))
+    await recipients.insert(draft(newer.id, dave.id, 'newer'), 1)
+    expect(await titleOf(row.id)).toBe('newer')
   })
 
   it('drops a deleted actor from the row and keeps the other actors', async () => {

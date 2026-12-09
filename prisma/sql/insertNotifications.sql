@@ -189,12 +189,23 @@ written AS (
   ON CONFLICT ("userId", group_key) WHERE group_key IS NOT NULL AND "isRead" = false DO UPDATE SET
     event_count = notifications.event_count + 1,
     last_event_at = EXCLUDED.last_event_at,
+    -- Rows written before params_event_at existed fall back to their newest actor's event time.
     params = CASE
-      WHEN EXCLUDED.params_event_at >= COALESCE(notifications.params_event_at, '-infinity')
+      WHEN EXCLUDED.params_event_at >= COALESCE(
+        notifications.params_event_at,
+        (SELECT max(a.created_at) FROM notification_actors AS a WHERE a.notification_id = notifications.id),
+        '-infinity'
+      )
       THEN EXCLUDED.params
       ELSE notifications.params
     END,
-    params_event_at = GREATEST(notifications.params_event_at, EXCLUDED.params_event_at),
+    params_event_at = GREATEST(
+      EXCLUDED.params_event_at,
+      COALESCE(
+        notifications.params_event_at,
+        (SELECT max(a.created_at) FROM notification_actors AS a WHERE a.notification_id = notifications.id)
+      )
+    ),
     "updatedAt" = EXCLUDED."updatedAt"
   RETURNING id
 ),
