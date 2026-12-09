@@ -118,19 +118,31 @@ export function useAdminTable<TSortField extends string>(
   // query this hook did not write itself is read back into its state.
   const query = searchParams.toString()
   const lastQueryRef = useRef(query)
-  const writtenQueriesRef = useRef(new Set<string>())
+  // Oldest first. Next can drop a replace that a newer one supersedes, so a reflected write also
+  // retires every older one instead of leaving it to swallow a later external navigation.
+  const pendingWritesRef = useRef<string[]>([])
   useEffect(() => {
     if (!enableUrlState || query === lastQueryRef.current) return
+    const previousQuery = lastQueryRef.current
     lastQueryRef.current = query
-    if (writtenQueriesRef.current.delete(query)) return
-    writtenQueriesRef.current.clear()
-    const state = readUrlState(new URLSearchParams(query), enableUrlState, {
+    const reflected = pendingWritesRef.current.indexOf(query)
+    if (reflected !== -1) {
+      pendingWritesRef.current.splice(0, reflected + 1)
+      return
+    }
+    pendingWritesRef.current = []
+    const urlOpts = {
       additionalParams: opts.additionalParams,
       defaultSortField: opts.defaultSortField,
       defaultSortDirection: opts.defaultSortDirection,
-    })
-    setSearchState(state.search)
-    setDebouncedSearch(state.search)
+    }
+    const state = readUrlState(new URLSearchParams(query), enableUrlState, urlOpts)
+    const previous = readUrlState(new URLSearchParams(previousQuery), enableUrlState, urlOpts)
+    // Modal links rewrite the URL with its old search, which must not discard a draft still being typed.
+    if (state.search !== previous.search) {
+      setSearchState(state.search)
+      setDebouncedSearch(state.search)
+    }
     setPageState(state.page)
     setSortFieldState(state.sortField)
     setSortDirectionState(state.sortDirection)
@@ -169,8 +181,11 @@ export function useAdminTable<TSortField extends string>(
     }
 
     const nextQuery = params.toString()
-    if (nextQuery === currentQuery) return
-    writtenQueriesRef.current.add(nextQuery)
+    // Until a pending replace commits, the address bar still shows the query it replaces.
+    if (nextQuery === (pendingWritesRef.current.at(-1) ?? currentQuery)) return
+    // A replace back to the shown query leaves the search params unchanged, so it is never reflected.
+    if (nextQuery === currentQuery) pendingWritesRef.current = []
+    else pendingWritesRef.current.push(nextQuery)
     const url = nextQuery ? `${window.location.pathname}?${nextQuery}` : window.location.pathname
     router.replace(url, { scroll: false })
   }, [enableUrlState, debouncedSearch, page, sortField, sortDirection, additionalParams, router])

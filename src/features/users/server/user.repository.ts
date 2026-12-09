@@ -16,6 +16,7 @@ import {
 import { paginate, paginatedResponse } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { Prisma, Role } from '@orm'
+import { lockUserRole } from '@orm/sql'
 import {
   adminUserQuery,
   profileActivityWhere,
@@ -25,6 +26,8 @@ import {
 import * as selects from './persistence/user.selects'
 
 type WriteContext = 'update' | 'changeRole'
+
+const ROLE_PUBLISH_TIMEOUT_MS = 15_000
 
 export class UserRepository extends PrismaWriteRepository<WriteContext> {
   protected translateWriteError(error: unknown, action: WriteContext): never {
@@ -52,6 +55,20 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
           await recordRoleChanged(tx, input)
         }),
       'changeRole',
+    )
+  }
+
+  // Clerk is written while the row is locked, so a slow sync cannot land after a newer role change
+  // and leave Clerk on a role the database no longer has. Returns null when the user is gone.
+  publishStoredRole(userId: string, publish: (role: Role) => Promise<void>): Promise<Role | null> {
+    return this.inTransaction(
+      async (tx) => {
+        const [row] = await tx.$queryRawTyped(lockUserRole(userId))
+        if (!row) return null
+        await publish(row.role)
+        return row.role
+      },
+      { timeout: ROLE_PUBLISH_TIMEOUT_MS },
     )
   }
 

@@ -251,25 +251,31 @@ export class UserService {
     ) {
       return ResourceError.user.needsPermissionToAssignSuperAdmin()
     }
-    if (target.role === input.role) {
-      // An earlier attempt may have saved the role and then failed to sync it to Clerk.
-      await syncRoleToClerk(target.id, input.role)
-      return { success: true }
+    const changed = target.role !== input.role
+    if (changed) {
+      await this.repository.changeRole({
+        userId: target.id,
+        actorId: user.userId,
+        oldRole: target.role,
+        newRole: input.role,
+      })
     }
-    await this.repository.changeRole({
-      userId: target.id,
-      actorId: user.userId,
-      oldRole: target.role,
-      newRole: input.role,
-    })
-    await syncRoleToClerk(target.id, input.role)
-    analytics.admin.userRoleChanged({
-      userId: target.id,
-      adminId: user.userId,
-      oldRole: target.role,
-      newRole: input.role,
-    })
-    await invalidateUser(input.userId)
+    // Runs even when the role is already saved: an earlier attempt may have saved it and then failed
+    // to reach Clerk.
+    const storedRole = await this.repository.publishStoredRole(target.id, (role) =>
+      syncRoleToClerk(target.id, role),
+    )
+    if (changed) {
+      analytics.admin.userRoleChanged({
+        userId: target.id,
+        adminId: user.userId,
+        oldRole: target.role,
+        newRole: input.role,
+      })
+      await invalidateUser(input.userId)
+    }
+    if (storedRole === null) return ResourceError.user.notFound()
+    if (storedRole !== input.role) return ResourceError.user.roleChanged()
     return { success: true }
   }
 

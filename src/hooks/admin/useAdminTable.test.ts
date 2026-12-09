@@ -329,5 +329,65 @@ describe('useAdminTable', () => {
       expect(result.current.page).toBe(3)
       expect(mockReplace).toHaveBeenCalledTimes(2)
     })
+
+    it('reads back an outside link to a query of a write that Next superseded', () => {
+      const { result, rerender } = renderHook(() => useAdminTable())
+      act(() => result.current.setPage(2))
+      act(() => result.current.setPage(3))
+
+      mockSearchParams.set('page', '3')
+      rerender()
+      navigate('page=2')
+      rerender()
+
+      expect(result.current.page).toBe(2)
+      expect(mockReplace).toHaveBeenCalledTimes(2)
+    })
+
+    it('replaces a pending write even when the address bar still shows the requested query', () => {
+      navigate('page=2')
+      mockReplace.mockImplementation(() => undefined)
+      const { result } = renderHook(() => useAdminTable())
+      act(() => result.current.setPage(3))
+      act(() => result.current.setPage(2))
+
+      expect(mockReplace.mock.calls.map((call) => call[0])).toEqual([
+        '/admin/reports?page=3',
+        '/admin/reports?page=2',
+      ])
+    })
+
+    it('reads back an outside link after a write returned to the shown query', () => {
+      navigate('page=2')
+      mockReplace.mockImplementation(() => undefined)
+      const { result, rerender } = renderHook(() => useAdminTable())
+      act(() => result.current.setPage(3))
+      act(() => result.current.setPage(2))
+
+      navigate('page=3')
+      rerender()
+
+      expect(result.current.page).toBe(3)
+    })
+
+    it('keeps a search draft when a modal link adds its own parameter', () => {
+      vi.useFakeTimers()
+      try {
+        const { result, rerender } = renderHook(() => useAdminTable())
+        act(() => result.current.setSearch('zel'))
+
+        navigate('userId=user-1')
+        rerender()
+        expect(result.current.search).toBe('zel')
+
+        act(() => vi.advanceTimersByTime(500))
+        expect(result.current.debouncedSearch).toBe('zel')
+        expect(mockReplace).toHaveBeenLastCalledWith('/admin/reports?userId=user-1&search=zel', {
+          scroll: false,
+        })
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 })
