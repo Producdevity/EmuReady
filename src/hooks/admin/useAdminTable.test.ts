@@ -370,6 +370,33 @@ describe('useAdminTable', () => {
       expect(result.current.page).toBe(3)
     })
 
+    it('applies the URL search when a link changes the table params during a draft', () => {
+      navigate('sortDirection=asc')
+      const { result, rerender } = renderHook(() => useAdminTable())
+      act(() => result.current.setSearch('zel'))
+
+      navigate('sortDirection=desc')
+      rerender()
+
+      expect(result.current.search).toBe('')
+      expect(result.current.debouncedSearch).toBe('')
+      expect(result.current.sortDirection).toBe('desc')
+    })
+
+    it('keeps the page reset of a search when a modal link copies the old page', () => {
+      navigate('page=3')
+      mockReplace.mockImplementation(() => undefined)
+      const { result, rerender } = renderHook(() => useAdminTable())
+      act(() => result.current.setSearch('zel'))
+
+      navigate('page=3&userId=user-1')
+      rerender()
+
+      expect(result.current.page).toBe(1)
+      expect(result.current.search).toBe('zel')
+      expect(result.current.additionalParams.userId).toBe('user-1')
+    })
+
     it('keeps a search draft when a modal link adds its own parameter', () => {
       vi.useFakeTimers()
       try {

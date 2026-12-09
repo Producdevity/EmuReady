@@ -46,7 +46,7 @@ const effects = vi.hoisted(() => ({
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 vi.mock('@/server/cache/invalidation', () => ({ invalidateUser: effects.invalidate }))
-vi.mock('@/server/utils/roleSync', () => ({ syncRoleToClerk: effects.syncRole }))
+vi.mock('@/server/utils/roleSync', () => ({ publishRoleToClerk: effects.syncRole }))
 vi.mock('@clerk/nextjs/server', () => ({
   auth: vi.fn(),
   clerkClient: async () => ({ users: { updateUser: effects.updateClerk } }),
@@ -54,6 +54,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 
 const userId = '00000000-0000-4000-a000-000000000001'
 const targetId = '00000000-0000-4000-a000-000000000002'
+const targetClerkId = 'user_clerk_target'
 const createdAt = new Date('2026-11-01T12:00:00.000Z')
 const profile = {
   id: targetId,
@@ -476,7 +477,10 @@ function roleChangeTransaction() {
 
 // The second transaction of a role update: it locks the row, reads the stored role and syncs Clerk.
 function lockedRoleTransaction(role: Role) {
-  const lock = { open: false, tx: { $queryRawTyped: vi.fn().mockResolvedValue([{ role }]) } }
+  const lock = {
+    open: false,
+    tx: { $queryRawTyped: vi.fn().mockResolvedValue([{ role, clerkId: targetClerkId }]) },
+  }
   database.$transaction.mockImplementationOnce(
     async (operation: (client: typeof lock.tx) => unknown) => {
       lock.open = true
@@ -692,7 +696,7 @@ describe('user administration and edits', () => {
       }),
       select: { id: true },
     })
-    expect(effects.syncRole).toHaveBeenCalledWith(targetId, Role.AUTHOR)
+    expect(effects.syncRole).toHaveBeenCalledWith(targetClerkId, Role.AUTHOR)
     expect(effects.invalidate).toHaveBeenCalledWith(targetId)
     expect(database.user.findUnique).toHaveBeenCalledTimes(1)
   })
@@ -724,7 +728,7 @@ describe('user administration and edits', () => {
     expect(database.$transaction).toHaveBeenCalledOnce()
     expect(database.user.update).not.toHaveBeenCalled()
     expect(database.notificationEvent.create).not.toHaveBeenCalled()
-    expect(effects.syncRole).toHaveBeenCalledExactlyOnceWith(targetId, Role.AUTHOR)
+    expect(effects.syncRole).toHaveBeenCalledExactlyOnceWith(targetClerkId, Role.AUTHOR)
     expect(effects.invalidate).not.toHaveBeenCalled()
   })
 
@@ -737,7 +741,7 @@ describe('user administration and edits', () => {
         role: Role.AUTHOR,
       }),
     ).rejects.toMatchObject({ code: 'CONFLICT' })
-    expect(effects.syncRole).toHaveBeenCalledExactlyOnceWith(targetId, Role.MODERATOR)
+    expect(effects.syncRole).toHaveBeenCalledExactlyOnceWith(targetClerkId, Role.MODERATOR)
     expect(database.user.update).not.toHaveBeenCalled()
   })
 
@@ -752,7 +756,7 @@ describe('user administration and edits', () => {
       }),
     ).rejects.toMatchObject({ code: 'CONFLICT' })
     expect(tx.user.update).toHaveBeenCalledOnce()
-    expect(effects.syncRole).toHaveBeenCalledExactlyOnceWith(targetId, Role.MODERATOR)
+    expect(effects.syncRole).toHaveBeenCalledExactlyOnceWith(targetClerkId, Role.MODERATOR)
     expect(effects.invalidate).toHaveBeenCalledWith(targetId)
   })
 

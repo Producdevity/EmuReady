@@ -60,12 +60,15 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
 
   // Clerk is written while the row is locked, so a slow sync cannot land after a newer role change
   // and leave Clerk on a role the database no longer has. Returns null when the user is gone.
-  publishStoredRole(userId: string, publish: (role: Role) => Promise<void>): Promise<Role | null> {
+  publishStoredRole(
+    userId: string,
+    publish: (stored: lockUserRole.Result) => Promise<void>,
+  ): Promise<Role | null> {
     return this.inTransaction(
       async (tx) => {
         const [row] = await tx.$queryRawTyped(lockUserRole(userId))
         if (!row) return null
-        await publish(row.role)
+        await publish(row)
         return row.role
       },
       { timeout: ROLE_PUBLISH_TIMEOUT_MS },

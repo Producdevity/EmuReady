@@ -84,6 +84,13 @@ function readUrlState<TSortField extends string>(
   }
 }
 
+function tableQuery(query: string, managedKeys: ReadonlySet<string>) {
+  const table = [...new URLSearchParams(query)].filter(
+    ([key]) => STANDARD_TABLE_PARAMS.includes(key) || managedKeys.has(key),
+  )
+  return new URLSearchParams(table.sort(([a], [b]) => a.localeCompare(b))).toString()
+}
+
 export function useAdminTable<TSortField extends string>(
   opts: UseAdminTableOptions<TSortField> = {},
 ): UseAdminTableReturn<TSortField> {
@@ -137,16 +144,16 @@ export function useAdminTable<TSortField extends string>(
       defaultSortDirection: opts.defaultSortDirection,
     }
     const state = readUrlState(new URLSearchParams(query), enableUrlState, urlOpts)
-    const previous = readUrlState(new URLSearchParams(previousQuery), enableUrlState, urlOpts)
-    // Modal links rewrite the URL with its old search, which must not discard a draft still being typed.
-    if (state.search !== previous.search) {
-      setSearchState(state.search)
-      setDebouncedSearch(state.search)
-    }
+    setAdditionalParams(state.additionalParams)
+    // Modal links copy the table params from a URL that may predate a pending write, so a change
+    // limited to other params must keep the local search draft and page.
+    const managedKeys = managedAdditionalKeysRef.current
+    if (tableQuery(query, managedKeys) === tableQuery(previousQuery, managedKeys)) return
+    setSearchState(state.search)
+    setDebouncedSearch(state.search)
     setPageState(state.page)
     setSortFieldState(state.sortField)
     setSortDirectionState(state.sortDirection)
-    setAdditionalParams(state.additionalParams)
   }, [
     enableUrlState,
     query,

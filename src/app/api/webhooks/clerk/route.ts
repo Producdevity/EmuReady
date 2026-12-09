@@ -4,9 +4,11 @@ import { verifyWebhook } from '@clerk/nextjs/webhooks'
 import { NextResponse } from 'next/server'
 import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { AccountDeletionService } from '@/features/accounts/server/account-deletion.service'
+import { UserRepository } from '@/features/users/server/user.repository'
 import analytics from '@/lib/analytics'
 import { prisma } from '@/server/db'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
+import { publishRoleToClerk } from '@/server/utils/roleSync'
 import { Role } from '@orm'
 import type { NextRequest } from 'next/server'
 
@@ -115,8 +117,6 @@ async function handleUserUpdated(data: ClerkWebhookEvent['data']) {
     return
   }
 
-  const role = data.public_metadata?.role as Role
-
   // Sanitize and validate display name
   let displayName: string | null = null
   if (data.username) {
@@ -155,15 +155,22 @@ async function handleUserUpdated(data: ClerkWebhookEvent['data']) {
     email: primaryEmail.email_address,
     ...(displayName !== null && { name: displayName }),
     profileImage: data.image_url ?? null,
-    ...(role && { role: role }),
   }
 
-  try {
-    await prisma.user.update({ where: { clerkId: data.id }, data: updateData })
-  } catch (error) {
-    console.error('❌ Failed to update user in database:', error)
-    throw error
-  }
+  const user = await prisma.user
+    .update({ where: { clerkId: data.id }, data: updateData, select: { id: true, role: true } })
+    .catch((error: unknown) => {
+      console.error('❌ Failed to update user in database:', error)
+      throw error
+    })
+
+  // The database owns roles. A Clerk role that differs, such as a late write from an older role
+  // change, is overwritten with the stored role instead of being copied into the database.
+  const clerkRole = data.public_metadata?.role
+  if (clerkRole === user.role) return
+  await new UserRepository(prisma).publishStoredRole(user.id, async (stored) => {
+    if (stored.role !== clerkRole) await publishRoleToClerk(stored.clerkId, stored.role)
+  })
 }
 
 async function handleUserDeleted(data: ClerkWebhookEvent['data']) {

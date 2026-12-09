@@ -4,27 +4,15 @@ import { prisma } from '@/server/db'
 import type { Role } from '@orm/client'
 
 /**
- * Syncs a user's role from database to Clerk publicMetadata
- * Database is the source of truth for roles
+ * Copies a stored role to Clerk publicMetadata. The database is the source of truth for roles.
+ * Takes the Clerk ID instead of reading it, so callers holding the user's row lock need no
+ * second connection.
  */
-export async function syncRoleToClerk(userId: string, role: Role): Promise<void> {
+export async function publishRoleToClerk(clerkId: string, role: Role): Promise<void> {
   try {
     const clerk = await clerkClient()
-
-    // Get current user from database to get clerkId
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { clerkId: true },
-    })
-
-    if (!user) throw new Error(`User with id ${userId} not found`)
-
-    // Update Clerk publicMetadata with the role
-    await clerk.users.updateUserMetadata(user.clerkId, {
-      publicMetadata: { role },
-    })
-
-    logger.log(`Synced role ${role} to Clerk for user ${user.clerkId}`)
+    await clerk.users.updateUserMetadata(clerkId, { publicMetadata: { role } })
+    logger.log(`Synced role ${role} to Clerk for user ${clerkId}`)
   } catch (error) {
     logger.error('Failed to sync role to Clerk:', error)
     throw error

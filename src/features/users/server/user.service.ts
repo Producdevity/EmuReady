@@ -21,7 +21,7 @@ import {
   type RawContributor,
 } from '@/server/services/contributors.service'
 import { paginatedResponse } from '@/server/utils/pagination'
-import { syncRoleToClerk } from '@/server/utils/roleSync'
+import { publishRoleToClerk } from '@/server/utils/roleSync'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { sanitizeBio } from '@/utils/sanitization'
 import { Role } from '@orm'
@@ -262,8 +262,8 @@ export class UserService {
     }
     // Runs even when the role is already saved: an earlier attempt may have saved it and then failed
     // to reach Clerk.
-    const storedRole = await this.repository.publishStoredRole(target.id, (role) =>
-      syncRoleToClerk(target.id, role),
+    const storedRole = await this.repository.publishStoredRole(target.id, (stored) =>
+      publishRoleToClerk(stored.clerkId, stored.role),
     )
     if (changed) {
       analytics.admin.userRoleChanged({
