@@ -609,7 +609,7 @@ model Notification {
 model NotificationActor {
   notificationId String   @map("notification_id")
   userId         String   @map("user_id")
-  // This actor's events merged into the notification; subtracted from it when the account is deleted.
+  // Subtracted from the notification's eventCount when this user is deleted.
   eventCount     Int      @default(1) @map("event_count")
   createdAt      DateTime @default(now()) @map("created_at")
 

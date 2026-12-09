@@ -1,9 +1,8 @@
 -- Creates one notification per recipient of an event, or merges the event into the recipient's
 -- unread row with the same group key, counting it in eventCount. The row keeps the params of its
--- newest event, so a retried older event cannot point it at an older comment. The actor is
--- recorded in notification_actors with their number of events, at the time of their latest event,
--- so events delivered out of order keep the newest actor first. The audience picks which candidate
--- branch is used.
+-- newest event. The actor is recorded in notification_actors with their number of events, at the
+-- time of their latest event, so events delivered out of order keep the newest actor first. The
+-- audience picks which candidate branch is used.
 -- Filters: actor, active bans, blocks (in both directions, except that a staff recipient still
 -- hears from an actor who blocked them), the per-type in-app preference (else
 -- inAppEnabledByDefault) and the per-report mute. Hardware matches also need notifyOnNewListings.

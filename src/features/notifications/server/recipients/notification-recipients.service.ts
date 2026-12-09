@@ -38,6 +38,10 @@ const ENGAGEMENT_EVENT_TYPES: ReadonlySet<NotificationEventType> = new Set([
   NotificationEventType.LISTING_DEVELOPER_VERIFIED,
 ])
 
+function isFromDeletedAccount(event: NotificationEvent): boolean {
+  return event.actorId === null && ENGAGEMENT_EVENT_TYPES.has(event.type)
+}
+
 // Votes, comments and replies: blocks apply in both directions and a banned actor notifies nobody.
 function engagement(report: ReportSubject, groupKey: string): DraftOptions {
   return { report, groupKey, applyBlockFilter: true, skipBannedActor: true }
@@ -60,9 +64,7 @@ export class NotificationRecipientsService {
   }
 
   async plan(eventId: string, event: NotificationEvent): Promise<NotificationDraft[]> {
-    // Engagement is always recorded with its actor. A missing actor means the account was deleted,
-    // and its comments and votes with it.
-    if (event.actorId === null && ENGAGEMENT_EVENT_TYPES.has(event.type)) return []
+    if (isFromDeletedAccount(event)) return []
     switch (event.type) {
       case NotificationEventType.LISTING_COMMENTED:
       case NotificationEventType.LISTING_VOTED:

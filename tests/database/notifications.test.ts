@@ -283,10 +283,50 @@ describe('grouping', () => {
 
     const after = await db.notification.findUniqueOrThrow({ where: { id: row?.id } })
     expect(after.eventCount).toBe(2)
+    expect(after.groupKey).toBe(row?.groupKey)
     expect(await actorIds(row?.id)).toEqual([alice.id])
     expect((await inboxItem(author.id, row?.id))?.message).toMatch(
       /^alice left 2 comments on your Handheld Report for /,
     )
+  })
+
+  it('closes a group whose events all came from a deleted account', async () => {
+    const [author, bob, carol] = await createUsers('author', 'bob', 'carol')
+    const report = await createHandheldReport(author)
+    async function comment(user: User) {
+      await db.$transaction(async (tx) => {
+        const created = await tx.comment.create({
+          data: { content: 'Runs well', userId: user.id, listingId: report.listing.id },
+        })
+        await recordCommentCreated(tx, {
+          listingType: 'handheld',
+          reportId: report.listing.id,
+          commentId: created.id,
+          parentId: null,
+          userId: user.id,
+        })
+      })
+      await drain()
+    }
+    await comment(bob)
+    await comment(bob)
+    const [emptied] = await notificationsFor(author.id, NotificationType.LISTING_COMMENT)
+
+    await new AccountDeletionRepository(db).deleteAccount({ id: bob.id })
+    const closed = await db.notification.findUniqueOrThrow({ where: { id: emptied?.id } })
+    expect(closed.eventCount).toBe(1)
+    expect(closed.groupKey).toBeNull()
+
+    // A later comment starts a new row instead of adding to the emptied one.
+    await comment(carol)
+    const rows = await notificationsFor(author.id, NotificationType.LISTING_COMMENT)
+    const fresh = rows.find((row) => row.id !== emptied?.id)
+    expect(rows).toHaveLength(2)
+    expect(fresh?.eventCount).toBe(1)
+    expect(await actorIds(fresh?.id)).toEqual([carol.id])
+    expect(
+      (await db.notification.findUniqueOrThrow({ where: { id: emptied?.id } })).eventCount,
+    ).toBe(1)
   })
 
   it('orders actors by the time of their latest event, whatever order the events are delivered in', async () => {
