@@ -76,6 +76,58 @@ describe('NotificationRecipientsService', () => {
     ])
   })
 
+  it.each([
+    {
+      type: NotificationEventType.LISTING_COMMENTED,
+      subjectType: NotificationSubjectType.LISTING,
+      params: { commentId: 'comment-1' },
+    },
+    {
+      type: NotificationEventType.COMMENT_REPLIED,
+      subjectType: NotificationSubjectType.LISTING,
+      params: { commentId: 'reply-1', parentId: 'parent-1' },
+    },
+    {
+      type: NotificationEventType.LISTING_VOTED,
+      subjectType: NotificationSubjectType.LISTING,
+      params: { value: true },
+    },
+    {
+      type: NotificationEventType.COMMENT_VOTED,
+      subjectType: NotificationSubjectType.COMMENT,
+      params: { value: true },
+    },
+    {
+      type: NotificationEventType.LISTING_DEVELOPER_VERIFIED,
+      subjectType: NotificationSubjectType.LISTING,
+      params: {},
+    },
+  ] as const)('drops $type once the actor account is deleted', async (event) => {
+    const drafts = await service().plan('event-1', {
+      ...event,
+      actorId: null,
+      subjectId: 'subject-1',
+    })
+
+    expect(drafts).toEqual([])
+    expect(findReport).not.toHaveBeenCalled()
+    expect(findComment).not.toHaveBeenCalled()
+  })
+
+  it('still tells the author about an approval by a moderator whose account was deleted', async () => {
+    const drafts = await service().plan('event-1', {
+      type: NotificationEventType.LISTING_APPROVED,
+      actorId: null,
+      subjectType: NotificationSubjectType.LISTING,
+      subjectId: 'listing-1',
+      params: {},
+    })
+
+    expect(drafts.map((draft) => [draft.audience, draft.type, draft.actorId])).toEqual([
+      [{ kind: 'users', userIds: ['author-1'] }, NotificationType.LISTING_APPROVED, null],
+    ])
+  })
+
   it('notifies the parent comment author about a reply', async () => {
     findComment.mockResolvedValue({
       id: 'parent-1',

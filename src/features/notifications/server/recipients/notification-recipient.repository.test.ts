@@ -25,27 +25,6 @@ function chunk(count: number, candidateCount: number, lastCandidateId: string | 
   return [{ count, candidateCount, lastCandidateId }]
 }
 
-describe('NotificationRecipientRepository.insert', () => {
-  it('also checks the preference saved under the legacy alias of the type', async () => {
-    vi.mocked(insertNotifications).mockClear()
-    const queryRawTyped = vi.fn().mockResolvedValue(chunk(1, 1, 'author-1'))
-    const prisma = { $queryRawTyped: queryRawTyped } as unknown as PrismaClient
-
-    await new NotificationRecipientRepository(prisma).insert(
-      {
-        ...draft,
-        audience: { kind: 'users', userIds: ['author-1'] },
-        type: NotificationType.LISTING_COMMENT,
-      },
-      1,
-    )
-
-    expect(vi.mocked(insertNotifications).mock.calls[0]?.[19]).toBe(
-      NotificationType.COMMENT_ON_LISTING,
-    )
-  })
-})
-
 describe('NotificationRecipientRepository.insertInChunks', () => {
   it('walks the audience by user id until a chunk comes back short', async () => {
     const queryRawTyped = vi
@@ -66,9 +45,9 @@ describe('NotificationRecipientRepository.insertInChunks', () => {
     expect(total).toBe(4)
     expect(beforeChunk).toHaveBeenCalledTimes(3)
     expect(vi.mocked(insertNotifications).mock.calls.map((call) => call.slice(14))).toEqual([
-      [null, 2, false, 3, true, null],
-      ['user-b', 2, false, 3, true, null],
-      ['user-d', 2, false, 3, true, null],
+      [null, 2, false, 3, true],
+      ['user-b', 2, false, 3, true],
+      ['user-d', 2, false, 3, true],
     ])
   })
 

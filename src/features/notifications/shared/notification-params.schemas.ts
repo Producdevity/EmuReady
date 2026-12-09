@@ -51,7 +51,7 @@ export const notificationParamsSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('ban'),
-    expiresAt: z.string().nullable(),
+    expiresAt: z.string().datetime().nullable(),
   }),
   z.object({ kind: z.literal('unban') }),
   z.object({

@@ -3,6 +3,7 @@ import { PrismaRepository } from '@/server/persistence/prisma.repository'
 import { isRetryableTransactionError } from '@/server/utils/prisma-errors'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { ApprovalStatus, Prisma, TrustAction, type PrismaClient } from '@orm/client'
+import { subtractDeletedActorEvents } from '@orm/sql'
 
 type AccountIdentity = { id: string } | { clerkId: string }
 
@@ -55,6 +56,7 @@ export class AccountDeletionRepository extends PrismaRepository {
               where: { authorId: user.id },
               data: { updatedAt: new Date() },
             })
+            await tx.$queryRawTyped(subtractDeletedActorEvents(user.id))
             await tx.user.delete({ where: { id: user.id } })
             return user
           },
