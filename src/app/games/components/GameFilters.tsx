@@ -73,7 +73,7 @@ function GameFilters(props: Props) {
         onChange={props.onSystemChange}
         options={props.systems ?? []}
         leftIcon={<Joystick className="w-5 h-5" />}
-        className="w-full md:w-64"
+        className="w-full sm:w-64"
       />
 
       {isModerator && props.onListingFilterChange ? (

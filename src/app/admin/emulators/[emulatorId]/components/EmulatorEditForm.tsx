@@ -195,12 +195,7 @@ function EmulatorEditForm(props: Props) {
           >
             Emulator Name
           </label>
-          <Input
-            id="name"
-            {...register('name')}
-            placeholder="Enter emulator name"
-            className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
-          />
+          <Input id="name" {...register('name')} placeholder="Enter emulator name" />
           {formState.errors.name && (
             <motion.p
               initial={{ opacity: 0, y: -10 }}
@@ -330,7 +325,6 @@ function EmulatorEditForm(props: Props) {
             {...register('repositoryUrl')}
             placeholder="https://github.com/..."
             leftIcon={<GitHubIcon className="w-4 h-4" />}
-            className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
           />
           {formState.errors.repositoryUrl && (
             <motion.p
@@ -356,7 +350,6 @@ function EmulatorEditForm(props: Props) {
             {...register('officialUrl')}
             placeholder="https://emulator-official-site.com"
             leftIcon={<ExternalLink className="w-4 h-4" />}
-            className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
           />
           {formState.errors.officialUrl && (
             <motion.p
@@ -382,7 +375,6 @@ function EmulatorEditForm(props: Props) {
             {...register('androidGithubRepoUrl')}
             placeholder="https://github.com/owner/repo"
             leftIcon={<GitHubIcon className="w-4 h-4" />}
-            className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
           />
           {formState.errors.androidGithubRepoUrl && (
             <motion.p

@@ -12,7 +12,7 @@ export class GamesPage extends BasePage {
   }
 
   get searchInput() {
-    return this.page.getByRole('textbox', { name: /search/i })
+    return this.page.getByRole('searchbox', { name: /search/i })
   }
 
   get addGameButton() {
