@@ -4,9 +4,8 @@ import { type FetchCreateContextFnOptions } from '@trpc/server/adapters/fetch'
 import { type CreateNextContextOptions } from '@trpc/server/adapters/next'
 import superjson from 'superjson'
 import { ZodError } from 'zod'
-import analytics from '@/lib/analytics'
 import { getSerializableAppError } from '@/lib/app-error-cause'
-import { AppError, ERROR_CODES } from '@/lib/errors'
+import { AppError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { SessionUsersRepository } from '@/server/repositories/session-users.repository'
 import { type Nullable } from '@/types/utils'
@@ -145,15 +144,6 @@ export type TRPCContext = ReturnType<typeof createInnerTRPCContext>
 const t = initTRPC.context<typeof createTRPCContext>().create({
   transformer: superjson,
   errorFormatter(ctx) {
-    // Track errors for analytics
-    if (ctx.error.code !== ERROR_CODES.UNAUTHORIZED && ctx.error.code !== ERROR_CODES.FORBIDDEN) {
-      analytics.performance.errorOccurred({
-        errorType: ctx.error.code || 'UNKNOWN',
-        errorMessage: ctx.error.message,
-        page: ctx.path || 'unknown',
-      })
-    }
-
     return {
       ...ctx.shape,
       data: {
@@ -168,35 +158,14 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
 export const createTRPCRouter = t.router
 
 /**
- * Middleware to track slow queries
- */
-const performanceMiddleware = t.middleware(async ({ next, path }) => {
-  const start = Date.now()
-  const result = await next()
-  const duration = Date.now() - start
-
-  // Track slow queries (threshold: 2 seconds)
-  const THRESHOLD_MS = 2000
-  if (duration > THRESHOLD_MS) {
-    analytics.performance.slowQuery({
-      queryName: path || 'unknown',
-      duration,
-      threshold: THRESHOLD_MS,
-    })
-  }
-
-  return result
-})
-
-/**
  * Public (unauthed) procedure
  */
-export const publicProcedure = t.procedure.use(performanceMiddleware)
+export const publicProcedure = t.procedure
 
 /**
  * Middleware to check if a user is signed in
  */
-export const protectedProcedure = t.procedure.use(performanceMiddleware).use(({ ctx, next }) => {
+export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) return AppError.unauthorized()
 
   return next({
@@ -207,7 +176,7 @@ export const protectedProcedure = t.procedure.use(performanceMiddleware).use(({ 
 /**
  * Middleware to check if a user has at least Author role
  */
-export const authorProcedure = t.procedure.use(performanceMiddleware).use(({ ctx, next }) => {
+export const authorProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) return AppError.unauthorized()
 
   // For now, we consider User as Author
@@ -223,7 +192,7 @@ export const authorProcedure = t.procedure.use(performanceMiddleware).use(({ ctx
 /**
  * Middleware to check if a user has Moderator role
  */
-export const moderatorProcedure = t.procedure.use(performanceMiddleware).use(({ ctx, next }) => {
+export const moderatorProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
   if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
@@ -236,7 +205,7 @@ export const moderatorProcedure = t.procedure.use(performanceMiddleware).use(({ 
 /**
  * Middleware to check if a user has Developer role
  */
-export const developerProcedure = t.procedure.use(performanceMiddleware).use(({ ctx, next }) => {
+export const developerProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
   if (!hasRolePermission(ctx.session.user.role, Role.DEVELOPER)) {
@@ -249,7 +218,7 @@ export const developerProcedure = t.procedure.use(performanceMiddleware).use(({ 
 /**
  * Middleware to check if a user has Admin role
  */
-export const adminProcedure = t.procedure.use(performanceMiddleware).use(({ ctx, next }) => {
+export const adminProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
   if (!hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
@@ -262,7 +231,7 @@ export const adminProcedure = t.procedure.use(performanceMiddleware).use(({ ctx,
 /**
  * Middleware to check if a user has SUPER_ADMIN role
  */
-export const superAdminProcedure = t.procedure.use(performanceMiddleware).use(({ ctx, next }) => {
+export const superAdminProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) return AppError.unauthorized()
 
   if (!hasRolePermission(ctx.session.user.role, Role.SUPER_ADMIN)) {

@@ -4,7 +4,7 @@ import { useUser, SignInButton } from '@clerk/nextjs'
 import { motion } from 'framer-motion'
 import { CheckCircle, XCircle, HelpCircle } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
-import analytics from '@/lib/analytics'
+import { type ReportType, trackEvent } from '@/lib/analytics'
 import toast from '@/lib/toast'
 import { getSuccessRateBarColor } from '@/utils/badge-colors'
 import { getBarWidth } from '@/utils/vote'
@@ -18,12 +18,7 @@ interface VoteButtonsProps {
   onVote: (value: boolean) => Promise<void>
   onVoteSuccess?: () => void
   isLoading?: boolean
-  analyticsContext?: {
-    gameId?: string
-    systemId?: string
-    emulatorId?: string
-    deviceId?: string
-  }
+  reportType: ReportType
   VotingHelpModal: ComponentType<{
     isOpen: boolean
     onClose: () => void
@@ -61,23 +56,7 @@ export function VoteButtons(props: VoteButtonsProps) {
       return
     }
 
-    // Track analytics before updating optimistic state
-    const previousVote = optimisticVote
-    let finalVoteValue: boolean | null = value
-
-    // If the same vote clicked, we're removing the vote (toggle behavior)
-    if (optimisticVote === value) {
-      finalVoteValue = null
-    }
-
-    if (props.analyticsContext) {
-      analytics.engagement.vote({
-        listingId: props.listingId,
-        voteValue: finalVoteValue,
-        previousVote,
-        ...props.analyticsContext,
-      })
-    }
+    const voteDirection = optimisticVote === value ? 'remove' : value ? 'up' : 'down'
 
     // Apply optimistic update
     let newTotalVotes = optimisticTotalVotes
@@ -111,6 +90,7 @@ export function VoteButtons(props: VoteButtonsProps) {
 
     try {
       await props.onVote(value)
+      trackEvent('report_vote', { report_type: props.reportType, vote_direction: voteDirection })
       props.onVoteSuccess?.()
     } catch (error) {
       // Revert optimistic updates on error

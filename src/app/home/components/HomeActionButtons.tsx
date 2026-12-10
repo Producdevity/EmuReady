@@ -1,6 +1,6 @@
 import { ArrowRight, Smartphone, Monitor } from 'lucide-react'
 import Link from 'next/link'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 
 export function HomeActionButtons() {
   return (
@@ -8,10 +8,9 @@ export function HomeActionButtons() {
       <Link
         href="/pc-listings"
         onClick={() => {
-          analytics.navigation.menuItemClicked({
-            menuItem: 'Browse PC Compatibility',
-            section: 'home_action_buttons',
-            page: '/',
+          trackEvent('navigation_click', {
+            menu_item: 'Browse PC Compatibility',
+            nav_location: 'home_actions',
           })
         }}
         className="group relative px-8 py-4 bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 hover:from-blue-600 hover:via-blue-700 hover:to-blue-800 text-white font-bold text-lg rounded-2xl shadow-2xl shadow-blue-500/25 transition duration-300 transform hover:scale-105 hover:shadow-blue-500/40"
@@ -27,10 +26,9 @@ export function HomeActionButtons() {
       <Link
         href="/listings"
         onClick={() => {
-          analytics.navigation.menuItemClicked({
-            menuItem: 'Browse Handheld Compatibility',
-            section: 'home_action_buttons',
-            page: '/',
+          trackEvent('navigation_click', {
+            menu_item: 'Browse Handheld Compatibility',
+            nav_location: 'home_actions',
           })
         }}
         className="group relative px-8 py-4 bg-gradient-to-r from-green-500 via-green-600 to-green-700 hover:from-green-600 hover:via-green-700 hover:to-green-800 text-white font-bold text-lg rounded-2xl shadow-2xl shadow-green-500/25 transition duration-300 transform hover:scale-105 hover:shadow-green-500/40"

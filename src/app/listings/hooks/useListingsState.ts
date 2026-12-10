@@ -1,7 +1,6 @@
 import { useCallback } from 'react'
 import { PAGINATION } from '@/data/constants'
 import storageKeys from '@/data/storageKeys'
-import analytics from '@/lib/analytics'
 import { type RouterInput } from '@/types/trpc'
 import { parseArrayParam, parseNumberArrayParam } from '@/utils/parse-params'
 import { useUrlFilterState } from '../shared/hooks/useUrlFilterState'
@@ -26,53 +25,44 @@ function useListingsState() {
   const emulatorIds = parseArrayParam(baseState.getParam('emulatorIds'))
   const performanceIds = parseNumberArrayParam(baseState.getParam('performanceIds'))
 
-  // Wrap updateFilters to add analytics tracking for this page
-  const updateFiltersWithAnalytics = useCallback(
-    (updates: Record<string, unknown>, shouldPush = false) => {
-      baseState.updateFilters(updates, shouldPush)
-      analytics.filter.listingsCombined(updates)
+  // Domain-specific setters
+  const setSystemIds = useCallback(
+    (values: string[]) => {
+      baseState.updateFilters({ systemIds: values })
     },
     [baseState],
   )
 
-  // Domain-specific setters
-  const setSystemIds = useCallback(
-    (values: string[]) => {
-      updateFiltersWithAnalytics({ systemIds: values })
-    },
-    [updateFiltersWithAnalytics],
-  )
-
   const setDeviceIds = useCallback(
     (values: string[]) => {
-      updateFiltersWithAnalytics({ deviceIds: values })
+      baseState.updateFilters({ deviceIds: values })
     },
-    [updateFiltersWithAnalytics],
+    [baseState],
   )
 
   const setSocIds = useCallback(
     (values: string[]) => {
-      updateFiltersWithAnalytics({ socIds: values })
+      baseState.updateFilters({ socIds: values })
     },
-    [updateFiltersWithAnalytics],
+    [baseState],
   )
 
   const setEmulatorIds = useCallback(
     (values: string[]) => {
-      updateFiltersWithAnalytics({ emulatorIds: values })
+      baseState.updateFilters({ emulatorIds: values })
     },
-    [updateFiltersWithAnalytics],
+    [baseState],
   )
 
   const setPerformanceIds = useCallback(
     (values: number[]) => {
-      updateFiltersWithAnalytics({ performanceIds: values })
+      baseState.updateFilters({ performanceIds: values })
     },
-    [updateFiltersWithAnalytics],
+    [baseState],
   )
 
   const clearAllFilters = useCallback(() => {
-    updateFiltersWithAnalytics({
+    baseState.updateFilters({
       systemIds: [],
       deviceIds: [],
       socIds: [],
@@ -80,7 +70,7 @@ function useListingsState() {
       performanceIds: [],
       search: null,
     })
-  }, [updateFiltersWithAnalytics])
+  }, [baseState])
 
   return {
     // Current filter values from URL for actual filtering

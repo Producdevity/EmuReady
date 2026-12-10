@@ -17,7 +17,7 @@ export const DeleteMobileAccountSchema = z.object({
 })
 
 export const MobileSessionSchema = z.object({
-  // Optional device info for session tracking and analytics
+  // Accepted from older app builds; the server neither reads nor stores it.
   deviceInfo: z
     .object({
       deviceId: z.string().optional(),

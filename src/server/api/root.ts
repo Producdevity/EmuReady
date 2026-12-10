@@ -1,6 +1,7 @@
 import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { AccountDeletionService } from '@/features/accounts/server/account-deletion.service'
 import { bookmarksRouter } from '@/features/bookmarks/server/bookmarks.router'
+import { driverVersionsRouter } from '@/features/custom-fields/driver/server/driver.router'
 import { customFieldConfigRouter } from '@/features/emulators/custom-field-config/server/config.router'
 import { customFieldTemplateRouter } from '@/features/emulators/custom-field-templates/server/template.router'
 import { cpuRouter } from '@/features/hardware/cpu/server/cpu.router'
@@ -61,6 +62,7 @@ export const appRouter = createTRPCRouter({
   cpus: cpuRouter,
   gpus: gpuRouter,
   deviceBrands: deviceBrandsRouter,
+  driverVersions: driverVersionsRouter,
   socs: socsRouter,
   games: gamesRouter,
   systems: systemsRouter,

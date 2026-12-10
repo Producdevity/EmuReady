@@ -4,7 +4,6 @@ import {
   verifyTurnstileToken,
 } from '@/features/human-verification/server/providers/turnstile'
 import { HUMAN_VERIFICATION_TOKEN_MAX_LENGTH } from '@/features/human-verification/shared/constants'
-import analytics from '@/lib/analytics'
 import { AppError } from '@/lib/errors'
 import { SpamDetectionService, type SpamEntityType } from '@/server/utils/spamDetection'
 import { type PrismaClient } from '@orm/client'
@@ -35,13 +34,6 @@ export async function checkSpamContent(params: CheckSpamContentParams): Promise<
   })
 
   if (!result.isSpam) return
-
-  analytics.contentQuality.spamDetected({
-    entityType: params.entityType,
-    entityId: params.userId,
-    confidence: result.confidence,
-    method: result.method,
-  })
 
   if (result.method === 'rate_limiting') {
     throw AppError.tooManyRequests(result.reason)

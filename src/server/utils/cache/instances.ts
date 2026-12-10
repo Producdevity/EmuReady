@@ -1,7 +1,6 @@
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
 import type { BatchBySteamAppIdsResponse, DeviceCompatibilityResponse } from '@/schemas/mobile'
-import type { DriverVersionsResponse } from '@/types/driver-versions'
 import type {
   TGDBGamesByNameResponse,
   TGDBGamesImagesResponse,
@@ -64,11 +63,6 @@ export const tgdbImageUrlsCache = new LRUCache<
 export const tgdbGameImagesCache = new LRUCache<string, Record<string, GameImageOption[]>>({
   ttl: CACHE_DURATIONS.LONG,
   max: 100,
-})
-
-export const driverVersionsCache = new LRUCache<string, DriverVersionsResponse>({
-  ttl: CACHE_DURATIONS.EXTRA_LONG,
-  max: 1,
 })
 
 export const steamBatchQueryCache = new LRUCache<string, BatchBySteamAppIdsResponse>({

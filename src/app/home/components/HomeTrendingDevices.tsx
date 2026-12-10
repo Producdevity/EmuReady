@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useState, useMemo } from 'react'
 import { RetroCatalogIndicator } from '@/components/retrocatalog'
 import { HOME_PAGE_LIMITS } from '@/data/constants'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { TimeRangeTabs, type TimeRangeId } from './TimeRangeTabs'
@@ -89,12 +89,11 @@ export function HomeTrendingDevices() {
                   <Link
                     href={`/listings?deviceIds=${device.id}`}
                     onClick={() => {
-                      analytics.contentDiscovery.homeDeviceClicked({
-                        deviceId: device.id,
-                        brandName: device.brandName,
-                        modelName: device.modelName,
-                        socName: device.socName ?? undefined,
-                        recentListingCount: device.recentListingCount,
+                      trackEvent('select_content', {
+                        content_type: 'device',
+                        item_id: device.id,
+                        content_source: 'home_trending_devices',
+                        report_type: 'handheld',
                       })
                     }}
                     className={cn(
@@ -153,7 +152,10 @@ export function HomeTrendingDevices() {
             <Link
               href="/listings"
               onClick={() => {
-                analytics.contentDiscovery.homeViewAllClicked({ section: 'devices' })
+                trackEvent('navigation_click', {
+                  menu_item: 'View All Handheld Compatibility Reports',
+                  nav_location: 'home_trending_devices',
+                })
               }}
               className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-6 py-3 text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:from-emerald-600 hover:to-teal-600 hover:shadow-xl"
             >

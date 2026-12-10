@@ -1,17 +1,27 @@
 import * as Sentry from '@sentry/nextjs'
 import { env } from '@/lib/env'
+import {
+  monitoringIntegrations,
+  sampleTraces,
+  stripDataQueries,
+  stripEventQueries,
+} from '@/lib/monitoring'
 
 if (env.ENABLE_SENTRY) {
   Sentry.init({
     dsn: 'https://85ca585e45005d8786e361c3456518bf@o74828.ingest.us.sentry.io/4509717207318529',
     environment: env.APP_ENV,
-    integrations: [Sentry.replayIntegration()],
+    integrations: monitoringIntegrations,
     sampleRate: 1,
-    tracesSampleRate: 0.1,
+    tracesSampler: sampleTraces,
     enableLogs: true,
     sendDefaultPii: false,
     replaysSessionSampleRate: 0.1,
     replaysOnErrorSampleRate: 1,
+
+    beforeBreadcrumb: stripDataQueries,
+    beforeSendSpan: stripDataQueries,
+    beforeSendTransaction: stripEventQueries,
 
     beforeSend(event, hint) {
       const error = hint?.originalException
@@ -34,7 +44,7 @@ if (env.ENABLE_SENTRY) {
           errorUrl.toLowerCase().includes(pattern.toLowerCase()),
       )
 
-      return shouldIgnore ? null : event
+      return shouldIgnore ? null : stripEventQueries(event)
     },
   })
 }

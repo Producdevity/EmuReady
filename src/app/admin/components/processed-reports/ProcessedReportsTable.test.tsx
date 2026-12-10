@@ -97,7 +97,6 @@ describe('ProcessedReportsTable identity labels', () => {
         }}
         accessors={accessors}
         reportLabel="Handheld Report"
-        analyticsContext="processed-reports"
         showSystemIcons={false}
         isSystemIconsHydrated
         showEmulatorLogos={false}

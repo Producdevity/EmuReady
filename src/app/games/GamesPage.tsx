@@ -6,6 +6,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { useCallback, Suspense, type ChangeEvent } from 'react'
 import { isDefined } from 'remeda'
 import { Pagination, LoadingSpinner, Button } from '@/components/ui'
+import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { api } from '@/lib/api'
 import { filterNullAndEmpty } from '@/utils/filter'
@@ -123,8 +124,11 @@ function GamesContent() {
   const games = gamesQuery.data?.games ?? []
   const pagination = gamesQuery.data?.pagination
 
+  const trackSearch = useSearchTracking('games')
+
   const handleSearchChange = (ev: ChangeEvent<HTMLInputElement>) => {
     setInputValue(ev.target.value)
+    trackSearch(ev.target.value)
   }
 
   const handleSystemChange = (value: string | null) => {

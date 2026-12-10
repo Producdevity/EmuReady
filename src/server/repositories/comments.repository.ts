@@ -242,13 +242,6 @@ export class CommentsRepository extends BaseRepository {
     return user !== null
   }
 
-  async countByUser(userId: string): Promise<number> {
-    return this.handleDatabaseOperation(
-      () => this.prisma.comment.count({ where: { userId } }),
-      'Comment',
-    )
-  }
-
   async create(data: Prisma.CommentCreateInput): Promise<MinimalComment> {
     return this.handleDatabaseOperation(
       () =>

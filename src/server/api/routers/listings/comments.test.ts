@@ -9,10 +9,6 @@ const mockHandleCommentVoteTrustEffects = vi.fn().mockResolvedValue(undefined)
 const mockRecordCommentCreated = vi.fn().mockResolvedValue(undefined)
 const mockRecordCommentVoted = vi.fn().mockResolvedValue(undefined)
 const mockCheckSpamContent = vi.fn().mockResolvedValue(undefined)
-const mockAnalyticsComment = vi.fn()
-const mockAnalyticsCommentVote = vi.fn()
-const mockAnalyticsFirstTimeAction = vi.fn()
-const mockLoggerError = vi.fn()
 
 vi.mock('@/server/utils/vote-trust-effects', () => ({
   handleCommentVoteTrustEffects: (...args: unknown[]) => mockHandleCommentVoteTrustEffects(...args),
@@ -31,24 +27,6 @@ vi.mock('@/server/utils/query-builders', () => ({
 
 vi.mock('@/server/utils/spam-check', () => ({
   checkSpamContent: (...args: unknown[]) => mockCheckSpamContent(...args),
-}))
-
-vi.mock('@/lib/analytics', () => ({
-  default: {
-    engagement: {
-      comment: (...args: unknown[]) => mockAnalyticsComment(...args),
-      commentVote: (...args: unknown[]) => mockAnalyticsCommentVote(...args),
-    },
-    userJourney: {
-      firstTimeAction: (...args: unknown[]) => mockAnalyticsFirstTimeAction(...args),
-    },
-  },
-}))
-
-vi.mock('@/lib/logger', () => ({
-  logger: {
-    error: (...args: unknown[]) => mockLoggerError(...args),
-  },
 }))
 
 const { commentsRouter } = await import('./comments')
@@ -70,7 +48,6 @@ function createMockPrisma() {
       findUnique: vi.fn().mockResolvedValue(null),
     },
     comment: {
-      count: vi.fn().mockResolvedValue(1),
       create: vi.fn().mockResolvedValue({
         id: COMMENT_ID,
         content: 'Runs well with these settings',
@@ -123,10 +100,6 @@ function createCaller(overrides: { userId?: string; role?: Role; prisma?: MockPr
     }),
     prisma,
   }
-}
-
-function flushBackgroundTasks(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0))
 }
 
 describe('handheld comments router — voteComment', () => {
@@ -366,7 +339,7 @@ describe('handheld comments router — create', () => {
     expect(prisma.comment.create).toHaveBeenCalled()
   })
 
-  it('records a listing comment event and analytics for a top-level comment', async () => {
+  it('records a listing comment event for a top-level comment', async () => {
     const { caller, prisma } = createCaller()
 
     await caller.create({
@@ -381,22 +354,9 @@ describe('handheld comments router — create', () => {
       parentId: null,
       userId: USER_ID,
     })
-    expect(mockAnalyticsComment).toHaveBeenCalledWith({
-      action: 'created',
-      commentId: COMMENT_ID,
-      listingId: LISTING_ID,
-      isReply: false,
-      contentLength: 'Runs well with these settings'.length,
-    })
-    await flushBackgroundTasks()
-
-    expect(mockAnalyticsFirstTimeAction).toHaveBeenCalledWith({
-      userId: USER_ID,
-      action: 'first_comment',
-    })
   })
 
-  it('records a reply event and analytics for a child comment', async () => {
+  it('records a reply event for a child comment', async () => {
     const { caller, prisma } = createCaller()
     prisma.comment.findUnique.mockResolvedValue({ listingId: LISTING_ID })
 
@@ -420,12 +380,6 @@ describe('handheld comments router — create', () => {
       parentId: PARENT_COMMENT_ID,
       userId: USER_ID,
     })
-    expect(mockAnalyticsComment).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'reply',
-        isReply: true,
-      }),
-    )
   })
 
   it('rejects a reply anywhere below a block partner comment', async () => {
@@ -460,45 +414,6 @@ describe('handheld comments router — create', () => {
       select: { id: true },
     })
     expect(prisma.comment.create).not.toHaveBeenCalled()
-  })
-
-  it('does not track first comment journey analytics after the first comment', async () => {
-    const { caller, prisma } = createCaller()
-    prisma.comment.count.mockResolvedValue(2)
-
-    await caller.create({
-      listingId: LISTING_ID,
-      content: 'Another comment',
-    })
-
-    await flushBackgroundTasks()
-
-    expect(mockAnalyticsFirstTimeAction).not.toHaveBeenCalled()
-  })
-
-  it('returns the created comment when first-comment analytics fails', async () => {
-    const analyticsError = new Error('count failed')
-    const { caller, prisma } = createCaller()
-    prisma.comment.count.mockRejectedValue(analyticsError)
-
-    const result = await caller.create({
-      listingId: LISTING_ID,
-      content: 'Runs well with these settings',
-    })
-
-    expect(result.id).toBe(COMMENT_ID)
-    expect(prisma.comment.create).toHaveBeenCalled()
-
-    await flushBackgroundTasks()
-
-    expect(mockLoggerError).toHaveBeenCalledWith(
-      '[ReportCommentService] Failed to track first comment analytics',
-      expect.any(Error),
-      {
-        userId: USER_ID,
-        commentId: COMMENT_ID,
-      },
-    )
   })
 
   it('does not check spam or create when the listing is missing', async () => {

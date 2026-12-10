@@ -45,6 +45,7 @@ import {
   useColumnVisibility,
   type ColumnDefinition,
 } from '@/hooks'
+import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
@@ -58,6 +59,7 @@ import {
 import { roleIncludesRole } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role, ApprovalStatus } from '@orm'
+import { createPcFilterHandlers } from './components/pcFilterHandlers'
 import PcFiltersContent from './components/PcFiltersContent'
 import PcFiltersSidebar from './components/PcFiltersSidebar'
 import usePcListingsState from './hooks/usePcListingsState'
@@ -167,13 +169,28 @@ function PcListingsPage() {
     listingsState.setMaxMemory(value)
   }
 
+  const trackSearch = useSearchTracking('pc_reports')
+
   const handleSearchChange = (value: string) => {
     listingsState.setSearch(value)
+    trackSearch(value)
   }
 
   const clearAllFilters = () => {
     listingsState.clearAllFilters()
   }
+
+  const mobileFilterHandlers = createPcFilterHandlers({
+    systems: systemsQuery.data ?? [],
+    emulators: emulatorsQuery.data?.emulators ?? [],
+    performanceScales: performanceScalesQuery.data ?? [],
+    onSystemChange: handleSystemChange,
+    onCpuChange: handleCpuChange,
+    onGpuChange: handleGpuChange,
+    onEmulatorChange: handleEmulatorChange,
+    onPerformanceChange: handlePerformanceChange,
+    onClearAll: clearAllFilters,
+  })
 
   if (listingsQuery?.error) {
     return <div className="p-8 text-center text-red-500">Failed to load PC listings.</div>
@@ -225,15 +242,15 @@ function PcListingsPage() {
               systems={systemsQuery.data ?? []}
               emulators={emulatorsQuery.data?.emulators ?? []}
               performanceScales={performanceScalesQuery.data ?? []}
-              onCpuChange={handleCpuChange}
-              onGpuChange={handleGpuChange}
-              onSystemChange={handleSystemChange}
-              onEmulatorChange={handleEmulatorChange}
-              onPerformanceChange={(values) => handlePerformanceChange(values.map(Number))}
+              onCpuChange={mobileFilterHandlers.handleCpuChange}
+              onGpuChange={mobileFilterHandlers.handleGpuChange}
+              onSystemChange={mobileFilterHandlers.handleSystemChange}
+              onEmulatorChange={mobileFilterHandlers.handleEmulatorChange}
+              onPerformanceChange={mobileFilterHandlers.handlePerformanceChange}
               onMinMemoryChange={handleMinMemoryChange}
               onMaxMemoryChange={handleMaxMemoryChange}
               onSearchChange={handleSearchChange}
-              onClearAll={clearAllFilters}
+              onClearAll={mobileFilterHandlers.handleClearAll}
               showActiveFilters
             />
           </MobileFilterSheet>
@@ -345,7 +362,7 @@ function PcListingsPage() {
             </div>
           </div>
 
-          <CommunitySupportBanner variant="list" page="pc-listings" />
+          <CommunitySupportBanner variant="list" />
 
           <div className="overflow-x-auto rounded-2xl shadow-xl bg-white/90 dark:bg-gray-900/90">
             <table className="table-auto lg:table-fixed min-w-full divide-y divide-gray-200 dark:divide-gray-800 rounded-2xl">

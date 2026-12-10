@@ -2,10 +2,15 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import storageKeys from '@/data/storageKeys'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
+import { updatePerformanceMonitoringConsent } from '@/lib/monitoring'
 import toast from '@/lib/toast'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
+import ConsentSync from './ConsentSync'
 import CookieConsent from './CookieConsent'
+import { CookieSettingsButton } from './CookieSettingsButton'
+import { CookieSettingsProvider } from './CookieSettingsProvider'
 
+vi.mock('@/lib/monitoring', () => ({ updatePerformanceMonitoringConsent: vi.fn() }))
 vi.mock('@/lib/toast', () => ({ default: { warning: vi.fn() } }))
 const storage = new Map<string, string>()
 Object.defineProperty(window, 'localStorage', {
@@ -33,7 +38,7 @@ describe('cookie banner storage updates', () => {
       storageKeys.cookies.preferences,
       JSON.stringify({ necessary: true, analytics: false, performance: false }),
     )
-    render(<CookieConsent />)
+    render(<CookieConsent promptForChoice />)
     act(() => vi.advanceTimersByTime(2000))
     expect(screen.getByRole('heading', { name: 'Cookie Preferences' })).toBeInTheDocument()
   })
@@ -47,7 +52,7 @@ describe('cookie banner storage updates', () => {
         storage.set(key, value)
       })
       try {
-        render(<CookieConsent />)
+        render(<CookieConsent promptForChoice />)
         act(() => vi.advanceTimersByTime(2000))
         fireEvent.click(screen.getByRole('button', { name: 'Necessary Only' }))
         expect(screen.getByRole('alert')).toHaveTextContent('Please try again')
@@ -70,7 +75,7 @@ describe('cookie banner storage updates', () => {
     const writer = renderHook(() =>
       useLocalStorage(storageKeys.cookies.consent, false, BooleanPreferenceSchema),
     )
-    render(<CookieConsent />)
+    render(<CookieConsent promptForChoice />)
     expect(screen.queryByRole('heading', { name: 'Cookie Preferences' })).not.toBeInTheDocument()
     act(() => vi.advanceTimersByTime(2000))
     expect(screen.getByRole('heading', { name: 'Cookie Preferences' })).toBeInTheDocument()
@@ -80,8 +85,68 @@ describe('cookie banner storage updates', () => {
 
   it('does not reopen for a saved consent decision', () => {
     storage.set(storageKeys.cookies.consent, 'true')
-    render(<CookieConsent />)
+    render(<CookieConsent promptForChoice />)
     act(() => vi.advanceTimersByTime(2500))
     expect(screen.queryByRole('heading', { name: 'Cookie Preferences' })).not.toBeInTheDocument()
+  })
+})
+
+function renderSite(promptForChoice: boolean) {
+  render(
+    <CookieSettingsProvider>
+      <ConsentSync />
+      <CookieConsent promptForChoice={promptForChoice} />
+      <CookieSettingsButton>Cookie Settings</CookieSettingsButton>
+    </CookieSettingsProvider>,
+  )
+}
+
+function openSettings() {
+  fireEvent.click(screen.getByRole('button', { name: 'Cookie Settings' }))
+}
+
+describe('cookie settings', () => {
+  it('withdraws accepted cookies after reopening the saved choice', () => {
+    renderSite(true)
+    act(() => vi.advanceTimersByTime(2000))
+    fireEvent.click(screen.getByRole('button', { name: 'Yeah man, I wanna do it!' }))
+    expect(updatePerformanceMonitoringConsent).toHaveBeenLastCalledWith(true)
+    expect(screen.queryByRole('heading', { name: 'Cookie Preferences' })).not.toBeInTheDocument()
+    document.cookie = '_ga=GA1.1.123; path=/'
+
+    openSettings()
+    expect(screen.getByRole('switch', { name: 'Analytics Cookies' })).toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Performance Cookies' })).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Necessary Only' }))
+
+    expect(JSON.parse(storage.get(storageKeys.cookies.preferences) ?? '')).toEqual({
+      necessary: true,
+      analytics: false,
+      performance: false,
+    })
+    expect(document.cookie).not.toContain('_ga')
+    expect(updatePerformanceMonitoringConsent).toHaveBeenLastCalledWith(false)
+    expect(screen.queryByRole('heading', { name: 'Cookie Preferences' })).not.toBeInTheDocument()
+  })
+
+  it('opens where the banner does not show by itself', () => {
+    renderSite(false)
+    act(() => vi.advanceTimersByTime(2500))
+    expect(screen.queryByRole('heading', { name: 'Cookie Preferences' })).not.toBeInTheDocument()
+
+    openSettings()
+
+    expect(screen.getByRole('switch', { name: 'Analytics Cookies' })).not.toBeChecked()
+  })
+
+  it('keeps the saved choice when settings are cancelled', () => {
+    renderSite(false)
+    openSettings()
+    fireEvent.click(screen.getByRole('switch', { name: 'Analytics Cookies' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(storage.has(storageKeys.cookies.preferences)).toBe(false)
+    openSettings()
+    expect(screen.getByRole('switch', { name: 'Analytics Cookies' })).not.toBeChecked()
   })
 })

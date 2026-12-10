@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import { ArrowRight, Download, Smartphone } from 'lucide-react'
 import { AppPhoneMockup } from '@/components/app/AppPhoneMockup'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { env } from '@/lib/env'
 import { motionPresets } from '@/lib/motionPresets'
 
@@ -48,11 +48,10 @@ export function HomeAppFeatured() {
                   title="View EmuReady App releases on GitHub"
                   className="group inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 via-blue-500 to-purple-500 px-6 py-3 text-base font-semibold text-white shadow-lg transition-shadow duration-150 hover:shadow-xl"
                   onClick={() => {
-                    analytics.conversion.appDownloadClicked({
-                      appName: 'EmuReady App',
+                    trackEvent('app_download_click', {
                       platform: 'android',
-                      location: 'homepage_lite_cta',
-                      url: env.EMUREADY_LITE_GITHUB_URL,
+                      app_name: 'emuready_lite',
+                      link_location: 'home',
                     })
                   }}
                   whileHover={{ scale: 1.02, transition: { duration: 0.12, ease: 'easeOut' } }}
@@ -70,11 +69,10 @@ export function HomeAppFeatured() {
                   rel="noopener noreferrer"
                   className="group inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 px-6 py-3 text-base font-semibold text-white shadow-lg transition-shadow duration-150 hover:shadow-xl"
                   onClick={() => {
-                    analytics.conversion.appDownloadClicked({
-                      appName: 'EmuReady Beta',
+                    trackEvent('app_download_click', {
                       platform: 'android',
-                      location: 'homepage_beta_cta',
-                      url: env.EMUREADY_BETA_URL,
+                      app_name: 'emuready_beta',
+                      link_location: 'home',
                     })
                   }}
                   whileHover={{ scale: 1.02, transition: { duration: 0.12, ease: 'easeOut' } }}

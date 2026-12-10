@@ -17,8 +17,8 @@ export class ApprovalTrustService {
   constructor(private readonly repository: ApprovalTrustRepository) {}
 
   // The repository must share the transaction that writes the report status.
-  async reconcile(input: ApprovalTrustInput) {
-    if (!input.authorId || input.previousStatus === input.newStatus) return null
+  async reconcile(input: ApprovalTrustInput): Promise<void> {
+    if (!input.authorId || input.previousStatus === input.newStatus) return
 
     // Automatic approval can produce an approved report without an approval trust action.
     const previousContribution = await this.repository.statusContribution(input.authorId, input)
@@ -33,14 +33,13 @@ export class ApprovalTrustService {
       reason: input.reason ?? 'Report status changed',
     }
     const entries: Omit<Prisma.TrustActionLogCreateManyInput, 'userId'>[] = []
-    const compensationAction =
-      previousContribution < 0
-        ? TrustAction.ADMIN_ADJUSTMENT_POSITIVE
-        : TrustAction.ADMIN_ADJUSTMENT_NEGATIVE
 
     if (previousContribution !== 0) {
       entries.push({
-        action: compensationAction,
+        action:
+          previousContribution < 0
+            ? TrustAction.ADMIN_ADJUSTMENT_POSITIVE
+            : TrustAction.ADMIN_ADJUSTMENT_NEGATIVE,
         weight: -previousContribution,
         metadata: { ...metadata, reversedContribution: previousContribution },
       })
@@ -52,17 +51,8 @@ export class ApprovalTrustService {
         metadata,
       })
     }
-    if (entries.length === 0) return null
+    if (entries.length === 0) return
 
-    const delta = entries.reduce((total, entry) => total + entry.weight, 0)
-    const newScore = await this.repository.appendReconciliation(input.authorId, entries)
-    return {
-      userId: input.authorId,
-      action: action ?? compensationAction,
-      entries: entries.map((entry) => ({ action: entry.action, weight: entry.weight })),
-      delta,
-      oldScore: newScore - delta,
-      newScore,
-    }
+    await this.repository.appendReconciliation(input.authorId, entries)
   }
 }

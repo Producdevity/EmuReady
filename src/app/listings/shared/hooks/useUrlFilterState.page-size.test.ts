@@ -14,9 +14,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/listings',
 }))
 vi.mock('@/lib/toast', () => ({ default: { warning: vi.fn() } }))
-vi.mock('@/lib/analytics', () => ({
-  default: { filter: { page: vi.fn(), sort: vi.fn(), myListings: vi.fn() } },
-}))
 const storage = new Map<string, string>()
 const local = {
   getItem: (key: string) => storage.get(key) ?? null,

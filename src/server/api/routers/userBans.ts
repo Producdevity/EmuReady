@@ -86,7 +86,7 @@ export const userBansRouter = createTRPCRouter({
 
     const { created, nullificationResult } = await withTrustScoreTransaction(
       ctx.prisma,
-      async (tx, trustChanges) => {
+      async (tx) => {
         const transactionRepository = new UserBansRepository(tx)
         const { isBanned } = await transactionRepository.checkBanStatus(userId)
         if (isBanned) return ResourceError.userBan.alreadyBanned()
@@ -106,7 +106,6 @@ export const userBansRouter = createTRPCRouter({
         let nullResult: Awaited<ReturnType<typeof nullifyUserVotes>> | null = null
         if (shouldNullifyVotes) {
           nullResult = await nullifyUserVotes(tx, {
-            trustChanges,
             userId,
             adminUserId: ctx.session.user.id,
             reason: `Ban: ${reason}`,
@@ -232,8 +231,8 @@ export const userBansRouter = createTRPCRouter({
 
     const { lifted, restorationResult } = await withTrustScoreTransaction(
       ctx.prisma,
-      async (tx, trustChanges) => {
-        const result = await liftActiveUserBan(tx, trustChanges, {
+      async (tx) => {
+        const result = await liftActiveUserBan(tx, {
           ban,
           actorId: unbannedById,
           notes,
@@ -303,9 +302,9 @@ export const userBansRouter = createTRPCRouter({
     // Archiving an active ban lifts it first, with the same effects as the lift endpoint.
     const { archived, restorationResult } = await withTrustScoreTransaction(
       ctx.prisma,
-      async (tx, trustChanges) => {
+      async (tx) => {
         const lift = ban.isActive
-          ? await liftActiveUserBan(tx, trustChanges, { ban, actorId, headers: ctx.headers })
+          ? await liftActiveUserBan(tx, { ban, actorId, headers: ctx.headers })
           : null
         const transactionRepository = new UserBansRepository(tx)
         const current = await transactionRepository.byId(input.id)

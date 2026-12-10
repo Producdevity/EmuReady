@@ -20,9 +20,8 @@ function setup(initialContribution: number) {
     .mockImplementation(async (_authorId, entries) => {
       const delta = entries.reduce((sum, entry) => sum + entry.weight, 0)
       history.push(...entries.map((entry) => ({ action: entry.action, weight: entry.weight })))
-      contribution += entries.reduce((sum, entry) => sum + entry.weight, 0)
+      contribution += delta
       score += delta
-      return score
     })
   return {
     service: new ApprovalTrustService(repository),
@@ -53,18 +52,16 @@ describe.each(['handheld', 'pc'] as const)('%s report approval trust', (reportTy
           previousStatus: previous.status,
           newStatus: next.status,
         }
-        const result = await run.service.reconcile(input)
+        await run.service.reconcile(input)
 
         expect(run.contribution()).toBe(next.contribution)
         expect(run.score()).toBe(100 + next.contribution)
         if (previous.status === next.status) {
-          expect(result).toBeNull()
           expect(run.read).not.toHaveBeenCalled()
           expect(run.append).not.toHaveBeenCalled()
           return
         }
 
-        expect(result?.delta).toBe(next.contribution - previous.contribution)
         expect(run.read).toHaveBeenCalledWith(input.authorId, input)
         const expectedWeights = [
           ...(previous.contribution === 0 ? [] : [-previous.contribution]),

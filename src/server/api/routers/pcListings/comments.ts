@@ -18,7 +18,6 @@ import { PcListingsRepository } from '@/server/repositories/pc-listings.reposito
 import { logAudit } from '@/server/services/audit.service'
 import { ReportCommentService } from '@/server/services/report-comment.service'
 import { isUserBanned } from '@/server/utils/query-builders'
-import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { handleCommentVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { canDeleteComment, canEditComment } from '@/utils/permissions'
 import { AuditAction, AuditEntityType } from '@orm'
@@ -213,7 +212,6 @@ export const commentsRouter = createTRPCRouter({
       comment.id,
     )
 
-    const trustChanges: TrustScoreChange[] = []
     const result = await ctx.prisma.$transaction(async (tx) => {
       const existingVote = await tx.pcListingCommentVote.findUnique({
         where: { userId_commentId: { userId, commentId } },
@@ -264,7 +262,6 @@ export const commentsRouter = createTRPCRouter({
       if (trustAction) {
         await handleCommentVoteTrustEffects({
           tx,
-          trustChanges,
           trustAction,
           newValue: value,
           previousValue: existingVote?.value ?? null,
@@ -288,7 +285,6 @@ export const commentsRouter = createTRPCRouter({
 
       return voteResult
     })
-    for (const change of trustChanges) trackTrustScoreChange(change)
     return result
   }),
 

@@ -1,6 +1,5 @@
 'use client'
 
-import { useUser } from '@clerk/nextjs'
 import { useState, type FormEvent } from 'react'
 import {
   REPORT_REASON_OPTIONS,
@@ -8,7 +7,7 @@ import {
   isReportReasonOptionValue,
 } from '@/app/listings/shared/utils/reportReasonOptions'
 import { Button, Modal } from '@/components/ui'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterInput } from '@/types/trpc'
@@ -34,7 +33,6 @@ function PcReportListingModalContent(props: ModalContentProps) {
   const [error, setError] = useState('')
 
   const createReport = api.pcListingReports.create.useMutation()
-  const { user } = useUser()
 
   const handleSubmit = async (ev: FormEvent) => {
     ev.preventDefault()
@@ -52,14 +50,7 @@ function PcReportListingModalContent(props: ModalContentProps) {
         description: description.trim() || undefined,
       } satisfies RouterInput['pcListingReports']['create'])
 
-      if (user?.id) {
-        analytics.contentQuality.contentFlagged({
-          entityType: 'pc-listing',
-          entityId: props.pcListingId,
-          flaggedBy: user.id,
-          reason,
-        })
-      }
+      trackEvent('report_flag', { report_type: 'pc', flag_reason: reason })
 
       toast.success('Report submitted successfully. Thank you for helping keep our community safe!')
       props.onSuccess()

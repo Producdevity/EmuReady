@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import analytics from '@/lib/analytics'
-import { logger } from '@/lib/logger'
 import { prisma as database } from '@/server/db'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { paginate } from '@/server/utils/pagination'
-import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { type handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { calculateWilsonScore } from '@/utils/wilson-score'
-import { type Prisma, Role, TrustAction, type Vote } from '@orm/client'
+import { type Prisma, Role, type Vote } from '@orm/client'
 
 vi.unmock('@/server/api/trpc')
 vi.unmock('@/server/api/root')
@@ -51,22 +48,11 @@ vi.mock('@/server/utils/vote-counts', () => ({
   updateListingVoteCounts: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/lib/analytics', () => ({
-  default: {
-    engagement: { vote: vi.fn(), commentVote: vi.fn() },
-    userJourney: { firstTimeAction: vi.fn() },
-  },
-}))
-
-vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }))
-vi.mock('@/server/utils/trust-score-analytics', () => ({ trackTrustScoreChange: vi.fn() }))
-
 const models = vi.hoisted(() => ({
   vote: { create: vi.fn(), delete: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
   commentVote: { create: vi.fn(), delete: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
   comment: { findUnique: vi.fn(), update: vi.fn() },
   listing: { findUnique: vi.fn(), findMany: vi.fn() },
-  trustActionLog: { findMany: vi.fn() },
   userBlock: { findMany: vi.fn(), findFirst: vi.fn() },
   $transaction: vi.fn(),
 }))
@@ -110,13 +96,6 @@ const LISTING_ID = '00000000-0000-4000-a000-000000000010'
 const COMMENT_ID = '00000000-0000-4000-a000-000000000020'
 // Its own $transaction spy, so a call made with the root client does not match it.
 const transaction: Prisma.TransactionClient = { ...database, $transaction: vi.fn() }
-const trustChange: TrustScoreChange = {
-  userId: USER_ID,
-  action: TrustAction.UPVOTE,
-  oldScore: 100,
-  newScore: 101,
-  delta: 1,
-}
 
 function voteRecord(value: boolean): Vote {
   return {
@@ -158,8 +137,6 @@ describe('mobile listings trust integration', () => {
     mockRecordCommentVoted.mockReset().mockResolvedValue(undefined)
     mockRecordCommentCreated.mockReset().mockResolvedValue(undefined)
     mockHandleListingVoteTrustEffects.mockReset().mockResolvedValue(undefined)
-    vi.mocked(analytics.engagement.vote).mockReset()
-    vi.mocked(analytics.userJourney.firstTimeAction).mockReset()
     models.$transaction
       .mockReset()
       .mockImplementation(async (run: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
@@ -171,7 +148,6 @@ describe('mobile listings trust integration', () => {
     models.vote.create.mockReset().mockResolvedValue(voteRecord(true))
     models.vote.update.mockReset().mockResolvedValue(voteRecord(false))
     models.vote.delete.mockReset().mockResolvedValue(undefined)
-    models.trustActionLog.findMany.mockReset().mockResolvedValue([{ id: 'vote-action-1' }])
     models.commentVote.findUnique.mockReset().mockResolvedValue(null)
     models.commentVote.create
       .mockReset()
@@ -276,7 +252,7 @@ describe('mobile listings trust integration', () => {
     })
 
     it.each(['created', 'updated', 'deleted'] as const)(
-      'preserves the mobile %s response and tracks the vote direction',
+      'preserves the mobile %s response',
       async (action) => {
         const { caller, prisma } = createCaller()
         const value = action !== 'updated'
@@ -287,85 +263,21 @@ describe('mobile listings trust integration', () => {
         expect(result).toEqual(
           action === 'deleted' ? { id: 'vote-1', value: null, removed: true } : voteRecord(value),
         )
-        expect(analytics.engagement.vote).toHaveBeenCalledExactlyOnceWith({
-          listingId: LISTING_ID,
-          voteValue: action === 'deleted' ? null : value,
-          previousVote: action === 'created' ? null : true,
-        })
-        if (action === 'created') {
-          expect(prisma.trustActionLog.findMany).toHaveBeenCalledExactlyOnceWith({
-            where: { userId: USER_ID, action: { in: [TrustAction.UPVOTE, TrustAction.DOWNVOTE] } },
-            select: { id: true },
-            take: 2,
-          })
-          expect(analytics.userJourney.firstTimeAction).toHaveBeenCalledExactlyOnceWith({
-            userId: USER_ID,
-            action: 'first_vote',
-          })
-        } else {
-          expect(prisma.trustActionLog.findMany).not.toHaveBeenCalled()
-          expect(analytics.userJourney.firstTimeAction).not.toHaveBeenCalled()
-        }
       },
     )
 
-    it('does not track a first-vote milestone for an established voter', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.trustActionLog.findMany.mockResolvedValue([{ id: 'action-1' }, { id: 'action-2' }])
-      await caller.vote({ listingId: LISTING_ID, value: true })
-      expect(analytics.engagement.vote).toHaveBeenCalledOnce()
-      expect(analytics.userJourney.firstTimeAction).not.toHaveBeenCalled()
-    })
-
-    it('waits for commit before publishing trust changes and vote effects', async () => {
-      const { caller, prisma } = createCaller()
-      const commit = Promise.withResolvers<void>()
-      mockHandleListingVoteTrustEffects.mockImplementation(async (input) => {
-        input.trustChanges.push(trustChange)
-      })
-      prisma.$transaction.mockImplementationOnce(
-        async (run: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
-          const result = await run(transaction)
-          await commit.promise
-          return result
-        },
-      )
-      const pending = caller.vote({ listingId: LISTING_ID, value: true })
-      try {
-        await vi.waitFor(() => expect(mockHandleListingVoteTrustEffects).toHaveBeenCalledOnce())
-        expect(trackTrustScoreChange).not.toHaveBeenCalled()
-        expect(analytics.engagement.vote).not.toHaveBeenCalled()
-        expect(prisma.trustActionLog.findMany).not.toHaveBeenCalled()
-        commit.resolve()
-        await expect(pending).resolves.toEqual(voteRecord(true))
-        expect(trackTrustScoreChange).toHaveBeenCalledExactlyOnceWith(trustChange)
-        expect(analytics.engagement.vote).toHaveBeenCalledOnce()
-      } finally {
-        commit.resolve()
-      }
-    })
-
-    it('fails the vote and publishes no vote effects when LISTING_VOTED cannot be recorded', async () => {
+    it('fails the vote when LISTING_VOTED cannot be recorded', async () => {
       const { caller } = createCaller()
       const error = new Error('outbox unavailable')
-      mockHandleListingVoteTrustEffects.mockImplementation(async (input) => {
-        input.trustChanges.push(trustChange)
-      })
       mockRecordReportVoteNotification.mockRejectedValueOnce(error)
 
       await expect(caller.vote({ listingId: LISTING_ID, value: true })).rejects.toThrow(
         'outbox unavailable',
       )
-      expect(trackTrustScoreChange).not.toHaveBeenCalled()
-      expect(analytics.engagement.vote).not.toHaveBeenCalled()
-      expect(analytics.userJourney.firstTimeAction).not.toHaveBeenCalled()
     })
 
-    it('publishes no vote effects when the transaction fails to commit', async () => {
+    it('fails the vote when the transaction fails to commit', async () => {
       const { caller, prisma } = createCaller()
-      mockHandleListingVoteTrustEffects.mockImplementation(async (input) => {
-        input.trustChanges.push(trustChange)
-      })
       prisma.$transaction.mockImplementationOnce(
         async (run: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
           await run(transaction)
@@ -375,33 +287,7 @@ describe('mobile listings trust integration', () => {
       await expect(caller.vote({ listingId: LISTING_ID, value: true })).rejects.toThrow(
         'Commit failed',
       )
-      expect(trackTrustScoreChange).not.toHaveBeenCalled()
-      expect(analytics.engagement.vote).not.toHaveBeenCalled()
-      expect(analytics.userJourney.firstTimeAction).not.toHaveBeenCalled()
-      expect(prisma.trustActionLog.findMany).not.toHaveBeenCalled()
     })
-
-    it.each(['analytics', 'milestone lookup'] as const)(
-      'keeps a committed vote successful when %s fails',
-      async (failure) => {
-        const { caller, prisma } = createCaller()
-        const error = new Error(`${failure} failed`)
-        if (failure === 'analytics') {
-          vi.mocked(analytics.engagement.vote).mockImplementationOnce(() => {
-            throw error
-          })
-        } else {
-          prisma.trustActionLog.findMany.mockRejectedValueOnce(error)
-        }
-        await expect(caller.vote({ listingId: LISTING_ID, value: true })).resolves.toEqual(
-          voteRecord(true),
-        )
-        expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Committed vote'), error)
-        expect(analytics.userJourney.firstTimeAction).toHaveBeenCalledTimes(
-          failure === 'milestone lookup' ? 0 : 1,
-        )
-      },
-    )
   })
 
   describe('voteComment', () => {

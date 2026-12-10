@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import { ArrowLeft, Monitor, Cpu, HardDrive, Globe2, Hash } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { VoteReminderBanner } from '@/app/listings/[id]/components/vote-reminder/VoteReminderBanner'
 import { CustomFieldsSection } from '@/app/listings/components/shared/CustomFieldsSection'
 import { ActionButtonsStack } from '@/app/listings/components/shared/details/ActionButtonsStack'
@@ -22,6 +22,7 @@ import { CompatibilityReportApprovalActions } from '@/components/compatibility/r
 import { BannedUserBadge, Button, Card } from '@/components/ui'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import BookmarkButton from '@/features/bookmarks/client/components/BookmarkButton'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -51,6 +52,21 @@ function PcListingDetailsClient(props: Props) {
   // Get current user to check if they can see banned user indicators
   const currentUserQuery = api.users.me.useQuery()
   const canViewBannedUsers = roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR)
+
+  const pcListingId = props.pcListing.id
+  const emulatorName = props.pcListing.emulator.name
+  const systemName = props.pcListing.game.system?.name
+  const performanceLabel = props.pcListing.performance?.label
+
+  useEffect(() => {
+    trackEvent('report_view', {
+      report_type: 'pc',
+      emulator_name: emulatorName,
+      system_name: systemName,
+      performance_label: performanceLabel,
+    })
+  }, [pcListingId, emulatorName, systemName, performanceLabel])
+
   const osLabel = osLabels[props.pcListing.os as PcOs] ?? osLabels.UNKNOWN
   const osVersion = props.pcListing.osVersion?.trim() ? props.pcListing.osVersion : '—'
 
@@ -135,7 +151,7 @@ function PcListingDetailsClient(props: Props) {
           </Button>
         </div>
 
-        <CommunitySupportBanner variant="detail" page="pc-listing-detail" />
+        <CommunitySupportBanner variant="detail" />
 
         <Card className="w-full p-4 lg:p-8 shadow-2xl rounded-2xl lg:rounded-3xl border-0 bg-white dark:bg-gray-900 overflow-hidden">
           <div className="flex w-full min-w-0 flex-col items-start gap-6 lg:gap-8 md:flex-row">
@@ -253,11 +269,6 @@ function PcListingDetailsClient(props: Props) {
               upVoteCount={props.pcListing.upvotes ?? 0}
               totalVotes={(props.pcListing.upvotes ?? 0) + (props.pcListing.downvotes ?? 0)}
               onVoteSuccess={refreshData}
-              gameId={props.pcListing.game.id}
-              systemId={props.pcListing.game.system?.id}
-              emulatorId={props.pcListing.emulator.id}
-              cpuId={props.pcListing.cpu.id}
-              gpuId={props.pcListing.gpu?.id}
             />
           </VotingSection>
 
@@ -269,8 +280,6 @@ function PcListingDetailsClient(props: Props) {
           <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
             <PcCommentThread
               pcListingId={props.pcListing.id}
-              gameId={props.pcListing.game.id}
-              systemId={props.pcListing.game.system?.id}
               pcListingOwnerId={props.pcListing.authorId ?? undefined}
               emulatorId={props.pcListing.emulator.id}
             />

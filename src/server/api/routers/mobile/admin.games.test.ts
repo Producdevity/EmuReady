@@ -27,12 +27,6 @@ const models = vi.hoisted(() => ({
   notificationEvent: { create: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: root }))
-vi.mock('@/lib/analytics', () => ({
-  default: {
-    trust: { trustScoreChanged: vi.fn(), trustLevelChanged: vi.fn() },
-    performance: { errorOccurred: vi.fn() },
-  },
-}))
 vi.mock('@/server/utils/cache', () => ({
   gameStatsCache: { delete: vi.fn(), get: vi.fn(), set: vi.fn() },
 }))

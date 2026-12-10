@@ -18,7 +18,6 @@ import {
 } from '@/components/ui'
 import { type UseColumnVisibilityReturn } from '@/hooks'
 import { type UseAdminTableReturn } from '@/hooks/admin'
-import analytics from '@/lib/analytics'
 import { getApprovalStatusColor } from '@/utils/badge-colors'
 import { ApprovalStatus } from '@orm'
 import { type ProcessedReportAccessors, type ProcessedReportHardwareColumn } from './types'
@@ -30,7 +29,6 @@ interface Props<TReport, TSortField extends string> {
   columnVisibility: UseColumnVisibilityReturn
   accessors: ProcessedReportAccessors<TReport>
   reportLabel: string
-  analyticsContext: string
   showSystemIcons: boolean
   isSystemIconsHydrated: boolean
   showEmulatorLogos: boolean
@@ -145,7 +143,6 @@ export function ProcessedReportsTable<TReport, TSortField extends string>(
               columnVisibility={props.columnVisibility}
               accessors={props.accessors}
               reportLabel={props.reportLabel}
-              analyticsContext={props.analyticsContext}
               showSystemIcons={props.showSystemIcons}
               isSystemIconsHydrated={props.isSystemIconsHydrated}
               showEmulatorLogos={props.showEmulatorLogos}
@@ -169,7 +166,6 @@ interface RowProps<TReport, TSortField extends string> {
   columnVisibility: UseColumnVisibilityReturn
   accessors: ProcessedReportAccessors<TReport>
   reportLabel: string
-  analyticsContext: string
   showSystemIcons: boolean
   isSystemIconsHydrated: boolean
   showEmulatorLogos: boolean
@@ -184,7 +180,6 @@ interface RowProps<TReport, TSortField extends string> {
 function ProcessedReportRow<TReport, TSortField extends string>(
   props: RowProps<TReport, TSortField>,
 ) {
-  const reportId = props.accessors.getId(props.report)
   const reportHref = props.accessors.getViewHref(props.report)
   const author = props.accessors.getAuthor(props.report)
   const processedBy = props.accessors.getProcessedBy(props.report)
@@ -205,13 +200,6 @@ function ProcessedReportRow<TReport, TSortField extends string>(
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
-            onClick={() => {
-              analytics.contentDiscovery.externalLinkClicked({
-                url: reportHref,
-                context: props.analyticsContext,
-                entityId: reportId,
-              })
-            }}
           >
             {gameTitle}
             <ExternalLink className="ml-1.5 h-3 w-3" />

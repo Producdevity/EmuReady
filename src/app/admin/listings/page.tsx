@@ -35,7 +35,6 @@ import {
   type ColumnDefinition,
 } from '@/hooks'
 import { useAdminTable, useAdminFilters } from '@/hooks/admin'
-import analytics from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
@@ -494,11 +493,6 @@ function AdminListingsPage() {
                           )}
                           <ViewButton
                             onClick={() => {
-                              analytics.contentDiscovery.externalLinkClicked({
-                                url: `/listings/${listing.id}`,
-                                context: 'admin_listings_table_click',
-                                entityId: listing.id,
-                              })
                               window.open(
                                 `/listings/${listing.id}`,
                                 '_blank',

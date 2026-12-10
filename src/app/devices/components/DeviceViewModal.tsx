@@ -92,7 +92,6 @@ function DeviceViewModal(props: Props) {
 
         <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
           <RetroCatalogButton
-            deviceId={props.deviceData.id}
             brandName={props.deviceData.brand.name}
             modelName={props.deviceData.modelName}
             variant="button"

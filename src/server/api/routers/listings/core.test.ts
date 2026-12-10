@@ -66,14 +66,6 @@ vi.mock('@/server/utils/spam-check', () => ({
   checkSpamContent: (...args: unknown[]) => mockCheckSpamContent(...args),
 }))
 
-vi.mock('@/lib/analytics', () => ({
-  default: {
-    engagement: { vote: vi.fn(), commentVote: vi.fn() },
-    userJourney: { firstTimeAction: vi.fn() },
-    listing: { created: vi.fn() },
-  },
-}))
-
 vi.mock('@/server/services/audit.service', () => ({
   logAudit: vi.fn().mockResolvedValue(undefined),
   buildDiff: vi.fn().mockReturnValue({}),

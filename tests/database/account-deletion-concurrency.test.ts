@@ -1,20 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout } from 'node:timers/promises'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
-import analytics from '@/lib/analytics'
 import { createPrismaClient } from '@/server/prisma-client'
-import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { updateListingVoteCounts, updatePcListingVoteCounts } from '@/server/utils/vote-counts'
 import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { PcOs, TrustAction } from '@orm/client'
-
-vi.mock('@/lib/analytics', () => ({
-  default: {
-    trust: { trustScoreChanged: vi.fn(), trustLevelChanged: vi.fn() },
-  },
-}))
 
 const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
 if (
@@ -254,31 +246,25 @@ describe('voting after account deletion locks a report', () => {
       deletionResult = Promise.allSettled([accounts.deleteAccount({ id: voter.id })])
       const deletionPid = await waitForBlockedTransaction(lockerPid)
 
-      const trustChanges: TrustScoreChange[] = []
-      const writer = db
-        .$transaction(
-          async (tx) => {
-            await tx.vote.create({
-              data: { listingId: otherReport.id, userId: fixtures.writer.id, value: true },
-            })
-            await updateListingVoteCounts(tx, otherReport.id, 'create', true)
-            await handleListingVoteTrustEffects({
-              tx,
-              trustChanges,
-              action: 'created',
-              currentValue: true,
-              previousValue: null,
-              userId: fixtures.writer.id,
-              listingId: otherReport.id,
-              listingType: 'handheld',
-              authorId: author.id,
-            })
-          },
-          { timeout: 20_000 },
-        )
-        .then(() => {
-          for (const change of trustChanges) trackTrustScoreChange(change)
-        })
+      const writer = db.$transaction(
+        async (tx) => {
+          await tx.vote.create({
+            data: { listingId: otherReport.id, userId: fixtures.writer.id, value: true },
+          })
+          await updateListingVoteCounts(tx, otherReport.id, 'create', true)
+          await handleListingVoteTrustEffects({
+            tx,
+            action: 'created',
+            currentValue: true,
+            previousValue: null,
+            userId: fixtures.writer.id,
+            listingId: otherReport.id,
+            listingType: 'handheld',
+            authorId: author.id,
+          })
+        },
+        { timeout: 20_000 },
+      )
       writerResult = Promise.allSettled([writer])
       await waitForBlockedTransaction(deletionPid)
       releaseLock.resolve()
@@ -305,12 +291,5 @@ describe('voting after account deletion locks a report', () => {
       { action: TrustAction.VOTE_CHANGE_REVERSAL, weight: -2 },
       { action: TrustAction.LISTING_RECEIVED_UPVOTE, weight: 2 },
     ])
-    expect(analytics.trust.trustScoreChanged).toHaveBeenCalledWith({
-      userId: author.id,
-      oldScore: 100,
-      newScore: 102,
-      action: TrustAction.LISTING_RECEIVED_UPVOTE,
-      weight: 2,
-    })
   })
 })

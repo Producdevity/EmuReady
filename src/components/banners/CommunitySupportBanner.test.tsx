@@ -60,14 +60,14 @@ describe('CommunitySupportBanner', () => {
   })
 
   it('renders with correct semantic structure', () => {
-    render(<CommunitySupportBanner variant="home" page="home" />)
+    render(<CommunitySupportBanner variant="home" />)
 
     const aside = screen.getByRole('complementary', { name: 'Community support' })
     expect(aside).toBeInTheDocument()
   })
 
   it('renders CTA link pointing to Patreon', () => {
-    render(<CommunitySupportBanner variant="home" page="home" />)
+    render(<CommunitySupportBanner variant="home" />)
 
     const ctaLink = screen.getByRole('link')
     expect(ctaLink).toHaveAttribute('href', 'https://www.patreon.com/Producdevity')
@@ -76,7 +76,7 @@ describe('CommunitySupportBanner', () => {
   })
 
   it('renders dismiss button with aria-label', () => {
-    render(<CommunitySupportBanner variant="home" page="home" />)
+    render(<CommunitySupportBanner variant="home" />)
 
     const dismissButton = screen.getByRole('button', {
       name: 'Dismiss community support banner',
@@ -85,7 +85,7 @@ describe('CommunitySupportBanner', () => {
   })
 
   it('calls dismiss when dismiss button is clicked', () => {
-    render(<CommunitySupportBanner variant="home" page="home" />)
+    render(<CommunitySupportBanner variant="home" />)
 
     const dismissButton = screen.getByRole('button', {
       name: 'Dismiss community support banner',
@@ -96,7 +96,7 @@ describe('CommunitySupportBanner', () => {
   })
 
   it('calls handleCTAClick when CTA link is clicked', () => {
-    render(<CommunitySupportBanner variant="list" page="listings" />)
+    render(<CommunitySupportBanner variant="list" />)
 
     const ctaLink = screen.getByRole('link')
     fireEvent.click(ctaLink)
@@ -105,7 +105,7 @@ describe('CommunitySupportBanner', () => {
   })
 
   it('renders banner text content', () => {
-    render(<CommunitySupportBanner variant="home" page="home" />)
+    render(<CommunitySupportBanner variant="home" />)
 
     expect(screen.getByText(/EmuReady is open source, free, and ad-free/)).toBeInTheDocument()
   })
@@ -118,13 +118,13 @@ describe('CommunitySupportBanner', () => {
       handleCTAClick: mockHandleCTAClick,
     })
 
-    render(<CommunitySupportBanner variant="detail" page="listing-detail" />)
+    render(<CommunitySupportBanner variant="detail" />)
 
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   })
 
   it('renders with compact styling for list variant', () => {
-    render(<CommunitySupportBanner variant="list" page="listings" />)
+    render(<CommunitySupportBanner variant="list" />)
 
     const aside = screen.getByRole('complementary')
     expect(aside.className).toContain('mb-4')
@@ -139,7 +139,7 @@ describe('CommunitySupportBanner', () => {
       handleCTAClick: mockHandleCTAClick,
     })
 
-    render(<CommunitySupportBanner variant="home" page="home" />)
+    render(<CommunitySupportBanner variant="home" />)
 
     const aside = screen.getByRole('complementary')
     expect(aside.className).toContain('mb-12')

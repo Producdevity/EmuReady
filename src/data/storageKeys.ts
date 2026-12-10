@@ -13,12 +13,13 @@ const storageKeys = {
     voteReminderDismissed: `${PREFIX}vote_reminder_dismissed`,
     supportBannerDismissed: `${PREFIX}support_banner_dismissed`,
   },
+  analytics: {
+    trackedSessionId: `${PREFIX}analytics_tracked_session_id`,
+  },
   cookies: {
     preferences: `${PREFIX}cookie_preferences`,
     consent: `${PREFIX}cookie_consent`,
     consentDate: `${PREFIX}cookie_consent_date`,
-    analyticsEnabled: `${PREFIX}analytics_enabled`,
-    performanceEnabled: `${PREFIX}performance_enabled`,
   },
   pagination: {
     listingsPageSize: `${PREFIX}listings_page_size`,
