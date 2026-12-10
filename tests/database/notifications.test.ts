@@ -38,6 +38,7 @@ import {
   daysAgo,
   createUser,
   createUsers,
+  turnOn,
   catalog,
   createHandheldReport,
   createListing,
@@ -148,6 +149,7 @@ describe('grouping', () => {
     )
     await db.userBlock.create({ data: { blockerId: author.id, blockedId: blocked.id } })
     await db.userBan.create({ data: { userId: bannedAuthor.id, reason: 'test' } })
+    await turnOn(author, NotificationType.LISTING_VOTE_DOWN)
     const report = await createHandheldReport(author)
     const bannedReport = await createHandheldReport(bannedAuthor)
     await vote(author.id, report.listing.id)
@@ -539,33 +541,24 @@ describe('recipient filters', () => {
     expect(names([muted, listening], await deliver({ audience }))).toEqual(['listening', 'muted'])
   })
 
-  it('skips hardware owners who turned off new-report notices, but not game followers', async () => {
-    const [author, quiet, owner] = await createUsers('author', 'quiet', 'owner')
-    const report = await createHandheldReport(author)
-    await db.userSettings.create({ data: { userId: quiet.id, notifyOnNewListings: false } })
-    await db.userDevicePreference.createMany({
-      data: [quiet, owner].map((user) => ({ userId: user.id, deviceId: report.device.id })),
-    })
-    await db.userSocPreference.createMany({
-      data: [quiet, owner].map((user) => ({ userId: user.id, socId: report.soc.id })),
-    })
-    await db.gameFollow.createMany({
-      data: [quiet, owner].map((user) => ({ userId: user.id, gameId: report.game.id })),
-    })
-    const users = [quiet, owner]
+  it('leaves the off-by-default types to the users who turned them on', async () => {
+    const [unset, enabled] = await createUsers('unset', 'enabled')
+    const users = [unset, enabled]
+    const offByDefault = [
+      NotificationType.NEW_DEVICE_LISTING,
+      NotificationType.NEW_SOC_LISTING,
+      NotificationType.LISTING_VOTE_DOWN,
+      NotificationType.COMMENT_DOWNVOTED,
+    ]
+    await turnOn(enabled, ...offByDefault)
+    const audience = { kind: 'users', userIds: users.map((user) => user.id) } as const
 
+    for (const type of offByDefault) {
+      expect(names(users, await deliver({ audience, type }))).toEqual(['enabled'])
+    }
     expect(
-      names(users, await deliver({ audience: { kind: 'device', targetId: report.device.id } })),
-    ).toEqual(['owner'])
-    expect(
-      names(users, await deliver({ audience: { kind: 'soc', targetId: report.soc.id } })),
-    ).toEqual(['owner'])
-    expect(
-      names(
-        users,
-        await deliver({ audience: { kind: 'game_followers', targetId: report.game.id } }),
-      ),
-    ).toEqual(['owner', 'quiet'])
+      names(users, await deliver({ audience, type: NotificationType.LISTING_VOTE_UP })),
+    ).toEqual(['enabled', 'unset'])
   })
 
   it('applies blocks in both directions, and staff stay reachable by actors who blocked them', async () => {
@@ -704,6 +697,8 @@ describe('outbox', () => {
     await db.userDevicePreference.createMany({
       data: [alice, bob].map((user) => ({ userId: user.id, deviceId: report.device.id })),
     })
+    await turnOn(alice, NotificationType.NEW_DEVICE_LISTING)
+    await turnOn(bob, NotificationType.NEW_DEVICE_LISTING)
 
     await approve(report.listing.id, moderator)
     await drain()
@@ -747,6 +742,7 @@ describe('outbox', () => {
       await db.userDevicePreference.create({
         data: { userId: bob.id, deviceId: report.device.id },
       })
+      await turnOn(bob, NotificationType.NEW_DEVICE_LISTING)
       async function decide(status: ApprovalStatus) {
         await db.$transaction(async (tx) => {
           await tx.listing.update({ where: { id: report.listing.id }, data: { status } })

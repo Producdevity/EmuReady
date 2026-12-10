@@ -5,7 +5,7 @@
 -- audience picks which candidate branch is used.
 -- Filters: actor, active bans, blocks (in both directions, except that a staff recipient still
 -- hears from an actor who blocked them), the per-type in-app preference (else
--- inAppEnabledByDefault) and the per-report mute. Hardware matches also need notifyOnNewListings.
+-- inAppEnabledByDefault) and the per-report mute.
 -- With skipBannedActor, an actor with an active ban notifies nobody.
 -- Each recipient is recorded in notification_deliveries. A recipient already recorded for this
 -- event is skipped, which gives the first audience processed for an event precedence over later
@@ -108,7 +108,6 @@ recipients AS (
   JOIN "User" AS u ON u.id = c."userId"
   LEFT JOIN notification_preferences AS pref
     ON pref."userId" = c."userId" AND pref.type = $5::notification_type
-  LEFT JOIN user_settings AS settings ON settings."userId" = c."userId"
   WHERE ($9::text IS NULL OR c."userId" <> $9::text)
     AND (
       NOT $17::boolean
@@ -121,7 +120,6 @@ recipients AS (
       )
     )
     AND COALESCE(pref."inAppEnabled", $19::boolean)
-    AND ($2 NOT IN ('device', 'soc') OR COALESCE(settings."notifyOnNewListings", true))
     AND (
       NOT $10::boolean
       OR NOT EXISTS (

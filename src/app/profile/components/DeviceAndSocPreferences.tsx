@@ -95,7 +95,7 @@ function DeviceAndSocPreferences(props: Props) {
   }
 
   function handleDevicePreferenceChange(
-    key: 'defaultToUserDevices' | 'defaultToUserSocs' | 'notifyOnNewListings' | 'showNsfw',
+    key: 'defaultToUserDevices' | 'defaultToUserSocs' | 'showNsfw',
     value: boolean,
   ) {
     updatePreferences.mutate({ [key]: value })
@@ -168,13 +168,6 @@ function DeviceAndSocPreferences(props: Props) {
             description="Automatically filter reports to show only your preferred SOCs"
             checked={preferences.defaultToUserSocs}
             onChange={(value) => handleDevicePreferenceChange('defaultToUserSocs', value)}
-          />
-
-          <ToggleRow
-            label="Notify on New Reports"
-            description="Get notified when new compatibility reports match your preferred devices/SOCs"
-            checked={preferences.notifyOnNewListings}
-            onChange={(value) => handleDevicePreferenceChange('notifyOnNewListings', value)}
           />
 
           <ToggleRow

@@ -543,7 +543,6 @@ export const GetUserVoteSchema = z.object({
 export const UpdateUserPreferencesSchema = z.object({
   defaultToUserDevices: z.boolean().optional(),
   defaultToUserSocs: z.boolean().optional(),
-  notifyOnNewListings: z.boolean().optional(),
   bio: z.string().optional(),
   showNsfw: z.boolean().optional(),
 })

@@ -2601,14 +2601,35 @@
         "type": "object",
         "properties": {
           "notificationId": {
-            "type": "string",
-            "pattern": "^[cC][^\\s-]{8,}$",
-            "minLength": 25,
-            "maxLength": 25
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[cC][^\\s-]{8,}$",
+                "minLength": 25,
+                "maxLength": 25
+              },
+              {
+                "type": "string",
+                "format": "uuid"
+              }
+            ]
           }
         },
         "required": [
           "notificationId"
+        ],
+        "additionalProperties": false
+      },
+      "MutationSuccessSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "success"
         ],
         "additionalProperties": false
       },
@@ -3386,9 +3407,6 @@
           "defaultToUserSocs": {
             "type": "boolean"
           },
-          "notifyOnNewListings": {
-            "type": "boolean"
-          },
           "bio": {
             "type": "string"
           },
@@ -3479,19 +3497,6 @@
             "type": "string"
           }
         },
-        "additionalProperties": false
-      },
-      "MutationSuccessSchema": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean",
-            "const": true
-          }
-        },
-        "required": [
-          "success"
-        ],
         "additionalProperties": false
       }
     }
@@ -12313,8 +12318,7 @@
     },
     "/notifications.get": {
       "get": {
-        "summary": "Get notifications with pagination",
-        "description": "Get notifications with pagination",
+        "summary": "get - notifications",
         "tags": [
           "notifications"
         ],
@@ -12460,8 +12464,7 @@
     },
     "/notifications.unreadCount": {
       "get": {
-        "summary": "Get unread notification count",
-        "description": "Get unread notification count",
+        "summary": "unreadCount - notifications",
         "tags": [
           "notifications"
         ],
@@ -12595,8 +12598,7 @@
     },
     "/notifications.markAsRead": {
       "post": {
-        "summary": "Mark notification as read",
-        "description": "Mark notification as read",
+        "summary": "markAsRead - notifications",
         "tags": [
           "notifications"
         ],
@@ -12608,9 +12610,7 @@
               "schema": {
                 "$ref": "#/components/schemas/MarkNotificationReadSchema"
               },
-              "example": {
-                "notificationId": "example"
-              }
+              "example": {}
             }
           },
           "description": "Input data for mutation procedure."
@@ -12628,8 +12628,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from notifications.markAsRead"
+                          "$ref": "#/components/schemas/MutationSuccessSchema"
                         }
                       }
                     }
@@ -12644,14 +12643,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from notifications.markAsRead",
-                          "data": {
-                            "id": "uuid-notification",
-                            "type": "LISTING_APPROVED",
-                            "message": "Your listing has been approved",
-                            "isRead": false,
-                            "createdAt": "2025-07-12T10:00:00Z"
-                          }
+                          "success": true
                         }
                       }
                     }
@@ -12744,8 +12736,7 @@
     },
     "/notifications.markAllAsRead": {
       "post": {
-        "summary": "Mark all notifications as read",
-        "description": "Mark all notifications as read",
+        "summary": "markAllAsRead - notifications",
         "tags": [
           "notifications"
         ],
@@ -12763,8 +12754,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from notifications.markAllAsRead"
+                          "$ref": "#/components/schemas/MutationSuccessSchema"
                         }
                       }
                     }
@@ -12779,14 +12769,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from notifications.markAllAsRead",
-                          "data": {
-                            "id": "uuid-notification",
-                            "type": "LISTING_APPROVED",
-                            "message": "Your listing has been approved",
-                            "isRead": false,
-                            "createdAt": "2025-07-12T10:00:00Z"
-                          }
+                          "success": true
                         }
                       }
                     }

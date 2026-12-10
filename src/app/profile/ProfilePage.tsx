@@ -194,10 +194,7 @@ function ProfilePage() {
           {activeTab === 'pc-presets' && <PcPresets />}
 
           {activeTab === 'notifications' && (
-            <NotificationPreferences
-              notificationPreferencesQuery={notificationPreferencesQuery}
-              preferencesQuery={preferencesQuery}
-            />
+            <NotificationPreferences notificationPreferencesQuery={notificationPreferencesQuery} />
           )}
 
           {activeTab === 'admin' && hasRolePermission(userQuery.data?.role, Role.MODERATOR) && (

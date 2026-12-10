@@ -65,7 +65,12 @@ export interface NotificationPreferenceItem {
 }
 
 // Types that stay off until the user turns them on. Every other type is on by default.
-const OFF_BY_DEFAULT_TYPES: ReadonlySet<NotificationType> = new Set()
+const OFF_BY_DEFAULT_TYPES: ReadonlySet<NotificationType> = new Set([
+  NotificationType.NEW_DEVICE_LISTING,
+  NotificationType.NEW_SOC_LISTING,
+  NotificationType.LISTING_VOTE_DOWN,
+  NotificationType.COMMENT_DOWNVOTED,
+])
 
 export function isInAppEnabledByDefault(type: NotificationType): boolean {
   return !OFF_BY_DEFAULT_TYPES.has(type)
