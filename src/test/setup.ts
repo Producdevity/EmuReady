@@ -29,6 +29,7 @@ vi.mock('@orm/sql', () => ({
   })),
   claimNotificationFanout: vi.fn(() => ({ sql: 'claimNotificationFanout', params: [] })),
   lockNotificationRetention: vi.fn(() => ({ sql: 'lockNotificationRetention', params: [] })),
+  lockUserRole: vi.fn((userId: string) => ({ sql: 'lockUserRole', params: [userId] })),
   getNotificationActorSummaries: vi.fn(() => ({
     sql: 'getNotificationActorSummaries',
     params: [],

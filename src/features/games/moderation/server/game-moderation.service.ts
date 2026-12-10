@@ -49,7 +49,7 @@ export class GameModerationService {
       return result
     })
     this.complete()
-    await invalidateStatusChange(result)
+    await invalidateStatusChange(result, ApprovalStatus.PENDING)
     return result
   }
 
@@ -66,11 +66,11 @@ export class GameModerationService {
         oldStatus: game.status,
         newStatus: input.newStatus,
       })
-      return updated
+      return { updated, previousStatus: game.status }
     })
     gameStatsCache.delete(GAME_STATS_CACHE_KEY)
-    await invalidateStatusChange(result)
-    return result
+    await invalidateStatusChange(result.updated, result.previousStatus)
+    return result.updated
   }
 
   async approveMany(actor: Actor, gameIds: string[]) {
@@ -125,11 +125,14 @@ export class GameModerationService {
   }
 }
 
+// Public pages and the sitemap only list approved games, so they change when a game enters or
+// leaves APPROVED.
 async function invalidateStatusChange(
   game: Pick<GameModerationRecord, 'id' | 'systemId' | 'status'>,
+  previousStatus: ApprovalStatus,
 ) {
   await invalidateGameRelatedContent(game.id)
-  if (game.status !== ApprovalStatus.APPROVED) return
+  if (game.status !== ApprovalStatus.APPROVED && previousStatus !== ApprovalStatus.APPROVED) return
   await invalidateSitemap()
   await revalidateByTag('games')
   await revalidateByTag(`game-${game.id}`)

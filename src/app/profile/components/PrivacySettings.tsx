@@ -1,13 +1,13 @@
 'use client'
 
 import { Eye, Activity, Users } from 'lucide-react'
-import { AnimatedToggle } from '@/components/ui'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import SettingsSection from './SettingsSection'
+import ToggleRow from './ToggleRow'
 
 type UserPreferencesData = RouterOutput['userPreferences']['get']
 
@@ -164,29 +164,6 @@ function PrivacySettings(props: Props) {
           disabled={updatePreferences.isPending}
         />
       </SettingsSection>
-    </div>
-  )
-}
-
-function ToggleRow(props: {
-  label: string
-  description: string
-  checked: boolean
-  onChange: (value: boolean) => void
-  disabled?: boolean
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="min-w-0">
-        <h3 className="font-medium text-gray-900 dark:text-white">{props.label}</h3>
-        <p className="text-sm text-gray-600 dark:text-gray-400">{props.description}</p>
-      </div>
-      <AnimatedToggle
-        checked={props.checked}
-        onChange={props.onChange}
-        disabled={props.disabled}
-        label={props.label}
-      />
     </div>
   )
 }

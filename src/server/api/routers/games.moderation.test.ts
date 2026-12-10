@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameModerationRepository } from '@/features/games/moderation/server/game-moderation.repository'
 import { GameModerationService } from '@/features/games/moderation/server/game-moderation.service'
 import { createActorFromSession } from '@/server/auth/actor'
+import { invalidateSitemap, revalidateByTag } from '@/server/cache/invalidation'
 import { prisma } from '@/server/db'
 import { gameStatsCache } from '@/server/utils/cache'
 import { PERMISSIONS } from '@/utils/permission-system'
@@ -402,6 +403,31 @@ describe('game submission review notices', () => {
     expect(models.notificationEvent.create).not.toHaveBeenCalled()
     expect(models.game.update).toHaveBeenCalledOnce()
   })
+
+  it.each([
+    [ApprovalStatus.APPROVED, ApprovalStatus.PENDING, true],
+    [ApprovalStatus.APPROVED, ApprovalStatus.REJECTED, true],
+    [ApprovalStatus.PENDING, ApprovalStatus.APPROVED, true],
+    [ApprovalStatus.PENDING, ApprovalStatus.REJECTED, false],
+  ])(
+    'refreshes the sitemap and public game pages on an override from %s to %s: %s',
+    async (from, to, refreshed) => {
+      models.game.findUnique.mockResolvedValue({ ...game(firstId), status: from })
+      models.game.update.mockResolvedValue({ ...game(firstId), status: to })
+      await superAdmin.overrideStatus({ gameId: firstId, newStatus: to })
+      if (refreshed) {
+        expect(invalidateSitemap).toHaveBeenCalledOnce()
+        expect(vi.mocked(revalidateByTag).mock.calls).toEqual([
+          ['games'],
+          [`game-${firstId}`],
+          ['system-system-1'],
+        ])
+      } else {
+        expect(invalidateSitemap).not.toHaveBeenCalled()
+        expect(revalidateByTag).not.toHaveBeenCalled()
+      }
+    },
+  )
 
   it('refuses to override a missing game without writing', async () => {
     models.game.findUnique.mockResolvedValue(null)

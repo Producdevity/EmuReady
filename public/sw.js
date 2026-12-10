@@ -38,8 +38,8 @@
 /* EmuReady Service Worker.                                           */
 /* ------------------------------------------------------------------ */
 
-/** Name of the runtime cache used by this Service Worker. */
-const CACHE_NAME = 'emuready_v0.15.0'
+/** Name of the image cache used by this Service Worker. */
+const CACHE_NAME = 'emuready_images_v0.15.0'
 
 /** URLs cached during the installation step */
 const urlsToCache = [
@@ -50,13 +50,10 @@ const urlsToCache = [
   '/favicon/android-chrome-512x512.png',
 ]
 
-/** Cache duration for different asset types (in seconds) */
-const CACHE_DURATIONS = {
-  images: 7 * 24 * 60 * 60, // 604800 seconds
-  scripts: 0, // Do not cache Next.js chunks to avoid stale JS
-  api: 0, // No caching
-  default: 60, // 60 seconds
-}
+/** Seconds before a cached image is refreshed */
+const IMAGE_CACHE_DURATION = 7 * 24 * 60 * 60
+
+const IMAGE_PATH_PATTERN = /\.(png|jpg|jpeg|gif|webp|svg|ico)$/i
 
 /**
  * Install event: pre-cache static assets.
@@ -94,22 +91,15 @@ self.addEventListener(
 )
 
 /**
- * Determine cache duration based on resource type
- * @param {string} url - The URL to check
- * @returns {number} Cache duration in seconds
+ * Pages, navigation payloads, scripts and API responses belong to one build or
+ * one user, so only images may be served from this cache.
+ * @param {URL} url
+ * @returns {boolean}
  */
-function getCacheDuration(url) {
-  // API and tRPC endpoints must not be cached
-  if (url.includes('/api/') || url.includes('/trpc/')) return CACHE_DURATIONS.api
-
-  // Image file extensions
-  if (/\.(png|jpg|jpeg|gif|webp|svg|ico)$/i.test(url)) return CACHE_DURATIONS.images
-
-  // Next.js static assets with content hashing: bypass SW cache
-  if (url.includes('/_next/static/')) return CACHE_DURATIONS.scripts
-
-  // Default cache duration for unmatched resources
-  return CACHE_DURATIONS.default
+function isCacheableImage(url) {
+  if (url.origin !== self.location.origin) return false
+  if (url.pathname.startsWith('/_next/') || url.pathname.startsWith('/api/')) return false
+  return IMAGE_PATH_PATTERN.test(url.pathname)
 }
 
 /**
@@ -119,8 +109,6 @@ function getCacheDuration(url) {
  * @returns {boolean} Whether the cache is still fresh
  */
 function isCacheFresh(response, maxAge) {
-  if (maxAge === 0) return false
-
   const cachedAt = response.headers.get('sw-cached-at')
   if (!cachedAt) return false
 
@@ -140,53 +128,21 @@ function normalizePathname(pathname) {
 }
 
 /**
- * Fetch event handler with time-based cache expiration.
- * Implements cache policies based on resource type to prevent stale data.
+ * Serve images from the cache and refresh them in the background once expired.
  * @param {SWFetchEvent} event - The fetch event triggered by the browser.
  */
 self.addEventListener(
   'fetch',
   /** @param {SWFetchEvent} event */ (event) => {
-    // Process only GET requests
-    if (event.request.method !== 'GET') return
-
-    const url = new URL(event.request.url)
-
-    // Process only same-origin requests
-    if (url.origin !== self.location.origin) return
-
-    // Bypass all Next.js internals and RSC/flight requests to avoid UI staleness
-    const accept = event.request.headers.get('accept') || ''
-    // - React Server Components / Flight payloads
-    if (accept.includes('text/x-component')) return
-    // - Next data requests (used by App Router)
-    if (url.searchParams.has('__nextDataReq')) return
-    // - Any Next internal asset or runtime path (not only /_next/static)
-    if (url.pathname.startsWith('/_next/')) return
-
-    // Special handling for API and tRPC routes - pass through without interference
-    if (url.pathname.includes('/api/') || url.pathname.includes('/trpc/')) {
-      // Let the browser handle API requests normally
-      return
-    }
-
-    // Exclude HTML navigation requests from caching
-    if (event.request.mode === 'navigate') return
-
-    // Exclude HTML documents based on Accept header
-    if (event.request.headers.get('accept')?.includes('text/html')) return
-
-    const cacheDuration = getCacheDuration(url.pathname)
-
-    // Bypass cache for zero-duration resources
-    if (cacheDuration === 0) return
+    if (event.request.method !== 'GET' || event.request.mode === 'navigate') return
+    if (!isCacheableImage(new URL(event.request.url))) return
 
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(event.request)
 
         // Return cache if within validity period
-        if (cached && isCacheFresh(cached, cacheDuration)) {
+        if (cached && isCacheFresh(cached, IMAGE_CACHE_DURATION)) {
           return cached
         }
 
