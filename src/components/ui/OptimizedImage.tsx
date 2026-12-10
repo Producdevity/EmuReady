@@ -63,6 +63,7 @@ export function OptimizedImage(props: Props) {
         fetchPriority={props.fetchPriority}
         quality={props.quality ?? 75}
         onLoad={() => setIsLoading(false)}
+        onError={() => setIsLoading(false)}
         loading={props.loading ?? undefined}
         unoptimized={props.unoptimized ?? false}
       />

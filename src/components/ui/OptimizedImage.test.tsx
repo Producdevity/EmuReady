@@ -16,19 +16,19 @@ vi.mock('next/image', () => ({
 }))
 
 describe('OptimizedImage', () => {
-  it('stays hidden until the image or its placeholder has loaded', () => {
+  it('shows the spinner until the image has loaded or failed', () => {
     const view = render(<OptimizedImage src="https://example.com/first.png" alt="Cover" />)
     const cover = () => screen.getByAltText('Cover')
     expect(cover()).toHaveClass('opacity-0')
 
     fireEvent.error(cover())
     expect(cover()).toHaveAttribute('src', '/placeholder/game.svg')
-    expect(cover()).toHaveClass('opacity-0')
-    fireEvent.load(cover())
     expect(cover()).toHaveClass('opacity-100')
 
     view.rerender(<OptimizedImage src="https://example.com/second.png" alt="Cover" />)
     expect(cover()).toHaveAttribute('src', 'https://example.com/second.png')
     expect(cover()).toHaveClass('opacity-0')
+    fireEvent.load(cover())
+    expect(cover()).toHaveClass('opacity-100')
   })
 })
