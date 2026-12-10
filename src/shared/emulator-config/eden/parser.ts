@@ -118,11 +118,8 @@ export function parseEdenConfigFromIni(
       absentCount += 1
     }
 
-    if (field.defaultValue !== undefined && field.defaultValue !== null) {
-      values.push({ id: field.id, value: field.defaultValue })
-    } else if (field.isRequired) {
-      missing.push(field.label)
-    }
+    const hasDefault = field.defaultValue !== undefined && field.defaultValue !== null
+    if (field.isRequired && !hasDefault) missing.push(field.label)
   }
 
   if (absentCount > 0) {

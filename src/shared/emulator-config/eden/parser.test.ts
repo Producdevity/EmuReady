@@ -113,7 +113,7 @@ use_docked_mode=true
     expect(result.warnings).toEqual([])
   })
 
-  it('fills in defaults and lists required fields that have none', () => {
+  it('returns only settings from the file and lists required fields without a default', () => {
     const ini = `
 [Renderer]
 backend=1
@@ -144,12 +144,7 @@ backend=1
 
     const result = parseEdenConfigFromIni(ini, fields)
 
-    expect(result.values).toEqual(
-      expect.arrayContaining([
-        { id: 'gpu_backend', value: 'Vulkan' },
-        { id: 'accuracy_level', value: 'Normal' },
-      ]),
-    )
+    expect(result.values).toEqual([{ id: 'gpu_backend', value: 'Vulkan' }])
     expect(result.missing).toEqual(['CPU Backend', 'CPU Accuracy'])
   })
 })

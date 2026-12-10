@@ -286,10 +286,10 @@ describe('Eden import', () => {
     expect(result.values).toEqual([{ id: 'resolution', value: '1.5' }])
   })
 
-  it('warns about a value the form does not offer and keeps the default', () => {
+  it('warns about a value the form does not offer and leaves the answer alone', () => {
     const filter = { ...field('window_adapting_filter', ['Bilinear']), defaultValue: 'Bilinear' }
     const result = parseEdenConfigFromIni('[Renderer]\nscaling_filter=4', [filter])
-    expect(result.values).toEqual([{ id: 'window_adapting_filter', value: 'Bilinear' }])
+    expect(result.values).toEqual([])
     expect(result.warnings).toEqual([
       'window_adapting_filter: the form has no choice for "4" from this file.',
     ])
@@ -299,7 +299,7 @@ describe('Eden import', () => {
     const docked = { ...field('docked_mode'), defaultValue: false }
     const ini = '[System]\nuse_docked_mode\\use_global=true\nuse_docked_mode=1'
     const result = parseEdenConfigFromIni(ini, [docked])
-    expect(result.values).toEqual([{ id: 'docked_mode', value: false }])
+    expect(result.values).toEqual([])
     expect(result.warnings).toEqual([
       '1 setting not found in this file. Check the answers we could not fill in.',
     ])
