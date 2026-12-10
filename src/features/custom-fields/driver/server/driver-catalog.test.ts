@@ -1,5 +1,7 @@
 import axios, { AxiosError, AxiosHeaders } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { logger } from '@/lib/logger'
+import { ms } from '@/utils/time'
 import { DRIVER_SOURCES } from './driver-sources'
 
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn() } }))
@@ -29,11 +31,12 @@ function mockGitHub(respond: Responder) {
 }
 
 function rateLimitError() {
-  return new AxiosError('rate limited', undefined, undefined, undefined, {
+  const config = { headers: new AxiosHeaders({ Authorization: 'Bearer secret-token' }) }
+  return new AxiosError('rate limited', undefined, config, undefined, {
     status: 403,
     statusText: 'Forbidden',
     headers: { 'x-ratelimit-remaining': '0' },
-    config: { headers: new AxiosHeaders() },
+    config,
     data: {},
   })
 }
@@ -45,6 +48,7 @@ async function loadCatalog() {
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  vi.mocked(logger.warn).mockClear()
 })
 
 describe('getDriverVersions', () => {
@@ -132,6 +136,46 @@ describe('getDriverVersions', () => {
       releases: [{ label: '[KIMCHI Turnip] v26', value: '[KIMCHI Turnip] v26|||v26.zip' }],
       rateLimited: false,
     })
+  })
+
+  it('keeps the last known drivers of a source while it is down, then takes the new ones', async () => {
+    let now = performance.now()
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    const kimchi = (version: string) => (url: string) =>
+      url.includes('K11MCH1') ? [release(version, [`${version}.zip`])] : undefined
+    const outage = () => {
+      throw new Error('Service unavailable')
+    }
+    const getDriverVersions = await loadCatalog()
+    const labels = async () => (await getDriverVersions()).releases.map((item) => item.label)
+
+    mockGitHub(kimchi('v1'))
+    expect(await labels()).toEqual(['[KIMCHI Turnip] v1'])
+
+    mockGitHub(outage)
+    now += ms.hours(7)
+    await vi.waitFor(async () => {
+      await getDriverVersions()
+      expect(logger.warn).toHaveBeenCalledTimes(DRIVER_SOURCES.length)
+    })
+    expect(await labels()).toEqual(['[KIMCHI Turnip] v1'])
+
+    mockGitHub(kimchi('v2'))
+    now += ms.minutes(6)
+    await vi.waitFor(async () => expect(await labels()).toEqual(['[KIMCHI Turnip] v2']))
+  })
+
+  it('never logs the GitHub token of a failed request', async () => {
+    mockGitHub(() => {
+      throw rateLimitError()
+    })
+    const getDriverVersions = await loadCatalog()
+    await getDriverVersions()
+
+    const logged = vi.mocked(logger.warn).mock.calls.flat()
+    expect(logged).toHaveLength(DRIVER_SOURCES.length)
+    expect(logged.every((entry) => typeof entry === 'string')).toBe(true)
+    expect(logged.join()).not.toContain('secret-token')
   })
 
   it('reports the rate limit when no source answered, without asking again right away', async () => {

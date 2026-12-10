@@ -1,9 +1,14 @@
 import axios, { isAxiosError } from 'axios'
 import { LRUCache } from 'lru-cache'
-import { z } from 'zod'
 import { CACHE_DURATIONS } from '@/data/constants'
 import { logger } from '@/lib/logger'
+import getErrorMessage from '@/utils/getErrorMessage'
 import { DRIVER_SOURCES, type DriverSource } from './driver-sources'
+import {
+  GameNativeManifestSchema,
+  type GitHubReleases,
+  GitHubReleasesSchema,
+} from '../shared/driver-source.schemas'
 import { buildDriverValue, getDriverFilename } from '../shared/driver-version'
 import { type DriverRelease, type DriverVersions } from '../shared/driver-version.schemas'
 
@@ -12,20 +17,6 @@ const RELEASES_PER_PAGE = 100
 const MAX_PAGES = 5
 const REQUEST_TIMEOUT_MS = 15_000
 
-const GitHubReleasesSchema = z.array(
-  z.object({
-    tag_name: z.string(),
-    name: z.string().nullable(),
-    published_at: z.string().nullable(),
-    assets: z.array(z.object({ name: z.string() })),
-  }),
-)
-
-const GameNativeManifestSchema = z.object({
-  items: z.object({ driver: z.array(z.object({ name: z.string(), url: z.string() })) }),
-})
-
-type GitHubReleases = z.infer<typeof GitHubReleasesSchema>
 type ReleasesSource = Extract<DriverSource, { type: 'github-releases' }>
 type ManifestSource = Extract<DriverSource, { type: 'gamenative-manifest' }>
 
@@ -43,7 +34,8 @@ const sourceCache = new LRUCache<string, SourceResult, { source: DriverSource }>
       return { releases: await fetchSource(source), failure: null }
     } catch (error) {
       options.ttl = CACHE_DURATIONS.MEDIUM
-      logger.warn(`Failed to fetch drivers from ${source.name}`, error)
+      // The error itself holds the request headers, including the GitHub token.
+      logger.warn(`Failed to fetch drivers from ${source.name}: ${getErrorMessage(error)}`)
       return {
         releases: stale?.releases ?? [],
         failure: isRateLimitError(error) ? 'rate-limit' : 'error',

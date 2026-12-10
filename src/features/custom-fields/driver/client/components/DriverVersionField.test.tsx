@@ -167,13 +167,15 @@ it('does not rewrite explicit custom text when a matching release arrives', asyn
   )
 })
 
-it('finds a listed driver by words in any order', async () => {
-  releases = [knownRelease, { label: 'Other Turnip', value: 'Other Turnip|||other.zip' }]
+it.each(['release known', 'known release'])('finds a listed driver by "%s"', async (query) => {
+  releases = [knownRelease, { label: 'Other release', value: 'Other release|||other.zip' }]
   const user = userEvent.setup()
   render(<Form />)
-  await user.type(screen.getByRole('combobox'), 'release known')
-  expect(await screen.findByRole('option', { name: 'Known Turnip release' })).toBeVisible()
-  expect(screen.queryByRole('option', { name: 'Other Turnip' })).not.toBeInTheDocument()
+  await user.type(screen.getByRole('combobox'), query)
+  await waitFor(() =>
+    expect(screen.queryByRole('option', { name: 'Other release' })).not.toBeInTheDocument(),
+  )
+  expect(screen.getByRole('option', { name: 'Known Turnip release' })).toBeVisible()
 })
 
 it('shows newly loaded releases in an already opened catalog', async () => {
