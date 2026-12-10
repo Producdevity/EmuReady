@@ -97,7 +97,7 @@ interface EmulatorConfigInput {
   listingId: string
   gameId: string
   emulatorName: string
-  packageName?: string | null
+  packageName?: string
   customFieldValues: {
     customFieldDefinition: {
       name: string
