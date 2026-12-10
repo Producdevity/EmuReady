@@ -4,22 +4,22 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, Upload } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
 import '@/shared/emulator-config/eden'
 import '@/shared/emulator-config/azahar'
 import '@/shared/emulator-config/gamenative'
+import { DeviceSelector } from '@/app/listings/components/shared/selectors/DeviceSelector'
+import { EmulatorSelector } from '@/app/listings/components/shared/selectors/EmulatorSelector'
+import { GameSelector } from '@/app/listings/components/shared/selectors/GameSelector'
+import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
+import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
+import { useFormKeyDown } from '@/app/listings/hooks/useFormKeyDown'
+import { useReportTarget } from '@/app/listings/hooks/useReportTarget'
 import { Button, LoadingSpinner } from '@/components/ui'
-import { CACHE_DURATIONS, LOOKUP_PAGINATION } from '@/data/constants'
-import { reconcileDriverValue } from '@/features/custom-fields/driver/shared/driver-version'
+import { DRIVER_VERSION_FIELD_NAME } from '@/constants/customFields'
+import { useListedDriverValue } from '@/features/custom-fields/driver/client/hooks/useListedDriverValue'
+import { type DeviceChoice } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
 import { useLastEmulatorSettings } from '@/features/reports/last-settings/client/useLastEmulatorSettings'
 import { useReportFormAnalytics } from '@/hooks/useReportFormAnalytics'
@@ -27,24 +27,16 @@ import { api } from '@/lib/api'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { type EmulatorConfigImportResult } from '@/shared/emulator-config'
 import { type RouterInput } from '@/types/trpc'
-import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
-import { parseCustomFieldOptions, getCustomFieldDefaultValue } from '@/utils/custom-fields'
+import { getCustomFieldDefaultValue } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { formatCountLabel } from '@/utils/text'
 import {
   CustomFieldsFormSection,
-  type DeviceOption,
-  DeviceSelector,
-  type EmulatorOption,
-  EmulatorSelector,
-  type GameOption,
-  GameSelector,
-  PerformanceSelector,
   FormValidationSummary,
   ListingFormAuthGuard,
 } from '../components/shared'
-import { useGameLoader, useEmulatorLoader, usePreSelectedGame, useFormKeyDown } from '../hooks'
 import createDynamicListingSchema from './form-schemas/createDynamicListingSchema'
 import listingFormSchema from './form-schemas/listingFormSchema'
 import { useEmulatorConfigImporter } from './hooks/useEmulatorConfigImporter'
@@ -73,26 +65,19 @@ function AddListingPage() {
 
   const gameIdFromUrl = searchParams.get('gameId')
 
-  const [selectedGame, setSelectedGame] = useState<GameOption | null>(null)
-  const [selectedEmulator, setSelectedEmulator] = useState<EmulatorOption | null>(null)
-  const [selectedDevice, setSelectedDevice] = useState<DeviceOption | null>(null)
-  const [deviceSearchTerm, setDeviceSearchTerm] = useState('')
-  const [emulatorInputFocus, setEmulatorInputFocus] = useState(false)
+  const [device, setDevice] = useState<DeviceChoice | null>(null)
   const [importFeedback, setImportFeedback] = useState<ImportFeedbackState>(EMPTY_IMPORT_FEEDBACK)
   const schemaRef = useRef<ReturnType<typeof createDynamicListingSchema>>(listingFormSchema)
   const previousCustomFieldIdsKeyRef = useRef('')
   const importHighlightTimeoutRef = useRef<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
-
-  const { gameSearchTerm, setGameSearchTerm, loadGameItems } = useGameLoader()
-  const { emulatorSearchTerm, availableEmulators, setAvailableEmulators, loadEmulatorItems } =
-    useEmulatorLoader(selectedGame)
+  const latestImportRef = useRef(0)
 
   const form = useForm<ListingFormValues>({
     resolver: (values, context, options) =>
       zodResolver(schemaRef.current)(values, context, options),
     defaultValues: {
-      gameId: gameIdFromUrl ?? '',
+      gameId: '',
       deviceId: '',
       emulatorId: '',
       performanceId: undefined,
@@ -103,47 +88,30 @@ function AddListingPage() {
 
   const selectedEmulatorId = useWatch({ control: form.control, name: 'emulatorId' })
 
-  const selectedEmulatorOption = useMemo(() => {
-    if (!selectedEmulatorId) return undefined
-    return availableEmulators.find((emulator) => emulator.id === selectedEmulatorId)
-  }, [availableEmulators, selectedEmulatorId])
-  // Prefetch driver versions so an imported Eden driver filename can be resolved immediately
-  const driverVersionsQuery = api.listings.driverVersions.useQuery(undefined, {
-    staleTime: CACHE_DURATIONS.EXTRA_LONG,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  })
-  const customFieldDefinitionsQuery = api.customFieldDefinitions.getByEmulator.useQuery(
-    { emulatorId: selectedEmulatorId },
-    {
-      enabled: !!selectedEmulatorId && selectedEmulatorId.trim() !== '',
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
+  const customFields = useEmulatorCustomFields(selectedEmulatorId)
+  const parsedCustomFields = customFields.fields
+  const getListedDriverValue = useListedDriverValue()
+  const target = useReportTarget({
+    gameIdFromUrl,
+    onGameChange: (gameId) => setCoreField('gameId', gameId),
+    onEmulatorChange: (emulatorId) => {
+      latestImportRef.current += 1
+      setCoreField('emulatorId', emulatorId)
+      form.setValue('customFieldValues', [])
+      setImportFeedback(EMPTY_IMPORT_FEEDBACK)
     },
-  )
-  const parsedCustomFields = useMemo(() => {
-    if (!customFieldDefinitionsQuery.data) return []
+  })
 
-    return customFieldDefinitionsQuery.data.map((field): CustomFieldDefinitionWithOptions => {
-      const parsedOptions = parseCustomFieldOptions(field)
-      return {
-        ...field,
-        parsedOptions,
-        defaultValue: field.defaultValue as string | number | boolean | null | undefined,
-      }
-    })
-  }, [customFieldDefinitionsQuery.data])
+  function setCoreField(name: 'gameId' | 'deviceId' | 'emulatorId', value: string) {
+    form.setValue(name, value, { shouldValidate: form.formState.isSubmitted })
+  }
+
   const customFieldIdsKey = useMemo(
     () => parsedCustomFields.map((field) => field.id).join('|'),
     [parsedCustomFields],
   )
-  const normalizedEmulatorName = (
-    selectedEmulatorOption?.name ??
-    customFieldDefinitionsQuery.data?.[0]?.emulator?.name ??
-    ''
-  )
-    .trim()
-    .toLowerCase()
+  const emulatorName = target.emulator?.name ?? ''
+  const normalizedEmulatorName = emulatorName.trim().toLowerCase()
   const importerSlugMap: Record<string, 'eden' | 'azahar' | 'gamenative'> = {
     eden: 'eden',
     azahar: 'azahar',
@@ -155,91 +123,79 @@ function AddListingPage() {
   const highlightedFieldIds =
     importFeedback.emulatorSlug === selectedEmulatorSlug ? importFeedback.highlightedFieldIds : []
 
-  const handleImportResult = useCallback(
-    (result: {
-      values: { id: string; value: unknown }[]
-      missing: string[]
-      warnings: string[]
-    }) => {
-      const currentValues = form.getValues('customFieldValues') ?? []
-      const valueMap = new Map(
-        currentValues.map((entry) => [entry.customFieldDefinitionId, entry.value]),
-      )
+  async function applyImport(result: EmulatorConfigImportResult, importId: number) {
+    const driverFieldId = parsedCustomFields.find(
+      (field) => field.name === DRIVER_VERSION_FIELD_NAME,
+    )?.id
+    const importedValues = await Promise.all(
+      result.values.map(async ({ id, value }) => ({
+        id,
+        value:
+          id === driverFieldId && typeof value === 'string'
+            ? await getListedDriverValue(value)
+            : value,
+      })),
+    )
+    // Another import or emulator replaced this one while the driver was looked up.
+    if (importId !== latestImportRef.current) return
 
-      result.values.forEach(({ id, value }) => {
-        valueMap.set(id, value)
-      })
+    const currentValues = form.getValues('customFieldValues') ?? []
+    const valueMap = new Map(importedValues.map((entry) => [entry.id, entry.value]))
 
-      // Reconcile Eden driver filename (if present) to canonical driver option value
-      {
-        const driverField = parsedCustomFields.find((f) => f.name === 'dynamic_driver_version')
-        const releases = driverVersionsQuery.data?.releases
-        if (driverField && releases) {
-          const current = valueMap.get(driverField.id)
-          const canonical = reconcileDriverValue(
-            typeof current === 'string' ? current : String(current ?? ''),
-            releases,
-          )
-          if (canonical) valueMap.set(driverField.id, canonical)
-        }
+    const nextValues = parsedCustomFields.map((field) => {
+      const explicitValue = valueMap.has(field.id) ? valueMap.get(field.id) : undefined
+      const existingValue = currentValues.find(
+        (cv) => cv.customFieldDefinitionId === field.id,
+      )?.value
+      const fallbackValue =
+        explicitValue ?? existingValue ?? getCustomFieldDefaultValue(field, field.parsedOptions)
+
+      return {
+        customFieldDefinitionId: field.id,
+        value: fallbackValue,
       }
+    })
 
-      const nextValues = parsedCustomFields.map((field) => {
-        const explicitValue = valueMap.has(field.id) ? valueMap.get(field.id) : undefined
-        const existingValue = currentValues.find(
-          (cv) => cv.customFieldDefinitionId === field.id,
-        )?.value
-        const fallbackValue =
-          explicitValue ?? existingValue ?? getCustomFieldDefaultValue(field, field.parsedOptions)
+    form.setValue('customFieldValues', nextValues, { shouldDirty: true, shouldValidate: true })
+    void form.trigger('customFieldValues')
 
-        return {
-          customFieldDefinitionId: field.id,
-          value: fallbackValue,
-        }
+    const changedCount = importedValues.reduce((count, entry) => {
+      const previousValue = currentValues.find(
+        (cv) => cv.customFieldDefinitionId === entry.id,
+      )?.value
+      return previousValue === entry.value ? count : count + 1
+    }, 0)
+
+    const uniqueMissing = Array.from(new Set(result.missing))
+    const nextHighlightedFieldIds = result.values.map((entry) => entry.id)
+    setImportFeedback({
+      emulatorSlug: selectedEmulatorSlug,
+      highlightedFieldIds: nextHighlightedFieldIds,
+      summary: { filled: changedCount, missing: uniqueMissing },
+    })
+    if (importHighlightTimeoutRef.current) {
+      window.clearTimeout(importHighlightTimeoutRef.current)
+    }
+    importHighlightTimeoutRef.current = window.setTimeout(() => {
+      setImportFeedback((currentFeedback) => {
+        if (currentFeedback.emulatorSlug !== selectedEmulatorSlug) return currentFeedback
+        return { ...currentFeedback, highlightedFieldIds: [] }
       })
+    }, HIGHLIGHT_DURATION_MS)
 
-      form.setValue('customFieldValues', nextValues, { shouldDirty: true, shouldValidate: true })
-      void form.trigger('customFieldValues')
+    const changedFieldsMessage =
+      changedCount > 0
+        ? `Filled ${formatCountLabel('field', changedCount)}.`
+        : 'No matching fields were filled.'
 
-      const changedCount = result.values.reduce((count, entry) => {
-        const previousValue = currentValues.find(
-          (cv) => cv.customFieldDefinitionId === entry.id,
-        )?.value
-        return previousValue === entry.value ? count : count + 1
-      }, 0)
+    toast.success(`Imported configuration. ${changedFieldsMessage}`)
 
-      const uniqueMissing = Array.from(new Set(result.missing))
-      const nextHighlightedFieldIds = result.values.map((entry) => entry.id)
-      setImportFeedback({
-        emulatorSlug: selectedEmulatorSlug,
-        highlightedFieldIds: nextHighlightedFieldIds,
-        summary: { filled: changedCount, missing: uniqueMissing },
-      })
-      if (importHighlightTimeoutRef.current) {
-        window.clearTimeout(importHighlightTimeoutRef.current)
-      }
-      importHighlightTimeoutRef.current = window.setTimeout(() => {
-        setImportFeedback((currentFeedback) => {
-          if (currentFeedback.emulatorSlug !== selectedEmulatorSlug) return currentFeedback
-          return { ...currentFeedback, highlightedFieldIds: [] }
-        })
-      }, HIGHLIGHT_DURATION_MS)
+    if (uniqueMissing.length > 0) {
+      toast.info(`Review manually: ${uniqueMissing.join(', ')}`)
+    }
 
-      const changedFieldsMessage =
-        changedCount > 0
-          ? `Filled ${formatCountLabel('field', changedCount)}.`
-          : 'No matching fields were filled.'
-
-      toast.success(`Imported configuration. ${changedFieldsMessage}`)
-
-      if (uniqueMissing.length > 0) {
-        toast.info(`Review manually: ${uniqueMissing.join(', ')}`)
-      }
-
-      result.warnings.forEach((warning) => toast.warning(warning))
-    },
-    [form, parsedCustomFields, driverVersionsQuery.data?.releases, selectedEmulatorSlug],
-  )
+    result.warnings.forEach((warning) => toast.warning(warning))
+  }
 
   const performanceScalesQuery = api.listings.performanceScales.useQuery()
 
@@ -251,28 +207,26 @@ function AddListingPage() {
   } = useEmulatorConfigImporter({
     emulatorSlug: selectedEmulatorSlug,
     fields: parsedCustomFields,
-    onResult: handleImportResult,
   })
 
-  const handleConfigUpload = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0]
-      if (!file) return
+  async function handleConfigUpload(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.target
+    const file = input.files?.[0]
+    if (!file) return
 
-      try {
-        await importEmulatorConfig(file)
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : 'Unable to import the configuration file. Please try again.'
-        toast.error(message)
-      } finally {
-        event.target.value = ''
-      }
-    },
-    [importEmulatorConfig],
-  )
+    const importId = ++latestImportRef.current
+    try {
+      await importEmulatorConfig(file, (result) => applyImport(result, importId))
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Unable to import the configuration file. Please try again.',
+      )
+    } finally {
+      input.value = ''
+    }
+  }
 
   const showConfigImporter = selectedEmulatorSlug !== null && parsedCustomFields.length > 0
   const supportedExtensions = supportedFileTypes.map((type) => `.${type}`).join(',') || '.ini'
@@ -282,12 +236,6 @@ function AddListingPage() {
       : supportedFileTypes
           .map((type) => `.${type}`)
           .join(supportedFileTypes.length > 1 ? ' or ' : '')
-  const importerDisplayName =
-    selectedEmulatorOption?.name ??
-    customFieldDefinitionsQuery.data?.[0]?.emulator?.name ??
-    (selectedEmulatorSlug
-      ? selectedEmulatorSlug.charAt(0).toUpperCase() + selectedEmulatorSlug.slice(1)
-      : '')
   const configUploadInputId = `${selectedEmulatorSlug || 'emulator'}-config-upload`
 
   const currentUserQuery = api.users.me.useQuery()
@@ -296,43 +244,10 @@ function AddListingPage() {
     userId: currentUserQuery.data?.id,
     emulatorId: selectedEmulatorId,
     fields: parsedCustomFields,
-    enabled: customFieldDefinitionsQuery.isSuccess && !customFieldDefinitionsQuery.isFetching,
+    enabled: customFields.isReady,
     values: currentSettings,
     blocked: Boolean(form.formState.dirtyFields.customFieldValues) || importSummary !== null,
   })
-
-  const loadDeviceItems = useCallback(
-    async (query: string): Promise<DeviceOption[]> => {
-      setDeviceSearchTerm(query)
-      if (query.length < 2) return Promise.resolve([])
-      try {
-        const result = await utils.devices.options.fetch({
-          search: query,
-          limit: LOOKUP_PAGINATION.AUTOCOMPLETE_LIMIT,
-        })
-        const devices = result.devices || []
-        return devices
-          .filter((device) => device.soc !== null) // Filter out devices without SoCs
-          .map((device) => ({
-            id: device.id,
-            modelName: device.modelName,
-            brand: {
-              id: device.brand.id,
-              name: device.brand.name,
-            },
-            soc: {
-              id: device.soc!.id,
-              name: device.soc!.name,
-              manufacturer: device.soc!.manufacturer,
-            },
-          }))
-      } catch (error) {
-        console.error('Error fetching devices:', error)
-        return []
-      }
-    },
-    [utils.devices.options],
-  )
 
   useEffect(() => {
     return () => {
@@ -342,26 +257,7 @@ function AddListingPage() {
     }
   }, [])
 
-  usePreSelectedGame({
-    gameIdFromUrl,
-    onGameSelect: (game) => {
-      form.setValue('gameId', game.id)
-      setSelectedGame(game)
-    },
-    onSearchTermChange: setGameSearchTerm,
-  })
-
   const { handleKeyDown } = useFormKeyDown()
-
-  // Clear emulator when game changes and load initial emulators
-  useEffect(() => {
-    if (selectedGame) {
-      form.setValue('emulatorId', '')
-      loadEmulatorItems('').catch(console.error)
-    } else {
-      setAvailableEmulators([])
-    }
-  }, [selectedGame, form, loadEmulatorItems, setAvailableEmulators])
 
   // Sync custom field defaults when emulator-specific definitions change.
   useEffect(() => {
@@ -442,22 +338,19 @@ function AddListingPage() {
           <div className="space-y-6 bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl">
             {/* Game Selection */}
             <div>
-              <GameSelector<ListingFormValues>
-                control={form.control}
+              <Controller
                 name="gameId"
-                selectedGame={selectedGame}
-                errorMessage={form.formState.errors.gameId?.message}
-                loadGameItems={loadGameItems}
-                onGameSelect={(game: GameOption | null) => {
-                  setSelectedGame(game)
-                  if (game) return
-                  form.setValue('gameId', '')
-                  form.setValue('emulatorId', '')
-                  form.setValue('customFieldValues', [])
-                }}
-                gameSearchTerm={gameSearchTerm}
+                control={form.control}
+                render={({ field }) => (
+                  <GameSelector
+                    game={target.game}
+                    onChange={target.selectGame}
+                    errorMessage={form.formState.errors.gameId?.message}
+                    ref={field.ref}
+                  />
+                )}
               />
-              {!selectedGame && (
+              {!target.game && (
                 <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                   Can&apos;t find your game?{' '}
                   <Link
@@ -471,44 +364,36 @@ function AddListingPage() {
             </div>
 
             {/* Device Selection */}
-            <div>
-              <DeviceSelector<ListingFormValues>
-                control={form.control}
-                name="deviceId"
-                selectedDevice={selectedDevice}
-                errorMessage={form.formState.errors.deviceId?.message}
-                loadDeviceItems={loadDeviceItems}
-                onDeviceSelect={(device: DeviceOption | null) => setSelectedDevice(device)}
-                deviceSearchTerm={deviceSearchTerm}
-              />
-            </div>
+            <Controller
+              name="deviceId"
+              control={form.control}
+              render={({ field }) => (
+                <DeviceSelector
+                  device={device}
+                  onChange={(nextDevice) => {
+                    setDevice(nextDevice)
+                    setCoreField('deviceId', nextDevice?.id ?? '')
+                  }}
+                  errorMessage={form.formState.errors.deviceId?.message}
+                  ref={field.ref}
+                />
+              )}
+            />
 
             {/* Emulator Selection */}
-            <div>
-              <EmulatorSelector<ListingFormValues>
-                control={form.control}
-                name="emulatorId"
-                selectedGame={selectedGame}
-                selectedEmulator={selectedEmulator}
-                onEmulatorSelect={(emulator) => {
-                  setSelectedEmulator(emulator)
-                  setImportFeedback(EMPTY_IMPORT_FEEDBACK)
-                  if (!emulator) {
-                    form.setValue('emulatorId', '')
-                    form.setValue('customFieldValues', [])
-                  }
-                }}
-                availableEmulators={availableEmulators}
-                emulatorSearchTerm={emulatorSearchTerm}
-                emulatorInputFocus={emulatorInputFocus}
-                errorMessage={form.formState.errors.emulatorId?.message}
-                loadEmulatorItems={loadEmulatorItems}
-                setValue={form.setValue}
-                onFocus={() => setEmulatorInputFocus(true)}
-                onBlur={() => setEmulatorInputFocus(false)}
-                customFieldValuesFieldName="customFieldValues"
-              />
-            </div>
+            <Controller
+              name="emulatorId"
+              control={form.control}
+              render={({ field }) => (
+                <EmulatorSelector
+                  game={target.game}
+                  emulator={target.emulator}
+                  onChange={target.selectEmulator}
+                  errorMessage={form.formState.errors.emulatorId?.message}
+                  ref={field.ref}
+                />
+              )}
+            />
 
             {/* Performance Selection */}
             <div>
@@ -566,11 +451,11 @@ function AddListingPage() {
                   </div>
                   <div className="mt-4 sm:mt-0 sm:text-left">
                     <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-200">
-                      Import {importerDisplayName} config ({supportedExtensionsLabel})
+                      Import {emulatorName} config ({supportedExtensionsLabel})
                     </p>
                     <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
-                      We&apos;ll auto-fill matching fields from your {importerDisplayName}{' '}
-                      configuration file.
+                      We&apos;ll auto-fill matching fields from your {emulatorName} configuration
+                      file.
                     </p>
                   </div>
                 </label>
@@ -591,7 +476,7 @@ function AddListingPage() {
 
           {/* Right Column - Custom Fields */}
           <div className="space-y-6">
-            {selectedEmulatorId && customFieldDefinitionsQuery.isPending && (
+            {customFields.isLoading && (
               <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl">
                 <p className="text-center py-4 text-gray-500 dark:text-gray-400">
                   Loading emulator-specific fields...
@@ -599,42 +484,40 @@ function AddListingPage() {
               </div>
             )}
 
-            {selectedEmulatorId &&
-              !customFieldDefinitionsQuery.isPending &&
-              parsedCustomFields.length > 0 && (
-                <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl">
-                  {lastSettings.available && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="mb-4"
-                      disabled={form.formState.isSubmitting}
-                      onClick={() => {
-                        const values = lastSettings.apply(
-                          form.getValues('customFieldValues'),
-                          form.getFieldState('customFieldValues').isDirty,
-                        )
-                        if (values)
-                          form.setValue('customFieldValues', values, {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                          })
-                      }}
-                    >
-                      Use last settings
-                    </Button>
-                  )}
-                  <CustomFieldsFormSection
-                    parsedCustomFields={parsedCustomFields}
-                    control={form.control}
-                    errors={form.formState.errors}
-                    emulatorName={customFieldDefinitionsQuery.data?.[0]?.emulator?.name}
-                    highlightedFieldIds={highlightedFieldIds}
-                    variant="inline"
-                  />
-                </div>
-              )}
+            {parsedCustomFields.length > 0 && (
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl">
+                {lastSettings.available && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mb-4"
+                    disabled={form.formState.isSubmitting}
+                    onClick={() => {
+                      const values = lastSettings.apply(
+                        form.getValues('customFieldValues'),
+                        form.getFieldState('customFieldValues').isDirty,
+                      )
+                      if (values)
+                        form.setValue('customFieldValues', values, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })
+                    }}
+                  >
+                    Use last settings
+                  </Button>
+                )}
+                <CustomFieldsFormSection
+                  parsedCustomFields={parsedCustomFields}
+                  control={form.control}
+                  errors={form.formState.errors}
+                  emulatorName={customFields.emulatorName}
+                  highlightedFieldIds={highlightedFieldIds}
+                  variant="inline"
+                />
+              </div>
+            )}
 
             {!selectedEmulatorId && (
               <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl border-2 border-dashed border-gray-300 dark:border-gray-700">

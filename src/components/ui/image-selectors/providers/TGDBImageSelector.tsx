@@ -378,9 +378,6 @@ export function TGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
           onClose={() => setPreviewImage(null)}
           title={previewImage.gameName}
           size="lg"
-          closeOnBackdropClick={false}
-          closeOnEscape={false}
-          isNested={true}
         >
           <div className="space-y-4">
             <div className="relative bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden">

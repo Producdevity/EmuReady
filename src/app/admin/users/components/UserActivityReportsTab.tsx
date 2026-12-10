@@ -2,7 +2,7 @@
 
 import { Flag, Monitor, Smartphone } from 'lucide-react'
 import Link from 'next/link'
-import { Badge, Dropdown, LocalizedDate, Pagination } from '@/components/ui'
+import { Badge, LocalizedDate, Pagination, Select, type SelectChoice } from '@/components/ui'
 import { type BadgeVariant } from '@/components/ui/Badge'
 import { cn } from '@/lib/utils'
 import { type RouterOutput } from '@/types/trpc'
@@ -12,7 +12,7 @@ import { ReportReason, ReportStatus } from '@orm'
 type UserReportsData = RouterOutput['listingReports']['getUserReports']
 type UnifiedReport = UserReportsData['reports'][number]
 
-const STATUS_OPTIONS = [
+const STATUS_OPTIONS: SelectChoice<ReportStatus | ''>[] = [
   { value: '', label: 'All Statuses' },
   { value: ReportStatus.PENDING, label: 'Pending' },
   { value: ReportStatus.UNDER_REVIEW, label: 'Under Review' },
@@ -62,11 +62,13 @@ function UserActivityReportsTab(props: Props) {
     <div className={cn('space-y-3', props.isFetching && 'opacity-60 transition-opacity')}>
       {/* Status Filter */}
       <div className="flex items-center gap-2">
-        <Dropdown
+        <Select
+          label="Status"
+          hideLabel
+          size="sm"
           options={STATUS_OPTIONS}
           value={props.status ?? ''}
-          onChange={(value) => props.onStatusChange(value ? (value as ReportStatus) : undefined)}
-          placeholder="All Statuses"
+          onChange={(value) => props.onStatusChange(value || undefined)}
           className="w-48"
         />
       </div>

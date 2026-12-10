@@ -6,12 +6,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect, type FormEvent } from 'react'
 import {
-  LoadingSpinner,
-  Button,
-  Input,
-  ImageSelectorSwitcher,
   Autocomplete,
-  type AutocompleteOptionBase,
+  Button,
+  Checkbox,
+  ImageSelectorSwitcher,
+  Input,
+  LoadingSpinner,
 } from '@/components/ui'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
 import { api } from '@/lib/api'
@@ -20,12 +20,6 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
 import NotSignedInMessage from './components/NotSignedInMessage'
-
-interface SystemOption extends AutocompleteOptionBase {
-  id: string
-  name: string
-  tgdbPlatformId: number | null
-}
 
 function AddGamePage() {
   const router = useRouter()
@@ -249,18 +243,14 @@ function AddGamePage() {
             </div>
 
             <div>
-              <Autocomplete<SystemOption>
+              <Autocomplete
                 label="System"
                 placeholder="Search for a system..."
+                searchPlaceholder="Search systems..."
                 value={systemId}
                 onChange={(value) => setSystemId(value ?? '')}
-                items={systemsQuery.data ?? []}
-                optionToValue={(option) => option.id}
-                optionToLabel={(option) => option.name}
-                filterKeys={['name']}
-                minCharsToTrigger={0}
+                options={systemsQuery.data ?? []}
                 disabled={systemsQuery.isPending}
-                className="w-full"
               />
             </div>
 
@@ -274,19 +264,12 @@ function AddGamePage() {
             />
 
             <div className="flex items-center gap-3 p-4 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 rounded-lg">
-              <input
-                type="checkbox"
-                id="isErotic-new"
+              <Checkbox
+                label="Mark as Adult Content (18+)"
                 checked={isErotic}
-                onChange={(e) => setIsErotic(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-amber-600 focus:ring-amber-500"
+                onChange={(event) => setIsErotic(event.target.checked)}
+                className="font-medium"
               />
-              <label
-                htmlFor="isErotic-new"
-                className="text-sm font-medium text-gray-700 dark:text-gray-200"
-              >
-                Mark as Adult Content (18+)
-              </label>
             </div>
 
             {error && (

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AdminPageLayout, AdminSearchFilters, AdminStatsDisplay } from '@/components/admin'
-import { Button, Card, ColumnVisibilityControl, useConfirmDialog } from '@/components/ui'
+import { Button, Card, Checkbox, ColumnVisibilityControl, useConfirmDialog } from '@/components/ui'
 import { POLLING_INTERVALS } from '@/data/constants'
 import storageKeys from '@/data/storageKeys'
 import { useColumnVisibility } from '@/hooks'
@@ -237,18 +237,15 @@ export function AdminApiAccessPanel(props: Props) {
           table.setAdditionalParam('includeRevoked', '')
         }}
       >
-        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <input
-            type="checkbox"
-            checked={includeRevoked}
-            onChange={(event) => {
-              table.setAdditionalParam('includeRevoked', event.target.checked ? 'true' : '')
-              table.setPage(1)
-            }}
-            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-          />
-          Include revoked
-        </label>
+        <Checkbox
+          label="Include revoked"
+          className="text-gray-600 dark:text-gray-400"
+          checked={includeRevoked}
+          onChange={(event) => {
+            table.setAdditionalParam('includeRevoked', event.target.checked ? 'true' : '')
+            table.setPage(1)
+          }}
+        />
       </AdminSearchFilters>
 
       <AdminKeyTable

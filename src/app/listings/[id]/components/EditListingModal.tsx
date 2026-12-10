@@ -7,8 +7,9 @@ import { useState, useEffect, type FormEvent } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { toast } from 'sonner'
 import { FormValidationSummary, renderCustomField } from '@/app/listings/components/shared'
+import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
 import { initializeCustomFieldValues } from '@/app/listings/components/shared/utils/form-helpers'
-import { Button, Modal, SelectInput, LoadingSpinner } from '@/components/ui'
+import { Button, Modal, LoadingSpinner } from '@/components/ui'
 import { api } from '@/lib/api'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import { UpdateListingUserSchema } from '@/schemas/listing'
@@ -46,7 +47,7 @@ function EditListingModal(props: Props) {
 
   const updateMutation = api.listings.update.useMutation({
     onSuccess: () => {
-      toast.success('Listing updated successfully!')
+      toast.success('Handheld Report updated')
       setIsSubmitting(false)
       props.onClose()
       props.onSuccess?.()
@@ -96,7 +97,7 @@ function EditListingModal(props: Props) {
     <Modal
       isOpen={props.isOpen}
       onClose={props.onClose}
-      title="Edit Listing"
+      title="Edit Handheld Report"
       closeOnBackdropClick={false}
       closeOnEscape={false}
       size="lg"
@@ -124,13 +125,13 @@ function EditListingModal(props: Props) {
                   Edit Time Expired
                 </h3>
                 <p className="text-sm text-amber-700 dark:text-amber-300 mb-3">
-                  You can only edit listings within 60 minutes of approval. Since this time has
-                  passed, you&apos;ll need to create a new listing if you want to make changes.
+                  You can only edit a report within 60 minutes of approval. Since this time has
+                  passed, you&apos;ll need to create a new report if you want to make changes.
                 </p>
                 <Link href="/listings/new">
                   <Button variant="outline" size="sm" className="gap-2">
                     <ExternalLink className="w-4 h-4" />
-                    Create New Listing
+                    Create New Report
                   </Button>
                 </Link>
               </div>
@@ -177,7 +178,7 @@ function EditListingModal(props: Props) {
                 {/* Game Info (read-only) */}
                 <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
                   <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Listing Details (Read-only)
+                    Report details (read-only)
                   </h3>
                   <div className="space-y-1 text-sm text-gray-600 dark:text-gray-400">
                     <p>
@@ -196,35 +197,12 @@ function EditListingModal(props: Props) {
                   </div>
                 </div>
 
-                {/* Performance Scale Selection */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Performance Rating *
-                  </label>
-                  <Controller
-                    name="performanceId"
-                    control={control}
-                    render={({ field }) => (
-                      <SelectInput
-                        label="Performance Rating"
-                        hideLabel
-                        options={
-                          performanceScalesQuery.data?.map((scale) => ({
-                            id: scale.id.toString(),
-                            name: scale.label,
-                          })) ?? []
-                        }
-                        value={field.value?.toString() ?? ''}
-                        onChange={(e) => field.onChange(parseInt(e.target.value, 10))}
-                      />
-                    )}
-                  />
-                  {formState.errors.performanceId && (
-                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">
-                      {formState.errors.performanceId.message}
-                    </p>
-                  )}
-                </div>
+                <PerformanceSelector
+                  control={control}
+                  name="performanceId"
+                  performanceScalesData={performanceScalesQuery.data}
+                  errorMessage={formState.errors.performanceId?.message}
+                />
 
                 {/* Custom Fields */}
                 {listingQuery.data.emulator.customFieldDefinitions &&
@@ -253,9 +231,8 @@ function EditListingModal(props: Props) {
                     control={control}
                     render={({ field }) => (
                       <MarkdownEditor
-                        value={field.value || ''}
-                        onChange={field.onChange}
-                        placeholder="Enter your notes about this listing..."
+                        {...field}
+                        placeholder="Describe how the game runs..."
                         rows={4}
                         label="Notes (Optional)"
                         maxLength={5000}
@@ -279,7 +256,7 @@ function EditListingModal(props: Props) {
                     Cancel
                   </Button>
                   <Button type="submit" isLoading={isSubmitting} disabled={isSubmitting}>
-                    Update Listing
+                    Save changes
                   </Button>
                 </div>
               </form>

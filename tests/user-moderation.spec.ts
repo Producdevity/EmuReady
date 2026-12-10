@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { test, expect } from './fixtures'
+import { chooseOption, getPicker } from './helpers/pickers'
 import { resetUserBanActionTarget } from './helpers/user-ban-fixtures'
 import { USER_BAN_ACTION_TARGET, USER_BAN_TABLE_FIXTURE } from '../prisma/seed-data/userModeration'
 import type { Page } from '@playwright/test'
@@ -78,10 +79,11 @@ test.describe('User Ban & Moderation System', () => {
       await newBanButton.click()
 
       await expect(page.getByText(/create user ban/i)).toBeVisible()
-      await expect(page.getByPlaceholder(/search users/i)).toBeVisible()
+      await expect(getPicker(page, /^user to ban/i)).toBeVisible()
       await expect(page.getByPlaceholder(/provide a clear reason/i)).toBeVisible()
-      await expect(page.getByText(/permanent ban/i)).toBeVisible()
-      await expect(page.getByText(/temporary ban/i)).toBeVisible()
+      await expect(
+        page.getByRole('combobox', { name: 'Ban duration' }).getByRole('option'),
+      ).toHaveText(['Permanent ban', 'Temporary ban'])
     })
 
     test('should view ban details', async ({ page }) => {
@@ -108,10 +110,7 @@ test.describe('User Ban & Moderation System', () => {
       const dialog = page.locator('[role="dialog"]')
       await expect(dialog).toBeVisible()
 
-      await dialog.getByPlaceholder(/search users/i).fill(USER_BAN_ACTION_TARGET.email)
-      await dialog
-        .getByRole('button', { name: new RegExp(USER_BAN_ACTION_TARGET.email, 'i') })
-        .click()
+      await chooseOption(page, /^user to ban/i, USER_BAN_ACTION_TARGET.email)
       await dialog.getByPlaceholder(/provide a clear reason/i).fill(banReason)
       await dialog.getByRole('button', { name: /ban user permanently/i }).click()
 

@@ -1,441 +1,249 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { type ComponentProps, useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mockListEnd } from '@/test/list-end'
+import { type SelectOption } from './combobox/types'
 import { MultiSelect } from './MultiSelect'
 
-const mockOptions = [
-  { id: '1', name: 'Option 1' },
-  { id: '2', name: 'Option 2' },
-  { id: '3', name: 'Option 3' },
-  { id: '4', name: 'Long Option Name That Should Be Truncated' },
+const devices: SelectOption[] = [
+  { id: '1', name: 'Retroid Pocket 5', badgeName: 'Pocket 5' },
+  { id: '2', name: 'AYN Odin 2', badgeName: 'Odin 2' },
+  { id: '3', name: 'Steam Deck' },
 ]
 
-describe('MultiSelect', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
-    vi.unstubAllGlobals()
+type MultiSelectProps = ComponentProps<typeof MultiSelect<SelectOption>>
+
+function Harness(props: Partial<MultiSelectProps>) {
+  const [value, setValue] = useState(props.value ?? [])
+  return (
+    <MultiSelect
+      label="Devices"
+      options={devices}
+      {...props}
+      value={value}
+      onChange={(values, options) => {
+        setValue(values)
+        props.onChange?.(values, options)
+      }}
+    />
+  )
+}
+
+function mount(props: Partial<MultiSelectProps> = {}) {
+  const onChange = vi.fn()
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <Harness onChange={onChange} {...props} />
+      <Harness label="Systems" options={[{ id: 'switch', name: 'Nintendo Switch' }]} />
+    </QueryClientProvider>,
+  )
+  return { onChange, user: userEvent.setup() }
+}
+
+const getField = () => screen.getByRole('combobox', { name: 'Devices', hidden: true })
+const getOptionNames = () => screen.queryAllByRole('option').map((option) => option.textContent)
+const getBadges = () =>
+  within(screen.getByRole('list', { name: 'Selected Devices' }))
+    .getAllByRole('listitem')
+    .map((badge) => badge.textContent)
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('MultiSelect field', () => {
+  it('shows its label and placeholder', () => {
+    mount()
+    expect(getField()).toHaveTextContent('Select Devices')
+    expect(screen.queryByRole('list', { name: 'Selected Devices' })).not.toBeInTheDocument()
   })
 
-  it('renders with label and placeholder', () => {
-    const onChange = vi.fn()
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={[]}
-        onChange={onChange}
-        options={mockOptions}
-        placeholder="Select options"
-      />,
+  it('shows the choices in the order of the value, with short names on the badges', () => {
+    mount({ value: ['2', '1'] })
+    expect(getField()).toHaveTextContent('AYN Odin 2, Retroid Pocket 5')
+    expect(getBadges()).toEqual(['Odin 2', 'Pocket 5'])
+  })
+
+  it('counts the choices that do not fit', () => {
+    mount({ value: ['1', '2', '3'], maxDisplayed: 1 })
+    expect(getField()).toHaveTextContent('Retroid Pocket 5 (+2 more)')
+  })
+
+  it('removes one choice from its badge', async () => {
+    const { onChange, user } = mount({ value: ['1', '2'] })
+    await user.click(screen.getByRole('button', { name: 'Remove Retroid Pocket 5' }))
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(['2'], [devices[1]])
+  })
+
+  it('cannot remove a choice when disabled', () => {
+    mount({ value: ['1'], disabled: true })
+    expect(screen.getByRole('button', { name: 'Remove Retroid Pocket 5' })).toBeDisabled()
+  })
+
+  it('clears everything from the field', async () => {
+    const { onChange, user } = mount({ value: ['1', '2'] })
+    await user.click(screen.getByRole('button', { name: 'Clear Devices' }))
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([], [])
+    expect(getField()).toHaveTextContent('Select Devices')
+    expect(getField()).toHaveFocus()
+  })
+})
+
+describe('MultiSelect list', () => {
+  it('stays open while several options are picked', async () => {
+    const { onChange, user } = mount()
+    await user.click(getField())
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true')
+    await user.click(screen.getByRole('option', { name: 'AYN Odin 2' }))
+    await user.click(screen.getByRole('option', { name: 'Steam Deck' }))
+    expect(onChange).toHaveBeenLastCalledWith(['2', '3'], [devices[1], devices[2]])
+    expect(screen.getByRole('option', { name: 'Steam Deck' })).toHaveAttribute(
+      'aria-selected',
+      'true',
     )
-
-    expect(screen.getByText('Test Select')).toBeInTheDocument()
-    expect(screen.getByText('Select options')).toBeInTheDocument()
+    await user.click(screen.getByRole('option', { name: 'AYN Odin 2' }))
+    expect(onChange).toHaveBeenLastCalledWith(['3'], [devices[2]])
   })
 
-  it('opens dropdown when clicked', async () => {
-    const onChange = vi.fn()
-    render(<MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />)
+  it('picks with the keyboard and keeps the focus in the search', async () => {
+    const { onChange, user } = mount()
+    await user.click(getField())
+    await user.keyboard('odin{Enter}')
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(['2'], [devices[1]])
+    expect(screen.getByPlaceholderText('Search Devices...')).toHaveFocus()
+  })
 
-    const button = screen.getByRole('button')
-    fireEvent.click(button)
+  it('starts with the selected options, which do not move while picking', async () => {
+    const { user } = mount({ value: ['3'] })
+    await user.click(getField())
+    const order = ['Steam Deck', 'Retroid Pocket 5', 'AYN Odin 2']
+    expect(getOptionNames()).toEqual(order)
+    await user.click(screen.getByRole('option', { name: 'AYN Odin 2' }))
+    await user.click(screen.getByRole('option', { name: 'Steam Deck' }))
+    expect(getOptionNames()).toEqual(order)
+  })
 
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('Search test select...')).toBeInTheDocument()
+  it('clears everything from the list and keeps it open', async () => {
+    const { onChange, user } = mount({ value: ['1', '2'] })
+    await user.click(getField())
+    await user.click(screen.getByRole('button', { name: 'Clear all (2)' }))
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([], [])
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clear all (0)' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus()
+  })
+
+  it.each(['Done', 'Escape'] as const)('closes with %s and forgets the search', async (way) => {
+    const { user } = mount()
+    await user.click(getField())
+    await user.keyboard('odin')
+    if (way === 'Done') await user.click(screen.getByRole('button', { name: 'Done' }))
+    else await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(getField()).toHaveFocus()
+    await user.click(getField())
+    expect(getOptionNames()).toHaveLength(3)
+  })
+
+  it('opens another field with the click that closes this one', async () => {
+    const { user } = mount()
+    await user.click(getField())
+    await user.click(screen.getByRole('combobox', { name: 'Systems' }))
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Systems')
+  })
+})
+
+describe('MultiSelect with a server list', () => {
+  const remote = (count: number) => {
+    const loadPage = vi.fn(async ({ offset }: { offset: number }) => ({
+      options: Array.from({ length: Math.min(50, count - offset) }, (_, index) => ({
+        id: `cpu-${offset + index}`,
+        name: `CPU ${offset + index}`,
+      })),
+      hasMore: offset + 50 < count,
+    }))
+    return { loadPage, options: { queryKey: ['cpus'], loadPage } }
+  }
+
+  it('loads nothing until it is opened and names the choices it was given', () => {
+    const { loadPage, options } = remote(10)
+    mount({
+      options,
+      value: ['cpu-900', 'cpu-5'],
+      selectedOptions: [
+        { id: 'cpu-5', name: 'Ryzen 5' },
+        { id: 'cpu-900', name: 'Core i9' },
+      ],
     })
+    expect(getBadges()).toEqual(['Core i9', 'Ryzen 5'])
+    expect(loadPage).not.toHaveBeenCalled()
   })
 
-  it('displays selected options correctly', () => {
-    const onChange = vi.fn()
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={['1', '2']}
-        onChange={onChange}
-        options={mockOptions}
-        maxDisplayed={2}
-      />,
+  it('keeps the choices from earlier pages when more are picked', async () => {
+    const listEnd = mockListEnd()
+    const { options } = remote(60)
+    const { onChange, user } = mount({ options })
+    await user.click(getField())
+    await user.click(await screen.findByRole('option', { name: 'CPU 3' }))
+    await listEnd.reach()
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(60))
+    await user.click(screen.getByRole('option', { name: 'CPU 55' }))
+    expect(onChange).toHaveBeenLastCalledWith(
+      ['cpu-3', 'cpu-55'],
+      [
+        { id: 'cpu-3', name: 'CPU 3' },
+        { id: 'cpu-55', name: 'CPU 55' },
+      ],
     )
-
-    expect(screen.getByText('Option 1, Option 2')).toBeInTheDocument()
+    expect(getBadges()).toEqual(['CPU 3', 'CPU 55'])
   })
 
-  it('displays truncated text when more options than maxDisplayed', () => {
+  it('shows names that load late at the top and keeps the active option', async () => {
+    const { options } = remote(10)
     const onChange = vi.fn()
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={['1', '2', '3']}
-        onChange={onChange}
-        options={mockOptions}
-        maxDisplayed={2}
-      />,
+    const view = (selectedOptions: SelectOption[]) => (
+      <QueryClientProvider client={queryClient}>
+        <MultiSelect
+          label="Devices"
+          options={options}
+          value={['cpu-900']}
+          selectedOptions={selectedOptions}
+          onChange={onChange}
+        />
+      </QueryClientProvider>
     )
-
-    expect(screen.getByText('Option 1, Option 2 (+1 more)')).toBeInTheDocument()
-  })
-
-  it('toggles option selection when checkbox is clicked', async () => {
-    const onChange = vi.fn()
-    render(<MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />)
-
-    fireEvent.click(screen.getByRole('button'))
-
-    await waitFor(() => {
-      const checkbox = screen.getByLabelText('Option 1')
-      fireEvent.click(checkbox)
-    })
-
-    expect(onChange).toHaveBeenCalledWith(['1'])
-  })
-
-  it('removes selected option when already selected', async () => {
-    const onChange = vi.fn()
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={['1', '2']}
-        onChange={onChange}
-        options={mockOptions}
-      />,
+    const queryClient = new QueryClient()
+    const { rerender } = render(view([]))
+    expect(getField()).toHaveTextContent('1 selected')
+    await userEvent.click(getField())
+    await screen.findByRole('option', { name: 'CPU 0' })
+    await userEvent.keyboard('{ArrowDown}')
+    rerender(view([{ id: 'cpu-900', name: 'Core i9' }]))
+    expect(getOptionNames().slice(0, 2)).toEqual(['Core i9', 'CPU 0'])
+    await userEvent.keyboard('{Enter}')
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(
+      ['cpu-900', 'cpu-0'],
+      [
+        { id: 'cpu-900', name: 'Core i9' },
+        { id: 'cpu-0', name: 'CPU 0' },
+      ],
     )
+  })
 
-    const selectButton = screen.getByRole('button', { expanded: false })
-    fireEvent.click(selectButton)
-
-    await waitFor(() => {
-      const checkbox = screen.getByLabelText('Option 1')
-      fireEvent.click(checkbox)
+  it('keeps the name of a choice that is taken away and picked again', async () => {
+    const { options } = remote(10)
+    const { onChange, user } = mount({
+      options,
+      value: ['cpu-900'],
+      selectedOptions: [{ id: 'cpu-900', name: 'Core i9' }],
     })
-
-    expect(onChange).toHaveBeenCalledWith(['2'])
-  })
-
-  it('filters options based on search query', async () => {
-    const onChange = vi.fn()
-    render(<MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />)
-
-    fireEvent.click(screen.getByRole('button'))
-
-    await waitFor(() => {
-      const searchInput = screen.getByPlaceholderText('Search test select...')
-      fireEvent.change(searchInput, { target: { value: 'Option 1' } })
-    })
-
-    expect(screen.getByText('Option 1')).toBeInTheDocument()
-    expect(screen.queryByText('Option 2')).not.toBeInTheDocument()
-  })
-
-  it('shows "No options found" when search has no results', async () => {
-    const onChange = vi.fn()
-    render(<MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />)
-
-    fireEvent.click(screen.getByRole('button'))
-
-    await waitFor(() => {
-      const searchInput = screen.getByPlaceholderText('Search test select...')
-      fireEvent.change(searchInput, { target: { value: 'Nonexistent' } })
-    })
-
-    expect(screen.getByText('No options found')).toBeInTheDocument()
-  })
-
-  it('clears all selections when clear all button is clicked', async () => {
-    const onChange = vi.fn()
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={['1', '2']}
-        onChange={onChange}
-        options={mockOptions}
-      />,
-    )
-
-    const selectButton = screen.getByRole('button', { expanded: false })
-    fireEvent.click(selectButton)
-
-    await waitFor(() => {
-      const clearAllButton = screen.getByText('Clear all (2)')
-      fireEvent.click(clearAllButton)
-    })
-
-    expect(onChange).toHaveBeenCalledWith([])
-  })
-
-  it('clears all selections when X button is clicked', () => {
-    const onChange = vi.fn()
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={['1', '2']}
-        onChange={onChange}
-        options={mockOptions}
-      />,
-    )
-
-    const clearButton = screen.getByRole('button', {
-      name: 'Clear all selections',
-    })
-    fireEvent.click(clearButton)
-
-    expect(onChange).toHaveBeenCalledWith([])
-  })
-
-  it('closes dropdown when clicking outside', async () => {
-    const onChange = vi.fn()
-    render(
-      <div>
-        <MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />
-        <div data-testid="outside">Outside element</div>
-      </div>,
-    )
-
-    fireEvent.click(screen.getByRole('button'))
-
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('Search test select...')).toBeInTheDocument()
-    })
-
-    fireEvent.click(screen.getByTestId('outside'))
-
-    await waitFor(() => {
-      expect(screen.queryByPlaceholderText('Search test select...')).not.toBeInTheDocument()
-    })
-  })
-
-  it('closes dropdown when Escape is pressed inside the dropdown', async () => {
-    const onChange = vi.fn()
-    render(<MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />)
-
-    fireEvent.click(screen.getByRole('button', { expanded: false }))
-    const searchInput = await screen.findByPlaceholderText('Search test select...')
-
-    fireEvent.keyDown(searchInput, { key: 'Escape' })
-
-    await waitFor(() => {
-      expect(screen.queryByPlaceholderText('Search test select...')).not.toBeInTheDocument()
-    })
-  })
-
-  it('closes dropdown when Escape is pressed on a checkbox option', async () => {
-    const onChange = vi.fn()
-    render(<MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />)
-
-    fireEvent.click(screen.getByRole('button', { expanded: false }))
-    const checkbox = await screen.findByLabelText('Option 1')
-
-    fireEvent.keyDown(checkbox, { key: 'Escape' })
-
-    await waitFor(() => {
-      expect(screen.queryByPlaceholderText('Search test select...')).not.toBeInTheDocument()
-    })
-  })
-
-  it('clears the search query when Escape closes the dropdown', async () => {
-    const onChange = vi.fn()
-    render(<MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />)
-
-    fireEvent.click(screen.getByRole('button', { expanded: false }))
-    const searchInput = await screen.findByPlaceholderText('Search test select...')
-    fireEvent.change(searchInput, { target: { value: 'Option 1' } })
-    expect(searchInput).toHaveValue('Option 1')
-
-    fireEvent.keyDown(searchInput, { key: 'Escape' })
-
-    await waitFor(() => {
-      expect(screen.queryByPlaceholderText('Search test select...')).not.toBeInTheDocument()
-    })
-
-    fireEvent.click(screen.getByRole('button', { expanded: false }))
-    const reopenedInput = await screen.findByPlaceholderText('Search test select...')
-    expect(reopenedInput).toHaveValue('')
-  })
-
-  it('returns focus to the trigger button after closing via Escape', async () => {
-    const onChange = vi.fn()
-    render(<MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />)
-
-    const triggerButton = screen.getByRole('button', { expanded: false })
-    fireEvent.click(triggerButton)
-    const searchInput = await screen.findByPlaceholderText('Search test select...')
-
-    fireEvent.keyDown(searchInput, { key: 'Escape' })
-
-    await waitFor(() => {
-      expect(screen.queryByPlaceholderText('Search test select...')).not.toBeInTheDocument()
-    })
-    expect(document.activeElement).toBe(triggerButton)
-  })
-
-  it('renders with left icon when provided', () => {
-    const onChange = vi.fn()
-    const testIcon = <span data-testid="test-icon">📱</span>
-
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={[]}
-        onChange={onChange}
-        options={mockOptions}
-        leftIcon={testIcon}
-      />,
-    )
-
-    expect(screen.getByTestId('test-icon')).toBeInTheDocument()
-  })
-
-  it('applies custom className when provided', () => {
-    const onChange = vi.fn()
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={[]}
-        onChange={onChange}
-        options={mockOptions}
-        className="custom-class"
-      />,
-    )
-
-    const container = screen.getByText('Test Select').closest('div')
-    expect(container).toHaveClass('custom-class')
-  })
-
-  it('clears search query when clear search button is clicked', async () => {
-    const onChange = vi.fn()
-    render(<MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />)
-
-    fireEvent.click(screen.getByRole('button'))
-
-    await waitFor(() => {
-      const searchInput = screen.getByPlaceholderText('Search test select...')
-      fireEvent.change(searchInput, { target: { value: 'test query' } })
-    })
-
-    const clearSearchButton = screen.getByRole('button', {
-      name: 'Clear search',
-    })
-    fireEvent.click(clearSearchButton)
-
-    const searchInput = screen.getByPlaceholderText('Search test select...')
-    expect(searchInput).toHaveValue('')
-  })
-
-  it('opens below the trigger when there is enough visible space', async () => {
-    const onChange = vi.fn()
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      bottom: 150,
-      height: 40,
-      left: 0,
-      right: 320,
-      top: 110,
-      width: 320,
-      x: 0,
-      y: 110,
-      toJSON: () => ({}),
-    })
-
-    render(<MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />)
-
-    fireEvent.click(screen.getByRole('button', { expanded: false }))
-
-    const optionList = await screen.findByTestId('multi-select-options')
-    expect(optionList.parentElement).toHaveClass('top-full')
-  })
-
-  it('opens above the trigger when the visual viewport is constrained below it', async () => {
-    const onChange = vi.fn()
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      bottom: 350,
-      height: 40,
-      left: 0,
-      right: 320,
-      top: 310,
-      width: 320,
-      x: 0,
-      y: 310,
-      toJSON: () => ({}),
-    })
-    vi.stubGlobal('visualViewport', {
-      addEventListener: vi.fn(),
-      height: 360,
-      offsetTop: 0,
-      removeEventListener: vi.fn(),
-    })
-
-    render(<MultiSelect label="Test Select" value={[]} onChange={onChange} options={mockOptions} />)
-
-    fireEvent.click(screen.getByRole('button', { expanded: false }))
-
-    const optionList = await screen.findByTestId('multi-select-options')
-    expect(optionList.parentElement).toHaveClass('bottom-full')
-  })
-
-  it('displays selected badges by default', () => {
-    const onChange = vi.fn()
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={['1', '2']}
-        onChange={onChange}
-        options={mockOptions}
-      />,
-    )
-
-    expect(screen.getByText('Selected (2)')).toBeInTheDocument()
-    expect(screen.getByText('Option 1')).toBeInTheDocument()
-    expect(screen.getByText('Option 2')).toBeInTheDocument()
-  })
-
-  it('hides selected badges when showSelectedBadges is false', () => {
-    const onChange = vi.fn()
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={['1', '2']}
-        onChange={onChange}
-        options={mockOptions}
-        showSelectedBadges={false}
-      />,
-    )
-
-    expect(screen.queryByText('Selected (2)')).not.toBeInTheDocument()
-  })
-
-  it('removes individual option when badge X is clicked', () => {
-    const onChange = vi.fn()
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={['1', '2']}
-        onChange={onChange}
-        options={mockOptions}
-      />,
-    )
-
-    const removeButton = screen.getByRole('button', { name: 'Remove Option 1' })
-    fireEvent.click(removeButton)
-
-    expect(onChange).toHaveBeenCalledWith(['2'])
-  })
-
-  it('sorts selected options to the top of the dropdown', async () => {
-    const onChange = vi.fn()
-    render(
-      <MultiSelect
-        label="Test Select"
-        value={['3', '4']}
-        onChange={onChange}
-        options={mockOptions}
-      />,
-    )
-
-    const selectButton = screen.getByLabelText('Test Select multi-select')
-    fireEvent.click(selectButton)
-
-    await waitFor(() => {
-      const labels = screen.getAllByRole('checkbox')
-      expect(labels[0]).toBeChecked()
-      expect(labels[1]).toBeChecked()
-      expect(labels[2]).not.toBeChecked()
-      expect(labels[3]).not.toBeChecked()
-    })
+    await user.click(getField())
+    await user.click(await screen.findByRole('option', { name: 'Core i9' }))
+    await user.click(screen.getByRole('option', { name: 'Core i9' }))
+    expect(onChange).toHaveBeenLastCalledWith(['cpu-900'], [{ id: 'cpu-900', name: 'Core i9' }])
   })
 })

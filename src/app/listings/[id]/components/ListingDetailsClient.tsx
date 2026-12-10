@@ -19,6 +19,7 @@ import CommunitySupportBanner from '@/components/banners/CommunitySupportBanner'
 import { CompatibilityReportApprovalActions } from '@/components/compatibility/review'
 import { BannedUserBadge, Button, Card } from '@/components/ui'
 import BookmarkButton from '@/features/bookmarks/client/components/BookmarkButton'
+import { FlagReportButton } from '@/features/reports/flag/client/components/FlagReportButton'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
@@ -26,7 +27,6 @@ import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import CommentThread from './CommentThread'
 import EditListingButton from './EditListingButton'
-import ReportListingButton from './ReportListingButton'
 import VerifyListingButton from './VerifyListingButton'
 import ViewConfigButton from './ViewConfigButton'
 import { VoteReminderBanner } from './vote-reminder/VoteReminderBanner'
@@ -166,8 +166,9 @@ function ListingDetailsClient(props: Props) {
               </div>
               <ActionButtonsStack>
                 <EditListingButton listingId={props.listing.id} onSuccess={refreshData} />
-                <ReportListingButton
-                  listingId={props.listing.id}
+                <FlagReportButton
+                  reportType="handheld"
+                  reportId={props.listing.id}
                   authorId={props.listing.authorId}
                   currentUserId={currentUserQuery.data?.id}
                   onSuccess={refreshData}

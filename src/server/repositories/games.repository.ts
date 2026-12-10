@@ -228,7 +228,8 @@ export class GamesRepository extends BaseRepository {
         select: includeSubmitter
           ? GamesRepository.selects.withSubmitter
           : GamesRepository.selects.withCounts,
-        orderBy,
+        // The same title exists on several systems, so pages need a fixed order.
+        orderBy: [orderBy, { id: Prisma.SortOrder.asc }],
         skip: actualOffset,
         take: limit ?? PAGINATION.DEFAULT_LIMIT,
       }),

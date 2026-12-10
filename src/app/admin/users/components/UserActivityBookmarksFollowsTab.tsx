@@ -114,15 +114,15 @@ function UserActivityBookmarksFollowsTab(props: Props) {
         onTabChange={(id) => handleSectionChange(id as ListSection)}
       />
 
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <Input
-          placeholder="Search by game title..."
-          value={search}
-          onChange={(e) => handleSearchChange(e.target.value)}
-          className="pl-9 h-8 text-xs"
-        />
-      </div>
+      <Input
+        type="search"
+        size="sm"
+        aria-label="Search by game title"
+        placeholder="Search by game title..."
+        value={search}
+        onChange={(ev) => handleSearchChange(ev.target.value)}
+        leftIcon={<Search className="size-4" />}
+      />
 
       <div
         className={cn('min-h-[100px]', activeQuery.isFetching && 'opacity-60 transition-opacity')}

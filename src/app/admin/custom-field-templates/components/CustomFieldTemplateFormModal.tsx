@@ -21,10 +21,19 @@ import { Plus, Trash2, GripVertical } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { toSnakeCase } from 'remeda'
 import { type z } from 'zod'
-import { Button, ErrorFallback, Input, LoadingSpinner, Modal } from '@/components/ui'
+import {
+  Button,
+  Checkbox,
+  ErrorFallback,
+  Input,
+  LoadingSpinner,
+  Modal,
+  Select,
+  type SelectChoice,
+  TextArea,
+} from '@/components/ui'
 import { type TemplateFieldSchema } from '@/features/emulators/custom-field-templates/shared/template.schemas'
 import {
-  CustomFieldAttributesSchema,
   normalizeRangeDefault,
   supportsPlaceholder,
 } from '@/features/emulators/shared/custom-field-attributes.schemas'
@@ -46,7 +55,7 @@ interface Props {
   onClose: () => void
 }
 
-const FIELD_TYPES: FilterValue[] = [
+const FIELD_TYPES: SelectChoice<CustomFieldType>[] = [
   { value: CustomFieldType.TEXT, label: 'Text' },
   { value: CustomFieldType.TEXTAREA, label: 'Long Text' },
   { value: CustomFieldType.URL, label: 'URL' },
@@ -54,6 +63,35 @@ const FIELD_TYPES: FilterValue[] = [
   { value: CustomFieldType.SELECT, label: 'Dropdown' },
   { value: CustomFieldType.RANGE, label: 'Range (Slider)' },
 ]
+
+type BooleanDefault = '' | 'true' | 'false'
+
+const BOOLEAN_DEFAULT_OPTIONS: SelectChoice<BooleanDefault>[] = [
+  { value: '', label: 'No default' },
+  { value: 'true', label: 'Yes' },
+  { value: 'false', label: 'No' },
+]
+
+function toBooleanDefault(value: TemplateField['defaultValue']): BooleanDefault {
+  if (value === true) return 'true'
+  if (value === false) return 'false'
+  return ''
+}
+
+type DecimalPlaces = '0' | '1' | '2' | '3' | '4' | '5'
+
+const DECIMAL_OPTIONS: SelectChoice<DecimalPlaces>[] = [
+  { value: '0', label: '0 (integers)' },
+  { value: '1', label: '1 decimal place' },
+  { value: '2', label: '2 decimal places' },
+  { value: '3', label: '3 decimal places' },
+  { value: '4', label: '4 decimal places' },
+  { value: '5', label: '5 decimal places' },
+]
+
+function toDecimalPlaces(decimals: number | null | undefined): DecimalPlaces {
+  return DECIMAL_OPTIONS.find((option) => option.value === String(decimals ?? 0))?.value ?? '0'
+}
 
 interface SortableTemplateOptionItemProps {
   option: FilterValue
@@ -110,16 +148,21 @@ function SortableTemplateOptionItem({
               value: ev.target.value,
             })
           }}
+          aria-label="Option value"
           placeholder="Value"
           maxLength={50}
-          className={
+          aria-invalid={!!errors[`field-${fieldIndex}-option-${optionIndex}-value`]}
+          aria-describedby={
             errors[`field-${fieldIndex}-option-${optionIndex}-value`]
-              ? 'border-red-300 dark:border-red-600'
-              : ''
+              ? `field-${fieldIndex}-option-${optionIndex}-value-error`
+              : undefined
           }
         />
         {errors[`field-${fieldIndex}-option-${optionIndex}-value`] && (
-          <p className="text-red-500 text-xs mt-1">
+          <p
+            id={`field-${fieldIndex}-option-${optionIndex}-value-error`}
+            className="text-red-500 text-xs mt-1"
+          >
             {errors[`field-${fieldIndex}-option-${optionIndex}-value`]}
           </p>
         )}
@@ -138,16 +181,21 @@ function SortableTemplateOptionItem({
               label: ev.target.value,
             })
           }}
+          aria-label="Option label"
           placeholder="Label"
           maxLength={100}
-          className={
+          aria-invalid={!!errors[`field-${fieldIndex}-option-${optionIndex}-label`]}
+          aria-describedby={
             errors[`field-${fieldIndex}-option-${optionIndex}-label`]
-              ? 'border-red-300 dark:border-red-600'
-              : ''
+              ? `field-${fieldIndex}-option-${optionIndex}-label-error`
+              : undefined
           }
         />
         {errors[`field-${fieldIndex}-option-${optionIndex}-label`] && (
-          <p className="text-red-500 text-xs mt-1">
+          <p
+            id={`field-${fieldIndex}-option-${optionIndex}-label-error`}
+            className="text-red-500 text-xs mt-1"
+          >
             {errors[`field-${fieldIndex}-option-${optionIndex}-label`]}
           </p>
         )}
@@ -213,7 +261,7 @@ function CustomFieldTemplateFormModal(props: Props) {
     <Modal
       isOpen={props.isOpen}
       onClose={closeModal}
-      hideCloseButton={isPending}
+      isBusy={isPending}
       title={props.templateIdToEdit ? 'Edit Template' : 'Create Template'}
       closeOnBackdropClick={false}
       closeOnEscape={false}
@@ -600,7 +648,6 @@ function TemplateForm(props: FormProps) {
           onChange={(ev) => setTemplateName(ev.target.value)}
           placeholder="e.g., X86 Emulator Fields"
           maxLength={100}
-          className={errors.templateName ? 'border-red-300 dark:border-red-600' : ''}
           aria-invalid={!!errors.templateName}
           aria-describedby={errors.templateName ? 'templateName-error' : undefined}
         />
@@ -615,15 +662,13 @@ function TemplateForm(props: FormProps) {
         <label htmlFor="templateDescription" className="block text-sm font-medium mb-2">
           Description (Optional)
         </label>
-        <Input
+        <TextArea
           id="templateDescription"
-          as="textarea"
           value={templateDescription}
           onChange={(ev) => setTemplateDescription(ev.target.value)}
           placeholder="Describe what this template is for…"
           rows={3}
           maxLength={500}
-          className={errors.templateDescription ? 'border-red-300 dark:border-red-600' : ''}
           aria-invalid={!!errors.templateDescription}
           aria-describedby={errors.templateDescription ? 'templateDescription-error' : undefined}
         />
@@ -668,10 +713,14 @@ function TemplateForm(props: FormProps) {
 
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">
+                  <label
+                    htmlFor={`field-${fieldIndex}-name`}
+                    className="block text-sm font-medium mb-2"
+                  >
                     Field Name <span className="text-red-500">*</span>
                   </label>
                   <Input
+                    id={`field-${fieldIndex}-name`}
                     type="text"
                     value={field.name}
                     onChange={(ev) => {
@@ -695,21 +744,28 @@ function TemplateForm(props: FormProps) {
                     }}
                     placeholder="e.g., driver_version"
                     maxLength={50}
-                    className={
-                      errors[`field-${fieldIndex}-name`] ? 'border-red-300 dark:border-red-600' : ''
+                    aria-invalid={!!errors[`field-${fieldIndex}-name`]}
+                    aria-describedby={
+                      errors[`field-${fieldIndex}-name`]
+                        ? `field-${fieldIndex}-name-error`
+                        : undefined
                     }
                   />
                   {errors[`field-${fieldIndex}-name`] && (
-                    <p className="text-red-500 text-xs mt-1">
+                    <p id={`field-${fieldIndex}-name-error`} className="text-red-500 text-xs mt-1">
                       {errors[`field-${fieldIndex}-name`]}
                     </p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">
+                  <label
+                    htmlFor={`field-${fieldIndex}-label`}
+                    className="block text-sm font-medium mb-2"
+                  >
                     Display Label <span className="text-red-500">*</span>
                   </label>
                   <Input
+                    id={`field-${fieldIndex}-label`}
                     type="text"
                     value={field.label}
                     onChange={(ev) => {
@@ -730,14 +786,15 @@ function TemplateForm(props: FormProps) {
                     }}
                     placeholder="e.g., Driver Version"
                     maxLength={100}
-                    className={
+                    aria-invalid={!!errors[`field-${fieldIndex}-label`]}
+                    aria-describedby={
                       errors[`field-${fieldIndex}-label`]
-                        ? 'border-red-300 dark:border-red-600'
-                        : ''
+                        ? `field-${fieldIndex}-label-error`
+                        : undefined
                     }
                   />
                   {errors[`field-${fieldIndex}-label`] && (
-                    <p className="text-red-500 text-xs mt-1">
+                    <p id={`field-${fieldIndex}-label-error`} className="text-red-500 text-xs mt-1">
                       {errors[`field-${fieldIndex}-label`]}
                     </p>
                   )}
@@ -745,8 +802,14 @@ function TemplateForm(props: FormProps) {
               </div>
 
               <div className="mb-4">
-                <label className="block text-sm font-medium mb-2">Category (Optional)</label>
+                <label
+                  htmlFor={`field-${fieldIndex}-category`}
+                  className="block text-sm font-medium mb-2"
+                >
+                  Category (Optional)
+                </label>
                 <Input
+                  id={`field-${fieldIndex}-category`}
                   type="text"
                   value={field.categoryName || ''}
                   onChange={(ev) => updateField(fieldIndex, { categoryName: ev.target.value })}
@@ -759,42 +822,28 @@ function TemplateForm(props: FormProps) {
               </div>
 
               <div className="grid grid-cols-2 gap-4 mb-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Field Type</label>
-                  <Input
-                    as="select"
-                    value={field.type}
-                    onChange={(ev) => {
-                      const type = CustomFieldAttributesSchema.shape.type.safeParse(ev.target.value)
-                      if (!type.success) return
-                      updateField(fieldIndex, {
-                        type: type.data,
-                        defaultValue: null,
-                        placeholder: '',
-                      })
-                    }}
-                  >
-                    {FIELD_TYPES.map((type) => (
-                      <option key={type.value} value={type.value}>
-                        {type.label}
-                      </option>
-                    ))}
-                  </Input>
-                </div>
+                <Select
+                  label="Field Type"
+                  options={FIELD_TYPES}
+                  value={field.type}
+                  onChange={(type) =>
+                    updateField(fieldIndex, {
+                      type,
+                      defaultValue: null,
+                      placeholder: '',
+                    })
+                  }
+                />
                 <div className="flex items-center pt-8">
-                  <label className="flex items-center">
-                    <input
-                      type="checkbox"
-                      checked={field.isRequired}
-                      onChange={(ev) =>
-                        updateField(fieldIndex, {
-                          isRequired: ev.target.checked,
-                        })
-                      }
-                      className="mr-2"
-                    />
-                    Required field
-                  </label>
+                  <Checkbox
+                    label="Required field"
+                    checked={field.isRequired}
+                    onChange={(ev) =>
+                      updateField(fieldIndex, {
+                        isRequired: ev.target.checked,
+                      })
+                    }
+                  />
                 </div>
               </div>
 
@@ -803,10 +852,14 @@ function TemplateForm(props: FormProps) {
                 field.type === CustomFieldType.TEXTAREA ||
                 field.type === CustomFieldType.URL) && (
                 <div className="mb-4">
-                  <label className="block text-sm font-medium mb-2">
+                  <label
+                    htmlFor={`field-${fieldIndex}-placeholder`}
+                    className="block text-sm font-medium mb-2"
+                  >
                     Placeholder Text (Optional)
                   </label>
                   <Input
+                    id={`field-${fieldIndex}-placeholder`}
                     type="text"
                     value={field.placeholder || ''}
                     onChange={(ev) =>
@@ -816,14 +869,18 @@ function TemplateForm(props: FormProps) {
                     }
                     placeholder={`e.g., Enter ${field.label.toLowerCase()}...`}
                     maxLength={200}
-                    className={
+                    aria-invalid={!!errors[`field-${fieldIndex}-placeholder`]}
+                    aria-describedby={
                       errors[`field-${fieldIndex}-placeholder`]
-                        ? 'border-red-300 dark:border-red-600'
-                        : ''
+                        ? `field-${fieldIndex}-placeholder-error`
+                        : undefined
                     }
                   />
                   {errors[`field-${fieldIndex}-placeholder`] && (
-                    <p className="text-red-500 text-xs mt-1">
+                    <p
+                      id={`field-${fieldIndex}-placeholder-error`}
+                      className="text-red-500 text-xs mt-1"
+                    >
                       {errors[`field-${fieldIndex}-placeholder`]}
                     </p>
                   )}
@@ -835,57 +892,52 @@ function TemplateForm(props: FormProps) {
                 field.type === CustomFieldType.BOOLEAN ||
                 field.type === CustomFieldType.SELECT) && (
                 <div className="mb-4">
-                  <label className="block text-sm font-medium mb-2">Default Value (Optional)</label>
                   {field.type === CustomFieldType.TEXT ? (
-                    <Input
-                      type="text"
-                      value={field.defaultValue === null ? '' : String(field.defaultValue)}
-                      onChange={(ev) =>
-                        updateField(fieldIndex, {
-                          defaultValue: ev.target.value === '' ? null : ev.target.value,
-                        })
-                      }
-                      placeholder={`e.g., Default ${field.label.toLowerCase()}`}
-                      maxLength={500}
-                    />
+                    <>
+                      <label
+                        htmlFor={`field-${fieldIndex}-default`}
+                        className="block text-sm font-medium mb-2"
+                      >
+                        Default Value (Optional)
+                      </label>
+                      <Input
+                        id={`field-${fieldIndex}-default`}
+                        type="text"
+                        value={field.defaultValue === null ? '' : String(field.defaultValue)}
+                        onChange={(ev) =>
+                          updateField(fieldIndex, {
+                            defaultValue: ev.target.value === '' ? null : ev.target.value,
+                          })
+                        }
+                        placeholder={`e.g., Default ${field.label.toLowerCase()}`}
+                        maxLength={500}
+                      />
+                    </>
                   ) : field.type === CustomFieldType.BOOLEAN ? (
-                    <Input
-                      as="select"
-                      value={
-                        field.defaultValue === null || field.defaultValue === undefined
-                          ? ''
-                          : String(field.defaultValue)
-                      }
-                      onChange={(ev) =>
+                    <Select
+                      label="Default Value (Optional)"
+                      options={BOOLEAN_DEFAULT_OPTIONS}
+                      value={toBooleanDefault(field.defaultValue)}
+                      onChange={(value) =>
                         updateField(fieldIndex, {
-                          defaultValue: ev.target.value === '' ? null : ev.target.value === 'true',
+                          defaultValue: value === '' ? null : value === 'true',
                         })
                       }
-                    >
-                      <option value="">No default</option>
-                      <option value="true">Yes</option>
-                      <option value="false">No</option>
-                    </Input>
+                    />
                   ) : field.type === CustomFieldType.SELECT && field.options.length > 0 ? (
-                    <Input
-                      as="select"
-                      aria-label={`${field.label} default value`}
+                    <Select
+                      label="Default Value (Optional)"
+                      options={[
+                        { value: '', label: 'No default' },
+                        ...field.options.filter((opt) => opt.value.trim() && opt.label.trim()),
+                      ]}
                       value={field.defaultValue === null ? '' : String(field.defaultValue)}
-                      onChange={(ev) =>
+                      onChange={(value) =>
                         updateField(fieldIndex, {
-                          defaultValue: ev.target.value === '' ? null : ev.target.value,
+                          defaultValue: value === '' ? null : value,
                         })
                       }
-                    >
-                      <option value="">No default</option>
-                      {field.options
-                        .filter((opt) => opt.value.trim() && opt.label.trim())
-                        .map((option, optIndex) => (
-                          <option key={optIndex} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                    </Input>
+                    />
                   ) : field.type === CustomFieldType.SELECT ? (
                     <p className="text-sm text-gray-500 italic">
                       Add options first to set a default value
@@ -924,11 +976,6 @@ function TemplateForm(props: FormProps) {
                           defaultValue: ev.target.value === '' ? null : Number(ev.target.value),
                         })
                       }
-                      className={
-                        errors[`field-${fieldIndex}-defaultValue`]
-                          ? 'border-red-300 dark:border-red-600'
-                          : ''
-                      }
                     />
                     {errors[`field-${fieldIndex}-defaultValue`] && (
                       <p
@@ -942,10 +989,14 @@ function TemplateForm(props: FormProps) {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      <label
+                        htmlFor={`field-${fieldIndex}-range-min`}
+                        className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                      >
                         Minimum Value <span className="text-red-500">*</span>
                       </label>
                       <Input
+                        id={`field-${fieldIndex}-range-min`}
                         type="number"
                         step="any"
                         value={field.rangeMin ?? ''}
@@ -955,23 +1006,31 @@ function TemplateForm(props: FormProps) {
                           })
                         }
                         placeholder="0"
-                        className={
+                        aria-invalid={!!errors[`field-${fieldIndex}-rangeMin`]}
+                        aria-describedby={
                           errors[`field-${fieldIndex}-rangeMin`]
-                            ? 'border-red-300 dark:border-red-600'
-                            : ''
+                            ? `field-${fieldIndex}-rangeMin-error`
+                            : undefined
                         }
                       />
                       {errors[`field-${fieldIndex}-rangeMin`] && (
-                        <p className="text-red-500 text-xs mt-1">
+                        <p
+                          id={`field-${fieldIndex}-rangeMin-error`}
+                          className="text-red-500 text-xs mt-1"
+                        >
                           {errors[`field-${fieldIndex}-rangeMin`]}
                         </p>
                       )}
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      <label
+                        htmlFor={`field-${fieldIndex}-range-max`}
+                        className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                      >
                         Maximum Value <span className="text-red-500">*</span>
                       </label>
                       <Input
+                        id={`field-${fieldIndex}-range-max`}
                         type="number"
                         step="any"
                         value={field.rangeMax ?? ''}
@@ -981,14 +1040,18 @@ function TemplateForm(props: FormProps) {
                           })
                         }
                         placeholder="100"
-                        className={
+                        aria-invalid={!!errors[`field-${fieldIndex}-rangeMax`]}
+                        aria-describedby={
                           errors[`field-${fieldIndex}-rangeMax`]
-                            ? 'border-red-300 dark:border-red-600'
-                            : ''
+                            ? `field-${fieldIndex}-rangeMax-error`
+                            : undefined
                         }
                       />
                       {errors[`field-${fieldIndex}-rangeMax`] && (
-                        <p className="text-red-500 text-xs mt-1">
+                        <p
+                          id={`field-${fieldIndex}-rangeMax-error`}
+                          className="text-red-500 text-xs mt-1"
+                        >
                           {errors[`field-${fieldIndex}-rangeMax`]}
                         </p>
                       )}
@@ -996,10 +1059,14 @@ function TemplateForm(props: FormProps) {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      <label
+                        htmlFor={`field-${fieldIndex}-range-unit`}
+                        className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                      >
                         Unit (Optional)
                       </label>
                       <Input
+                        id={`field-${fieldIndex}-range-unit`}
                         type="text"
                         value={field.rangeUnit || ''}
                         onChange={(ev) =>
@@ -1009,40 +1076,42 @@ function TemplateForm(props: FormProps) {
                         }
                         placeholder="e.g., %, GB, MB"
                         maxLength={10}
-                        className={
+                        aria-invalid={!!errors[`field-${fieldIndex}-rangeUnit`]}
+                        aria-describedby={
                           errors[`field-${fieldIndex}-rangeUnit`]
-                            ? 'border-red-300 dark:border-red-600'
-                            : ''
+                            ? `field-${fieldIndex}-rangeUnit-error`
+                            : undefined
                         }
                       />
                       {errors[`field-${fieldIndex}-rangeUnit`] && (
-                        <p className="text-red-500 text-xs mt-1">
+                        <p
+                          id={`field-${fieldIndex}-rangeUnit-error`}
+                          className="text-red-500 text-xs mt-1"
+                        >
                           {errors[`field-${fieldIndex}-rangeUnit`]}
                         </p>
                       )}
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Decimal Places
-                      </label>
-                      <Input
-                        as="select"
-                        value={field.rangeDecimals ?? 0}
-                        onChange={(ev) =>
-                          updateField(fieldIndex, {
-                            rangeDecimals: parseInt(ev.target.value) || 0,
-                          })
+                      <Select
+                        label="Decimal Places"
+                        options={DECIMAL_OPTIONS}
+                        value={toDecimalPlaces(field.rangeDecimals)}
+                        onChange={(value) =>
+                          updateField(fieldIndex, { rangeDecimals: Number(value) })
                         }
-                      >
-                        <option value="0">0 (integers)</option>
-                        <option value="1">1 decimal place</option>
-                        <option value="2">2 decimal places</option>
-                        <option value="3">3 decimal places</option>
-                        <option value="4">4 decimal places</option>
-                        <option value="5">5 decimal places</option>
-                      </Input>
+                        aria-invalid={!!errors[`field-${fieldIndex}-rangeDecimals`]}
+                        aria-describedby={
+                          errors[`field-${fieldIndex}-rangeDecimals`]
+                            ? `field-${fieldIndex}-rangeDecimals-error`
+                            : undefined
+                        }
+                      />
                       {errors[`field-${fieldIndex}-rangeDecimals`] && (
-                        <p className="text-red-500 text-xs mt-1">
+                        <p
+                          id={`field-${fieldIndex}-rangeDecimals-error`}
+                          className="text-red-500 text-xs mt-1"
+                        >
                           {errors[`field-${fieldIndex}-rangeDecimals`]}
                         </p>
                       )}
@@ -1081,9 +1150,9 @@ function TemplateForm(props: FormProps) {
               {field.type === CustomFieldType.SELECT && (
                 <div>
                   <div className="flex justify-between items-center mb-2">
-                    <label className="block text-sm font-medium">
+                    <span className="block text-sm font-medium">
                       Options <span className="text-red-500">*</span>
-                    </label>
+                    </span>
                     <Button
                       variant="ghost"
                       size="sm"

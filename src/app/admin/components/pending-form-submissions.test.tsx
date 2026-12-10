@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { useState, type ComponentProps } from 'react'
+import { useState } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm'
@@ -11,8 +11,6 @@ import SystemModal from '../systems/components/SystemModal'
 import CreateBanModal from '../user-bans/components/CreateBanModal'
 import EditVerifiedDeveloperModal from '../verified-developers/components/EditVerifiedDeveloperModal'
 import VerifyDeveloperModal from '../verified-developers/components/VerifyDeveloperModal'
-import type * as UI from '@/components/ui'
-import type * as Form from '@/components/ui/form'
 
 const mocks = vi.hoisted(() => ({ submitted: vi.fn(), completion: Promise.withResolvers<void>() }))
 function useDeferredMutation() {
@@ -33,7 +31,6 @@ vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } })
 vi.mock('@/lib/api', () => ({
   api: {
     useUtils: () => ({
-      users: { searchUsers: { fetch: vi.fn().mockResolvedValue([]) } },
       customFieldCategories: {
         getByEmulator: { invalidate: vi.fn().mockResolvedValue(undefined) },
       },
@@ -56,7 +53,6 @@ vi.mock('@/lib/api', () => ({
           },
         }),
       },
-      searchUsers: { useQuery: () => ({ data: [], isFetching: false }) },
     },
     deviceBrands: {
       create: { useMutation: useDeferredMutation },
@@ -90,13 +86,11 @@ vi.mock('@/lib/api', () => ({
     },
   },
 }))
-vi.mock('@/components/ui/form', async (importOriginal) => ({
-  ...(await importOriginal<typeof Form>()),
-  Autocomplete: (props: Pick<ComponentProps<typeof UI.Autocomplete>, 'onChange'>) => (
-    <button type="button" onClick={() => props.onChange('user-1')}>
-      Choose user
-    </button>
-  ),
+vi.mock('@/features/users/client/hooks/useUserOptions', () => ({
+  useUserOptions: () => [{ id: 'user-1', name: 'User One' }],
+}))
+vi.mock('@/features/emulators/client/hooks/useEmulatorOptions', () => ({
+  useEmulatorOptions: () => [{ id: 'emulator-1', name: 'Emulator One' }],
 }))
 beforeEach(() => {
   vi.clearAllMocks()
@@ -174,6 +168,7 @@ it.each(
             verifiedDeveloper={{
               id: 'verification-1',
               emulatorId: 'emulator-1',
+              emulator: { id: 'emulator-1', name: 'Emulator One' },
               notes: '',
               user: { name: 'Developer', email: 'developer@example.com' },
             }}
@@ -183,8 +178,13 @@ it.each(
   }
   const rendered = render(view(true))
   if (kind === 'developer') {
-    fireEvent.click(screen.getByRole('button', { name: 'Choose user' }))
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'emulator-1' } })
+    for (const [field, option] of [
+      ['User', 'User One'],
+      ['Emulator', 'Emulator One'],
+    ]) {
+      fireEvent.click(screen.getByRole('combobox', { name: field }))
+      fireEvent.click(screen.getByRole('option', { name: option }))
+    }
   }
   if (kind === 'category')
     fireEvent.change(screen.getByLabelText('Category Name'), { target: { value: 'Graphics' } })

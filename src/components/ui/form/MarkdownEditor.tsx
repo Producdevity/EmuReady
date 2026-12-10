@@ -1,421 +1,304 @@
 'use client'
 
-import { motion, AnimatePresence } from 'framer-motion'
 import {
   Bold,
-  Italic,
-  Strikethrough,
-  Link,
-  List,
-  ListOrdered,
-  Quote,
   Code,
   Eye,
   EyeOff,
   HelpCircle,
-  GripHorizontal,
+  Italic,
+  Link,
+  List,
+  ListOrdered,
+  type LucideIcon,
   Maximize2,
   Minimize2,
+  Quote,
+  Strikethrough,
 } from 'lucide-react'
-import {
-  useState,
-  useRef,
-  useCallback,
-  useEffect,
-  type TouchEvent as ReactTouchEvent,
-  type MouseEvent as ReactMouseEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react'
+import { type ComponentProps, type Ref, useId, useImperativeHandle, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { MarkdownRenderer } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { FieldShell, type FieldSize, getFieldControlClassName } from './FieldShell'
 import { MarkdownToolbarButton } from './MarkdownToolbarButton'
 
-interface Props {
-  onChange: (value: string) => void
-  value?: string | null
-  placeholder?: string
-  className?: string
-  rows?: number
-  maxLength?: number
-  disabled?: boolean
-  label?: string
-  error?: string
-  id?: string
-  minHeight?: number
-  maxHeight?: number
-  onKeyDown?: (ev: ReactKeyboardEvent<HTMLTextAreaElement>) => void
+interface FormatButton {
+  title: string
+  icon: LucideIcon
+  sample: string
+  startsGroup?: boolean
 }
 
-export function MarkdownEditor(props: Props) {
-  const [showPreview, setShowPreview] = useState(false)
-  const [showHelp, setShowHelp] = useState(false)
-  const [height, setHeight] = useState(props.minHeight || 120)
-  const [isResizing, setIsResizing] = useState(false)
+interface InlineFormat extends FormatButton {
+  before: string
+  after: string
+}
+
+interface LineFormat extends FormatButton {
+  getLinePrefix: (index: number) => string
+}
+
+type Format = InlineFormat | LineFormat
+
+const FORMATS: Format[] = [
+  { title: 'Bold', icon: Bold, before: '**', after: '**', sample: 'bold text' },
+  { title: 'Italic', icon: Italic, before: '*', after: '*', sample: 'italic text' },
+  {
+    title: 'Strikethrough',
+    icon: Strikethrough,
+    before: '~~',
+    after: '~~',
+    sample: 'strikethrough text',
+  },
+  {
+    title: 'Link',
+    icon: Link,
+    before: '[',
+    after: '](https://example.com)',
+    sample: 'link text',
+    startsGroup: true,
+  },
+  { title: 'Inline Code', icon: Code, before: '`', after: '`', sample: 'code' },
+  {
+    title: 'Bullet List',
+    icon: List,
+    getLinePrefix: () => '- ',
+    sample: 'list item',
+    startsGroup: true,
+  },
+  {
+    title: 'Numbered List',
+    icon: ListOrdered,
+    getLinePrefix: (index) => `${index + 1}. `,
+    sample: 'list item',
+  },
+  { title: 'Quote', icon: Quote, getLinePrefix: () => '> ', sample: 'quoted text' },
+]
+
+const EXPANDED_HEIGHT = '37.5rem'
+
+interface Props
+  extends Pick<
+    ComponentProps<'textarea'>,
+    'name' | 'placeholder' | 'maxLength' | 'disabled' | 'onBlur' | 'onKeyDown'
+  > {
+  ref?: Ref<{ focus: () => void }>
+  id?: string
+  value?: string | null
+  onChange: (value: string) => void
+  rows?: number
+  size?: FieldSize
+  label?: string
+  error?: string
+}
+
+export function MarkdownEditor({ ref, ...props }: Props) {
+  const generatedId = useId()
+  const id = props.id ?? generatedId
+  const errorId = `${id}-error`
+  const helpId = `${id}-help`
+  const [isPreview, setIsPreview] = useState(false)
+  const [isHelpOpen, setIsHelpOpen] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const resizeStartRef = useRef<{ startY: number; startHeight: number } | null>(null)
-
-  const { value, onChange } = props
-
-  const minHeight = props.minHeight || 120
-  const maxHeight = props.maxHeight || Infinity
-
-  // Mouse/touch event handlers for resizing
-  const handleResizeStart = useCallback(
-    (ev: ReactMouseEvent | ReactTouchEvent) => {
-      ev.preventDefault()
-      setIsResizing(true)
-
-      const clientY = 'touches' in ev ? ev.touches[0]?.clientY : ev.clientY
-      if (clientY) {
-        resizeStartRef.current = { startY: clientY, startHeight: height }
-      }
-    },
-    [height],
+  const textAreaRef = useRef<HTMLTextAreaElement>(null)
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => {
+        // A hidden field can't get the focus, so the preview has to be gone first.
+        flushSync(() => setIsPreview(false))
+        textAreaRef.current?.focus()
+      },
+    }),
+    [],
   )
 
-  const handleResizeMove = useCallback(
-    (e: MouseEvent | TouchEvent) => {
-      if (!isResizing || !resizeStartRef.current) return
+  const text = props.value ?? ''
+  const height = `${(props.rows ?? 4) * 1.5 + 1}rem`
 
-      const clientY = 'touches' in e ? e.touches[0]?.clientY : e.clientY
-      if (!clientY) return
+  function applyFormat(format: Format) {
+    const textArea = textAreaRef.current
+    if (!textArea) return
 
-      const deltaY = clientY - resizeStartRef.current.startY
-      const newHeight = Math.min(
-        Math.max(resizeStartRef.current.startHeight + deltaY, minHeight),
-        maxHeight,
-      )
+    const formatted = formatText(format, text, textArea.selectionStart, textArea.selectionEnd)
+    props.onChange(formatted.text)
 
-      setHeight(newHeight)
-    },
-    [isResizing, minHeight, maxHeight],
-  )
-
-  const handleResizeEnd = useCallback(() => {
-    setIsResizing(false)
-    resizeStartRef.current = null
-  }, [])
-
-  // Mobile-friendly expand/collapse
-  const handleToggleExpand = useCallback(() => {
-    setIsExpanded(!isExpanded)
-    const targetHeight = isExpanded ? minHeight : Math.min(600, maxHeight)
-    setHeight(targetHeight)
-  }, [isExpanded, minHeight, maxHeight])
-
-  // Effect to handle mouse/touch events during resize
-  useEffect(() => {
-    if (isResizing) {
-      const handleMouseMove = (e: MouseEvent) => handleResizeMove(e)
-      const handleMouseUp = () => handleResizeEnd()
-      const handleTouchMove = (e: TouchEvent) => handleResizeMove(e)
-      const handleTouchEnd = () => handleResizeEnd()
-
-      document.addEventListener('mousemove', handleMouseMove)
-      document.addEventListener('mouseup', handleMouseUp)
-      document.addEventListener('touchmove', handleTouchMove)
-      document.addEventListener('touchend', handleTouchEnd)
-
-      return () => {
-        document.removeEventListener('mousemove', handleMouseMove)
-        document.removeEventListener('mouseup', handleMouseUp)
-        document.removeEventListener('touchmove', handleTouchMove)
-        document.removeEventListener('touchend', handleTouchEnd)
-      }
-    }
-  }, [isResizing, handleResizeMove, handleResizeEnd])
-
-  // Helper function to insert text at cursor position
-  const insertText = useCallback(
-    (before: string, after: string = '', placeholder: string = '') => {
-      const textarea = textareaRef.current
-      if (!textarea) return
-
-      const start = textarea.selectionStart
-      const end = textarea.selectionEnd
-      const selectedText = value?.substring(start, end) || ''
-      const textToInsert = selectedText || placeholder
-
-      const newText =
-        value?.substring(0, start) + before + textToInsert + after + value?.substring(end)
-
-      onChange(newText || '')
-
-      // Set cursor position after insertion
-      setTimeout(() => {
-        const newCursorPos = start + before.length + textToInsert.length
-        textarea.setSelectionRange(newCursorPos, newCursorPos)
-        textarea.focus()
-      }, 0)
-    },
-    [value, onChange],
-  )
-
-  // Toolbar button handlers
-  const handleBold = () => insertText('**', '**', 'bold text')
-  const handleItalic = () => insertText('*', '*', 'italic text')
-  const handleStrikethrough = () => insertText('~~', '~~', 'strikethrough text')
-  const handleCode = () => insertText('`', '`', 'code')
-  const handleLink = () => insertText('[', '](https://example.com)', 'link text')
-  const handleBulletList = () => insertText('- ', '', 'list item')
-  const handleNumberedList = () => insertText('1. ', '', 'list item')
-  const handleQuote = () => insertText('> ', '', 'quoted text')
+    // The cursor can only be placed once the new text is in the field.
+    setTimeout(() => {
+      textArea.focus()
+      textArea.setSelectionRange(formatted.cursor, formatted.cursor)
+    }, 0)
+  }
 
   return (
     <div className="space-y-2">
-      {/* Label */}
       {props.label && (
-        <label
-          htmlFor={props.id}
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-        >
+        <label htmlFor={id} className="block text-sm font-medium text-gray-700 dark:text-gray-300">
           {props.label}
         </label>
       )}
 
-      {/* Editor Container */}
-      <div
-        className={cn(
-          'border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden',
-          'bg-white dark:bg-gray-800',
-          'focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500',
-          props.error && 'border-red-500 focus-within:ring-red-500 focus-within:border-red-500',
-          props.disabled && 'opacity-50 cursor-not-allowed',
-        )}
-      >
-        {/* Toolbar */}
-        <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-          {/* Left toolbar group scrolls horizontally on small screens */}
-          <div className="flex-1 min-w-0 overflow-x-auto">
-            <div className="inline-flex items-center gap-1 pr-2">
+      <FieldShell className="flex-col items-stretch overflow-hidden">
+        <div className="flex items-center gap-1 border-b border-gray-200 bg-gray-50 px-2 py-1 dark:border-gray-700 dark:bg-gray-900">
+          <div
+            role="toolbar"
+            aria-label="Formatting"
+            aria-controls={id}
+            className="flex min-w-0 flex-1 items-center overflow-x-auto"
+          >
+            {FORMATS.map((format) => (
               <MarkdownToolbarButton
-                disabled={props.disabled}
-                onClick={handleBold}
-                icon={Bold}
-                title="Bold"
+                key={format.title}
+                title={format.title}
+                icon={format.icon}
+                disabled={props.disabled || isPreview}
+                onClick={() => applyFormat(format)}
+                className={cn(format.startsGroup && 'ml-2')}
               />
-              <MarkdownToolbarButton
-                disabled={props.disabled}
-                onClick={handleItalic}
-                icon={Italic}
-                title="Italic"
-              />
-              <MarkdownToolbarButton
-                disabled={props.disabled}
-                onClick={handleStrikethrough}
-                icon={Strikethrough}
-                title="Strikethrough"
-              />
-              <div className="w-px h-4 bg-gray-300 dark:bg-gray-600 mx-1" />
-              <MarkdownToolbarButton
-                disabled={props.disabled}
-                onClick={handleLink}
-                icon={Link}
-                title="Link"
-              />
-              <MarkdownToolbarButton
-                disabled={props.disabled}
-                onClick={handleCode}
-                icon={Code}
-                title="Inline Code"
-              />
-              <div className="w-px h-4 bg-gray-300 dark:bg-gray-600 mx-1" />
-              <MarkdownToolbarButton
-                disabled={props.disabled}
-                onClick={handleBulletList}
-                icon={List}
-                title="Bullet List"
-              />
-              <MarkdownToolbarButton
-                disabled={props.disabled}
-                onClick={handleNumberedList}
-                icon={ListOrdered}
-                title="Numbered List"
-              />
-              <MarkdownToolbarButton
-                disabled={props.disabled}
-                onClick={handleQuote}
-                icon={Quote}
-                title="Quote"
-              />
-            </div>
+            ))}
           </div>
-
-          <div className="flex items-center gap-1">
-            {/* Mobile expand/collapse button */}
-            <button
-              type="button"
-              onClick={handleToggleExpand}
-              className={cn(
-                'inline-flex items-center gap-1 p-1 text-xs rounded-md transition-colors md:hidden',
-                'text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200',
-                'hover:bg-gray-100 dark:hover:bg-gray-700',
-              )}
-              title={isExpanded ? 'Collapse editor' : 'Expand editor'}
-              disabled={props.disabled}
-            >
-              {isExpanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowPreview(!showPreview)}
-              className={cn(
-                'inline-flex items-center gap-1.5 px-2 py-1 text-xs rounded-md transition-colors',
-                'text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200',
-                'hover:bg-gray-100 dark:hover:bg-gray-700',
-              )}
-              disabled={props.disabled}
-            >
-              {showPreview ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-              {showPreview ? 'Edit' : 'Preview'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowHelp(!showHelp)}
-              className={cn(
-                'p-1 rounded-md transition-colors',
-                'text-gray-500 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300',
-                'hover:bg-gray-100 dark:hover:bg-gray-700',
-              )}
-              title="Markdown Help"
-            >
-              <HelpCircle className="w-3 h-3" />
-            </button>
-          </div>
+          <MarkdownToolbarButton
+            title={isExpanded ? 'Collapse editor' : 'Expand editor'}
+            icon={isExpanded ? Minimize2 : Maximize2}
+            onClick={() => setIsExpanded(!isExpanded)}
+          />
+          <MarkdownToolbarButton
+            title={isPreview ? 'Edit the text' : 'Preview the text'}
+            icon={isPreview ? EyeOff : Eye}
+            onClick={() => setIsPreview(!isPreview)}
+            className="px-2"
+          >
+            {isPreview ? 'Edit' : 'Preview'}
+          </MarkdownToolbarButton>
+          <MarkdownToolbarButton
+            title="Markdown Help"
+            icon={HelpCircle}
+            aria-expanded={isHelpOpen}
+            aria-controls={helpId}
+            onClick={() => setIsHelpOpen(!isHelpOpen)}
+          />
         </div>
 
-        {/* Content Area */}
-        <div ref={containerRef} className="relative" style={{ height: `${height}px` }}>
-          {showPreview ? (
-            <div className="p-3 h-full overflow-y-auto" style={{ height: `${height}px` }}>
-              {props.value?.trim() ? (
-                <MarkdownRenderer content={props.value} />
-              ) : (
-                <div className="text-gray-500 dark:text-gray-400 italic">Nothing to preview</div>
-              )}
-            </div>
-          ) : (
-            <textarea
-              ref={textareaRef}
-              id={props.id}
-              value={props.value || ''}
-              onChange={(e) => props.onChange(e.target.value)}
-              onKeyDown={props.onKeyDown}
-              placeholder={props.placeholder || 'Write your comment...'}
-              maxLength={props.maxLength}
-              disabled={props.disabled}
-              className={cn(
-                'w-full h-full p-3 resize-none border-0 focus:outline-none',
-                'bg-transparent text-gray-900 dark:text-gray-100',
-                'placeholder:text-gray-500 dark:placeholder:text-gray-400',
-                'disabled:cursor-not-allowed',
-                props.className,
-              )}
-              style={{ height: `${height}px` }}
-            />
-          )}
-        </div>
-
-        {/* Resize Handle - Hidden on mobile, uses expand/collapse instead */}
         <div
-          className={cn(
-            'hidden md:flex items-center justify-center h-4 cursor-ns-resize',
-            'bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700',
-            'hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors',
-            'group',
-            isResizing && 'bg-blue-50 dark:bg-blue-900',
-          )}
-          onMouseDown={handleResizeStart}
-          onTouchStart={handleResizeStart}
-          title="Drag to resize"
+          className="resize-y overflow-hidden"
+          style={{ height: isExpanded ? EXPANDED_HEIGHT : height, minHeight: height }}
         >
-          <GripHorizontal
+          {isPreview && (
+            <div className="h-full overflow-y-auto p-3">
+              {text.trim() ? (
+                <MarkdownRenderer content={text} />
+              ) : (
+                <p className="text-gray-500 italic dark:text-gray-400">Nothing to preview</p>
+              )}
+            </div>
+          )}
+          {/* Stays mounted under the preview to keep the cursor and the undo history. */}
+          <textarea
+            ref={textAreaRef}
+            id={id}
+            name={props.name}
+            value={text}
+            onChange={(event) => props.onChange(event.target.value)}
+            onBlur={props.onBlur}
+            onKeyDown={props.onKeyDown}
+            placeholder={props.placeholder ?? 'Write your comment...'}
+            maxLength={props.maxLength}
+            disabled={props.disabled}
+            aria-invalid={props.error ? true : undefined}
+            aria-describedby={props.error ? errorId : undefined}
             className={cn(
-              'w-4 h-4 text-gray-400 dark:text-gray-600',
-              'group-hover:text-gray-600 dark:group-hover:text-gray-400',
-              isResizing && 'text-blue-500',
+              getFieldControlClassName({ size: props.size }),
+              'h-full resize-none',
+              isPreview ? 'hidden' : 'block',
             )}
           />
         </div>
-      </div>
+      </FieldShell>
 
-      {/* Help Panel */}
-      <AnimatePresence>
-        {showHelp && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="text-xs text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 rounded-lg p-3 border border-gray-200 dark:border-gray-700"
-          >
-            <div className="font-medium text-gray-800 dark:text-gray-200 mb-2">
-              Markdown Formatting:
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <code>**bold**</code> → <strong>bold</strong>
-              </div>
-              <div>
-                <code>*italic*</code> → <em>italic</em>
-              </div>
-              <div>
-                <code>~~strike~~</code> → <del>strike</del>
-              </div>
-              <div>
-                <code>`code`</code> → <code>code</code>
-              </div>
-              <div>
-                <code>[link](url)</code> → link
-              </div>
-              <div>
-                <code>- item</code> → • item
-              </div>
-              <div>
-                <code>1. item</code> → 1. item
-              </div>
-              <div>
-                <code>&gt; quote</code> → blockquote
-              </div>
-            </div>
-          </motion.div>
+      {isHelpOpen && <FormattingHelp id={helpId} />}
+
+      <div className="flex justify-between gap-4 text-xs">
+        {props.error && (
+          <p id={errorId} className="text-red-600 dark:text-red-400">
+            {props.error}
+          </p>
         )}
-      </AnimatePresence>
-
-      {/* Error Message */}
-      {props.error && (
-        <motion.p
-          initial={{ opacity: 0, y: -5 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-red-500 text-xs"
-        >
-          {props.error}
-        </motion.p>
-      )}
-
-      {/* Character Count */}
-      {props.maxLength && (
-        <div className="flex justify-end">
-          <span
-            className={cn(
-              'text-xs',
-              (props.value || '').length > props.maxLength
-                ? 'text-red-500 font-medium'
-                : (props.value || '').length > props.maxLength * 0.9
-                  ? 'text-orange-500'
-                  : 'text-gray-500 dark:text-gray-400',
-            )}
-          >
-            {(props.value || '').length}/{props.maxLength}
+        {props.maxLength && (
+          <span className={cn('ml-auto', getCountColor(text.length / props.maxLength))}>
+            {text.length}/{props.maxLength}
           </span>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }
 
-export default MarkdownEditor
+function formatText(format: Format, text: string, start: number, end: number) {
+  if ('getLinePrefix' in format) return formatLines(format, text, start, end)
+
+  const content = format.before + (text.slice(start, end) || format.sample)
+  return {
+    text: text.slice(0, start) + content + format.after + text.slice(end),
+    cursor: start + content.length,
+  }
+}
+
+function formatLines(format: LineFormat, text: string, start: number, end: number) {
+  const firstLineStart = text.slice(0, start).lastIndexOf('\n') + 1
+  // Selecting a whole line includes its line break, which must not add the next line.
+  const selectionEnd = end > start && text[end - 1] === '\n' ? end - 1 : end
+  const nextLineBreak = text.indexOf('\n', selectionEnd)
+  const lastLineEnd = nextLineBreak === -1 ? text.length : nextLineBreak
+  const content = (text.slice(firstLineStart, lastLineEnd) || format.sample)
+    .split('\n')
+    .map((line, index) => format.getLinePrefix(index) + line)
+    .join('\n')
+  return {
+    text: text.slice(0, firstLineStart) + content + text.slice(lastLineEnd),
+    cursor: firstLineStart + content.length,
+  }
+}
+
+function getCountColor(usage: number) {
+  if (usage > 1) return 'font-medium text-red-600 dark:text-red-400'
+  if (usage > 0.9) return 'text-orange-600 dark:text-orange-400'
+  return 'text-gray-500 dark:text-gray-400'
+}
+
+function FormattingHelp(props: { id: string }) {
+  return (
+    <div
+      id={props.id}
+      className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
+    >
+      <p className="mb-2 font-medium text-gray-800 dark:text-gray-200">Markdown Formatting:</p>
+      <ul className="grid grid-cols-2 gap-2">
+        <li>
+          <code>**bold**</code> → <strong>bold</strong>
+        </li>
+        <li>
+          <code>*italic*</code> → <em>italic</em>
+        </li>
+        <li>
+          <code>~~strike~~</code> → <del>strike</del>
+        </li>
+        <li>
+          <code>`code`</code> → <code>code</code>
+        </li>
+        <li>
+          <code>[link](url)</code> → link
+        </li>
+        <li>
+          <code>- item</code> → • item
+        </li>
+        <li>
+          <code>1. item</code> → 1. item
+        </li>
+        <li>
+          <code>&gt; quote</code> → blockquote
+        </li>
+      </ul>
+    </div>
+  )
+}

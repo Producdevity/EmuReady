@@ -4,6 +4,7 @@ import { createPrismaClient } from '@/server/prisma-client'
 import { ApprovalStatus, PcOs, type PrismaClient } from '@orm/client'
 import { registerCookieConsent } from './cookie-consent'
 import { registerExternalServiceMocks } from './external-services'
+import { chooseOption, openPicker } from './pickers'
 import type { Browser, Locator, Page } from '@playwright/test'
 
 const VALID_CUSTOM_FIELD_TEXT_VALUE = 'https://example.com'
@@ -25,51 +26,6 @@ interface PcListingCandidate {
 interface ListingFixture {
   id: string
   path: string
-}
-
-export async function selectAutocompleteOption(
-  page: Page,
-  placeholderPattern: RegExp,
-  searchTerm: string,
-) {
-  const input = page.getByPlaceholder(placeholderPattern)
-  await input.click()
-  if (searchTerm) {
-    await input.fill(searchTerm)
-  }
-
-  const listbox = page.locator('[role="listbox"]')
-  await expect(listbox).toBeVisible()
-
-  const options = listbox.locator('[role="option"]')
-
-  if (searchTerm) {
-    const matchingOption = options.filter({ hasText: new RegExp(searchTerm, 'i') })
-    await expect(matchingOption.first()).toBeVisible()
-    await matchingOption.first().click()
-  } else {
-    await expect(options.first()).toBeVisible()
-    await options.first().click()
-  }
-
-  await expect(listbox).toBeHidden()
-}
-
-async function isOptionalCombobox(combobox: Locator): Promise<boolean> {
-  const containerText = await combobox
-    .locator('xpath=ancestor::div[position() <= 3]')
-    .first()
-    .textContent()
-
-  return /optional/i.test(containerText ?? '')
-}
-
-async function selectFirstComboboxOption(page: Page, combobox: Locator) {
-  await combobox.click()
-  const listbox = page.locator('[role="listbox"]')
-  await expect(listbox).toBeVisible()
-  await listbox.locator('[role="option"]').first().click()
-  await expect(listbox).toBeHidden()
 }
 
 async function fillEmptySelects(page: Page) {
@@ -97,26 +53,25 @@ async function fillEmptySelects(page: Page) {
   }
 }
 
-async function fillRequiredComboboxes(page: Page) {
-  const comboboxes = page.locator('form [role="combobox"]')
-  const comboboxCount = await comboboxes.count()
-
-  for (let i = 0; i < comboboxCount; i++) {
-    const combobox = comboboxes.nth(i)
-    if (!(await combobox.isVisible())) continue
-
-    const value = await combobox.inputValue()
-    if (value && value.length > 0) continue
-
-    if (await isOptionalCombobox(combobox)) continue
-
-    await selectFirstComboboxOption(page, combobox)
+async function fillRequiredPickers(page: Page) {
+  const emptyPickers = page.locator(
+    'form button[role="combobox"][aria-required="true"][data-placeholder]',
+  )
+  while ((await emptyPickers.count()) > 0) {
+    const picker = emptyPickers.first()
+    const name = await picker.evaluate(
+      (field: HTMLButtonElement) => field.ariaLabel ?? field.labels[0]?.textContent,
+    )
+    if (!name) throw new Error('Expected a required picker to have a name')
+    const surface = await openPicker(page, name.trim())
+    await surface.getByRole('option').first().click()
+    await expect(surface).toBeHidden()
   }
 }
 
 async function fillEmptyTextInputs(page: Page) {
   const textInputs = page.locator(
-    'form input[type="text"]:not([role="combobox"]):not([placeholder*="Search" i]):not([placeholder*="Select for" i]), form input[type="number"], form input[type="url"]',
+    'form input[type="text"], form input[type="number"], form input[type="url"]',
   )
   const inputCount = await textInputs.count()
 
@@ -150,7 +105,7 @@ async function checkRequiredBooleanFields(page: Page) {
 
 async function fillAllRequiredCustomFields(page: Page) {
   await fillEmptySelects(page)
-  await fillRequiredComboboxes(page)
+  await fillRequiredPickers(page)
   await fillEmptyTextInputs(page)
   await checkRequiredBooleanFields(page)
 }
@@ -161,13 +116,9 @@ export async function createHandheldListing(page: Page): Promise<void> {
     page.getByRole('heading', { name: /create.*handheld.*compatibility.*report/i }),
   ).toBeVisible()
 
-  await selectAutocompleteOption(page, /search for a game/i, HANDHELD_LISTING_GAME_SEARCH_TERM)
-  await selectAutocompleteOption(page, /search for a device/i, 'Rog')
-  await selectAutocompleteOption(
-    page,
-    /search for emulators/i,
-    HANDHELD_LISTING_EMULATOR_SEARCH_TERM,
-  )
+  await chooseOption(page, 'Game', HANDHELD_LISTING_GAME_SEARCH_TERM)
+  await chooseOption(page, 'Device', 'ROG')
+  await chooseOption(page, 'Emulator', HANDHELD_LISTING_EMULATOR_SEARCH_TERM)
 
   await expect(page.getByText('Loading emulator-specific fields...')).toBeHidden()
 
@@ -187,26 +138,26 @@ async function fillPcListingForm(page: Page, candidate: PcListingCandidate): Pro
   await page.goto('/pc-listings/new')
   await page.waitForLoadState('domcontentloaded')
 
-  await selectAutocompleteOption(page, /search for a game/i, candidate.gameSearchTerm)
-  await selectAutocompleteOption(page, /select a cpu/i, candidate.cpuSearchTerm)
+  await chooseOption(page, 'Game', candidate.gameSearchTerm)
+  await chooseOption(page, /^CPU/, candidate.cpuSearchTerm)
 
   if (candidate.gpuSearchTerm) {
-    await selectAutocompleteOption(page, /select a gpu/i, candidate.gpuSearchTerm)
+    await chooseOption(page, /^GPU/, candidate.gpuSearchTerm)
   }
 
   const memoryInput = page.getByPlaceholder(/e\.g\., 16/i)
   await expect(memoryInput).toBeVisible()
   await memoryInput.fill('16')
 
-  const osSelect = page.locator('select[name="Operating System"]')
+  const osSelect = page.getByRole('combobox', { name: 'Operating System' })
   await expect(osSelect).toBeVisible()
-  await osSelect.selectOption({ index: 1 })
+  await osSelect.selectOption({ label: 'Windows' })
 
   const osVersionInput = page.getByPlaceholder(/windows 11|ubuntu/i)
   await expect(osVersionInput).toBeVisible()
   await osVersionInput.fill('Windows 11')
 
-  await selectAutocompleteOption(page, /search for emulators/i, PC_LISTING_EMULATOR_SEARCH_TERM)
+  await chooseOption(page, 'Emulator', PC_LISTING_EMULATOR_SEARCH_TERM)
 
   await expect(page.getByText('Loading emulator-specific fields...')).toBeHidden()
 

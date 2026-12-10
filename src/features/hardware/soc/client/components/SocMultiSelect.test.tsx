@@ -1,99 +1,38 @@
-import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import type SocMultiSelectComponent from './SocMultiSelect'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { expect, it, vi } from 'vitest'
+import { createApiWrapper } from '@/test/api'
+import SocMultiSelect from './SocMultiSelect'
 
-const apiMocks = vi.hoisted(() => ({
-  useQueries: vi.fn(),
-  socsGetByIdsUseQuery: vi.fn(),
-}))
+const selected = { id: 'a', name: 'Snapdragon 8 Gen 2', manufacturer: 'Qualcomm' }
+const other = { id: 'b', name: 'Dimensity 1100', manufacturer: 'MediaTek' }
 
-vi.mock('@/lib/api', () => ({
-  api: {
-    useQueries: apiMocks.useQueries,
-    socs: {
-      getByIds: { useQuery: apiMocks.socsGetByIdsUseQuery },
-    },
-  },
-}))
-
-let SocMultiSelect: typeof SocMultiSelectComponent
-
-const OPTION_SOC = {
-  id: 'soc-1',
-  name: 'Snapdragon 8 Gen 2',
-  manufacturer: 'Qualcomm',
-} as const
-const SELECTED_SOC = {
-  id: 'soc-selected',
-  name: 'Dimensity 1100',
-  manufacturer: 'MediaTek',
-} as const
-const SOC_LABEL = 'SoCs'
-const OPTION_SOC_LABEL = `${OPTION_SOC.manufacturer} ${OPTION_SOC.name}`
-const SELECTED_SOC_LABEL = `${SELECTED_SOC.manufacturer} ${SELECTED_SOC.name}`
-
-interface IdsInput {
-  ids: string[]
+function Filter() {
+  const [value, setValue] = useState([selected.id])
+  return <SocMultiSelect label="SoCs" value={value} onChange={setValue} />
 }
 
-interface OptionsInput {
-  search?: string
-  limit: number
-  offset: number
-}
-
-interface OptionsQueryDescriptor {
-  input: OptionsInput
-}
-
-interface QueryProxy {
-  socs: {
-    options: (input: OptionsInput) => OptionsQueryDescriptor
-  }
-}
-
-function setupApiMocks() {
-  apiMocks.useQueries.mockImplementation(
-    (queryCallback: (proxy: QueryProxy) => OptionsQueryDescriptor[]) => {
-      const descriptors = queryCallback({
-        socs: {
-          options: (input) => ({ input }),
-        },
-      })
-
-      return descriptors.map(() => ({
-        data: {
-          socs: [OPTION_SOC],
-          hasMore: false,
-        },
-        isFetching: false,
-      }))
-    },
-  )
-  apiMocks.socsGetByIdsUseQuery.mockImplementation((input: IdsInput) => ({
-    data: input.ids.map((id) => ({
-      id,
-      name: SELECTED_SOC.name,
-      manufacturer: SELECTED_SOC.manufacturer,
-    })),
-  }))
-}
-
-describe('SocMultiSelect', () => {
-  beforeAll(async () => {
-    ;({ default: SocMultiSelect } = await import('./SocMultiSelect'))
+it('names a selection from the URL and loads the list when it is opened', async () => {
+  const loadOptions = vi.fn(() => ({ socs: [selected, other], hasMore: false }))
+  render(<Filter />, {
+    wrapper: createApiWrapper({
+      'socs.options': loadOptions,
+      'socs.getByIds': (input) =>
+        JSON.stringify(input) === JSON.stringify({ ids: ['a'] })
+          ? [selected]
+          : new Promise(() => {}),
+    }),
   })
+  const user = userEvent.setup()
+  const field = screen.getByRole('combobox', { name: 'SoCs' })
 
-  beforeEach(() => {
-    vi.clearAllMocks()
-    setupApiMocks()
-  })
+  expect(await screen.findByText('Snapdragon 8 Gen 2')).toBeInTheDocument()
+  expect(field).toHaveTextContent('Qualcomm Snapdragon 8 Gen 2')
+  expect(loadOptions).not.toHaveBeenCalled()
 
-  it('maps SoC option and selected labels', () => {
-    render(<SocMultiSelect label={SOC_LABEL} value={[SELECTED_SOC.id]} onChange={vi.fn()} />)
-
-    expect(screen.getByText(SELECTED_SOC_LABEL)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: `${SOC_LABEL} multi-select` }))
-    expect(screen.getByText(OPTION_SOC_LABEL)).toBeInTheDocument()
-  })
+  await user.click(field)
+  await user.click(await screen.findByRole('option', { name: 'MediaTek Dimensity 1100' }))
+  expect(loadOptions).toHaveBeenCalledExactlyOnceWith({ limit: 50, offset: 0 })
+  expect(field).toHaveTextContent('Qualcomm Snapdragon 8 Gen 2, MediaTek Dimensity 1100')
 })

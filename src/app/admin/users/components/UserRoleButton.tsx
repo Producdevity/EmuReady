@@ -1,12 +1,9 @@
-'use client'
-
-import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import { Role } from '@orm'
 
 interface Props {
   role: Role
-  currentRole: string
+  currentRole: Role
   onClick: () => void
 }
 
@@ -20,23 +17,20 @@ const roleColorMap: Record<Role, string> = {
 }
 
 function UserRoleButton(props: Props) {
-  const isActive = useMemo(() => props.role === props.currentRole, [props.currentRole, props.role])
-
-  const colorClassNames = useMemo(
-    () =>
-      isActive
-        ? roleColorMap[props.role] || roleColorMap[Role.USER]
-        : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300',
-    [isActive, props.role],
-  )
+  const isActive = props.role === props.currentRole
 
   return (
     <button
       type="button"
+      aria-pressed={isActive}
       className={cn(
-        'py-2 px-3 rounded-md font-medium text-sm',
-        colorClassNames,
-        isActive ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-gray-800' : '',
+        'rounded-md px-1 py-2 text-sm font-medium break-words focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none pointer-coarse:min-h-11',
+        isActive
+          ? cn(
+              roleColorMap[props.role],
+              'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-gray-800',
+            )
+          : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
       )}
       onClick={props.onClick}
     >

@@ -1,52 +1,43 @@
 'use client'
 
-import { useCallback } from 'react'
 import { PAGE_SIZE_OPTIONS, type PageSizeOption } from '@/data/constants'
 import { cn } from '@/lib/utils'
-import { Dropdown } from './Dropdown'
+import { Select } from './form'
+
+const choices = PAGE_SIZE_OPTIONS.map((size) => ({ value: `${size}`, label: `${size}` }))
 
 interface Props {
   value: number
   onChange: (value: PageSizeOption) => void
-  options?: readonly number[]
   disabled?: boolean
   className?: string
 }
 
 export function PageSizeSelector(props: Props) {
-  const options = props.options ?? PAGE_SIZE_OPTIONS
-
-  const dropdownOptions = options.map((opt) => ({
-    value: String(opt),
-    label: String(opt),
-  }))
-
-  const handleChange = useCallback(
-    (value: string) => {
-      if (props.disabled) return
-      const numValue = parseInt(value, 10) as PageSizeOption
-      props.onChange(numValue)
-    },
-    [props],
-  )
+  function handleChange(value: string) {
+    const size = PAGE_SIZE_OPTIONS.find((option) => `${option}` === value)
+    if (size) props.onChange(size)
+  }
 
   return (
     <div
       className={cn(
-        'flex items-center gap-2',
-        props.disabled && 'opacity-50 pointer-events-none',
+        'flex items-center gap-2 text-sm whitespace-nowrap text-gray-600 dark:text-gray-400',
         props.className,
       )}
     >
-      <span className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">Show</span>
-      <Dropdown
-        options={dropdownOptions}
-        value={String(props.value)}
+      <span aria-hidden="true">Show</span>
+      <Select
+        label="Items per page"
+        hideLabel
+        size="sm"
+        className="w-20"
+        options={choices}
+        value={`${props.value}`}
         onChange={handleChange}
-        triggerClassName="min-w-[70px] py-1.5"
-        position="top"
+        disabled={props.disabled}
       />
-      <span className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">per page</span>
+      <span aria-hidden="true">per page</span>
     </div>
   )
 }

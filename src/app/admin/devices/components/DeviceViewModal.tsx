@@ -2,6 +2,7 @@
 
 import { Modal, InputPlaceholder } from '@/components/ui'
 import { type RouterOutput } from '@/types/trpc'
+import { getSocLabel } from '@/utils/soc-label'
 import { formatCountLabel } from '@/utils/text'
 
 type DeviceData = RouterOutput['devices']['get']['devices'][number]
@@ -15,10 +16,7 @@ interface Props {
 function DeviceViewModal(props: Props) {
   if (!props.deviceData) return null
 
-  const deviceSoc =
-    props.deviceData.soc?.manufacturer && props.deviceData.soc?.name
-      ? `${props.deviceData.soc?.manufacturer} ${props.deviceData.soc?.name}`
-      : 'Not specified'
+  const deviceSoc = props.deviceData.soc ? getSocLabel(props.deviceData.soc) : 'Not specified'
 
   return (
     <Modal isOpen={props.isOpen} onClose={props.onClose} title="Device Details" size="md">

@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent, type ChangeEvent } from 'react'
-import { Button, Input, Modal } from '@/components/ui'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Button, Input, Modal, TextArea } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterInput } from '@/types/trpc'
@@ -27,8 +27,7 @@ function PerformanceScaleModal(props: Props) {
     <Modal
       isOpen={props.isOpen}
       onClose={closeModal}
-      closeOnEscape={!isPending}
-      hideCloseButton={isPending}
+      isBusy={isPending}
       title={props.editId ? 'Edit Performance Scale' : 'Add Performance Scale'}
       closeOnBackdropClick={false}
       size="md"
@@ -127,7 +126,6 @@ function PerformanceScaleForm(props: FormProps) {
           onChange={(e) => setRank(e.target.value)}
           required
           min="1"
-          className="w-full"
           placeholder="Higher numbers = better performance"
         />
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -142,14 +140,10 @@ function PerformanceScaleForm(props: FormProps) {
         >
           Description
         </label>
-        <Input
-          as="textarea"
+        <TextArea
           id="description"
           value={description}
-          onChange={(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-            setDescription(e.target.value)
-          }
-          className="w-full"
+          onChange={(e) => setDescription(e.target.value)}
           rows={3}
           placeholder="Describe what this performance level means (optional)"
         />

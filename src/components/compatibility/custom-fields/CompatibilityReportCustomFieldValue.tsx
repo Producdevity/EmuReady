@@ -3,6 +3,10 @@
 import { isNumber } from 'remeda'
 import { Badge } from '@/components/ui'
 import { DRIVER_VERSION_FIELD_NAME } from '@/constants/customFields'
+import {
+  getDriverLabel,
+  isListedDriverValue,
+} from '@/features/custom-fields/driver/shared/driver-version'
 import { CustomFieldType } from '@orm'
 import { type CompatibilityCustomFieldValue } from './types'
 
@@ -27,10 +31,7 @@ function getSelectOptions(value: unknown): SelectOption[] {
 }
 
 function formatDriverVersion(value: string): string {
-  if (value.includes('|||')) {
-    const [displayValue] = value.split('|||')
-    return displayValue ?? value
-  }
+  if (isListedDriverValue(value)) return getDriverLabel(value)
 
   try {
     const parsed: unknown = JSON.parse(value)

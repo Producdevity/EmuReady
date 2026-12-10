@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures'
+import { chooseOption, getPicker, openPicker, searchPicker } from './helpers/pickers'
 import { GameFormPage } from './pages/GameFormPage'
 import { GamesPage } from './pages/GamesPage'
 import { ListingsPage } from './pages/ListingsPage'
@@ -94,8 +95,8 @@ test.describe('Listing Form - Authenticated User', () => {
   })
 
   test('should display listing form fields', async ({ page }) => {
-    await expect(page.getByPlaceholder(/search for a game/i)).toBeVisible()
-    await expect(page.getByPlaceholder(/search for a device/i)).toBeVisible()
+    await expect(getPicker(page, 'Game')).toBeVisible()
+    await expect(getPicker(page, 'Device')).toBeVisible()
     await expect(page.getByRole('button', { name: /create compatibility report/i })).toBeVisible()
   })
 
@@ -109,40 +110,63 @@ test.describe('Listing Form - Authenticated User', () => {
     await expect(errorIndicator).toBeVisible()
   })
 
-  test('should populate game autocomplete options on search', async ({ page }) => {
-    const gameInput = page.getByPlaceholder(/search for a game/i)
-    await gameInput.click()
-    await gameInput.fill('Mario')
+  test('should show the selected game and change it', async ({ page }) => {
+    await chooseOption(page, 'Game', 'Mario Kart 8 Deluxe')
+    await expect(page.getByText('Mario Kart 8 Deluxe')).toBeVisible()
+    await expect(getPicker(page, 'Game')).toHaveCount(0)
 
-    const listbox = page.locator('[role="listbox"]')
-    await expect(listbox).toBeVisible()
-
-    const options = listbox.locator('[role="option"]')
-    await expect(options.first()).toBeVisible()
+    await page.getByRole('button', { name: 'Change game' }).click()
+    await expect(getPicker(page, 'Game')).toBeFocused()
   })
 
-  test('should show selected game after picking from autocomplete', async ({ page }) => {
-    const gameInput = page.getByPlaceholder(/search for a game/i)
-    await gameInput.click()
-    await gameInput.fill('Mario')
-
-    const listbox = page.locator('[role="listbox"]')
-    await expect(listbox).toBeVisible()
-    await listbox.locator('[role="option"]').first().click()
-
-    await expect(page.getByText(/mario/i).first()).toBeVisible()
+  test('should search devices and choose one with the keyboard', async ({ page }) => {
+    const surface = await openPicker(page, 'Device')
+    await searchPicker(surface, 'ROG')
+    await page.keyboard.press('Enter')
+    await expect(surface).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Change device' })).toBeFocused()
   })
 
-  test('should populate device autocomplete options on search', async ({ page }) => {
-    const deviceInput = page.getByPlaceholder(/search for a device/i)
-    await deviceInput.click()
-    await deviceInput.fill('Rog')
+  test('should keep the option list attached to the field while the page scrolls', async ({
+    page,
+  }) => {
+    const surface = await openPicker(page, 'Device')
+    const getGap = async () => {
+      const field = await getPicker(page, 'Device').boundingBox()
+      const list = await surface.boundingBox()
+      if (!field || !list) throw new Error('Expected the field and its list to be visible')
+      const isBelow = list.y > field.y
+      return Math.round(
+        isBelow ? list.y - (field.y + field.height) : field.y - list.y - list.height,
+      )
+    }
+    await expect.poll(getGap).toBe(4)
+    for (const distance of [60, 60, -90]) {
+      await page.evaluate((top) => window.scrollBy({ top }), distance)
+      await expect.poll(getGap).toBe(4)
+    }
+  })
 
-    const listbox = page.locator('[role="listbox"]')
-    await expect(listbox).toBeVisible()
+  test('should scroll the open list under the site header and keep the typed search', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 500 })
+    const surface = await openPicker(page, 'Device')
+    await searchPicker(surface, 'ROG')
 
-    const options = listbox.locator('[role="option"]')
-    await expect(options.first()).toBeVisible()
+    await getPicker(page, 'Device').evaluate((field) => {
+      window.scrollBy({ top: field.getBoundingClientRect().bottom })
+    })
+    await expect.poll(async () => (await surface.boundingBox())?.y).toBe(4)
+
+    const isHeaderOnTop = await surface.evaluate((list) => {
+      const { left, width, top } = list.getBoundingClientRect()
+      return Boolean(document.elementFromPoint(left + width / 2, top + 20)?.closest('nav'))
+    })
+    expect(isHeaderOnTop).toBe(true)
+
+    await expect(surface.getByRole('combobox')).toBeFocused()
+    await expect(surface.getByRole('combobox')).toHaveValue('ROG')
   })
 })
 

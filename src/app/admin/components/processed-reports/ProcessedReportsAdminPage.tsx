@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useMemo, useState } from 'react'
 import {
   AdminErrorState,
   AdminPageLayout,
@@ -14,7 +14,8 @@ import {
   DisplayToggleButton,
   LoadingSpinner,
   Pagination,
-  SelectInput,
+  Select,
+  type SelectChoice,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
 import {
@@ -31,10 +32,10 @@ import { ApprovalStatusOverrideModal } from './ApprovalStatusOverrideModal'
 import { ProcessedReportsTable } from './ProcessedReportsTable'
 import { type ProcessedReportHardwareColumn, type ProcessedReportsAdminPageProps } from './types'
 
-const STATUS_FILTER_OPTIONS = [
-  { id: 'all' as const, name: 'All Processed' },
-  { id: ApprovalStatus.APPROVED, name: 'Approved' },
-  { id: ApprovalStatus.REJECTED, name: 'Rejected' },
+const STATUS_FILTER_OPTIONS: SelectChoice<ApprovalStatus | 'all'>[] = [
+  { value: 'all', label: 'All Processed' },
+  { value: ApprovalStatus.APPROVED, label: 'Approved' },
+  { value: ApprovalStatus.REJECTED, label: 'Rejected' },
 ]
 
 function buildColumns<TReport, TSortField extends string>(
@@ -73,8 +74,7 @@ export function ProcessedReportsAdminPage<TReport, TSortField extends string>(
   const [overrideNotes, setOverrideNotes] = useState('')
   const [newStatusForOverride, setNewStatusForOverride] = useState<ApprovalStatus | null>(null)
 
-  const handleFilterChange = (ev: ChangeEvent<HTMLInputElement>) => {
-    const value = ev.target.value as ApprovalStatus | 'all'
+  const handleFilterChange = (value: ApprovalStatus | 'all') => {
     props.onFilterStatusChange(value === 'all' ? null : value)
     props.table.setPage(1)
   }
@@ -159,9 +159,10 @@ export function ProcessedReportsAdminPage<TReport, TSortField extends string>(
         searchPlaceholder={props.searchPlaceholder}
         onClear={() => props.onFilterStatusChange(null)}
       >
-        <SelectInput
+        <Select
           hideLabel
-          label="Filter by Status"
+          label="Status"
+          className="w-full sm:w-52"
           options={STATUS_FILTER_OPTIONS}
           value={props.filterStatus ?? 'all'}
           onChange={handleFilterChange}

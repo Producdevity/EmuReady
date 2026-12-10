@@ -7,7 +7,6 @@ import { Button } from '@/components/ui'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import toast from '@/lib/toast'
-import { cn } from '@/lib/utils'
 import { validateMarkdown } from '@/utils/markdown'
 
 export interface CommentFormConfig {
@@ -154,7 +153,7 @@ export function GenericCommentForm(props: GenericCommentFormProps) {
           rows={rows}
           maxLength={maxLength}
           disabled={isLoading}
-          className={cn(isReply && 'text-sm')}
+          size={isReply ? 'sm' : undefined}
           onKeyDown={handleEditorKeyDown}
         />
 
@@ -196,7 +195,7 @@ export function GenericCommentForm(props: GenericCommentFormProps) {
         placeholder={placeholder}
         rows={rows}
         maxLength={maxLength}
-        className={cn(isReply && 'text-sm')}
+        size={isReply ? 'sm' : undefined}
         onKeyDown={handleEditorKeyDown}
       />
       <div className="flex justify-end gap-2 mt-2 mb-8">

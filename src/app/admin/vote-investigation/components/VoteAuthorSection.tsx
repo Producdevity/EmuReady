@@ -1,135 +1,54 @@
 'use client'
 
 import { Search, Shield } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { Badge, Button, Input, LoadingSpinner, Pagination } from '@/components/ui'
+import { useState } from 'react'
+import { Autocomplete, LoadingSpinner, Pagination } from '@/components/ui'
+import { type UserOption, useUserOptions } from '@/features/users/client/hooks/useUserOptions'
 import { api } from '@/lib/api'
-import { type RouterOutput } from '@/types/trpc'
-
-type UserSearchResult = RouterOutput['users']['searchUsers'][number]
 
 function VoteAuthorSection() {
-  const [selectedAuthor, setSelectedAuthor] = useState<UserSearchResult | null>(null)
-  const [authorSearch, setAuthorSearch] = useState('')
-  const [showDropdown, setShowDropdown] = useState(false)
+  const userOptions = useUserOptions()
+  const [author, setAuthor] = useState<UserOption | null>(null)
   const [page, setPage] = useState(1)
-  const dropdownRef = useRef<HTMLDivElement>(null)
-
-  const authorSearchQuery = api.users.searchUsers.useQuery(
-    { query: authorSearch },
-    { enabled: authorSearch.length >= 2 && !selectedAuthor },
-  )
 
   const votesOnAuthorQuery = api.voteInvestigation.getVotesOnAuthorListings.useQuery(
-    { authorId: selectedAuthor?.id ?? '', page, limit: 25 },
-    { enabled: !!selectedAuthor },
+    { authorId: author?.id ?? '', page, limit: 25 },
+    { enabled: Boolean(author) },
   )
-
-  const handleAuthorSelect = (user: UserSearchResult) => {
-    setSelectedAuthor(user)
-    setAuthorSearch(user.name || user.email)
-    setShowDropdown(false)
-    setPage(1)
-  }
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setShowDropdown(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
 
   return (
     <div className="space-y-6">
       <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
         <Shield className="w-5 h-5" />
-        Investigate Votes on Author&apos;s Listings
+        Investigate votes on an author&apos;s reports
       </h2>
 
-      {/* Author Search */}
-      <div className="relative" ref={dropdownRef}>
-        <Input
-          type="text"
-          value={authorSearch}
-          onChange={(ev) => {
-            setAuthorSearch(ev.target.value)
-            setShowDropdown(ev.target.value.length >= 2)
-            if (
-              selectedAuthor &&
-              ev.target.value !== (selectedAuthor.name || selectedAuthor.email)
-            ) {
-              setSelectedAuthor(null)
-            }
-          }}
-          placeholder="Search for the targeted author..."
-          leftIcon={<Search className="w-5 h-5" />}
-        />
-        {showDropdown &&
-          !selectedAuthor &&
-          authorSearchQuery.data &&
-          authorSearchQuery.data.length > 0 && (
-            <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-auto">
-              {authorSearchQuery.data.map((user) => (
-                <button
-                  key={user.id}
-                  type="button"
-                  onClick={() => handleAuthorSelect(user)}
-                  className="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="font-medium text-gray-900 dark:text-white">
-                        {user.name || 'Unknown'}
-                      </div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400">{user.email}</div>
-                    </div>
-                    <Badge>{user.role}</Badge>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
+      <Autocomplete
+        aria-label="Author"
+        options={userOptions}
+        value={author?.id}
+        onChange={(_, option) => {
+          setAuthor(option)
+          setPage(1)
+        }}
+        placeholder="Search for the targeted author..."
+        leftIcon={<Search className="size-5" />}
+      />
 
-        {selectedAuthor && (
-          <div className="mt-2 p-3 bg-gray-50 dark:bg-gray-800 rounded border flex items-center justify-between">
-            <div>
-              <span className="font-medium text-gray-900 dark:text-white">
-                {selectedAuthor.name || 'Unknown'}
-              </span>
-              <Badge className="ml-2">{selectedAuthor.role}</Badge>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setSelectedAuthor(null)
-                setAuthorSearch('')
-              }}
-            >
-              Change
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {/* Voters on Author Table */}
-      {selectedAuthor && votesOnAuthorQuery.isLoading && (
+      {author && votesOnAuthorQuery.isLoading && (
         <div className="flex justify-center py-8">
           <LoadingSpinner />
         </div>
       )}
 
-      {selectedAuthor && votesOnAuthorQuery.data && (
+      {author && votesOnAuthorQuery.data && (
         <div>
           <h3 className="font-medium text-gray-900 dark:text-white mb-2">
-            Voters on {selectedAuthor.name}&apos;s Listings
+            Voters on reports by {author.name}
           </h3>
           {votesOnAuthorQuery.data.items.length === 0 ? (
             <p className="text-gray-500 dark:text-gray-400 text-sm py-4">
-              No votes found on this author&apos;s listings.
+              No votes found on this author&apos;s reports.
             </p>
           ) : (
             <>

@@ -13,21 +13,27 @@ import {
 import { EmulatorIcon, SystemIcon } from '@/components/icons'
 import {
   ApprovalStatusBadge,
+  Autocomplete,
   Button,
   ColumnVisibilityControl,
   DeleteButton,
   DisplayToggleButton,
-  Dropdown,
   EditButton,
   ImageRenderer,
   LoadingSpinner,
   Pagination,
+  Select,
+  type SelectChoice,
   SortableHeader,
   ViewButton,
   useConfirmDialog,
   LocalizedDate,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
+import {
+  useChosenEmulator,
+  useEmulatorOptions,
+} from '@/features/emulators/client/hooks/useEmulatorOptions'
 import {
   useEmulatorLogos,
   useLocalStorage,
@@ -65,7 +71,7 @@ const LISTINGS_COLUMNS: ColumnDefinition[] = [
   { key: 'actions', label: 'Actions', alwaysVisible: true },
 ]
 
-const STATUS_OPTIONS = [
+const STATUS_OPTIONS: SelectChoice<ApprovalStatus | ''>[] = [
   { value: '', label: 'All Statuses' },
   { value: ApprovalStatus.PENDING, label: 'Pending' },
   { value: ApprovalStatus.APPROVED, label: 'Approved' },
@@ -91,6 +97,7 @@ function AdminListingsPage() {
   )
 
   const emulatorLogos = useEmulatorLogos()
+  const emulatorOptions = useEmulatorOptions()
 
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
 
@@ -104,14 +111,15 @@ function AdminListingsPage() {
         s === ApprovalStatus.APPROVED ||
         s === ApprovalStatus.PENDING ||
         s === ApprovalStatus.REJECTED
-          ? (s as ApprovalStatus)
+          ? s
           : '',
-      serialize: (v) => (v ? (v as string) : ''),
+      serialize: (v) => v,
       defaultValue: '',
     },
     systemId: { parse: (s) => s || '', serialize: (v) => v || '', defaultValue: '' },
     emulatorId: { parse: (s) => s || '', serialize: (v) => v || '', defaultValue: '' },
   })
+  const chosenEmulator = useChosenEmulator(filters.emulatorId)
 
   const deleteListing = api.listings.delete.useMutation({
     onSuccess: () => {
@@ -134,8 +142,12 @@ function AdminListingsPage() {
 
   const listingStatsQuery = api.listings.stats.useQuery()
   const systemsQuery = api.systems.get.useQuery()
-  const emulatorsQuery = api.emulators.get.useQuery()
   const userQuery = api.users.me.useQuery()
+
+  const systemOptions: SelectChoice[] = [
+    { value: '', label: 'All Systems' },
+    ...(systemsQuery.data?.map((system) => ({ value: system.id, label: system.name })) ?? []),
+  ]
 
   const visibleColumnCount = Math.max(
     1,
@@ -150,7 +162,7 @@ function AdminListingsPage() {
 
     const confirmed = await confirm({
       title: 'Delete Listing',
-      description: 'Are you sure you want to delete this listing? This action cannot be undone.',
+      description: 'Are you sure you want to delete this report? This action cannot be undone.',
     })
 
     if (confirmed) {
@@ -179,8 +191,8 @@ function AdminListingsPage() {
 
   return (
     <AdminPageLayout
-      title="Manage Listings"
-      description="Edit and manage all performance listings in the system"
+      title="Manage Compatibility Reports"
+      description="Edit and manage all compatibility reports in the system"
       headerActions={
         <>
           <DisplayToggleButton
@@ -231,36 +243,35 @@ function AdminListingsPage() {
 
       <AdminSearchFilters<ListingSortField>
         table={table}
-        searchPlaceholder="Search listings, games, or authors..."
+        searchPlaceholder="Search reports, games, or authors..."
         onClear={() => clearAll()}
       >
         <div className="flex flex-col sm:flex-row gap-2">
-          <Dropdown
+          <Select
+            label="Status"
+            hideLabel
             options={STATUS_OPTIONS}
             value={filters.status}
-            onChange={(value) => setFilter('status', value as ApprovalStatus | '')}
+            onChange={(value) => setFilter('status', value)}
+            className="w-full sm:w-44"
           />
-          <Dropdown
-            options={[
-              { value: '', label: 'All Systems' },
-              ...(systemsQuery.data?.map((system) => ({
-                value: system.id,
-                label: system.name,
-              })) ?? []),
-            ]}
+          <Select
+            label="System"
+            hideLabel
+            options={systemOptions}
             value={filters.systemId}
             onChange={(value) => setFilter('systemId', value)}
+            className="w-full sm:w-52"
           />
-          <Dropdown
-            options={[
-              { value: '', label: 'All Emulators' },
-              ...(emulatorsQuery.data?.emulators?.map((emulator) => ({
-                value: emulator.id,
-                label: emulator.name,
-              })) ?? []),
-            ]}
+          <Autocomplete
+            aria-label="Emulator"
             value={filters.emulatorId}
-            onChange={(value) => setFilter('emulatorId', value)}
+            onChange={(value) => setFilter('emulatorId', value ?? '')}
+            options={emulatorOptions}
+            selectedOption={chosenEmulator}
+            placeholder="All emulators"
+            searchPlaceholder="Search emulators..."
+            className="w-full sm:w-64"
           />
         </div>
       </AdminSearchFilters>

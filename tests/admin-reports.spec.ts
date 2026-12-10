@@ -41,14 +41,10 @@ test.describe('Admin Reports Management Tests - Requires Admin Role', () => {
   })
 
   test('should filter reports by status', async ({ page }) => {
-    const statusDropdownButton = page.getByRole('button', { name: /all statuses/i })
-    await expect(statusDropdownButton).toBeVisible()
+    const statusSelect = page.getByRole('combobox', { name: 'Status' })
+    await expect(statusSelect).toBeVisible()
 
-    await statusDropdownButton.click()
-
-    const pendingOption = page.getByText('Pending').last()
-    await expect(pendingOption).toBeVisible()
-    await pendingOption.click()
+    await statusSelect.selectOption({ label: 'Pending' })
 
     await page.waitForLoadState('domcontentloaded')
 
@@ -99,7 +95,7 @@ test.describe('Admin Reports Management Tests - Requires Admin Role', () => {
     const dialog = page.locator('[role="dialog"]')
     await expect(dialog).toBeVisible()
 
-    const statusSelect = dialog.locator('select')
+    const statusSelect = dialog.getByRole('combobox', { name: 'New Status' })
     await expect(statusSelect).toBeVisible()
 
     const options = await statusSelect.locator('option').allTextContents()

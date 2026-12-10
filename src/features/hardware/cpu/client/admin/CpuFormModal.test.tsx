@@ -60,8 +60,8 @@ describe('CpuFormModal', () => {
     const onSuccess = vi.fn()
     render(<CpuFormModal isOpen onClose={vi.fn()} cpuData={null} onSuccess={onSuccess} />)
 
-    fireEvent.focus(screen.getByPlaceholderText('Select a brand...'))
-    fireEvent.mouseDown(await screen.findByRole('option', { name: 'Intel' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Brand' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Intel' }))
     fireEvent.change(screen.getByPlaceholderText('e.g., Core i7-13700K'), {
       target: { value: '  Core   i7-13700K  ' },
     })
@@ -100,8 +100,8 @@ describe('CpuFormModal', () => {
     apiMocks.createMutateAsync.mockRejectedValueOnce(new Error('Duplicate CPU'))
     render(<CpuFormModal isOpen onClose={vi.fn()} cpuData={null} onSuccess={onSuccess} />)
 
-    fireEvent.focus(screen.getByPlaceholderText('Select a brand...'))
-    fireEvent.mouseDown(await screen.findByRole('option', { name: 'Intel' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Brand' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Intel' }))
     fireEvent.change(screen.getByPlaceholderText('e.g., Core i7-13700K'), {
       target: { value: 'Core i7-13700K' },
     })

@@ -12,6 +12,7 @@ import {
   DialogTitle,
   Button,
   Input,
+  TextArea,
   Toggle,
 } from '@/components/ui'
 import { api } from '@/lib/api'
@@ -151,8 +152,7 @@ export default function BadgeModal({ isOpen, onClose, badge, onSuccess }: Props)
               >
                 Description
               </label>
-              <Input
-                as="textarea"
+              <TextArea
                 id="description"
                 {...form.register('description')}
                 placeholder="Enter badge description (optional)"
@@ -169,7 +169,12 @@ export default function BadgeModal({ isOpen, onClose, badge, onSuccess }: Props)
               </label>
               <div className="flex items-center gap-3">
                 <Input id="color" type="color" {...form.register('color')} className="w-20 h-10" />
-                <Input {...form.register('color')} placeholder="#3B82F6" className="flex-1" />
+                <Input
+                  {...form.register('color')}
+                  aria-label="Color hex value"
+                  placeholder="#3B82F6"
+                  className="flex-1"
+                />
               </div>
             </div>
 

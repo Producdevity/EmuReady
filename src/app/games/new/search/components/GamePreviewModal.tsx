@@ -2,7 +2,7 @@
 
 import { Calendar, Monitor, Users, Plus, ImageIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Modal, Button, OptimizedImage, LocalizedDate } from '@/components/ui'
+import { Button, Checkbox, LocalizedDate, Modal, OptimizedImage } from '@/components/ui'
 import { extractBoxartUrl } from '../utils/boxartHelpers'
 import { inferRatingAndNsfw } from '../utils/nsfwHelpers'
 import type { TGDBGame, TGDBGamesByNameResponse } from '@/types/tgdb'
@@ -105,21 +105,11 @@ function GamePreviewModal(props: GamePreviewModalProps) {
                 </div>
               )}
 
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="erotic-toggle"
-                  checked={isErotic}
-                  onChange={(e) => setIsErotic(e.target.checked)}
-                  className="h-4 w-4"
-                />
-                <label
-                  htmlFor="erotic-toggle"
-                  className="text-sm text-slate-600 dark:text-slate-400"
-                >
-                  Erotic 18+
-                </label>
-              </div>
+              <Checkbox
+                label="Erotic 18+"
+                checked={isErotic}
+                onChange={(event) => setIsErotic(event.target.checked)}
+              />
             </div>
           </div>
         </div>

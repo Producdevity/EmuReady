@@ -51,6 +51,7 @@ export class DevicesRepository extends BaseRepository {
 
     limited: {
       brand: { select: { id: true, name: true } },
+      soc: { select: { id: true, name: true, manufacturer: true } },
     } satisfies Prisma.DeviceInclude,
 
     withCounts: {

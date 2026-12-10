@@ -6,9 +6,9 @@ import { type ChangeEvent } from 'react'
 import { ListingsSearchBar, ActiveFiltersSummary } from '@/app/listings/shared/components'
 import { buildPcActiveFilterItems } from '@/app/pc-listings/utils/buildPcActiveFilterItems'
 import { MultiSelect, Input } from '@/components/ui'
-import { type Option } from '@/components/ui/form/async-multi-select/AsyncMultiSelect'
-import AsyncCpuFilterSelect from '@/features/hardware/cpu/client/components/AsyncCpuFilterSelect'
-import AsyncGpuFilterSelect from '@/features/hardware/gpu/client/components/AsyncGpuFilterSelect'
+import { type SelectOption } from '@/components/ui/form/combobox/types'
+import CpuMultiSelect from '@/features/hardware/cpu/client/components/CpuMultiSelect'
+import GpuMultiSelect from '@/features/hardware/gpu/client/components/GpuMultiSelect'
 import { emulatorOptions, performanceOptions, systemOptions } from '@/utils/options'
 import { type System, type PerformanceScale, type Emulator } from '@orm'
 
@@ -24,8 +24,8 @@ interface Props {
   systems: System[]
   emulators: Emulator[]
   performanceScales: PerformanceScale[]
-  onCpuChange: (values: string[], selectedOptions: Option[]) => void
-  onGpuChange: (values: string[], selectedOptions: Option[]) => void
+  onCpuChange: (values: string[], selectedOptions: SelectOption[]) => void
+  onGpuChange: (values: string[], selectedOptions: SelectOption[]) => void
   onSystemChange: (values: string[]) => void
   onEmulatorChange: (values: string[]) => void
   onPerformanceChange: (values: string[]) => void
@@ -85,11 +85,7 @@ export default function PcFiltersContent(props: Props) {
       {/* Search */}
       <div>
         <label className="block mb-2 font-medium text-gray-700 dark:text-gray-300">Search</label>
-        <ListingsSearchBar
-          value={props.searchTerm}
-          onChange={props.onSearchChange}
-          className="transition-all duration-200 focus:scale-[1.02]"
-        />
+        <ListingsSearchBar value={props.searchTerm} onChange={props.onSearchChange} />
       </div>
 
       {/* Systems */}
@@ -104,7 +100,7 @@ export default function PcFiltersContent(props: Props) {
       />
 
       {/* CPUs */}
-      <AsyncCpuFilterSelect
+      <CpuMultiSelect
         label="CPUs"
         leftIcon={<Cpu className="w-5 h-5" />}
         value={props.cpuIds}
@@ -114,7 +110,7 @@ export default function PcFiltersContent(props: Props) {
       />
 
       {/* GPUs */}
-      <AsyncGpuFilterSelect
+      <GpuMultiSelect
         label="GPUs"
         leftIcon={<HardDrive className="w-5 h-5" />}
         value={props.gpuIds}
@@ -148,7 +144,6 @@ export default function PcFiltersContent(props: Props) {
             onChange={handleMinMemoryChange}
             min={1}
             max={128}
-            className="transition-all duration-200 focus:scale-[1.02]"
           />
           <Input
             leftIcon={<MemoryStick className="w-5 h-5" />}
@@ -158,7 +153,6 @@ export default function PcFiltersContent(props: Props) {
             onChange={handleMaxMemoryChange}
             min={1}
             max={128}
-            className="transition-all duration-200 focus:scale-[1.02]"
           />
         </div>
       </div>

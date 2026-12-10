@@ -26,9 +26,8 @@ function BrandModal(props: Props) {
     <Modal
       isOpen={props.isOpen}
       onClose={closeModal}
-      hideCloseButton={isPending}
+      isBusy={isPending}
       title={props.editId ? 'Edit Brand' : 'Add Brand'}
-      closeOnEscape={!isPending}
       closeOnBackdropClick={false}
       size="md"
     >

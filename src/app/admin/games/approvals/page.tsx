@@ -28,6 +28,7 @@ import {
   RejectButton,
   ViewButton,
   Badge,
+  Checkbox,
   useConfirmDialog,
   LocalizedDate,
 } from '@/components/ui'
@@ -337,14 +338,13 @@ function GameApprovalsPage() {
                 <thead className="bg-gray-50 dark:bg-gray-700">
                   <tr>
                     <th className="px-6 py-3 text-left">
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        aria-label="Select all games"
                         checked={
                           selectedGameIds.length === filteredGames.length &&
                           filteredGames.length > 0
                         }
                         onChange={(e) => handleSelectAllGames(e.target.checked)}
-                        className="rounded border-gray-300"
                       />
                     </th>
                     {columnVisibility.isColumnVisible('game') && (
@@ -403,11 +403,10 @@ function GameApprovalsPage() {
                   {filteredGames.map((game) => (
                     <tr key={game.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                       <td className="px-6 py-4">
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          aria-label={`Select ${game.title}`}
                           checked={selectedGameIds.includes(game.id)}
                           onChange={(e) => handleSelectGame(game.id, e.target.checked)}
-                          className="rounded border-gray-300"
                         />
                       </td>
                       {columnVisibility.isColumnVisible('game') && (

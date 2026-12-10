@@ -6,6 +6,7 @@ import {
   getSupportedFileTypes,
   parseEmulatorConfig,
   type CustomFieldImportDefinition,
+  type EmulatorConfigImportResult,
 } from '@/shared/emulator-config'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 import { CustomFieldType } from '@orm'
@@ -13,24 +14,14 @@ import { CustomFieldType } from '@orm'
 interface UseEmulatorConfigImporterOptions {
   emulatorSlug: string | null
   fields: CustomFieldDefinitionWithOptions[]
-  onResult: (result: {
-    values: { id: string; value: unknown }[]
-    missing: string[]
-    warnings: string[]
-  }) => void
-}
-
-interface ImporterState {
-  isImporting: boolean
-  error: string | null
 }
 
 interface UseEmulatorConfigImporterResult {
-  importFile: (file: File) => Promise<{
-    values: { id: string; value: unknown }[]
-    missing: string[]
-    warnings: string[]
-  }>
+  /** Reads the file and stays in the importing state until `onResult` is done. */
+  importFile: (
+    file: File,
+    onResult: (result: EmulatorConfigImportResult) => void | Promise<void>,
+  ) => Promise<void>
   isImporting: boolean
   error: string | null
   supportedFileTypes: string[]
@@ -56,12 +47,13 @@ function mapFieldDefinitions(
 export function useEmulatorConfigImporter(
   options: UseEmulatorConfigImporterOptions,
 ): UseEmulatorConfigImporterResult {
-  const [state, setState] = useState<ImporterState>({ isImporting: false, error: null })
+  const [activeImports, setActiveImports] = useState(0)
+  const [error, setError] = useState<string | null>(null)
 
   const supportedFileTypes = getSupportedFileTypes(options.emulatorSlug ?? '')
 
   const importFile = useCallback(
-    async (file: File) => {
+    async (file: File, onResult: (result: EmulatorConfigImportResult) => void | Promise<void>) => {
       if (!options.emulatorSlug) {
         throw new Error('Select an emulator before importing a configuration file.')
       }
@@ -92,14 +84,15 @@ export function useEmulatorConfigImporter(
         )
       }
 
-      setState({ isImporting: true, error: null })
+      setActiveImports((count) => count + 1)
+      setError(null)
 
       try {
         const text = await file.text()
         const definitions = mapFieldDefinitions(options.fields)
         const result = parseEmulatorConfig(options.emulatorSlug, text, definitions)
 
-        const normalized = {
+        await onResult({
           values: result.values.map(({ id, value }) => {
             const field = options.fields.find((cf) => cf.id === id)
             if (!field) return { id, value }
@@ -114,19 +107,16 @@ export function useEmulatorConfigImporter(
           }),
           missing: result.missing,
           warnings: result.warnings,
-        }
-
-        options.onResult(normalized)
-        return normalized
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : 'Something went wrong while reading the configuration file.'
-        setState({ isImporting: false, error: message })
-        throw error
+        })
+      } catch (importError) {
+        setError(
+          importError instanceof Error
+            ? importError.message
+            : 'Something went wrong while reading the configuration file.',
+        )
+        throw importError
       } finally {
-        setState((prev) => ({ ...prev, isImporting: false }))
+        setActiveImports((count) => count - 1)
       }
     },
     [options],
@@ -134,8 +124,8 @@ export function useEmulatorConfigImporter(
 
   return {
     importFile,
-    isImporting: state.isImporting,
-    error: state.error,
+    isImporting: activeImports > 0,
+    error,
     supportedFileTypes,
   }
 }

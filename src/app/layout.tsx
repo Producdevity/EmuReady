@@ -47,7 +47,7 @@ export default function RootLayout(props: PropsWithChildren) {
         <ServiceWorkerRegistrar enabled={env.ENABLE_SW} />
         <ClerkBoundary>
           <Providers>
-            <Toaster richColors closeButton />
+            <Toaster richColors closeButton toastOptions={{ className: 'pointer-events-auto' }} />
             <CookieConsent promptForChoice={env.ENABLE_ANALYTICS && !env.DISABLE_COOKIE_BANNER} />
             <div className="flex flex-col min-h-screen bg-background text-foreground">
               <Suspense fallback={null}>

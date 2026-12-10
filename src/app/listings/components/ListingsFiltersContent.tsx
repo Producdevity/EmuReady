@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { ActiveFiltersSummary, ListingsSearchBar } from '@/app/listings/shared/components'
 import { buildActiveFilterItems } from '@/app/listings/shared/utils/buildActiveFilterItems'
 import { Button, MultiSelect } from '@/components/ui'
-import { type Option } from '@/components/ui/form/async-multi-select/AsyncMultiSelect'
+import { type SelectOption } from '@/components/ui/form/combobox/types'
 import DeviceMultiSelect from '@/features/hardware/device/client/components/DeviceMultiSelect'
 import SocMultiSelect from '@/features/hardware/soc/client/components/SocMultiSelect'
 import { performanceOptions, systemOptions, emulatorOptions } from '@/utils/options'
@@ -22,8 +22,8 @@ interface Props {
   emulators: { id: string; name: string }[]
   performanceScales: { id: number; label: string }[]
   onSystemChange: (values: string[]) => void
-  onDeviceChange: (values: string[], selectedOptions: Option[]) => void
-  onSocChange: (values: string[], selectedOptions: Option[]) => void
+  onDeviceChange: (values: string[], selectedOptions: SelectOption[]) => void
+  onSocChange: (values: string[], selectedOptions: SelectOption[]) => void
   onEmulatorChange: (values: string[]) => void
   onPerformanceChange: (values: string[]) => void
   onSearchChange: (value: string) => void
@@ -50,11 +50,7 @@ export default function ListingsFiltersContent(props: Props) {
     >
       <div className="relative">
         <label className="block mb-2 font-medium text-gray-700 dark:text-gray-300">Search</label>
-        <ListingsSearchBar
-          value={props.searchTerm}
-          onChange={props.onSearchChange}
-          className="transition-all duration-200 focus:scale-[1.02]"
-        />
+        <ListingsSearchBar value={props.searchTerm} onChange={props.onSearchChange} />
       </div>
 
       <MultiSelect

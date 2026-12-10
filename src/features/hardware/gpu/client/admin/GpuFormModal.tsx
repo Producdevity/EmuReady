@@ -86,14 +86,13 @@ function GpuForm(props: GpuFormProps) {
           Brand
         </label>
         <Autocomplete
+          id="brand"
+          aria-label="Brand"
           value={brandId}
           onChange={(value) => setBrandId(value ?? '')}
-          items={deviceBrandsQuery.data ?? []}
-          optionToValue={(brand) => brand.id}
-          optionToLabel={(brand) => brand.name}
+          options={deviceBrandsQuery.data ?? []}
           placeholder="Select a brand..."
-          className="w-full"
-          filterKeys={['name']}
+          searchPlaceholder="Search brands..."
         />
       </div>
 

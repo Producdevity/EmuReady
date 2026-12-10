@@ -2,7 +2,8 @@ import { expect } from '@playwright/test'
 import { createPrismaClient } from '@/server/prisma-client'
 import { ApprovalStatus } from '@orm'
 import { test } from './fixtures'
-import type { Locator, Page } from '@playwright/test'
+import { closePicker, getPicker, openPicker } from './helpers/pickers'
+import type { Page } from '@playwright/test'
 
 async function getAsyncFilterFixtures() {
   const prisma = createPrismaClient()
@@ -95,60 +96,31 @@ async function waitForListingsTableIdle(page: Page) {
   }
 }
 
-async function openFilterDropdown(filterButton: Locator) {
-  await filterButton.scrollIntoViewIfNeeded()
-
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    await filterButton.click()
-    try {
-      await expect(filterButton).toHaveAttribute('aria-expanded', 'true', { timeout: 1000 })
-      return
-    } catch {
-      // Retry once for pages that are still finishing client hydration.
-    }
-  }
-
-  await expect(filterButton).toHaveAttribute('aria-expanded', 'true')
-}
-
 async function selectAsyncFilterOption(
   page: Page,
-  filterButton: Locator,
-  searchPlaceholder: string,
+  filterName: string,
   fixture: AsyncFilterFixtures[keyof AsyncFilterFixtures],
   expectedParam: string,
 ) {
-  await openFilterDropdown(filterButton)
-
-  const searchInput = page.getByPlaceholder(searchPlaceholder)
-  await expect(searchInput).toBeVisible()
+  const surface = await openPicker(page, filterName)
   const searchResponse = page.waitForResponse(
     (response) =>
       response.url().includes('/api/trpc/') &&
       response.url().includes(fixture.procedure) &&
       response.url().includes(encodeURIComponent(fixture.searchTerm)),
   )
-  await searchInput.fill(fixture.searchTerm)
+  await surface.getByRole('combobox').fill(fixture.searchTerm)
   const response = await searchResponse
   expect(response.ok(), `${fixture.procedure} returned status ${response.status()}`).toBe(true)
-  await response.finished()
-  await expect(
-    page.getByTestId('async-multi-select-options').getByText('Loading…', { exact: true }),
-  ).not.toBeVisible()
 
-  const option = page
-    .getByTestId('async-multi-select-options')
-    .getByRole('checkbox', { name: fixture.label, exact: true })
-  await expect(option).toBeVisible()
+  const option = surface.getByRole('option', { name: fixture.label, exact: true })
   await expect(option).toHaveCount(1)
   await option.click()
-
+  await expect(option).toHaveAttribute('aria-selected', 'true')
   await expect(page).toHaveURL(new RegExp(`[?&]${expectedParam}=`))
-  await expect(filterButton).toContainText(fixture.label)
-  await expect(option).toBeFocused()
 
-  await page.keyboard.press('Escape')
-  await expect(filterButton).toHaveAttribute('aria-expanded', 'false')
+  await closePicker(surface)
+  await expect(getPicker(page, filterName)).toContainText(fixture.label)
 }
 
 test.describe('Async listing filters', () => {
@@ -158,23 +130,14 @@ test.describe('Async listing filters', () => {
     await page.goto('/listings', { waitUntil: 'domcontentloaded' })
     await waitForListingsTableIdle(page)
 
-    const deviceFilter = page.getByRole('button', { name: /devices multi-select/i })
-    const socFilter = page.getByRole('button', { name: /socs multi-select/i })
-
-    await selectAsyncFilterOption(
-      page,
-      deviceFilter,
-      'Search devices...',
-      fixtures.device,
-      'deviceIds',
-    )
-    await selectAsyncFilterOption(page, socFilter, 'Search SoCs...', fixtures.soc, 'socIds')
+    await selectAsyncFilterOption(page, 'Devices', fixtures.device, 'deviceIds')
+    await selectAsyncFilterOption(page, 'SoCs', fixtures.soc, 'socIds')
 
     await page.reload({ waitUntil: 'domcontentloaded' })
     await waitForListingsTableIdle(page)
 
-    await expect(deviceFilter).toContainText(fixtures.device.label)
-    await expect(socFilter).toContainText(fixtures.soc.label)
+    await expect(getPicker(page, 'Devices')).toContainText(fixtures.device.label)
+    await expect(getPicker(page, 'SoCs')).toContainText(fixtures.soc.label)
     await expect(page.getByText(/devices: 1 selected/i)).toBeVisible()
     await expect(page.getByText(/socs: 1 selected/i)).toBeVisible()
   })
@@ -185,17 +148,14 @@ test.describe('Async listing filters', () => {
     await page.goto('/pc-listings', { waitUntil: 'domcontentloaded' })
     await waitForListingsTableIdle(page)
 
-    const cpuFilter = page.getByRole('button', { name: /cpus multi-select/i })
-    const gpuFilter = page.getByRole('button', { name: /gpus multi-select/i })
-
-    await selectAsyncFilterOption(page, cpuFilter, 'Search CPUs...', fixtures.cpu, 'cpuIds')
-    await selectAsyncFilterOption(page, gpuFilter, 'Search GPUs...', fixtures.gpu, 'gpuIds')
+    await selectAsyncFilterOption(page, 'CPUs', fixtures.cpu, 'cpuIds')
+    await selectAsyncFilterOption(page, 'GPUs', fixtures.gpu, 'gpuIds')
 
     await page.reload({ waitUntil: 'domcontentloaded' })
     await waitForListingsTableIdle(page)
 
-    await expect(cpuFilter).toContainText(fixtures.cpu.label)
-    await expect(gpuFilter).toContainText(fixtures.gpu.label)
+    await expect(getPicker(page, 'CPUs')).toContainText(fixtures.cpu.label)
+    await expect(getPicker(page, 'GPUs')).toContainText(fixtures.gpu.label)
     await expect(page.getByText(/cpus: 1 selected/i)).toBeVisible()
     await expect(page.getByText(/gpus: 1 selected/i)).toBeVisible()
   })

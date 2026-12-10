@@ -22,6 +22,8 @@ import {
   Modal,
   Input,
   Code,
+  Select,
+  type SelectChoice,
 } from '@/components/ui'
 import { ViewButton, DeleteButton, UndoButton } from '@/components/ui/table-buttons'
 import storageKeys from '@/data/storageKeys'
@@ -39,6 +41,14 @@ import CreateBanModal from './components/CreateBanModal'
 import { type BanModalState, type CreateBanModalState } from './types'
 
 type BanSortField = 'bannedAt' | 'expiresAt' | 'isActive' | 'reason'
+
+type BanStatusFilter = '' | 'true' | 'false'
+
+const STATUS_OPTIONS: SelectChoice<BanStatusFilter>[] = [
+  { value: '', label: 'All Statuses' },
+  { value: 'true', label: 'Active' },
+  { value: 'false', label: 'Inactive' },
+]
 
 const BAN_COLUMNS: ColumnDefinition[] = [
   { key: 'id', label: 'ID', defaultVisible: false },
@@ -75,7 +85,7 @@ function AdminUserBansPage() {
     storageKey: storageKeys.columnVisibility.adminUserBans,
   })
 
-  const [selectedStatus, setSelectedStatus] = useState<boolean | ''>('')
+  const [selectedStatus, setSelectedStatus] = useState<BanStatusFilter>('')
   const [banDetailsModal, setBanDetailsModal] = useState<BanModalState>({
     isOpen: false,
   })
@@ -109,7 +119,7 @@ function AdminUserBansPage() {
   const bansStatsQuery = api.userBans.stats.useQuery()
   const bansQuery = api.userBans.get.useQuery({
     search: table.debouncedSearch || undefined,
-    isActive: selectedStatus === '' ? undefined : selectedStatus,
+    isActive: selectedStatus === '' ? undefined : selectedStatus === 'true',
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
     page: table.page,
@@ -229,18 +239,14 @@ function AdminUserBansPage() {
         searchPlaceholder="Search bans by user name, email, or reason..."
       >
         <div className="flex gap-2">
-          <select
-            value={selectedStatus === '' ? '' : selectedStatus.toString()}
-            onChange={(ev) => {
-              const value = ev.target.value
-              setSelectedStatus(value === '' ? '' : value === 'true')
-            }}
-            className="rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-          >
-            <option value="">All Statuses</option>
-            <option value="true">Active</option>
-            <option value="false">Inactive</option>
-          </select>
+          <Select
+            label="Status"
+            hideLabel
+            options={STATUS_OPTIONS}
+            value={selectedStatus}
+            onChange={setSelectedStatus}
+            className="w-full sm:w-44"
+          />
         </div>
       </AdminSearchFilters>
 

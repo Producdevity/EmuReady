@@ -29,10 +29,10 @@ import {
   Pagination,
   LocalizedDate,
   SegmentedTabs,
+  Select,
   TrustLevelBadge,
   UserBadgeItem,
 } from '@/components/ui'
-import { Dropdown } from '@/components/ui/Dropdown'
 import { BlockUserButton } from '@/features/user-blocks/client/components/BlockUserButton'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
@@ -205,7 +205,7 @@ function UserDetailsPage() {
   const deviceOptions = useMemo(() => {
     const devices = userQuery.data?.filterOptions.devices ?? []
     return [
-      { value: '', label: 'All Devices' } as const,
+      { value: '', label: 'All devices' },
       ...devices.map((device) => ({ value: device.id, label: device.label })),
     ]
   }, [userQuery.data?.filterOptions.devices])
@@ -213,7 +213,7 @@ function UserDetailsPage() {
   const emulatorOptions = useMemo(() => {
     const emulators = userQuery.data?.filterOptions.emulators ?? []
     return [
-      { value: '', label: 'All Emulators' } as const,
+      { value: '', label: 'All emulators' },
       ...emulators
         .filter((emulator): emulator is string => Boolean(emulator))
         .map((emulator) => ({ value: emulator, label: emulator })),
@@ -550,27 +550,27 @@ function UserDetailsPage() {
                       placeholder="Search..."
                       value={searchFilter}
                       onChange={(event) => handleSearchChange(event.target.value)}
-                      className="h-11 w-full sm:w-72"
+                      className="sm:w-72"
                       aria-label="Search reports"
                     />
 
                     {activeTab === 'listings' ? (
                       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                        <Dropdown
+                        <Select
+                          label="Device"
+                          hideLabel
                           options={deviceOptions}
                           value={deviceFilter}
                           onChange={handleDeviceChange}
-                          className="w-full sm:w-44"
-                          triggerClassName="h-11 border border-transparent bg-white/90 text-sm font-medium text-gray-700 hover:bg-white dark:bg-gray-800/80 dark:text-gray-200"
-                          placeholder="All Devices"
+                          className="sm:w-44"
                         />
-                        <Dropdown
+                        <Select
+                          label="Emulator"
+                          hideLabel
                           options={emulatorOptions}
                           value={emulatorFilter}
                           onChange={handleEmulatorChange}
-                          className="w-full sm:w-44"
-                          triggerClassName="h-11 border border-transparent bg-white/90 text-sm font-medium text-gray-700 hover:bg-white dark:bg-gray-800/80 dark:text-gray-200"
-                          placeholder="All Emulators"
+                          className="sm:w-44"
                         />
                       </div>
                     ) : null}

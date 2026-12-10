@@ -1,0 +1,124 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { RangeInput } from './RangeInput'
+
+function Resolution(props: { decimals?: number }) {
+  const [value, setValue] = useState(100)
+  return (
+    <>
+      <label htmlFor="resolution">Resolution</label>
+      <RangeInput
+        id="resolution"
+        label="Resolution"
+        value={value}
+        onChange={setValue}
+        min={50}
+        max={400}
+        decimals={props.decimals ?? 0}
+        unit="%"
+      />
+      <output>{value}</output>
+    </>
+  )
+}
+
+const getNumberField = () => screen.getByRole('spinbutton', { name: 'Resolution' })
+
+describe('RangeInput', () => {
+  it('accepts a number whose first digits are below the minimum', async () => {
+    render(<Resolution />)
+
+    await userEvent.clear(getNumberField())
+    await userEvent.type(getNumberField(), '150')
+
+    expect(getNumberField()).toHaveValue(150)
+    expect(screen.getByRole('status')).toHaveTextContent('150')
+  })
+
+  it.each([
+    ['9', '50'],
+    ['900', '400'],
+  ])('moves %s to the nearest limit when the field is left', async (typed, expected) => {
+    render(<Resolution />)
+
+    await userEvent.clear(getNumberField())
+    await userEvent.type(getNumberField(), typed)
+    await userEvent.tab()
+
+    expect(getNumberField()).toHaveValue(Number(expected))
+    expect(screen.getByRole('status')).toHaveTextContent(expected)
+  })
+
+  it('keeps the previous value when the field is left empty', async () => {
+    render(<Resolution />)
+
+    await userEvent.clear(getNumberField())
+    await userEvent.tab()
+
+    expect(getNumberField()).toHaveValue(100)
+  })
+
+  it('rounds to the number of decimals', async () => {
+    render(<Resolution decimals={1} />)
+
+    await userEvent.clear(getNumberField())
+    await userEvent.type(getNumberField(), '75.26')
+    await userEvent.tab()
+
+    expect(getNumberField()).toHaveValue(75.3)
+  })
+
+  it.each([
+    { min: 0, max: 0.9, typed: '0.8', expected: 0 },
+    { min: 0.4, max: 2, typed: '0.4', expected: 0.4 },
+    { min: 0.5, max: 4.5, typed: '1.5', expected: 1.5 },
+    { min: 0.5, max: 4.5, typed: '4.4', expected: 4.5 },
+  ])(
+    'moves $typed between $min and $max to the slider position $expected',
+    async ({ min, max, typed, expected }) => {
+      const onChange = vi.fn()
+      render(
+        <RangeInput
+          label="Scale"
+          aria-label="Scale"
+          value={min}
+          onChange={onChange}
+          min={min}
+          max={max}
+          decimals={0}
+          unit="x"
+        />,
+      )
+      const field = screen.getByRole('spinbutton')
+
+      await userEvent.clear(field)
+      await userEvent.type(field, typed)
+      await userEvent.tab()
+
+      expect(onChange).toHaveBeenLastCalledWith(expected)
+    },
+  )
+
+  it('keeps every typed hundredth as it is', async () => {
+    const onChange = vi.fn()
+    render(
+      <RangeInput
+        label="Scale"
+        value={0}
+        onChange={onChange}
+        min={0}
+        max={1.15}
+        decimals={2}
+        unit="x"
+      />,
+    )
+    const field = screen.getByRole('spinbutton')
+
+    for (const typed of [0.07, 0.29, 0.57, 1.1, 1.15]) {
+      fireEvent.change(field, { target: { value: String(typed) } })
+      expect(onChange).toHaveBeenLastCalledWith(typed)
+    }
+  })
+})

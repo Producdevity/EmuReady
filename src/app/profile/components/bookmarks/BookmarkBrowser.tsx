@@ -2,9 +2,9 @@
 
 import BookmarkBrowserView from '@/features/bookmarks/client/components/BookmarkBrowser'
 import { useBookmarkBrowser } from '@/features/bookmarks/client/hooks/useBookmarkBrowser'
-import AsyncCpuFilterSelect from '@/features/hardware/cpu/client/components/AsyncCpuFilterSelect'
+import CpuMultiSelect from '@/features/hardware/cpu/client/components/CpuMultiSelect'
 import DeviceMultiSelect from '@/features/hardware/device/client/components/DeviceMultiSelect'
-import AsyncGpuFilterSelect from '@/features/hardware/gpu/client/components/AsyncGpuFilterSelect'
+import GpuMultiSelect from '@/features/hardware/gpu/client/components/GpuMultiSelect'
 import SocMultiSelect from '@/features/hardware/soc/client/components/SocMultiSelect'
 
 interface Props {
@@ -38,14 +38,14 @@ export default function BookmarkBrowser(props: Props) {
         </>
       ) : (
         <>
-          <AsyncCpuFilterSelect
+          <CpuMultiSelect
             label="CPUs"
             value={filters.cpuIds}
             onChange={(cpuIds) => browser.changeFilters({ ...filters, cpuIds })}
             maxDisplayed={1}
             placeholder="All CPUs"
           />
-          <AsyncGpuFilterSelect
+          <GpuMultiSelect
             label="GPUs"
             value={filters.gpuIds}
             onChange={(gpuIds) => browser.changeFilters({ ...filters, gpuIds })}

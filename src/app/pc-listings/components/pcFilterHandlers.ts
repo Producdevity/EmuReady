@@ -3,7 +3,7 @@ import {
   getPerformanceLabels,
   getSystemNames,
 } from '@/app/listings/shared/utils/selectedLabels'
-import { type Option } from '@/components/ui/form/async-multi-select/AsyncMultiSelect'
+import { type SelectOption } from '@/components/ui/form/combobox/types'
 import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
 
 interface Options {
@@ -25,7 +25,7 @@ export function createPcFilterHandlers(options: Options) {
       options.onSystemChange(values)
       filterAnalytics.select('pc', 'system', getSystemNames(options.systems, values))
     },
-    handleCpuChange(values: string[], selectedOptions: Option[]) {
+    handleCpuChange(values: string[], selectedOptions: SelectOption[]) {
       options.onCpuChange(values)
       filterAnalytics.select(
         'pc',
@@ -33,7 +33,7 @@ export function createPcFilterHandlers(options: Options) {
         selectedOptions.map((option) => option.name),
       )
     },
-    handleGpuChange(values: string[], selectedOptions: Option[]) {
+    handleGpuChange(values: string[], selectedOptions: SelectOption[]) {
       options.onGpuChange(values)
       filterAnalytics.select(
         'pc',

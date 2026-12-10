@@ -209,7 +209,6 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
         <CustomFieldFormModal
           emulatorId={props.emulatorId}
           fieldIdToEdit={editingFieldId}
-          isOpen={isFormModalOpen}
           onClose={handleCloseModal}
         />
       )}

@@ -4,7 +4,7 @@ import { GetCustomFieldDefinitionsByEmulatorSchema } from '@/schemas/customField
 import { CreateListingSchema } from '@/schemas/listing'
 import { CustomFieldType, type CustomFieldDefinition, type Emulator } from '@orm'
 import { test, expect } from './fixtures'
-import { selectAutocompleteOption } from './helpers/data-factory'
+import { chooseOption } from './helpers/pickers'
 import type { Page, Request } from '@playwright/test'
 
 const TEXT_FIELD_ID = '00000000-0000-4000-a000-000000000101'
@@ -90,13 +90,13 @@ async function prepareForm(page: Page, includeFields = true): Promise<Request[]>
   })
 
   await page.goto('/listings/new', { waitUntil: 'domcontentloaded' })
-  await selectAutocompleteOption(page, /search for a game/i, 'Mario Kart 8 Deluxe')
-  await selectAutocompleteOption(page, /search for a device/i, 'Rog')
+  await chooseOption(page, 'Game', 'Mario Kart 8 Deluxe')
+  await chooseOption(page, 'Device', 'ROG')
   await page.locator('form select').selectOption({ label: 'Perfect' })
   const fieldsLoaded = page.waitForResponse((response) =>
     procedures(response.url()).includes('customFieldDefinitions.getByEmulator'),
   )
-  await selectAutocompleteOption(page, /search for emulators/i, 'Ryujinx')
+  await chooseOption(page, 'Emulator', 'Ryujinx')
   await fieldsLoaded
   await expect(page.getByText('Loading emulator-specific fields...')).toBeHidden()
   await page.getByPlaceholder(/share your experience/i).fill('Browser validation test')
@@ -118,7 +118,7 @@ test.describe('Handheld report custom-field validation', () => {
   test('submits the values displayed by the custom-field controls', async ({ page }) => {
     await prepareForm(page)
     await page.getByLabel(/Driver Version/).fill('v1.0.0')
-    await page.locator('select[name="Graphics Setting"]').selectOption('high')
+    await page.getByRole('combobox', { name: 'Graphics Setting' }).selectOption('high')
     const submitted = page.waitForRequest(isCreateRequest)
     await page.getByRole('button', { name: 'Create Compatibility Report', exact: true }).click()
     const payload = CreateInputEnvelope.parse((await submitted).postDataJSON())
@@ -131,7 +131,7 @@ test.describe('Handheld report custom-field validation', () => {
 
   test('names missing custom fields in the validation summary', async ({ page }) => {
     const requests = await prepareForm(page)
-    await page.locator('select[name="Graphics Setting"]').selectOption('')
+    await expect(page.getByRole('combobox', { name: 'Graphics Setting' })).toHaveValue('low')
     await page.getByRole('button', { name: 'Create Compatibility Report', exact: true }).click()
 
     await expect(
@@ -140,11 +140,7 @@ test.describe('Handheld report custom-field validation', () => {
     await expect(
       page.getByRole('listitem').filter({ hasText: 'Driver Version: Driver Version is required' }),
     ).toBeVisible()
-    await expect(
-      page
-        .getByRole('listitem')
-        .filter({ hasText: 'Graphics Setting: Graphics Setting is required' }),
-    ).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Graphics Setting' })).toHaveCount(0)
     expect(requests).toHaveLength(0)
   })
 

@@ -1,56 +1,42 @@
-import { type ReactNode } from 'react'
-import { Controller, type Control, type FieldPath, type FieldValues } from 'react-hook-form'
+import { Controller, type FieldValues } from 'react-hook-form'
+import { Checkbox } from '@/components/ui'
+import {
+  CustomFieldLayout,
+  type CustomFieldTypeProps,
+  getCustomFieldControlProps,
+  getCustomFieldLabel,
+} from './CustomFieldLayout'
 
-interface CustomFieldDefinitionWithOptions {
-  id: string
-  name: string
-  label: string
-  isRequired: boolean
-  defaultValue?: string | number | boolean | null
-}
-
-interface ValidationRules {
-  required: string | boolean
-  validate?: (value: unknown) => boolean | string
-}
-
-interface Props<TFieldValues extends FieldValues = FieldValues> {
-  fieldDef: CustomFieldDefinitionWithOptions
-  fieldName: FieldPath<TFieldValues>
-  index: number
-  rules: ValidationRules
-  control: Control<TFieldValues>
-  errorMessage: string | undefined
-  icon: ReactNode
-}
-
-export function CustomFieldTypeBoolean<TFieldValues extends FieldValues = FieldValues>(
-  props: Props<TFieldValues>,
+export function CustomFieldTypeBoolean<TFieldValues extends FieldValues>(
+  props: CustomFieldTypeProps<TFieldValues>,
 ) {
   return (
-    <div key={props.fieldDef.id} className="mb-4">
+    <CustomFieldLayout
+      hideLabel
+      fieldDef={props.fieldDef}
+      fieldName={props.fieldName}
+      errorMessage={props.errorMessage}
+    >
       <Controller
         name={props.fieldName}
         control={props.control}
         render={({ field }) => (
-          <label htmlFor={props.fieldName} className="flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              id={props.fieldName}
-              checked={Boolean(field.value)}
-              onChange={(e) => field.onChange(e.target.checked)}
-              className="mr-3 h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 rounded"
-            />
-            <span className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300">
-              {props.icon}
-              <span className="ml-2">
-                {props.fieldDef.label} {props.fieldDef.isRequired && '*'}
-              </span>
-            </span>
-          </label>
+          <Checkbox
+            {...getCustomFieldControlProps(props)}
+            ref={field.ref}
+            className="font-medium"
+            label={
+              <>
+                {props.icon}
+                {getCustomFieldLabel(props.fieldDef)}
+              </>
+            }
+            checked={Boolean(field.value)}
+            onChange={(event) => field.onChange(event.target.checked)}
+            onBlur={field.onBlur}
+          />
         )}
       />
-      {props.errorMessage && <p className="text-red-500 text-xs mt-1 ml-6">{props.errorMessage}</p>}
-    </div>
+    </CustomFieldLayout>
   )
 }

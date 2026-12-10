@@ -1,9 +1,23 @@
 'use client'
 
 import { useState } from 'react'
-import { Badge, Button, Input, LoadingSpinner, useConfirmDialog, Dropdown } from '@/components/ui'
+import {
+  Badge,
+  Button,
+  Input,
+  LoadingSpinner,
+  Select,
+  type SelectChoice,
+  useConfirmDialog,
+} from '@/components/ui'
 import { api } from '@/lib/api'
 import { EntitlementSource } from '@orm'
+
+const SOURCE_OPTIONS: SelectChoice<EntitlementSource>[] = [
+  { value: EntitlementSource.MANUAL, label: 'MANUAL' },
+  { value: EntitlementSource.PLAY, label: 'PLAY' },
+  { value: EntitlementSource.PATREON, label: 'PATREON' },
+]
 
 interface Props {
   userId: string
@@ -95,27 +109,30 @@ export default function UserEntitlementsPanel(props: Props) {
           Grant Entitlement
         </span>
         <div className="flex flex-wrap items-center gap-2">
-          <Dropdown
-            options={[
-              { value: EntitlementSource.MANUAL, label: 'MANUAL' },
-              { value: EntitlementSource.PLAY, label: 'PLAY' },
-              { value: EntitlementSource.PATREON, label: 'PATREON' },
-            ]}
+          <Select
+            label="Source"
+            hideLabel
+            size="sm"
+            options={SOURCE_OPTIONS}
             value={source}
-            onChange={(v) => setSource(v as EntitlementSource)}
-            triggerClassName="py-1.5 text-xs"
+            onChange={setSource}
+            className="w-32"
           />
           <Input
+            size="sm"
+            aria-label="Reference"
             placeholder="Reference (optional)"
             value={referenceId}
-            onChange={(e) => setReferenceId((e.target as HTMLInputElement).value)}
-            className="h-8 text-xs w-48"
+            onChange={(e) => setReferenceId(e.target.value)}
+            className="w-48"
           />
           <Input
+            size="sm"
+            aria-label="Notes"
             placeholder="Notes (optional)"
             value={notes}
-            onChange={(e) => setNotes((e.target as HTMLInputElement).value)}
-            className="h-8 text-xs flex-1"
+            onChange={(e) => setNotes(e.target.value)}
+            className="flex-1"
           />
           <Button
             size="sm"

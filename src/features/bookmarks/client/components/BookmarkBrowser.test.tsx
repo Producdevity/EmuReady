@@ -54,8 +54,9 @@ beforeEach(() => vi.clearAllMocks())
 describe('bookmark filter controls', () => {
   it('sends selected systems and ordering to the saved-report query', async () => {
     render(<Browser />)
-    fireEvent.click(screen.getByRole('button', { name: 'Systems multi-select' }))
-    fireEvent.click(screen.getByText('Nintendo Switch 2'))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Systems' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Nintendo Switch 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'title' } })
     fireEvent.change(screen.getByLabelText('Direction'), { target: { value: 'asc' } })
     expect(mocks.handheld).toHaveBeenLastCalledWith(

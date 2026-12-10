@@ -24,6 +24,7 @@ import {
   LocalizedDate,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
+import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -66,11 +67,7 @@ function AdminVerifiedDevelopersPage() {
   const [selectedDeveloper, setSelectedDeveloper] = useState<VerifiedDeveloper | null>(null)
   const [emulatorFilter, setEmulatorFilter] = useState('')
 
-  const emulatorsQuery = api.emulators.get.useQuery({
-    limit: 100,
-    sortField: 'name',
-    sortDirection: 'asc',
-  })
+  const emulatorOptions = useEmulatorOptions()
 
   const verifiedDevelopersQuery = api.verifiedDevelopers.getVerifiedDevelopers.useQuery({
     page: table.page,
@@ -116,14 +113,6 @@ function AdminVerifiedDevelopersPage() {
   const handleModalSuccess = () => {
     utils.verifiedDevelopers.getVerifiedDevelopers.invalidate().catch(console.error)
   }
-
-  const emulatorFilterOptions = [
-    { id: '', name: 'All Emulators' },
-    ...(emulatorsQuery.data?.emulators.map((emulator) => ({
-      id: emulator.id,
-      name: emulator.name,
-    })) ?? []),
-  ]
 
   if (verifiedDevelopersQuery.error) {
     return <div className="p-8 text-center text-red-500">Failed to load verified developers.</div>
@@ -180,17 +169,16 @@ function AdminVerifiedDevelopersPage() {
         onClear={() => setEmulatorFilter('')}
       >
         <Autocomplete
+          aria-label="Emulator"
           value={emulatorFilter}
           onChange={(value) => {
-            setEmulatorFilter(value || '')
+            setEmulatorFilter(value ?? '')
             table.setPage(1)
           }}
-          items={emulatorFilterOptions}
-          optionToValue={(emulator) => emulator.id}
-          optionToLabel={(emulator) => emulator.name}
+          options={emulatorOptions}
           className="w-full md:w-64"
-          placeholder="Filter by emulator"
-          filterKeys={['name']}
+          placeholder="All emulators"
+          searchPlaceholder="Search emulators..."
         />
       </AdminSearchFilters>
 

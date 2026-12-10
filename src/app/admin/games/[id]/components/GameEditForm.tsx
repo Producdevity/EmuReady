@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Button, Input, Autocomplete } from '@/components/ui'
+import { Autocomplete, Button, Checkbox, Input } from '@/components/ui'
 import { AdminImageSelectorSwitcher } from '@/components/ui/image-selectors'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -101,13 +101,13 @@ export function GameEditForm(props: Props) {
           System
         </label>
         <Autocomplete
+          id="systemId"
+          aria-label="System"
           value={systemId}
           onChange={(value) => setValue('systemId', value ?? '')}
-          items={systemsQuery.data ?? []}
-          optionToValue={(system) => system.id}
-          optionToLabel={(system) => system.name}
+          options={systemsQuery.data ?? []}
           placeholder="Select a system"
-          filterKeys={['name']}
+          searchPlaceholder="Search systems..."
         />
         {formState.errors.systemId && (
           <p className="mt-1 text-sm text-red-600 dark:text-red-400">
@@ -171,10 +171,7 @@ export function GameEditForm(props: Props) {
       </div>
 
       <div className="flex items-center gap-2">
-        <input type="checkbox" id="isErotic" {...register('isErotic')} className="h-4 w-4" />
-        <label htmlFor="isErotic" className="text-sm text-gray-700 dark:text-gray-300">
-          Erotic 18+
-        </label>
+        <Checkbox label="Erotic 18+" {...register('isErotic')} />
       </div>
 
       <div className="flex justify-end gap-3 pt-4">
