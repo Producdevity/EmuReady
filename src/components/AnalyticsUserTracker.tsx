@@ -2,17 +2,15 @@
 
 import { useSession, useUser } from '@clerk/nextjs'
 import { useEffect } from 'react'
-import { z } from 'zod'
 import storageKeys from '@/data/storageKeys'
 import { useAnalyticsConsent } from '@/hooks/useAnalyticsConsent'
 import { setAnalyticsUserProperties, type SignInMethod, trackEvent } from '@/lib/analytics'
+import { api } from '@/lib/api'
 import { ms } from '@/utils/time'
-import { Role } from '@orm'
 
 type ClerkUser = NonNullable<ReturnType<typeof useUser>['user']>
 
 const RECENT_MS = ms.minutes(10)
-const roleSchema = z.nativeEnum(Role)
 
 function getSignInMethod(user: ClerkUser): SignInMethod {
   switch (user.externalAccounts[0]?.provider) {
@@ -53,16 +51,12 @@ function AnalyticsUserTracker() {
   const sessionState = useSession()
   const analyticsConsent = useAnalyticsConsent()
   const user = userState.user
-  const parsedRole = roleSchema.safeParse(user?.publicMetadata?.role)
-  const userRole = user
-    ? parsedRole.success
-      ? parsedRole.data.toLowerCase()
-      : 'user'
-    : 'anonymous'
   const signedIn = Boolean(user)
+  const userQuery = api.users.me.useQuery(undefined, { enabled: signedIn })
+  const userRole = signedIn ? userQuery.data?.role.toLowerCase() : 'anonymous'
 
   useEffect(() => {
-    if (!analyticsConsent || !userState.isLoaded) return
+    if (!analyticsConsent || !userState.isLoaded || !userRole) return
     setAnalyticsUserProperties({ signed_in: signedIn, user_role: userRole })
   }, [analyticsConsent, userState.isLoaded, signedIn, userRole])
 

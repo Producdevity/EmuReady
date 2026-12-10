@@ -56,12 +56,12 @@ export default function RootLayout(props: PropsWithChildren) {
               <Main>{props.children}</Main>
               <Footer />
             </div>
+            {env.ENABLE_ANALYTICS && env.GA_ID && (
+              <Suspense fallback={null}>
+                <AnalyticsUserTracker />
+              </Suspense>
+            )}
           </Providers>
-          {env.ENABLE_ANALYTICS && env.GA_ID && (
-            <Suspense fallback={null}>
-              <AnalyticsUserTracker />
-            </Suspense>
-          )}
           {env.ENABLE_KOFI_WIDGET && <KofiWidget />}
         </ClerkBoundary>
       </body>
