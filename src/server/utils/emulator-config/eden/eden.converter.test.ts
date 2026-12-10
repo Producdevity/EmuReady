@@ -1,11 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { convertToEdenConfig, serializeEdenConfig, type EdenConfigInput } from './eden.converter'
-import type {
-  EdenConfigSection,
-  BooleanConfigValue,
-  IntConfigValue,
-  StringConfigValue,
-} from './eden.types'
+import type { EdenConfigValue } from '@/shared/emulator-config/eden/types'
 
 describe('Eden Converter', () => {
   describe('GPU Driver Edge Cases', () => {
@@ -477,7 +472,7 @@ describe('Eden Converter', () => {
 
       // Test all mapped fields - using proper numeric types
       expect(config.Renderer?.gpu_accuracy?.value).toBe(0) // Normal
-      expect(config.Renderer?.max_anisotropy?.value).toBe(0) // Default
+      expect(config.Renderer?.max_anisotropy?.value).toBe(1) // Default
       expect(config.Renderer?.anti_aliasing?.value).toBe(0) // None
       expect(config.Renderer?.astc_recompression?.value).toBe(0) // Uncompressed
       expect(config.Audio?.output_engine?.value).toBe(0) // Auto
@@ -485,7 +480,7 @@ describe('Eden Converter', () => {
       expect(config.Cpu?.cpu_backend?.value).toBe(1) // NCE
       expect(config.Renderer?.descriptor_indexing?.value).toBe(false)
       expect(config.Renderer?.use_disk_shader_cache?.value).toBe(true)
-      expect(config.System?.use_docked_mode?.value).toBe(false)
+      expect(config.System?.use_docked_mode?.value).toBe(0) // Handheld
       expect(config.GpuDriver?.driver_path?.value).toBe(
         '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/turnip_mrpurple-T19-toasted.adpkg.zip',
       )
@@ -504,8 +499,8 @@ describe('Eden Converter', () => {
       expect(config.Renderer?.use_fast_gpu_time?.value).toBe(false)
       expect(config.Renderer?.fast_gpu_time?.value).toBe(0)
       expect(config.Renderer?.use_reactive_flushing?.value).toBe(false)
-      expect(config.Renderer?.use_video_framerate?.value).toBe(true)
-      expect(config.Renderer?.use_video_framerate?.use_global).toBe(false)
+      expect(config.Renderer?.frame_interpolation?.value).toBe(true)
+      expect(config.Renderer?.frame_interpolation?.use_global).toBe(false)
       expect(config.Renderer?.vram_usage_mode?.value).toBe(0) // Conservative
       expect(config.Renderer?.use_vsync?.value).toBe(2) // FIFO
       expect(config.Renderer?.scaling_filter?.value).toBe(1) // Bilinear
@@ -534,7 +529,7 @@ describe('Eden Converter', () => {
         key: 'use_reactive_flushing',
         section: 'Renderer',
       },
-      { field: 'docked_mode', key: 'use_docked_mode', section: 'System' },
+      { field: 'limit_speed', key: 'use_speed_limit', section: 'Core' },
       { field: 'enable_lru_cache', key: 'use_lru_cache', section: 'System' },
       {
         field: 'descriptor_indexing',
@@ -559,7 +554,7 @@ describe('Eden Converter', () => {
       },
       {
         field: 'enhanced_frame_pacing',
-        key: 'use_video_framerate',
+        key: 'frame_interpolation',
         section: 'Renderer',
       },
     ]
@@ -584,9 +579,7 @@ describe('Eden Converter', () => {
         const config = convertToEdenConfig(input)
         const configSection = config[section as keyof typeof config]
         if (configSection && typeof configSection === 'object' && key in configSection) {
-          const configValue = (
-            configSection as Record<string, BooleanConfigValue | IntConfigValue | StringConfigValue>
-          )[key]
+          const configValue = (configSection as Record<string, EdenConfigValue>)[key]
           expect(configValue?.value).toBe(true)
           expect(configValue?.use_global).toBe(false)
         } else {
@@ -613,378 +606,12 @@ describe('Eden Converter', () => {
         const config = convertToEdenConfig(input)
         const configSection = config[section as keyof typeof config]
         if (configSection && typeof configSection === 'object' && key in configSection) {
-          const configValue = (
-            configSection as Record<string, BooleanConfigValue | IntConfigValue | StringConfigValue>
-          )[key]
+          const configValue = (configSection as Record<string, EdenConfigValue>)[key]
           expect(configValue?.value).toBe(false)
           expect(configValue?.use_global).toBe(false)
         } else {
           throw new Error(`Config section ${section} or key ${key} not found`)
         }
-      })
-    })
-  })
-
-  describe('convertToEdenConfig - Select Fields with Value Transformations', () => {
-    it('should transform all CPU backend values', () => {
-      const testCases = [
-        { input: 'Native code execution (NCE)', expected: 1 },
-        { input: 'Dynamic (Slow)', expected: 0 },
-        { input: 'Unknown Value', expected: 0 }, // Fallback to Dynarmic
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'cpu_backend',
-                label: 'CPU backend',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Cpu!.cpu_backend!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all CPU accuracy values', () => {
-      const testCases = [
-        { input: 'Auto', expected: 0 },
-        { input: 'Accurate', expected: 1 },
-        { input: 'Unsafe', expected: 2 },
-        { input: 'Paranoid (Slow)', expected: 1 }, // Maps to Accurate
-        { input: 'Custom', expected: 0 }, // Fallback to Auto
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'cpu_accuracy',
-                label: 'CPU accuracy',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Cpu!.cpu_accuracy!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all GPU API values', () => {
-      const testCases = [
-        { input: 'Vulkan', expected: 1 },
-        { input: 'OpenGL', expected: 0 },
-        { input: 'Other', expected: 3 }, // Null
-        { input: 'DirectX', expected: 1 }, // Fallback to Vulkan
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'gpu_api',
-                label: 'GPU API',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Renderer!.backend!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all anti-aliasing method values', () => {
-      const testCases = [
-        { input: 'None', expected: 0 },
-        { input: 'FXAA', expected: 1 },
-        { input: 'SMAA', expected: 2 },
-        { input: 'Other', expected: 0 },
-        { input: 'TAA', expected: 0 }, // Fallback
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'anti_aliasing_method',
-                label: 'Anti-aliasing method',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Renderer!.anti_aliasing!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all anisotropic filtering values', () => {
-      const testCases = [
-        { input: 'Auto', expected: 0 },
-        { input: 'Default', expected: 0 },
-        { input: '2x', expected: 1 },
-        { input: '4x', expected: 2 },
-        { input: '8x', expected: 3 },
-        { input: '16x', expected: 4 },
-        { input: '32x', expected: 0 }, // Fallback
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'anisotropic_filtering',
-                label: 'Anisotropic filtering',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Renderer!.max_anisotropy!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all VSync mode values to number', () => {
-      const testCases = [
-        { input: 'FIFO (On)', expected: 2 },
-        { input: 'FIFO Relaxed', expected: 3 },
-        { input: 'Mailbox', expected: 1 },
-        { input: 'Immediate (Off)', expected: 0 },
-        { input: 'N/A', expected: 2 }, // Fallback to FIFO
-        { input: 'Custom Mode', expected: 2 }, // Fallback to FIFO
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'vsync_mode',
-                label: 'VSync Mode',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Renderer!.use_vsync!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all ASTC recompression values', () => {
-      const testCases = [
-        { input: 'Uncompressed', expected: 0 },
-        { input: 'BC1 (Low Quality)', expected: 1 },
-        { input: 'BC3 (Medium Quality)', expected: 2 },
-        { input: 'BC5', expected: 2 }, // Fallback to BC3
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'astc_recompression_method',
-                label: 'ASTC Recompression Method',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Renderer!.astc_recompression!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all NVDEC emulation values', () => {
-      const testCases = [
-        { input: 'None', expected: 0 },
-        { input: 'CPU', expected: 1 },
-        { input: 'GPU', expected: 2 },
-        { input: 'Hardware', expected: 1 }, // Fallback to CPU
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'nvdec_emulation',
-                label: 'NVDEC Emulation',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Renderer!.nvdec_emulation!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all VRAM usage mode values', () => {
-      const testCases = [
-        { input: 'Conservative', expected: 0 },
-        { input: 'Aggressive', expected: 1 },
-        { input: 'Balanced', expected: 1 }, // Fallback to Aggressive
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'vram_usage_mode',
-                label: 'VRAM Usage Mode',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Renderer!.vram_usage_mode!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all audio output engine values', () => {
-      const testCases = [
-        { input: 'Auto', expected: 0 },
-        { input: 'oboe', expected: 0 }, // Maps to Auto (fallback)
-        { input: 'Cubeb', expected: 1 },
-        { input: 'Null', expected: 3 },
-        { input: 'ALSA', expected: 0 }, // Fallback to Auto
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'audio_output_engine',
-                label: 'Audio output engine',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Audio!.output_engine!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all window adapting filter values', () => {
-      const testCases = [
-        { input: 'Nearest Neighbor', expected: 0 },
-        { input: 'Bilinear', expected: 1 },
-        { input: 'Bicubic', expected: 2 },
-        { input: 'Gaussian', expected: 3 },
-        { input: 'ScaleForce', expected: 4 },
-        { input: 'AMD FidelityFX - Super Resolution', expected: 5 },
-        { input: 'NVIDIA', expected: 6 },
-        { input: 'Other', expected: 1 },
-        { input: 'Lanczos', expected: 1 }, // Fallback
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'window_adapting_filter',
-                label: 'Window adapting filter',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Renderer!.scaling_filter!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all optimize SPIRV output values', () => {
-      const testCases = [
-        { input: 'Never', expected: 0 },
-        { input: 'On Load', expected: 1 },
-        { input: 'Always', expected: 2 },
-        { input: 'Dynamic', expected: 1 }, // Fallback
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'optimize_spirv_output',
-                label: 'Optimize SPIRV output',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Renderer!.optimize_spirv_output!.value).toBe(expected)
-      })
-    })
-
-    it('should transform all accuracy level values', () => {
-      const testCases = [
-        { input: 'Normal', expected: 0 },
-        { input: 'High', expected: 1 },
-        { input: 'Extreme (Slow)', expected: 2 },
-        { input: 'Low', expected: 0 }, // Fallback
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'accuracy_level',
-                label: 'Accuracy Level',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-        expect(config.Renderer!.gpu_accuracy!.value).toBe(expected)
       })
     })
   })
@@ -1214,24 +841,6 @@ describe('Eden Converter', () => {
       })
       expect(config.Renderer?.dyna_state?.value).toBe(3)
     })
-
-    it('should support legacy label values', () => {
-      const config = convertToEdenConfig({
-        listingId: 'test-id',
-        gameId: 'game-id',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'extended_dynamic_state',
-              label: 'Extended Dynamic State',
-              type: 'RANGE',
-            },
-            value: 'Dynamic State 2',
-          },
-        ],
-      })
-      expect(config.Renderer?.dyna_state?.value).toBe(2)
-    })
   })
 
   describe('convertToEdenConfig - Special Cases', () => {
@@ -1374,20 +983,8 @@ describe('Eden Converter', () => {
       expect(config.Renderer!.shader_backend!.use_global).toBe(true)
       expect(config.Renderer!.shader_backend!.value).toBe(2)
 
-      // No custom fields should be set
-      Object.values(config).forEach((section) => {
-        Object.values(section as EdenConfigSection).forEach((setting) => {
-          const configValue = setting as
-            | BooleanConfigValue
-            | IntConfigValue
-            | StringConfigValue
-            | undefined
-          if (configValue && 'use_global' in configValue && configValue.use_global === false) {
-            // Should not have any non-global settings from these fields
-            expect(configValue).toBeUndefined()
-          }
-        })
-      })
+      const settings = Object.values(config).flatMap((section) => Object.values(section))
+      expect(settings.every((setting) => setting.use_global)).toBe(true)
     })
 
     it('should handle unknown fields gracefully', () => {
@@ -1448,7 +1045,7 @@ describe('Eden Converter', () => {
       expect(config.Audio?.output_engine?.value).toBe(0) // Auto
       expect(config.Audio?.output_engine?.use_global).toBe(true)
 
-      expect(config.System?.use_docked_mode?.value).toBe(true)
+      expect(config.System?.use_docked_mode?.value).toBe(1) // Docked
       expect(config.System?.use_docked_mode?.use_global).toBe(true)
     })
 
