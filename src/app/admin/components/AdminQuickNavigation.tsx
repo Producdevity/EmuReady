@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { BarChart3, ChevronDown, ChevronUp } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
@@ -34,7 +34,7 @@ export function AdminQuickNavigation(props: Props) {
         aria-expanded={isExpanded}
       >
         <div className="flex items-center gap-2">
-          <span className="text-lg">📊</span>
+          <BarChart3 aria-hidden className="h-5 w-5 text-gray-500 dark:text-gray-400" />
           <h2 className="font-semibold text-gray-900 dark:text-white">{props.title}</h2>
           {!isExpanded && (
             <span className="text-sm text-gray-500 dark:text-gray-400">

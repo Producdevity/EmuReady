@@ -123,8 +123,8 @@ function VotingHelpModal(props: Props) {
         {/* Key Point */}
         <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg">
           <p className="text-amber-900 dark:text-amber-100 text-sm font-medium">
-            💡 Remember: Vote based on accuracy and effort, not personal preferences or what you
-            think &quot;should&quot; work.
+            Remember: Vote based on accuracy and effort, not personal preferences or what you think
+            &quot;should&quot; work.
           </p>
         </div>
 

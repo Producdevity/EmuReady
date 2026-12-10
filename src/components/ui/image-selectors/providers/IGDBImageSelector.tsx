@@ -33,18 +33,6 @@ function getImageTypeClassName(imageType: string) {
           : 'bg-gray-600'
 }
 
-function getImageTypeIcon(imageType: string) {
-  return imageType === 'cover'
-    ? '🎮'
-    : imageType === 'artwork'
-      ? '🎨'
-      : imageType === 'screenshot'
-        ? '📸'
-        : imageType === 'banner'
-          ? '🖼️'
-          : '🖼️'
-}
-
 export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
   const [searchTerm, setSearchTerm] = useState(props.gameTitle ?? '')
   const [isDirty, setIsDirty] = useState(false)
@@ -287,7 +275,6 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
                       getImageTypeClassName(image.type),
                     )}
                   >
-                    <span>{getImageTypeIcon(image.type)}</span>
                     {image.type}
                   </span>
                 </div>

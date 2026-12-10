@@ -1,7 +1,17 @@
 'use client'
 
 import { useUser, SignInButton } from '@clerk/nextjs'
-import { Download, Shield, Info } from 'lucide-react'
+import {
+  Bell,
+  Download,
+  Gamepad2,
+  Info,
+  MessageSquare,
+  Shield,
+  Smartphone,
+  ThumbsUp,
+  User,
+} from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { LoadingSpinner } from '@/components/ui'
@@ -104,37 +114,37 @@ export default function DataExportPage() {
             <h2 className="text-xl font-semibold">What&apos;s included in your export:</h2>
             <ul className="space-y-2 text-gray-600 dark:text-gray-400">
               <li className="flex items-start">
-                <span className="mr-2">📝</span>
+                <User aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Profile Information:</strong> Username, email, bio, and account settings
                 </span>
               </li>
               <li className="flex items-start">
-                <span className="mr-2">🎮</span>
+                <Gamepad2 aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Listings:</strong> All game compatibility reports you&apos;ve created
                 </span>
               </li>
               <li className="flex items-start">
-                <span className="mr-2">💬</span>
+                <MessageSquare aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Comments:</strong> Your comments on listings
                 </span>
               </li>
               <li className="flex items-start">
-                <span className="mr-2">👍</span>
+                <ThumbsUp aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Votes:</strong> Your upvotes and downvotes
                 </span>
               </li>
               <li className="flex items-start">
-                <span className="mr-2">📱</span>
+                <Smartphone aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Devices:</strong> Devices you&apos;ve added to the database
                 </span>
               </li>
               <li className="flex items-start">
-                <span className="mr-2">🔔</span>
+                <Bell aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Notifications:</strong> Your recent notification history
                 </span>

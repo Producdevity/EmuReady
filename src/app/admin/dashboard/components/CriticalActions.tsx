@@ -1,7 +1,17 @@
 'use client'
 
 import { formatDistanceToNow } from 'date-fns'
-import { AlertTriangle, Clock, User, ArrowRight, Sparkles } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowRight,
+  Clock,
+  Gamepad2,
+  type LucideIcon,
+  Monitor,
+  Smartphone,
+  Sparkles,
+  User,
+} from 'lucide-react'
 import Link from 'next/link'
 import { getApprovalRoute } from '@/app/admin/config/routes'
 import { cn } from '@/lib/utils'
@@ -10,6 +20,12 @@ import { type ActivityTypes } from '@/server/services/activity.service'
 interface Props {
   actions: ActivityTypes.PendingApproval[]
   className?: string
+}
+
+const ACTION_ICONS: Record<ActivityTypes.PendingApproval['type'], LucideIcon> = {
+  game: Gamepad2,
+  listing: Smartphone,
+  pcListing: Monitor,
 }
 
 export function CriticalActions(props: Props) {
@@ -39,19 +55,6 @@ export function CriticalActions(props: Props) {
         return `${count} PC listing${count > 1 ? 's' : ''}`
       default:
         return `${count} item${count > 1 ? 's' : ''}`
-    }
-  }
-
-  const getActionIcon = (type: string) => {
-    switch (type) {
-      case 'game':
-        return '🎮'
-      case 'listing':
-        return '📱'
-      case 'pcListing':
-        return '💻'
-      default:
-        return '📋'
     }
   }
 
@@ -120,6 +123,8 @@ export function CriticalActions(props: Props) {
           const isUrgent =
             new Date().getTime() - oldestItem.createdAt.getTime() > 24 * 60 * 60 * 1000
 
+          const ActionIcon = ACTION_ICONS[items[0].type]
+
           return (
             <div
               key={type}
@@ -137,7 +142,10 @@ export function CriticalActions(props: Props) {
               <div className="p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3 flex-1">
-                    <span className="text-2xl mt-0.5">{getActionIcon(type)}</span>
+                    <ActionIcon
+                      aria-hidden
+                      className="mt-0.5 h-6 w-6 text-amber-600 dark:text-amber-400"
+                    />
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-gray-900 dark:text-gray-100">
                         {getActionLabel(type, items.length)} awaiting review
