@@ -66,6 +66,10 @@ async function openWithMouse(user: ReturnType<typeof userEvent.setup>) {
   return getSearch()
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 describe('Autocomplete field', () => {
   it('shows the label, the placeholder and no options until it is opened', () => {
     mount({ placeholder: 'Choose a fruit' })
@@ -114,6 +118,26 @@ describe('Autocomplete field', () => {
     expect(onBlur).not.toHaveBeenCalled()
     await user.keyboard('{Escape}')
     expect(onBlur).toHaveBeenCalledOnce()
+  })
+
+  it('reports when it loses focus without being opened', async () => {
+    const onBlur = vi.fn()
+    const { user } = mount({ onBlur })
+    await user.tab()
+    expect(getField()).toHaveFocus()
+    await user.tab()
+    expect(onBlur).toHaveBeenCalledOnce()
+  })
+
+  it('does not put a choice back that the parent clears while the list is open', async () => {
+    const view = (value: string | null) => (
+      <Autocomplete label="Fruit" options={fruits} value={value} onChange={vi.fn()} />
+    )
+    const { rerender } = render(view('3'))
+    await openWithMouse(userEvent.setup())
+    expect(getOptionNames()).toEqual(['Cherry', 'Apple', 'BananaYellow'])
+    rerender(view(null))
+    expect(getOptionNames()).toEqual(['Apple', 'BananaYellow', 'Cherry'])
   })
 })
 
@@ -213,6 +237,19 @@ describe('Autocomplete keyboard use', () => {
     await user.keyboard(key)
     expect(getSearch()).toHaveFocus()
     expect(getSearch()).toHaveValue('')
+  })
+
+  it('only focuses the search on a touch screen when a key opened the list', async () => {
+    vi.stubGlobal('matchMedia', (query: string) =>
+      Object.assign(new EventTarget(), { matches: query === '(pointer: coarse)', media: query }),
+    )
+    const { user } = mount()
+    await openWithMouse(user)
+    expect(getSearch()).not.toHaveFocus()
+    await user.keyboard('{Escape}')
+    await user.keyboard('ch')
+    expect(getSearch()).toHaveFocus()
+    expect(getSearch()).toHaveValue('ch')
   })
 
   it('opens with the typed letter already in the search', async () => {
@@ -357,7 +394,6 @@ describe('Autocomplete with a server list', () => {
 
   afterEach(() => {
     vi.useRealTimers()
-    vi.unstubAllGlobals()
   })
 
   function mountRemote(
@@ -518,6 +554,18 @@ describe('Autocomplete with a server list', () => {
     await openWithMouse(user)
     expect(await screen.findByText('Could not load the options.')).toBeInTheDocument()
     await user.click(screen.getByRole('option', { name: 'None' }))
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('none', { id: 'none', name: 'None' })
+  })
+
+  it('picks a matching fixed option with Enter while a search is running', async () => {
+    const { requests, loadPage } = deferredPages()
+    const { onChange, user } = mountRemote(loadPage, {
+      fixedOptions: [{ id: 'none', name: 'None' }],
+    })
+    const search = await openWithMouse(user)
+    await act(async () => requests[''].resolve(pages.all))
+    fireEvent.change(search, { target: { value: 'non' } })
+    await user.keyboard('{Enter}')
     expect(onChange).toHaveBeenCalledExactlyOnceWith('none', { id: 'none', name: 'None' })
   })
 

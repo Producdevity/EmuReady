@@ -19,7 +19,7 @@ export function useStaticOptions<TOption extends SelectOption>(
     hasMore: matches.length > limit,
     loadMore: () => setRendered({ search, pages: pages + 1 }),
     isLoading: false,
-    isStale: false,
+    isCurrent: () => true,
     hasError: false,
     retry: noop,
   }

@@ -8,6 +8,8 @@ import {
 } from 'react'
 import { cn } from '@/lib/utils'
 
+const OPENING_KEYS = ['Enter', ' ', 'ArrowDown', 'ArrowUp']
+
 export interface PickerFieldProps {
   id?: string
   label?: string
@@ -28,8 +30,8 @@ interface TriggerProps extends ComponentProps<'button'> {
   placeholder: string
   leftIcon?: ReactNode
   canClear: boolean
-  /** Opens the picker, with the typed character when a letter was pressed. */
-  onOpen: (search: string) => void
+  /** Opens the picker from the keyboard, with the character that was typed. */
+  onOpenWithKey: (typed: string) => void
 }
 
 /** The closed field. Radix passes the remaining button props through `asChild`. */
@@ -37,7 +39,7 @@ export function PickerTrigger({
   text,
   leftIcon,
   canClear,
-  onOpen,
+  onOpenWithKey,
   placeholder,
   className,
   ...buttonProps
@@ -46,9 +48,9 @@ export function PickerTrigger({
     buttonProps.onKeyDown?.(event)
     if (event.ctrlKey || event.metaKey || event.altKey) return
     const isCharacter = event.key.length === 1 && event.key !== ' '
-    if (!isCharacter && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    if (!isCharacter && !OPENING_KEYS.includes(event.key)) return
     event.preventDefault()
-    onOpen(isCharacter ? event.key : '')
+    onOpenWithKey(isCharacter ? event.key : '')
   }
 
   return (

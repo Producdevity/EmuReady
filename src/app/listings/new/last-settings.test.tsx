@@ -82,7 +82,9 @@ vi.mock('@clerk/nextjs', async (importOriginal) => ({
   ...(await importOriginal<typeof Clerk>()),
   useAuth: () => ({ isLoaded: true }),
 }))
-vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
+vi.mock('@/lib/toast', () => ({
+  default: { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() },
+}))
 vi.mock('@/lib/dynamic-imports', async () => ({
   MarkdownEditor: (await import('@/components/ui/form/MarkdownEditor')).MarkdownEditor,
 }))
@@ -288,18 +290,50 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
   })
 })
 
+async function importConfig(readText: () => Promise<string>) {
+  const file = new File([], 'config.ini', { type: 'text/plain' })
+  Object.defineProperty(file, 'text', { value: readText })
+  await act(async () => {
+    fireEvent.change(screen.getByLabelText(/Import Eden config/), { target: { files: [file] } })
+  })
+}
+
+const getFeature = () => screen.getByRole('checkbox', { name: 'Enable feature' })
+const shaderCacheOff = '[Renderer]\nuse_disk_shader_cache=false\n'
+const shaderCacheOn = '[Renderer]\nuse_disk_shader_cache=true\n'
+
+it('keeps the settings of the newest file when an older one is read later', async () => {
+  emulator.name = 'Eden'
+  definitions[1].name = 'disk_shader_cache'
+  await prepareForm('handheld')
+  const older = Promise.withResolvers<string>()
+  await importConfig(() => older.promise)
+  await importConfig(async () => shaderCacheOff)
+  expect(getFeature()).not.toBeChecked()
+  await act(async () => older.resolve(shaderCacheOn))
+  expect(getFeature()).not.toBeChecked()
+})
+
+it('drops an import when the emulator was chosen again in the meantime', async () => {
+  emulator.name = 'Eden'
+  definitions[1].name = 'disk_shader_cache'
+  await prepareForm('handheld')
+  const config = Promise.withResolvers<string>()
+  await importConfig(() => config.promise)
+  fireEvent.click(screen.getByRole('button', { name: 'Change emulator' }))
+  await chooseOption('Emulator', 'Eden', /Eden/)
+  await screen.findByRole('checkbox', { name: 'Enable feature' })
+  await act(async () => config.resolve(shaderCacheOff))
+  expect(getFeature()).toBeChecked()
+})
+
 it('keeps an imported configuration instead of replacing it with saved settings', async () => {
   emulator.name = 'Eden'
   definitions[1].name = 'disk_shader_cache'
   storage.setItem(settingsKey, JSON.stringify(createLastEmulatorSettings(values)))
   await prepareForm('handheld')
   await screen.findByRole('button', { name: 'Use last settings' })
-  const text = '[Renderer]\nuse_disk_shader_cache=true\n'
-  const file = new File([text], 'config.ini', { type: 'text/plain' })
-  Object.defineProperty(file, 'text', { value: async () => text })
-  await act(async () => {
-    fireEvent.change(screen.getByLabelText(/Import Eden config/), { target: { files: [file] } })
-  })
+  await importConfig(async () => '[Renderer]\nuse_disk_shader_cache=true\n')
   await screen.findByText(/Filled 0 fields/)
   expect(screen.getByRole('checkbox', { name: 'Enable feature' })).toBeChecked()
   expect(screen.queryByRole('button', { name: 'Use last settings' })).not.toBeInTheDocument()

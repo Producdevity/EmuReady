@@ -21,8 +21,9 @@ export interface PickerPanelProps<TOption extends SelectOption> {
   searchPlaceholder: string
   initialSearch: string
   /** Shown first, so the current choice is visible without scrolling. */
-  selectedOptions: SelectOption[]
   selectedIds: ReadonlySet<string>
+  /** The options that can be shown without being on a loaded page. */
+  knownOptions: ReadonlyMap<string, SelectOption>
   multiple?: boolean
   onPick: (option: SelectOption, source: TOption | null) => void
   /** Adds a last row that uses the typed text itself. */
@@ -71,21 +72,27 @@ function PickerContent<TOption extends SelectOption>(
   const listRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   // Taken once on opening, so rows don't move while several are being selected.
-  const [selectedOnOpen] = useState(props.selectedOptions)
+  const [selectedOnOpen] = useState(props.selectedIds)
   const [active, setActive] = useState({ search: props.search, index: -1 })
 
   const text = props.search.trim()
-  const rows = buildRows(results.options, text ? [] : selectedOnOpen)
+  const firstOptions = text
+    ? []
+    : [...selectedOnOpen].flatMap((id) => props.knownOptions.get(id) ?? [])
+  const rows = buildRows(results.options, firstOptions)
   if (props.onUseText && text && !rows.some((row) => isNamed(row, text))) {
     rows.push({ kind: 'text', key: 'use-text', text })
   }
 
   const isActiveCurrent = active.search === props.search && active.index < rows.length
-  const isFirstCurrent = rows[0]?.kind === 'text' || (rows.length > 0 && !results.isStale)
-  const defaultIndex = text && isFirstCurrent ? 0 : -1
+  const defaultIndex = text && isCurrent(rows[0]) ? 0 : -1
   const activeIndex = isActiveCurrent && active.index >= 0 ? active.index : defaultIndex
   const getRowId = (index: number) => `${listId}-${index}`
   const activeRowId = activeIndex >= 0 ? getRowId(activeIndex) : undefined
+
+  function isCurrent(row: Row<TOption> | undefined) {
+    return row?.kind === 'option' ? results.isCurrent(row.option) : row !== undefined
+  }
 
   function activate(index: number) {
     setActive({ search: props.search, index })
@@ -112,7 +119,7 @@ function PickerContent<TOption extends SelectOption>(
     } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
       event.preventDefault()
       const row = rows[activeIndex]
-      if (row && !(results.isStale && row.kind === 'option')) pick(row)
+      if (row && isCurrent(row)) pick(row)
     }
   }
 

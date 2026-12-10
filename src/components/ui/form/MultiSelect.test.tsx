@@ -79,6 +79,11 @@ describe('MultiSelect field', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(['2'], [devices[1]])
   })
 
+  it('cannot remove a choice when disabled', () => {
+    mount({ value: ['1'], disabled: true })
+    expect(screen.getByRole('button', { name: 'Remove Retroid Pocket 5' })).toBeDisabled()
+  })
+
   it('clears everything from the field', async () => {
     const { onChange, user } = mount({ value: ['1', '2'] })
     await user.click(screen.getByRole('button', { name: 'Clear Devices' }))
@@ -195,5 +200,40 @@ describe('MultiSelect with a server list', () => {
       ],
     )
     expect(getBadges()).toEqual(['CPU 3', 'CPU 55'])
+  })
+
+  it('shows the names of the choices at the top when they load after opening', async () => {
+    const { options } = remote(10)
+    const view = (selectedOptions: SelectOption[]) => (
+      <QueryClientProvider client={queryClient}>
+        <MultiSelect
+          label="Devices"
+          options={options}
+          value={['cpu-900']}
+          selectedOptions={selectedOptions}
+          onChange={vi.fn()}
+        />
+      </QueryClientProvider>
+    )
+    const queryClient = new QueryClient()
+    const { rerender } = render(view([]))
+    expect(getField()).toHaveTextContent('1 selected')
+    await userEvent.click(getField())
+    await screen.findByRole('option', { name: 'CPU 0' })
+    rerender(view([{ id: 'cpu-900', name: 'Core i9' }]))
+    expect(getOptionNames().slice(0, 2)).toEqual(['Core i9', 'CPU 0'])
+  })
+
+  it('keeps the name of a choice that is taken away and picked again', async () => {
+    const { options } = remote(10)
+    const { onChange, user } = mount({
+      options,
+      value: ['cpu-900'],
+      selectedOptions: [{ id: 'cpu-900', name: 'Core i9' }],
+    })
+    await user.click(getField())
+    await user.click(await screen.findByRole('option', { name: 'Core i9' }))
+    await user.click(screen.getByRole('option', { name: 'Core i9' }))
+    expect(onChange).toHaveBeenLastCalledWith(['cpu-900'], [{ id: 'cpu-900', name: 'Core i9' }])
   })
 })

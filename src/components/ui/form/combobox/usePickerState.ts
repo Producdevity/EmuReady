@@ -6,23 +6,29 @@ interface Params {
   onClose?: () => void
 }
 
-export function usePickerState(params: Params) {
-  const [initialSearch, setInitialSearch] = useState<string | null>(null)
+interface Opening {
+  search: string
+  isByKeyboard: boolean
+}
 
-  function openWith(search: string) {
-    setInitialSearch(search || (params.defaultSearch ?? ''))
+export function usePickerState(params: Params) {
+  const [opening, setOpening] = useState<Opening | null>(null)
+
+  function open(typed: string, isByKeyboard: boolean) {
+    setOpening({ search: typed || (params.defaultSearch ?? ''), isByKeyboard })
   }
 
   function close() {
-    setInitialSearch(null)
+    setOpening(null)
     params.onClose?.()
   }
 
   return {
-    isOpen: initialSearch !== null,
-    initialSearch: initialSearch ?? '',
-    openWith,
+    isOpen: opening !== null,
+    isOpenedByKeyboard: opening?.isByKeyboard ?? false,
+    initialSearch: opening?.search ?? '',
+    openWithKey: (typed: string) => open(typed, true),
     close,
-    onOpenChange: (open: boolean) => (open ? openWith('') : close()),
+    onOpenChange: (isOpen: boolean) => (isOpen ? open('', false) : close()),
   }
 }
