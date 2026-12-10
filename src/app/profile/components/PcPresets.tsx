@@ -87,7 +87,7 @@ function PcPresets() {
             PC Hardware Presets
           </h2>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
-            Save your PC configurations for quick PC listing creation
+            Save your PC configurations for quick PC report creation
           </p>
         </div>
         <Button icon={Plus} onClick={() => openModal()}>
@@ -102,7 +102,7 @@ function PcPresets() {
             No PC presets yet
           </h3>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
-            Save your PC hardware configurations to quickly create PC listings later.
+            Save your PC hardware configurations to quickly create PC reports later.
           </p>
           <Button onClick={() => openModal()}>Create your first preset</Button>
         </Card>

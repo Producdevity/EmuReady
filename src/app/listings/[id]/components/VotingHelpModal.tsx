@@ -42,7 +42,7 @@ function VotingHelpModal(props: Props) {
               <li>• You get similar performance results</li>
               <li>• The settings and configuration match your experience</li>
               <li>• The information is accurate and helpful</li>
-              <li>• Good effort was put into the listing</li>
+              <li>• Good effort was put into the report</li>
             </ul>
           </div>
 
@@ -60,7 +60,7 @@ function VotingHelpModal(props: Props) {
               <li>• Your results differ significantly</li>
               <li>• The settings appear incorrect</li>
               <li>• Information seems inaccurate</li>
-              <li>• Listing lacks sufficient detail</li>
+              <li>• Report lacks sufficient detail</li>
             </ul>
           </div>
         </div>

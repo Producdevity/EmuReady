@@ -183,10 +183,10 @@ function getPlaceholderVersionDescription(params: {
     params.severity === 'low'
       ? 'The author has established contribution history, so this may be a mistake.'
       : approvedListings === 0
-        ? 'The author has no approved listings, so this needs close review.'
+        ? 'The author has no approved reports, so this needs close review.'
         : 'The author has limited established contribution history, so this needs close review.'
 
-  return `Submitted emulator version "${params.value}" resembles placeholder text. ${context} Approved listings: ${approvedListings}. Trust score: ${trustScore}.`
+  return `Submitted emulator version "${params.value}" resembles placeholder text. ${context} Approved reports: ${approvedListings}. Trust score: ${trustScore}.`
 }
 
 export async function computeSubmissionRiskProfiles(

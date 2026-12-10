@@ -50,9 +50,9 @@ export function CriticalActions(props: Props) {
       case 'game':
         return `${count} Game${count > 1 ? 's' : ''}`
       case 'listing':
-        return `${count} Handheld listing${count > 1 ? 's' : ''}`
+        return `${count} handheld report${count > 1 ? 's' : ''}`
       case 'pcListing':
-        return `${count} PC listing${count > 1 ? 's' : ''}`
+        return `${count} PC report${count > 1 ? 's' : ''}`
       default:
         return `${count} item${count > 1 ? 's' : ''}`
     }

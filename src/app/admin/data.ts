@@ -33,13 +33,13 @@ export const adminNavItems: AdminNavItem[] = [
     href: ADMIN_ROUTES.LISTING_APPROVALS,
     label: 'Handheld Approvals',
     exact: true,
-    description: 'Manage Handheld listing approvals.',
+    description: 'Manage handheld report approvals.',
   },
   {
     href: ADMIN_ROUTES.PC_LISTING_APPROVALS,
     label: 'PC Approvals',
     exact: true,
-    description: 'Manage PC listing approvals.',
+    description: 'Manage PC report approvals.',
   },
   {
     href: ADMIN_ROUTES.BRANDS,
@@ -130,9 +130,9 @@ export const superAdminNavItems: AdminNavItem[] = [
   },
   {
     href: ADMIN_ROUTES.MANAGE_LISTINGS,
-    label: 'Manage Listings',
+    label: 'Manage Handheld Reports',
     exact: false,
-    description: 'Edit and manage all listings.',
+    description: 'Edit and manage all handheld reports.',
   },
   {
     href: ADMIN_ROUTES.PROCESSED_LISTINGS,
@@ -217,15 +217,15 @@ export const moderatorNavItems: AdminNavItem[] = [
   },
   {
     href: ADMIN_ROUTES.LISTING_APPROVALS,
-    label: 'Handheld Listing Approvals',
+    label: 'Handheld Report Approvals',
     exact: true,
-    description: 'Manage Handheld listing approvals.',
+    description: 'Manage handheld report approvals.',
   },
   {
     href: ADMIN_ROUTES.PC_LISTING_APPROVALS,
-    label: 'PC Listing Approvals',
+    label: 'PC Report Approvals',
     exact: true,
-    description: 'Manage PC listing approvals.',
+    description: 'Manage PC report approvals.',
   },
   {
     href: ADMIN_ROUTES.DEVICES,
@@ -297,7 +297,7 @@ export function getDeveloperNavItems(emulatorIds: string[]): AdminNavItem[] {
     href: ADMIN_ROUTES.LISTING_APPROVALS,
     label: 'My Emulator Approvals',
     exact: true,
-    description: 'Review and approve listings for your verified emulators.',
+    description: 'Review and approve handheld reports for your verified emulators.',
   })
 
   // Include PC listing approvals for developers as well
@@ -305,7 +305,7 @@ export function getDeveloperNavItems(emulatorIds: string[]): AdminNavItem[] {
     href: ADMIN_ROUTES.PC_LISTING_APPROVALS,
     label: 'My PC Approvals',
     exact: true,
-    description: 'Review and approve PC listings for your verified emulators.',
+    description: 'Review and approve PC reports for your verified emulators.',
   })
 
   // If multiple emulators, link to general emulators page; if single, link directly to that emulator's fields

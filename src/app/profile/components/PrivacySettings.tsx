@@ -115,7 +115,7 @@ function PrivacySettings(props: Props) {
         />
         <ToggleRow
           label="Show my bookmarks on my profile"
-          description="When off, your bookmarked listings are only visible to you"
+          description="When off, your bookmarked compatibility reports are only visible to you"
           checked={preferences.bookmarksVisible}
           onChange={(value) => handleToggle('bookmarksVisible', value)}
           disabled={updatePreferences.isPending}

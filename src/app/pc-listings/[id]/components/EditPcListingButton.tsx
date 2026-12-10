@@ -52,13 +52,13 @@ function EditPcListingButton(props: Props) {
 
   const buttonTitle = canEdit
     ? !isOwner
-      ? 'Edit PC listing (moderator override)'
+      ? 'Edit PC report (moderator override)'
       : isPending
-        ? 'Edit PC listing (pending approval - no time limit)'
-        : `Edit PC listing (${remainingMinutes} minutes remaining after approval)`
+        ? 'Edit PC report (pending approval - no time limit)'
+        : `Edit PC report (${remainingMinutes} minutes remaining after approval)`
     : timeExpired
       ? 'Edit time expired (60 minute limit after approval)'
-      : 'Cannot edit PC listing'
+      : 'Cannot edit PC report'
 
   return (
     <>

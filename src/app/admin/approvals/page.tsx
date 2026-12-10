@@ -155,27 +155,27 @@ function AdminApprovalsPage() {
 
   const approveMutation = api.listings.approveListing.useMutation({
     onSuccess: async () => {
-      toast.success('Listing approved successfully!')
+      toast.success('Report approved successfully!')
 
       await invalidateQueries()
       approvalModal.close()
     },
     onError: (err) => {
       console.error('Failed to approve listing:', err)
-      toast.error(`Failed to approve listing: ${getErrorMessage(err)}`)
+      toast.error(`Failed to approve report: ${getErrorMessage(err)}`)
     },
   })
 
   const rejectMutation = api.listings.rejectListing.useMutation({
     onSuccess: async () => {
-      toast.success('Listing rejected successfully!')
+      toast.success('Report rejected successfully!')
 
       await invalidateQueries()
       approvalModal.close()
     },
     onError: (err) => {
       console.error('Failed to reject listing:', err)
-      toast.error(`Failed to reject listing: ${getErrorMessage(err)}`)
+      toast.error(`Failed to reject report: ${getErrorMessage(err)}`)
     },
   })
 
@@ -188,7 +188,7 @@ function AdminApprovalsPage() {
     },
     onError: async (err) => {
       logger.error('Failed to bulk approve listings:', err)
-      toast.error(`Failed to bulk approve listings: ${getErrorMessage(err)}`)
+      toast.error(`Failed to bulk approve reports: ${getErrorMessage(err)}`)
       await invalidateQueries()
     },
   })
@@ -202,7 +202,7 @@ function AdminApprovalsPage() {
     },
     onError: async (err) => {
       logger.error('Failed to bulk reject listings:', err)
-      toast.error(`Failed to bulk reject listings: ${getErrorMessage(err)}`)
+      toast.error(`Failed to bulk reject reports: ${getErrorMessage(err)}`)
       await invalidateQueries()
     },
   })
@@ -291,7 +291,7 @@ function AdminApprovalsPage() {
   if (pendingListingsQuery.error) {
     return (
       <AdminErrorState
-        message={`Error loading pending listings: ${pendingListingsQuery.error.message}`}
+        message={`Error loading pending reports: ${pendingListingsQuery.error.message}`}
         onRetry={() => {
           void pendingListingsQuery.refetch()
         }}
@@ -304,8 +304,8 @@ function AdminApprovalsPage() {
 
   return (
     <AdminPageLayout
-      title="Listing Approvals"
-      description="Review and approve or reject pending listing submissions"
+      title="Handheld Report Approvals"
+      description="Review and approve or reject pending handheld report submissions"
       headerActions={
         <>
           <DisplayToggleButton
@@ -365,7 +365,7 @@ function AdminApprovalsPage() {
         />
       )}
 
-      <AdminSearchFilters<ApprovalSortField> table={table} searchPlaceholder="Search listings...">
+      <AdminSearchFilters<ApprovalSortField> table={table} searchPlaceholder="Search reports...">
         <ReviewRiskFilterButton
           isActive={reviewRiskFilter.isRiskOnly}
           onToggle={reviewRiskFilter.toggleRiskFilter}
@@ -415,7 +415,7 @@ function AdminApprovalsPage() {
       {/* Listings Table */}
       <AdminTableContainer>
         {pendingListingsQuery.isPending ? (
-          <LoadingSpinner text="Loading pending listings..." />
+          <LoadingSpinner text="Loading pending reports..." />
         ) : listings.length === 0 ? (
           <AdminTableNoResults
             icon={Clock}
@@ -601,7 +601,7 @@ function AdminApprovalsPage() {
                             PERMISSIONS.APPROVE_LISTINGS,
                           ) && (
                             <ApproveButton
-                              title="Approve Listing"
+                              title="Approve Handheld Report"
                               onClick={() =>
                                 approvalModal.open(
                                   listing,
@@ -616,7 +616,7 @@ function AdminApprovalsPage() {
                             PERMISSIONS.APPROVE_LISTINGS,
                           ) && (
                             <RejectButton
-                              title="Reject Listing"
+                              title="Reject Handheld Report"
                               onClick={() =>
                                 approvalModal.open(
                                   listing,
@@ -665,7 +665,7 @@ function AdminApprovalsPage() {
           isOpen={approvalModal.isOpen}
           onClose={approvalModal.close}
           decision={approvalModal.decision}
-          reportLabel="Listing"
+          reportLabel="Handheld Report"
           report={approvalModal.selectedReport}
           rejectionNotes={approvalModal.notes}
           onRejectionNotesChange={approvalModal.setNotes}

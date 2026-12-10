@@ -312,7 +312,7 @@ export const commentsRouter = createTRPCRouter({
       if (!comment) return ResourceError.comment.notFound()
       if (comment.deletedAt) return ResourceError.comment.alreadyDeleted()
       if (comment.pcListingId !== pcListingId) {
-        return AppError.badRequest('Comment does not belong to this PC listing')
+        return AppError.badRequest('Comment does not belong to this PC report')
       }
       if (!comment.pcListing) return ResourceError.pcListing.notFound()
 

@@ -67,7 +67,7 @@ export function PlatformStats(props: Props) {
       urgent: props.stats.pendingGamesCount > 5,
     },
     {
-      label: 'Pending Listings',
+      label: 'Pending Compatibility Reports',
       value: props.stats.pendingListingsCount + props.stats.pendingPcListingsCount,
       urgent: props.stats.pendingListingsCount + props.stats.pendingPcListingsCount > 10,
     },

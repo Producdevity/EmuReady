@@ -336,28 +336,28 @@ export class ResourceError {
     alreadyPending: () => AppError.badRequest('Report is already in pending status'),
     canOnlyEditOwn: () => AppError.forbidden('You can only edit your own report'),
     cannotEditRejected: () => AppError.badRequest('Rejected reports cannot be edited'),
-    notAccessible: () => AppError.forbidden('This listing is not accessible.'),
+    notAccessible: () => AppError.forbidden('This report is not accessible.'),
     editTimeExpired: (timeLimitMinutes: number) =>
       AppError.badRequest(
-        `You can only edit listings within ${timeLimitMinutes} minutes of approval`,
+        `You can only edit reports within ${timeLimitMinutes} minutes of approval`,
       ),
     requiresDeveloperToApprove: () =>
-      AppError.forbidden('You need to be at least a Developer to approve listings'),
+      AppError.forbidden('You need to be at least a Developer to approve reports'),
     requiresDeveloperToReject: () =>
-      AppError.forbidden('You need to be at least a Developer to reject listings'),
+      AppError.forbidden('You need to be at least a Developer to reject reports'),
     requiresModeratorToEdit: () =>
-      AppError.forbidden('You need to be at least a Moderator to edit listings'),
+      AppError.forbidden('You need to be at least a Moderator to edit reports'),
     requiresModeratorToUpdate: () =>
-      AppError.forbidden('You need to be at least a Moderator to update listings'),
+      AppError.forbidden('You need to be at least a Moderator to update reports'),
     requiresAdminOrDeveloper: () => AppError.forbidden('Admin or Developer access required'),
     mustBeVerifiedToApprove: () =>
-      AppError.forbidden('You can only approve listings for emulators you are verified for'),
+      AppError.forbidden('You can only approve reports for emulators you are verified for'),
     mustBeVerifiedToReject: () =>
-      AppError.forbidden('You can only reject listings for emulators you are verified for'),
+      AppError.forbidden('You can only reject reports for emulators you are verified for'),
     mustBeVerifiedToViewConfigs: () =>
       AppError.forbidden('You can only view configs for emulators you are verified for'),
     cannotApproveBannedUser: (banReason: string) =>
-      AppError.badRequest(`Cannot approve listing: Author is currently banned (${banReason})`),
+      AppError.badRequest(`Cannot approve report: Author is currently banned (${banReason})`),
   }
 
   static pcListing = {
@@ -369,7 +369,7 @@ export class ResourceError {
     notPending: () => AppError.notFound('Pending PC report not found or already processed'),
     alreadyPending: () => AppError.badRequest('PC report is already in pending status'),
     canOnlyEditOwn: () => AppError.forbidden('You can only edit your own PC report'),
-    canOnlyDeleteOwn: () => AppError.forbidden('You can only delete your own PC listings'),
+    canOnlyDeleteOwn: () => AppError.forbidden('You can only delete your own PC reports'),
     cannotEditRejected: () => AppError.badRequest('Rejected PC reports cannot be edited'),
     editTimeExpired: (timeLimitMinutes: number) =>
       AppError.badRequest(
@@ -377,15 +377,15 @@ export class ResourceError {
       ),
     approvalTimeNotFound: () => AppError.internalError('Approval time not found for PC report'),
     requiresDeveloperToView: () =>
-      AppError.forbidden('You need to be at least a Developer to view pending PC listings'),
+      AppError.forbidden('You need to be at least a Developer to view pending PC reports'),
     requiresDeveloperToApprove: () =>
-      AppError.forbidden('You need to be at least a Developer to approve PC listings'),
+      AppError.forbidden('You need to be at least a Developer to approve PC reports'),
     requiresDeveloperToReject: () =>
-      AppError.forbidden('You need to be at least a Developer to reject PC listings'),
+      AppError.forbidden('You need to be at least a Developer to reject PC reports'),
     mustBeVerifiedToApprove: () =>
-      AppError.forbidden('You can only approve PC listings for emulators you are verified for'),
+      AppError.forbidden('You can only approve PC reports for emulators you are verified for'),
     mustBeVerifiedToReject: () =>
-      AppError.forbidden('You can only reject PC listings for emulators you are verified for'),
+      AppError.forbidden('You can only reject PC reports for emulators you are verified for'),
     cannotApproveBannedUser: (banReason: string) =>
       AppError.badRequest(`Cannot approve PC report: Author is currently banned (${banReason})`),
     bulkAlreadyProcessed: () =>
@@ -539,7 +539,7 @@ export class ResourceError {
   static bookmark = {
     notFound: () => AppError.notFound('Bookmark'),
     cannotBookmarkNonApproved: () =>
-      AppError.badRequest('Cannot bookmark a listing that is not approved'),
+      AppError.badRequest('Cannot bookmark a report that is not approved'),
   }
 
   static gameFollow = {

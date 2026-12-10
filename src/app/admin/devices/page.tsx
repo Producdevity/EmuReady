@@ -39,7 +39,7 @@ const DEVICES_COLUMNS: ColumnDefinition[] = [
   { key: 'brand', label: 'Brand', defaultVisible: true },
   { key: 'model', label: 'Model', defaultVisible: true },
   { key: 'soc', label: 'SoC', defaultVisible: true },
-  { key: 'listings', label: 'Listings', defaultVisible: false },
+  { key: 'listings', label: 'Reports', defaultVisible: false },
   { key: 'actions', label: 'Actions', alwaysVisible: true },
 ]
 
@@ -149,12 +149,12 @@ function AdminDevicesPage() {
               color: 'blue',
             },
             {
-              label: 'With Listings',
+              label: 'With Reports',
               value: devicesStatsQuery.data.withListings,
               color: 'green',
             },
             {
-              label: 'No Listings',
+              label: 'No Reports',
               value: devicesStatsQuery.data.withoutListings,
               color: 'gray',
             },
@@ -215,7 +215,7 @@ function AdminDevicesPage() {
                 )}
                 {columnVisibility.isColumnVisible('listings') && (
                   <SortableHeader
-                    label="Listings"
+                    label="Reports"
                     field="listings"
                     currentSortField={table.sortField}
                     currentSortDirection={table.sortDirection}

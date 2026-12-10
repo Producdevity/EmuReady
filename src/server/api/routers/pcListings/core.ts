@@ -104,7 +104,7 @@ export const coreRouter = createTRPCRouter({
       return {
         canEdit: false,
         isOwner: false,
-        reason: 'PC listing not found',
+        reason: 'PC report not found',
       }
     }
 
@@ -114,19 +114,19 @@ export const coreRouter = createTRPCRouter({
       return {
         canEdit: true,
         isOwner,
-        reason: 'Moderator can edit any PC listing',
+        reason: 'Moderator can edit any PC report',
       }
     }
 
     if (!isOwner) {
-      return { canEdit: false, isOwner: false, reason: 'Not your PC listing' }
+      return { canEdit: false, isOwner: false, reason: 'Not your PC report' }
     }
 
     if (pcListing.status === ApprovalStatus.PENDING) {
       return {
         canEdit: true,
         isOwner: true,
-        reason: 'Pending PC listings can always be edited',
+        reason: 'Pending PC reports can always be edited',
         isPending: true,
       }
     }
@@ -135,7 +135,7 @@ export const coreRouter = createTRPCRouter({
       return {
         canEdit: false,
         isOwner: true,
-        reason: 'Rejected PC listings cannot be edited. Please create a new listing.',
+        reason: 'Rejected PC reports cannot be edited. Please create a new report.',
       }
     }
 
@@ -176,7 +176,7 @@ export const coreRouter = createTRPCRouter({
     return {
       canEdit: false,
       isOwner: true,
-      reason: 'Invalid PC listing status',
+      reason: 'Invalid PC report status',
     }
   }),
 
@@ -333,7 +333,7 @@ export const coreRouter = createTRPCRouter({
         break
 
       default:
-        return AppError.badRequest('Invalid PC listing status')
+        return AppError.badRequest('Invalid PC report status')
     }
 
     const [performance] = await Promise.all([

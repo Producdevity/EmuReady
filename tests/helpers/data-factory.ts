@@ -599,7 +599,7 @@ async function expectOwnReportBlocked(page: Page, fixture: ListingFixture): Prom
 
   await reportButton.click()
   const dialog = await submitReportDialog(page, 'E2E own-listing report rejection check')
-  await expect(dialog.getByText(/cannot report your own listing/i)).toBeVisible()
+  await expect(dialog.getByText(/cannot report your own (pc )?compatibility report/i)).toBeVisible()
 }
 
 export async function expectOwnHandheldReportBlocked(page: Page): Promise<void> {

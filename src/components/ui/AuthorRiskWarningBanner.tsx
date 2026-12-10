@@ -42,7 +42,7 @@ export function AuthorRiskWarningBanner(props: Props) {
             </div>
           ))}
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Review this listing carefully before making a decision.
+            Review this report carefully before making a decision.
           </p>
         </div>
       </div>

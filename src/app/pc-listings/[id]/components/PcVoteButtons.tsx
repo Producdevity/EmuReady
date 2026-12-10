@@ -39,7 +39,7 @@ function PcVoteButtons(props: Props) {
       reportType="pc"
       VotingHelpModal={VotingHelpModal}
       labels={{
-        signInMessage: 'Please sign in to verify this PC listing',
+        signInMessage: 'Please sign in to verify this PC report',
       }}
     />
   )

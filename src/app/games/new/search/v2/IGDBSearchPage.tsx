@@ -126,7 +126,7 @@ function IGDBSearchContent() {
     async (gameId: string) => {
       const confirmViewGame = await confirm({
         title: 'Game Added Successfully!',
-        description: 'Would you like to add a handheld device listing or PC listing for this game?',
+        description: 'Would you like to add a handheld report or PC report for this game?',
         confirmText: 'View Game',
       })
 

@@ -47,7 +47,7 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
     })
 
     await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await verifyTrustLogContains(page, 'created a listing')
+      await verifyTrustLogContains(page, 'created a report')
     })
   })
 
@@ -125,7 +125,7 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
     })
 
     await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await verifyTrustLogContains(page, 'upvoted a listing')
+      await verifyTrustLogContains(page, 'upvoted a report')
     })
   })
 
@@ -146,7 +146,7 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
     })
 
     await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await verifyTrustLogContains(page, 'upvoted a listing')
+      await verifyTrustLogContains(page, 'upvoted a report')
     })
   })
 

@@ -209,7 +209,7 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
             <div className="space-y-4">
               <div>
                 <h4 className="font-medium text-gray-800 dark:text-gray-200 mb-2">
-                  Listing Reports
+                  Flags on Handheld Reports
                 </h4>
                 {reportsQuery.data && reportsQuery.data.listingReports.length > 0 ? (
                   <ul className="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -241,12 +241,14 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
                     )}
                   </ul>
                 ) : (
-                  <p className="text-sm text-gray-600 dark:text-gray-400">No listing reports.</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    No handheld reports were flagged.
+                  </p>
                 )}
               </div>
               <div>
                 <h4 className="font-medium text-gray-800 dark:text-gray-200 mb-2">
-                  PC Listing Reports
+                  Flags on PC Reports
                 </h4>
                 {reportsQuery.data && reportsQuery.data.pcListingReports.length > 0 ? (
                   <ul className="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -278,7 +280,9 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
                     )}
                   </ul>
                 ) : (
-                  <p className="text-sm text-gray-600 dark:text-gray-400">No PC listing reports.</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    No PC reports were flagged.
+                  </p>
                 )}
               </div>
             </div>

@@ -78,7 +78,7 @@ function renderReviewModal(overrides: Partial<CompatibilityReportReviewItem> = {
       isOpen
       onClose={onClose}
       decision={CompatibilityReportReviewDecision.APPROVED}
-      reportLabel="Listing"
+      reportLabel="Handheld Report"
       report={report}
       rejectionNotes=""
       onRejectionNotesChange={onRejectionNotesChange}
@@ -129,7 +129,7 @@ describe('CompatibilityReportReviewModal', () => {
     renderReviewModal()
 
     expect(
-      screen.getByRole('dialog', { name: 'Approve Listing: Mario Kart 8 Deluxe' }),
+      screen.getByRole('dialog', { name: 'Approve Handheld Report: Mario Kart 8 Deluxe' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Review Risk Warning')).toBeInTheDocument()
     expect(screen.getByText('Submission Risk')).toBeInTheDocument()
@@ -147,7 +147,7 @@ describe('CompatibilityReportReviewModal', () => {
         isOpen
         onClose={vi.fn()}
         decision={CompatibilityReportReviewDecision.REJECTED}
-        reportLabel="PC Listing"
+        reportLabel="PC Report"
         report={{
           ...baseReport,
           hardware: {
@@ -164,7 +164,7 @@ describe('CompatibilityReportReviewModal', () => {
     )
 
     expect(
-      screen.getByRole('dialog', { name: 'Reject PC Listing: Mario Kart 8 Deluxe' }),
+      screen.getByRole('dialog', { name: 'Reject PC Report: Mario Kart 8 Deluxe' }),
     ).toBeInTheDocument()
     expect(screen.getByText('CPU:')).toBeInTheDocument()
     expect(screen.getByText(/Ryzen 7/)).toBeInTheDocument()
@@ -224,7 +224,7 @@ describe('CompatibilityReportReviewModal', () => {
         isOpen
         onClose={vi.fn()}
         decision={CompatibilityReportReviewDecision.APPROVED}
-        reportLabel="Listing"
+        reportLabel="Handheld Report"
         report={{
           ...baseReport,
           authorId: 'author-1',
@@ -237,7 +237,7 @@ describe('CompatibilityReportReviewModal', () => {
       />,
     )
 
-    expect(screen.getByRole('dialog', { name: /approve listing/i })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: /approve handheld report/i })).toBeInTheDocument()
     expect(screen.getByText('Device')).toBeInTheDocument()
     expect(screen.getByText(/ASUS ROG Ally/)).toBeInTheDocument()
   })
@@ -248,7 +248,7 @@ describe('CompatibilityReportReviewModal', () => {
         isOpen
         onClose={vi.fn()}
         decision={CompatibilityReportReviewDecision.REJECTED}
-        reportLabel="PC Listing"
+        reportLabel="PC Report"
         report={{
           ...baseReport,
           authorId: 'author-1',
@@ -262,7 +262,7 @@ describe('CompatibilityReportReviewModal', () => {
       />,
     )
 
-    expect(screen.getByRole('dialog', { name: /reject pc listing/i })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: /reject pc report/i })).toBeInTheDocument()
     expect(screen.getByText('Hardware')).toBeInTheDocument()
     expect(screen.getByText(/Ryzen 7/)).toBeInTheDocument()
     expect(screen.getByText(/RTX 4070/)).toBeInTheDocument()

@@ -193,7 +193,7 @@ function PcListingsPage() {
   })
 
   if (listingsQuery?.error) {
-    return <div className="p-8 text-center text-red-500">Failed to load PC listings.</div>
+    return <div className="p-8 text-center text-red-500">Failed to load PC reports.</div>
   }
 
   return (
