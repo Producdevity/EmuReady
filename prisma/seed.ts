@@ -17,6 +17,7 @@ import socSeeder from './seeders/socSeeder'
 import systemsSeeder from './seeders/systemsSeeder'
 import userModerationFixturesSeeder from './seeders/userModerationFixturesSeeder'
 import usersSeeder from './seeders/usersSeeder'
+import xendroidCustomFieldsSeeder from './seeders/xendroidCustomFieldsSeeder'
 import { batchOperations } from '../src/server/utils/transactions'
 
 const prisma = createPrismaClient()
@@ -70,6 +71,19 @@ async function main() {
   const seedPcListingsOnly = args.includes('--pc-listings-only')
   const seedCpusOnly = args.includes('--cpus-only')
   const seedGpusOnly = args.includes('--gpus-only')
+  const seedXendroidCustomFieldsOnly = args.includes('--xendroid-custom-fields-only')
+  const dryRun = args.includes('--dry-run')
+
+  if (dryRun && !seedXendroidCustomFieldsOnly) {
+    throw new Error('--dry-run is only supported with --xendroid-custom-fields-only')
+  }
+
+  if (seedXendroidCustomFieldsOnly) {
+    const { host, pathname } = new URL(process.env.DATABASE_URL ?? '')
+    console.info(`Syncing XenDroid and Xendroid+ custom fields on ${host}${pathname}`)
+    await xendroidCustomFieldsSeeder(prisma, { dryRun })
+    return
+  }
 
   if (clearDbTestDataArg) {
     console.info('🧹 Clearing test data only...')
@@ -134,6 +148,7 @@ async function main() {
       await azaharCustomFieldsSeeder(prisma)
       await edenCustomFieldsSeeder(prisma)
       await gamenativeCustomFieldsSeeder(prisma)
+      await xendroidCustomFieldsSeeder(prisma)
       console.info('✅ Custom fields seeded successfully!')
     } catch (error) {
       console.error('❌ Error seeding custom fields:', error)
@@ -207,6 +222,7 @@ async function main() {
     await azaharCustomFieldsSeeder(prisma)
     await edenCustomFieldsSeeder(prisma)
     await gamenativeCustomFieldsSeeder(prisma)
+    await xendroidCustomFieldsSeeder(prisma)
     await customFieldTemplatesSeeder(prisma)
     await socSeeder(prisma)
     await cpuSeeder(prisma)

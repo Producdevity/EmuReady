@@ -6,7 +6,7 @@ type EmulatorData = {
   logo: string
 }
 
-const emulators: EmulatorData[] = [
+export const emulators: EmulatorData[] = [
   {
     name: 'AetherSX2',
     supportedSystemNames: ['Sony PlayStation 2'],
