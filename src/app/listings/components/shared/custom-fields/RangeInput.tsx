@@ -31,15 +31,22 @@ export function RangeInput({
   const [draft, setDraft] = useState<string | null>(null)
   const step = 10 ** -decimals
 
+  /** Like the slider, steps count from the minimum and never pass the maximum. */
+  function toNearestStep(typed: number) {
+    const lastStep = Math.floor(removeFloatError((max - min) / step))
+    const nearestStep = Math.round(removeFloatError((typed - min) / step))
+    return removeFloatError(min + Math.min(lastStep, Math.max(0, nearestStep)) * step)
+  }
+
   function handleType(text: string) {
     setDraft(text)
     const typed = parseFloat(text)
-    if (typed >= min && typed <= max) onChange(round(typed, decimals))
+    if (typed >= min && typed <= max) onChange(toNearestStep(typed))
   }
 
   function handleLeave() {
     const typed = parseFloat(draft ?? '')
-    if (!Number.isNaN(typed)) onChange(round(Math.min(max, Math.max(min, typed)), decimals))
+    if (!Number.isNaN(typed)) onChange(toNearestStep(typed))
     setDraft(null)
   }
 
@@ -86,6 +93,7 @@ export function RangeInput({
   )
 }
 
-function round(value: number, decimals: number) {
-  return Number(value.toFixed(decimals))
+/** Removes noise such as the last digit of 0.30000000000000004. */
+function removeFloatError(value: number) {
+  return Number(value.toFixed(10))
 }

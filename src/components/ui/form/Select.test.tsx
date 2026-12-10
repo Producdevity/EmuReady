@@ -11,6 +11,8 @@ const options: SelectChoice<Status>[] = [
   { value: 'CLOSED', label: 'Closed' },
 ]
 
+const filterOptions: SelectChoice[] = options.map((option) => ({ ...option }))
+
 describe('Select', () => {
   it('connects each label with its own field', async () => {
     const user = userEvent.setup()
@@ -56,5 +58,15 @@ describe('Select', () => {
     expect(screen.getByText('Choose a status')).toBeDisabled()
     await user.selectOptions(field, 'Open')
     expect(onChange).toHaveBeenCalledExactlyOnceWith('OPEN')
+  })
+
+  it('does not pretend that another option is chosen when the value is not in the list', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<Select label="Status" value="ARCHIVED" onChange={onChange} options={filterOptions} />)
+    const field = screen.getByRole('combobox')
+    expect(field).toHaveDisplayValue('Unavailable')
+    await user.selectOptions(field, 'All statuses')
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('')
   })
 })

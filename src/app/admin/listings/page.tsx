@@ -30,7 +30,10 @@ import {
   LocalizedDate,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
-import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
+import {
+  useChosenEmulator,
+  useEmulatorOptions,
+} from '@/features/emulators/client/hooks/useEmulatorOptions'
 import {
   useEmulatorLogos,
   useLocalStorage,
@@ -116,6 +119,7 @@ function AdminListingsPage() {
     systemId: { parse: (s) => s || '', serialize: (v) => v || '', defaultValue: '' },
     emulatorId: { parse: (s) => s || '', serialize: (v) => v || '', defaultValue: '' },
   })
+  const chosenEmulator = useChosenEmulator(filters.emulatorId)
 
   const deleteListing = api.listings.delete.useMutation({
     onSuccess: () => {
@@ -264,6 +268,7 @@ function AdminListingsPage() {
             value={filters.emulatorId}
             onChange={(value) => setFilter('emulatorId', value ?? '')}
             options={emulatorOptions}
+            selectedOption={chosenEmulator}
             placeholder="All emulators"
             searchPlaceholder="Search emulators..."
             className="w-full sm:w-64"

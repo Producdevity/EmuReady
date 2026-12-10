@@ -50,6 +50,8 @@ export function Select<TValue extends string>({
   const generatedId = useId()
   const id = selectProps.id ?? generatedId
 
+  const isUnknownValue = Boolean(value) && !options.some((option) => option.value === value)
+
   function handleChange(event: ChangeEvent<HTMLSelectElement>) {
     const option = options.find((candidate) => candidate.value === event.target.value)
     if (option) onChange(option.value)
@@ -75,6 +77,12 @@ export function Select<TValue extends string>({
         {placeholder !== undefined && (
           <option value="" disabled hidden>
             {placeholder}
+          </option>
+        )}
+        {/* Without this, the browser would show the first option as if it was chosen. */}
+        {isUnknownValue && (
+          <option value={value ?? ''} disabled hidden>
+            Unavailable
           </option>
         )}
         {options.map((option) => (

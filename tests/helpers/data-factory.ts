@@ -151,7 +151,7 @@ async function fillPcListingForm(page: Page, candidate: PcListingCandidate): Pro
 
   const osSelect = page.getByRole('combobox', { name: 'Operating System' })
   await expect(osSelect).toBeVisible()
-  await osSelect.selectOption({ index: 1 })
+  await osSelect.selectOption({ label: 'Windows' })
 
   const osVersionInput = page.getByPlaceholder(/windows 11|ubuntu/i)
   await expect(osVersionInput).toBeVisible()

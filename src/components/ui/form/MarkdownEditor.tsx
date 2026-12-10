@@ -17,6 +17,7 @@ import {
   Strikethrough,
 } from 'lucide-react'
 import { type ComponentProps, type Ref, useId, useImperativeHandle, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { MarkdownRenderer } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { FieldShell, type FieldSize, getFieldControlClassName } from './FieldShell'
@@ -88,7 +89,17 @@ export function MarkdownEditor({ ref, ...props }: Props) {
   const [isHelpOpen, setIsHelpOpen] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
   const textAreaRef = useRef<HTMLTextAreaElement>(null)
-  useImperativeHandle(ref, () => ({ focus: () => textAreaRef.current?.focus() }), [])
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => {
+        // A hidden field can't get the focus, so the preview has to be gone first.
+        flushSync(() => setIsPreview(false))
+        textAreaRef.current?.focus()
+      },
+    }),
+    [],
+  )
 
   const text = props.value ?? ''
   const height = `${(props.rows ?? 4) * 1.5 + 1}rem`
