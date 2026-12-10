@@ -139,9 +139,9 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
               setSearchTerm(ev.target.value)
             }}
             onKeyDown={handleKeyPress}
+            aria-label="Search for a game on IGDB"
             placeholder="Search for a game on IGDB..."
             disabled={isLoading}
-            containerClassName="flex-1"
             className="flex-1"
           />
           <Button

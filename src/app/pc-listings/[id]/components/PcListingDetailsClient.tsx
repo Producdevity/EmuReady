@@ -22,6 +22,7 @@ import { CompatibilityReportApprovalActions } from '@/components/compatibility/r
 import { BannedUserBadge, Button, Card } from '@/components/ui'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import BookmarkButton from '@/features/bookmarks/client/components/BookmarkButton'
+import { FlagReportButton } from '@/features/reports/flag/client/components/FlagReportButton'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
@@ -29,7 +30,6 @@ import { roleIncludesRole } from '@/utils/permission-system'
 import { type PcOs, Role } from '@orm'
 import EditPcListingButton from './EditPcListingButton'
 import PcCommentThread from './PcCommentThread'
-import PcReportListingButton from './PcReportListingButton'
 import PcVoteButtons from './PcVoteButtons'
 import VerifyPcListingButton from './VerifyPcListingButton'
 
@@ -228,8 +228,9 @@ function PcListingDetailsClient(props: Props) {
 
               <ActionButtonsStack>
                 <EditPcListingButton pcListingId={props.pcListing.id} onSuccess={refreshData} />
-                <PcReportListingButton
-                  pcListingId={props.pcListing.id}
+                <FlagReportButton
+                  reportType="pc"
+                  reportId={props.pcListing.id}
                   authorId={props.pcListing.authorId}
                   currentUserId={currentUserQuery.data?.id}
                   onSuccess={refreshData}

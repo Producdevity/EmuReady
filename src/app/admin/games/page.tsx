@@ -19,12 +19,13 @@ import {
   Badge,
   Button,
   DeleteButton,
-  Dropdown,
   EditButton,
   ImageRenderer,
   LoadingSpinner,
   Pagination,
   RejectButton,
+  Select,
+  type SelectChoice,
   SortableHeader,
   Tooltip,
   TooltipContent,
@@ -49,6 +50,13 @@ import { ApprovalStatus } from '@orm'
 
 type Game = RouterOutput['games']['get']['games'][number]
 type GameSortField = 'title' | 'system.name' | 'listingsCount' | 'submittedAt' | 'status'
+
+const STATUS_OPTIONS: SelectChoice<ApprovalStatus | ''>[] = [
+  { value: '', label: 'All Status' },
+  { value: ApprovalStatus.APPROVED, label: 'Approved' },
+  { value: ApprovalStatus.PENDING, label: 'Pending' },
+  { value: ApprovalStatus.REJECTED, label: 'Rejected' },
+]
 
 const GAMES_COLUMNS: ColumnDefinition[] = [
   { key: 'game', label: 'Game', defaultVisible: true },
@@ -83,7 +91,7 @@ function AdminGamesPage() {
         s === ApprovalStatus.APPROVED ||
         s === ApprovalStatus.PENDING ||
         s === ApprovalStatus.REJECTED
-          ? (s as ApprovalStatus)
+          ? s
           : null,
       serialize: (v) => v ?? '',
       defaultValue: null,
@@ -154,11 +162,6 @@ function AdminGamesPage() {
     deleteGame.mutate({ id: game.id } satisfies RouterInput['games']['delete'])
   }
 
-  const handleSystemChange = (value: string) => setFilter('systemId', value)
-
-  const handleStatusFilterChange = (value: string) =>
-    setFilter('status', value === '' ? null : (value as ApprovalStatus))
-
   const handleImageClick = (game: Game) => {
     setSelectedGameForImagePreview(game)
     setIsImagePreviewOpen(true)
@@ -208,13 +211,6 @@ function AdminGamesPage() {
     })) ?? []),
   ]
 
-  const STATUS_OPTIONS = [
-    { value: '', label: 'All Status' },
-    { value: ApprovalStatus.APPROVED, label: 'Approved' },
-    { value: ApprovalStatus.PENDING, label: 'Pending' },
-    { value: ApprovalStatus.REJECTED, label: 'Rejected' },
-  ]
-
   return (
     <AdminPageLayout
       title="Games Management"
@@ -257,16 +253,22 @@ function AdminGamesPage() {
         searchPlaceholder="Search games by title..."
         onClear={() => clearAll()}
       >
-        <div className="flex gap-2">
-          <Dropdown
+        <div className="flex flex-wrap gap-2">
+          <Select
+            label="System"
+            hideLabel
             options={SYSTEM_OPTIONS}
             value={filters.systemId}
-            onChange={(value) => handleSystemChange(value)}
+            onChange={(value) => setFilter('systemId', value)}
+            className="w-full sm:w-52"
           />
-          <Dropdown
+          <Select
+            label="Status"
+            hideLabel
             options={STATUS_OPTIONS}
             value={filters.status ?? ''}
-            onChange={(value) => handleStatusFilterChange(value)}
+            onChange={(value) => setFilter('status', value === '' ? null : value)}
+            className="w-full sm:w-40"
           />
         </div>
       </AdminSearchFilters>

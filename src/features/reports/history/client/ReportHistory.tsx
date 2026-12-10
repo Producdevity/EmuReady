@@ -12,6 +12,8 @@ import {
   LocalizedDate,
   Pagination,
   SegmentedTabs,
+  Select,
+  type SelectChoice,
 } from '@/components/ui'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
@@ -24,6 +26,11 @@ const statusLabels: Record<ApprovalStatus, string> = {
   [ApprovalStatus.PENDING]: 'Pending',
   [ApprovalStatus.REJECTED]: 'Rejected',
 }
+
+const statusOptions: SelectChoice<ApprovalStatus | ''>[] = [
+  { value: '', label: 'All statuses' },
+  ...Object.values(ApprovalStatus).map((value) => ({ value, label: statusLabels[value] })),
+]
 
 export function ReportHistory() {
   const [kind, setKind] = useState<z.output<typeof ListingType>>('handheld')
@@ -81,22 +88,16 @@ export function ReportHistory() {
             setPage(1)
           }}
         />
-        <Input
-          as="select"
-          aria-label="Approval status"
+        <Select
+          label="Approval status"
+          hideLabel
+          options={statusOptions}
           value={status ?? ''}
-          onChange={(event) => {
-            setStatus(Object.values(ApprovalStatus).find((value) => value === event.target.value))
+          onChange={(value) => {
+            setStatus(value || undefined)
             setPage(1)
           }}
-        >
-          <option value="">All statuses</option>
-          {Object.values(ApprovalStatus).map((value) => (
-            <option key={value} value={value}>
-              {statusLabels[value]}
-            </option>
-          ))}
-        </Input>
+        />
       </div>
 
       {history.isPending ? (

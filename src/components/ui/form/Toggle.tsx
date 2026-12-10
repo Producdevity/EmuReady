@@ -1,76 +1,70 @@
 'use client'
 
+import * as SwitchPrimitive from '@radix-ui/react-switch'
+import { type ReactNode, useId } from 'react'
 import { cn } from '@/lib/utils'
 
-// Size-based styling
 const sizeClasses = {
-  sm: {
-    toggle: 'w-8 h-4',
-    circle: 'w-2.5 h-2.5',
-    translate: 'translate-x-4',
-  },
-  md: {
-    toggle: 'w-11 h-6',
-    circle: 'w-4 h-4',
-    translate: 'translate-x-5',
-  },
-  lg: {
-    toggle: 'w-14 h-7',
-    circle: 'w-5 h-5',
-    translate: 'translate-x-7',
-  },
+  sm: { track: 'h-5 w-9', thumb: 'size-4 data-[state=checked]:translate-x-4' },
+  md: { track: 'h-6 w-11', thumb: 'size-5 data-[state=checked]:translate-x-5' },
 }
 
 interface Props {
   checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean
+  size?: keyof typeof sizeClasses
   className?: string
-  size?: 'sm' | 'md' | 'lg'
 }
 
-type Label = { label: string; 'aria-label'?: string } | { label?: never; 'aria-label': string }
+type Name =
+  | { label: ReactNode; 'aria-label'?: never; 'aria-labelledby'?: never }
+  | { label?: never; 'aria-label': string; 'aria-labelledby'?: never }
+  | { label?: never; 'aria-label'?: never; 'aria-labelledby': string }
 
-export function Toggle(props: Props & Label) {
-  const size = props.size ?? 'md'
+export function Toggle(props: Props & Name & { 'aria-describedby'?: string }) {
+  const id = useId()
+  const size = sizeClasses[props.size ?? 'md']
 
-  return (
-    <label
+  const control = (
+    <SwitchPrimitive.Root
+      id={id}
+      checked={props.checked}
+      onCheckedChange={props.onChange}
+      disabled={props.disabled}
+      aria-label={props['aria-label']}
+      aria-labelledby={props['aria-labelledby']}
+      aria-describedby={props['aria-describedby']}
       className={cn(
-        'inline-flex items-center cursor-pointer',
-        props.disabled ? 'opacity-50 cursor-not-allowed' : '',
-        props.className,
+        // The pseudo-element makes the touch area at least 44px high and wide.
+        'relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-gray-300 transition-colors after:absolute after:top-1/2 after:left-1/2 after:size-full after:-translate-1/2 after:content-[""] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-blue-600 pointer-coarse:after:size-11 dark:bg-gray-600 dark:ring-offset-gray-900 dark:data-[state=checked]:bg-blue-500',
+        size.track,
+        props.label === undefined && props.className,
       )}
     >
-      <div className="relative">
-        <input
-          type="checkbox"
-          aria-label={props['aria-label']}
-          className="sr-only"
-          checked={props.checked}
-          disabled={props.disabled ?? false}
-          onChange={(ev) => props.onChange(ev.target.checked)}
-        />
-        <div
-          className={`${sizeClasses[size].toggle} rounded-full peer 
-          transition-colors duration-300 ease-in-out
-          ${props.checked ? 'bg-blue-600 dark:bg-blue-500' : 'bg-gray-200 dark:bg-gray-700'}`}
-        />
-        <div
-          className={cn(
-            'absolute left-1 top-1/2 -translate-y-1/2',
-            sizeClasses[size].circle,
-            'bg-white rounded-full shadow-md transition-all duration-300 ease-in-out',
-            props.checked ? sizeClasses[size].translate : 'translate-x-0',
-            props.checked ? 'scale-110' : 'scale-100',
-          )}
-        />
-      </div>
-      {props.label && (
-        <span className="ml-3 text-sm font-medium text-gray-900 dark:text-gray-300">
-          {props.label}
-        </span>
-      )}
-    </label>
+      <SwitchPrimitive.Thumb
+        className={cn(
+          'pointer-events-none block rounded-full bg-white shadow transition-transform motion-reduce:transition-none',
+          size.thumb,
+        )}
+      />
+    </SwitchPrimitive.Root>
+  )
+
+  if (props.label === undefined) return control
+
+  return (
+    <div className={cn('inline-flex items-center gap-3', props.className)}>
+      {control}
+      <label
+        htmlFor={id}
+        className={cn(
+          'text-sm font-medium text-gray-900 dark:text-gray-200',
+          props.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+        )}
+      >
+        {props.label}
+      </label>
+    </div>
   )
 }

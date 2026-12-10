@@ -12,9 +12,10 @@ import {
   Badge,
   Button,
   ColumnVisibilityControl,
-  Dropdown,
   LoadingSpinner,
   Pagination,
+  Select,
+  type SelectChoice,
   SortableHeader,
   useConfirmDialog,
   ViewButton,
@@ -31,6 +32,19 @@ import { exportCsv } from '@/utils/export-csv'
 import { EntitlementSource, EntitlementStatus } from '@orm'
 import EntitlementDetailsModal from './components/EntitlementDetailsModal'
 import GrantEntitlementModal from './components/GrantEntitlementModal'
+
+const SOURCE_OPTIONS: SelectChoice<EntitlementSource | ''>[] = [
+  { value: '', label: 'All sources' },
+  { value: EntitlementSource.PLAY, label: EntitlementSource.PLAY },
+  { value: EntitlementSource.PATREON, label: EntitlementSource.PATREON },
+  { value: EntitlementSource.MANUAL, label: EntitlementSource.MANUAL },
+]
+
+const STATUS_OPTIONS: SelectChoice<EntitlementStatus | ''>[] = [
+  { value: '', label: 'All statuses' },
+  { value: EntitlementStatus.ACTIVE, label: EntitlementStatus.ACTIVE },
+  { value: EntitlementStatus.REVOKED, label: EntitlementStatus.REVOKED },
+]
 
 type SortField = 'grantedAt' | 'revokedAt' | 'source' | 'status' | 'userEmail' | 'userName'
 type Entitlement = RouterOutput['adminEntitlements']['list']['items'][number]
@@ -214,24 +228,21 @@ export default function AdminEntitlementsPage() {
       <AdminStatsDisplay stats={stats} isLoading={statsQuery.isPending} />
 
       <AdminSearchFilters table={table} searchPlaceholder="Search by email/name/reference…">
-        <Dropdown
-          options={[
-            { value: '', label: 'All sources' },
-            { value: EntitlementSource.PLAY, label: EntitlementSource.PLAY },
-            { value: EntitlementSource.PATREON, label: EntitlementSource.PATREON },
-            { value: EntitlementSource.MANUAL, label: EntitlementSource.MANUAL },
-          ]}
-          value={source}
+        <Select
+          label="Source"
+          hideLabel
+          options={SOURCE_OPTIONS}
+          value={parseSource(source) ?? ''}
           onChange={(value) => table.setAdditionalParam('source', value)}
+          className="w-full sm:w-44"
         />
-        <Dropdown
-          options={[
-            { value: '', label: 'All statuses' },
-            { value: EntitlementStatus.ACTIVE, label: EntitlementStatus.ACTIVE },
-            { value: EntitlementStatus.REVOKED, label: EntitlementStatus.REVOKED },
-          ]}
-          value={status}
+        <Select
+          label="Status"
+          hideLabel
+          options={STATUS_OPTIONS}
+          value={parseStatus(status) ?? ''}
           onChange={(value) => table.setAdditionalParam('status', value)}
+          className="w-full sm:w-44"
         />
       </AdminSearchFilters>
 

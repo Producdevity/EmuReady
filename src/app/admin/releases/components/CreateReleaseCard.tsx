@@ -1,26 +1,24 @@
 'use client'
 
 import { Upload } from 'lucide-react'
-import { useMemo, useState, useCallback, type DragEvent, type ChangeEvent } from 'react'
+import { useMemo, useState, useCallback, useId, type DragEvent, type ChangeEvent } from 'react'
 import { digestSha256 } from '@/app/admin/releases/utils/digestSha256'
-import { Card, Button, Dropdown, Input, Toggle } from '@/components/ui'
+import { Card, Button, Input, Select, type SelectChoice, TextArea, Toggle } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { bytesToHuman } from '@/utils/text'
 
-interface ChannelOption {
-  value: 'stable' | 'beta'
-  label: string
-}
+type Channel = 'stable' | 'beta'
 
-const CHANNEL_OPTIONS: ChannelOption[] = [
+const CHANNEL_OPTIONS: SelectChoice<Channel>[] = [
   { value: 'stable', label: 'Stable' },
   { value: 'beta', label: 'Beta' },
 ]
 
 export default function CreateReleaseCard() {
   const utils = api.useUtils()
-  const [channel, setChannel] = useState<ChannelOption['value']>('stable')
+  const idPrefix = useId()
+  const [channel, setChannel] = useState<Channel>('stable')
   const [versionCode, setVersionCode] = useState('')
   const [versionName, setVersionName] = useState('')
   const [fileKey, setFileKey] = useState('')
@@ -165,43 +163,47 @@ export default function CreateReleaseCard() {
       <div className="mt-6 grid grid-cols-1 gap-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="grid gap-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Release Channel
-            </label>
-            <Dropdown
+            <Select
+              label="Release Channel"
               options={CHANNEL_OPTIONS}
               value={channel}
-              onChange={(value) => setChannel(value as ChannelOption['value'])}
-              placeholder="Select channel"
-              className="w-full"
+              onChange={setChannel}
             />
           </div>
           <div className="grid gap-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label
+              htmlFor={`${idPrefix}-version-code`}
+              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
               Version Code
             </label>
             <Input
+              id={`${idPrefix}-version-code`}
               inputMode="numeric"
               pattern="[0-9]*"
               value={versionCode}
-              onChange={(e) => setVersionCode((e.target as HTMLInputElement).value)}
+              onChange={(e) => setVersionCode(e.target.value)}
               placeholder="e.g. 1031"
             />
           </div>
           <div className="grid gap-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label
+              htmlFor={`${idPrefix}-version-name`}
+              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
               Version Name
             </label>
             <Input
+              id={`${idPrefix}-version-name`}
               value={versionName}
-              onChange={(e) => setVersionName((e.target as HTMLInputElement).value)}
+              onChange={(e) => setVersionName(e.target.value)}
               placeholder="e.g. 0.10.31"
             />
           </div>
         </div>
 
         <div className="grid gap-2">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">APK File</label>
+          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">APK File</span>
           <div
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
@@ -283,30 +285,48 @@ export default function CreateReleaseCard() {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="grid gap-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">R2 Key</label>
+            <label
+              htmlFor={`${idPrefix}-file-key`}
+              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              R2 Key
+            </label>
             <Input
+              id={`${idPrefix}-file-key`}
               value={fileKey}
-              onChange={(ev) => setFileKey((ev.target as HTMLInputElement).value)}
+              onChange={(ev) => setFileKey(ev.target.value)}
               placeholder="android/stable/emuready_0.10.31.apk"
               readOnly={!fileKey}
             />
           </div>
           <div className="grid gap-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">SHA‑256</label>
+            <label
+              htmlFor={`${idPrefix}-sha256`}
+              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              SHA‑256
+            </label>
             <Input
+              id={`${idPrefix}-sha256`}
               value={fileSha256}
-              onChange={(ev) => setFileSha256((ev.target as HTMLInputElement).value)}
+              onChange={(ev) => setFileSha256(ev.target.value)}
               placeholder="Computed after upload"
               readOnly={!fileSha256}
             />
           </div>
           <div className="grid gap-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Size</label>
+            <label
+              htmlFor={`${idPrefix}-size`}
+              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Size
+            </label>
             <Input
+              id={`${idPrefix}-size`}
               inputMode="numeric"
               pattern="[0-9]*"
               value={sizeBytes}
-              onChange={(ev) => setSizeBytes((ev.target as HTMLInputElement).value)}
+              onChange={(ev) => setSizeBytes(ev.target.value)}
               placeholder="Bytes"
               readOnly={!sizeBytes}
             />
@@ -314,15 +334,18 @@ export default function CreateReleaseCard() {
         </div>
 
         <div className="grid gap-2">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+          <label
+            htmlFor={`${idPrefix}-notes`}
+            className="text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
             Notes (optional)
           </label>
-          <textarea
+          <TextArea
+            id={`${idPrefix}-notes`}
             rows={3}
             value={notes}
             onChange={(ev) => setNotes(ev.target.value)}
             placeholder="Internal notes for this release"
-            className="w-full rounded-xl border border-gray-200 bg-white/80 py-2 px-3 text-gray-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800/80 dark:text-white"
           />
         </div>
 

@@ -1,8 +1,8 @@
 'use client'
 
 import { Copy, ExternalLink, ShieldOff } from 'lucide-react'
-import { useRef, useMemo, useState } from 'react'
-import { Button, Modal, Badge, LocalizedDate, useConfirmDialog } from '@/components/ui'
+import { useId, useRef, useMemo, useState } from 'react'
+import { Button, Modal, Badge, LocalizedDate, TextArea, useConfirmDialog } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
@@ -28,6 +28,7 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
   const confirm = useConfirmDialog()
   const utils = api.useUtils()
   const unbanNotesRef = useRef<string>('')
+  const unbanNotesId = useId()
 
   const reportsQuery = api.userBans.getUserReports.useQuery(
     { userId: props.ban.user.id },
@@ -355,11 +356,14 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
         <div className="flex-1 max-w-sm">
           {props.ban.isActive && (
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label
+                htmlFor={unbanNotesId}
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+              >
                 Unban Notes (optional)
               </label>
-              <textarea
-                className="w-full rounded border border-gray-300 dark:border-gray-600 bg-transparent p-2 text-sm"
+              <TextArea
+                id={unbanNotesId}
                 placeholder="Reason for lifting this ban…"
                 rows={3}
                 onChange={(e) => (unbanNotesRef.current = e.target.value)}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Button, Input } from '@/components/ui'
+import { Button, Checkbox, Input } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterInput } from '@/types/trpc'
@@ -86,8 +86,8 @@ function ManageSupportedSystems(props: Props) {
     <div className="space-y-6">
       <div className="flex items-center mb-4">
         <Input
+          aria-label="Search systems"
           placeholder="Search systems..."
-          className="w-full"
           value={searchQuery}
           onChange={(ev) => setSearchQuery(ev.target.value)}
         />
@@ -98,20 +98,16 @@ function ManageSupportedSystems(props: Props) {
             key={system.id}
             className="flex items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600/70 transition-colors duration-150"
           >
-            <input
-              type="checkbox"
-              id={`system-checkbox-${system.id}`}
+            <Checkbox
+              className="min-w-0 grow font-medium text-gray-800 dark:text-gray-100"
+              label={
+                <span className="truncate" title={system.name}>
+                  {system.name}
+                </span>
+              }
               checked={selectedSystemIds.has(system.id)}
               onChange={(e) => handleCheckboxChange(system.id, e.target.checked)}
-              className="mr-3 h-5 w-5 shrink-0 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 dark:focus:ring-blue-600 dark:ring-offset-gray-800 rounded bg-white dark:bg-gray-700 cursor-pointer"
             />
-            <label
-              htmlFor={`system-checkbox-${system.id}`}
-              className="text-sm font-medium text-gray-800 dark:text-gray-100 cursor-pointer select-none flex-grow truncate"
-              title={system.name}
-            >
-              {system.name}
-            </label>
           </div>
         ))}
       </div>

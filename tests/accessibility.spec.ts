@@ -162,8 +162,9 @@ test.describe('Accessibility Tests', () => {
       )
 
     for (const input of inputAccessibility) {
-      const hasAccessibleName = input.hasLabel || input.ariaLabel || input.ariaLabelledBy
-      expect(hasAccessibleName || !!input.placeholder).toBe(true)
+      const hasAccessibleName =
+        input.hasLabel || Boolean(input.ariaLabel || input.ariaLabelledBy || input.placeholder)
+      expect(hasAccessibleName).toBe(true)
     }
   })
 

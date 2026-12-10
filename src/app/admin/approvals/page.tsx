@@ -40,6 +40,7 @@ import {
   TooltipContent,
   useConfirmDialog,
   ViewUserButton,
+  Checkbox,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
 import {
@@ -426,11 +427,10 @@ function AdminApprovalsPage() {
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
                   <th className="px-6 py-3 text-left">
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      aria-label="Select all reports"
                       checked={selectedListingIds.length === listings.length && listings.length > 0}
                       onChange={(ev) => handleSelectAll(ev.target.checked)}
-                      className="rounded border-gray-300"
                     />
                   </th>
                   {columnVisibility.isColumnVisible('game') && (
@@ -504,11 +504,10 @@ function AdminApprovalsPage() {
                 {listings.map((listing: PendingListing) => (
                   <tr key={listing.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4">
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        aria-label={`Select ${listing.game.title}`}
                         checked={selectedListingIds.includes(listing.id)}
                         onChange={(e) => handleSelectListing(listing.id, e.target.checked)}
-                        className="rounded border-gray-300"
                       />
                     </td>
                     {columnVisibility.isColumnVisible('game') && (

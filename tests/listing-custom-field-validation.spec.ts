@@ -118,7 +118,7 @@ test.describe('Handheld report custom-field validation', () => {
   test('submits the values displayed by the custom-field controls', async ({ page }) => {
     await prepareForm(page)
     await page.getByLabel(/Driver Version/).fill('v1.0.0')
-    await page.locator('select[name="Graphics Setting"]').selectOption('high')
+    await page.getByRole('combobox', { name: 'Graphics Setting' }).selectOption('high')
     const submitted = page.waitForRequest(isCreateRequest)
     await page.getByRole('button', { name: 'Create Compatibility Report', exact: true }).click()
     const payload = CreateInputEnvelope.parse((await submitted).postDataJSON())
@@ -131,7 +131,7 @@ test.describe('Handheld report custom-field validation', () => {
 
   test('names missing custom fields in the validation summary', async ({ page }) => {
     const requests = await prepareForm(page)
-    await page.locator('select[name="Graphics Setting"]').selectOption('')
+    await expect(page.getByRole('combobox', { name: 'Graphics Setting' })).toHaveValue('low')
     await page.getByRole('button', { name: 'Create Compatibility Report', exact: true }).click()
 
     await expect(
@@ -140,11 +140,7 @@ test.describe('Handheld report custom-field validation', () => {
     await expect(
       page.getByRole('listitem').filter({ hasText: 'Driver Version: Driver Version is required' }),
     ).toBeVisible()
-    await expect(
-      page
-        .getByRole('listitem')
-        .filter({ hasText: 'Graphics Setting: Graphics Setting is required' }),
-    ).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Graphics Setting' })).toHaveCount(0)
     expect(requests).toHaveLength(0)
   })
 

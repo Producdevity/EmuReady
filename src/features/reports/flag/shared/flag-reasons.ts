@@ -1,6 +1,6 @@
 import { ReportReason } from '@orm'
 
-export const REPORT_REASON_OPTIONS = [
+export const FLAG_REASON_OPTIONS = [
   { value: ReportReason.SPAM, label: 'Spam or repetitive content' },
   {
     value: ReportReason.INAPPROPRIATE_CONTENT,
@@ -15,8 +15,4 @@ export const REPORT_REASON_OPTIONS = [
   { value: ReportReason.OTHER, label: 'Other (please specify)' },
 ] as const
 
-export type ReportReasonOptionValue = (typeof REPORT_REASON_OPTIONS)[number]['value']
-
-export function isReportReasonOptionValue(value: string): value is ReportReasonOptionValue {
-  return REPORT_REASON_OPTIONS.some((reason) => reason.value === value)
-}
+export type FlagReason = (typeof FLAG_REASON_OPTIONS)[number]['value']

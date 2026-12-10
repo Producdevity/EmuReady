@@ -9,7 +9,9 @@ import { solarizedDarkAtom, solarizedlight } from 'react-syntax-highlighter/dist
 import { AdminTableNoResults } from '@/components/admin'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { Checkbox } from '@/components/ui/form/Checkbox'
 import { Input } from '@/components/ui/form/Input'
+import { TextArea } from '@/components/ui/form/TextArea'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -153,7 +155,7 @@ export function BatchSteamLookup() {
 
         const listingSummary =
           displayResult.listingCount === null
-            ? 'listings unavailable'
+            ? 'reports unavailable'
             : `${displayResult.listingCount} listings`
         return `${displayResult.steamAppId}: ${displayResult.title} (${displayResult.matchStrategy}, ${listingSummary})`
       })
@@ -181,7 +183,10 @@ export function BatchSteamLookup() {
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label
+                    htmlFor="steam-app-ids"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                  >
                     Steam App IDs
                   </label>
                   <Button
@@ -195,8 +200,8 @@ export function BatchSteamLookup() {
                     Use sample IDs
                   </Button>
                 </div>
-                <textarea
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500 dark:focus:border-blue-400 dark:focus:ring-blue-400"
+                <TextArea
+                  id="steam-app-ids"
                   rows={10}
                   placeholder="220&#10;500&#10;550&#10;730&#10;..."
                   value={steamAppIds}
@@ -209,24 +214,32 @@ export function BatchSteamLookup() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label
+                    htmlFor="steam-emulator-name"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                  >
                     Emulator Name (optional)
                   </label>
                   <Input
+                    id="steam-emulator-name"
                     placeholder="e.g., GameHub"
                     value={emulatorName}
                     onChange={(e) => setEmulatorName(e.target.value)}
                   />
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    Filter listings by emulator name
+                    Filter reports by emulator name
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Max Listings Per Game: {maxListingsPerGame}
+                  <label
+                    htmlFor="steam-max-reports"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                  >
+                    Max Reports Per Game: {maxListingsPerGame}
                   </label>
                   <input
+                    id="steam-max-reports"
                     type="range"
                     min="1"
                     max="50"
@@ -235,35 +248,21 @@ export function BatchSteamLookup() {
                     className="w-full"
                   />
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    Limit listings returned per game (1-50)
+                    Limit reports returned per game (1-50)
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="showNsfw"
-                    checked={showNsfw}
-                    onChange={(e) => setShowNsfw(e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800"
-                  />
-                  <label htmlFor="showNsfw" className="text-sm text-gray-700 dark:text-gray-300">
-                    Include NSFW games
-                  </label>
-                </div>
+                <Checkbox
+                  label="Include NSFW games"
+                  checked={showNsfw}
+                  onChange={(e) => setShowNsfw(e.target.checked)}
+                />
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="minimal"
-                    checked={minimal}
-                    onChange={(e) => setMinimal(e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800"
-                  />
-                  <label htmlFor="minimal" className="text-sm text-gray-700 dark:text-gray-300">
-                    Minimal response (essential fields only)
-                  </label>
-                </div>
+                <Checkbox
+                  label="Minimal response (essential fields only)"
+                  checked={minimal}
+                  onChange={(e) => setMinimal(e.target.checked)}
+                />
 
                 <Button
                   type="submit"
@@ -350,7 +349,7 @@ export function BatchSteamLookup() {
                           Match Strategy
                         </th>
                         <th className="px-4 py-2 text-left font-semibold text-gray-700 dark:text-gray-200">
-                          Listings
+                          Reports
                         </th>
                       </tr>
                     </thead>

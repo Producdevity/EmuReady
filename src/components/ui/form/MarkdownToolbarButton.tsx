@@ -1,33 +1,25 @@
-import { type ComponentType } from 'react'
+import { type LucideIcon } from 'lucide-react'
+import { type ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
-interface Props {
-  onClick: () => void
-  icon: ComponentType<{ className?: string }>
+interface Props extends Omit<ComponentProps<'button'>, 'title' | 'type'> {
+  icon: LucideIcon
   title: string
-  disabled?: boolean
 }
 
-export function MarkdownToolbarButton(props: Props) {
-  const Icon = props.icon
-
+export function MarkdownToolbarButton({ icon: Icon, className, children, ...props }: Props) {
   return (
     <button
+      {...props}
       type="button"
-      onClick={props.onClick}
-      title={props.title}
-      aria-label={props.title}
+      aria-label={children ? undefined : props.title}
       className={cn(
-        'p-2 rounded-md transition-colors duration-150',
-        'text-gray-600 dark:text-gray-400',
-        'hover:text-gray-800 dark:hover:text-gray-200',
-        'hover:bg-gray-100 dark:hover:bg-gray-700',
-        'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-        'disabled:opacity-50 disabled:cursor-not-allowed',
+        'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-md text-xs text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200',
+        className,
       )}
-      disabled={props.disabled}
     >
-      <Icon className="w-4 h-4" />
+      <Icon className="size-4" />
+      {children}
     </button>
   )
 }

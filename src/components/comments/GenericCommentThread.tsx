@@ -20,7 +20,7 @@ import {
   useConfirmDialog,
   TranslatableMarkdown,
   LocalizedDate,
-  Dropdown,
+  Select,
 } from '@/components/ui'
 import { hasRolePermission, canEditComment, canDeleteComment } from '@/utils/permissions'
 import { Role } from '@orm'
@@ -502,11 +502,14 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
 
         {/* Sort Options */}
         {totalTopLevelCount > 0 && (
-          <Dropdown
+          <Select
+            label="Sort comments"
+            hideLabel
+            size="sm"
             options={props.config.sortOptions}
             value={sortBy}
             onChange={handleSortChange}
-            className="min-w-[150px]"
+            className="w-40"
           />
         )}
       </div>

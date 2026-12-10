@@ -1,8 +1,8 @@
 'use client'
 
 import { User, Save, X, Pencil } from 'lucide-react'
-import { useState } from 'react'
-import { Button, Input } from '@/components/ui'
+import { useId, useState } from 'react'
+import { Button, Input, TextArea } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
@@ -19,6 +19,8 @@ interface Props {
 }
 
 function ProfileInformation(props: Props) {
+  const nameId = useId()
+  const bioId = useId()
   const [isEditing, setIsEditing] = useState(false)
   const [formData, setFormData] = useState({
     name: '',
@@ -117,15 +119,18 @@ function ProfileInformation(props: Props) {
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label
+            htmlFor={nameId}
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+          >
             Name
           </label>
           {isEditing ? (
             <Input
+              id={nameId}
               value={formData.name}
               onChange={(ev) => setFormData({ ...formData, name: ev.target.value })}
               placeholder="Enter your name"
-              className="w-full"
             />
           ) : (
             <p className="text-gray-900 dark:text-white">{profileData?.name || 'Not set'}</p>
@@ -133,17 +138,19 @@ function ProfileInformation(props: Props) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label
+            htmlFor={bioId}
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+          >
             Bio
           </label>
           {isEditing ? (
-            <Input
-              as="textarea"
+            <TextArea
+              id={bioId}
               rows={3}
               value={formData.bio}
               onChange={(ev) => setFormData({ ...formData, bio: ev.target.value })}
               placeholder="Tell us about yourself"
-              className="w-full"
             />
           ) : (
             <p className="text-gray-900 dark:text-white">

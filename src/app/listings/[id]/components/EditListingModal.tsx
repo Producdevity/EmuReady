@@ -231,8 +231,7 @@ function EditListingModal(props: Props) {
                     control={control}
                     render={({ field }) => (
                       <MarkdownEditor
-                        value={field.value || ''}
-                        onChange={field.onChange}
+                        {...field}
                         placeholder="Describe how the game runs..."
                         rows={4}
                         label="Notes (Optional)"

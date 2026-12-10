@@ -1,10 +1,10 @@
 'use client'
 
 import { Shield, ShieldCheck, ShieldX } from 'lucide-react'
-import { useState, type ChangeEvent } from 'react'
+import { useState } from 'react'
 import {
   Button,
-  Input,
+  TextArea,
   AlertDialog,
   AlertDialogContent,
   AlertDialogHeader,
@@ -46,53 +46,53 @@ export default function GenericVerifyButton(props: Props) {
   )
 
   const isPcListing = props.type === 'pcListing'
-  const listingType = isPcListing ? 'PC listing' : 'listing'
+  const reportName = isPcListing ? 'PC report' : 'handheld report'
 
   // Regular listings mutations
   const verifyListingMutation = api.listings.verifyListing.useMutation({
     onSuccess: () => {
-      toast.success('Listing verified successfully')
+      toast.success('Report verified')
       setIsVerifyDialogOpen(false)
       setNotes('')
       props.onSuccess?.()
     },
     onError: (error) => {
-      toast.error(error.message || 'Failed to verify listing')
+      toast.error(error.message || 'Failed to verify the report')
     },
   })
 
   const unverifyListingMutation = api.listings.unverifyListing.useMutation({
     onSuccess: () => {
-      toast.success('Listing verification removed')
+      toast.success('Verification removed')
       setIsUnverifyDialogOpen(false)
       props.onSuccess?.()
     },
     onError: (error) => {
-      toast.error(error.message || 'Failed to remove verification')
+      toast.error(error.message || 'Failed to remove the verification')
     },
   })
 
   // PC listings mutations
   const verifyPcListingMutation = api.pcListings.verify.useMutation({
     onSuccess: () => {
-      toast.success('PC listing verified successfully')
+      toast.success('Report verified')
       setIsVerifyDialogOpen(false)
       setNotes('')
       props.onSuccess?.()
     },
     onError: (error) => {
-      toast.error(error.message || 'Failed to verify PC listing')
+      toast.error(error.message || 'Failed to verify the report')
     },
   })
 
   const removeVerificationMutation = api.pcListings.removeVerification.useMutation({
     onSuccess: () => {
-      toast.success('PC listing verification removed')
+      toast.success('Verification removed')
       setIsUnverifyDialogOpen(false)
       props.onSuccess?.()
     },
     onError: (error) => {
-      toast.error(error.message || 'Failed to remove verification')
+      toast.error(error.message || 'Failed to remove the verification')
     },
   })
 
@@ -138,6 +138,7 @@ export default function GenericVerifyButton(props: Props) {
               variant="outline"
               size="sm"
               icon={ShieldCheck}
+              aria-label="Remove verification"
               disabled={isLoading}
               onClick={() => setIsUnverifyDialogOpen(true)}
               className="text-green-600 hover:text-green-700 border-green-200 hover:border-green-300"
@@ -150,7 +151,7 @@ export default function GenericVerifyButton(props: Props) {
             <AlertDialogHeader>
               <AlertDialogTitle>Remove Verification</AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to remove your verification from this {listingType}? This
+                Are you sure you want to remove your verification from this {reportName}? This
                 action cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -179,19 +180,20 @@ export default function GenericVerifyButton(props: Props) {
             variant="outline"
             size="sm"
             icon={Shield}
+            aria-label={`Verify this ${reportName}`}
             disabled={isLoading}
             onClick={() => setIsVerifyDialogOpen(true)}
             className="text-blue-600 hover:text-blue-700 border-blue-200 hover:border-blue-300"
           />
         </TooltipTrigger>
-        <TooltipContent>Verify this {listingType}</TooltipContent>
+        <TooltipContent>Verify this {reportName}</TooltipContent>
       </Tooltip>
       <AlertDialog open={isVerifyDialogOpen} onOpenChange={setIsVerifyDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Verify {isPcListing ? 'PC Listing' : 'Listing'}</AlertDialogTitle>
+            <AlertDialogTitle>Verify report</AlertDialogTitle>
             <AlertDialogDescription>
-              As a verified developer for this emulator, you can verify that this {listingType} is
+              As a verified developer for this emulator, you can verify that this {reportName} is
               accurate and helpful to the community.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -199,14 +201,11 @@ export default function GenericVerifyButton(props: Props) {
             <label htmlFor="verification-notes" className="block text-sm font-medium mb-2">
               Notes (optional)
             </label>
-            <Input
+            <TextArea
               id="verification-notes"
-              as="textarea"
               placeholder="Add any notes about this verification..."
               value={notes}
-              onChange={(ev: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-                setNotes(ev.target.value)
-              }
+              onChange={(event) => setNotes(event.target.value)}
               maxLength={500}
               rows={3}
             />
@@ -220,7 +219,7 @@ export default function GenericVerifyButton(props: Props) {
               className="bg-green-600 hover:bg-green-700"
             >
               <ShieldCheck className="h-4 w-4 mr-2" />
-              Verify {isPcListing ? 'PC Listing' : 'Listing'}
+              Verify report
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

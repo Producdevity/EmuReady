@@ -10,9 +10,11 @@ import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomF
 import {
   Button,
   ApprovalStatusBadge,
-  SelectInput,
   Autocomplete,
   LocalizedDate,
+  Select,
+  type SelectChoice,
+  TextArea,
 } from '@/components/ui'
 import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { toGameOption, useGameOptions } from '@/features/games/client/hooks/useGameOptions'
@@ -26,6 +28,12 @@ import { UpdateListingAdminSchema } from '@/schemas/listing'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { ApprovalStatus, CustomFieldType } from '@orm'
+
+const STATUS_OPTIONS: SelectChoice<ApprovalStatus>[] = [
+  { value: ApprovalStatus.PENDING, label: 'Pending' },
+  { value: ApprovalStatus.APPROVED, label: 'Approved' },
+  { value: ApprovalStatus.REJECTED, label: 'Rejected' },
+]
 
 type ListingForEdit = NonNullable<RouterOutput['listings']['getForEdit']>
 type UpdateListingFormData = z.infer<typeof UpdateListingAdminSchema>
@@ -127,12 +135,6 @@ function ListingEditForm(props: Props) {
       id: props.listing.id,
     })
   }
-
-  const statusOptions = [
-    { id: ApprovalStatus.PENDING, name: 'Pending' },
-    { id: ApprovalStatus.APPROVED, name: 'Approved' },
-    { id: ApprovalStatus.REJECTED, name: 'Rejected' },
-  ]
 
   const customFieldDefinitionsForSummary = customFields.map((field) => ({
     id: field.id,
@@ -275,21 +277,26 @@ function ListingEditForm(props: Props) {
                 name="performanceId"
                 control={control}
                 render={({ field }) => (
-                  <SelectInput
+                  <Select
                     label="Performance Scale"
                     options={
                       performanceScalesQuery.data?.map((scale) => ({
-                        id: scale.id.toString(),
-                        name: scale.label,
+                        value: scale.id.toString(),
+                        label: scale.label,
                       })) ?? []
                     }
                     value={field.value.toString()}
-                    onChange={(e) => field.onChange(parseInt(e.target.value, 10))}
+                    onChange={(value) => field.onChange(parseInt(value, 10))}
+                    onBlur={field.onBlur}
+                    aria-invalid={!!formState.errors.performanceId}
+                    aria-describedby={
+                      formState.errors.performanceId ? 'performanceId-error' : undefined
+                    }
                   />
                 )}
               />
               {formState.errors.performanceId && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+                <p id="performanceId-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
                   {formState.errors.performanceId.message}
                 </p>
               )}
@@ -301,16 +308,19 @@ function ListingEditForm(props: Props) {
                 name="status"
                 control={control}
                 render={({ field }) => (
-                  <SelectInput
+                  <Select
                     label="Status"
-                    options={statusOptions}
+                    options={STATUS_OPTIONS}
                     value={field.value}
-                    onChange={(e) => field.onChange(e.target.value as ApprovalStatus)}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    aria-invalid={!!formState.errors.status}
+                    aria-describedby={formState.errors.status ? 'status-error' : undefined}
                   />
                 )}
               />
               {formState.errors.status && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+                <p id="status-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
                   {formState.errors.status.message}
                 </p>
               )}
@@ -325,15 +335,16 @@ function ListingEditForm(props: Props) {
             >
               Notes
             </label>
-            <textarea
+            <TextArea
               id="notes"
               {...register('notes')}
               rows={4}
               placeholder="Additional notes about this report..."
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+              aria-invalid={!!formState.errors.notes}
+              aria-describedby={formState.errors.notes ? 'notes-error' : undefined}
             />
             {formState.errors.notes && (
-              <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+              <p id="notes-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
                 {formState.errors.notes.message}
               </p>
             )}

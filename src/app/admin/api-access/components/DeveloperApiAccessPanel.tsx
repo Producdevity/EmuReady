@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   ColumnVisibilityControl,
   LineChart,
   LoadingSpinner,
@@ -289,18 +290,15 @@ export function DeveloperApiAccessPanel(props: Props) {
           table.setAdditionalParam('includeRevoked', '')
         }}
       >
-        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <input
-            type="checkbox"
-            checked={includeRevoked}
-            onChange={(event) => {
-              table.setAdditionalParam('includeRevoked', event.target.checked ? 'true' : '')
-              table.setPage(1)
-            }}
-            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-          />
-          Include revoked
-        </label>
+        <Checkbox
+          label="Include revoked"
+          className="text-gray-600 dark:text-gray-400"
+          checked={includeRevoked}
+          onChange={(event) => {
+            table.setAdditionalParam('includeRevoked', event.target.checked ? 'true' : '')
+            table.setPage(1)
+          }}
+        />
       </AdminSearchFilters>
 
       <DeveloperKeyTable

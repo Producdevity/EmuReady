@@ -1,15 +1,27 @@
 'use client'
 
 import { useUser } from '@clerk/nextjs'
-import { Search, AlertTriangle, ShieldOff, ExternalLink } from 'lucide-react'
-import { useState, useRef, useEffect, type FormEvent } from 'react'
+import { AlertTriangle, ExternalLink, Search, ShieldOff } from 'lucide-react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
-import { Button, Modal, ModalCommonButton, Badge, Input } from '@/components/ui'
+import {
+  Autocomplete,
+  Badge,
+  Button,
+  Checkbox,
+  Input,
+  Modal,
+  ModalCommonButton,
+  Select,
+  type SelectChoice,
+  TextArea,
+} from '@/components/ui'
 import { CHAR_LIMITS } from '@/data/constants'
+import { type UserOption, useUserOptions } from '@/features/users/client/hooks/useUserOptions'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
-import { type RouterInput, type RouterOutput } from '@/types/trpc'
+import { type RouterInput } from '@/types/trpc'
 import { formatUserRole } from '@/utils/format'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { canBanUser, hasAllPermissions, PERMISSIONS } from '@/utils/permission-system'
@@ -24,6 +36,13 @@ const COMMON_BAN_REASONS = [
   'Bot/automated activity',
 ]
 
+type BanDuration = 'permanent' | 'temporary'
+
+const BAN_DURATIONS: SelectChoice<BanDuration>[] = [
+  { value: 'permanent', label: 'Permanent ban' },
+  { value: 'temporary', label: 'Temporary ban' },
+]
+
 interface Props {
   isOpen: boolean
   onClose: () => void
@@ -31,7 +50,7 @@ interface Props {
   userId?: string
 }
 
-type UserSearchResult = RouterOutput['users']['searchUsers'][number]
+type BanTarget = Pick<UserOption['user'], 'id' | 'name' | 'role'> & { email?: string }
 
 function CreateBanModal(props: Props) {
   const mutation = api.userBans.create.useMutation()
@@ -59,20 +78,16 @@ function CreateBanForm(props: FormProps) {
     }
   }, [])
   const { user: clerkUser } = useUser()
-  const [chosenUser, setChosenUser] = useState<UserSearchResult | null>(null)
-  const [userSearch, setUserSearch] = useState('')
-  const [showUserDropdown, setShowUserDropdown] = useState(false)
+  const fieldId = useId()
+  const userOptions = useUserOptions()
+  const [chosenUser, setChosenUser] = useState<BanTarget | null>(null)
   const [reason, setReason] = useState('')
   const [notes, setNotes] = useState('')
-  const [isPermanent, setIsPermanent] = useState(true)
+  const [duration, setDuration] = useState<BanDuration>('permanent')
   const [expirationDate, setExpirationDate] = useState('')
   const [expirationTime, setExpirationTime] = useState('23:59')
   const [nullifyVotes, setNullifyVotes] = useState(false)
 
-  const dropdownRef = useRef<HTMLDivElement>(null)
-  const searchInputRef = useRef<HTMLInputElement>(null)
-
-  // Get current user data to check permissions
   const currentUserQuery = api.users.me.useQuery(undefined, {
     enabled: !!clerkUser,
   })
@@ -85,42 +100,17 @@ function CreateBanForm(props: FormProps) {
     { userId: props.userId ?? '' },
     { enabled: Boolean(props.userId) },
   )
-  const user = preselectedUserQuery.data
-  const selectedUser: UserSearchResult | null = props.userId
-    ? user?.id === props.userId && user.name
-      ? {
-          id: user.id,
-          name: user.name,
-          email: '',
-          profileImage: user.profileImage ?? null,
-          role: user.role,
-          trustScore: user.trustScore ?? 0,
-        }
+  const preselectedUser = preselectedUserQuery.data
+  const selectedUser: BanTarget | null = props.userId
+    ? preselectedUser?.id === props.userId && preselectedUser.name
+      ? preselectedUser
       : null
     : chosenUser
-  const userSearchQuery = api.users.searchUsers.useQuery(
-    { query: userSearch },
-    { enabled: userSearch.length >= 2 && !selectedUser && !props.userId },
-  )
+  const canBanSelected =
+    selectedUser !== null && canBanUser(currentUserQuery.data?.role, selectedUser.role)
+  const isPermanent = duration === 'permanent'
 
   const createBanMutation = props.mutation
-
-  const handleUserSelect = (user: UserSearchResult) => {
-    setChosenUser(user)
-    setUserSearch(user.name || user.email)
-    setShowUserDropdown(false)
-  }
-
-  const handleSearchChange = (value: string) => {
-    if (props.userId) return
-
-    setUserSearch(value)
-    setShowUserDropdown(value.length >= 2)
-
-    if (selectedUser && value !== (selectedUser.name || selectedUser.email)) {
-      setChosenUser(null)
-    }
-  }
 
   const handleSubmit = async (ev: FormEvent) => {
     ev.preventDefault()
@@ -131,8 +121,7 @@ function CreateBanForm(props: FormProps) {
       return
     }
 
-    // Double-check permission to ban this user
-    if (!canBanUser(currentUserQuery.data?.role, selectedUser.role)) {
+    if (!canBanSelected) {
       toast.error(`You cannot ban users with ${selectedUser.role} role or higher`)
       return
     }
@@ -175,28 +164,8 @@ function CreateBanForm(props: FormProps) {
     }
   }
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setShowUserDropdown(false)
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
-
-  // Focus search input when modal opens
-  useEffect(() => {
-    if (props.isOpen && searchInputRef.current && !props.userId) {
-      setTimeout(() => searchInputRef.current?.focus(), 100)
-    }
-  }, [props.isOpen, props.userId])
-
   const minDate = new Date().toISOString().split('T')[0]
 
-  // Show permission error if user doesn't have the right role
   if (props.isOpen && currentUserQuery.isSuccess && !canManageUserBans) {
     return (
       <Modal isOpen={props.isOpen} onClose={props.onClose} title="Access Denied" size="sm">
@@ -226,7 +195,6 @@ function CreateBanForm(props: FormProps) {
       hideCloseButton={createBanMutation.isPending}
     >
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Warning */}
         <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
@@ -243,169 +211,91 @@ function CreateBanForm(props: FormProps) {
           </div>
         </div>
 
-        {/* User Selection */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            User to Ban *
-          </label>
-          <div className="relative" ref={dropdownRef}>
-            <div className="relative">
-              <Input
-                ref={searchInputRef}
-                type="text"
-                value={props.userId ? (selectedUser?.name ?? '') : userSearch}
-                onChange={(ev) => handleSearchChange(ev.target.value)}
-                disabled={!!props.userId}
-                placeholder="Search users by name or email..."
-                leftIcon={<Search className="w-5 h-5" />}
-                className="w-full pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
-              />
-              {userSearchQuery.isFetching && !selectedUser && (
-                <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                  <div className="animate-spin w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full" />
+          {!props.userId && (
+            <Autocomplete
+              label="User to ban *"
+              options={userOptions}
+              value={chosenUser?.id}
+              onChange={(_, option) => setChosenUser(option?.user ?? null)}
+              placeholder="Search users by name or email..."
+              leftIcon={<Search className="size-5" />}
+              aria-required
+            />
+          )}
+          {selectedUser && (
+            <div className="mt-2 p-3 bg-gray-50 dark:bg-gray-800 rounded border">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-medium text-gray-900 dark:text-white">
+                    {selectedUser.name || 'Unknown'}
+                  </div>
+                  {selectedUser.email && (
+                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                      {selectedUser.email}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-3 mt-1">
+                    <a
+                      href={`/users/${selectedUser.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                    >
+                      View Profile
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <a
+                      href={`${ADMIN_ROUTES.USERS}?userId=${selectedUser.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                    >
+                      Admin Details
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+                <Badge>{formatUserRole(selectedUser.role)}</Badge>
+              </div>
+              {!canBanSelected && (
+                <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">
+                  You can&apos;t ban a user with the role {formatUserRole(selectedUser.role)}.
+                </p>
+              )}
+              {canBanSelected && selectedUser.role !== Role.USER && (
+                <div className="mt-2 p-2 bg-amber-100 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded">
+                  <p className="text-xs text-amber-800 dark:text-amber-200">
+                    <strong>Warning:</strong> This user is a {formatUserRole(selectedUser.role)}.
+                    Banning them will remove their ability to perform administrative actions.
+                  </p>
                 </div>
               )}
             </div>
-
-            {/* User Dropdown */}
-            {showUserDropdown &&
-              !selectedUser &&
-              userSearchQuery.data &&
-              userSearchQuery.data.length > 0 && (
-                <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-auto">
-                  {userSearchQuery.data?.map((user) => {
-                    const canBan = canBanUser(currentUserQuery.data?.role, user.role)
-                    return (
-                      <button
-                        key={user.id}
-                        type="button"
-                        onClick={() => canBan && handleUserSelect(user)}
-                        disabled={!canBan}
-                        className={`w-full px-4 py-3 text-left transition-colors ${
-                          canBan
-                            ? 'hover:bg-gray-50 dark:hover:bg-gray-700 focus:bg-gray-50 dark:focus:bg-gray-700 focus:outline-none cursor-pointer'
-                            : 'opacity-50 cursor-not-allowed bg-gray-50/50 dark:bg-gray-800/50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <div
-                              className={`font-medium ${canBan ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}
-                            >
-                              {user.name || 'Unknown'}
-                            </div>
-                            <div className="text-sm text-gray-600 dark:text-gray-400">
-                              {user.email}
-                            </div>
-                            {!canBan && (
-                              <div className="text-xs text-red-600 dark:text-red-400 mt-1">
-                                Cannot ban users with {user.role} role or higher
-                              </div>
-                            )}
-                          </div>
-                          <Badge>{user.role}</Badge>
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-
-            {/* Selected User Display */}
-            {selectedUser && (
-              <div className="mt-2 p-3 bg-gray-50 dark:bg-gray-800 rounded border">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="font-medium text-gray-900 dark:text-white">
-                      {selectedUser.name || 'Unknown'}
-                    </div>
-                    {selectedUser.email && (
-                      <div className="text-sm text-gray-600 dark:text-gray-400">
-                        {selectedUser.email}
-                      </div>
-                    )}
-                    <div className="flex items-center gap-3 mt-1">
-                      <a
-                        href={`/users/${selectedUser.id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline"
-                      >
-                        View Profile
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                      <a
-                        href={`${ADMIN_ROUTES.USERS}?userId=${selectedUser.id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline"
-                      >
-                        Admin Details
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge>{selectedUser.role}</Badge>
-                    {!props.userId && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setChosenUser(null)
-                          setUserSearch('')
-                        }}
-                      >
-                        Change
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                {/* Show warning for privileged users */}
-                {selectedUser.role !== Role.USER && (
-                  <div className="mt-2 p-2 bg-amber-100 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded">
-                    <p className="text-xs text-amber-800 dark:text-amber-200">
-                      <strong>Warning:</strong> This user has {selectedUser.role} privileges.
-                      Banning them will remove their ability to perform administrative actions.
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {showUserDropdown &&
-              userSearch.length >= 2 &&
-              userSearchQuery.data?.length === 0 &&
-              !userSearchQuery.isFetching && (
-                <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg p-4 text-center text-gray-500 dark:text-gray-400">
-                  No users found matching &quot;{userSearch}&quot;
-                </div>
-              )}
-          </div>
-          {userSearch.length > 0 && userSearch.length < 2 && (
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Type at least 2 characters to search for users
-            </p>
           )}
         </div>
 
-        {/* Ban Reason */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Reason for Ban *
+          <label
+            htmlFor={`${fieldId}-reason`}
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+          >
+            Reason for ban *
           </label>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
-            Internal only — not visible to the banned user
+          <p
+            id={`${fieldId}-reason-help`}
+            className="text-xs text-gray-500 dark:text-gray-400 mb-2"
+          >
+            Internal only, not visible to the banned user
           </p>
-          <Input
-            as="textarea"
+          <TextArea
+            id={`${fieldId}-reason`}
+            aria-describedby={`${fieldId}-reason-help`}
             value={reason}
             onChange={(ev) => setReason(ev.target.value)}
             placeholder="Provide a clear reason for banning this user..."
             rows={3}
             maxLength={CHAR_LIMITS.BAN_NOTES}
-            inputClassName="resize-none"
             required
           />
           <div className="mt-1 text-xs text-gray-500 dark:text-gray-400 text-right">
@@ -423,118 +313,97 @@ function CreateBanForm(props: FormProps) {
           </div>
         </div>
 
-        {/* Ban Duration */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-            Ban Duration
-          </label>
-          <div className="space-y-3">
-            <label className="flex items-center">
-              <input
-                type="radio"
-                name="banType"
-                checked={isPermanent}
-                onChange={() => setIsPermanent(true)}
-                className="mr-2 text-blue-600 focus:ring-blue-500"
-              />
-              <span className="text-sm text-gray-700 dark:text-gray-300">Permanent Ban</span>
-            </label>
-            <label className="flex items-center">
-              <input
-                type="radio"
-                name="banType"
-                checked={!isPermanent}
-                onChange={() => setIsPermanent(false)}
-                className="mr-2 text-blue-600 focus:ring-blue-500"
-              />
-              <span className="text-sm text-gray-700 dark:text-gray-300">Temporary Ban</span>
-            </label>
-          </div>
-
+          <Select
+            label="Ban duration"
+            options={BAN_DURATIONS}
+            value={duration}
+            onChange={setDuration}
+          />
           {!isPermanent && (
-            <div className="mt-3 grid grid-cols-2 gap-3">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Expiration Date
+                <label
+                  htmlFor={`${fieldId}-date`}
+                  className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1"
+                >
+                  Expiration date
                 </label>
-                <input
+                <Input
+                  id={`${fieldId}-date`}
                   type="date"
                   value={expirationDate}
-                  onChange={(e) => setExpirationDate(e.target.value)}
+                  onChange={(ev) => setExpirationDate(ev.target.value)}
                   min={minDate}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
-                  required={!isPermanent}
+                  required
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Expiration Time
+                <label
+                  htmlFor={`${fieldId}-time`}
+                  className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1"
+                >
+                  Expiration time
                 </label>
-                <input
+                <Input
+                  id={`${fieldId}-time`}
                   type="time"
                   value={expirationTime}
-                  onChange={(e) => setExpirationTime(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                  onChange={(ev) => setExpirationTime(ev.target.value)}
+                  required
                 />
               </div>
             </div>
           )}
         </div>
 
-        {/* Vote Nullification */}
         <div className="space-y-2">
-          <label className="flex items-start gap-3">
-            <input
-              type="checkbox"
-              checked={nullifyVotes}
-              onChange={(ev) => setNullifyVotes(ev.target.checked)}
-              className="mt-1 text-blue-600 focus:ring-blue-500"
-            />
-            <div>
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Nullify all votes by this user
-              </span>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Removes all votes cast by this user, recalculates affected listing scores, and
-                reverses trust score impacts. Nullified votes are preserved for investigation.
-              </p>
-            </div>
-          </label>
+          <Checkbox
+            label="Nullify all votes by this user"
+            aria-describedby={`${fieldId}-nullify-help`}
+            checked={nullifyVotes}
+            onChange={(ev) => setNullifyVotes(ev.target.checked)}
+          />
+          <p id={`${fieldId}-nullify-help`} className="text-xs text-gray-500 dark:text-gray-400">
+            Removes all votes cast by this user, recalculates the scores of the affected reports and
+            reverses the effects on trust scores. Nullified votes are kept for investigation.
+          </p>
           {selectedUser && (
             <a
               href={`${ADMIN_ROUTES.VOTE_INVESTIGATION}?userId=${selectedUser.id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block text-xs text-blue-600 dark:text-blue-400 hover:underline ml-7"
+              className="inline-block text-xs text-blue-600 dark:text-blue-400 hover:underline"
             >
               View voting patterns for this user
             </a>
           )}
         </div>
 
-        {/* Internal Notes */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Internal Notes (Optional)
+          <label
+            htmlFor={`${fieldId}-notes`}
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+          >
+            Internal notes (optional)
           </label>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+          <p id={`${fieldId}-notes-help`} className="text-xs text-gray-500 dark:text-gray-400 mb-2">
             For moderation records only
           </p>
-          <Input
-            as="textarea"
+          <TextArea
+            id={`${fieldId}-notes`}
+            aria-describedby={`${fieldId}-notes-help`}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Any additional context or notes about this ban..."
             rows={3}
             maxLength={CHAR_LIMITS.NOTES}
-            inputClassName="resize-none"
           />
           <div className="mt-1 text-xs text-gray-500 dark:text-gray-400 text-right">
             {notes.length}/{CHAR_LIMITS.NOTES} characters
           </div>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
           <Button
             type="button"
@@ -547,7 +416,7 @@ function CreateBanForm(props: FormProps) {
           <Button
             type="submit"
             variant="danger"
-            disabled={!selectedUser || !reason.trim() || createBanMutation.isPending}
+            disabled={!canBanSelected || !reason.trim() || createBanMutation.isPending}
             isLoading={createBanMutation.isPending}
           >
             {isPermanent ? 'Ban User Permanently' : 'Ban User Temporarily'}

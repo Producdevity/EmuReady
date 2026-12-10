@@ -5,21 +5,10 @@ export const HANDHELD_REPORT_DESCRIPTION = 'E2E test report for admin-reports te
 export const PC_REPORT_DESCRIPTION = 'E2E test PC report for admin-reports testing'
 
 export async function selectAdminReportType(page: Page, label: 'Handheld Reports' | 'PC Reports') {
-  const reportTypeButton = page
-    .locator('button')
-    .filter({ hasText: /handheld reports|pc reports/i })
-    .first()
-  await expect(reportTypeButton).toBeVisible()
-
-  if ((await reportTypeButton.textContent())?.includes(label)) return
-
-  await reportTypeButton.click()
-  await page
-    .locator('div')
-    .filter({ hasText: new RegExp(`^${label}$`) })
-    .last()
-    .click()
-  await expect(reportTypeButton).toContainText(label)
+  const reportTypeSelect = page.getByRole('combobox', { name: 'Report type' })
+  await expect(reportTypeSelect).toBeVisible()
+  await reportTypeSelect.selectOption({ label })
+  await expect(reportTypeSelect.locator('option:checked')).toHaveText(label)
 }
 
 export async function searchAdminReports(page: Page, query: string, routeName: string) {

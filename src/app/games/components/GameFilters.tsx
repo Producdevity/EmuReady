@@ -1,8 +1,14 @@
 'use client'
 
-import { Joystick, Search, Filter, Eye, EyeOff, List } from 'lucide-react'
+import { Joystick, Search, Eye, EyeOff, List } from 'lucide-react'
 import { type ChangeEvent } from 'react'
-import { Input, Autocomplete, SegmentedControl, type SegmentedControlOption } from '@/components/ui'
+import {
+  Autocomplete,
+  Checkbox,
+  Input,
+  SegmentedControl,
+  type SegmentedControlOption,
+} from '@/components/ui'
 import { api } from '@/lib/api'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
@@ -33,12 +39,12 @@ function GameFilters(props: Props) {
     { value: 'all', label: 'All', icon: <List className="w-4 h-4" /> },
     {
       value: 'withListings',
-      label: 'With Listings',
+      label: 'With reports',
       icon: <Eye className="w-4 h-4" />,
     },
     {
       value: 'noListings',
-      label: 'No Listings',
+      label: 'No reports',
       icon: <EyeOff className="w-4 h-4" />,
     },
   ]
@@ -51,7 +57,8 @@ function GameFilters(props: Props) {
     <div className="flex flex-col sm:flex-row gap-4 mb-8">
       <Input
         leftIcon={<Search className="w-5 h-5" />}
-        type="text"
+        type="search"
+        aria-label="Search games"
         placeholder="Search games..."
         value={props.search}
         onChange={props.onSearchChange}
@@ -66,7 +73,7 @@ function GameFilters(props: Props) {
         onChange={props.onSystemChange}
         options={props.systems ?? []}
         leftIcon={<Joystick className="w-5 h-5" />}
-        className="w-full md:w-64"
+        className="w-full sm:w-64"
       />
 
       {isModerator && props.onListingFilterChange ? (
@@ -77,16 +84,12 @@ function GameFilters(props: Props) {
           className="min-w-fit"
         />
       ) : (
-        <label className="flex items-center gap-2 px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-xl bg-white/80 dark:bg-gray-800/80 text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap cursor-pointer hover:bg-gray-50/80 dark:hover:bg-gray-700/80 transition-colors shadow-sm">
-          <Filter className="w-4 h-4" />
-          <input
-            type="checkbox"
-            checked={props.hideGamesWithNoListings}
-            onChange={(e) => props.onHideGamesWithNoListingsChange(e.target.checked)}
-            className="rounded border-gray-300 dark:border-gray-600"
-          />
-          <span>Hide games with no reports</span>
-        </label>
+        <Checkbox
+          label="Hide games with no reports"
+          checked={props.hideGamesWithNoListings}
+          onChange={(event) => props.onHideGamesWithNoListingsChange(event.target.checked)}
+          className="whitespace-nowrap"
+        />
       )}
     </div>
   )

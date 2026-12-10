@@ -6,7 +6,7 @@ import { Bell, Filter, Trash2, Check, Settings, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Pagination, LocalizedDate } from '@/components/ui'
+import { Checkbox, Input, LocalizedDate, Pagination, Select } from '@/components/ui'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
@@ -36,15 +36,14 @@ const CATEGORIES = [
     label: 'Moderation',
     color: 'bg-red-500',
   },
+  {
+    value: NotificationCategory.SOCIAL,
+    label: 'Social',
+    color: 'bg-purple-500',
+  },
 ] as const
 
-function parseSelectedCategory(value: string): NotificationCategory | 'all' {
-  if (value === NotificationCategory.ENGAGEMENT) return NotificationCategory.ENGAGEMENT
-  if (value === NotificationCategory.CONTENT) return NotificationCategory.CONTENT
-  if (value === NotificationCategory.SYSTEM) return NotificationCategory.SYSTEM
-  if (value === NotificationCategory.MODERATION) return NotificationCategory.MODERATION
-  return 'all'
-}
+type Category = (typeof CATEGORIES)[number]['value']
 
 function NotificationsLoading() {
   return (
@@ -87,10 +86,10 @@ function NotificationsPage() {
   const router = useRouter()
   const { isLoaded, isSignedIn } = useUser()
   const isAuthenticated = isSignedIn === true
-  const [selectedCategory, setSelectedCategory] = useState<NotificationCategory | 'all'>('all')
+  const [selectedCategory, setSelectedCategory] = useState<Category>('all')
   const [searchTerm, setSearchTerm] = useState('')
   const [page, setPage] = useState(1)
-  const [selectedNotifications, setSelectedNotifications] = useState<Set<string>>(new Set())
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
   const limit = 20
 
@@ -113,7 +112,7 @@ function NotificationsPage() {
   const markAsReadMutation = api.notifications.markAsRead.useMutation({
     onSuccess: async () => {
       await invalidateQueries()
-      setSelectedNotifications(new Set())
+      setSelectedIds(new Set())
     },
     onError: (error) => {
       logger.error('[NotificationsPage]: Failed to mark as read', error)
@@ -124,7 +123,7 @@ function NotificationsPage() {
   const markAllAsReadMutation = api.notifications.markAllAsRead.useMutation({
     onSuccess: async () => {
       await invalidateQueries()
-      setSelectedNotifications(new Set())
+      setSelectedIds(new Set())
       toast.success('All notifications marked as read')
     },
     onError: (error) => {
@@ -136,7 +135,7 @@ function NotificationsPage() {
   const deleteMutation = api.notifications.delete.useMutation({
     onSuccess: async () => {
       await invalidateQueries()
-      setSelectedNotifications(new Set())
+      setSelectedIds(new Set())
       toast.success('Notifications deleted')
     },
     onError: (error) => {
@@ -156,38 +155,36 @@ function NotificationsPage() {
   }
 
   const handleMarkSelectedAsRead = async () => {
-    if (selectedNotifications.size === 0) return
+    if (selectedNotifications.length === 0) return
 
-    for (const notificationId of selectedNotifications) {
-      await markAsReadMutation.mutateAsync({ notificationId })
+    for (const { id } of selectedNotifications) {
+      await markAsReadMutation.mutateAsync({ notificationId: id })
     }
   }
 
   const handleDeleteSelected = async () => {
-    if (selectedNotifications.size === 0) return
+    if (selectedNotifications.length === 0) return
 
-    for (const notificationId of selectedNotifications) {
-      await deleteMutation.mutateAsync({ notificationId })
+    for (const { id } of selectedNotifications) {
+      await deleteMutation.mutateAsync({ notificationId: id })
     }
   }
 
   const handleSelectAll = () => {
-    const notifications = notificationsQuery.data?.notifications || []
-    const newSelectedNotifications =
-      selectedNotifications.size === notifications.length
-        ? new Set<string>()
-        : new Set<string>(notifications.map((n) => n.id))
-    setSelectedNotifications(newSelectedNotifications)
+    const isEverythingSelected = selectedNotifications.length === filteredNotifications.length
+    setSelectedIds(
+      new Set(isEverythingSelected ? [] : filteredNotifications.map((item) => item.id)),
+    )
   }
 
   const handleSelectNotification = (notificationId: string) => {
-    const newSelected = new Set(selectedNotifications)
+    const newSelected = new Set(selectedIds)
     if (newSelected.has(notificationId)) {
       newSelected.delete(notificationId)
     } else {
       newSelected.add(notificationId)
     }
-    setSelectedNotifications(newSelected)
+    setSelectedIds(newSelected)
   }
 
   const handleNotificationClick = (notification: {
@@ -211,6 +208,9 @@ function NotificationsPage() {
       notification.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       notification.message.toLowerCase().includes(searchTerm.toLowerCase()),
   )
+
+  // Only what is on screen: a search or another page can hide a selected notification.
+  const selectedNotifications = filteredNotifications.filter((item) => selectedIds.has(item.id))
 
   if (!isLoaded) return <NotificationsLoading />
 
@@ -252,7 +252,7 @@ function NotificationsPage() {
 
         {/* Stats Cards */}
         {stats && (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {CATEGORIES.map((category) => (
               <motion.div
                 key={category.value}
@@ -276,41 +276,32 @@ function NotificationsPage() {
         {/* Filters and Actions */}
         <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
           <div className="flex flex-col sm:flex-row gap-4 flex-1">
-            {/* Search */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search notifications..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white w-full sm:w-64"
-              />
-            </div>
-
-            {/* Category Filter */}
-            <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-gray-400" />
-              <select
-                value={selectedCategory}
-                onChange={(e) => {
-                  setSelectedCategory(parseSelectedCategory(e.target.value))
-                  setPage(1)
-                }}
-                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
-              >
-                {CATEGORIES.map((category) => (
-                  <option key={category.value} value={category.value}>
-                    {category.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Input
+              type="search"
+              aria-label="Search notifications"
+              placeholder="Search notifications..."
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              leftIcon={<Search className="size-4" aria-hidden="true" />}
+              className="sm:w-64"
+            />
+            <Select
+              label="Category"
+              hideLabel
+              options={CATEGORIES}
+              value={selectedCategory}
+              onChange={(category) => {
+                setSelectedCategory(category)
+                setPage(1)
+              }}
+              leftIcon={<Filter className="size-4" aria-hidden="true" />}
+              className="sm:w-44"
+            />
           </div>
 
           {/* Bulk Actions */}
           <div className="flex items-center gap-2">
-            {selectedNotifications.size > 0 && (
+            {selectedNotifications.length > 0 && (
               <>
                 <button
                   onClick={handleMarkSelectedAsRead}
@@ -318,7 +309,7 @@ function NotificationsPage() {
                   className="flex items-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors text-sm"
                 >
                   <Check className="w-4 h-4" />
-                  Mark Read ({selectedNotifications.size})
+                  Mark Read ({selectedNotifications.length})
                 </button>
                 <button
                   onClick={handleDeleteSelected}
@@ -326,7 +317,7 @@ function NotificationsPage() {
                   className="flex items-center gap-2 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm"
                 >
                   <Trash2 className="w-4 h-4" />
-                  Delete ({selectedNotifications.size})
+                  Delete ({selectedNotifications.length})
                 </button>
               </>
             )}
@@ -365,20 +356,11 @@ function NotificationsPage() {
             <>
               {/* Select All Header */}
               <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={
-                      selectedNotifications.size === filteredNotifications.length &&
-                      filteredNotifications.length > 0
-                    }
-                    onChange={handleSelectAll}
-                    className="rounded border-gray-300 dark:border-gray-600"
-                  />
-                  <span className="text-sm text-gray-600 dark:text-gray-400">
-                    Select all ({filteredNotifications.length})
-                  </span>
-                </label>
+                <Checkbox
+                  label={`Select all (${filteredNotifications.length})`}
+                  checked={selectedNotifications.length === filteredNotifications.length}
+                  onChange={handleSelectAll}
+                />
               </div>
 
               {/* Notifications */}
@@ -394,11 +376,11 @@ function NotificationsPage() {
                     )}
                   >
                     <div className="flex items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={selectedNotifications.has(notification.id)}
+                      <Checkbox
+                        aria-label={`Select "${notification.title}"`}
+                        checked={selectedIds.has(notification.id)}
                         onChange={() => handleSelectNotification(notification.id)}
-                        className="mt-1 rounded border-gray-300 dark:border-gray-600"
+                        className="mt-1"
                       />
                       <div
                         className="flex-1 min-w-0 cursor-pointer"
@@ -438,6 +420,7 @@ function NotificationsPage() {
                               void handleMarkAsRead(notification.id)
                             }}
                             disabled={markAsReadMutation.isPending}
+                            aria-label="Mark as read"
                             className="p-1 text-gray-400 hover:text-green-600 dark:hover:text-green-400 transition-colors"
                           >
                             <Check className="w-4 h-4" />
@@ -452,6 +435,7 @@ function NotificationsPage() {
                             })
                           }}
                           disabled={deleteMutation.isPending}
+                          aria-label="Delete"
                           className="p-1 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />

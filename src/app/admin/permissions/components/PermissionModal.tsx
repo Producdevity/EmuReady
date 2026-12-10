@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState, useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import {
   Dialog,
@@ -13,6 +13,9 @@ import {
   Button,
   Input,
   LoadingSpinner,
+  Select,
+  type SelectChoice,
+  TextArea,
 } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -25,6 +28,13 @@ const permissionSchema = z.object({
   description: z.string().max(255, 'Description must be 255 characters or less').optional(),
   category: z.nativeEnum(PermissionCategory),
 })
+
+const CATEGORY_OPTIONS: SelectChoice<PermissionCategory>[] = [
+  { value: PermissionCategory.CONTENT, label: 'Content Management' },
+  { value: PermissionCategory.MODERATION, label: 'Moderation' },
+  { value: PermissionCategory.USER_MANAGEMENT, label: 'User Management' },
+  { value: PermissionCategory.SYSTEM, label: 'System' },
+]
 
 type PermissionFormData = z.infer<typeof permissionSchema>
 
@@ -142,11 +152,15 @@ export default function PermissionModal(props: Props) {
               <Input
                 id="key"
                 {...form.register('key')}
+                aria-invalid={!!form.formState.errors.key}
+                aria-describedby={form.formState.errors.key ? 'key-error' : undefined}
                 placeholder="e.g., MANAGE_USERS"
                 disabled={isEditing} // Keys shouldn't be editable after creation
               />
               {form.formState.errors.key && (
-                <p className="text-red-500 text-sm mt-1">{form.formState.errors.key.message}</p>
+                <p id="key-error" className="text-red-500 text-sm mt-1">
+                  {form.formState.errors.key.message}
+                </p>
               )}
             </div>
 
@@ -157,9 +171,17 @@ export default function PermissionModal(props: Props) {
               >
                 Label
               </label>
-              <Input id="label" {...form.register('label')} placeholder="e.g., Manage Users" />
+              <Input
+                id="label"
+                {...form.register('label')}
+                aria-invalid={!!form.formState.errors.label}
+                aria-describedby={form.formState.errors.label ? 'label-error' : undefined}
+                placeholder="e.g., Manage Users"
+              />
               {form.formState.errors.label && (
-                <p className="text-red-500 text-sm mt-1">{form.formState.errors.label.message}</p>
+                <p id="label-error" className="text-red-500 text-sm mt-1">
+                  {form.formState.errors.label.message}
+                </p>
               )}
             </div>
 
@@ -170,39 +192,41 @@ export default function PermissionModal(props: Props) {
               >
                 Description
               </label>
-              <Input
-                as="textarea"
+              <TextArea
                 id="description"
                 {...form.register('description')}
+                aria-invalid={!!form.formState.errors.description}
+                aria-describedby={
+                  form.formState.errors.description ? 'description-error' : undefined
+                }
                 placeholder="Enter permission description (optional)"
                 rows={3}
               />
               {form.formState.errors.description && (
-                <p className="text-red-500 text-sm mt-1">
+                <p id="description-error" className="text-red-500 text-sm mt-1">
                   {form.formState.errors.description.message}
                 </p>
               )}
             </div>
 
             <div>
-              <label
-                htmlFor="category"
-                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-              >
-                Category
-              </label>
-              <select
-                id="category"
-                {...form.register('category')}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
-              >
-                <option value={PermissionCategory.CONTENT}>Content Management</option>
-                <option value={PermissionCategory.MODERATION}>Moderation</option>
-                <option value={PermissionCategory.USER_MANAGEMENT}>User Management</option>
-                <option value={PermissionCategory.SYSTEM}>System</option>
-              </select>
+              <Controller
+                name="category"
+                control={form.control}
+                render={({ field }) => (
+                  <Select
+                    label="Category"
+                    options={CATEGORY_OPTIONS}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    aria-invalid={!!form.formState.errors.category}
+                    aria-describedby={form.formState.errors.category ? 'category-error' : undefined}
+                  />
+                )}
+              />
               {form.formState.errors.category && (
-                <p className="text-red-500 text-sm mt-1">
+                <p id="category-error" className="text-red-500 text-sm mt-1">
                   {form.formState.errors.category.message}
                 </p>
               )}

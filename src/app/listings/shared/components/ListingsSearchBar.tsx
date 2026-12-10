@@ -8,18 +8,17 @@ interface Props {
   value: string
   onChange: (value: string) => void
   placeholder?: string
-  className?: string
 }
 
 export function ListingsSearchBar(props: Props) {
   return (
     <Input
       leftIcon={<Search className="w-5 h-5" />}
-      type="text"
+      type="search"
+      aria-label="Search reports"
       placeholder={props.placeholder ?? 'Search games, devices, emulators...'}
       value={props.value}
       onChange={(ev: ChangeEvent<HTMLInputElement>) => props.onChange(ev.target.value)}
-      className={props.className ?? 'transition-all duration-200 focus:scale-[1.02]'}
     />
   )
 }

@@ -17,7 +17,7 @@ export class ListingsPage extends BasePage {
   }
 
   get searchInput() {
-    return this.page.getByRole('textbox', { name: /search/i })
+    return this.page.getByRole('searchbox', { name: /search/i })
   }
 
   get addReportButton() {

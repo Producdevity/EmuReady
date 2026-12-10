@@ -1,6 +1,6 @@
 'use client'
 
-import { LoadingSpinner } from '@/components/ui'
+import { Checkbox, LoadingSpinner } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -89,14 +89,13 @@ export default function RolePermissionMatrix(props: Props) {
                 </td>
                 {matrixQuery.data.roles.map((role) => (
                   <td key={role} className="px-4 py-2 text-center">
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      aria-label={`${permission.label} for ${role}`}
                       checked={permission.roles[role]}
                       onChange={() =>
                         handleTogglePermission(role, permission.id, permission.roles[role])
                       }
                       disabled={permission.isSystem && role === Role.SUPER_ADMIN}
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                     />
                   </td>
                 ))}

@@ -31,7 +31,6 @@ vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } })
 vi.mock('@/lib/api', () => ({
   api: {
     useUtils: () => ({
-      users: { searchUsers: { fetch: vi.fn().mockResolvedValue([]) } },
       customFieldCategories: {
         getByEmulator: { invalidate: vi.fn().mockResolvedValue(undefined) },
       },
@@ -54,7 +53,6 @@ vi.mock('@/lib/api', () => ({
           },
         }),
       },
-      searchUsers: { useQuery: () => ({ data: [], isFetching: false }) },
     },
     deviceBrands: {
       create: { useMutation: useDeferredMutation },
@@ -170,6 +168,7 @@ it.each(
             verifiedDeveloper={{
               id: 'verification-1',
               emulatorId: 'emulator-1',
+              emulator: { id: 'emulator-1', name: 'Emulator One' },
               notes: '',
               user: { name: 'Developer', email: 'developer@example.com' },
             }}

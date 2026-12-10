@@ -12,6 +12,7 @@ import {
   type MouseEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { Input } from '@/components/ui'
 import useMounted from '@/hooks/useMounted'
 import { cn } from '@/lib/utils'
 
@@ -64,11 +65,6 @@ function MobileSearchOverlay(props: MobileSearchOverlayProps) {
       setSearchQuery('')
       props.onClose()
     }
-  }
-
-  function handleClear() {
-    setSearchQuery('')
-    inputRef.current?.focus()
   }
 
   function handleBackdropClick(e: MouseEvent) {
@@ -143,56 +139,22 @@ function MobileSearchOverlay(props: MobileSearchOverlayProps) {
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.1, duration: 0.2 }}
               >
-                <div
-                  className={cn(
-                    'flex items-center gap-3 rounded-2xl px-4 sm:px-6 py-3 sm:py-4',
-                    'bg-white dark:bg-gray-800 shadow-2xl',
-                    'ring-2 ring-blue-500/30 dark:ring-blue-400/30',
-                  )}
-                >
-                  <Search className="h-5 w-5 sm:h-6 sm:w-6 text-blue-500 dark:text-blue-400 flex-shrink-0" />
-
-                  <input
-                    ref={inputRef}
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Search games..."
-                    className={cn(
-                      'flex-1 bg-transparent text-base sm:text-lg font-medium',
-                      'text-gray-900 dark:text-gray-100',
-                      'placeholder:text-gray-500 dark:placeholder:text-gray-400',
-                      'focus:outline-none',
-                    )}
-                    autoComplete="off"
-                    autoCapitalize="off"
-                    autoCorrect="off"
-                  />
-
-                  <AnimatePresence>
-                    {searchQuery && (
-                      <motion.button
-                        type="button"
-                        onClick={handleClear}
-                        className={cn(
-                          'flex-shrink-0 rounded-full p-1.5 sm:p-2',
-                          'text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300',
-                          'hover:bg-gray-100 dark:hover:bg-gray-700',
-                          'transition-colors duration-150',
-                        )}
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.8 }}
-                        transition={{ duration: 0.15 }}
-                        whileTap={{ scale: 0.9 }}
-                        aria-label="Clear search"
-                      >
-                        <X className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </motion.button>
-                    )}
-                  </AnimatePresence>
-                </div>
+                <Input
+                  ref={inputRef}
+                  type="search"
+                  aria-label="Search games"
+                  placeholder="Search games..."
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  onKeyDown={handleKeyDown}
+                  leftIcon={<Search className="size-5" aria-hidden="true" />}
+                  className="rounded-2xl shadow-2xl"
+                  inputClassName="min-h-13 sm:text-lg"
+                />
 
                 <motion.button
                   type="button"

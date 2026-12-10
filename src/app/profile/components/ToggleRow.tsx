@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { AnimatedToggle } from '@/components/ui'
+import { Toggle } from '@/components/ui'
 
 interface Props {
   label: string
@@ -21,12 +21,12 @@ function ToggleRow(props: Props) {
           {props.description}
         </p>
       </div>
-      <AnimatedToggle
+      <Toggle
         checked={props.checked}
         onChange={props.onChange}
         disabled={props.disabled}
-        labelledBy={`${id}-label`}
-        describedBy={`${id}-description`}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={`${id}-description`}
       />
     </div>
   )

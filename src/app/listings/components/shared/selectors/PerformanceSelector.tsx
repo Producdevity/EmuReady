@@ -2,7 +2,7 @@
 
 import { Zap } from 'lucide-react'
 import { type Control, Controller, type FieldPath, type FieldValues } from 'react-hook-form'
-import { SelectInput } from '@/components/ui'
+import { Select } from '@/components/ui'
 import { performanceColorMap, defaultPerformanceColor } from '@/data/styles'
 import { cn } from '@/lib/utils'
 import { getSelectorFieldProps, SelectorField } from './SelectorField'
@@ -40,7 +40,7 @@ export function PerformanceSelector<TFieldValues extends FieldValues = FieldValu
 
         return (
           <SelectorField {...field}>
-            <SelectInput
+            <Select
               {...getSelectorFieldProps(field)}
               label={field.label}
               hideLabel
@@ -54,12 +54,10 @@ export function PerformanceSelector<TFieldValues extends FieldValues = FieldValu
                   <Zap className="size-4" />
                 </span>
               }
-              options={scales.map((scale) => ({ id: String(scale.id), name: scale.label }))}
+              options={scales.map((scale) => ({ value: String(scale.id), label: scale.label }))}
+              placeholder="Choose a rating"
               value={selected ? String(selected.id) : ''}
-              onChange={(event) => {
-                // A rating is required, so the empty option doesn't replace one.
-                if (event.target.value) performance.onChange(Number(event.target.value))
-              }}
+              onChange={(scaleId) => performance.onChange(Number(scaleId))}
             />
             {selected?.description && (
               <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">

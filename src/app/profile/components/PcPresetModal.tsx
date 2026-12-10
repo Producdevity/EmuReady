@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type SubmitEvent } from 'react'
-import { Button, Input, Modal, Autocomplete, SelectInput } from '@/components/ui'
+import { Button, Input, Modal, Autocomplete, Select } from '@/components/ui'
 import { PC_OS_OPTIONS } from '@/data/pc-os'
 import { toCpuOption, useCpuOptions } from '@/features/hardware/cpu/client/hooks/useCpuOptions'
 import { toGpuOption, useGpuOptions } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
@@ -150,21 +150,7 @@ function PcPresetModal(props: Props) {
           />
         </div>
 
-        <div>
-          <label htmlFor="os" className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
-            Operating System
-          </label>
-          <SelectInput
-            label="Operating System"
-            hideLabel
-            options={PC_OS_OPTIONS.map((opt) => ({
-              id: opt.value,
-              name: opt.label,
-            }))}
-            value={os}
-            onChange={(ev) => setOs(ev.target.value as PcOs)}
-          />
-        </div>
+        <Select label="Operating System" options={PC_OS_OPTIONS} value={os} onChange={setOs} />
 
         <div>
           <label

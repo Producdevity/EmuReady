@@ -2,7 +2,7 @@
 
 import { GamepadIcon, Search } from 'lucide-react'
 import Link from 'next/link'
-import { Dropdown, Input, Pagination } from '@/components/ui'
+import { Input, Pagination, Select, type SelectChoice } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { type RouterOutput } from '@/types/trpc'
 
@@ -26,12 +26,12 @@ interface Props {
 function UserActivityListingsTab(props: Props) {
   const hasFilters = props.search || props.device || props.emulator
 
-  const deviceOptions = [
+  const deviceOptions: SelectChoice[] = [
     { value: '', label: 'All Devices' },
     ...props.filterOptions.devices.map((d) => ({ value: d.id, label: d.label })),
   ]
 
-  const emulatorOptions = [
+  const emulatorOptions: SelectChoice[] = [
     { value: '', label: 'All Emulators' },
     ...props.filterOptions.emulators.map((name) => ({ value: name, label: name })),
   ]
@@ -40,29 +40,34 @@ function UserActivityListingsTab(props: Props) {
     <div className={cn('space-y-3', props.isFetching && 'opacity-60 transition-opacity')}>
       {/* Search and Filters */}
       <div className="flex flex-col sm:flex-row gap-2">
-        <div className="relative flex-1">
+        <div className="flex-1">
           <Input
             type="text"
-            placeholder="Search listings..."
+            size="sm"
+            aria-label="Search reports"
+            placeholder="Search reports..."
             value={props.search}
             onChange={(ev) => props.onSearchChange(ev.target.value)}
-            leftIcon={<Search className="w-4 h-4" />}
-            className="h-8 text-xs"
+            leftIcon={<Search className="size-4" />}
           />
         </div>
-        <Dropdown
+        <Select
+          label="Device"
+          hideLabel
+          size="sm"
           options={deviceOptions}
           value={props.device}
           onChange={props.onDeviceChange}
-          placeholder="All Devices"
-          triggerClassName="h-8 text-xs py-0"
+          className="w-full sm:w-44"
         />
-        <Dropdown
+        <Select
+          label="Emulator"
+          hideLabel
+          size="sm"
           options={emulatorOptions}
           value={props.emulator}
           onChange={props.onEmulatorChange}
-          placeholder="All Emulators"
-          triggerClassName="h-8 text-xs py-0"
+          className="w-full sm:w-44"
         />
       </div>
 
@@ -70,10 +75,10 @@ function UserActivityListingsTab(props: Props) {
       <div className="text-xs text-gray-500 dark:text-gray-400">
         {hasFilters ? (
           <span>
-            {props.listings.pagination.total} of {props.totalCount} listings
+            {props.listings.pagination.total} of {props.totalCount} reports
           </span>
         ) : (
-          <span>{props.totalCount} listings</span>
+          <span>{props.totalCount} reports</span>
         )}
       </div>
 
@@ -101,7 +106,7 @@ function UserActivityListingsTab(props: Props) {
         </div>
       ) : (
         <p className="text-xs text-gray-500 dark:text-gray-400 py-4 text-center">
-          {hasFilters ? 'No listings match your filters' : 'No listings yet'}
+          {hasFilters ? 'No reports match your filters' : 'No reports yet'}
         </p>
       )}
 

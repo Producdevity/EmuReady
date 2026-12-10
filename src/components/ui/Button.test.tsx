@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react'
+import { Flag } from 'lucide-react'
 import { describe, it, expect, vi } from 'vitest'
 import { Button } from './Button'
 
@@ -86,5 +87,18 @@ describe('Button', () => {
 
     fireEvent.click(screen.getByRole('button'))
     expect(handleClick).not.toHaveBeenCalled()
+  })
+
+  it('styles the whole link and keeps the icon inside it with asChild', () => {
+    render(
+      <Button asChild variant="primary" icon={Flag}>
+        <a href="https://example.com">Games</a>
+      </Button>,
+    )
+
+    const link = screen.getByRole('link', { name: 'Games' })
+    expect(link).toHaveClass('bg-blue-600')
+    expect(link.querySelector('svg')).toBeInTheDocument()
+    expect(link).not.toHaveAttribute('type')
   })
 })

@@ -259,6 +259,28 @@ const eslintConfig = [
         },
       ],
     },
+  }, // Form fields come from src/components/ui/form
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/components/ui/form/**', 'src/**/*.test.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message: 'Use Select, or Autocomplete for long lists, from @/components/ui.',
+        },
+        {
+          selector: "JSXOpeningElement[name.name='textarea']",
+          message: 'Use TextArea from @/components/ui.',
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value=/^(file|hidden|range)$/]))",
+          message: 'Use Input, Checkbox or Toggle from @/components/ui.',
+        },
+      ],
+    },
   }, // UI component import cycle override
   {
     files: ['src/components/ui/**/*.{ts,tsx}'],

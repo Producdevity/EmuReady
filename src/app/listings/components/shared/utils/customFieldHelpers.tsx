@@ -83,7 +83,6 @@ export function renderCustomField<TFieldValues extends FieldValues = FieldValues
       <CustomFieldRenderer
         fieldDef={transformedFieldDef}
         fieldName={fieldName}
-        index={index}
         control={control}
         errorMessage={errorMessage}
       />

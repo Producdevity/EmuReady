@@ -1,7 +1,7 @@
 'use client'
 
 import { Award, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ import {
   ColorPicker,
   LocalizedDate,
   Pagination,
-  SelectInput,
+  Select,
 } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -87,7 +87,6 @@ function UserBadgeForm(props: FormProps) {
       active.current = false
     }
   }, [])
-  const selectorId = useId()
   const utils = api.useUtils()
   const userLabel = props.user.name || props.user.email
   const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(null)
@@ -254,12 +253,12 @@ function UserBadgeForm(props: FormProps) {
               Assign New Badge
             </h3>
             <div className="space-y-3">
-              <SelectInput
-                id={selectorId}
+              <Select
                 label="Badge"
+                placeholder="Select a badge"
                 value={selectedBadge?.id ?? ''}
-                onChange={(event) => setSelectedBadgeId(event.target.value || null)}
-                options={availableBadges}
+                onChange={setSelectedBadgeId}
+                options={availableBadges.map((badge) => ({ value: badge.id, label: badge.name }))}
               />
 
               {selectedBadge && (

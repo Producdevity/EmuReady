@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { type z } from 'zod'
-import { Button, Card, Input, LoadingSpinner, useConfirmDialog } from '@/components/ui'
+import { Button, Card, Input, LoadingSpinner, TextArea, useConfirmDialog } from '@/components/ui'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import useMounted from '@/hooks/useMounted'
 import toast from '@/lib/toast'
@@ -569,8 +569,8 @@ export default function TestingPage() {
                               </label>
                               {(!result.checked || hasNotes) && (
                                 <div className="mt-2">
-                                  <Input
-                                    as="textarea"
+                                  <TextArea
+                                    aria-label="Notes"
                                     value={result.notes || ''}
                                     onChange={(e) =>
                                       updateTestResult(selectedRole, category.id, scenario.id, {
@@ -579,7 +579,7 @@ export default function TestingPage() {
                                       })
                                     }
                                     placeholder="Add notes if this test failed or needs clarification..."
-                                    className="text-sm"
+                                    size="sm"
                                     rows={2}
                                   />
                                 </div>

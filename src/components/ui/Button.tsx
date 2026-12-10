@@ -1,4 +1,4 @@
-import { Slot } from '@radix-ui/react-slot'
+import { Slot, Slottable } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { type LucideIcon } from 'lucide-react'
 import { type ComponentProps } from 'react'
@@ -91,7 +91,6 @@ export function Button({
   disabled,
   ...props
 }: ButtonProps) {
-  const Comp = asChild ? Slot : 'button'
   const Icon = icon
 
   // Map legacy 'md' size to 'default' for shadcn compatibility
@@ -99,15 +98,26 @@ export function Button({
 
   const iconClassName = size === 'sm' ? 'size-3.5' : size === 'lg' ? 'size-5 mr-2' : 'size-4 mr-2' // default/md
 
+  const buttonClassName = cn(
+    buttonVariants({ variant, size: mappedSize, className }),
+    rounded && 'rounded-xl',
+    isFullWidth && 'w-full',
+    (isLoading || disabled) && 'cursor-not-allowed',
+  )
+
+  if (asChild) {
+    return (
+      <Slot data-slot="button" className={buttonClassName} {...props}>
+        {Icon ? <Icon className={iconClassName} aria-hidden /> : null}
+        <Slottable>{children}</Slottable>
+      </Slot>
+    )
+  }
+
   return (
-    <Comp
+    <button
       data-slot="button"
-      className={cn(
-        buttonVariants({ variant, size: mappedSize, className }),
-        rounded && 'rounded-xl',
-        isFullWidth && 'w-full',
-        (isLoading || disabled) && 'cursor-not-allowed',
-      )}
+      className={buttonClassName}
       disabled={isLoading || disabled}
       type={type}
       {...props}
@@ -129,6 +139,6 @@ export function Button({
           </>
         )}
       </span>
-    </Comp>
+    </button>
   )
 }

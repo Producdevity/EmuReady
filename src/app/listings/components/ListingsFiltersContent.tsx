@@ -50,11 +50,7 @@ export default function ListingsFiltersContent(props: Props) {
     >
       <div className="relative">
         <label className="block mb-2 font-medium text-gray-700 dark:text-gray-300">Search</label>
-        <ListingsSearchBar
-          value={props.searchTerm}
-          onChange={props.onSearchChange}
-          className="transition-all duration-200 focus:scale-[1.02]"
-        />
+        <ListingsSearchBar value={props.searchTerm} onChange={props.onSearchChange} />
       </div>
 
       <MultiSelect

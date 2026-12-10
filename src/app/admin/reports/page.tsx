@@ -22,7 +22,8 @@ import {
   Pagination,
   LocalizedDate,
   Code,
-  Dropdown,
+  Select,
+  type SelectChoice,
   type BadgeVariant,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
@@ -70,7 +71,7 @@ const REPORT_REASONS = [
   { value: ReportReason.FAKE_LISTING, label: 'Fake Report' },
   { value: ReportReason.COPYRIGHT_VIOLATION, label: 'Copyright Violation' },
   { value: ReportReason.OTHER, label: 'Other' },
-] as const
+] as const satisfies readonly SelectChoice[]
 
 const REPORT_STATUSES = [
   { value: '', label: 'All Statuses' },
@@ -78,18 +79,10 @@ const REPORT_STATUSES = [
   { value: ReportStatus.UNDER_REVIEW, label: 'Under Review' },
   { value: ReportStatus.RESOLVED, label: 'Resolved' },
   { value: ReportStatus.DISMISSED, label: 'Dismissed' },
-] as const
+] as const satisfies readonly SelectChoice[]
 
 type ReportReasonFilter = (typeof REPORT_REASONS)[number]['value']
 type ReportStatusFilter = (typeof REPORT_STATUSES)[number]['value']
-
-function isReportReasonFilter(value: string): value is ReportReasonFilter {
-  return REPORT_REASONS.some((reason) => reason.value === value)
-}
-
-function isReportStatusFilter(value: string): value is ReportStatusFilter {
-  return REPORT_STATUSES.some((status) => status.value === value)
-}
 
 const getReasonBadgeVariant = (reason: ReportReason) => {
   const reasonBadgeVariantsMap: Record<ReportReason, BadgeVariant> = {
@@ -321,30 +314,30 @@ function AdminReportsPage() {
           setSelectedStatus('')
         }}
       >
-        <div className="flex gap-2">
-          <Dropdown
-            options={[...REPORT_TYPES]}
+        <div className="flex flex-wrap gap-2">
+          <Select
+            label="Report type"
+            hideLabel
+            options={REPORT_TYPES}
             value={selectedReportKind}
-            onChange={(value) => {
-              if (!isAdminReportKind(value)) return
-              table.setAdditionalParam('type', value)
-            }}
+            onChange={(value) => table.setAdditionalParam('type', value)}
+            className="w-full sm:w-52"
           />
-          <Dropdown
-            options={[...REPORT_REASONS]}
+          <Select
+            label="Reason"
+            hideLabel
+            options={REPORT_REASONS}
             value={selectedReason}
-            onChange={(value) => {
-              if (!isReportReasonFilter(value)) return
-              setSelectedReason(value)
-            }}
+            onChange={setSelectedReason}
+            className="w-full sm:w-56"
           />
-          <Dropdown
-            options={[...REPORT_STATUSES]}
+          <Select
+            label="Status"
+            hideLabel
+            options={REPORT_STATUSES}
             value={selectedStatus}
-            onChange={(value) => {
-              if (!isReportStatusFilter(value)) return
-              setSelectedStatus(value)
-            }}
+            onChange={setSelectedStatus}
+            className="w-full sm:w-44"
           />
         </div>
       </AdminSearchFilters>
