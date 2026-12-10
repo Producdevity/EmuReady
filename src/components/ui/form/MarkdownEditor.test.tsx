@@ -77,7 +77,7 @@ describe('MarkdownEditor', () => {
     expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled()
   })
 
-  it('gets the focus when the form reports an error on it', async () => {
+  describe('when the form reports an error on it', () => {
     function Form() {
       const { control, handleSubmit } = useForm({ defaultValues: { notes: '' } })
       return (
@@ -92,8 +92,20 @@ describe('MarkdownEditor', () => {
         </form>
       )
     }
-    render(<Form />)
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(getText()).toHaveFocus())
+
+    it('gets the focus', async () => {
+      render(<Form />)
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(getText()).toHaveFocus())
+    })
+
+    it('leaves the preview so that the text can get the focus', async () => {
+      render(<Form />)
+      await userEvent.click(screen.getByRole('button', { name: 'Preview' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(getText()).toHaveFocus())
+      expect(getText()).not.toHaveClass('hidden')
+      expect(screen.getByRole('button', { name: 'Preview' })).toBeInTheDocument()
+    })
   })
 })

@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { RangeInput } from './RangeInput'
 
 function Resolution(props: { decimals?: number }) {
@@ -68,5 +68,57 @@ describe('RangeInput', () => {
     await userEvent.tab()
 
     expect(getNumberField()).toHaveValue(75.3)
+  })
+
+  it.each([
+    { min: 0, max: 0.9, typed: '0.8', expected: 0 },
+    { min: 0.4, max: 2, typed: '0.4', expected: 0.4 },
+    { min: 0.5, max: 4.5, typed: '1.5', expected: 1.5 },
+    { min: 0.5, max: 4.5, typed: '4.4', expected: 4.5 },
+  ])(
+    'moves $typed between $min and $max to the slider position $expected',
+    async ({ min, max, typed, expected }) => {
+      const onChange = vi.fn()
+      render(
+        <RangeInput
+          label="Scale"
+          aria-label="Scale"
+          value={min}
+          onChange={onChange}
+          min={min}
+          max={max}
+          decimals={0}
+          unit="x"
+        />,
+      )
+      const field = screen.getByRole('spinbutton')
+
+      await userEvent.clear(field)
+      await userEvent.type(field, typed)
+      await userEvent.tab()
+
+      expect(onChange).toHaveBeenLastCalledWith(expected)
+    },
+  )
+
+  it('keeps every typed hundredth as it is', async () => {
+    const onChange = vi.fn()
+    render(
+      <RangeInput
+        label="Scale"
+        value={0}
+        onChange={onChange}
+        min={0}
+        max={1.15}
+        decimals={2}
+        unit="x"
+      />,
+    )
+    const field = screen.getByRole('spinbutton')
+
+    for (const typed of [0.07, 0.29, 0.57, 1.1, 1.15]) {
+      fireEvent.change(field, { target: { value: String(typed) } })
+      expect(onChange).toHaveBeenLastCalledWith(typed)
+    }
   })
 })
