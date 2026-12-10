@@ -6,15 +6,10 @@ import {
   getSupportedFileTypes,
   parseEmulatorConfig,
   type CustomFieldImportDefinition,
+  type EmulatorConfigImportResult,
 } from '@/shared/emulator-config'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 import { CustomFieldType } from '@orm'
-
-export interface EmulatorConfigImport {
-  values: { id: string; value: unknown }[]
-  missing: string[]
-  warnings: string[]
-}
 
 interface UseEmulatorConfigImporterOptions {
   emulatorSlug: string | null
@@ -25,7 +20,7 @@ interface UseEmulatorConfigImporterResult {
   /** Reads the file and stays in the importing state until `onResult` is done. */
   importFile: (
     file: File,
-    onResult: (result: EmulatorConfigImport) => void | Promise<void>,
+    onResult: (result: EmulatorConfigImportResult) => void | Promise<void>,
   ) => Promise<void>
   isImporting: boolean
   error: string | null
@@ -58,7 +53,7 @@ export function useEmulatorConfigImporter(
   const supportedFileTypes = getSupportedFileTypes(options.emulatorSlug ?? '')
 
   const importFile = useCallback(
-    async (file: File, onResult: (result: EmulatorConfigImport) => void | Promise<void>) => {
+    async (file: File, onResult: (result: EmulatorConfigImportResult) => void | Promise<void>) => {
       if (!options.emulatorSlug) {
         throw new Error('Select an emulator before importing a configuration file.')
       }

@@ -27,6 +27,7 @@ import { api } from '@/lib/api'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { type EmulatorConfigImportResult } from '@/shared/emulator-config'
 import { type RouterInput } from '@/types/trpc'
 import { getCustomFieldDefaultValue } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -38,10 +39,7 @@ import {
 } from '../components/shared'
 import createDynamicListingSchema from './form-schemas/createDynamicListingSchema'
 import listingFormSchema from './form-schemas/listingFormSchema'
-import {
-  type EmulatorConfigImport,
-  useEmulatorConfigImporter,
-} from './hooks/useEmulatorConfigImporter'
+import { useEmulatorConfigImporter } from './hooks/useEmulatorConfigImporter'
 
 export type ListingFormValues = RouterInput['listings']['create']
 
@@ -125,7 +123,7 @@ function AddListingPage() {
   const highlightedFieldIds =
     importFeedback.emulatorSlug === selectedEmulatorSlug ? importFeedback.highlightedFieldIds : []
 
-  async function applyImport(result: EmulatorConfigImport, importId: number) {
+  async function applyImport(result: EmulatorConfigImportResult, importId: number) {
     const driverFieldId = parsedCustomFields.find(
       (field) => field.name === DRIVER_VERSION_FIELD_NAME,
     )?.id

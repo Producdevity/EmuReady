@@ -202,8 +202,9 @@ describe('MultiSelect with a server list', () => {
     expect(getBadges()).toEqual(['CPU 3', 'CPU 55'])
   })
 
-  it('shows the names of the choices at the top when they load after opening', async () => {
+  it('shows names that load late at the top and keeps the active option', async () => {
     const { options } = remote(10)
+    const onChange = vi.fn()
     const view = (selectedOptions: SelectOption[]) => (
       <QueryClientProvider client={queryClient}>
         <MultiSelect
@@ -211,7 +212,7 @@ describe('MultiSelect with a server list', () => {
           options={options}
           value={['cpu-900']}
           selectedOptions={selectedOptions}
-          onChange={vi.fn()}
+          onChange={onChange}
         />
       </QueryClientProvider>
     )
@@ -220,8 +221,17 @@ describe('MultiSelect with a server list', () => {
     expect(getField()).toHaveTextContent('1 selected')
     await userEvent.click(getField())
     await screen.findByRole('option', { name: 'CPU 0' })
+    await userEvent.keyboard('{ArrowDown}')
     rerender(view([{ id: 'cpu-900', name: 'Core i9' }]))
     expect(getOptionNames().slice(0, 2)).toEqual(['Core i9', 'CPU 0'])
+    await userEvent.keyboard('{Enter}')
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(
+      ['cpu-900', 'cpu-0'],
+      [
+        { id: 'cpu-900', name: 'Core i9' },
+        { id: 'cpu-0', name: 'CPU 0' },
+      ],
+    )
   })
 
   it('keeps the name of a choice that is taken away and picked again', async () => {

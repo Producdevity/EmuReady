@@ -73,7 +73,7 @@ function PickerContent<TOption extends SelectOption>(
   const searchRef = useRef<HTMLInputElement>(null)
   // Taken once on opening, so rows don't move while several are being selected.
   const [selectedOnOpen] = useState(props.selectedIds)
-  const [active, setActive] = useState({ search: props.search, index: -1 })
+  const [active, setActive] = useState<{ search: string; key: string } | null>(null)
 
   const text = props.search.trim()
   const firstOptions = text
@@ -84,9 +84,11 @@ function PickerContent<TOption extends SelectOption>(
     rows.push({ kind: 'text', key: 'use-text', text })
   }
 
-  const isActiveCurrent = active.search === props.search && active.index < rows.length
+  // Found by key, because rows move when the name of a selected option loads late.
+  const chosenIndex =
+    active?.search === props.search ? rows.findIndex((row) => row.key === active.key) : -1
   const defaultIndex = text && isCurrent(rows[0]) ? 0 : -1
-  const activeIndex = isActiveCurrent && active.index >= 0 ? active.index : defaultIndex
+  const activeIndex = chosenIndex >= 0 ? chosenIndex : defaultIndex
   const getRowId = (index: number) => `${listId}-${index}`
   const activeRowId = activeIndex >= 0 ? getRowId(activeIndex) : undefined
 
@@ -95,7 +97,9 @@ function PickerContent<TOption extends SelectOption>(
   }
 
   function activate(index: number) {
-    setActive({ search: props.search, index })
+    const target = rows[index]
+    if (!target) return
+    setActive({ search: props.search, key: target.key })
     const row = listRef.current?.querySelector(`[id="${getRowId(index)}"]`)
     row?.scrollIntoView({ block: 'nearest' })
   }
@@ -193,7 +197,7 @@ function PickerContent<TOption extends SelectOption>(
               isActive={index === activeIndex}
               isSelected={row.kind === 'option' && props.selectedIds.has(row.option.id)}
               multiple={props.multiple}
-              onHover={() => setActive({ search: props.search, index })}
+              onHover={() => setActive({ search: props.search, key: row.key })}
               onPick={() => pick(row)}
             />
           ))}
