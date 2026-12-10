@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent } from 'react'
-import { trackSearch } from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 
 function NavbarExpandableSearch() {
@@ -39,7 +39,7 @@ function NavbarExpandableSearch() {
     e.preventDefault()
     const trimmedQuery = searchQuery.trim()
     if (trimmedQuery) {
-      trackSearch(trimmedQuery, 'navbar')
+      trackEvent('search', { search_location: 'navbar' })
       router.push(`/games?search=${encodeURIComponent(trimmedQuery)}`)
       setSearchQuery('')
       setIsExpanded(false)
@@ -51,7 +51,7 @@ function NavbarExpandableSearch() {
       e.preventDefault()
       const trimmedQuery = searchQuery.trim()
       if (trimmedQuery) {
-        trackSearch(trimmedQuery, 'navbar')
+        trackEvent('search', { search_location: 'navbar' })
         router.push(`/games?search=${encodeURIComponent(trimmedQuery)}`)
         setSearchQuery('')
         setIsExpanded(false)

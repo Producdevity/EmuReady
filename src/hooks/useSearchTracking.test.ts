@@ -1,19 +1,19 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { trackSearch } from '@/lib/analytics'
+import { gtag } from '@/lib/analytics/gtag'
 import { useSearchTracking } from './useSearchTracking'
 
-vi.mock('@/lib/analytics', () => ({ trackSearch: vi.fn() }))
+vi.mock('@/lib/analytics/gtag', () => ({ gtag: vi.fn() }))
 
 describe('useSearchTracking', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.mocked(trackSearch).mockClear()
+    vi.mocked(gtag).mockClear()
   })
 
   afterEach(() => vi.useRealTimers())
 
-  it('sends one search after typing pauses', () => {
+  it('sends one search without the typed words after typing pauses', () => {
     const { result } = renderHook(() => useSearchTracking('games'))
 
     act(() => {
@@ -23,7 +23,7 @@ describe('useSearchTracking', () => {
       vi.advanceTimersByTime(1500)
     })
 
-    expect(trackSearch).toHaveBeenCalledExactlyOnceWith('zelda', 'games')
+    expect(gtag).toHaveBeenCalledExactlyOnceWith('event', 'search', { search_location: 'games' })
   })
 
   it('ignores terms shorter than two characters', () => {
@@ -34,7 +34,7 @@ describe('useSearchTracking', () => {
       vi.advanceTimersByTime(1500)
     })
 
-    expect(trackSearch).not.toHaveBeenCalled()
+    expect(gtag).not.toHaveBeenCalled()
   })
 
   it('does not repeat the last tracked term', () => {
@@ -47,7 +47,7 @@ describe('useSearchTracking', () => {
       vi.advanceTimersByTime(1500)
     })
 
-    expect(trackSearch).toHaveBeenCalledTimes(1)
+    expect(gtag).toHaveBeenCalledTimes(1)
   })
 
   it('cancels a pending search on unmount', () => {
@@ -57,6 +57,6 @@ describe('useSearchTracking', () => {
     unmount()
     act(() => vi.advanceTimersByTime(1500))
 
-    expect(trackSearch).not.toHaveBeenCalled()
+    expect(gtag).not.toHaveBeenCalled()
   })
 })

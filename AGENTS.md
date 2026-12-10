@@ -132,10 +132,10 @@ Filters:
 - GA4 events are declared in the Zod catalog in `src/lib/analytics/events.ts` and sent only
   through `trackEvent`. Use GA4 recommended events where one fits, otherwise `object_action`
   snake_case names; at most 10 params.
-- Never send user IDs, emails, comment text or other PII. Catalog IDs (device, emulator), names,
-  labels and search terms sent through `trackSearch` (it drops terms that look like personal data)
-  are fine. Events are sent only from the client. `src/lib/analytics/pageContext.ts` cleans the
-  page URL, title and referrer; a new route with a person in its path or title needs a rule there.
+- Never send user IDs, emails, search words, comments or other text a user typed. Catalog IDs
+  (device, emulator), names and labels are fine. Events are sent only from the client.
+  `src/lib/analytics/pageContext.ts` cleans the page URL, title and referrer; a new route with a
+  person in its path or title needs a rule there.
 - Google Analytics loads only after the cookie banner's Analytics choice (basic Consent Mode);
   `gtag` in `src/lib/analytics/gtag.ts` is the only sender and checks consent. Sentry tracing
   and replay follow its Performance choice (`src/lib/monitoring.ts`). Error reports are always on,
