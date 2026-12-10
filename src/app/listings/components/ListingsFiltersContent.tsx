@@ -86,7 +86,7 @@ export default function ListingsFiltersContent(props: Props) {
         asChild
         variant="link"
         size="sm"
-        className="h-auto justify-start px-0 whitespace-normal"
+        className="h-auto min-h-11 justify-start px-0 whitespace-normal lg:min-h-0"
       >
         <Link href="/profile?tab=devices">
           <Settings2 className="h-4 w-4" />

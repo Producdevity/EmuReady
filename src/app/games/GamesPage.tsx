@@ -2,11 +2,11 @@
 
 import { useUser } from '@clerk/nextjs'
 import Link from 'next/link'
-import { useSearchParams, useRouter, usePathname } from 'next/navigation'
-import { useCallback, Suspense, type ChangeEvent } from 'react'
+import { Suspense, type ChangeEvent } from 'react'
 import { isDefined } from 'remeda'
 import { Pagination, LoadingSpinner, Button } from '@/components/ui'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
+import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { api } from '@/lib/api'
 import { filterNullAndEmpty } from '@/utils/filter'
@@ -19,18 +19,16 @@ const ABOVE_FOLD_IMAGE_COUNT = 4 // First row on largest grid (xl:grid-cols-4)
 
 function GamesContent() {
   const { user } = useUser()
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+  const urlParams = useUrlParams()
   const limit = 12
 
   const getInitialSystemId = () => {
-    const urlSystemId = searchParams.get('systemId')
+    const urlSystemId = urlParams.params.get('systemId')
     return urlSystemId && urlSystemId !== 'undefined' ? urlSystemId : ''
   }
 
   const getInitialPage = () => {
-    const urlPage = searchParams.get('page')
+    const urlPage = urlParams.params.get('page')
     const pageNum = urlPage ? parseInt(urlPage, 10) : 1
     return Number.isSafeInteger(pageNum) &&
       pageNum > 0 &&
@@ -40,12 +38,12 @@ function GamesContent() {
   }
 
   const getInitialHideGames = () => {
-    const urlHideGames = searchParams.get('hideNoListings')
+    const urlHideGames = urlParams.params.get('hideNoListings')
     return urlHideGames !== null ? urlHideGames === 'true' : true
   }
 
   const getInitialListingFilter = () => {
-    const urlFilter = searchParams.get('listingFilter') as
+    const urlFilter = urlParams.params.get('listingFilter') as
       | 'all'
       | 'withListings'
       | 'noListings'
@@ -63,47 +61,30 @@ function GamesContent() {
   const hideGamesWithNoListings = getInitialHideGames()
   const listingFilter = getInitialListingFilter()
 
-  const [inputValue, setInputValue, search] = useUrlSearch(500)
+  const [inputValue, setInputValue, search] = useUrlSearch(urlParams, 500)
 
-  // Update URL params whenever the state changes
-  const updateUrlParams = useCallback(
-    (
-      updates: {
-        systemId?: string
-        page?: number
-        hideNoListings?: boolean
-        listingFilter?: 'all' | 'withListings' | 'noListings'
-      },
-      opts: { push?: boolean } = { push: false },
-    ) => {
-      const params = new URLSearchParams(searchParams.toString())
-
-      // Helper to set or delete params based on default values
-      const setParam = (key: string, value: string | undefined, defaultValue: string) => {
-        if (value === defaultValue || !value) {
-          params.delete(key)
-        } else {
-          params.set(key, value)
+  const updateFilters = (updates: {
+    systemId?: string
+    page?: number
+    hideNoListings?: boolean
+    listingFilter?: 'all' | 'withListings' | 'noListings'
+  }) => {
+    urlParams.changeParams(
+      (params) => {
+        const setParam = (key: string, value: string | undefined, defaultValue: string) => {
+          if (value === undefined) return
+          if (value === defaultValue) params.delete(key)
+          else params.set(key, value)
         }
-      }
 
-      // Apply updates
-      if (updates.systemId !== undefined) setParam('systemId', updates.systemId, '')
-      if (updates.page !== undefined) setParam('page', updates.page.toString(), '1')
-      if (updates.hideNoListings !== undefined) {
-        setParam('hideNoListings', updates.hideNoListings.toString(), 'true')
-      }
-      if (updates.listingFilter !== undefined) {
+        setParam('systemId', updates.systemId, '')
+        setParam('page', updates.page?.toString(), '1')
+        setParam('hideNoListings', updates.hideNoListings?.toString(), 'true')
         setParam('listingFilter', updates.listingFilter, 'withListings')
-      }
-
-      const newUrl = `${pathname}?${params.toString()}`
-      return opts.push
-        ? router.push(newUrl, { scroll: false })
-        : router.replace(newUrl, { scroll: false })
-    },
-    [searchParams, pathname, router],
-  )
+      },
+      { push: true },
+    )
+  }
 
   const userQuery = api.users.me.useQuery(undefined, {
     enabled: !!user,
@@ -133,26 +114,23 @@ function GamesContent() {
 
   const handleSystemChange = (value: string | null) => {
     const newSystemId = value || ''
-    updateUrlParams({ systemId: newSystemId, page: 1 }, { push: true })
+    updateFilters({ systemId: newSystemId, page: 1 })
   }
 
   const handlePageChange = (newPage: number) => {
-    updateUrlParams({ page: newPage }, { push: true })
+    updateFilters({ page: newPage })
   }
 
   const handleHideGamesWithNoListingsChange = (hide: boolean) => {
-    updateUrlParams({ hideNoListings: hide, page: 1 }, { push: true })
+    updateFilters({ hideNoListings: hide, page: 1 })
   }
 
   const handleListingFilterChange = (filter: 'all' | 'withListings' | 'noListings') => {
-    updateUrlParams(
-      {
-        listingFilter: filter,
-        hideNoListings: filter === 'withListings',
-        page: 1,
-      },
-      { push: true },
-    )
+    updateFilters({
+      listingFilter: filter,
+      hideNoListings: filter === 'withListings',
+      page: 1,
+    })
   }
 
   // Moderators can add games manually, others use IGDB search

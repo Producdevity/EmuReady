@@ -2,10 +2,38 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   getGameImageUrlValidationError,
   getImageRenderMode,
+  getSizedImageUrl,
   isKnownGameImageProviderUrl,
 } from './imageUrls'
 
 describe('imageUrls', () => {
+  it.each([
+    [
+      'https://media.rawg.io/media/games/cc1/a.jpg',
+      'https://media.rawg.io/media/resize/1280/-/games/cc1/a.jpg',
+    ],
+    [
+      'https://media.rawg.io/media/screenshots/f0f/b.jpeg',
+      'https://media.rawg.io/media/resize/1280/-/screenshots/f0f/b.jpeg',
+    ],
+    [
+      'https://cdn.thegamesdb.net/images/original/boxart/front/1-1.png',
+      'https://cdn.thegamesdb.net/images/large/boxart/front/1-1.png',
+    ],
+  ])('uses a smaller version of %s', (original, sized) => {
+    expect(getSizedImageUrl(original)).toBe(sized)
+  })
+
+  it.each([
+    'https://media.rawg.io/media/crop/600/400/games/cc1/a.jpg',
+    'https://cdn.thegamesdb.net/images/thumb/boxart/front/1-1.png',
+    'https://images.igdb.com/igdb/image/upload/t_cover_big/co1.jpg',
+    'https://example.com/images/original/a.png',
+    '/uploads/games/a.jpg',
+  ])('leaves %s as it is', (src) => {
+    expect(getSizedImageUrl(src)).toBe(src)
+  })
+
   it('uses Next Image for local paths and configured remote hosts', () => {
     expect(getImageRenderMode('/uploads/games/image.jpg')).toBe('next-image')
     expect(getImageRenderMode('https://media.rawg.io/media/games/example.jpg')).toBe('next-image')

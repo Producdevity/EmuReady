@@ -28,7 +28,7 @@ export function MobileFilterSheet(props: Props) {
           {props.children}
         </div>
         <div className="shrink-0 p-4">
-          <Button onClick={props.onClose} className="w-full">
+          <Button onClick={props.onClose} className="h-11 w-full">
             Show reports
           </Button>
         </div>
