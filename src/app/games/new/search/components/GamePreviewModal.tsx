@@ -50,7 +50,6 @@ function GamePreviewModal(props: GamePreviewModalProps) {
                 height={300}
                 objectFit="cover"
                 className="w-full h-full"
-                fallbackSrc="/placeholder/game.svg"
                 quality={75}
               />
             ) : (

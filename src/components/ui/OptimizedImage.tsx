@@ -29,33 +29,16 @@ interface Props {
   loading?: ImageProps['loading']
   fetchPriority?: ImageProps['fetchPriority']
   quality?: 50 | 75 | 85 | 100
-  fallbackSrc?: string
   objectFit?: ObjectFit
 }
 
 export function OptimizedImage(props: Props) {
   const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState(false)
-
-  const fallbackSrc = props.fallbackSrc ?? '/placeholder/game.svg'
   const [previousSrc, setPreviousSrc] = useState(props.src)
-  const [previousFallbackSrc, setPreviousFallbackSrc] = useState(fallbackSrc)
 
-  if (props.src !== previousSrc || fallbackSrc !== previousFallbackSrc) {
+  if (props.src !== previousSrc) {
     setPreviousSrc(props.src)
-    setPreviousFallbackSrc(fallbackSrc)
     setIsLoading(true)
-    setError(false)
-  }
-
-  const resolveSrc = (): string => {
-    if (error) return fallbackSrc
-    return getImageUrl(props.src, null)
-  }
-
-  const handleError = () => {
-    setIsLoading(false)
-    setError(true)
   }
 
   return (
@@ -66,7 +49,7 @@ export function OptimizedImage(props: Props) {
         </div>
       )}
       <ImageRenderer
-        src={resolveSrc()}
+        src={getImageUrl(props.src, null)}
         alt={props.alt}
         width={props.width ?? 300}
         height={props.height ?? 300}
@@ -80,7 +63,6 @@ export function OptimizedImage(props: Props) {
         fetchPriority={props.fetchPriority}
         quality={props.quality ?? 75}
         onLoad={() => setIsLoading(false)}
-        onError={handleError}
         loading={props.loading ?? undefined}
         unoptimized={props.unoptimized ?? false}
       />
