@@ -13,7 +13,7 @@ describe('useSearchTracking', () => {
 
   afterEach(() => vi.useRealTimers())
 
-  it('sends one search without the typed words after typing pauses', () => {
+  it('sends one search after typing pauses', () => {
     const { result } = renderHook(() => useSearchTracking('games'))
 
     act(() => {
@@ -23,7 +23,10 @@ describe('useSearchTracking', () => {
       vi.advanceTimersByTime(1500)
     })
 
-    expect(gtag).toHaveBeenCalledExactlyOnceWith('event', 'search', { search_location: 'games' })
+    expect(gtag).toHaveBeenCalledExactlyOnceWith('event', 'search', {
+      search_term: 'zelda',
+      search_location: 'games',
+    })
   })
 
   it('ignores terms shorter than two characters', () => {

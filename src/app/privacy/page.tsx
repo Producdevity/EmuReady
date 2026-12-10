@@ -66,8 +66,9 @@ function PrivacyPolicyPage() {
                 experience
               </li>
               <li>
-                <strong>Analytics:</strong> Which pages and features are used, so we can improve the
-                site. Analytics cookies are set only after you accept them in the cookie banner.
+                <strong>Analytics:</strong> Which pages and features are used and what people search
+                for, so we can improve the site. This is collected only after you accept analytics
+                cookies in the cookie banner.
               </li>
             </ul>
 
@@ -182,9 +183,11 @@ function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>Google Analytics:</strong> Usage analytics. Google Analytics is not loaded
-                and receives nothing until you accept analytics cookies. After you accept, it uses a
-                random browser identifier that is not linked to your account. Withdrawing consent
-                stops it and deletes its cookies.
+                and receives nothing until you accept analytics cookies. After you accept, it also
+                receives the words you type in our search boxes, except searches that look like they
+                contain an email address or a long number such as a phone number. It uses a random
+                browser identifier that is not linked to your account. Withdrawing consent stops it
+                and deletes its cookies.
               </li>
               <li>
                 <strong>Sentry:</strong> Error reports with technical details of what failed. We do
