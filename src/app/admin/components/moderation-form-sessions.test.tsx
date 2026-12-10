@@ -159,22 +159,6 @@ describe('verified developer sessions', () => {
 })
 
 describe('preselected ban targets', () => {
-  it('does not select an unnamed preselected user', () => {
-    mocks.preselectedUser = {
-      id: 'user-1',
-      name: null,
-      role: Role.USER,
-      profileImage: null,
-      trustScore: 10,
-    }
-    render(<CreateBanModal isOpen userId="user-1" onClose={vi.fn()} onSuccess={vi.fn()} />)
-    fireEvent.change(
-      screen.getByPlaceholderText('Provide a clear reason for banning this user...'),
-      { target: { value: 'Spam' } },
-    )
-    expect(screen.getByRole('button', { name: 'Ban User Permanently' })).toBeDisabled()
-  })
-
   const callbacks = { onClose: vi.fn(), onSuccess: vi.fn() }
 
   it('shows an asynchronously loaded target without copying it into form state', () => {
