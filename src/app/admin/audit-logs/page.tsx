@@ -20,7 +20,9 @@ import {
   Pagination,
   LocalizedDate,
   Code,
-  Dropdown,
+  Input,
+  Select,
+  type SelectChoice,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
@@ -45,7 +47,7 @@ const AUDIT_LOG_COLUMNS: ColumnDefinition[] = [
   { key: 'metadata', label: 'Details', defaultVisible: false },
 ]
 
-const ACTION_OPTIONS = [
+const ACTION_OPTIONS: SelectChoice<AuditAction | ''>[] = [
   { value: '', label: 'All Actions' },
   { value: AuditAction.CREATE, label: 'Create' },
   { value: AuditAction.UPDATE, label: 'Update' },
@@ -59,12 +61,12 @@ const ACTION_OPTIONS = [
   { value: AuditAction.UNBAN, label: 'Unban' },
 ]
 
-const ENTITY_OPTIONS = [
+const ENTITY_OPTIONS: SelectChoice<AuditEntityType | ''>[] = [
   { value: '', label: 'All Entities' },
   { value: AuditEntityType.USER, label: 'User' },
   { value: AuditEntityType.USER_BAN, label: 'User Ban' },
-  { value: AuditEntityType.LISTING, label: 'Listing' },
-  { value: AuditEntityType.PC_LISTING, label: 'PC Listing' },
+  { value: AuditEntityType.LISTING, label: 'Compatibility Report' },
+  { value: AuditEntityType.PC_LISTING, label: 'PC Compatibility Report' },
   { value: AuditEntityType.GAME, label: 'Game' },
   { value: AuditEntityType.PERMISSION, label: 'Permission' },
   { value: AuditEntityType.COMMENT, label: 'Comment' },
@@ -106,8 +108,8 @@ function AdminAuditLogsPage() {
     defaultSortDirection: 'desc',
   })
 
-  const [selectedAction, setSelectedAction] = useState('')
-  const [selectedEntity, setSelectedEntity] = useState('')
+  const [selectedAction, setSelectedAction] = useState<AuditAction | ''>('')
+  const [selectedEntity, setSelectedEntity] = useState<AuditEntityType | ''>('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
 
@@ -123,8 +125,8 @@ function AdminAuditLogsPage() {
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
     search: table.debouncedSearch || undefined,
-    action: (selectedAction as unknown as AuditAction) || undefined,
-    entityType: (selectedEntity as unknown as AuditEntityType) || undefined,
+    action: selectedAction || undefined,
+    entityType: selectedEntity || undefined,
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
   })
@@ -181,22 +183,31 @@ function AdminAuditLogsPage() {
         searchPlaceholder="Search by actor, target, entity ID, request, IP, user agent..."
       >
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-          <Dropdown options={ACTION_OPTIONS} value={selectedAction} onChange={setSelectedAction} />
-          <Dropdown options={ENTITY_OPTIONS} value={selectedEntity} onChange={setSelectedEntity} />
-          <input
+          <Select
+            label="Action"
+            hideLabel
+            options={ACTION_OPTIONS}
+            value={selectedAction}
+            onChange={setSelectedAction}
+          />
+          <Select
+            label="Entity"
+            hideLabel
+            options={ENTITY_OPTIONS}
+            value={selectedEntity}
+            onChange={setSelectedEntity}
+          />
+          <Input
             type="date"
+            aria-label="From date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            className="rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-            placeholder="From date"
           />
-
-          <input
+          <Input
             type="date"
+            aria-label="To date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            className="rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-            placeholder="To date"
           />
         </div>
       </AdminSearchFilters>

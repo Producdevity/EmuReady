@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, type SubmitEvent, type ChangeEvent } from 'react'
-import { Button, Input, Modal } from '@/components/ui'
+import { useState, type SubmitEvent } from 'react'
+import { Button, Modal, Select, type SelectChoice, TextArea } from '@/components/ui'
 import { api } from '@/lib/api'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -25,13 +25,9 @@ const STATUSES = [
   { value: ReportStatus.UNDER_REVIEW, label: 'Under Review' },
   { value: ReportStatus.RESOLVED, label: 'Resolved' },
   { value: ReportStatus.DISMISSED, label: 'Dismissed' },
-] as const
+] as const satisfies readonly SelectChoice[]
 
 type ReviewableReportStatus = (typeof STATUSES)[number]['value']
-
-function isReviewableReportStatus(value: string): value is ReviewableReportStatus {
-  return STATUSES.some((status) => status.value === value)
-}
 
 function getInitialStatus(report: AdminReportWithDetails): ReviewableReportStatus {
   return report.status === ReportStatus.PENDING ? ReportStatus.UNDER_REVIEW : report.status
@@ -106,30 +102,13 @@ function ReportStatusModalContent(props: ContentProps) {
           )}
         </div>
 
-        <div>
-          <label
-            htmlFor="status"
-            className="block mb-2 font-medium text-gray-700 dark:text-gray-300"
-          >
-            New Status
-          </label>
-          <select
-            id="status"
-            value={status}
-            onChange={(e) => {
-              if (!isReviewableReportStatus(e.target.value)) return
-              setStatus(e.target.value)
-            }}
-            required
-            className="w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-          >
-            {STATUSES.map((statusOption) => (
-              <option key={statusOption.value} value={statusOption.value}>
-                {statusOption.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Select
+          label="New Status"
+          required
+          options={STATUSES}
+          value={status}
+          onChange={setStatus}
+        />
 
         <div>
           <label
@@ -138,15 +117,11 @@ function ReportStatusModalContent(props: ContentProps) {
           >
             Review Notes
           </label>
-          <Input
-            as="textarea"
+          <TextArea
             id="reviewNotes"
             value={reviewNotes}
-            onChange={(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-              setReviewNotes(e.target.value)
-            }
+            onChange={(e) => setReviewNotes(e.target.value)}
             rows={4}
-            className="w-full"
             placeholder="Add notes about your review decision..."
           />
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">

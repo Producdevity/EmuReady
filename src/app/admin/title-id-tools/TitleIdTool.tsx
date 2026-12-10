@@ -4,8 +4,8 @@ import { type FormEvent, useMemo, useState } from 'react'
 import { AdminTableNoResults } from '@/components/admin'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Dropdown } from '@/components/ui/Dropdown'
 import { Input } from '@/components/ui/form/Input'
+import { Select } from '@/components/ui/form/Select'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { CACHE_DURATIONS } from '@/data/constants'
 import { api } from '@/lib/api'
@@ -63,13 +63,6 @@ function TitleIdTool() {
     return Boolean(selectedPlatformId && gameName.trim().length >= 2)
   }, [selectedPlatformId, gameName])
 
-  function handlePlatformChange(value: string) {
-    const platformId = TITLE_ID_PLATFORM_IDS.find((id) => id === value)
-    if (platformId) return setPreferredPlatformId(platformId)
-
-    toast.error('Unsupported title ID provider selected')
-  }
-
   function handleMaxResultsChange(value: string) {
     const nextValue = Number.parseInt(value, 10)
     if (Number.isNaN(nextValue)) return setMaxResults(5)
@@ -121,15 +114,15 @@ function TitleIdTool() {
       <Card>
         <div className="flex flex-col gap-4 md:flex-row md:items-end">
           <div className="md:w-1/3">
-            <Dropdown
+            <Select
+              label="Title ID Provider"
+              placeholder="Select a provider"
               options={providers.map((provider) => ({
                 value: provider.id,
                 label: provider.label,
               }))}
-              value={selectedPlatformId ?? undefined}
-              onChange={handlePlatformChange}
-              label="Title ID Provider"
-              placeholder="Select a provider"
+              value={selectedPlatformId}
+              onChange={setPreferredPlatformId}
             />
           </div>
           <div className="flex-1 space-y-1">
@@ -180,20 +173,28 @@ function TitleIdTool() {
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div className="grid md:grid-cols-[1fr_minmax(120px,180px)_auto] gap-4 items-end">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="title-id-game-name"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              >
                 Game name
               </label>
               <Input
+                id="title-id-game-name"
                 placeholder="Enter a game title..."
                 value={gameName}
                 onChange={(event) => setGameName(event.target.value)}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="title-id-max-results"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              >
                 Max results
               </label>
               <Input
+                id="title-id-max-results"
                 type="number"
                 min={1}
                 max={20}

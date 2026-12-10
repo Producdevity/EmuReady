@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Modal } from '@/components/ui'
+import { Button, Modal, Select } from '@/components/ui'
 import { api } from '@/lib/api'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -92,10 +92,10 @@ function ReplacementSelectionModal(props: Props) {
               <div className="mt-2 text-sm text-amber-700 dark:text-amber-300">
                 <p>
                   The performance scale &ldquo;{props.scaleToDelete.label}
-                  &rdquo; is currently used by {props.scaleToDelete.listingsCount} listing(s).
+                  &rdquo; is currently used by {props.scaleToDelete.listingsCount} report(s).
                 </p>
                 <p className="mt-1">
-                  Select a replacement performance scale to update all existing listings.
+                  Select a replacement performance scale to update all existing reports.
                 </p>
               </div>
             </div>
@@ -103,28 +103,17 @@ function ReplacementSelectionModal(props: Props) {
         </div>
 
         <div>
-          <label
-            htmlFor="replacement"
-            className="block mb-2 font-medium text-gray-700 dark:text-gray-300"
-          >
-            Replacement Performance Scale
-          </label>
-          <select
-            id="replacement"
-            value={selectedReplacementId ?? ''}
-            onChange={(e) =>
-              setSelectedReplacementId(e.target.value ? Number(e.target.value) : null)
-            }
-            className="w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+          <Select
+            label="Replacement Performance Scale"
+            placeholder="Select a replacement..."
             required
-          >
-            <option value="">Select a replacement...</option>
-            {availableScales.map((scale) => (
-              <option key={scale.id} value={scale.id}>
-                {scale.label} (Rank: {scale.rank})
-              </option>
-            ))}
-          </select>
+            options={availableScales.map((scale) => ({
+              value: String(scale.id),
+              label: `${scale.label} (Rank: ${scale.rank})`,
+            }))}
+            value={selectedReplacementId === null ? '' : String(selectedReplacementId)}
+            onChange={(value) => setSelectedReplacementId(Number(value))}
+          />
         </div>
 
         {error && (

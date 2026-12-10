@@ -4,7 +4,7 @@ import { useUser } from '@clerk/nextjs'
 import { ImageIcon, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
-import { Badge, Button, EditButton, ImageRenderer, Input } from '@/components/ui'
+import { Badge, Button, Checkbox, EditButton, ImageRenderer, Input } from '@/components/ui'
 import { ImageSelectorSwitcher } from '@/components/ui/image-selectors'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -345,15 +345,12 @@ export function GameEditForm(props: Props) {
                 {/* Only show isErotic checkbox for admins */}
                 {isModerator && (
                   <div className="space-y-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={isErotic}
-                        onChange={(ev) => setIsErotic(ev.target.checked)}
-                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-                      />
-                      <span className="text-sm font-medium">Mark as 18+ Content (Erotic)</span>
-                    </label>
+                    <Checkbox
+                      label="Mark as 18+ Content (Erotic)"
+                      checked={isErotic}
+                      onChange={(event) => setIsErotic(event.target.checked)}
+                      className="font-medium"
+                    />
                     <p className="text-xs text-gray-500 dark:text-gray-400 ml-6">
                       This game contains adult content and will be filtered based on user
                       preferences

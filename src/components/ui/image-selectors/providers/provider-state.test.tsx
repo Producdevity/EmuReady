@@ -92,7 +92,7 @@ describe('provider image selector state', () => {
     }
     render(<TGDBImageSelector gameTitle="Game" onImageSelect={vi.fn()} />)
     expect(screen.getByText('Found 1 image')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('checkbox', { name: /all image types/i }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Include all image types' }))
     expect(screen.getByText('Found 2 images')).toBeInTheDocument()
   })
 

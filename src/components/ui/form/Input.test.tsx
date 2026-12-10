@@ -1,8 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, it, expect, vi } from 'vitest'
-import { CustomFieldType } from '@orm'
 import { Input } from './Input'
+import { TextArea } from './TextArea'
 
 describe('Input', () => {
   it('renders input element by default', () => {
@@ -22,29 +22,8 @@ describe('Input', () => {
     expect(handleChange).toHaveBeenCalledTimes(1)
   })
 
-  it('renders as textarea when as="textarea"', () => {
-    render(<Input as="textarea" placeholder="Textarea" rows={4} />)
-
-    const textareaElement = screen.getByPlaceholderText('Textarea')
-    expect(textareaElement.tagName).toBe(CustomFieldType.TEXTAREA)
-    expect(textareaElement).toHaveAttribute('rows', '4')
-  })
-
-  it('renders as select when as="select"', () => {
-    render(
-      <Input as="select" defaultValue="option2">
-        <option value="option1">Option 1</option>
-        <option value="option2">Option 2</option>
-      </Input>,
-    )
-
-    const selectElement = screen.getByRole('combobox')
-    expect(selectElement.tagName).toBe(CustomFieldType.SELECT)
-    expect(selectElement).toHaveValue('option2')
-  })
-
   it('renders left icon when provided', () => {
-    const leftIcon = <span data-testid="left-icon">🔍</span>
+    const leftIcon = <span data-testid="left-icon">left</span>
     render(<Input leftIcon={leftIcon} placeholder="Search" />)
 
     expect(screen.getByTestId('left-icon')).toBeInTheDocument()
@@ -53,7 +32,7 @@ describe('Input', () => {
   })
 
   it('renders right icon when provided', () => {
-    const rightIcon = <span data-testid="right-icon">✖</span>
+    const rightIcon = <span data-testid="right-icon">right</span>
     render(<Input rightIcon={rightIcon} placeholder="Clear" />)
 
     expect(screen.getByTestId('right-icon')).toBeInTheDocument()
@@ -74,5 +53,17 @@ describe('Input', () => {
 
     expect(ref.current).not.toBeNull()
     expect(ref.current).toBe(screen.getByPlaceholderText('Test ref'))
+  })
+})
+
+describe('TextArea', () => {
+  it('passes its props to the text area', () => {
+    const ref = createRef<HTMLTextAreaElement>()
+    render(<TextArea ref={ref} aria-label="Notes" rows={4} maxLength={100} />)
+
+    const textArea = screen.getByRole('textbox', { name: 'Notes' })
+    expect(ref.current).toBe(textArea)
+    expect(textArea).toHaveAttribute('rows', '4')
+    expect(textArea).toHaveAttribute('maxlength', '100')
   })
 })

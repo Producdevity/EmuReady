@@ -16,8 +16,8 @@ import { PerformanceSelector } from '@/app/listings/components/shared/selectors/
 import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import { useFormKeyDown } from '@/app/listings/hooks/useFormKeyDown'
 import { useReportTarget } from '@/app/listings/hooks/useReportTarget'
-import { Autocomplete, Button, Input, LoadingSpinner, SelectInput } from '@/components/ui'
-import { PC_OS_OPTIONS } from '@/data/pc-os'
+import { Autocomplete, Button, Input, LoadingSpinner, Select } from '@/components/ui'
+import { PC_OS_LABELS, PC_OS_OPTIONS } from '@/data/pc-os'
 import { useCpuOptions } from '@/features/hardware/cpu/client/hooks/useCpuOptions'
 import { getCpuLabel } from '@/features/hardware/cpu/shared/cpu-format'
 import { useGpuOptions } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
@@ -39,7 +39,6 @@ export type PcListingFormValues = RouterInput['pcListings']['create']
 
 type PcPresetOption = RouterOutput['pcListings']['presets']['get'][number]
 
-const OS_OPTIONS = PC_OS_OPTIONS
 const EMPTY_PC_LISTING_SCHEMA = createDynamicPcListingSchema([])
 
 function AddPcListingPage() {
@@ -268,8 +267,7 @@ function AddPcListingPage() {
                         <div className="flex justify-between">
                           <span className="text-gray-600 dark:text-gray-400">OS:</span>
                           <span className="font-medium text-gray-900 dark:text-white">
-                            {OS_OPTIONS.find((opt) => opt.value === selectedPreset.os)?.label}{' '}
-                            {selectedPreset.osVersion}
+                            {PC_OS_LABELS[selectedPreset.os]} {selectedPreset.osVersion}
                           </span>
                         </div>
                       </div>
@@ -295,8 +293,7 @@ function AddPcListingPage() {
                               {preset.gpu ? getGpuLabel(preset.gpu) : 'Integrated Graphics'}
                             </div>
                             <div>
-                              {preset.memorySize}GB •{' '}
-                              {OS_OPTIONS.find((opt) => opt.value === preset.os)?.label}
+                              {preset.memorySize}GB • {PC_OS_LABELS[preset.os]}
                             </div>
                           </div>
                         </div>
@@ -441,16 +438,13 @@ function AddPcListingPage() {
                     control={form.control}
                     name="os"
                     render={({ field }) => (
-                      <SelectInput
+                      <Select
                         id="pc-os"
                         label="Operating System"
                         hideLabel
-                        options={OS_OPTIONS.map((opt) => ({
-                          id: opt.value,
-                          name: opt.label,
-                        }))}
+                        options={PC_OS_OPTIONS}
                         value={field.value}
-                        onChange={(ev) => field.onChange(ev.target.value as PcOs)}
+                        onChange={field.onChange}
                       />
                     )}
                   />

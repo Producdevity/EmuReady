@@ -14,6 +14,8 @@ import {
 import {
   Button,
   Input,
+  Select,
+  type SelectChoice,
   SortableHeader,
   ColumnVisibilityControl,
   LoadingSpinner,
@@ -31,6 +33,14 @@ import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { type RouterOutput } from '@/types/trpc'
 import { getTrustActionBadgeColor } from '@/utils/badge-colors'
 import { TrustAction } from '@orm'
+
+const ACTION_OPTIONS: SelectChoice<TrustAction | ''>[] = [
+  { value: '', label: 'All Actions' },
+  ...Object.values(TrustAction).map((action) => ({
+    value: action,
+    label: TRUST_ACTIONS[action]?.description ?? action,
+  })),
+]
 
 type TrustLog = RouterOutput['trust']['getTrustLogs']['logs'][number]
 type TrustSortField = 'createdAt' | 'action' | 'weight' | 'user.trustScore'
@@ -164,30 +174,20 @@ function AdminTrustLogsPage() {
       {/* Search and Filters */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow mt-2 mb-6 p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-            <Input
-              placeholder="Search users..."
-              value={table.search}
-              onChange={table.handleSearchChange}
-              className="w-full pl-10"
-            />
-          </div>
-          <div>
-            <Input
-              as="select"
-              value={selectedAction}
-              onChange={(ev) => setSelectedAction(ev.target.value as TrustAction)}
-              className="w-full"
-            >
-              <option value="">All Actions</option>
-              {Object.values(TrustAction).map((action) => (
-                <option key={action} value={action}>
-                  {TRUST_ACTIONS[action]?.description ?? action}
-                </option>
-              ))}
-            </Input>
-          </div>
+          <Input
+            aria-label="Search users"
+            placeholder="Search users..."
+            value={table.search}
+            onChange={table.handleSearchChange}
+            leftIcon={<Search className="size-5" />}
+          />
+          <Select
+            label="Action"
+            hideLabel
+            options={ACTION_OPTIONS}
+            value={selectedAction}
+            onChange={setSelectedAction}
+          />
           <div className="flex gap-2">
             <Button variant="outline" className="h-full" onClick={clearFilters}>
               Clear

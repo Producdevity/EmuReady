@@ -9,11 +9,11 @@ import { toast } from 'sonner'
 import { FormValidationSummary, renderCustomField } from '@/app/listings/components/shared'
 import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
 import { initializeCustomFieldValues } from '@/app/listings/components/shared/utils/form-helpers'
-import { Button, Input, Modal, LoadingSpinner, SelectInput } from '@/components/ui'
+import { Button, Input, Modal, LoadingSpinner, Select } from '@/components/ui'
+import { PC_OS_OPTIONS } from '@/data/pc-os'
 import { api } from '@/lib/api'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import { UpdatePcListingUserSchema } from '@/schemas/pcListing'
-import { PcOs } from '@orm'
 import type { z } from 'zod'
 
 type UpdatePcListingFormData = z.infer<typeof UpdatePcListingUserSchema>
@@ -29,14 +29,6 @@ interface Props {
   isApproved?: boolean
   onSuccess?: () => void
 }
-
-const osOptions = [
-  { id: PcOs.WINDOWS, name: 'Windows' },
-  { id: PcOs.LINUX, name: 'Linux' },
-  { id: PcOs.MACOS, name: 'macOS' },
-  { id: PcOs.FREEBSD, name: 'FreeBSD' },
-  { id: PcOs.OTHER, name: 'Other' },
-]
 
 function EditPcListingModal(props: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -262,16 +254,13 @@ function EditPcListingModal(props: Props) {
                     name="os"
                     control={control}
                     render={({ field }) => (
-                      <SelectInput
+                      <Select
                         id="edit-pc-os"
                         label="Operating System"
                         hideLabel
-                        options={osOptions.map((os) => ({
-                          id: os.id,
-                          name: os.name,
-                        }))}
+                        options={PC_OS_OPTIONS}
                         value={field.value}
-                        onChange={(e) => field.onChange(e.target.value as PcOs)}
+                        onChange={field.onChange}
                       />
                     )}
                   />
@@ -337,8 +326,7 @@ function EditPcListingModal(props: Props) {
                     control={control}
                     render={({ field }) => (
                       <MarkdownEditor
-                        value={field.value || ''}
-                        onChange={field.onChange}
+                        {...field}
                         placeholder="Describe how the game runs..."
                         rows={4}
                         label="Notes (Optional)"

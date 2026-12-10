@@ -12,38 +12,51 @@ import {
   TrendingDown,
 } from 'lucide-react'
 import Link from 'next/link'
-import { type ChangeEvent, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { AdminTableContainer } from '@/components/admin'
 import {
+  Autocomplete,
   Badge,
   Button,
   ColumnVisibilityControl,
-  Input,
   LoadingSpinner,
   LocalizedDate,
   Pagination,
+  Select,
+  type SelectChoice,
   SortableHeader,
   severityBadgeVariant,
   useConfirmDialog,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
+import { type UserOption, useUserOptions } from '@/features/users/client/hooks/useUserOptions'
 import { useAdminTable } from '@/hooks/admin'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks/useColumnVisibility'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
-import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { formatCountLabel } from '@/utils/text'
 import VoteStatCard from './VoteStatCard'
 
-type UserSearchResult = RouterOutput['users']['searchUsers'][number]
 type VoteSortField = 'createdAt' | 'value' | 'listingTitle'
 type VoteTypeFilter = 'all' | 'up' | 'down'
-type ListingTypeFilter = 'all' | 'handheld' | 'pc'
+type ReportTypeFilter = 'all' | 'handheld' | 'pc'
+
+const VOTE_TYPES: SelectChoice<VoteTypeFilter>[] = [
+  { value: 'all', label: 'All votes' },
+  { value: 'up', label: 'Upvotes' },
+  { value: 'down', label: 'Downvotes' },
+]
+
+const REPORT_TYPES: SelectChoice<ReportTypeFilter>[] = [
+  { value: 'all', label: 'All reports' },
+  { value: 'handheld', label: 'Handheld' },
+  { value: 'pc', label: 'PC' },
+]
 
 const VOTE_COLUMNS: ColumnDefinition[] = [
-  { key: 'listing', label: 'Listing', defaultVisible: true, alwaysVisible: true },
+  { key: 'listing', label: 'Report', defaultVisible: true, alwaysVisible: true },
   { key: 'type', label: 'Type', defaultVisible: true },
   { key: 'vote', label: 'Vote', defaultVisible: true },
   { key: 'author', label: 'Author', defaultVisible: true },
@@ -52,12 +65,10 @@ const VOTE_COLUMNS: ColumnDefinition[] = [
 ]
 
 function VoterSection() {
-  const [selectedUser, setSelectedUser] = useState<UserSearchResult | null>(null)
-  const [userSearch, setUserSearch] = useState('')
-  const [showDropdown, setShowDropdown] = useState(false)
+  const userOptions = useUserOptions()
+  const [selectedUser, setSelectedUser] = useState<UserOption | null>(null)
   const [voteTypeFilter, setVoteTypeFilter] = useState<VoteTypeFilter>('all')
-  const [listingTypeFilter, setListingTypeFilter] = useState<ListingTypeFilter>('all')
-  const dropdownRef = useRef<HTMLDivElement>(null)
+  const [reportTypeFilter, setReportTypeFilter] = useState<ReportTypeFilter>('all')
   const confirm = useConfirmDialog()
 
   const table = useAdminTable<VoteSortField>({
@@ -70,11 +81,6 @@ function VoterSection() {
   const columnVisibility = useColumnVisibility(VOTE_COLUMNS, {
     storageKey: storageKeys.columnVisibility.adminVoteInvestigation,
   })
-
-  const userSearchQuery = api.users.searchUsers.useQuery(
-    { query: userSearch },
-    { enabled: userSearch.length >= 2 && !selectedUser },
-  )
 
   const patternsQuery = api.voteInvestigation.analyzePatterns.useQuery(
     { userId: selectedUser?.id ?? '' },
@@ -89,7 +95,7 @@ function VoterSection() {
       sortField: table.sortField ?? 'createdAt',
       sortDirection: (table.sortDirection as 'asc' | 'desc') ?? 'desc',
       voteType: voteTypeFilter,
-      listingType: listingTypeFilter,
+      listingType: reportTypeFilter,
       includeNullified: true,
     },
     { enabled: !!selectedUser },
@@ -103,7 +109,7 @@ function VoterSection() {
         result.commentVotesNullified +
         result.pcCommentVotesNullified
       toast.success(
-        `Nullified ${total} votes, recalculated ${result.listingsRecalculated} listings`,
+        `Nullified ${total} votes, recalculated ${formatCountLabel('report', result.listingsRecalculated)}`,
       )
       void patternsQuery.refetch()
       void votesQuery.refetch()
@@ -127,18 +133,11 @@ function VoterSection() {
     onError: (err) => toast.error(`Failed to restore votes: ${getErrorMessage(err)}`),
   })
 
-  const handleUserSelect = (user: UserSearchResult) => {
-    setSelectedUser(user)
-    setUserSearch(user.name || user.email)
-    setShowDropdown(false)
-    table.setPage(1)
-  }
-
   const handleNullify = async () => {
     if (!selectedUser || !patternsQuery.data) return
     const confirmed = await confirm({
       title: 'Nullify All Votes',
-      description: `This will nullify ${patternsQuery.data.summary.totalVotes} active votes by ${selectedUser.name ?? 'this user'}, recalculate all affected listing scores, and reverse trust impacts. This action can be undone with "Restore Votes".`,
+      description: `This will nullify ${patternsQuery.data.summary.totalVotes} active votes by ${selectedUser.name}, recalculate all affected report scores, and reverse trust impacts. This action can be undone with "Restore Votes".`,
       confirmText: 'Nullify Votes',
     })
     if (!confirmed) return
@@ -153,7 +152,7 @@ function VoterSection() {
     if (!selectedUser) return
     const confirmed = await confirm({
       title: 'Restore Nullified Votes',
-      description: `This will restore all previously nullified votes by ${selectedUser.name ?? 'this user'}, recalculate listing scores, and re-apply trust impacts.`,
+      description: `This will restore all previously nullified votes by ${selectedUser.name}, recalculate report scores, and re-apply trust impacts.`,
       confirmText: 'Restore Votes',
     })
     if (!confirmed) return
@@ -163,103 +162,30 @@ function VoterSection() {
     })
   }
 
-  const handleVoteTypeChange = (value: VoteTypeFilter) => {
-    setVoteTypeFilter(value)
-    table.setPage(1)
-  }
-
-  const handleListingTypeChange = (value: ListingTypeFilter) => {
-    setListingTypeFilter(value)
-    table.setPage(1)
-  }
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setShowDropdown(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
-
-  const handleChangeUserSearch = (ev: ChangeEvent<HTMLInputElement>) => {
-    setUserSearch(ev.target.value)
-    if (!selectedUser && ev.target.value.length >= 2) {
-      setShowDropdown(true)
-    } else if (ev.target.value.length < 2) {
-      setShowDropdown(false)
-    }
-    if (selectedUser && ev.target.value !== (selectedUser.name || selectedUser.email)) {
-      setSelectedUser(null)
-    }
-  }
-
   return (
     <div className="space-y-6">
       <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
         <Eye className="w-5 h-5" />
-        Investigate User&apos;s Votes
+        Investigate a user&apos;s votes
       </h2>
 
-      {/* User Search */}
-      <div className="relative" ref={dropdownRef}>
-        <Input
-          type="text"
-          value={userSearch}
-          onChange={handleChangeUserSearch}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <Autocomplete
+          aria-label="User"
+          className="min-w-0 flex-1"
+          options={userOptions}
+          value={selectedUser?.id}
+          onChange={(_, option) => {
+            setSelectedUser(option)
+            table.setPage(1)
+          }}
           placeholder="Search users by name or email..."
-          leftIcon={<Search className="w-5 h-5" />}
+          leftIcon={<Search className="size-5" />}
         />
-        {showDropdown && userSearchQuery.data && userSearchQuery.data.length > 0 && (
-          <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-auto">
-            {userSearchQuery.data.map((user) => (
-              <button
-                key={user.id}
-                type="button"
-                onClick={() => handleUserSelect(user)}
-                className="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="font-medium text-gray-900 dark:text-white">
-                      {user.name || 'Unknown'}
-                    </div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">{user.email}</div>
-                  </div>
-                  <Badge>{user.role}</Badge>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-
         {selectedUser && (
-          <div className="mt-2 p-3 bg-gray-50 dark:bg-gray-800 rounded border flex items-center justify-between">
-            <div>
-              <span className="font-medium text-gray-900 dark:text-white">
-                {selectedUser.name || 'Unknown'}
-              </span>
-              <Badge className="ml-2">{selectedUser.role}</Badge>
-            </div>
-            <div className="flex gap-2">
-              <Link href={`${ADMIN_ROUTES.USER_BANS}?userId=${selectedUser.id}`}>
-                <Button size="sm" variant="outline" icon={Ban}>
-                  Ban User
-                </Button>
-              </Link>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setSelectedUser(null)
-                  setUserSearch('')
-                }}
-              >
-                Change
-              </Button>
-            </div>
-          </div>
+          <Button asChild variant="outline" icon={Ban}>
+            <Link href={`${ADMIN_ROUTES.USER_BANS}?userId=${selectedUser.id}`}>Ban user</Link>
+          </Button>
         )}
       </div>
 
@@ -407,24 +333,30 @@ function VoterSection() {
               Vote History ({votesQuery.data.pagination.total})
             </h3>
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <Select
+                label="Votes"
+                hideLabel
+                size="sm"
+                className="w-36"
+                options={VOTE_TYPES}
                 value={voteTypeFilter}
-                onChange={(ev) => handleVoteTypeChange(ev.target.value as VoteTypeFilter)}
-                className="rounded-md border border-gray-300 dark:border-gray-600 px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-              >
-                <option value="all">All Votes</option>
-                <option value="up">Upvotes</option>
-                <option value="down">Downvotes</option>
-              </select>
-              <select
-                value={listingTypeFilter}
-                onChange={(ev) => handleListingTypeChange(ev.target.value as ListingTypeFilter)}
-                className="rounded-md border border-gray-300 dark:border-gray-600 px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-              >
-                <option value="all">All Types</option>
-                <option value="handheld">Handheld</option>
-                <option value="pc">PC</option>
-              </select>
+                onChange={(value) => {
+                  setVoteTypeFilter(value)
+                  table.setPage(1)
+                }}
+              />
+              <Select
+                label="Report type"
+                hideLabel
+                size="sm"
+                className="w-36"
+                options={REPORT_TYPES}
+                value={reportTypeFilter}
+                onChange={(value) => {
+                  setReportTypeFilter(value)
+                  table.setPage(1)
+                }}
+              />
               <ColumnVisibilityControl columns={VOTE_COLUMNS} columnVisibility={columnVisibility} />
             </div>
           </div>
@@ -435,7 +367,7 @@ function VoterSection() {
                 <tr>
                   {columnVisibility.isColumnVisible('listing') && (
                     <SortableHeader
-                      label="Listing"
+                      label="Report"
                       field="listingTitle"
                       currentSortField={table.sortField}
                       currentSortDirection={table.sortDirection}

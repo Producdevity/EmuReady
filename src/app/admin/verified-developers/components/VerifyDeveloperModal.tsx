@@ -1,7 +1,7 @@
 'use client'
 
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { Autocomplete, Button, Input, Modal } from '@/components/ui'
+import { Autocomplete, Button, Modal, TextArea } from '@/components/ui'
 import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { useUserOptions } from '@/features/users/client/hooks/useUserOptions'
 import { api } from '@/lib/api'
@@ -118,14 +118,12 @@ function VerifyDeveloperForm(props: FormProps) {
         <label htmlFor="notes" className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
           Notes (Optional)
         </label>
-        <Input
+        <TextArea
           id="notes"
-          as="textarea"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Optional notes about this verification..."
           rows={3}
-          className="w-full"
         />
       </div>
 

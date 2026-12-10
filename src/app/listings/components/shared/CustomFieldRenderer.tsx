@@ -3,21 +3,15 @@
 import { type Control, type FieldPath, type FieldValues } from 'react-hook-form'
 import { DRIVER_VERSION_FIELD_NAME } from '@/constants/customFields'
 import DriverVersionField from '@/features/custom-fields/driver/client/components/DriverVersionField'
-import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
+import { type CustomFieldOptionUI, isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import { CustomFieldType } from '@orm'
-import {
-  CustomFieldTypeBoolean,
-  CustomFieldTypeRange,
-  CustomFieldTypeSelect,
-  CustomFieldTypeText,
-  CustomFieldTypeTextArea,
-  getCustomFieldTypeIcon,
-} from './index'
-
-export interface CustomFieldOptionUI {
-  value: string
-  label: string
-}
+import { type CustomFieldTypeProps } from './custom-fields/CustomFieldLayout'
+import { CustomFieldTypeBoolean } from './custom-fields/CustomFieldTypeBoolean'
+import { CustomFieldTypeRange } from './custom-fields/CustomFieldTypeRange'
+import { CustomFieldTypeSelect } from './custom-fields/CustomFieldTypeSelect'
+import { CustomFieldTypeText } from './custom-fields/CustomFieldTypeText'
+import { CustomFieldTypeTextArea } from './custom-fields/CustomFieldTypeTextArea'
+import { getCustomFieldTypeIcon } from './utils/getCustomFieldTypeIcon'
 
 export interface CustomFieldDefinitionWithOptions {
   id: string
@@ -42,124 +36,45 @@ export interface CustomFieldDefinitionWithOptions {
   } | null
 }
 
-export interface ValidationRules {
-  required: string | boolean
-  validate?: (value: unknown) => boolean | string
-}
-
-interface Props<TFieldValues extends FieldValues = FieldValues> {
+interface Props<TFieldValues extends FieldValues> {
   fieldDef: CustomFieldDefinitionWithOptions
   fieldName: FieldPath<TFieldValues>
-  index: number
   control: Control<TFieldValues>
   errorMessage?: string
 }
 
-export function CustomFieldRenderer<TFieldValues extends FieldValues = FieldValues>(
-  props: Props<TFieldValues>,
-) {
-  function getValidationRules(): ValidationRules {
-    return {
-      required: props.fieldDef.isRequired ? `${props.fieldDef.label} is required` : false,
-      validate: props.fieldDef.isRequired
-        ? (value: unknown) => {
-            // Boolean fields are always valid
-            if (props.fieldDef.type === CustomFieldType.BOOLEAN) return true
-
-            // Check if value is empty
-            return isCustomFieldValueEmpty(value) ? `${props.fieldDef.label} is required` : true
-          }
-        : undefined,
-    }
-  }
-
-  const icon = getCustomFieldTypeIcon(props.fieldDef.type)
-  const validationRules = getValidationRules()
-
-  if (
-    props.fieldDef.type === CustomFieldType.TEXT &&
-    props.fieldDef.name === DRIVER_VERSION_FIELD_NAME
-  ) {
-    // Special case for driver version field
-    return (
-      <DriverVersionField
-        fieldDef={props.fieldDef}
-        fieldName={props.fieldName}
-        rules={validationRules}
-        control={props.control}
-        errorMessage={props.errorMessage}
-        icon={icon}
-      />
-    )
+export function CustomFieldRenderer<TFieldValues extends FieldValues>(props: Props<TFieldValues>) {
+  const fieldProps: CustomFieldTypeProps<TFieldValues> = {
+    fieldDef: props.fieldDef,
+    fieldName: props.fieldName,
+    control: props.control,
+    errorMessage: props.errorMessage,
+    icon: getCustomFieldTypeIcon(props.fieldDef.type),
+    rules: {
+      validate: (value: unknown) =>
+        !props.fieldDef.isRequired ||
+        !isCustomFieldValueEmpty(value) ||
+        `${props.fieldDef.label} is required`,
+    },
   }
 
   switch (props.fieldDef.type) {
     case CustomFieldType.TEXT:
+      return props.fieldDef.name === DRIVER_VERSION_FIELD_NAME ? (
+        <DriverVersionField {...fieldProps} />
+      ) : (
+        <CustomFieldTypeText {...fieldProps} />
+      )
     case CustomFieldType.URL:
-      return (
-        <CustomFieldTypeText
-          fieldDef={props.fieldDef}
-          fieldName={props.fieldName}
-          index={props.index}
-          rules={validationRules}
-          control={props.control}
-          errorMessage={props.errorMessage}
-          icon={icon}
-        />
-      )
-
+      return <CustomFieldTypeText {...fieldProps} />
     case CustomFieldType.TEXTAREA:
-      return (
-        <CustomFieldTypeTextArea
-          fieldDef={props.fieldDef}
-          fieldName={props.fieldName}
-          index={props.index}
-          rules={validationRules}
-          control={props.control}
-          errorMessage={props.errorMessage}
-          icon={icon}
-        />
-      )
-
+      return <CustomFieldTypeTextArea {...fieldProps} />
     case CustomFieldType.BOOLEAN:
-      return (
-        <CustomFieldTypeBoolean
-          fieldDef={props.fieldDef}
-          fieldName={props.fieldName}
-          index={props.index}
-          rules={validationRules}
-          control={props.control}
-          errorMessage={props.errorMessage}
-          icon={icon}
-        />
-      )
-
+      return <CustomFieldTypeBoolean {...fieldProps} />
     case CustomFieldType.SELECT:
-      return (
-        <CustomFieldTypeSelect
-          fieldDef={props.fieldDef}
-          fieldName={props.fieldName}
-          index={props.index}
-          rules={validationRules}
-          control={props.control}
-          errorMessage={props.errorMessage}
-          icon={icon}
-        />
-      )
-
+      return <CustomFieldTypeSelect {...fieldProps} />
     case CustomFieldType.RANGE:
-      return (
-        <CustomFieldTypeRange
-          fieldDef={props.fieldDef}
-          fieldName={props.fieldName}
-          index={props.index}
-          rules={validationRules}
-          control={props.control}
-          errorMessage={props.errorMessage}
-          icon={icon}
-        />
-      )
-
+      return <CustomFieldTypeRange {...fieldProps} />
     default:
       return null
   }

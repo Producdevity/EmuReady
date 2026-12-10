@@ -1,11 +1,12 @@
 'use client'
 
 import { motion, AnimatePresence } from 'framer-motion'
-import { Eye, EyeClosed, X, Settings2 } from 'lucide-react'
+import { Eye, X, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui'
 import { type ColumnDefinition, type UseColumnVisibilityReturn } from '@/hooks/useColumnVisibility'
 import { cn } from '@/lib/utils'
+import { ColumnVisibilityOptions } from './ColumnVisibilityOptions'
 
 interface Props {
   columns: ColumnDefinition[]
@@ -78,106 +79,10 @@ export function MobileColumnVisibilityControl(props: Props) {
                 </button>
               </div>
 
-              {/* Quick Actions */}
-              <div className="flex gap-2 p-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => props.columnVisibility.showAll()}
-                  className="flex-1"
-                >
-                  Show All
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => props.columnVisibility.hideAll()}
-                  className="flex-1"
-                >
-                  Hide All
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => props.columnVisibility.resetToDefaults()}
-                  className="flex-1"
-                >
-                  Reset
-                </Button>
-              </div>
-
-              {/* Column List */}
-              <div className="flex-1 overflow-y-auto">
-                {props.columns.map((column) => {
-                  const isVisible = props.columnVisibility.isColumnVisible(column.key)
-                  const isToggleable = !column.alwaysVisible
-
-                  return (
-                    <div
-                      key={column.key}
-                      className={cn(
-                        'flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800',
-                        isToggleable
-                          ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50'
-                          : 'opacity-50',
-                      )}
-                      onClick={() => {
-                        if (!isToggleable) return
-                        props.columnVisibility.toggleColumn(column.key)
-                      }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <motion.div
-                          className="relative"
-                          whileHover={isToggleable ? { scale: 1.1 } : {}}
-                          whileTap={isToggleable ? { scale: 0.95 } : {}}
-                        >
-                          <AnimatePresence mode="wait">
-                            {isVisible ? (
-                              <motion.div
-                                key="eye-open"
-                                initial={{ scale: 0.8, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.8, opacity: 0 }}
-                              >
-                                <Eye className="h-5 w-5 text-green-600 dark:text-green-400" />
-                              </motion.div>
-                            ) : (
-                              <motion.div
-                                key="eye-closed"
-                                initial={{ scale: 0.8, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.8, opacity: 0 }}
-                              >
-                                <EyeClosed className="h-5 w-5 text-gray-400" />
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </motion.div>
-                        <span className="text-base font-medium text-gray-700 dark:text-gray-300">
-                          {column.label}
-                        </span>
-                      </div>
-
-                      {column.alwaysVisible ? (
-                        <span className="text-sm text-gray-500 dark:text-gray-400">
-                          Always visible
-                        </span>
-                      ) : (
-                        <div className="relative inline-flex items-center cursor-pointer pointer-events-none">
-                          <input
-                            type="checkbox"
-                            checked={isVisible}
-                            readOnly
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
+              <ColumnVisibilityOptions
+                columns={props.columns}
+                columnVisibility={props.columnVisibility}
+              />
 
               {/* Footer */}
               <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">

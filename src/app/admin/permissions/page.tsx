@@ -16,6 +16,8 @@ import {
   EditButton,
   LoadingSpinner,
   Pagination,
+  Select,
+  type SelectChoice,
   SortableHeader,
   useConfirmDialog,
   Badge,
@@ -49,19 +51,19 @@ const PERMISSION_COLUMNS: ColumnDefinition[] = [
   { key: 'actions', label: 'Actions', defaultVisible: true },
 ]
 
-const PERMISSION_CATEGORIES = [
+const PERMISSION_CATEGORIES: SelectChoice<PermissionCategory | ''>[] = [
   { value: '', label: 'All Categories' },
   { value: PermissionCategory.CONTENT, label: 'Content Management' },
   { value: PermissionCategory.MODERATION, label: 'Moderation' },
   { value: PermissionCategory.USER_MANAGEMENT, label: 'User Management' },
   { value: PermissionCategory.SYSTEM, label: 'System' },
-] as const
+]
 
 function AdminPermissionsPage() {
   const table = useAdminTable<PermissionSortField>({ defaultLimit: 50 })
   const confirm = useConfirmDialog()
   const utils = api.useUtils()
-  const [selectedCategory, setSelectedCategory] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState<PermissionCategory | ''>('')
   const [showMatrix, setShowMatrix] = useState(false)
   const [permissionModal, setPermissionModal] = useState<{
     isOpen: boolean
@@ -81,7 +83,7 @@ function AdminPermissionsPage() {
   // Get permissions stats
   const permissionsQuery = api.permissions.get.useQuery({
     search: table.debouncedSearch || undefined,
-    category: (selectedCategory as PermissionCategory) || undefined,
+    category: selectedCategory || undefined,
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
     page: table.page,
@@ -199,17 +201,14 @@ function AdminPermissionsPage() {
         searchPlaceholder="Search permissions by key, label, or description..."
       >
         <div className="flex gap-2">
-          <select
+          <Select
+            label="Category"
+            hideLabel
+            options={PERMISSION_CATEGORIES}
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-          >
-            {PERMISSION_CATEGORIES.map((category) => (
-              <option key={category.value} value={category.value}>
-                {category.label}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedCategory}
+            className="w-full sm:w-56"
+          />
         </div>
       </AdminSearchFilters>
 

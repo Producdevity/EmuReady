@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Button, Input, Modal, SelectInput } from '@/components/ui'
+import { Autocomplete, Button, Modal, TextArea } from '@/components/ui'
+import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
@@ -10,6 +11,7 @@ import getErrorMessage from '@/utils/getErrorMessage'
 type VerifiedDeveloperRecord =
   RouterOutput['verifiedDevelopers']['getVerifiedDevelopers']['verifiedDevelopers'][number]
 type VerifiedDeveloper = Pick<VerifiedDeveloperRecord, 'id' | 'emulatorId' | 'notes'> & {
+  emulator: Pick<VerifiedDeveloperRecord['emulator'], 'id' | 'name'>
   user: Pick<VerifiedDeveloperRecord['user'], 'name' | 'email'>
 }
 
@@ -54,11 +56,7 @@ function VerifiedDeveloperForm(props: FormProps) {
   const [notes, setNotes] = useState(props.verifiedDeveloper.notes ?? '')
   const [error, setError] = useState('')
 
-  const emulatorsQuery = api.emulators.get.useQuery({
-    limit: 100,
-    sortField: 'name',
-    sortDirection: 'asc',
-  })
+  const emulatorOptions = useEmulatorOptions()
 
   const updateVerifiedDeveloperMutation = props.mutation
 
@@ -89,14 +87,6 @@ function VerifiedDeveloperForm(props: FormProps) {
     }
   }
 
-  const emulatorOptions = [
-    { id: '', name: 'Select an emulator' },
-    ...(emulatorsQuery.data?.emulators.map((emulator) => ({
-      id: emulator.id,
-      name: emulator.name,
-    })) ?? []),
-  ]
-
   return (
     <Modal
       isOpen={props.isOpen}
@@ -123,11 +113,15 @@ function VerifiedDeveloperForm(props: FormProps) {
         </div>
 
         <div>
-          <SelectInput
+          <Autocomplete
             label="Emulator"
             value={emulatorId}
-            onChange={(ev) => setEmulatorId(ev.target.value)}
+            onChange={(value) => setEmulatorId(value ?? '')}
             options={emulatorOptions}
+            selectedOption={props.verifiedDeveloper.emulator}
+            placeholder="Select an emulator..."
+            searchPlaceholder="Search emulators..."
+            aria-required
           />
         </div>
 
@@ -138,14 +132,12 @@ function VerifiedDeveloperForm(props: FormProps) {
           >
             Notes (Optional)
           </label>
-          <Input
+          <TextArea
             id="notes"
-            as="textarea"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Optional notes about this verification..."
             rows={3}
-            className="w-full"
           />
         </div>
 

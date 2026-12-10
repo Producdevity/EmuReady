@@ -18,7 +18,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Trash2 } from 'lucide-react'
-import { Button, Input } from '@/components/ui'
+import { Button, Input, Select } from '@/components/ui'
 import { CustomFieldType } from '@orm'
 
 interface RangeConfigProps {
@@ -60,7 +60,7 @@ export function RangeFieldConfig({
             value={rangeMin}
             onChange={(e) => onChange('rangeMin', parseFloat(e.target.value) || 0)}
             placeholder="0"
-            className={errors.rangeMin ? 'border-red-300 dark:border-red-600' : ''}
+            aria-invalid={errors.rangeMin ? true : undefined}
           />
           {errors.rangeMin && <p className="text-red-500 text-xs mt-1">{errors.rangeMin}</p>}
         </div>
@@ -74,7 +74,7 @@ export function RangeFieldConfig({
             value={rangeMax}
             onChange={(e) => onChange('rangeMax', parseFloat(e.target.value) || 100)}
             placeholder="100"
-            className={errors.rangeMax ? 'border-red-300 dark:border-red-600' : ''}
+            aria-invalid={errors.rangeMax ? true : undefined}
           />
           {errors.rangeMax && <p className="text-red-500 text-xs mt-1">{errors.rangeMax}</p>}
         </div>
@@ -90,7 +90,7 @@ export function RangeFieldConfig({
             onChange={(e) => onChange('rangeUnit', e.target.value)}
             placeholder="e.g., %, GB, MB"
             maxLength={10}
-            className={errors.rangeUnit ? 'border-red-300 dark:border-red-600' : ''}
+            aria-invalid={errors.rangeUnit ? true : undefined}
           />
           {errors.rangeUnit && <p className="text-red-500 text-xs mt-1">{errors.rangeUnit}</p>}
         </div>
@@ -104,7 +104,7 @@ export function RangeFieldConfig({
             onChange={(e) => onChange('rangeDecimals', parseInt(e.target.value) || 0)}
             min={0}
             max={5}
-            className={errors.rangeDecimals ? 'border-red-300 dark:border-red-600' : ''}
+            aria-invalid={errors.rangeDecimals ? true : undefined}
           />
           {errors.rangeDecimals && (
             <p className="text-red-500 text-xs mt-1">{errors.rangeDecimals}</p>
@@ -123,7 +123,7 @@ export function RangeFieldConfig({
             onChange('defaultValue', e.target.value === '' ? null : parseFloat(e.target.value))
           }
           placeholder={`e.g., ${(rangeMin + rangeMax) / 2}`}
-          className={errors.defaultValue ? 'border-red-300 dark:border-red-600' : ''}
+          aria-invalid={errors.defaultValue ? true : undefined}
         />
         {errors.defaultValue && <p className="text-red-500 text-xs mt-1">{errors.defaultValue}</p>}
       </div>
@@ -176,14 +176,14 @@ function SortableOptionItem({
         value={option.value}
         onChange={(e) => onUpdate(index, 'value', e.target.value)}
         placeholder="Value"
-        className={errors[`option-${index}-value`] ? 'border-red-300 dark:border-red-600' : ''}
+        aria-invalid={errors[`option-${index}-value`] ? true : undefined}
       />
       <Input
         type="text"
         value={option.label}
         onChange={(e) => onUpdate(index, 'label', e.target.value)}
         placeholder="Display Label"
-        className={errors[`option-${index}-label`] ? 'border-red-300 dark:border-red-600' : ''}
+        aria-invalid={errors[`option-${index}-label`] ? true : undefined}
       />
       <Button
         type="button"
@@ -281,6 +281,14 @@ export function SelectFieldOptions({
   )
 }
 
+const noDefault: SelectOption = { value: '', label: 'No default' }
+
+const booleanDefaultOptions: SelectOption[] = [
+  noDefault,
+  { value: 'true', label: 'Yes' },
+  { value: 'false', label: 'No' },
+]
+
 interface DefaultValueSelectorProps {
   fieldType: CustomFieldType
   defaultValue: string | boolean | number | null | undefined
@@ -302,38 +310,33 @@ export function DefaultValueSelector({
       {fieldType === CustomFieldType.TEXT && (
         <Input
           type="text"
-          value={defaultValue === null ? '' : String(defaultValue)}
+          aria-label="Default Value (Optional)"
+          value={String(defaultValue ?? '')}
           onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
           placeholder="Default text value"
           maxLength={500}
         />
       )}
       {fieldType === CustomFieldType.BOOLEAN && (
-        <Input
-          as="select"
-          value={defaultValue === null || defaultValue === undefined ? '' : String(defaultValue)}
-          onChange={(e) => onChange(e.target.value === '' ? null : e.target.value === 'true')}
-        >
-          <option value="">No default</option>
-          <option value="true">Yes</option>
-          <option value="false">No</option>
-        </Input>
+        <Select
+          label="Default Value (Optional)"
+          hideLabel
+          options={booleanDefaultOptions}
+          value={String(defaultValue ?? '')}
+          onChange={(value) => onChange(value === '' ? null : value === 'true')}
+        />
       )}
       {fieldType === CustomFieldType.SELECT && options.length > 0 && (
-        <Input
-          as="select"
-          value={defaultValue === null ? '' : String(defaultValue)}
-          onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
-        >
-          <option value="">No default</option>
-          {options
-            .filter((opt) => opt.value.trim() && opt.label.trim())
-            .map((option, index) => (
-              <option key={index} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-        </Input>
+        <Select
+          label="Default Value (Optional)"
+          hideLabel
+          options={[
+            noDefault,
+            ...options.filter((option) => option.value.trim() && option.label.trim()),
+          ]}
+          value={String(defaultValue ?? '')}
+          onChange={(value) => onChange(value || null)}
+        />
       )}
       {fieldType === CustomFieldType.SELECT && options.length === 0 && (
         <p className="text-sm text-gray-500 italic">Add options first to set a default value</p>

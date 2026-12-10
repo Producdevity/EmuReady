@@ -7,8 +7,9 @@ import { toSnakeCase } from 'remeda'
 import { z } from 'zod'
 import {
   Button,
+  Checkbox,
   Input,
-  SelectInput,
+  Select,
   RangeFieldConfig,
   SelectFieldOptions,
   DefaultValueSelector,
@@ -287,11 +288,6 @@ function CustomFieldFormModal(props: Props) {
 
   if (!props.isOpen) return null
 
-  const typeOptions = FIELD_TYPE_OPTIONS.map((type) => ({
-    id: type.value,
-    name: type.label,
-  }))
-
   // Build error objects for shared components
   const rangeErrors: { [key: string]: string } = {}
   if (formState.errors.rangeMin) rangeErrors.rangeMin = formState.errors.rangeMin.message!
@@ -332,11 +328,15 @@ function CustomFieldFormModal(props: Props) {
             <Input
               id="label"
               {...register('label')}
+              aria-invalid={!!formState.errors.label}
+              aria-describedby={formState.errors.label ? 'label-error' : undefined}
               placeholder="e.g., Driver Version"
               className="mt-1"
             />
             {formState.errors.label && (
-              <p className="text-red-500 text-xs mt-1">{formState.errors.label.message}</p>
+              <p id="label-error" className="text-red-500 text-xs mt-1">
+                {formState.errors.label.message}
+              </p>
             )}
           </div>
 
@@ -350,6 +350,8 @@ function CustomFieldFormModal(props: Props) {
             <Input
               id="name"
               {...register('name')}
+              aria-invalid={!!formState.errors.name}
+              aria-describedby={formState.errors.name ? 'name-error' : undefined}
               placeholder="e.g., driver_version"
               className="mt-1"
               onChange={(ev) => {
@@ -358,65 +360,61 @@ function CustomFieldFormModal(props: Props) {
               }}
             />
             {formState.errors.name && (
-              <p className="text-red-500 text-xs mt-1">{formState.errors.name.message}</p>
+              <p id="name-error" className="text-red-500 text-xs mt-1">
+                {formState.errors.name.message}
+              </p>
             )}
           </div>
 
           <div>
-            <label
-              htmlFor="type"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
-              Field Type
-            </label>
             <Controller
               name="type"
               control={control}
               render={({ field }) => (
-                <SelectInput
+                <Select
                   label="Field Type"
-                  options={typeOptions}
+                  options={FIELD_TYPE_OPTIONS}
                   value={field.value}
-                  onChange={(ev) => field.onChange(ev.target.value as CustomFieldType)}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  aria-invalid={!!formState.errors.type}
+                  aria-describedby={formState.errors.type ? 'type-error' : undefined}
                 />
               )}
             />
             {formState.errors.type && (
-              <p className="text-red-500 text-xs mt-1">{formState.errors.type.message}</p>
+              <p id="type-error" className="text-red-500 text-xs mt-1">
+                {formState.errors.type.message}
+              </p>
             )}
           </div>
 
           <div>
-            <label
-              htmlFor="categoryId"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
-              Category (Optional)
-            </label>
             <Controller
               name="categoryId"
               control={control}
-              render={({ field }) => {
-                const categories = categoriesQuery.data ?? []
-                const categoryOptions = [
-                  { id: '', name: 'Uncategorized' },
-                  ...categories.map((cat) => ({ id: cat.id, name: cat.name })),
-                ]
-                return (
-                  <SelectInput
-                    label="Category"
-                    options={categoryOptions}
-                    value={field.value ?? ''}
-                    onChange={(ev) => {
-                      const value = ev.target.value === '' ? null : ev.target.value
-                      field.onChange(value)
-                    }}
-                  />
-                )
-              }}
+              render={({ field }) => (
+                <Select
+                  label="Category (Optional)"
+                  options={[
+                    { value: '', label: 'Uncategorized' },
+                    ...(categoriesQuery.data ?? []).map((cat) => ({
+                      value: cat.id,
+                      label: cat.name,
+                    })),
+                  ]}
+                  value={field.value ?? ''}
+                  onChange={(value) => field.onChange(value === '' ? null : value)}
+                  onBlur={field.onBlur}
+                  aria-invalid={!!formState.errors.categoryId}
+                  aria-describedby={formState.errors.categoryId ? 'categoryId-error' : undefined}
+                />
+              )}
             />
             {formState.errors.categoryId && (
-              <p className="text-red-500 text-xs mt-1">{formState.errors.categoryId.message}</p>
+              <p id="categoryId-error" className="text-red-500 text-xs mt-1">
+                {formState.errors.categoryId.message}
+              </p>
             )}
           </div>
 
@@ -434,11 +432,15 @@ function CustomFieldFormModal(props: Props) {
               <Input
                 id="placeholder"
                 {...register('placeholder')}
+                aria-invalid={!!formState.errors.placeholder}
+                aria-describedby={formState.errors.placeholder ? 'placeholder-error' : undefined}
                 placeholder="e.g., Enter driver version..."
                 className="mt-1"
               />
               {formState.errors.placeholder && (
-                <p className="text-red-500 text-xs mt-1">{formState.errors.placeholder.message}</p>
+                <p id="placeholder-error" className="text-red-500 text-xs mt-1">
+                  {formState.errors.placeholder.message}
+                </p>
               )}
             </div>
           )}
@@ -496,21 +498,13 @@ function CustomFieldFormModal(props: Props) {
               name="isRequired"
               control={control}
               render={({ field }) => (
-                <input
-                  id="isRequired"
-                  type="checkbox"
+                <Checkbox
+                  label="Is Required?"
                   checked={field.value ?? false}
                   onChange={(e) => field.onChange(e.target.checked)}
-                  className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-blue-600 dark:ring-offset-gray-800"
                 />
               )}
             />
-            <label
-              htmlFor="isRequired"
-              className="ml-2 block text-sm text-gray-900 dark:text-gray-100"
-            >
-              Is Required?
-            </label>
             {formState.errors.isRequired && (
               <p className="text-red-500 text-xs mt-1">{formState.errors.isRequired.message}</p>
             )}

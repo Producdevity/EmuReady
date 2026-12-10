@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { getFieldTypeDisplayName } from '@/app/admin/emulators/[emulatorId]/custom-fields/utils/getFieldTypeDisplayName'
-import { Button, LoadingSpinner, Modal } from '@/components/ui'
+import { Button, Checkbox, LoadingSpinner, Modal } from '@/components/ui'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { type Nullable } from '@/types/utils'
@@ -118,52 +118,39 @@ export default function ApplyTemplatesModal(props: Props) {
 
             <div className="space-y-3 max-h-96 overflow-y-auto">
               {customFieldTemplatesQuery.data.map((template) => (
-                <div
+                <Checkbox
                   key={template.id}
-                  className={cn(
-                    'border rounded-lg p-4 cursor-pointer transition-colors',
-                    selectedTemplateIds.includes(template.id)
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                      : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600',
-                  )}
-                  onClick={() => handleTemplateToggle(template.id)}
-                >
-                  <div className="flex items-start">
-                    <input
-                      type="checkbox"
-                      checked={selectedTemplateIds.includes(template.id)}
-                      onChange={() => handleTemplateToggle(template.id)}
-                      className="mt-1 mr-3"
-                    />
-                    <div className="flex-1">
-                      <h4 className="font-medium">{template.name}</h4>
+                  checked={selectedTemplateIds.includes(template.id)}
+                  onChange={() => handleTemplateToggle(template.id)}
+                  className="flex items-start gap-3 rounded-lg border border-gray-200 p-4 transition-colors hover:border-gray-300 has-checked:border-blue-500 has-checked:bg-blue-50 dark:border-gray-700 dark:hover:border-gray-600 dark:has-checked:bg-blue-900/20"
+                  label={
+                    <span className="flex-1 space-y-2">
+                      <span className="block text-base font-medium">{template.name}</span>
                       {template.description && (
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                        <span className="block text-gray-600 dark:text-gray-400">
                           {template.description}
-                        </p>
+                        </span>
                       )}
-                      <div className="mt-2">
-                        <p className="text-xs text-gray-500 dark:text-gray-500 mb-1">
-                          Fields ({template.fields.length}):
-                        </p>
-                        <div className="flex flex-wrap gap-1">
-                          {template.fields.map((field) => (
-                            <span
-                              key={field.name}
-                              className="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300"
-                            >
-                              {field.label}
-                              <span className="ml-1 text-gray-500 dark:text-gray-400">
-                                ({getFieldTypeDisplayName(field.type)})
-                              </span>
-                              {field.isRequired && <span className="ml-1 text-red-500">*</span>}
+                      <span className="block text-xs text-gray-500 dark:text-gray-400">
+                        Fields ({template.fields.length}):
+                      </span>
+                      <span className="flex flex-wrap gap-1">
+                        {template.fields.map((field) => (
+                          <span
+                            key={field.name}
+                            className="inline-flex items-center rounded bg-gray-100 px-2 py-1 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                          >
+                            {field.label}
+                            <span className="ml-1 text-gray-500 dark:text-gray-400">
+                              ({getFieldTypeDisplayName(field.type)})
                             </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                            {field.isRequired && <span className="ml-1 text-red-500">*</span>}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                  }
+                />
               ))}
             </div>
           </>

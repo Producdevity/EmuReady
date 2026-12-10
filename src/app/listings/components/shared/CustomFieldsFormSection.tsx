@@ -100,7 +100,6 @@ export function CustomFieldsFormSection<TFormValues extends FieldValues>(
                       <CustomFieldRenderer
                         fieldDef={fieldDef}
                         fieldName={`customFieldValues.${index}.value` as never}
-                        index={index}
                         control={props.control}
                         errorMessage={errorMessage}
                       />

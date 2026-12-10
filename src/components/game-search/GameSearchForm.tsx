@@ -164,7 +164,7 @@ export function GameSearchForm(props: GameSearchFormProps) {
                 onChange={handleSearchQueryChange}
                 onKeyDown={handleKeyPress}
                 placeholder="Enter game title (e.g., Mario)"
-                containerClassName="flex-1 w-full min-w-0"
+                className="min-w-0 flex-1"
                 disabled={props.isSearching}
                 minLength={2}
                 required

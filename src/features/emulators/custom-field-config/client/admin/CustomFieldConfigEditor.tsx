@@ -2,7 +2,7 @@
 
 import { Copy, FileJson, Save } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Input, Modal, useConfirmDialog } from '@/components/ui'
+import { Button, Modal, TextArea, useConfirmDialog } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { copyToClipboard } from '@/utils/copyToClipboard'
@@ -101,8 +101,7 @@ export function CustomFieldConfigEditor(props: Props) {
           <label htmlFor="custom-field-config-json" className="block text-sm font-medium mb-1">
             Configuration JSON
           </label>
-          <Input
-            as="textarea"
+          <TextArea
             id="custom-field-config-json"
             value={json}
             rows={18}

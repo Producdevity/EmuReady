@@ -164,11 +164,11 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     await prepareForm(kind)
     expect(screen.getByLabelText('Emulator Version')).toHaveValue('')
     expect(screen.getByRole('checkbox', { name: 'Enable feature' })).toBeChecked()
-    expect(screen.getByRole('slider', { name: 'Scale' })).toHaveValue('5')
+    expect(screen.getByRole('slider', { name: 'Scale slider' })).toHaveValue('5')
     fireEvent.click(await screen.findByRole('button', { name: 'Use last settings' }))
     expect(screen.getByLabelText('Emulator Version')).toHaveValue('1.2.3')
     expect(screen.getByRole('checkbox', { name: 'Enable feature' })).not.toBeChecked()
-    expect(screen.getByRole('slider', { name: 'Scale' })).toHaveValue('0')
+    expect(screen.getByRole('slider', { name: 'Scale slider' })).toHaveValue('0')
     expect(screen.getByLabelText('Notes')).toHaveValue('Keep these report notes')
     fireEvent.click(screen.getByRole('button', { name: 'Create Compatibility Report' }))
     const mutation = kind === 'handheld' ? mocks.handheld : mocks.pc

@@ -23,19 +23,18 @@ vi.mock('@/lib/api', () => ({
           data: { role: Role.SUPER_ADMIN, permissions: [PERMISSIONS.MANAGE_USER_BANS] },
         }),
       },
-      searchUsers: { useQuery: () => ({ data: [], isFetching: false }) },
       getUserById: { useQuery: () => ({ data: mocks.preselectedUser }) },
     },
     userBans: { create: { useMutation: () => ({ mutate: mocks.createBan, isPending: false }) } },
-    emulators: {
-      get: {
-        useQuery: () => ({ data: { emulators: [{ id: 'emulator-1', name: 'Emulator One' }] } }),
-      },
-    },
     verifiedDevelopers: {
       updateVerifiedDeveloper: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
     },
   },
+}))
+
+vi.mock('@/features/users/client/hooks/useUserOptions', () => ({ useUserOptions: () => [] }))
+vi.mock('@/features/emulators/client/hooks/useEmulatorOptions', () => ({
+  useEmulatorOptions: () => [{ id: 'emulator-1', name: 'Emulator One' }],
 }))
 
 beforeEach(() => {
@@ -117,6 +116,7 @@ describe('verified developer sessions', () => {
   const record = {
     id: 'verification-1',
     emulatorId: 'emulator-1',
+    emulator: { id: 'emulator-1', name: 'Emulator One' },
     notes: 'Original notes',
     user: { name: 'Developer', email: 'developer@example.com' },
   }
@@ -179,7 +179,7 @@ describe('preselected ban targets', () => {
 
   it('shows an asynchronously loaded target without copying it into form state', () => {
     const view = render(<CreateBanModal {...callbacks} isOpen userId="user-1" />)
-    expect(screen.getByPlaceholderText('Search users by name or email...')).toHaveValue('')
+    expect(screen.queryByText('Target User')).not.toBeInTheDocument()
     mocks.preselectedUser = {
       id: 'user-1',
       name: 'Target User',
@@ -188,9 +188,8 @@ describe('preselected ban targets', () => {
       trustScore: 10,
     }
     view.rerender(<CreateBanModal {...callbacks} isOpen userId="user-1" />)
-    expect(screen.getByPlaceholderText('Search users by name or email...')).toHaveValue(
-      'Target User',
-    )
+    expect(screen.getByText('Target User')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'User to ban *' })).not.toBeInTheDocument()
   })
 
   it('does not retain the previous user while a different target is loading', () => {
@@ -203,7 +202,7 @@ describe('preselected ban targets', () => {
     }
     const view = render(<CreateBanModal {...callbacks} isOpen userId="user-1" />)
     view.rerender(<CreateBanModal {...callbacks} isOpen userId="user-2" />)
-    expect(screen.getByPlaceholderText('Search users by name or email...')).toHaveValue('')
+    expect(screen.queryByText('First User')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ban User Permanently' })).toBeDisabled()
   })
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import { Button, Input, Modal } from '@/components/ui'
+import { Button, Modal, TextArea } from '@/components/ui'
 import { getApprovalStatusColor } from '@/utils/badge-colors'
 import { ApprovalStatus } from '@orm'
 
@@ -58,14 +58,12 @@ export function ApprovalStatusOverrideModal(props: Props) {
             >
               Override Notes (Optional)
             </label>
-            <Input
-              as="textarea"
+            <TextArea
               id="overrideNotes"
               value={props.overrideNotes}
               onChange={(ev) => props.onOverrideNotesChange(ev.target.value)}
               rows={4}
               placeholder={`Notes for changing status to ${props.newStatus}...`}
-              className="w-full mt-1"
             />
           </div>
         )}

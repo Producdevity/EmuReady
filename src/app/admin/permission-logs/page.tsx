@@ -20,6 +20,9 @@ import {
   LocalizedDate,
   Button,
   Code,
+  Input,
+  Select,
+  type SelectChoice,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
@@ -39,7 +42,7 @@ const PERMISSION_LOG_COLUMNS: ColumnDefinition[] = [
   { key: 'metadata', label: 'Details', defaultVisible: false },
 ]
 
-const PERMISSION_ACTIONS = [
+const PERMISSION_ACTIONS: SelectChoice<PermissionActionType | ''>[] = [
   { value: '', label: 'All Actions' },
   {
     value: PermissionActionType.PERMISSION_CREATED,
@@ -62,9 +65,9 @@ const PERMISSION_ACTIONS = [
     label: 'Permission Removed',
   },
   { value: PermissionActionType.USER_ROLE_CHANGED, label: 'User Role Changed' },
-] as const
+]
 
-const ROLES = [
+const ROLES: SelectChoice<Role | ''>[] = [
   { value: '', label: 'All Roles' },
   { value: Role.USER, label: 'User' },
   { value: Role.AUTHOR, label: 'Author' },
@@ -72,7 +75,7 @@ const ROLES = [
   { value: Role.MODERATOR, label: 'Moderator' },
   { value: Role.ADMIN, label: 'Admin' },
   { value: Role.SUPER_ADMIN, label: 'Super Admin' },
-] as const
+]
 
 function AdminPermissionLogsPage() {
   const table = useAdminTable<PermissionLogSortField>({
@@ -81,8 +84,8 @@ function AdminPermissionLogsPage() {
     defaultSortDirection: 'desc',
   })
 
-  const [selectedAction, setSelectedAction] = useState('')
-  const [selectedRole, setSelectedRole] = useState('')
+  const [selectedAction, setSelectedAction] = useState<PermissionActionType | ''>('')
+  const [selectedRole, setSelectedRole] = useState<Role | ''>('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
 
@@ -99,8 +102,8 @@ function AdminPermissionLogsPage() {
     limit: table.limit,
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
-    action: (selectedAction as PermissionActionType) || undefined,
-    targetRole: (selectedRole as Role) || undefined,
+    action: selectedAction || undefined,
+    targetRole: selectedRole || undefined,
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
   })
@@ -183,44 +186,31 @@ function AdminPermissionLogsPage() {
         searchPlaceholder="Search by user name, email, or permission..."
       >
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-          <select
+          <Select
+            label="Action"
+            hideLabel
+            options={PERMISSION_ACTIONS}
             value={selectedAction}
-            onChange={(e) => setSelectedAction(e.target.value)}
-            className="rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-          >
-            {PERMISSION_ACTIONS.map((action) => (
-              <option key={action.value} value={action.value}>
-                {action.label}
-              </option>
-            ))}
-          </select>
-
-          <select
+            onChange={setSelectedAction}
+          />
+          <Select
+            label="Role"
+            hideLabel
+            options={ROLES}
             value={selectedRole}
-            onChange={(e) => setSelectedRole(e.target.value)}
-            className="rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-          >
-            {ROLES.map((role) => (
-              <option key={role.value} value={role.value}>
-                {role.label}
-              </option>
-            ))}
-          </select>
-
-          <input
+            onChange={setSelectedRole}
+          />
+          <Input
             type="date"
+            aria-label="From date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            placeholder="From date"
-            className="rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
           />
-
-          <input
+          <Input
             type="date"
+            aria-label="To date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            placeholder="To date"
-            className="rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
           />
         </div>
       </AdminSearchFilters>

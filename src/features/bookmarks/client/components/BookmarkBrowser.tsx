@@ -2,16 +2,29 @@
 
 import { Monitor, Search, Smartphone } from 'lucide-react'
 import { type ReactNode, useId } from 'react'
-import { Button, Input, MultiSelect } from '@/components/ui'
+import { type z } from 'zod'
+import { Button, Input, MultiSelect, Select, type SelectChoice } from '@/components/ui'
 import { api } from '@/lib/api'
-import { SortDirectionSchema } from '@/schemas/common'
+import { type SortDirectionSchema } from '@/schemas/common'
 import { emulatorOptions, performanceOptions, systemOptions } from '@/utils/options'
 import BookmarkEmptyState from './BookmarkEmptyState'
 import BookmarkGrid from './BookmarkGrid'
 import BookmarkSubTabButton from './BookmarkSubTabButton'
 import NoBookmarksMessage from './NoBookmarksMessage'
-import { BookmarkSortFieldSchema } from '../../shared/bookmark-filters.schemas'
+import { type BookmarkSortFieldSchema } from '../../shared/bookmark-filters.schemas'
 import { type useBookmarkBrowser } from '../hooks/useBookmarkBrowser'
+
+const sortFieldOptions: SelectChoice<z.output<typeof BookmarkSortFieldSchema>>[] = [
+  { value: 'savedAt', label: 'Date bookmarked' },
+  { value: 'title', label: 'Game title' },
+  { value: 'performance', label: 'Performance rank' },
+  { value: 'successRate', label: 'Community success rate' },
+]
+
+const sortDirectionOptions: SelectChoice<z.output<typeof SortDirectionSchema>>[] = [
+  { value: 'desc', label: 'Descending' },
+  { value: 'asc', label: 'Ascending' },
+]
 
 interface Props {
   userId: string
@@ -25,8 +38,6 @@ interface Props {
 export default function BookmarkBrowser(props: Props) {
   const browser = props.browser
   const filters = browser.filters
-  const sortId = useId()
-  const directionId = useId()
   const minMemoryId = useId()
   const maxMemoryId = useId()
   const systems = api.systems.get.useQuery()
@@ -58,7 +69,7 @@ export default function BookmarkBrowser(props: Props) {
           value={browser.search}
           onChange={(event) => browser.changeSearch(event.target.value)}
           leftIcon={<Search className="size-4" />}
-          containerClassName="w-full sm:w-64"
+          className="sm:w-64"
         />
       </div>
 
@@ -148,44 +159,20 @@ export default function BookmarkBrowser(props: Props) {
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-40 flex-1 sm:flex-none">
-          <label htmlFor={sortId} className="block mb-1 text-sm font-medium">
-            Sort by
-          </label>
-          <Input
-            id={sortId}
-            as="select"
+          <Select
+            label="Sort by"
+            options={sortFieldOptions}
             value={filters.sortField}
-            onChange={(event) =>
-              browser.changeFilters({
-                ...filters,
-                sortField: BookmarkSortFieldSchema.parse(event.target.value),
-              })
-            }
-          >
-            <option value="savedAt">Date bookmarked</option>
-            <option value="title">Game title</option>
-            <option value="performance">Performance rank</option>
-            <option value="successRate">Community success rate</option>
-          </Input>
+            onChange={(sortField) => browser.changeFilters({ ...filters, sortField })}
+          />
         </div>
         <div className="min-w-36 flex-1 sm:flex-none">
-          <label htmlFor={directionId} className="block mb-1 text-sm font-medium">
-            Direction
-          </label>
-          <Input
-            id={directionId}
-            as="select"
+          <Select
+            label="Direction"
+            options={sortDirectionOptions}
             value={filters.sortDirection}
-            onChange={(event) =>
-              browser.changeFilters({
-                ...filters,
-                sortDirection: SortDirectionSchema.parse(event.target.value),
-              })
-            }
-          >
-            <option value="desc">Descending</option>
-            <option value="asc">Ascending</option>
-          </Input>
+            onChange={(sortDirection) => browser.changeFilters({ ...filters, sortDirection })}
+          />
         </div>
         {browser.hasFilters && (
           <Button variant="outline" onClick={browser.clearFilters}>

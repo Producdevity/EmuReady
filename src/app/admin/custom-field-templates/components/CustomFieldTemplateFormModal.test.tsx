@@ -182,7 +182,7 @@ describe('template form sessions', () => {
       render(
         <CustomFieldTemplateFormModal isOpen templateIdToEdit="template-1" onClose={onClose} />,
       )
-      expect(screen.getByRole('combobox', { name: 'Accuracy default value' })).toHaveValue(
+      expect(screen.getByRole('combobox', { name: 'Default Value (Optional)' })).toHaveValue(
         'quality',
       )
       if (operation === 'edit')
@@ -190,7 +190,7 @@ describe('template form sessions', () => {
           target: { value: 'balanced' },
         })
       else fireEvent.click(screen.getAllByRole('button', { name: 'Remove option' })[0])
-      expect(screen.getByRole('combobox', { name: 'Accuracy default value' })).toHaveValue('')
+      expect(screen.getByRole('combobox', { name: 'Default Value (Optional)' })).toHaveValue('')
       fireEvent.click(screen.getByRole('button', { name: 'Update Template' }))
       await waitFor(() =>
         expect(saving.submit).toHaveBeenCalledWith(

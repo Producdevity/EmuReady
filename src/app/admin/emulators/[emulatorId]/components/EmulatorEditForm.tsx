@@ -299,34 +299,21 @@ function EmulatorEditForm(props: Props) {
         )}
       </div>
 
-      {/* Description Field */}
-      <div className="space-y-2">
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-          Description
-        </label>
-        <MarkdownEditor
-          value={watchedDescription || ''}
-          onChange={(value) =>
-            setValue('description', value, {
-              shouldValidate: true,
-              shouldDirty: true,
-              shouldTouch: true,
-            })
-          }
-          placeholder="Enter a description for this emulator (supports Markdown)..."
-          rows={6}
-          maxLength={5000}
-        />
-        {formState.errors.description && (
-          <motion.p
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-sm text-red-600 dark:text-red-400"
-          >
-            {formState.errors.description.message}
-          </motion.p>
-        )}
-      </div>
+      <MarkdownEditor
+        label="Description"
+        value={watchedDescription}
+        onChange={(value) =>
+          setValue('description', value, {
+            shouldValidate: true,
+            shouldDirty: true,
+            shouldTouch: true,
+          })
+        }
+        placeholder="Enter a description for this emulator (supports Markdown)..."
+        rows={6}
+        maxLength={5000}
+        error={formState.errors.description?.message}
+      />
 
       {/* URL Fields */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

@@ -11,10 +11,10 @@ import {
   Badge,
   Button,
   ImageRenderer,
-  Input,
   LocalizedDate,
   Modal,
   PerformanceBadge,
+  TextArea,
 } from '@/components/ui'
 import { useEmulatorLogos } from '@/hooks'
 import getImageUrl from '@/utils/getImageUrl'
@@ -209,14 +209,12 @@ function RejectionNotesInput(props: {
           </Badge>
         ))}
       </div>
-      <Input
-        as="textarea"
+      <TextArea
         id={props.id}
         value={props.value}
         onChange={(ev) => props.onChange(ev.target.value)}
         rows={4}
         placeholder="Reason for rejection..."
-        className="w-full"
       />
     </div>
   )

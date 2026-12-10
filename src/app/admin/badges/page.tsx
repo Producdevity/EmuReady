@@ -12,7 +12,9 @@ import {
 import {
   Button,
   Badge,
-  Dropdown,
+  Checkbox,
+  Select,
+  type SelectChoice,
   Pagination,
   SortableHeader,
   ColumnVisibilityControl,
@@ -38,6 +40,14 @@ import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import BadgeDetailsModal from './components/BadgeDetailsModal'
 import BadgeModal from './components/BadgeModal'
 
+type StatusFilter = 'all' | 'active' | 'inactive'
+
+const STATUS_OPTIONS: SelectChoice<StatusFilter>[] = [
+  { value: 'all', label: 'All Status' },
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+]
+
 type BadgeSortField = 'name' | 'createdAt' | 'updatedAt'
 type BadgeData = RouterOutput['badges']['get']['badges'][number]
 
@@ -58,7 +68,7 @@ export default function AdminBadgesPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false)
   const [editingBadge, setEditingBadge] = useState<BadgeData | null>(null)
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
 
   const table = useAdminTable<BadgeSortField>({
     defaultLimit: 20,
@@ -209,14 +219,13 @@ export default function AdminBadgesPage() {
         searchPlaceholder="Search badges…"
         onClear={() => setStatusFilter('all')}
       >
-        <Dropdown
-          options={[
-            { value: 'all', label: 'All Status' },
-            { value: 'active', label: 'Active' },
-            { value: 'inactive', label: 'Inactive' },
-          ]}
+        <Select
+          label="Status"
+          hideLabel
+          options={STATUS_OPTIONS}
           value={statusFilter}
-          onChange={(value) => setStatusFilter(value as 'all' | 'active' | 'inactive')}
+          onChange={setStatusFilter}
+          className="w-full sm:w-44"
         />
       </AdminSearchFilters>
 
@@ -253,11 +262,10 @@ export default function AdminBadgesPage() {
                 <thead className="bg-gray-50 dark:bg-gray-700">
                   <tr>
                     <th className="px-6 py-3 text-left">
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        aria-label="Select all badges"
                         checked={selectedBadgeIds.length === badges.length && badges.length > 0}
                         onChange={(e) => handleSelectAllBadges(e.target.checked)}
-                        className="rounded border-gray-300"
                       />
                     </th>
                     {columnVisibility.isColumnVisible('badge') && (
@@ -311,11 +319,10 @@ export default function AdminBadgesPage() {
                   {badges.map((badge) => (
                     <tr key={badge.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                       <td className="px-6 py-4">
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          aria-label={`Select ${badge.name}`}
                           checked={selectedBadgeIds.includes(badge.id)}
                           onChange={(e) => handleSelectBadge(badge.id, e.target.checked)}
-                          className="rounded border-gray-300"
                         />
                       </td>
                       {columnVisibility.isColumnVisible('badge') && (
