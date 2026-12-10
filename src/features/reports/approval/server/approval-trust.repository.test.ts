@@ -16,7 +16,7 @@ describe('report approval trust persistence', () => {
     vi.clearAllMocks()
     database.trustActionLog.aggregate.mockResolvedValue({ _sum: { weight: null } })
     database.trustActionLog.createMany.mockResolvedValue({ count: 1 })
-    database.user.update.mockResolvedValue({ trustScore: 106 })
+    database.user.update.mockResolvedValue({ id: 'author-1' })
   })
 
   it.each(['handheld', 'pc'] as const)(
@@ -60,11 +60,11 @@ describe('report approval trust persistence', () => {
 
   it('increments the score and appends the audit entry within its supplied transaction', async () => {
     const entries = [{ action: TrustAction.LISTING_APPROVED, weight: 6 }]
-    await expect(repository.appendReconciliation('author-1', entries)).resolves.toBe(106)
+    await repository.appendReconciliation('author-1', entries)
     expect(database.user.update).toHaveBeenCalledWith({
       where: { id: 'author-1' },
       data: { trustScore: { increment: 6 }, lastActiveAt: expect.any(Date) },
-      select: { trustScore: true },
+      select: { id: true },
     })
     expect(database.trustActionLog.createMany).toHaveBeenCalledWith({
       data: entries.map((entry) => ({ ...entry, userId: 'author-1' })),

@@ -5,7 +5,6 @@ import { useTheme } from 'next-themes'
 import { useState } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
 import useMounted from '@/hooks/useMounted'
-import analytics from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 
 const patreonUrl = process.env.NEXT_PUBLIC_PATREON_LINK || 'https://www.patreon.com/Producdevity'
@@ -26,12 +25,6 @@ export function FooterPatreonButton() {
           className="group relative inline-flex items-center justify-center p-3 rounded-lg bg-gradient-to-br from-foreground/5 to-foreground/10 dark:from-foreground/15 dark:to-foreground/5 border border-foreground/15 dark:border-foreground/20 hover:border-foreground/30 dark:hover:border-foreground/35 transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-foreground/10 dark:hover:shadow-foreground/10 flex-shrink-0"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
-          onClick={() => {
-            analytics.contentDiscovery.externalLinkClicked({
-              url: patreonUrl,
-              context: 'footer_patreon_button',
-            })
-          }}
         >
           {/* Background glow effect */}
           <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-foreground/10 to-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-sm" />

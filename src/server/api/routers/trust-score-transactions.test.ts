@@ -2,9 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { logAudit } from '@/server/services/audit.service'
 import { nullifyUserVotes, restoreUserVotes } from '@/server/services/vote-nullification.service'
-import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { NotificationEventType, NotificationSubjectType, Role, TrustAction } from '@orm'
+import { NotificationEventType, NotificationSubjectType, Role } from '@orm'
 import { type Prisma } from '@orm/client'
 import { userBansRouter } from './userBans'
 import { voteInvestigationRouter } from './voteInvestigation'
@@ -36,7 +35,6 @@ vi.mock('@/server/services/vote-nullification.service', () => ({
   nullifyUserVotes: vi.fn(),
   restoreUserVotes: vi.fn(),
 }))
-vi.mock('@/server/utils/trust-score-analytics', () => ({ trackTrustScoreChange: vi.fn() }))
 
 const actorId = '00000000-0000-4000-a000-000000000001'
 const userId = '00000000-0000-4000-a000-000000000002'
@@ -59,14 +57,6 @@ const transaction: Prisma.TransactionClient = {
   userBan: { ...prisma.userBan, ...models.userBan },
   notificationEvent: { ...prisma.notificationEvent, ...models.notificationEvent },
 }
-const change: TrustScoreChange = {
-  userId,
-  action: TrustAction.ADMIN_ADJUSTMENT_NEGATIVE,
-  oldScore: 10,
-  newScore: 5,
-  delta: -5,
-}
-const discardedChange: TrustScoreChange = { ...change, oldScore: 20, newScore: 15 }
 const nullification = {
   handheldVotesNullified: 1,
   pcVotesNullified: 2,
@@ -197,14 +187,8 @@ beforeEach(() => {
   models.notificationEvent.create.mockResolvedValue({ id: 'event-1' })
   models.userBan.create.mockResolvedValue(ban)
   models.userBan.update.mockResolvedValue(ban)
-  vi.mocked(nullifyUserVotes).mockImplementation(async (_tx, input) => {
-    input.trustChanges.push(change)
-    return nullification
-  })
-  vi.mocked(restoreUserVotes).mockImplementation(async (_tx, input) => {
-    input.trustChanges.push(change)
-    return restoration
-  })
+  vi.mocked(nullifyUserVotes).mockResolvedValue(nullification)
+  vi.mocked(restoreUserVotes).mockResolvedValue(restoration)
 })
 
 describe.each(operations)('$name trust transaction', (operation) => {
@@ -222,7 +206,6 @@ describe.each(operations)('$name trust transaction', (operation) => {
     const request = operation.run()
     try {
       await completed.promise
-      expect(trackTrustScoreChange).not.toHaveBeenCalled()
       expect(logAudit).not.toHaveBeenCalled()
       expect(operation.service).toHaveBeenCalledWith(
         transaction,
@@ -242,7 +225,6 @@ describe.each(operations)('$name trust transaction', (operation) => {
       })
       commit.resolve()
       expect(await request).toEqual(operation.result)
-      expect(trackTrustScoreChange).toHaveBeenCalledExactlyOnceWith(change)
       if (operation.audited)
         expect(logAudit).toHaveBeenCalledWith(prisma, expect.objectContaining({ actorId, headers }))
       else expect(logAudit).not.toHaveBeenCalled()
@@ -260,28 +242,18 @@ describe.each(operations)('$name trust transaction', (operation) => {
       },
     )
     await expect(operation.run()).rejects.toThrow('Commit rejected')
-    expect(trackTrustScoreChange).not.toHaveBeenCalled()
     expect(logAudit).not.toHaveBeenCalled()
   })
 
-  it('discards receipts from a retry and publishes only the committed attempt', async () => {
+  it('retries after a write conflict and returns the committed result', async () => {
     root.$transaction.mockImplementationOnce(
       async (run: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
         await run(transaction)
         throw Object.assign(new Error('Write conflict'), { code: 'P2034' })
       },
     )
-    vi.mocked(nullifyUserVotes).mockImplementationOnce(async (_tx, input) => {
-      input.trustChanges.push(discardedChange)
-      return nullification
-    })
-    vi.mocked(restoreUserVotes).mockImplementationOnce(async (_tx, input) => {
-      input.trustChanges.push(discardedChange)
-      return restoration
-    })
     expect(await operation.run()).toEqual(operation.result)
     expect(root.$transaction).toHaveBeenCalledTimes(2)
-    expect(trackTrustScoreChange).toHaveBeenCalledExactlyOnceWith(change)
   })
 
   it('rejects an unauthenticated actor before any transaction', async () => {

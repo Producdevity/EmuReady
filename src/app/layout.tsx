@@ -1,18 +1,19 @@
 import './globals.css'
 import { ClerkProvider } from '@clerk/nextjs'
 import { shadesOfPurple } from '@clerk/themes'
-import { GoogleAnalytics } from '@next/third-parties/google'
 import { type Metadata, type Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import { connection } from 'next/server'
 import { Suspense, type PropsWithChildren } from 'react'
 import { Toaster } from 'sonner'
+import AnalyticsUserTracker from '@/components/AnalyticsUserTracker'
+import ConsentSync from '@/components/ConsentSync'
 import CookieConsent from '@/components/CookieConsent'
 import Footer from '@/components/footer/Footer'
+import GoogleTag from '@/components/GoogleTag'
 import Navbar from '@/components/navbar/Navbar'
 import PageViewTracker from '@/components/PageViewTracker'
 import Providers from '@/components/Providers'
-import SessionTracker from '@/components/SessionTracker'
 import KofiWidget from '@/components/ui/KofiWidget'
 import { env } from '@/lib/env'
 import { defaultMetadata } from '@/lib/seo/metadata'
@@ -34,11 +35,20 @@ export default function RootLayout(props: PropsWithChildren) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={cn(inter.className, 'min-h-screen bg-background font-sans antialiased')}>
+        {env.ENABLE_ANALYTICS && env.GA_ID && (
+          <>
+            <GoogleTag />
+            <Suspense fallback={null}>
+              <PageViewTracker />
+            </Suspense>
+          </>
+        )}
+        <ConsentSync />
         <ServiceWorkerRegistrar enabled={env.ENABLE_SW} />
         <ClerkBoundary>
           <Providers>
             <Toaster richColors closeButton />
-            {env.ENABLE_ANALYTICS && !env.DISABLE_COOKIE_BANNER && <CookieConsent />}
+            <CookieConsent promptForChoice={env.ENABLE_ANALYTICS && !env.DISABLE_COOKIE_BANNER} />
             <div className="flex flex-col min-h-screen bg-background text-foreground">
               <Suspense fallback={null}>
                 <Navbar />
@@ -47,18 +57,12 @@ export default function RootLayout(props: PropsWithChildren) {
               <Footer />
             </div>
           </Providers>
-          {(env.ENABLE_ANALYTICS || env.ENABLE_KOFI_WIDGET) && (
+          {env.ENABLE_ANALYTICS && env.GA_ID && (
             <Suspense fallback={null}>
-              {env.ENABLE_ANALYTICS && (
-                <>
-                  {env.GA_ID && <GoogleAnalytics gaId={env.GA_ID} />}
-                  <SessionTracker />
-                  <PageViewTracker />
-                </>
-              )}
-              {env.ENABLE_KOFI_WIDGET && <KofiWidget />}
+              <AnalyticsUserTracker />
             </Suspense>
           )}
+          {env.ENABLE_KOFI_WIDGET && <KofiWidget />}
         </ClerkBoundary>
       </body>
     </html>

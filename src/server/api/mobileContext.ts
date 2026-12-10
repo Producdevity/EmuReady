@@ -5,7 +5,6 @@ import { type FetchCreateContextFnOptions } from '@trpc/server/adapters/fetch'
 import { type CreateNextContextOptions } from '@trpc/server/adapters/next'
 import superjson from 'superjson'
 import { ZodError } from 'zod'
-import analytics from '@/lib/analytics'
 import { getSerializableAppError } from '@/lib/app-error-cause'
 import { AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
@@ -270,14 +269,6 @@ export type MobileTRPCContext = ReturnType<typeof createInnerMobileContext>
 const mt = initTRPC.context<typeof createMobileTRPCFetchContext>().create({
   transformer: superjson,
   errorFormatter(ctx) {
-    if (ctx.error.code !== 'UNAUTHORIZED' && ctx.error.code !== 'FORBIDDEN') {
-      analytics.performance.errorOccurred({
-        errorType: ctx.error.code || 'UNKNOWN',
-        errorMessage: ctx.error.message,
-        page: `mobile.${ctx.path || 'unknown'}`,
-      })
-    }
-
     return {
       ...ctx.shape,
       data: {
@@ -290,26 +281,6 @@ const mt = initTRPC.context<typeof createMobileTRPCFetchContext>().create({
 })
 
 export const createMobileTRPCRouter = mt.router
-
-/**
- * Middleware to track slow queries for mobile
- */
-const mobilePerformanceMiddleware = mt.middleware(async ({ next, path }) => {
-  const start = Date.now()
-  const result = await next()
-  const duration = Date.now() - start
-
-  const THRESHOLD_MS = 3000
-  if (duration > THRESHOLD_MS) {
-    analytics.performance.slowQuery({
-      queryName: `mobile.${path || 'unknown'}`,
-      duration,
-      threshold: THRESHOLD_MS,
-    })
-  }
-
-  return result
-})
 
 const mobileRateLimitMiddleware = mt.middleware(async ({ ctx, next }) => {
   // TODO: start forcing api key usage when base rate limit is reached
@@ -324,15 +295,12 @@ const mobileRateLimitMiddleware = mt.middleware(async ({ ctx, next }) => {
 /**
  * Public mobile procedure (no auth required)
  */
-export const mobilePublicProcedure = mt.procedure
-  .use(mobilePerformanceMiddleware)
-  .use(mobileRateLimitMiddleware)
+export const mobilePublicProcedure = mt.procedure.use(mobileRateLimitMiddleware)
 
 /**
  * Protected mobile procedure (requires authentication)
  */
 export const mobileProtectedProcedure = mt.procedure
-  .use(mobilePerformanceMiddleware)
   .use(mobileRateLimitMiddleware)
   .use(({ ctx, next }) => {
     if (!ctx.session?.user) AppError.unauthorized()
@@ -346,7 +314,6 @@ export const mobileProtectedProcedure = mt.procedure
  * Mobile admin procedure (requires admin role)
  */
 export const mobileAdminProcedure = mt.procedure
-  .use(mobilePerformanceMiddleware)
   .use(mobileRateLimitMiddleware)
   .use(({ ctx, next }) => {
     if (!ctx.session?.user) {
@@ -365,7 +332,6 @@ export const mobileAdminProcedure = mt.procedure
   })
 
 export const mobileModeratorProcedure = mt.procedure
-  .use(mobilePerformanceMiddleware)
   .use(mobileRateLimitMiddleware)
   .use(({ ctx, next }) => {
     if (!ctx.session?.user) {
@@ -385,7 +351,6 @@ export const mobileModeratorProcedure = mt.procedure
   })
 
 export const mobileAuthorProcedure = mt.procedure
-  .use(mobilePerformanceMiddleware)
   .use(mobileRateLimitMiddleware)
   .use(({ ctx, next }) => {
     if (!ctx.session?.user) return AppError.unauthorized()
@@ -405,7 +370,6 @@ export const mobileAuthorProcedure = mt.procedure
  * Mobile developer procedure (requires Developer role)
  */
 export const mobileDeveloperProcedure = mt.procedure
-  .use(mobilePerformanceMiddleware)
   .use(mobileRateLimitMiddleware)
   .use(({ ctx, next }) => {
     if (!ctx.session?.user) {
@@ -427,7 +391,6 @@ export const mobileDeveloperProcedure = mt.procedure
  * Mobile super admin procedure (requires SUPER_ADMIN role)
  */
 export const mobileSuperAdminProcedure = mt.procedure
-  .use(mobilePerformanceMiddleware)
   .use(mobileRateLimitMiddleware)
   .use(({ ctx, next }) => {
     if (!ctx.session?.user) return AppError.unauthorized()

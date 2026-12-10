@@ -59,7 +59,6 @@ export interface ProcessedReportsAdminPageProps<TReport, TSortField extends stri
   errorMessage: string | null
   searchPlaceholder: string
   storageKey: string
-  analyticsContext: string
   table: UseAdminTableReturn<TSortField>
   reports: TReport[]
   pagination?: ProcessedReportPagination

@@ -25,41 +25,33 @@ export class TrustScoreRepository extends PrismaWriteRepository<string> {
 
   private incrementScore(userId: string, delta: number) {
     return this.executeWrite(async () => {
-      const user = await this.prisma.user.update({
+      await this.prisma.user.update({
         where: { id: userId },
         data: { trustScore: { increment: delta }, lastActiveAt: new Date() },
-        select: { trustScore: true },
+        select: { id: true },
       })
-      return { oldScore: user.trustScore - delta, newScore: user.trustScore, delta }
     }, userId)
   }
 
   appendAction(entry: Prisma.TrustActionLogCreateManyInput) {
     return this.executeWrite(async () => {
-      const scores = await this.incrementScore(entry.userId, entry.weight)
+      await this.incrementScore(entry.userId, entry.weight)
       await this.prisma.trustActionLog.create({ data: entry })
-      return { ...scores, userId: entry.userId, action: entry.action }
     }, entry.userId)
   }
 
-  async appendBulkActions(entries: Prisma.TrustActionLogCreateManyInput[]) {
-    const changes = []
-    for (const entry of entries) {
-      const scores = await this.incrementScore(entry.userId, entry.weight)
-      changes.push({ ...scores, userId: entry.userId, action: entry.action })
-    }
+  async appendBulkActions(entries: Prisma.TrustActionLogCreateManyInput[]): Promise<void> {
+    for (const entry of entries) await this.incrementScore(entry.userId, entry.weight)
     await this.prisma.trustActionLog.createMany({ data: entries })
-    return changes
   }
 
   appendActions(userId: string, entries: Omit<Prisma.TrustActionLogCreateManyInput, 'userId'>[]) {
     return this.executeWrite(async () => {
       const delta = entries.reduce((total, entry) => total + entry.weight, 0)
-      const scores = await this.incrementScore(userId, delta)
+      await this.incrementScore(userId, delta)
       await this.prisma.trustActionLog.createMany({
         data: entries.map((entry) => ({ ...entry, userId })),
       })
-      return scores
     }, userId)
   }
 

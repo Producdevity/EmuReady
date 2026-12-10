@@ -13,8 +13,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/listings',
 }))
 
-vi.mock('@/lib/analytics', () => ({ default: { filter: { page: vi.fn() } } }))
-
 const config = { basePath: '/listings', storageKey: 'test-filter-focus', maxLimit: 100 }
 
 describe('report filter navigation', () => {

@@ -1,6 +1,7 @@
 import { renderHook, act } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { trackEvent } from '@/lib/analytics'
 import { useCommunitySupportBanner } from './useCommunitySupportBanner'
 
 let mockLocalDismissed = false
@@ -28,24 +29,7 @@ vi.mock('@/hooks/useLocalStorage', () => ({
   useLocalStorage: vi.fn(useLocalStorageMock),
 }))
 
-vi.mock('@/lib/analytics', () => ({
-  default: {
-    engagement: {
-      supportBannerShown: vi.fn(),
-      supportBannerDismissed: vi.fn(),
-      supportBannerCTA: vi.fn(),
-    },
-    contentDiscovery: {
-      externalLinkClicked: vi.fn(),
-    },
-  },
-}))
-
-vi.mock('@/lib/env', () => ({
-  env: {
-    PATREON_URL: 'https://www.patreon.com/Producdevity',
-  },
-}))
+vi.mock('@/lib/analytics', () => ({ trackEvent: vi.fn() }))
 
 describe('useCommunitySupportBanner', () => {
   beforeEach(() => {
@@ -55,9 +39,7 @@ describe('useCommunitySupportBanner', () => {
   })
 
   it('should be visible when not dismissed and hydrated', () => {
-    const { result } = renderHook(() =>
-      useCommunitySupportBanner({ variant: 'home', page: 'home' }),
-    )
+    const { result } = renderHook(() => useCommunitySupportBanner('home'))
 
     expect(result.current.isVisible).toBe(true)
   })
@@ -65,9 +47,7 @@ describe('useCommunitySupportBanner', () => {
   it('should not be visible when locally dismissed', () => {
     mockLocalDismissed = true
 
-    const { result } = renderHook(() =>
-      useCommunitySupportBanner({ variant: 'home', page: 'home' }),
-    )
+    const { result } = renderHook(() => useCommunitySupportBanner('home'))
 
     expect(result.current.isVisible).toBe(false)
   })
@@ -75,37 +55,26 @@ describe('useCommunitySupportBanner', () => {
   it('should not be visible before hydration', () => {
     mockIsHydrated = false
 
-    const { result } = renderHook(() =>
-      useCommunitySupportBanner({ variant: 'home', page: 'home' }),
-    )
+    const { result } = renderHook(() => useCommunitySupportBanner('home'))
 
     expect(result.current.isVisible).toBe(false)
   })
 
-  it('should fire supportBannerShown on mount when visible', async () => {
-    const analytics = (await import('@/lib/analytics')).default
+  it('sends support_banner_view on mount when visible', () => {
+    renderHook(() => useCommunitySupportBanner('home'))
 
-    renderHook(() => useCommunitySupportBanner({ variant: 'home', page: 'home' }))
-
-    expect(analytics.engagement.supportBannerShown).toHaveBeenCalledWith({
-      variant: 'home',
-      page: 'home',
-    })
+    expect(trackEvent).toHaveBeenCalledWith('support_banner_view', { variant: 'home' })
   })
 
-  it('should not fire supportBannerShown when dismissed', async () => {
+  it('does not send support_banner_view when dismissed', () => {
     mockLocalDismissed = true
-    const analytics = (await import('@/lib/analytics')).default
+    renderHook(() => useCommunitySupportBanner('home'))
 
-    renderHook(() => useCommunitySupportBanner({ variant: 'home', page: 'home' }))
-
-    expect(analytics.engagement.supportBannerShown).not.toHaveBeenCalled()
+    expect(trackEvent).not.toHaveBeenCalled()
   })
 
   it('should set localStorage on dismiss', () => {
-    const { result } = renderHook(() =>
-      useCommunitySupportBanner({ variant: 'list', page: 'listings' }),
-    )
+    const { result } = renderHook(() => useCommunitySupportBanner('list'))
 
     act(() => {
       result.current.dismiss()
@@ -114,50 +83,28 @@ describe('useCommunitySupportBanner', () => {
     expect(mockSetLocalDismissed).toHaveBeenCalledWith(true)
   })
 
-  it('should fire analytics with timeToInteraction on dismiss', async () => {
-    const analytics = (await import('@/lib/analytics')).default
-
-    const { result } = renderHook(() =>
-      useCommunitySupportBanner({ variant: 'list', page: 'listings' }),
-    )
+  it('sends support_banner_dismiss on dismiss', () => {
+    const { result } = renderHook(() => useCommunitySupportBanner('list'))
 
     act(() => {
       result.current.dismiss()
     })
 
-    expect(analytics.engagement.supportBannerDismissed).toHaveBeenCalledWith({
-      variant: 'list',
-      page: 'listings',
-      timeToInteraction: expect.any(Number),
-    })
+    expect(trackEvent).toHaveBeenCalledWith('support_banner_dismiss', { variant: 'list' })
   })
 
-  it('should fire analytics with timeToInteraction on CTA click', async () => {
-    const analytics = (await import('@/lib/analytics')).default
-
-    const { result } = renderHook(() =>
-      useCommunitySupportBanner({ variant: 'home', page: 'home' }),
-    )
+  it('sends support_banner_click on CTA click', () => {
+    const { result } = renderHook(() => useCommunitySupportBanner('home'))
 
     act(() => {
       result.current.handleCTAClick()
     })
 
-    expect(analytics.engagement.supportBannerCTA).toHaveBeenCalledWith({
-      variant: 'home',
-      page: 'home',
-      timeToInteraction: expect.any(Number),
-    })
-    expect(analytics.contentDiscovery.externalLinkClicked).toHaveBeenCalledWith({
-      url: 'https://www.patreon.com/Producdevity',
-      context: 'support_banner_home',
-    })
+    expect(trackEvent).toHaveBeenCalledWith('support_banner_click', { variant: 'home' })
   })
 
   it('should hide after dismiss is called', () => {
-    const { result } = renderHook(() =>
-      useCommunitySupportBanner({ variant: 'home', page: 'home' }),
-    )
+    const { result } = renderHook(() => useCommunitySupportBanner('home'))
 
     expect(result.current.isVisible).toBe(true)
 

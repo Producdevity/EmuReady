@@ -10,7 +10,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
@@ -34,11 +34,10 @@ export default function DownloadsSection() {
       if (!latest?.id) return toast.error('No available release to download.')
 
       const { url } = await signDownload.mutateAsync({ releaseId: latest.id })
-      analytics.conversion.appDownloadClicked({
-        appName: 'EmuReady Beta',
+      trackEvent('app_download_click', {
         platform: 'android',
-        location: 'profile_downloads',
-        url,
+        app_name: 'emuready_beta',
+        link_location: 'downloads',
       })
       window.location.href = url
     } catch (error) {

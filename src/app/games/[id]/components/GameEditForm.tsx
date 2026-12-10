@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { Badge, Button, EditButton, ImageRenderer, Input } from '@/components/ui'
 import { ImageSelectorSwitcher } from '@/components/ui/image-selectors'
-import analytics from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -325,12 +324,6 @@ export function GameEditForm(props: Props) {
                           height={200}
                           className="w-full h-48 object-contain"
                           unoptimized
-                          onError={() =>
-                            analytics.error.imageLoadError({
-                              imageUrl: getCurrentImageUrl(),
-                              id: props.gameData.id,
-                            })
-                          }
                         />
                       </div>
                     )}

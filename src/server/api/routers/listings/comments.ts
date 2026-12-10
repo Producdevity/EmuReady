@@ -1,5 +1,4 @@
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import analytics from '@/lib/analytics'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
   CreateCommentSchema,
@@ -20,7 +19,6 @@ import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { logAudit } from '@/server/services/audit.service'
 import { ReportCommentService } from '@/server/services/report-comment.service'
 import { isUserBanned } from '@/server/utils/query-builders'
-import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { handleCommentVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { canDeleteComment, canEditComment } from '@/utils/permissions'
@@ -195,7 +193,6 @@ export const commentsRouter = createTRPCRouter({
     // the same user could both read null and both attempt to insert,
     // producing a Prisma P2002 on the second. Keeping the read and write
     // under the same isolation avoids the race.
-    const trustChanges: TrustScoreChange[] = []
     const result = await ctx.prisma.$transaction(async (tx) => {
       const existingVote = await tx.commentVote.findUnique({
         where: { userId_commentId: { userId, commentId } },
@@ -254,7 +251,6 @@ export const commentsRouter = createTRPCRouter({
       if (trustActionNeeded) {
         await handleCommentVoteTrustEffects({
           tx,
-          trustChanges,
           trustAction: trustActionNeeded,
           newValue: value,
           previousValue: existingVote?.value ?? null,
@@ -276,17 +272,8 @@ export const commentsRouter = createTRPCRouter({
         value,
       })
 
-      const finalVoteValue = existingVote?.value === value ? null : value
-      analytics.engagement.commentVote({
-        commentId: commentId,
-        voteValue: finalVoteValue,
-        previousVote: existingVote?.value,
-        listingId: comment?.listingId,
-      })
-
       return voteResult
     })
-    for (const change of trustChanges) trackTrustScoreChange(change)
     return result
   }),
 

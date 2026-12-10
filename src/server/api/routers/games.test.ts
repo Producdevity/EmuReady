@@ -37,10 +37,6 @@ vi.mock('@/server/cache/invalidation', () => ({
   revalidateByTag: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/lib/analytics', () => ({
-  default: { performance: { errorOccurred: vi.fn() } },
-}))
-
 const { gamesRouter } = await import('./games')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'

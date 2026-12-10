@@ -1,17 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import { prisma } from '@/server/db'
-import { type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { TrustAction } from '@orm'
 import { type Prisma } from '@orm/client'
-
-vi.mock('@/lib/analytics', () => ({
-  default: {
-    trust: {
-      trustScoreChanged: vi.fn(),
-      trustLevelChanged: vi.fn(),
-    },
-  },
-}))
 
 const database = vi.hoisted(() => ({
   $transaction: vi.fn(),
@@ -148,7 +138,7 @@ describe('TrustService.applyBulkManualAdjustments', () => {
     expect(prismaCtx.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
       data: { trustScore: { increment: -10 }, lastActiveAt: expect.any(Date) },
-      select: { trustScore: true },
+      select: { id: true },
     })
   })
 
@@ -187,7 +177,7 @@ describe('TrustService.applyBulkManualAdjustments', () => {
     expect(prismaCtx.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
       data: { trustScore: { increment: -10 }, lastActiveAt: expect.any(Date) },
-      select: { trustScore: true },
+      select: { id: true },
     })
 
     expect(prismaCtx.trustActionLog.createMany).toHaveBeenCalledWith({
@@ -257,7 +247,7 @@ describe('TrustService.applyBulkManualAdjustments', () => {
     expect(prismaCtx.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
       data: { trustScore: { increment: -100 }, lastActiveAt: expect.any(Date) },
-      select: { trustScore: true },
+      select: { id: true },
     })
 
     const logData = prismaCtx.trustActionLog.createMany.mock.calls[0][0].data as {
@@ -266,50 +256,6 @@ describe('TrustService.applyBulkManualAdjustments', () => {
     }[]
     expect(logData[0].weight).toBe(-100)
     expect(logData[0].metadata.adjustment).toBe(-100)
-  })
-
-  it('emits trustLevelChanged analytics when level changes', async () => {
-    prismaCtx.user.update.mockResolvedValue({ trustScore: 105 })
-    const analytics = (await import('@/lib/analytics')).default
-
-    prismaCtx.user.findMany.mockResolvedValue([{ id: 'user-1', trustScore: 95 }])
-    prismaCtx.user.findUnique.mockResolvedValue({ name: 'Admin', email: 'admin@test.com' })
-
-    const service = await createService()
-
-    await service.applyBulkManualAdjustments({
-      adjustments: new Map([['user-1', 10]]),
-      reason: 'test',
-      adminUserId: 'admin-1',
-    })
-
-    // 95 + 10 = 105, crosses from Newcomer (0) to Contributor (100)
-    expect(analytics.trust.trustLevelChanged).toHaveBeenCalledWith({
-      userId: 'user-1',
-      oldLevel: 'Newcomer',
-      newLevel: 'Contributor',
-      score: 105,
-      direction: 'up',
-    })
-  })
-
-  it('does not emit trustLevelChanged when level stays the same', async () => {
-    prismaCtx.user.update.mockResolvedValue({ trustScore: 60 })
-    const analytics = (await import('@/lib/analytics')).default
-
-    prismaCtx.user.findMany.mockResolvedValue([{ id: 'user-1', trustScore: 50 }])
-    prismaCtx.user.findUnique.mockResolvedValue({ name: 'Admin', email: 'admin@test.com' })
-
-    const service = await createService()
-
-    await service.applyBulkManualAdjustments({
-      adjustments: new Map([['user-1', 10]]),
-      reason: 'test',
-      adminUserId: 'admin-1',
-    })
-
-    // 50 + 10 = 60, still Newcomer
-    expect(analytics.trust.trustLevelChanged).not.toHaveBeenCalled()
   })
 
   it('owns the transaction for root-client operations', async () => {
@@ -327,13 +273,12 @@ describe('TrustService.applyBulkManualAdjustments', () => {
     expect(prismaCtx.$transaction).toHaveBeenCalledOnce()
   })
 
-  it('records changes without opening a transaction for an explicit transaction owner', async () => {
+  it('writes without opening a transaction for an explicit transaction owner', async () => {
     prismaCtx.user.findMany.mockResolvedValue([{ id: 'user-1', trustScore: 50 }])
     prismaCtx.user.findUnique.mockResolvedValue({ name: 'Admin', email: 'admin@test.com' })
 
     const { TrustService } = await import('./service')
-    const changes: TrustScoreChange[] = []
-    const service = TrustService.inTransaction(prismaCtx.transaction, changes)
+    const service = TrustService.inTransaction(prismaCtx.transaction)
 
     const result = await service.applyBulkManualAdjustments({
       adjustments: new Map([['user-1', 5]]),
@@ -344,9 +289,6 @@ describe('TrustService.applyBulkManualAdjustments', () => {
     expect(result).toBe(1)
     expect(prismaCtx.user.update).toHaveBeenCalled()
     expect(prismaCtx.$transaction).not.toHaveBeenCalled()
-    expect(changes).toHaveLength(1)
-    const analytics = (await import('@/lib/analytics')).default
-    expect(analytics.trust.trustScoreChanged).not.toHaveBeenCalled()
   })
 
   it('uses positive action type for positive adjustments', async () => {
@@ -462,7 +404,7 @@ describe('TrustService.applyManualAdjustment', () => {
     expect(prismaCtx.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
       data: { trustScore: { increment: -100 }, lastActiveAt: expect.any(Date) },
-      select: { trustScore: true },
+      select: { id: true },
     })
   })
 
@@ -500,11 +442,10 @@ describe('TrustService.logAction', () => {
     vi.clearAllMocks()
   })
 
-  it('increments atomically and derives analytics from the score returned by the update', async () => {
+  it('increments atomically against the stored score', async () => {
     const prismaCtx = createMockPrismaCtx()
     prismaCtx.user.update.mockResolvedValue({ trustScore: 101 })
     const { TrustService } = await import('./service')
-    const analytics = (await import('@/lib/analytics')).default
 
     await new TrustService(prisma).logAction({
       userId: 'author-1',
@@ -516,7 +457,7 @@ describe('TrustService.logAction', () => {
     expect(prismaCtx.user.update).toHaveBeenCalledWith({
       where: { id: 'author-1' },
       data: { trustScore: { increment: 2 }, lastActiveAt: expect.any(Date) },
-      select: { trustScore: true },
+      select: { id: true },
     })
     expect(prismaCtx.trustActionLog.create).toHaveBeenCalledWith({
       data: {
@@ -526,27 +467,12 @@ describe('TrustService.logAction', () => {
         metadata: { listingId: 'listing-1' },
       },
     })
-    expect(analytics.trust.trustScoreChanged).toHaveBeenCalledWith({
-      userId: 'author-1',
-      oldScore: 99,
-      newScore: 101,
-      action: TrustAction.LISTING_RECEIVED_UPVOTE,
-      weight: 2,
-    })
-    expect(analytics.trust.trustLevelChanged).toHaveBeenCalledWith({
-      userId: 'author-1',
-      oldLevel: 'Newcomer',
-      newLevel: 'Contributor',
-      score: 101,
-      direction: 'up',
-    })
   })
 
-  it('does not record or emit an action when the user update fails', async () => {
+  it('does not record an action when the user update fails', async () => {
     const prismaCtx = createMockPrismaCtx()
     prismaCtx.user.update.mockRejectedValue(new Error('User not found'))
     const { TrustService } = await import('./service')
-    const analytics = (await import('@/lib/analytics')).default
 
     await expect(
       new TrustService(prisma).logAction({
@@ -556,7 +482,6 @@ describe('TrustService.logAction', () => {
     ).rejects.toThrow('User not found')
 
     expect(prismaCtx.trustActionLog.create).not.toHaveBeenCalled()
-    expect(analytics.trust.trustScoreChanged).not.toHaveBeenCalled()
   })
 })
 
@@ -586,7 +511,7 @@ describe('TrustService.reverseLogAction', () => {
     expect(prismaCtx.user.update).toHaveBeenCalledWith({
       where: { id: 'author-1' },
       data: { trustScore: { increment: -2 }, lastActiveAt: expect.any(Date) },
-      select: { trustScore: true },
+      select: { id: true },
     })
     expect(prismaCtx.trustActionLog.create).toHaveBeenCalledWith({
       data: {
@@ -615,7 +540,7 @@ describe('TrustService.reverseLogAction', () => {
     expect(prismaCtx.user.update).toHaveBeenCalledWith({
       where: { id: 'author-1' },
       data: { trustScore: { increment: 1 }, lastActiveAt: expect.any(Date) },
-      select: { trustScore: true },
+      select: { id: true },
     })
     expect(prismaCtx.trustActionLog.create).toHaveBeenCalledWith({
       data: {
@@ -645,7 +570,7 @@ describe('TrustService.reverseLogAction', () => {
     expect(prismaCtx.user.update).toHaveBeenCalledWith({
       where: { id: 'author-1' },
       data: { trustScore: { increment: -2 }, lastActiveAt: expect.any(Date) },
-      select: { trustScore: true },
+      select: { id: true },
     })
   })
 
@@ -688,11 +613,10 @@ describe('TrustService.reverseLogAction', () => {
     expect(prismaCtx.$transaction).toHaveBeenCalledOnce()
   })
 
-  it('records changes without opening a transaction for an explicit transaction owner', async () => {
+  it('writes without opening a transaction for an explicit transaction owner', async () => {
     prismaCtx.user.findUnique.mockResolvedValue({ trustScore: 10 })
     const { TrustService } = await import('./service')
-    const changes: TrustScoreChange[] = []
-    const service = TrustService.inTransaction(prismaCtx.transaction, changes)
+    const service = TrustService.inTransaction(prismaCtx.transaction)
 
     await service.reverseLogAction({
       userId: 'user-1',
@@ -702,14 +626,10 @@ describe('TrustService.reverseLogAction', () => {
 
     expect(prismaCtx.user.update).toHaveBeenCalled()
     expect(prismaCtx.$transaction).not.toHaveBeenCalled()
-    expect(changes).toHaveLength(1)
-    const analytics = (await import('@/lib/analytics')).default
-    expect(analytics.trust.trustScoreChanged).not.toHaveBeenCalled()
   })
 
-  it('emits trustLevelChanged when crossing a level boundary', async () => {
+  it('reverses an action without reading the user row', async () => {
     prismaCtx.user.update.mockResolvedValue({ trustScore: 99 })
-    const analytics = (await import('@/lib/analytics')).default
 
     prismaCtx.user.update.mockResolvedValue({ trustScore: 99 })
     const service = await createService()
@@ -721,19 +641,5 @@ describe('TrustService.reverseLogAction', () => {
     })
 
     expect(prismaCtx.user.findUnique).not.toHaveBeenCalled()
-    expect(analytics.trust.trustScoreChanged).toHaveBeenCalledWith({
-      userId: 'user-1',
-      oldScore: 101,
-      newScore: 99,
-      action: TrustAction.VOTE_CHANGE_REVERSAL,
-      weight: -2,
-    })
-    expect(analytics.trust.trustLevelChanged).toHaveBeenCalledWith({
-      userId: 'user-1',
-      oldLevel: 'Contributor',
-      newLevel: 'Newcomer',
-      score: 99,
-      direction: 'down',
-    })
   })
 })

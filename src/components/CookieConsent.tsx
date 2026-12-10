@@ -14,6 +14,7 @@ import {
   BooleanPreferenceSchema,
   NullableStringPreferenceSchema,
 } from '@/schemas/preferences'
+import { useCookieSettings } from './CookieSettingsProvider'
 
 type CookieCategory = 'necessary' | 'analytics' | 'performance'
 
@@ -43,7 +44,8 @@ const COOKIE_CATEGORIES = {
   performance: {
     icon: Target,
     title: 'Performance Cookies',
-    description: 'Monitor site performance and loading times to optimize functionality.',
+    description:
+      'Measure loading times and record session replays with all text masked (Sentry), so we can find and fix problems.',
     required: false,
     color: 'purple',
   },
@@ -70,8 +72,14 @@ const colorClasses = {
   },
 }
 
-function CookieConsent() {
-  const [isVisible, setIsVisible] = useState(false)
+interface Props {
+  /** Show the banner on its own until the visitor chooses. Cookie settings always opens it. */
+  promptForChoice: boolean
+}
+
+function CookieConsent(props: Props) {
+  const cookieSettings = useCookieSettings()
+  const [isPrompting, setIsPrompting] = useState(false)
   const [showDetails, setShowDetails] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [savedPreferences, setSavedPreferences] = useLocalStorage<CookiePreferences | null>(
@@ -89,25 +97,23 @@ function CookieConsent() {
     null,
     NullableStringPreferenceSchema,
   )
-  const [, setAnalyticsEnabled] = useLocalStorage<boolean>(
-    storageKeys.cookies.analyticsEnabled,
-    false,
-    BooleanPreferenceSchema,
-  )
-  const [, setPerformanceEnabled] = useLocalStorage<boolean>(
-    storageKeys.cookies.performanceEnabled,
-    false,
-    BooleanPreferenceSchema,
-  )
   const [draftPreferences, setDraftPreferences] = useState<CookiePreferences | null>(null)
   const preferences = draftPreferences ?? savedPreferences ?? DEFAULT_PREFERENCES
 
   useEffect(() => {
-    if (!hasConsented) {
-      const timer = setTimeout(() => setIsVisible(true), 2000)
+    if (props.promptForChoice && !hasConsented) {
+      const timer = setTimeout(() => setIsPrompting(true), 2000)
       return () => clearTimeout(timer)
     }
-  }, [hasConsented])
+  }, [props.promptForChoice, hasConsented])
+
+  const close = () => {
+    setIsPrompting(false)
+    setShowDetails(false)
+    setDraftPreferences(null)
+    setSaveError(null)
+    cookieSettings.close()
+  }
 
   const savePreferences = (newPreferences: CookiePreferences) => {
     setDraftPreferences(newPreferences)
@@ -115,10 +121,8 @@ function CookieConsent() {
     try {
       setSavedPreferences(newPreferences, { notifyOnError: false })
       setConsentDate(new Date().toISOString(), { notifyOnError: false })
-      setAnalyticsEnabled(newPreferences.analytics, { notifyOnError: false })
-      setPerformanceEnabled(newPreferences.performance, { notifyOnError: false })
       setHasConsented(true, { notifyOnError: false })
-      setIsVisible(false)
+      close()
     } catch {
       setSaveError('Your cookie preferences could not be saved. Please try again.')
     }
@@ -142,7 +146,8 @@ function CookieConsent() {
     })
   }
 
-  if (!isVisible || (hasConsented && !saveError)) return null
+  const isPromptVisible = isPrompting && (!hasConsented || saveError !== null)
+  if (!cookieSettings.isOpen && !isPromptVisible) return null
 
   return (
     <AnimatePresence>
@@ -156,7 +161,7 @@ function CookieConsent() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className="absolute inset-0 bg-black/30 backdrop-blur-[2px] pointer-events-auto"
-          onClick={() => setIsVisible(false)}
+          onClick={close}
         />
 
         {/* Cookie Banner */}
@@ -203,7 +208,7 @@ function CookieConsent() {
                   transition={{ delay: 0.2 }}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  onClick={() => setIsVisible(false)}
+                  onClick={close}
                   className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
                   aria-label="Close cookie banner"
                 >
@@ -219,7 +224,7 @@ function CookieConsent() {
             )}
             {/* Content */}
             <AnimatePresence mode="wait">
-              {!showDetails ? (
+              {!showDetails && !cookieSettings.isOpen ? (
                 /* Simple View */
                 <motion.div
                   key="simple"
@@ -310,6 +315,9 @@ function CookieConsent() {
                                 </h4>
 
                                 <button
+                                  role="switch"
+                                  aria-checked={isEnabled}
+                                  aria-label={category.title}
                                   onClick={() => handleCategoryToggle(key as CookieCategory)}
                                   disabled={category.required}
                                   className={cn(
@@ -356,16 +364,27 @@ function CookieConsent() {
                     <div className="flex justify-between items-center pt-3 border-t border-gray-200 dark:border-gray-700">
                       <div className="transform transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]">
                         <Button
-                          onClick={() => setShowDetails(false)}
+                          onClick={cookieSettings.isOpen ? close : () => setShowDetails(false)}
                           variant="ghost"
                           className="px-5 py-2 h-auto font-medium"
                           size="sm"
                         >
-                          Back
+                          {cookieSettings.isOpen ? 'Cancel' : 'Back'}
                         </Button>
                       </div>
 
                       <div className="flex flex-wrap gap-2.5">
+                        <div className="transform transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]">
+                          <Button
+                            onClick={() => savePreferences(DEFAULT_PREFERENCES)}
+                            variant="outline"
+                            className="border-gray-300 hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800 px-5 py-2 h-auto font-medium"
+                            size="sm"
+                          >
+                            Necessary Only
+                          </Button>
+                        </div>
+
                         <div className="transform transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]">
                           <Button
                             onClick={handleAcceptAll}

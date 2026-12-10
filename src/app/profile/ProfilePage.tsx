@@ -15,10 +15,10 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { Suspense, useEffect } from 'react'
+import { Suspense } from 'react'
 import { Button, PageSkeletonLoading } from '@/components/ui'
 import { ReportHistory } from '@/features/reports/history/client/ReportHistory'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
@@ -107,47 +107,12 @@ function ProfilePage() {
     enabled: !!user,
   })
 
-  // Profile page view tracking - only on initial load
-  useEffect(() => {
-    analytics.navigation.pageView({ page: 'profile', section: 'main' })
-  }, [pathname])
-
-  // Profile completion goal tracking - only fires once
-  useEffect(() => {
-    if (userQuery.data && preferencesQuery.data) {
-      const hasCompletedProfile = !!(
-        userQuery.data.bio && preferencesQuery.data.devicePreferences.length > 0
-      )
-
-      if (hasCompletedProfile) {
-        try {
-          // Store in sessionStorage to prevent duplicate tracking
-          const storageKey = `profile_completed_${user?.id}`
-          if (!sessionStorage.getItem(storageKey)) {
-            analytics.conversion.goalCompleted({
-              goalType: 'profile_completed',
-              userId: user?.id,
-            })
-            sessionStorage.setItem(storageKey, 'true')
-          }
-        } catch (error) {
-          // SessionStorage might be unavailable (private mode, quota exceeded)
-          console.warn('Failed to track profile completion:', error)
-        }
-      }
-    }
-  }, [userQuery.data, preferencesQuery.data, user?.id])
-
   const handleTabChange = (tabId: string) => {
     const params = new URLSearchParams(Array.from(searchParams.entries()))
     params.set('tab', tabId)
     window.history.replaceState(null, '', `${pathname}?${params.toString()}`)
 
-    analytics.navigation.menuItemClicked({
-      menuItem: `profile_tab_${tabId}`,
-      section: 'profile',
-      page: 'profile',
-    })
+    trackEvent('navigation_click', { menu_item: tabId, nav_location: 'profile_tabs' })
   }
 
   if (!isLoaded) return <PageSkeletonLoading />

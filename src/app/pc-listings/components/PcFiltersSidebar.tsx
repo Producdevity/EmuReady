@@ -7,14 +7,8 @@ import {
   CollapsedBadges,
   FilterSidebarShell,
 } from '@/app/listings/shared/components'
-import {
-  getSystemNames,
-  getEmulatorNames,
-  getPerformanceLabels,
-} from '@/app/listings/shared/utils/selectedLabels'
 import { buildPcActiveFilterItems } from '@/app/pc-listings/utils/buildPcActiveFilterItems'
-import { type Option } from '@/components/ui/form/async-multi-select/AsyncMultiSelect'
-import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
+import { createPcFilterHandlers } from './pcFilterHandlers'
 import PcFiltersContent from './PcFiltersContent'
 import type { System, PerformanceScale, Emulator } from '@orm'
 
@@ -65,10 +59,7 @@ export default function PcFiltersSidebar(props: Props) {
     props.minMemory !== null ||
     props.maxMemory !== null
 
-  const handleClearAll = () => {
-    props.onClearAll?.()
-    filterAnalytics.clearAll()
-  }
+  const handlers = createPcFilterHandlers(props)
 
   const collapsedSummary = (
     <div className="flex flex-col items-center gap-4 w-full" style={{ overflow: 'visible' }}>
@@ -136,7 +127,7 @@ export default function PcFiltersSidebar(props: Props) {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
-          onClick={handleClearAll}
+          onClick={handlers.handleClearAll}
           className="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-900/30 hover:bg-red-200 dark:hover:bg-red-900/50 flex items-center justify-center transition-colors"
           whileHover={{ scale: 1.1, rotate: 5 }}
           whileTap={{ scale: 0.95 }}
@@ -159,39 +150,18 @@ export default function PcFiltersSidebar(props: Props) {
     >
       <PcFiltersContent
         {...props}
-        onSystemChange={(values) => {
-          props.onSystemChange(values)
-          const names = getSystemNames(props.systems, values)
-          filterAnalytics.systems(values, names)
-        }}
-        onCpuChange={(values, selectedOptions: Option[]) => {
-          props.onCpuChange(values)
-          const names = selectedOptions.map((option) => option.name)
-          filterAnalytics.cpus(values, names)
-        }}
-        onGpuChange={(values, selectedOptions: Option[]) => {
-          props.onGpuChange(values)
-          const names = selectedOptions.map((option) => option.name)
-          filterAnalytics.gpus(values, names)
-        }}
-        onEmulatorChange={(values) => {
-          props.onEmulatorChange(values)
-          const names = getEmulatorNames(props.emulators, values)
-          filterAnalytics.emulators(values, names)
-        }}
-        onPerformanceChange={(values) => {
-          const numeric = values.map(Number)
-          props.onPerformanceChange(numeric)
-          const labels = getPerformanceLabels(props.performanceScales, numeric)
-          filterAnalytics.performance(numeric, labels)
-        }}
+        onSystemChange={handlers.handleSystemChange}
+        onCpuChange={handlers.handleCpuChange}
+        onGpuChange={handlers.handleGpuChange}
+        onEmulatorChange={handlers.handleEmulatorChange}
+        onPerformanceChange={handlers.handlePerformanceChange}
       />
       {props.onClearAll && (
         <AnimatePresence>
           {hasActiveFilters && (
             <ActiveFiltersSummary
               showClearAll
-              onClearAll={handleClearAll}
+              onClearAll={handlers.handleClearAll}
               items={buildPcActiveFilterItems({
                 searchTerm: props.searchTerm,
                 systemIds: props.systemIds,

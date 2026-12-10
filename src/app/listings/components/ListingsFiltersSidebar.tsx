@@ -20,16 +20,8 @@ import {
   FilterSidebarShell,
 } from '@/app/listings/shared/components'
 import { buildActiveFilterItems } from '@/app/listings/shared/utils/buildActiveFilterItems'
-import {
-  getSystemNames,
-  getEmulatorNames,
-  getPerformanceLabels,
-  getSelectedOptionNames,
-} from '@/app/listings/shared/utils/selectedLabels'
 import { Button } from '@/components/ui'
-import { type Option } from '@/components/ui/form/async-multi-select/AsyncMultiSelect'
-import analytics from '@/lib/analytics'
-import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
+import { createListingsFilterHandlers } from './listingsFilterHandlers'
 import ListingsFiltersContent from './ListingsFiltersContent'
 import type { AppRouter } from '@/types/trpc'
 
@@ -67,56 +59,7 @@ interface FiltersProps {
 }
 
 function ListingsFiltersSidebar(props: FiltersProps) {
-  const handleSystemChange = (values: string[]) => {
-    props.onSystemChange(values)
-    const names = getSystemNames(props.systems, values)
-    filterAnalytics.systems(values, names)
-  }
-
-  const handleDeviceChange = (values: string[], selectedOptions: Option[]) => {
-    props.onDeviceChange(values)
-    const names = getSelectedOptionNames(selectedOptions, values)
-    filterAnalytics.devices(values, names)
-  }
-
-  const handleSocChange = (values: string[], selectedOptions: Option[]) => {
-    props.onSocChange(values)
-    const names = getSelectedOptionNames(selectedOptions, values)
-    filterAnalytics.socs(values, names)
-  }
-
-  const handleClearDeviceFilter = () => {
-    props.onDeviceChange([])
-    filterAnalytics.devices([], [])
-  }
-
-  const handleClearSocFilter = () => {
-    props.onSocChange([])
-    filterAnalytics.socs([], [])
-  }
-
-  const handleEmulatorChange = (values: string[]) => {
-    props.onEmulatorChange(values)
-    const names = getEmulatorNames(props.emulators, values)
-    filterAnalytics.emulators(values, names)
-  }
-
-  const handlePerformanceChange = (values: string[]) => {
-    const numericValues = values.map(Number)
-    props.onPerformanceChange(numericValues)
-    const labels = getPerformanceLabels(props.performanceScales, numericValues)
-    filterAnalytics.performance(numericValues, labels)
-  }
-
-  const handleSearchChange = (value: string) => {
-    props.onSearchChange(value)
-    analytics.filter.search(value)
-  }
-
-  const handleClearAll = () => {
-    props.onClearAll()
-    filterAnalytics.clearAll()
-  }
+  const handlers = createListingsFilterHandlers(props)
 
   const hasActiveFilters =
     props.systemIds.length > 0 ||
@@ -204,7 +147,7 @@ function ListingsFiltersSidebar(props: FiltersProps) {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
-          onClick={handleClearAll}
+          onClick={handlers.handleClearAll}
           className="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-900/30 hover:bg-red-200 dark:hover:bg-red-900/50 flex items-center justify-center transition-colors"
           whileHover={{ scale: 1.1, rotate: 5 }}
           whileTap={{ scale: 0.95 }}
@@ -234,12 +177,12 @@ function ListingsFiltersSidebar(props: FiltersProps) {
           systems={props.systems}
           emulators={props.emulators}
           performanceScales={props.performanceScales}
-          onSystemChange={handleSystemChange}
-          onDeviceChange={handleDeviceChange}
-          onSocChange={handleSocChange}
-          onEmulatorChange={handleEmulatorChange}
-          onPerformanceChange={handlePerformanceChange}
-          onSearchChange={handleSearchChange}
+          onSystemChange={handlers.handleSystemChange}
+          onDeviceChange={handlers.handleDeviceChange}
+          onSocChange={handlers.handleSocChange}
+          onEmulatorChange={handlers.handleEmulatorChange}
+          onPerformanceChange={handlers.handlePerformanceChange}
+          onSearchChange={props.onSearchChange}
         />
 
         {/* User Device Filter Indicator */}
@@ -269,7 +212,7 @@ function ListingsFiltersSidebar(props: FiltersProps) {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleClearDeviceFilter}
+                onClick={handlers.handleClearDeviceFilter}
                 className="text-xs h-7 px-2"
               >
                 Show all devices
@@ -342,7 +285,7 @@ function ListingsFiltersSidebar(props: FiltersProps) {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleClearSocFilter}
+                onClick={handlers.handleClearSocFilter}
                 className="text-xs h-7 px-2"
               >
                 Show all SoCs
@@ -392,7 +335,7 @@ function ListingsFiltersSidebar(props: FiltersProps) {
       {hasActiveFilters && (
         <ActiveFiltersSummary
           showClearAll
-          onClearAll={handleClearAll}
+          onClearAll={handlers.handleClearAll}
           items={buildActiveFilterItems({
             searchTerm: props.searchTerm,
             systemIds: props.systemIds,

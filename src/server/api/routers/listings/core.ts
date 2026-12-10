@@ -4,10 +4,7 @@ import {
   HandheldDeveloperVerificationSchema,
   VerificationRemovedSchema,
 } from '@/features/reports/developer-verification/shared/developer-verification.schemas'
-import { VoteEffectsRepository } from '@/features/reports/voting/server/vote-effects.repository'
-import { VoteEffectsService } from '@/features/reports/voting/server/vote-effects.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import analytics from '@/lib/analytics'
 import { AppError, ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
 import {
@@ -41,7 +38,6 @@ import { getDriverVersions } from '@/server/utils/driver-versions'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { withSavepoint } from '@/server/utils/transactions'
-import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { validateCustomFields } from '@/server/utils/validate-custom-fields'
 import { updateListingVoteCounts } from '@/server/utils/vote-counts'
 import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
@@ -168,10 +164,6 @@ export const coreRouter = createTRPCRouter({
       select: { id: true },
     })
     if (!userExists) {
-      analytics.user.notInDatabase({
-        userId: authorId,
-        userRole: ctx.session.user.role ?? 'UNKNOWN',
-      })
       return ResourceError.user.notInDatabase(authorId)
     }
 
@@ -194,26 +186,11 @@ export const coreRouter = createTRPCRouter({
       customFieldValues: normalizeCustomFieldValues(payload.customFieldValues),
     })
 
-    // Post-create side effects (trust, analytics, cache)
+    // Post-create side effects (trust, cache)
     await applyTrustAction({
       userId: authorId,
       action: TrustAction.LISTING_CREATED,
       context: { listingId: newListing.id },
-    })
-
-    const game = await ctx.prisma.game.findUnique({
-      where: { id: payload.gameId },
-      select: { systemId: true },
-    })
-    analytics.listing.created({
-      listingId: newListing.id,
-      gameId: payload.gameId,
-      systemId: game?.systemId || 'unknown',
-      emulatorId: payload.emulatorId,
-      deviceId: payload.deviceId,
-      performanceId: payload.performanceId,
-      hasCustomFields: (payload.customFieldValues?.length || 0) > 0,
-      customFieldCount: payload.customFieldValues?.length || 0,
     })
 
     if (newListing.status === ApprovalStatus.APPROVED) {
@@ -249,7 +226,6 @@ export const coreRouter = createTRPCRouter({
     if (!userExists) return ResourceError.user.notInDatabase(userId)
 
     // Use a single transaction to avoid race conditions
-    const trustChanges: TrustScoreChange[] = []
     const voteResult = await ctx.prisma.$transaction(async (tx) => {
       // Check for existing vote with row-level lock (SELECT ... FOR UPDATE equivalent)
       const existingVote = await tx.vote.findUnique({
@@ -302,7 +278,6 @@ export const coreRouter = createTRPCRouter({
 
       await handleListingVoteTrustEffects({
         tx,
-        trustChanges,
         action: result.action,
         currentValue: input.value,
         previousValue: result.previousValue,
@@ -320,16 +295,6 @@ export const coreRouter = createTRPCRouter({
       })
 
       return result
-    })
-
-    for (const change of trustChanges) trackTrustScoreChange(change)
-    const voteEffects = new VoteEffectsService(new VoteEffectsRepository(ctx.prisma))
-    await voteEffects.afterCommit({
-      listingId: input.listingId,
-      userId,
-      action: voteResult.action,
-      value: input.value,
-      previousValue: voteResult.previousValue,
     })
 
     return voteResult.vote

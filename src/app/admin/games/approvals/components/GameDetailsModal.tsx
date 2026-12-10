@@ -23,7 +23,6 @@ import {
   LocalizedDate,
   Modal,
 } from '@/components/ui'
-import analytics from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
@@ -147,11 +146,6 @@ export default function GameDetailsModal(props: Props) {
       return
     }
 
-    analytics.contentDiscovery.externalLinkClicked({
-      url: activeImageUrl,
-      context: 'admin_game_details_image',
-      entityId: props.selectedGame?.id,
-    })
     window.open(activeImageUrl, '_blank', 'noopener,noreferrer')
   }
 

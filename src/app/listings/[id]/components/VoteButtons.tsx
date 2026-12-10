@@ -11,10 +11,6 @@ interface Props {
   upVoteCount: number
   totalVotes: number
   onVoteSuccess?: () => void
-  gameId?: string
-  systemId?: string
-  emulatorId?: string
-  deviceId?: string
 }
 
 export function VoteButtons(props: Props) {
@@ -40,12 +36,7 @@ export function VoteButtons(props: Props) {
       onVote={handleVote}
       onVoteSuccess={props.onVoteSuccess}
       isLoading={voteMutation.isPending}
-      analyticsContext={{
-        gameId: props.gameId,
-        systemId: props.systemId,
-        emulatorId: props.emulatorId,
-        deviceId: props.deviceId,
-      }}
+      reportType="handheld"
       VotingHelpModal={VotingHelpModal}
     />
   )

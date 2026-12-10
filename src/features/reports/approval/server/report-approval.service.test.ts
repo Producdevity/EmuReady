@@ -67,10 +67,8 @@ function setup(
   const append = vi
     .spyOn(trust, 'appendReconciliation')
     .mockImplementation(async (_author, entries) => {
-      const delta = entries.reduce((sum, entry) => sum + entry.weight, 0)
       history.push(...entries.map((entry) => ({ action: entry.action, weight: entry.weight })))
-      contribution += delta
-      return 100 + contribution
+      contribution += entries.reduce((sum, entry) => sum + entry.weight, 0)
     })
   return {
     service: new ReportApprovalService(repository),
@@ -140,10 +138,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.append).not.toHaveBeenCalled()
       expect(run.trust.statusContribution).not.toHaveBeenCalled()
       expect(completeReportApproval).toHaveBeenCalledWith(
-        expect.objectContaining({
-          trustChange: null,
-          report: expect.objectContaining({ authorId: null }),
-        }),
+        expect.objectContaining({ report: expect.objectContaining({ authorId: null }) }),
       )
     })
 

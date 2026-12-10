@@ -1,7 +1,5 @@
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import analytics from '@/lib/analytics'
 import { ResourceError } from '@/lib/errors'
-import { logger } from '@/lib/logger'
 import { type ListingType } from '@/schemas/common'
 import { recordCommentCreated } from '@/server/notifications/events/comment-events'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
@@ -44,7 +42,7 @@ export class ReportCommentService {
       threadAuthorIds: targets.threadAuthorIds,
     })
 
-    const comment = await this.persist('handheld', input, (tx) =>
+    return this.persist('handheld', input, (tx) =>
       new CommentsRepository(tx).createForListing({
         content: input.content,
         userId: input.userId,
@@ -52,13 +50,6 @@ export class ReportCommentService {
         parentId: input.parentId ?? undefined,
       }),
     )
-    void this.trackFirstComment(input.userId).catch((error: unknown) => {
-      logger.error('[ReportCommentService] Failed to track first comment analytics', error, {
-        userId: input.userId,
-        commentId: comment.id,
-      })
-    })
-    return comment
   }
 
   async createPc(input: CreateReportCommentInput) {
@@ -117,7 +108,7 @@ export class ReportCommentService {
     input: CreateReportCommentInput,
     insert: (tx: Prisma.TransactionClient) => Promise<TComment>,
   ): Promise<TComment> {
-    const comment = await this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
       const created = await insert(tx)
       await recordCommentCreated(tx, {
         listingType: reportType,
@@ -128,22 +119,5 @@ export class ReportCommentService {
       })
       return created
     })
-
-    analytics.engagement.comment({
-      action: input.parentId ? 'reply' : 'created',
-      commentId: comment.id,
-      listingId: input.reportId,
-      isReply: Boolean(input.parentId),
-      contentLength: input.content.length,
-    })
-    return comment
-  }
-
-  // The first_comment journey step counts Handheld Report comments only.
-  private async trackFirstComment(userId: string): Promise<void> {
-    const userCommentCount = await new CommentsRepository(this.prisma).countByUser(userId)
-    if (userCommentCount === 1) {
-      analytics.userJourney.firstTimeAction({ userId, action: 'first_comment' })
-    }
   }
 }

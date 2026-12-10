@@ -28,7 +28,7 @@ import { getGpuLabel } from '@/features/hardware/gpu/shared/gpu-format'
 import { HardwareRequestLink } from '@/features/hardware/requests/client/HardwareRequestLink'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
 import { useLastEmulatorSettings } from '@/features/reports/last-settings/client/useLastEmulatorSettings'
-import analytics from '@/lib/analytics'
+import { useReportFormAnalytics } from '@/hooks/useReportFormAnalytics'
 import { api } from '@/lib/api'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import toast from '@/lib/toast'
@@ -64,6 +64,7 @@ function AddPcListingPage() {
   const [emulatorInputFocus, setEmulatorInputFocus] = useState(false)
   const utils = api.useUtils()
   const createPcListing = api.pcListings.create.useMutation()
+  const formAnalytics = useReportFormAnalytics('pc')
   const performanceScalesQuery = api.performanceScales.get.useQuery()
   const presetsQuery = api.pcListings.presets.get.useQuery({})
   const { handleKeyDown } = useFormKeyDown()
@@ -205,9 +206,11 @@ function AddPcListingPage() {
 
   async function onSubmit(data: PcListingFormValues) {
     if (!currentUserQuery.data?.id) {
+      formAnalytics.trackSignedOut()
       toast.error('You must be signed in to create a Compatibility Report.')
       return
     }
+    formAnalytics.trackSubmit()
     try {
       const result = await submitWithHumanVerification((humanVerificationToken) =>
         createPcListing.mutateAsync({
@@ -217,16 +220,7 @@ function AddPcListingPage() {
       )
       lastSettings.remember(result.authorId, result.emulatorId, data.customFieldValues)
 
-      analytics.listing.created({
-        listingId: result.id,
-        gameId: data.gameId,
-        systemId: selectedGame?.system?.id || '',
-        emulatorId: data.emulatorId,
-        deviceId: 'pc',
-        performanceId: data.performanceId,
-        hasCustomFields: parsedCustomFields.length > 0,
-        customFieldCount: parsedCustomFields.length,
-      })
+      formAnalytics.trackCreate()
 
       await utils.pcListings.get.invalidate()
       if (data.gameId) {
@@ -236,6 +230,7 @@ function AddPcListingPage() {
       toast.success('PC Report created! It will be reviewed before going live.')
       router.push(`/pc-listings/${result.id}`)
     } catch (error) {
+      formAnalytics.trackServerError()
       const message = getErrorMessage(error)
       toast.error(`Failed to create PC Report: ${message}`)
     }
@@ -269,7 +264,8 @@ function AddPcListingPage() {
           Create a PC Compatibility Report
         </h1>
         <form
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={form.handleSubmit(onSubmit, formAnalytics.trackValidationError)}
+          onFocusCapture={formAnalytics.handleFormFocus}
           onKeyDown={handleKeyDown}
           className="grid grid-cols-1 lg:grid-cols-2 gap-8"
         >

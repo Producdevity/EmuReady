@@ -52,7 +52,6 @@ export function DetailsHeaderBadges(props: Props) {
           handheldDevice ? (
             <RetroCatalogButton
               key="retrocatalog"
-              deviceId={handheldDevice.id}
               brandName={handheldDevice.brand?.name ?? ''}
               modelName={handheldDevice.modelName}
               variant="badge"
