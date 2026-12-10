@@ -482,6 +482,68 @@
         ],
         "description": "Get devices with optional filters"
       },
+      "SearchDriverVersionsSchema": {
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string",
+            "maxLength": 200,
+            "default": ""
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "default": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "DriverVersionsPageSchema": {
+        "type": "object",
+        "properties": {
+          "releases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "rateLimited": {
+            "type": "boolean"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "releases",
+          "rateLimited",
+          "hasMore"
+        ],
+        "additionalProperties": false
+      },
       "GetEmulatorsSchema": {
         "type": "object",
         "properties": {
@@ -1669,6 +1731,41 @@
           "createdAt",
           "brand",
           "_count"
+        ],
+        "additionalProperties": false
+      },
+      "DriverVersionsSchema": {
+        "type": "object",
+        "properties": {
+          "releases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "rateLimited": {
+            "type": "boolean"
+          },
+          "errorMessage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "releases",
+          "rateLimited"
         ],
         "additionalProperties": false
       },
@@ -3529,6 +3626,10 @@
     {
       "name": "devices",
       "description": "Devices related endpoints"
+    },
+    {
+      "name": "driverVersions",
+      "description": "DriverVersions related endpoints"
     },
     {
       "name": "emulators",
@@ -5606,6 +5707,148 @@
                             "code": "BAD_REQUEST",
                             "httpStatus": 400,
                             "path": "devices.byId",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/driverVersions.search": {
+      "get": {
+        "summary": "Search graphics drivers by name or file, one page at a time",
+        "description": "Search graphics drivers by name or file, one page at a time",
+        "tags": [
+          "driverVersions"
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching SearchDriverVersionsSchema schema. See components/schemas/SearchDriverVersionsSchema for structure.",
+            "example": "{\"json\":{\"search\":\"mario\",\"limit\":10}}"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DriverVersionsPageSchema"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "releases": [
+                            {
+                              "label": "example",
+                              "value": "example"
+                            }
+                          ],
+                          "rateLimited": false,
+                          "hasMore": false
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "driverVersions.search",
                             "zodError": {
                               "formErrors": [
                                 "Required"
@@ -9208,8 +9451,8 @@
     },
     "/listings.driverVersions": {
       "get": {
-        "summary": "Get available driver versions (mirrors web listings.driverVersions)",
-        "description": "Get available driver versions (mirrors web listings.driverVersions)",
+        "summary": "Get every driver version at once. Use driverVersions.search instead; installed apps still need this one",
+        "description": "Get every driver version at once. Use driverVersions.search instead; installed apps still need this one",
         "tags": [
           "listings"
         ],
@@ -9227,8 +9470,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from listings.driverVersions"
+                          "$ref": "#/components/schemas/DriverVersionsSchema"
                         }
                       }
                     }
@@ -9243,16 +9485,13 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from listings.driverVersions",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
-                          }
+                          "releases": [
+                            {
+                              "label": "example",
+                              "value": "example"
+                            }
+                          ],
+                          "rateLimited": false
                         }
                       }
                     }

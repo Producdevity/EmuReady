@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import * as driverVersionSchemas from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import * as cpuSchemas from '@/features/hardware/cpu/shared/cpu.schemas'
 import * as gpuSchemas from '@/features/hardware/gpu/shared/gpu.schemas'
 import * as gameReportsSchemas from '@/features/reports/game-reports/shared/game-reports.schemas'
@@ -10,6 +11,7 @@ import * as paginationSchemas from '@/schemas/pagination'
 const schemaModules: Record<string, unknown>[] = [
   commonSchemas,
   cpuSchemas,
+  driverVersionSchemas,
   gameReportsSchemas,
   gpuSchemas,
   mobileSchemas,
