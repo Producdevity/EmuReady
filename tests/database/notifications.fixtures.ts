@@ -376,6 +376,9 @@ export function setupNotificationDatabase() {
     await db.soC.deleteMany({ where: { name: { startsWith: prefix } } })
     if (currentCatalog) await db.cpu.delete({ where: { id: currentCatalog.cpu.id } })
     await db.deviceBrand.deleteMany({ where: { name: { startsWith: prefix } } })
+    await db.customFieldDefinition.deleteMany({
+      where: { emulator: { name: { startsWith: prefix } } },
+    })
     await db.emulator.deleteMany({ where: { name: { startsWith: prefix } } })
     await db.performanceScale.deleteMany({ where: { label: prefix } })
     await db.$disconnect()

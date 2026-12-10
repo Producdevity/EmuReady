@@ -8,6 +8,7 @@ import {
   MobilePcListingGpuResponseSchema,
   MobilePcListingGpusSchema,
 } from '@/features/hardware/gpu/shared/gpu.schemas'
+import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
@@ -19,10 +20,7 @@ import {
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
 import { pcListingInclude, buildPcListingWhere } from '@/server/api/utils/pcListingHelpers'
-import {
-  invalidatePcListingSeo,
-  invalidatePcListingSeoForUpdate,
-} from '@/server/cache/invalidation'
+import { invalidatePcListingSeo } from '@/server/cache/invalidation'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { listingStatsCache } from '@/server/utils/cache'
 import { paginate } from '@/server/utils/pagination'
@@ -213,62 +211,14 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
    * Update a PC listing
    */
   update: mobileProtectedProcedure.input(UpdatePcListingSchema).mutation(async ({ ctx, input }) => {
-    const { id, customFieldValues, ...updateData } = input
-
-    const existing = await ctx.prisma.pcListing.findUnique({
-      where: { id },
-      select: { authorId: true, status: true, gameId: true, cpuId: true, gpuId: true },
-    })
-
-    if (!existing) return ResourceError.pcListing.notFound()
-
-    if (existing.authorId !== ctx.session.user.id) {
-      return ResourceError.pcListing.canOnlyEditOwn()
-    }
-
-    const updated = await ctx.prisma.pcListing.update({
-      where: { id },
-      data: {
-        ...updateData,
-        customFieldValues: customFieldValues
-          ? {
-              deleteMany: {},
-              create: customFieldValues.map((cfv) => ({
-                customFieldDefinitionId: cfv.customFieldDefinitionId,
-                value: cfv.value === null || cfv.value === undefined ? Prisma.JsonNull : cfv.value,
-              })),
-            }
-          : undefined,
-      },
-      include: {
-        game: { include: { system: { select: { id: true, name: true, key: true } } } },
-        cpu: { include: { brand: { select: { id: true, name: true } } } },
-        gpu: { include: { brand: { select: { id: true, name: true } } } },
-        emulator: { select: { id: true, name: true, logo: true } },
-        performance: { select: { id: true, label: true, rank: true } },
-        author: { select: { id: true, name: true } },
-        _count: { select: { reports: true, developerVerifications: true } },
-      },
-    })
-
-    if (existing.status === ApprovalStatus.APPROVED) {
-      await invalidatePcListingSeoForUpdate(
-        {
-          id,
-          gameId: existing.gameId,
-          cpuId: existing.cpuId,
-          gpuId: existing.gpuId,
-        },
-        {
-          id,
-          gameId: updated.gameId,
-          cpuId: updated.cpuId,
-          gpuId: updated.gpuId,
-        },
-      )
-    }
-
-    return updated
+    const user = ctx.session.user
+    await createReportEditService(ctx.prisma).updatePc(input, user)
+    const updated = await new PcListingsRepository(ctx.prisma).getByIdWithDetails(
+      input.id,
+      isModerator(user.role),
+      user.id,
+    )
+    return updated ?? ResourceError.pcListing.notFound()
   }),
 
   /**

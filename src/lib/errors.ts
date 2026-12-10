@@ -375,7 +375,6 @@ export class ResourceError {
       AppError.badRequest(
         `You can only edit PC reports within ${timeLimitMinutes} minutes of approval`,
       ),
-    approvalTimeNotFound: () => AppError.internalError('Approval time not found for PC report'),
     requiresDeveloperToView: () =>
       AppError.forbidden('You need to be at least a Developer to view pending PC listings'),
     requiresDeveloperToApprove: () =>

@@ -101,22 +101,6 @@ export async function transactionalBatch<T>(
 }
 
 /**
- * Create a savepoint for partial rollback support
- */
-export async function withSavepoint<T>(
-  tx: Prisma.TransactionClient,
-  name: string,
-  fn: () => Promise<T>,
-): Promise<T> {
-  // Prisma doesn't directly support savepoints, so we simulate with nested transactions
-  try {
-    return await fn()
-  } catch (error) {
-    throw error
-  }
-}
-
-/**
  * Execute operations with optimistic locking
  */
 export async function withOptimisticLock<T>(

@@ -22,7 +22,7 @@ const transaction = vi.hoisted(() =>
   vi.fn<(run: (client: Prisma.TransactionClient) => Promise<unknown>) => Promise<unknown>>(),
 )
 const models = vi.hoisted(() => ({
-  listing: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
+  listing: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
   pcListing: {
     findFirst: vi.fn(),
     findUnique: vi.fn(),
@@ -36,6 +36,10 @@ const models = vi.hoisted(() => ({
   gpu: { findUnique: vi.fn() },
   user: { findUnique: vi.fn() },
   customFieldDefinition: { findMany: vi.fn() },
+  vote: { findUnique: vi.fn() },
+  pcListingVote: { findUnique: vi.fn(), count: vi.fn() },
+  userBlock: { findMany: vi.fn() },
+  verifiedDeveloper: { findFirst: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: { ...models, $transaction: transaction } }))
 vi.mock('@/server/utils/spam-check', () => ({ checkSpamContent: vi.fn() }))
@@ -220,6 +224,13 @@ describe.each(writes)('$name performance input', (write) => {
   )
 })
 
+function mockUpdatedReports() {
+  const relations = { author: null, comments: [] }
+  models.userBlock.findMany.mockResolvedValue([])
+  models.listing.findFirst.mockResolvedValue({ ...report, ...relations })
+  models.pcListing.findFirst.mockResolvedValue({ ...pcReport, ...relations })
+}
+
 describe('valid report persistence', () => {
   it('passes a parsed handheld create into the actual repository unchanged', async () => {
     const parsed = CreateListingBaseSchema.parse(handheldInput)
@@ -265,11 +276,12 @@ describe('valid report persistence', () => {
   })
 
   it('keeps valid web and mobile update DTOs', async () => {
-    expect(await handheld.update({ id, performanceId: 2 })).toEqual(report)
-    expect(await mobileHandheld.update({ id, performanceId: 2 })).toEqual(report)
-    expect(await pc.update({ id, ...pcInput })).toEqual(pcReport)
-    expect(await mobilePc.update({ id, performanceId: 2, memorySize: 16 })).toEqual(pcReport)
-    expect(models.pcListing.update).toHaveBeenCalledWith(
+    mockUpdatedReports()
+    expect(await handheld.update({ id, performanceId: 2 })).toEqual({ id })
+    expect(await mobileHandheld.update({ id, performanceId: 2 })).toMatchObject({ id })
+    expect(await pc.update({ id, ...pcInput })).toEqual({ id })
+    expect(await mobilePc.update({ id, performanceId: 2, memorySize: 16 })).toMatchObject({ id })
+    expect(models.pcListing.update).toHaveBeenLastCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ performanceId: 2, memorySize: 16 }),
       }),
@@ -303,12 +315,14 @@ describe('valid report persistence', () => {
   )
 
   it('preserves a mobile PC edit that omits numeric fields', async () => {
-    expect(await mobilePc.update({ id, notes: 'Updated notes' })).toEqual(pcReport)
+    mockUpdatedReports()
+    await mobilePc.update({ id, notes: 'Updated notes' })
     expect(models.pcListing.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ notes: 'Updated notes' }) }),
     )
-    expect(models.pcListing.update.mock.calls[0]?.[0].data).not.toHaveProperty('performanceId')
-    expect(models.pcListing.update.mock.calls[0]?.[0].data).not.toHaveProperty('memorySize')
+    const data = models.pcListing.update.mock.calls[0]?.[0].data
+    expect(data?.performanceId).toBeUndefined()
+    expect(data?.memorySize).toBeUndefined()
   })
 
   it.each([1, 256])(
@@ -317,9 +331,8 @@ describe('valid report persistence', () => {
       expect(CreatePcListingBaseSchema.parse({ ...pcInput, memorySize }).memorySize).toBe(
         memorySize,
       )
-      const updated = { ...pcReport, memorySize }
-      models.pcListing.update.mockResolvedValue(updated)
-      expect(await mobilePc.update({ id, memorySize })).toEqual(updated)
+      mockUpdatedReports()
+      await mobilePc.update({ id, memorySize })
       expect(models.pcListing.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ memorySize }) }),
       )

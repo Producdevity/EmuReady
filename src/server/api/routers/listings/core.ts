@@ -4,6 +4,11 @@ import {
   HandheldDeveloperVerificationSchema,
   VerificationRemovedSchema,
 } from '@/features/reports/developer-verification/shared/developer-verification.schemas'
+import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
+import {
+  ReportEditAccessSchema,
+  UpdatedReportSchema,
+} from '@/features/reports/edit/shared/report-edit.schemas'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { AppError, ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
@@ -36,16 +41,10 @@ import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.
 import { normalizeCustomFieldValues } from '@/server/utils/custom-field-values'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
-import { withSavepoint } from '@/server/utils/transactions'
-import { validateCustomFields } from '@/server/utils/validate-custom-fields'
 import { updateListingVoteCounts } from '@/server/utils/vote-counts'
 import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { roleIncludesRole } from '@/utils/permission-system'
-import { ms } from '@/utils/time'
-import { ApprovalStatus, Prisma, Role, TrustAction, type Vote } from '@orm/client'
-
-const EDIT_TIME_LIMIT_MINUTES = 60
-const EDIT_TIME_LIMIT = ms.minutes(EDIT_TIME_LIMIT_MINUTES)
+import { ApprovalStatus, Role, TrustAction, type Vote } from '@orm/client'
 
 export const coreRouter = createTRPCRouter({
   get: publicProcedure.input(GetListingsSchema).query(async ({ ctx, input }) => {
@@ -334,155 +333,19 @@ export const coreRouter = createTRPCRouter({
     }),
   ),
 
-  canEdit: protectedProcedure.input(GetListingForUserEditSchema).query(async ({ ctx, input }) => {
-    const listing = await ctx.prisma.listing.findUnique({
-      where: { id: input.id },
-      select: { authorId: true, status: true, processedAt: true },
-    })
+  canEdit: protectedProcedure
+    .input(GetListingForUserEditSchema)
+    .output(ReportEditAccessSchema)
+    .query(({ ctx, input }) =>
+      createReportEditService(ctx.prisma).handheldAccess(input.id, ctx.session.user),
+    ),
 
-    if (!listing) return { canEdit: false, isOwner: false, reason: 'Listing not found' }
-
-    // Check ownership
-    const isOwner = listing.authorId === ctx.session.user.id
-
-    // Moderators and higher can always edit any listing (but still reflect true ownership)
-    if (roleIncludesRole(ctx.session.user.role, Role.MODERATOR)) {
-      return {
-        canEdit: true,
-        isOwner,
-        reason: 'Moderators can edit any listing',
-      }
-    }
-
-    if (!isOwner) return { canEdit: false, isOwner: false, reason: 'Not your listing' }
-
-    // PENDING listings can always be edited by the author
-    if (listing.status === ApprovalStatus.PENDING) {
-      return {
-        canEdit: true,
-        isOwner: true,
-        reason: 'Pending listings can always be edited',
-        isPending: true,
-      }
-    }
-
-    // REJECTED listings cannot be edited
-    if (listing.status === ApprovalStatus.REJECTED) {
-      return {
-        canEdit: false,
-        isOwner: true,
-        reason: 'Rejected listings cannot be edited. Please create a new listing.',
-      }
-    }
-
-    // APPROVED listings can be edited for 1 hour after approval
-    if (listing.status === ApprovalStatus.APPROVED) {
-      if (!listing.processedAt) {
-        return {
-          canEdit: false,
-          isOwner: true,
-          reason: 'No approval time found',
-        }
-      }
-
-      const now = new Date()
-      const timeSinceApproval = now.getTime() - listing.processedAt.getTime()
-
-      const remainingTime = EDIT_TIME_LIMIT - timeSinceApproval
-      const remainingMinutes = Math.floor(remainingTime / (60 * 1000))
-
-      if (timeSinceApproval > EDIT_TIME_LIMIT) {
-        return {
-          canEdit: false,
-          isOwner: true,
-          reason: `Edit time expired (${EDIT_TIME_LIMIT_MINUTES} minutes after approval)`,
-          timeExpired: true,
-        }
-      }
-
-      return {
-        canEdit: true,
-        isOwner: true,
-        remainingMinutes: Math.max(0, remainingMinutes),
-        remainingTime: Math.max(0, remainingTime),
-        isApproved: true,
-      }
-    }
-
-    return { canEdit: false, isOwner: true, reason: 'Invalid listing status' }
-  }),
-
-  update: authorProcedure.input(UpdateListingUserSchema).mutation(async ({ ctx, input }) => {
-    // First check if user can edit this listing
-    const listing = await ctx.prisma.listing.findUnique({
-      where: { id: input.id },
-      select: { authorId: true, status: true, processedAt: true, emulatorId: true },
-    })
-
-    if (!listing) return ResourceError.listing.notFound()
-
-    const userRole = ctx.session.user.role
-    const isModerator = roleIncludesRole(userRole, Role.MODERATOR)
-
-    // Check ownership unless user is a moderator or higher
-    if (!isModerator && listing.authorId !== ctx.session.user.id) {
-      return ResourceError.listing.canOnlyEditOwn()
-    }
-
-    // For non-moderators, apply edit restrictions
-    if (!isModerator) {
-      // REJECTED listings cannot be edited by regular users
-      if (listing.status === ApprovalStatus.REJECTED) {
-        return ResourceError.listing.cannotEditRejected()
-      }
-
-      // For APPROVED listings, check time limits for regular users
-      if (listing.status === ApprovalStatus.APPROVED) {
-        if (!listing.processedAt) return AppError.badRequest('Listing approval time not found')
-
-        const now = new Date()
-        const timeSinceApproval = now.getTime() - listing.processedAt.getTime()
-        const timeLimit = EDIT_TIME_LIMIT_MINUTES * 60 * 1000
-
-        if (timeSinceApproval > timeLimit) {
-          return ResourceError.listing.editTimeExpired(EDIT_TIME_LIMIT_MINUTES)
-        }
-      }
-    }
-    // Moderators can edit any listing regardless of status or time
-
-    // Update the listing using a transaction to handle custom fields
-    return await ctx.prisma.$transaction(async (tx) => {
-      // Validate custom fields if provided
-      if (input.customFieldValues && input.customFieldValues.length > 0) {
-        await withSavepoint(tx, 'validate-custom-fields', async () => {
-          await validateCustomFields(tx, listing.emulatorId, input.customFieldValues)
-        })
-      }
-
-      // Delete existing custom field values
-      if (input.customFieldValues) {
-        await tx.listingCustomFieldValue.deleteMany({ where: { listingId: input.id } })
-
-        // Create new custom field values
-        if (input.customFieldValues.length > 0) {
-          await tx.listingCustomFieldValue.createMany({
-            data: input.customFieldValues.map((cfv) => ({
-              listingId: input.id,
-              customFieldDefinitionId: cfv.customFieldDefinitionId,
-              value: cfv.value === null || cfv.value === undefined ? Prisma.JsonNull : cfv.value,
-            })),
-          })
-        }
-      }
-
-      // Update the listing
-      return await tx.listing.update({
-        where: { id: input.id },
-        data: { notes: input.notes, performanceId: input.performanceId },
-      })
-    })
-  }),
+  update: authorProcedure
+    .input(UpdateListingUserSchema)
+    .output(UpdatedReportSchema)
+    .mutation(({ ctx, input }) =>
+      createReportEditService(ctx.prisma).updateHandheld(input, ctx.session.user),
+    ),
 
   getForUserEdit: protectedProcedure
     .input(GetListingForUserEditSchema)
