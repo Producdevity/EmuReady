@@ -24,6 +24,7 @@ import {
   db,
   createUser,
   createUsers,
+  turnOn,
   catalog,
   createHardware,
   createHandheldReport,
@@ -125,6 +126,8 @@ describe('producers', () => {
       data: { userId: deviceOwner.id, deviceId: hardware.device.id },
     })
     await db.userSocPreference.create({ data: { userId: socOwner.id, socId: hardware.soc.id } })
+    await turnOn(deviceOwner, NotificationType.NEW_DEVICE_LISTING)
+    await turnOn(socOwner, NotificationType.NEW_SOC_LISTING)
     return { follower, deviceOwner, socOwner }
   }
 

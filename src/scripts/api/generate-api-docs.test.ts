@@ -202,3 +202,31 @@ describe('generated report integer input contracts', () => {
     },
   )
 })
+
+describe('generated notification endpoints', () => {
+  const file = resolve(import.meta.dirname, '../../../public/api-docs/mobile-openapi.json')
+  const document: unknown = JSON.parse(readFileSync(file, 'utf8'))
+
+  it('includes the required notification ID in the mark-as-read example', () => {
+    expect(document).toHaveProperty(
+      [
+        'paths',
+        '/notifications.markAsRead',
+        'post',
+        'requestBody',
+        'content',
+        'application/json',
+        'example',
+        'notificationId',
+      ],
+      'example',
+    )
+  })
+
+  it('describes the paginated notification list', () => {
+    expect(document).toHaveProperty(
+      ['paths', '/notifications.get', 'get', 'description'],
+      'Get notifications with pagination',
+    )
+  })
+})

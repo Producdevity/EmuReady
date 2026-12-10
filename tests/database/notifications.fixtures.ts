@@ -75,6 +75,12 @@ export async function createUsers(...names: string[]) {
   return Promise.all(names.map((name) => createUser(name)))
 }
 
+export async function turnOn(user: User, ...types: NotificationType[]) {
+  await db.notificationPreference.createMany({
+    data: types.map((type) => ({ userId: user.id, type, inAppEnabled: true })),
+  })
+}
+
 let currentCatalog: Awaited<ReturnType<typeof createCatalog>> | undefined
 
 export function catalog() {

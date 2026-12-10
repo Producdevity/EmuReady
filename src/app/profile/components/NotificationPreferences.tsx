@@ -1,6 +1,6 @@
 'use client'
 
-import { Bell, Filter } from 'lucide-react'
+import { Bell } from 'lucide-react'
 import {
   isInAppEnabledByDefault,
   NOTIFICATION_CATEGORY_BY_TYPE,
@@ -15,16 +15,10 @@ import PreferenceRow from './PreferenceRow'
 import SettingsSection from './SettingsSection'
 
 type NotificationPreferencesData = RouterOutput['notifications']['getPreferences']
-type UserPreferencesData = RouterOutput['userPreferences']['get']
 
 interface Props {
   notificationPreferencesQuery: {
     data?: NotificationPreferencesData
-    isPending: boolean
-    error?: unknown
-  }
-  preferencesQuery: {
-    data?: UserPreferencesData
     isPending: boolean
     error?: unknown
   }
@@ -60,16 +54,6 @@ function NotificationPreferences(props: Props) {
     },
     onError: (error) => {
       toast.error(`Failed to update preferences: ${getErrorMessage(error)}`)
-    },
-  })
-
-  const updateUserPreferences = api.userPreferences.update.useMutation({
-    onSuccess: () => {
-      utils.userPreferences.get.invalidate().catch(console.error)
-      toast.success('Preference updated!')
-    },
-    onError: (error) => {
-      toast.error(`Failed to update preference: ${getErrorMessage(error)}`)
     },
   })
 
@@ -111,38 +95,21 @@ function NotificationPreferences(props: Props) {
 
   const items = itemsQuery.data ?? []
   const sections = buildSections(items)
-  const allEnabled = items.every((item) => isEnabled(item.type))
+  const anyEnabled = items.some((item) => isEnabled(item.type))
   const isMutating = updateSinglePreference.isPending || bulkUpdatePreferences.isPending
 
   return (
     <div className="space-y-6">
-      {props.preferencesQuery.data && (
-        <SettingsSection
-          title="Device & SoC Alerts"
-          description="Get notified when new reports match your hardware preferences"
-          icon={<Filter className="w-6 h-6" />}
-          delay={0}
-        >
-          <PreferenceRow
-            label="Notify on New Reports"
-            description="Get notified when new compatibility reports match your preferred devices and SoCs"
-            checked={props.preferencesQuery.data.notifyOnNewListings}
-            onChange={(value) => updateUserPreferences.mutate({ notifyOnNewListings: value })}
-            disabled={updateUserPreferences.isPending}
-          />
-        </SettingsSection>
-      )}
-
       <SettingsSection
         title="General"
         description="Turn all notifications on or off at once"
         icon={<Bell className="w-6 h-6" />}
-        delay={0.05}
+        delay={0}
       >
         <PreferenceRow
           label="All Notifications"
           description="Applies to every notification type below"
-          checked={allEnabled}
+          checked={anyEnabled}
           onChange={(value) =>
             bulkUpdatePreferences.mutate({
               types: items.map((item) => item.type),
@@ -159,7 +126,7 @@ function NotificationPreferences(props: Props) {
           title={section.title}
           description={section.description}
           icon={<Bell className="w-6 h-6" />}
-          delay={(index + 2) * 0.05}
+          delay={(index + 1) * 0.05}
         >
           <div className="space-y-4">
             {section.items.map((item) => (

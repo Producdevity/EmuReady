@@ -19,7 +19,6 @@ const now = new Date()
 const mockSettings = {
   defaultToUserDevices: false,
   defaultToUserSocs: false,
-  notifyOnNewListings: true,
   showNsfw: false,
   lastUsedDeviceId: null,
   profilePublic: true,
@@ -194,12 +193,12 @@ describe('UserPreferencesRepository', () => {
         .mockResolvedValueOnce(mockUserBasicWithSettings)
       vi.mocked(prisma.userSettings.upsert).mockResolvedValueOnce({} as never)
 
-      await repository.update('user-1', { notifyOnNewListings: false })
+      await repository.update('user-1', { showVotingActivity: false })
 
       expect(prisma.userSettings.upsert).toHaveBeenCalledWith({
         where: { userId: 'user-1' },
-        create: { userId: 'user-1', notifyOnNewListings: false },
-        update: { notifyOnNewListings: false },
+        create: { userId: 'user-1', showVotingActivity: false },
+        update: { showVotingActivity: false },
       })
     })
 

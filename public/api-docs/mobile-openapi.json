@@ -2601,14 +2601,35 @@
         "type": "object",
         "properties": {
           "notificationId": {
-            "type": "string",
-            "pattern": "^[cC][^\\s-]{8,}$",
-            "minLength": 25,
-            "maxLength": 25
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[cC][^\\s-]{8,}$",
+                "minLength": 25,
+                "maxLength": 25
+              },
+              {
+                "type": "string",
+                "format": "uuid"
+              }
+            ]
           }
         },
         "required": [
           "notificationId"
+        ],
+        "additionalProperties": false
+      },
+      "MutationSuccessSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "success"
         ],
         "additionalProperties": false
       },
@@ -3386,9 +3407,6 @@
           "defaultToUserSocs": {
             "type": "boolean"
           },
-          "notifyOnNewListings": {
-            "type": "boolean"
-          },
           "bio": {
             "type": "string"
           },
@@ -3479,19 +3497,6 @@
             "type": "string"
           }
         },
-        "additionalProperties": false
-      },
-      "MutationSuccessSchema": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean",
-            "const": true
-          }
-        },
-        "required": [
-          "success"
-        ],
         "additionalProperties": false
       }
     }
@@ -12628,8 +12633,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from notifications.markAsRead"
+                          "$ref": "#/components/schemas/MutationSuccessSchema"
                         }
                       }
                     }
@@ -12644,14 +12648,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from notifications.markAsRead",
-                          "data": {
-                            "id": "uuid-notification",
-                            "type": "LISTING_APPROVED",
-                            "message": "Your listing has been approved",
-                            "isRead": false,
-                            "createdAt": "2025-07-12T10:00:00Z"
-                          }
+                          "success": true
                         }
                       }
                     }
@@ -12763,8 +12760,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from notifications.markAllAsRead"
+                          "$ref": "#/components/schemas/MutationSuccessSchema"
                         }
                       }
                     }
@@ -12779,14 +12775,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from notifications.markAllAsRead",
-                          "data": {
-                            "id": "uuid-notification",
-                            "type": "LISTING_APPROVED",
-                            "message": "Your listing has been approved",
-                            "isRead": false,
-                            "createdAt": "2025-07-12T10:00:00Z"
-                          }
+                          "success": true
                         }
                       }
                     }

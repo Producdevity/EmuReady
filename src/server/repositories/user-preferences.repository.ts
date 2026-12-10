@@ -10,7 +10,6 @@ type UpdatePreferencesInput = z.infer<typeof UpdateUserPreferencesSchema>
 const SETTINGS_FIELDS = {
   defaultToUserDevices: true,
   defaultToUserSocs: true,
-  notifyOnNewListings: true,
   showNsfw: true,
   lastUsedDeviceId: true,
   profilePublic: true,
@@ -142,9 +141,6 @@ export class UserPreferencesRepository extends BaseRepository {
       }
       if (input.defaultToUserSocs !== undefined) {
         settingsData.defaultToUserSocs = input.defaultToUserSocs
-      }
-      if (input.notifyOnNewListings !== undefined) {
-        settingsData.notifyOnNewListings = input.notifyOnNewListings
       }
       if (input.showNsfw !== undefined) {
         settingsData.showNsfw = input.showNsfw
@@ -393,7 +389,6 @@ export class UserPreferencesRepository extends BaseRepository {
     settings: {
       defaultToUserDevices: boolean
       defaultToUserSocs: boolean
-      notifyOnNewListings: boolean
       showNsfw: boolean
       lastUsedDeviceId: string | null
       profilePublic: boolean
@@ -410,7 +405,6 @@ export class UserPreferencesRepository extends BaseRepository {
     return {
       defaultToUserDevices: settings?.defaultToUserDevices ?? false,
       defaultToUserSocs: settings?.defaultToUserSocs ?? false,
-      notifyOnNewListings: settings?.notifyOnNewListings ?? true,
       showNsfw: settings?.showNsfw ?? false,
       lastUsedDeviceId: settings?.lastUsedDeviceId ?? null,
       profilePublic: settings?.profilePublic ?? true,

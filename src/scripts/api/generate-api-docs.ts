@@ -264,6 +264,11 @@ function generateScalarExample(propName: string, schema: Record<string, unknown>
   }
 }
 
+function firstUnionOption(schema: Record<string, unknown>): Record<string, unknown> {
+  const options = Array.isArray(schema.anyOf) ? schema.anyOf.filter(isRecord) : []
+  return options.find((option) => option.type !== 'null' && !option.not) ?? schema
+}
+
 function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown {
   const resolvedSchema = resolveReferencedSchema(jsonSchema)
   const schemaType = resolvedSchema.type as string | undefined
@@ -291,8 +296,9 @@ function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown
 
   if (!properties) return {}
 
-  for (const [propName, propSchema] of Object.entries(properties)) {
+  for (const [propName, declaredSchema] of Object.entries(properties)) {
     const isRequired = required?.includes(propName) || false
+    const propSchema = isRequired ? firstUnionOption(declaredSchema) : declaredSchema
     const propType = propSchema.type as string
 
     // Only include required fields and some common optional ones in examples

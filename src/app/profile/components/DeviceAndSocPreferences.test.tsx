@@ -79,7 +79,6 @@ const initialPreferences = {
   bio: null,
   defaultToUserDevices: false,
   defaultToUserSocs: false,
-  notifyOnNewListings: true,
   showNsfw: false,
   lastUsedDeviceId: null,
   profilePublic: true,
@@ -178,12 +177,7 @@ describe('async hardware preference saves', () => {
 
   it('names each preference switch by its visible label', () => {
     renderPreferences()
-    for (const name of [
-      'Default to My Devices',
-      'Default to My SOCs',
-      'Notify on New Reports',
-      'Show Mature Content',
-    ])
+    for (const name of ['Default to My Devices', 'Default to My SOCs', 'Show Mature Content'])
       expect(screen.getByRole('switch', { name })).toBeInTheDocument()
   })
 
