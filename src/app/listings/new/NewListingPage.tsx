@@ -4,15 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, Upload } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
 import '@/shared/emulator-config/eden'
 import '@/shared/emulator-config/azahar'
@@ -46,7 +38,10 @@ import {
 } from '../components/shared'
 import createDynamicListingSchema from './form-schemas/createDynamicListingSchema'
 import listingFormSchema from './form-schemas/listingFormSchema'
-import { useEmulatorConfigImporter } from './hooks/useEmulatorConfigImporter'
+import {
+  type EmulatorConfigImport,
+  useEmulatorConfigImporter,
+} from './hooks/useEmulatorConfigImporter'
 
 export type ListingFormValues = RouterInput['listings']['create']
 
@@ -78,6 +73,7 @@ function AddListingPage() {
   const previousCustomFieldIdsKeyRef = useRef('')
   const importHighlightTimeoutRef = useRef<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const latestImportRef = useRef(0)
 
   const form = useForm<ListingFormValues>({
     resolver: (values, context, options) =>
@@ -101,6 +97,7 @@ function AddListingPage() {
     gameIdFromUrl,
     onGameChange: (gameId) => setCoreField('gameId', gameId),
     onEmulatorChange: (emulatorId) => {
+      latestImportRef.current += 1
       setCoreField('emulatorId', emulatorId)
       form.setValue('customFieldValues', [])
       setImportFeedback(EMPTY_IMPORT_FEEDBACK)
@@ -128,11 +125,7 @@ function AddListingPage() {
   const highlightedFieldIds =
     importFeedback.emulatorSlug === selectedEmulatorSlug ? importFeedback.highlightedFieldIds : []
 
-  async function handleImportResult(result: {
-    values: { id: string; value: unknown }[]
-    missing: string[]
-    warnings: string[]
-  }) {
+  async function applyImport(result: EmulatorConfigImport, importId: number) {
     const driverFieldId = parsedCustomFields.find(
       (field) => field.name === DRIVER_VERSION_FIELD_NAME,
     )?.id
@@ -145,7 +138,8 @@ function AddListingPage() {
             : value,
       })),
     )
-    if (form.getValues('emulatorId') !== selectedEmulatorId) return
+    // Another import or emulator replaced this one while the driver was looked up.
+    if (importId !== latestImportRef.current) return
 
     const currentValues = form.getValues('customFieldValues') ?? []
     const valueMap = new Map(importedValues.map((entry) => [entry.id, entry.value]))
@@ -215,28 +209,26 @@ function AddListingPage() {
   } = useEmulatorConfigImporter({
     emulatorSlug: selectedEmulatorSlug,
     fields: parsedCustomFields,
-    onResult: handleImportResult,
   })
 
-  const handleConfigUpload = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0]
-      if (!file) return
+  async function handleConfigUpload(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.target
+    const file = input.files?.[0]
+    if (!file) return
 
-      try {
-        await importEmulatorConfig(file)
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : 'Unable to import the configuration file. Please try again.'
-        toast.error(message)
-      } finally {
-        event.target.value = ''
-      }
-    },
-    [importEmulatorConfig],
-  )
+    const importId = ++latestImportRef.current
+    try {
+      await importEmulatorConfig(file, (result) => applyImport(result, importId))
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Unable to import the configuration file. Please try again.',
+      )
+    } finally {
+      input.value = ''
+    }
+  }
 
   const showConfigImporter = selectedEmulatorSlug !== null && parsedCustomFields.length > 0
   const supportedExtensions = supportedFileTypes.map((type) => `.${type}`).join(',') || '.ini'

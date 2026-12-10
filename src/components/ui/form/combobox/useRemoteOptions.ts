@@ -31,12 +31,13 @@ export function useRemoteOptions<TOption extends SelectOption>(
     placeholderData: keepPreviousData,
   })
 
+  const fixedOptions = filterOptions(source.fixedOptions ?? [], search)
   const pages = isTooShort ? [] : (query.data?.pages ?? [])
   const isStale = !isTooShort && (term !== debouncedTerm || query.isPlaceholderData)
 
   return {
     options: mergeOptions(
-      filterOptions(source.fixedOptions ?? [], search),
+      fixedOptions,
       pages.flatMap((page) => page.options),
     ),
     hasMore: !isTooShort && !isStale && query.hasNextPage,
@@ -44,7 +45,7 @@ export function useRemoteOptions<TOption extends SelectOption>(
       if (!query.isFetching) void query.fetchNextPage()
     },
     isLoading: !isTooShort && (isStale || query.isFetching),
-    isStale,
+    isCurrent: (option) => !isStale || fixedOptions.some((fixed) => fixed.id === option.id),
     hasError: !isTooShort && !isStale && query.isError,
     retry: () => {
       if (query.isFetchNextPageError) void query.fetchNextPage()

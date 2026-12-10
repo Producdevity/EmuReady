@@ -1,5 +1,5 @@
 import { searchItems } from '@/utils/simpleSearch'
-import { type SelectOption } from './types'
+import { type OptionSource, type SelectOption } from './types'
 
 export function filterOptions<TOption extends SelectOption>(
   options: TOption[],
@@ -8,6 +8,11 @@ export function filterOptions<TOption extends SelectOption>(
   return searchItems(options, search, (option) =>
     [option.name, option.badgeName, option.description].filter(Boolean).join(' '),
   )
+}
+
+/** True for lists that show nothing until a search is typed. */
+export function needsSearch<TOption extends SelectOption>(source: OptionSource<TOption>) {
+  return !Array.isArray(source) && Boolean(source.minSearchLength)
 }
 
 /** Joins two lists and keeps the first option for every ID. */

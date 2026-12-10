@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
+import { mergeOptions, needsSearch } from './combobox/option-helpers'
 import { PickerClearButton, type PickerFieldProps, PickerTrigger } from './combobox/PickerField'
 import { PickerPanel } from './combobox/PickerPanel'
 import { PickerSurface } from './combobox/PickerSurface'
@@ -17,7 +18,7 @@ const badgeColors = {
   red: 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800',
 }
 
-interface Props<TOption extends SelectOption> extends PickerFieldProps {
+interface Props<TOption extends SelectOption> extends Omit<PickerFieldProps, 'aria-label'> {
   label: string
   value: string[]
   onChange: (values: string[], selectedOptions: SelectOption[]) => void
@@ -32,12 +33,13 @@ export function MultiSelect<TOption extends SelectOption>({ ref, ...props }: Pro
   const generatedId = useId()
   const id = props.id ?? generatedId
   const doneRef = useRef<HTMLButtonElement>(null)
-  const [picked, setPicked] = useState<SelectOption[]>([])
+  // A server list only names the current choices, and a page only has the latest search.
+  const [usedOptions, setUsedOptions] = useState<SelectOption[]>([])
   const picker = usePickerState({ onClose: props.onBlur })
 
   const knownOptions = new Map(
     [
-      ...picked,
+      ...usedOptions,
       ...(props.selectedOptions ?? []),
       ...(Array.isArray(props.options) ? props.options : []),
     ].map((option) => [option.id, option]),
@@ -46,19 +48,23 @@ export function MultiSelect<TOption extends SelectOption>({ ref, ...props }: Pro
   const selectedIds = new Set(props.value)
 
   function handlePick(option: SelectOption) {
-    if (selectedIds.has(option.id)) return remove(option.id)
-    setPicked((current) => [...current.filter((item) => item.id !== option.id), option])
-    props.onChange([...props.value, option.id], [...selected, option])
+    remember([option])
+    if (selectedIds.has(option.id)) {
+      props.onChange(
+        props.value.filter((value) => value !== option.id),
+        selected.filter((item) => item.id !== option.id),
+      )
+    } else {
+      props.onChange([...props.value, option.id], [...selected, option])
+    }
   }
 
-  function remove(optionId: string) {
-    props.onChange(
-      props.value.filter((value) => value !== optionId),
-      selected.filter((option) => option.id !== optionId),
-    )
+  function remember(options: SelectOption[]) {
+    setUsedOptions((current) => mergeOptions(options, current))
   }
 
   function clearAll() {
+    remember(selected)
     props.onChange([], [])
   }
 
@@ -75,17 +81,18 @@ export function MultiSelect<TOption extends SelectOption>({ ref, ...props }: Pro
           open={picker.isOpen}
           onOpenChange={picker.onOpenChange}
           title={props.label}
-          searchFirst={!Array.isArray(props.options) && Boolean(props.options.minSearchLength)}
+          searchFirst={picker.isOpenedByKeyboard || needsSearch(props.options)}
           trigger={
             <PickerTrigger
               ref={ref}
               id={id}
-              text={describeSelection(selected, props.maxDisplayed ?? 2)}
+              text={describeSelection(selected, props.value.length, props.maxDisplayed ?? 2)}
               placeholder={props.placeholder ?? `Select ${props.label}`}
               leftIcon={props.leftIcon}
               canClear={canClear}
               disabled={props.disabled}
-              onOpen={picker.openWith}
+              onBlur={picker.isOpen ? undefined : props.onBlur}
+              onOpenWithKey={picker.openWithKey}
               aria-required={props['aria-required']}
               aria-invalid={props['aria-invalid']}
               aria-describedby={props['aria-describedby']}
@@ -98,8 +105,8 @@ export function MultiSelect<TOption extends SelectOption>({ ref, ...props }: Pro
             label={props.label}
             searchPlaceholder={`Search ${props.label}...`}
             initialSearch={picker.initialSearch}
-            selectedOptions={selected}
             selectedIds={selectedIds}
+            knownOptions={knownOptions}
             onPick={handlePick}
             footer={
               <div className="flex shrink-0 gap-2 border-t border-gray-200 p-2 dark:border-gray-700">
@@ -149,8 +156,9 @@ export function MultiSelect<TOption extends SelectOption>({ ref, ...props }: Pro
               <button
                 type="button"
                 aria-label={`Remove ${option.name}`}
+                disabled={props.disabled}
                 onClick={() => handlePick(option)}
-                className="flex size-7 items-center justify-center rounded-full hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none pointer-coarse:size-11 dark:hover:bg-white/10"
+                className="flex size-7 items-center justify-center rounded-full hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 pointer-coarse:size-11 dark:hover:bg-white/10"
               >
                 <X className="size-3" />
               </button>
@@ -162,12 +170,12 @@ export function MultiSelect<TOption extends SelectOption>({ ref, ...props }: Pro
   )
 }
 
-function describeSelection(selected: SelectOption[], maxDisplayed: number): string | null {
-  if (selected.length === 0) return null
-  const names = selected
-    .slice(0, maxDisplayed)
-    .map((option) => option.name)
-    .join(', ')
-  const hidden = selected.length - maxDisplayed
+/** Choices whose name is not loaded, or could not be, are still counted. */
+function describeSelection(selected: SelectOption[], count: number, maxDisplayed: number) {
+  if (count === 0) return null
+  if (selected.length === 0) return `${count} selected`
+  const shown = selected.slice(0, maxDisplayed)
+  const names = shown.map((option) => option.name).join(', ')
+  const hidden = count - shown.length
   return hidden > 0 ? `${names} (+${hidden} more)` : names
 }

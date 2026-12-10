@@ -38,8 +38,8 @@ export interface OptionResults<TOption extends SelectOption> {
   hasMore: boolean
   loadMore: () => void
   isLoading: boolean
-  /** The options still belong to the previous search. */
-  isStale: boolean
+  /** False for an option that was found by the previous search. */
+  isCurrent: (option: SelectOption) => boolean
   hasError: boolean
   retry: () => void
   notice?: string

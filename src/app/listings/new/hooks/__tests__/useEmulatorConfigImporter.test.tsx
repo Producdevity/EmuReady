@@ -94,7 +94,6 @@ describe('useEmulatorConfigImporter', () => {
             type: CustomFieldType.BOOLEAN,
           }),
         ],
-        onResult,
       }),
     )
 
@@ -105,7 +104,7 @@ describe('useEmulatorConfigImporter', () => {
       Promise.resolve('[Renderer]\nbackend=1')
 
     await act(async () => {
-      await result.current.importFile(file)
+      await result.current.importFile(file, onResult)
     })
 
     expect(mockedParse).toHaveBeenCalledWith(
@@ -136,7 +135,6 @@ describe('useEmulatorConfigImporter', () => {
       useEmulatorConfigImporter({
         emulatorSlug: 'eden',
         fields: [],
-        onResult,
       }),
     )
 
@@ -147,7 +145,7 @@ describe('useEmulatorConfigImporter', () => {
 
     await expect(
       act(async () => {
-        await result.current.importFile(file)
+        await result.current.importFile(file, onResult)
       }),
     ).rejects.toThrow('Only Eden .ini configuration files are supported right now.')
     expect(onResult).not.toHaveBeenCalled()
@@ -171,7 +169,6 @@ describe('useEmulatorConfigImporter', () => {
       useEmulatorConfigImporter({
         emulatorSlug: 'azahar',
         fields: [],
-        onResult,
       }),
     )
 
@@ -182,7 +179,7 @@ describe('useEmulatorConfigImporter', () => {
       Promise.resolve('[Renderer]\ngraphics_api=2')
 
     await act(async () => {
-      await result.current.importFile(iniFile)
+      await result.current.importFile(iniFile, onResult)
     })
 
     expect(mockedParse).toHaveBeenCalledWith('azahar', expect.any(String), expect.any(Array))
@@ -192,8 +189,27 @@ describe('useEmulatorConfigImporter', () => {
 
     await expect(
       act(async () => {
-        await result.current.importFile(invalidFile)
+        await result.current.importFile(invalidFile, onResult)
       }),
     ).rejects.toThrow('Only Azahar .ini configuration files are supported right now.')
+  })
+
+  it('keeps importing until the last of two files is done', async () => {
+    mockedParse.mockReturnValue({ values: [], missing: [], warnings: [] })
+    const { result } = renderHook(() =>
+      useEmulatorConfigImporter({ emulatorSlug: 'eden', fields: [] }),
+    )
+    const work = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]
+    const file = new File([''], 'config.ini')
+    Object.defineProperty(file, 'text', { value: async () => '' })
+
+    act(() => {
+      for (const { promise } of work) void result.current.importFile(file, () => promise)
+    })
+    expect(result.current.isImporting).toBe(true)
+    await act(async () => work[0].resolve())
+    expect(result.current.isImporting).toBe(true)
+    await act(async () => work[1].resolve())
+    expect(result.current.isImporting).toBe(false)
   })
 })

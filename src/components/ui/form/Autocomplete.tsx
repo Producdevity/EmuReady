@@ -1,6 +1,7 @@
 'use client'
 
 import { type ReactNode, useId, useState } from 'react'
+import { needsSearch } from './combobox/option-helpers'
 import { PickerClearButton, type PickerFieldProps, PickerTrigger } from './combobox/PickerField'
 import { PickerPanel } from './combobox/PickerPanel'
 import { PickerSurface } from './combobox/PickerSurface'
@@ -67,7 +68,7 @@ export function Autocomplete<TOption extends SelectOption>({ ref, ...props }: Pr
           open={picker.isOpen}
           onOpenChange={picker.onOpenChange}
           title={name}
-          searchFirst={!Array.isArray(props.options) && Boolean(props.options.minSearchLength)}
+          searchFirst={picker.isOpenedByKeyboard || needsSearch(props.options)}
           trigger={
             <PickerTrigger
               ref={ref}
@@ -77,7 +78,8 @@ export function Autocomplete<TOption extends SelectOption>({ ref, ...props }: Pr
               leftIcon={props.leftIcon}
               canClear={canClear}
               disabled={props.disabled}
-              onOpen={picker.openWith}
+              onBlur={picker.isOpen ? undefined : props.onBlur}
+              onOpenWithKey={picker.openWithKey}
               aria-label={props['aria-label']}
               aria-required={props['aria-required']}
               aria-invalid={props['aria-invalid']}
@@ -90,8 +92,8 @@ export function Autocomplete<TOption extends SelectOption>({ ref, ...props }: Pr
             label={name}
             searchPlaceholder={props.searchPlaceholder ?? 'Search...'}
             initialSearch={picker.initialSearch}
-            selectedOptions={knownOption ? [knownOption] : []}
             selectedIds={new Set(props.value ? [props.value] : [])}
+            knownOptions={new Map(knownOption ? [[knownOption.id, knownOption]] : [])}
             onPick={handlePick}
             onUseText={props.allowText ? handleUseText : undefined}
             emptyMessage={props.emptyMessage}

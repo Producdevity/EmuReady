@@ -16,7 +16,7 @@ interface Props {
   onOpenChange: (open: boolean) => void
   title: string
   trigger: ReactElement
-  /** Opens the touch keyboard right away, for lists that need a search first. */
+  /** Focuses the search on touch screens too, which opens the touch keyboard. */
   searchFirst: boolean
   children: ReactNode
 }
