@@ -61,13 +61,13 @@ function EditListingButton(props: Props) {
 
   const buttonTitle = canEdit
     ? !isOwner
-      ? 'Edit listing (moderator override)'
+      ? 'Edit report (moderator override)'
       : isPending
-        ? 'Edit listing (pending approval - no time limit)'
-        : `Edit listing (${remainingMinutes} minutes remaining after approval)`
+        ? 'Edit report (pending approval - no time limit)'
+        : `Edit report (${remainingMinutes} minutes remaining after approval)`
     : timeExpired
       ? 'Edit time expired (60 minute limit after approval)'
-      : 'Cannot edit listing'
+      : 'Cannot edit report'
 
   return (
     <>

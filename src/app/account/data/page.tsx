@@ -86,7 +86,7 @@ export default function DataExportPage() {
             <p>Your data export will include:</p>
             <ul className="mt-2 text-left space-y-1">
               <li>• Profile information</li>
-              <li>• Listings you&apos;ve created</li>
+              <li>• Compatibility reports you&apos;ve created</li>
               <li>• Comments and votes</li>
               <li>• Notification history</li>
             </ul>
@@ -122,13 +122,13 @@ export default function DataExportPage() {
               <li className="flex items-start">
                 <Gamepad2 aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
-                  <strong>Listings:</strong> All game compatibility reports you&apos;ve created
+                  <strong>Compatibility Reports:</strong> All game reports you&apos;ve created
                 </span>
               </li>
               <li className="flex items-start">
                 <MessageSquare aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
-                  <strong>Comments:</strong> Your comments on listings
+                  <strong>Comments:</strong> Your comments on reports
                 </span>
               </li>
               <li className="flex items-start">

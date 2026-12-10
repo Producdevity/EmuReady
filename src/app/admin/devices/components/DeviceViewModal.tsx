@@ -29,7 +29,7 @@ function DeviceViewModal(props: Props) {
 
           {props.deviceData._count && (
             <InputPlaceholder
-              label="Total Listings"
+              label="Total Reports"
               value={formatCountLabel('listing', props.deviceData._count.listings)}
             />
           )}

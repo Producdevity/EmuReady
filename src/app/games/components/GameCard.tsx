@@ -54,7 +54,7 @@ function GameCard(props: Props) {
           )}
         </div>
         <div className="text-sm text-gray-500 dark:text-gray-400">
-          {`${totalListings} ${totalListings === 1 ? 'listing' : 'listings'}`}
+          {`${totalListings} ${totalListings === 1 ? 'report' : 'reports'}`}
         </div>
       </div>
     </Link>

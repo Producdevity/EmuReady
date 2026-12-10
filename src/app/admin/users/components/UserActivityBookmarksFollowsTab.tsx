@@ -16,8 +16,8 @@ type ListSection = 'listingBookmarks' | 'pcBookmarks' | 'gameFollows'
 const ITEMS_PER_PAGE = 10
 
 const EMPTY_MESSAGES: Record<ListSection, string> = {
-  listingBookmarks: 'No listing bookmarks',
-  pcBookmarks: 'No PC listing bookmarks',
+  listingBookmarks: 'No handheld report bookmarks',
+  pcBookmarks: 'No PC report bookmarks',
   gameFollows: 'Not following any games',
 }
 

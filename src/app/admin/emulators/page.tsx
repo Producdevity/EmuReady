@@ -45,7 +45,7 @@ type EmulatorSortField = 'name' | 'systemCount' | 'listingCount'
 const EMULATORS_COLUMNS: ColumnDefinition[] = [
   { key: 'name', label: 'Name', defaultVisible: true },
   { key: 'systemCount', label: 'Systems', defaultVisible: true },
-  { key: 'listingCount', label: 'Listings', defaultVisible: true },
+  { key: 'listingCount', label: 'Reports', defaultVisible: true },
   { key: 'repoUrl', label: 'Repo', defaultVisible: true },
   { key: 'officialUrl', label: 'Official', defaultVisible: true },
   { key: 'androidGithubRepoUrl', label: 'Android', defaultVisible: true },
@@ -168,7 +168,7 @@ function AdminEmulatorsPage() {
               color: 'blue',
             },
             {
-              label: 'With Listings',
+              label: 'With Reports',
               value: emulatorsStatsQuery.data.withListings,
               color: 'green',
             },
@@ -220,7 +220,7 @@ function AdminEmulatorsPage() {
                     )}
                     {columnVisibility.isColumnVisible('listingCount') && (
                       <SortableHeader
-                        label="Listings"
+                        label="Reports"
                         field="listingCount"
                         currentSortField={table.sortField}
                         currentSortDirection={table.sortDirection}

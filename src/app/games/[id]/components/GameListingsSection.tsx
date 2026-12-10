@@ -115,7 +115,7 @@ export function GameListingsSection(props: Props) {
                       {props.hasPermission && (
                         <EditButton
                           href={`/admin/listings/${listing.id}/edit`}
-                          title="Edit Listing"
+                          title="Edit Report"
                         />
                       )}
                       <ViewButton href={`/listings/${listing.id}`} title="View Details" />

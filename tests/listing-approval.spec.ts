@@ -44,8 +44,8 @@ test.describe('Listing Approval Workflow Tests - Requires Admin Role', () => {
     const table = page.locator('table').first()
     await expect(table).toBeVisible()
 
-    const approveButtons = page.locator('button[title="Approve Listing"]')
-    const rejectButtons = page.locator('button[title="Reject Listing"]')
+    const approveButtons = page.locator('button[title="Approve Handheld Report"]')
+    const rejectButtons = page.locator('button[title="Reject Handheld Report"]')
 
     expect(await approveButtons.count()).toBeGreaterThan(0)
     expect(await rejectButtons.count()).toBeGreaterThan(0)
@@ -72,7 +72,7 @@ test.describe('Listing Approval Workflow Tests - Requires Admin Role', () => {
   })
 
   test('should handle rejection with feedback', async ({ page }) => {
-    const rejectButtons = page.locator('button[title="Reject Listing"]')
+    const rejectButtons = page.locator('button[title="Reject Handheld Report"]')
     await expect(rejectButtons.first()).toBeVisible()
 
     await rejectButtons.first().click()
@@ -90,7 +90,7 @@ test.describe('Listing Approval Workflow Tests - Requires Admin Role', () => {
   })
 
   test('should support quick approval actions', async ({ page }) => {
-    const approveButton = page.locator('button[title="Approve Listing"]').first()
+    const approveButton = page.locator('button[title="Approve Handheld Report"]').first()
     await expect(approveButton).toBeVisible()
 
     await approveButton.click()
@@ -120,8 +120,8 @@ test.describe('Listing Approval Workflow Tests - Requires Admin Role', () => {
   test('should use the shared approval modal on listing detail pages', async ({ page }) => {
     const fixture = await createPendingHandheldListingFixture()
 
-    const approveDialog = await openReviewDialog(page, fixture.path, /^approve listing$/i)
-    await expect(approveDialog.getByText(/approve listing:/i)).toBeVisible()
+    const approveDialog = await openReviewDialog(page, fixture.path, /^approve handheld report$/i)
+    await expect(approveDialog.getByText(/approve handheld report:/i)).toBeVisible()
     await expectSharedReviewDetails(approveDialog)
     await expect(approveDialog.getByText('Device')).toBeVisible()
     await expect(
@@ -129,8 +129,8 @@ test.describe('Listing Approval Workflow Tests - Requires Admin Role', () => {
     ).toBeVisible()
     await closeDialog(approveDialog)
 
-    const rejectDialog = await openReviewDialog(page, fixture.path, /^reject listing$/i)
-    await expect(rejectDialog.getByText(/reject listing:/i)).toBeVisible()
+    const rejectDialog = await openReviewDialog(page, fixture.path, /^reject handheld report$/i)
+    await expect(rejectDialog.getByText(/reject handheld report:/i)).toBeVisible()
     await expectSharedReviewDetails(rejectDialog)
     await expect(rejectDialog.getByText('Missing information')).toBeVisible()
     await expect(rejectDialog.getByRole('button', { name: /confirm rejection/i })).toBeVisible()
@@ -140,8 +140,8 @@ test.describe('Listing Approval Workflow Tests - Requires Admin Role', () => {
   test('should use the shared approval modal on PC listing detail pages', async ({ page }) => {
     const fixture = await createPendingPcListingFixture()
 
-    const approveDialog = await openReviewDialog(page, fixture.path, /^approve pc listing$/i)
-    await expect(approveDialog.getByText(/approve pc listing:/i)).toBeVisible()
+    const approveDialog = await openReviewDialog(page, fixture.path, /^approve pc report$/i)
+    await expect(approveDialog.getByText(/approve pc report:/i)).toBeVisible()
     await expectSharedReviewDetails(approveDialog)
     await expect(approveDialog.getByText('Hardware')).toBeVisible()
     await expect(approveDialog.getByText(/CPU:/)).toBeVisible()
@@ -150,8 +150,8 @@ test.describe('Listing Approval Workflow Tests - Requires Admin Role', () => {
     ).toBeVisible()
     await closeDialog(approveDialog)
 
-    const rejectDialog = await openReviewDialog(page, fixture.path, /^reject pc listing$/i)
-    await expect(rejectDialog.getByText(/reject pc listing:/i)).toBeVisible()
+    const rejectDialog = await openReviewDialog(page, fixture.path, /^reject pc report$/i)
+    await expect(rejectDialog.getByText(/reject pc report:/i)).toBeVisible()
     await expectSharedReviewDetails(rejectDialog)
     await expect(rejectDialog.getByText('Missing information')).toBeVisible()
     await expect(rejectDialog.getByRole('button', { name: /confirm rejection/i })).toBeVisible()

@@ -161,7 +161,7 @@ function AdminListingsPage() {
     if (deleteConfirmId !== id) return setDeleteConfirmId(id)
 
     const confirmed = await confirm({
-      title: 'Delete Listing',
+      title: 'Delete Report',
       description: 'Are you sure you want to delete this report? This action cannot be undone.',
     })
 
@@ -176,7 +176,7 @@ function AdminListingsPage() {
       <div className="container mx-auto px-4 py-8">
         <div className="text-center py-12">
           <p className="text-red-600 dark:text-red-400 text-lg">
-            Error loading listings: {listingsQuery.error.message}
+            Error loading reports: {listingsQuery.error.message}
           </p>
           <Button onClick={() => listingsQuery.refetch()} className="mt-4">
             Try Again

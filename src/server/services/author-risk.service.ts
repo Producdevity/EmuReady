@@ -203,7 +203,7 @@ export async function computeAuthorRiskProfiles(
           RISK_SIGNAL_TYPES.ACTIVE_REPORTS,
           'high',
           'Active Reports',
-          `${reportCount} active reports across listings`,
+          `${reportCount} active abuse reports on this author's submissions`,
         ),
       )
     } else if (reportCount >= 3) {
@@ -212,7 +212,7 @@ export async function computeAuthorRiskProfiles(
           RISK_SIGNAL_TYPES.ACTIVE_REPORTS,
           'medium',
           'Active Reports',
-          `${reportCount} active reports across listings`,
+          `${reportCount} active abuse reports on this author's submissions`,
         ),
       )
     } else if (reportCount >= 1) {
@@ -221,7 +221,7 @@ export async function computeAuthorRiskProfiles(
           RISK_SIGNAL_TYPES.ACTIVE_REPORTS,
           'low',
           'Active Reports',
-          `${reportCount} active reports across listings`,
+          `${reportCount} active abuse reports on this author's submissions`,
         ),
       )
     }
@@ -279,7 +279,7 @@ export async function computeAuthorRiskProfiles(
           RISK_SIGNAL_TYPES.NEW_AUTHOR,
           'low',
           'New Author',
-          'No previously approved listings',
+          'No previously approved reports',
         ),
       )
     }
@@ -325,7 +325,7 @@ export async function computeAuthorRiskProfiles(
           RISK_SIGNAL_TYPES.PREVIOUSLY_REJECTED,
           'high',
           'Previously Rejected',
-          `${rejectedCount} rejected listings`,
+          `${rejectedCount} rejected reports`,
         ),
       )
     } else if (rejectedCount >= 3) {
@@ -334,7 +334,7 @@ export async function computeAuthorRiskProfiles(
           RISK_SIGNAL_TYPES.PREVIOUSLY_REJECTED,
           'medium',
           'Previously Rejected',
-          `${rejectedCount} rejected listings`,
+          `${rejectedCount} rejected reports`,
         ),
       )
     } else if (rejectedCount >= 1) {
@@ -343,7 +343,7 @@ export async function computeAuthorRiskProfiles(
           RISK_SIGNAL_TYPES.PREVIOUSLY_REJECTED,
           'low',
           'Previously Rejected',
-          `${rejectedCount} rejected listings`,
+          `${rejectedCount} rejected reports`,
         ),
       )
     }

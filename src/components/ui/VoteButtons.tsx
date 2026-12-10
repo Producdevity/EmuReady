@@ -45,7 +45,7 @@ export function VoteButtons(props: VoteButtonsProps) {
     title: 'Community Verification',
     confirmButton: 'Confirm',
     inaccurateButton: 'Inaccurate',
-    signInMessage: 'Please sign in to verify this listing',
+    signInMessage: 'Please sign in to verify this report',
     verifiedByText: 'verified by',
     ...props.labels,
   }

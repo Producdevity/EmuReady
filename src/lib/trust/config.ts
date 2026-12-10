@@ -5,23 +5,23 @@ import { TrustAction } from '@orm'
 const HELPFUL_COMMENT_THRESHOLD = 5
 
 export const TRUST_ACTIONS = {
-  [TrustAction.UPVOTE]: { weight: 1, description: 'Upvoted a listing' },
-  [TrustAction.DOWNVOTE]: { weight: 1, description: 'Downvoted a listing' },
-  [TrustAction.LISTING_CREATED]: { weight: 1, description: 'Created a listing' },
-  [TrustAction.LISTING_APPROVED]: { weight: 6, description: 'Listing was approved' },
-  [TrustAction.LISTING_REJECTED]: { weight: -8, description: 'Listing was rejected' },
+  [TrustAction.UPVOTE]: { weight: 1, description: 'Upvoted a report' },
+  [TrustAction.DOWNVOTE]: { weight: 1, description: 'Downvoted a report' },
+  [TrustAction.LISTING_CREATED]: { weight: 1, description: 'Created a report' },
+  [TrustAction.LISTING_APPROVED]: { weight: 6, description: 'Report was approved' },
+  [TrustAction.LISTING_REJECTED]: { weight: -8, description: 'Report was rejected' },
   [TrustAction.MONTHLY_ACTIVE_BONUS]: { weight: 10, description: 'Monthly active user bonus' },
   [TrustAction.LISTING_RECEIVED_UPVOTE]: {
     weight: 2,
-    description: 'Received an upvote on a listing',
+    description: 'Received an upvote on a report',
   },
   [TrustAction.LISTING_RECEIVED_DOWNVOTE]: {
     weight: -1,
-    description: 'Received a downvote on a listing',
+    description: 'Received a downvote on a report',
   },
   [TrustAction.LISTING_DEVELOPER_VERIFIED]: {
     weight: 14,
-    description: 'Listing was verified by a developer',
+    description: 'Report was verified by a developer',
   },
   [TrustAction.COMMENT_RECEIVED_UPVOTE]: {
     weight: 2,

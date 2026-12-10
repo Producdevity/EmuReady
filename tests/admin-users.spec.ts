@@ -100,7 +100,7 @@ test.describe('Admin User Management Tests - Requires Admin Role', () => {
     await expect(modal).toBeVisible()
     await expect(modal.getByText(/loading/i)).toBeHidden()
 
-    const tabButtons = modal.locator('button').filter({ hasText: /listings|votes|trust/i })
+    const tabButtons = modal.locator('button').filter({ hasText: /reports|votes|trust/i })
     await expect(tabButtons.first()).toBeVisible()
 
     await tabButtons.first().click()
