@@ -156,7 +156,7 @@ export function BatchSteamLookup() {
         const listingSummary =
           displayResult.listingCount === null
             ? 'reports unavailable'
-            : `${displayResult.listingCount} listings`
+            : `${displayResult.listingCount} reports`
         return `${displayResult.steamAppId}: ${displayResult.title} (${displayResult.matchStrategy}, ${listingSummary})`
       })
       .join('\n')

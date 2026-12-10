@@ -1,5 +1,7 @@
+import { payMonthlyBonus } from '@/features/trust/monthly-bonus/server/monthly-bonus.service'
+import { MonthlyBonusResultSchema } from '@/features/trust/monthly-bonus/shared/monthly-bonus.schemas'
 import { TRUST_LEVELS } from '@/lib/trust/config'
-import { TrustService, applyMonthlyActiveBonus } from '@/lib/trust/service'
+import { TrustService } from '@/lib/trust/service'
 import {
   GetTrustLogsSchema,
   GetTrustStatsSchema,
@@ -22,7 +24,8 @@ export const trustRouter = createTRPCRouter({
 
   runMonthlyActiveBonus: superAdminProcedure
     .input(RunMonthlyActiveBonusSchema)
-    .mutation(async () => applyMonthlyActiveBonus()),
+    .output(MonthlyBonusResultSchema)
+    .mutation(({ ctx }) => payMonthlyBonus(ctx.prisma)),
 
   adjustTrustScore: superAdminProcedure
     .input(ManualTrustAdjustmentSchema)

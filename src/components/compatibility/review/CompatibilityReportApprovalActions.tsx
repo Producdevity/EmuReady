@@ -24,7 +24,7 @@ interface Props {
 }
 
 function getReportLabel(listingType: ListingType): string {
-  return listingType === 'handheld' ? 'Listing' : 'PC Listing'
+  return listingType === 'handheld' ? 'Handheld Report' : 'PC Report'
 }
 
 export function CompatibilityReportApprovalActions(props: Props) {

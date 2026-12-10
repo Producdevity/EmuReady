@@ -28,6 +28,7 @@ import {
   Role,
   type User,
 } from '@orm/client'
+import { waitUntilBlockedBy } from './locks'
 import {
   db,
   worker,
@@ -59,7 +60,6 @@ import {
   setupNotificationDatabase,
   trackActorlessEvent,
   holdTransaction,
-  waitUntilBlockedBy,
 } from './notifications.fixtures'
 
 setupNotificationDatabase()
@@ -426,7 +426,7 @@ describe('grouping', () => {
       draft(older.id, dave.id, 'older'),
       1,
     )
-    await waitUntilBlockedBy(newestPid)
+    await waitUntilBlockedBy(db, newestPid)
     await newestDelivery.release()
     await olderDelivery
 
@@ -1231,7 +1231,7 @@ describe('worker', () => {
       1,
     )
     try {
-      await waitUntilBlockedBy(pid)
+      await waitUntilBlockedBy(db, pid)
       const reclaimed = await new NotificationEventRepository(db).claim(
         claimArgs([NotificationEventType.ANNOUNCEMENT]),
       )
@@ -1472,7 +1472,7 @@ describe('retention', () => {
     // The sweep read the claim while it still belonged to the FAILED event.
     const sweep = new NotificationFanoutRepository(db).deleteStale(1000)
     try {
-      await waitUntilBlockedBy(pid)
+      await waitUntilBlockedBy(db, pid)
     } finally {
       await holder.release()
     }

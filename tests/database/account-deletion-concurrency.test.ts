@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { setTimeout } from 'node:timers/promises'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { createPrismaClient } from '@/server/prisma-client'
@@ -7,6 +6,7 @@ import { updateListingVoteCounts, updatePcListingVoteCounts } from '@/server/uti
 import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { PcOs, TrustAction } from '@orm/client'
+import { getBackendPid, waitUntilBlockedBy } from './locks'
 
 const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
 if (
@@ -19,19 +19,6 @@ if (
 const db = createPrismaClient()
 const accounts = new AccountDeletionRepository(db)
 const prefix = `account-deletion-concurrency-${randomUUID()}`
-
-async function waitForBlockedTransaction(blockingPid: number) {
-  const deadline = Date.now() + 5_000
-  while (Date.now() < deadline) {
-    const [blocked] = await db.$queryRaw<{ pid: number }[]>`
-      SELECT pid FROM pg_stat_activity
-      WHERE ${blockingPid} = ANY(pg_blocking_pids(pid)) LIMIT 1
-    `
-    if (blocked) return blocked.pid
-    await setTimeout(10)
-  }
-  throw new Error('Expected transaction did not block behind its predecessor')
-}
 
 async function createFixtures() {
   return db.$transaction(async (tx) => {
@@ -114,11 +101,7 @@ describe('voting after account deletion locks a report', () => {
           try {
             // Hold deletion at its final User DELETE after it has updated the report counters.
             await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${voter.id} FOR KEY SHARE`
-            const [connection] = await tx.$queryRaw<
-              { pid: number }[]
-            >`SELECT pg_backend_pid() AS pid`
-            if (!connection) throw new Error('Missing PostgreSQL backend PID')
-            lockReady.resolve(connection.pid)
+            lockReady.resolve(await getBackendPid(tx))
             await releaseLock.promise
           } catch (error) {
             lockReady.reject(error)
@@ -133,7 +116,7 @@ describe('voting after account deletion locks a report', () => {
       try {
         const lockerPid = await lockReady.promise
         deletionResult = Promise.allSettled([accounts.deleteAccount({ id: voter.id })])
-        const deletionPid = await waitForBlockedTransaction(lockerPid)
+        const deletionPid = await waitUntilBlockedBy(db, lockerPid)
 
         const writer = db.$transaction(
           async (tx) => {
@@ -152,7 +135,7 @@ describe('voting after account deletion locks a report', () => {
           { timeout: 20_000 },
         )
         writerResult = Promise.allSettled([writer])
-        await waitForBlockedTransaction(deletionPid)
+        await waitUntilBlockedBy(db, deletionPid)
         releaseLock.resolve()
 
         expect(await lockerResult).toMatchObject([{ status: 'fulfilled' }])
@@ -227,9 +210,7 @@ describe('voting after account deletion locks a report', () => {
         try {
           // Pause deletion after its trust correction while another report remains writable.
           await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${voter.id} FOR KEY SHARE`
-          const [connection] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`
-          if (!connection) throw new Error('Missing PostgreSQL backend PID')
-          lockReady.resolve(connection.pid)
+          lockReady.resolve(await getBackendPid(tx))
           await releaseLock.promise
         } catch (error) {
           lockReady.reject(error)
@@ -244,7 +225,7 @@ describe('voting after account deletion locks a report', () => {
     try {
       const lockerPid = await lockReady.promise
       deletionResult = Promise.allSettled([accounts.deleteAccount({ id: voter.id })])
-      const deletionPid = await waitForBlockedTransaction(lockerPid)
+      const deletionPid = await waitUntilBlockedBy(db, lockerPid)
 
       const writer = db.$transaction(
         async (tx) => {
@@ -266,7 +247,7 @@ describe('voting after account deletion locks a report', () => {
         { timeout: 20_000 },
       )
       writerResult = Promise.allSettled([writer])
-      await waitForBlockedTransaction(deletionPid)
+      await waitUntilBlockedBy(db, deletionPid)
       releaseLock.resolve()
 
       expect(await lockerResult).toMatchObject([{ status: 'fulfilled' }])

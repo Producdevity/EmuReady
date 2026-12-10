@@ -260,7 +260,7 @@ function ListingsPage() {
   })
 
   if (listingsQuery?.error) {
-    return <div className="p-8 text-center text-red-500">Failed to load listings.</div>
+    return <div className="p-8 text-center text-red-500">Failed to load handheld reports.</div>
   }
 
   return (

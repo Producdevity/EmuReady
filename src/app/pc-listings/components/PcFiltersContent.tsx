@@ -39,22 +39,6 @@ interface Props {
 const filterPcSystems = (systems: System[]): System[] =>
   systems.filter((system) => system.key !== 'microsoft_windows')
 
-// TODO: Remove this once we have a better way to filter out Systems and Emulators that don't belong on PC
-const ANDROID_EMULATORS = [
-  'AetherSX2',
-  'ExaGear',
-  'GameHub',
-  'GameNative',
-  'Horizon',
-  'MiceWine',
-  'Mobox',
-  'NethersX2',
-  'Pluvia',
-  'Winlator',
-]
-const filterPcEmulators = (emulators: Emulator[]): Emulator[] =>
-  emulators.filter((emulator) => !ANDROID_EMULATORS.includes(emulator.name))
-
 export default function PcFiltersContent(props: Props) {
   const handleMinMemoryChange = (ev: ChangeEvent<HTMLInputElement>) => {
     const value = ev.target.value === '' ? null : Number(ev.target.value)
@@ -125,7 +109,7 @@ export default function PcFiltersContent(props: Props) {
         leftIcon={<Gamepad2 className="w-5 h-5" />}
         value={props.emulatorIds}
         onChange={props.onEmulatorChange}
-        options={emulatorOptions(filterPcEmulators(props.emulators))}
+        options={emulatorOptions(props.emulators)}
         placeholder="All emulators"
         maxDisplayed={2}
       />

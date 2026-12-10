@@ -243,7 +243,7 @@ function ListingsFiltersSidebar(props: FiltersProps) {
               <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
                 {props.userDeviceFilterDisabled
                   ? `You chose to see all devices. Click to filter by your ${props.userDeviceIds.length} preferred devices instead.`
-                  : `You have ${props.userDeviceIds.length} preferred devices. Enable filtering to show only listings for your devices.`}
+                  : `You have ${props.userDeviceIds.length} preferred devices. Enable filtering to show only reports for your devices.`}
               </p>
               <Button
                 variant="outline"
@@ -316,7 +316,7 @@ function ListingsFiltersSidebar(props: FiltersProps) {
               <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
                 {props.userSocFilterDisabled
                   ? `You chose to see all SoCs. Click to filter by your ${props.userSocIds.length} preferred SoCs instead.`
-                  : `You have ${props.userSocIds.length} preferred SoCs. Enable filtering to show only listings for your SoCs.`}
+                  : `You have ${props.userSocIds.length} preferred SoCs. Enable filtering to show only reports for your SoCs.`}
               </p>
               <Button
                 variant="outline"

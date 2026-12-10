@@ -88,7 +88,7 @@ type AsyncFilterFixtures = Awaited<ReturnType<typeof getAsyncFilterFixtures>>
 async function waitForListingsTableIdle(page: Page) {
   const tableBody = page.locator('table tbody').first()
   const firstRow = page.locator('table tbody tr').first()
-  const noListingsMessage = page.getByText(/no listings found|no results|empty|nothing found/i)
+  const noListingsMessage = page.getByText(/no reports found|no results|empty|nothing found/i)
 
   await expect(firstRow.or(noListingsMessage)).toBeVisible()
   if (await tableBody.isVisible()) {

@@ -102,7 +102,7 @@ function CreateBanForm(props: FormProps) {
   )
   const preselectedUser = preselectedUserQuery.data
   const selectedUser: BanTarget | null = props.userId
-    ? preselectedUser?.id === props.userId && preselectedUser.name
+    ? preselectedUser?.id === props.userId
       ? preselectedUser
       : null
     : chosenUser

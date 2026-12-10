@@ -1,5 +1,9 @@
 import { CustomFieldType, type Prisma, type PrismaClient } from '@orm/client'
-import { syncCustomFieldCategories, type CustomFieldCategorySeed } from './customFieldCategoryUtils'
+import {
+  removeUnusedCustomFields,
+  syncCustomFieldCategories,
+  type CustomFieldCategorySeed,
+} from './customFieldCategoryUtils'
 
 interface SelectOption {
   value: string
@@ -462,15 +466,10 @@ export default async function edenCustomFieldsSeeder(prisma: PrismaClient) {
     })
   }
 
-  const removed = await prisma.customFieldDefinition.deleteMany({
-    where: {
-      emulatorId: eden.id,
-      name: { notIn: fieldNames },
-    },
-  })
+  const removedCount = await removeUnusedCustomFields(prisma, eden.id, fieldNames)
 
   console.info(
-    `✅ Eden custom fields synced. Updated ${EDEN_CUSTOM_FIELDS.length} definitions, removed ${removed.count}.`,
+    `✅ Eden custom fields synced. Updated ${EDEN_CUSTOM_FIELDS.length} definitions, removed ${removedCount}.`,
   )
 }
 

@@ -1,46 +1,11 @@
 import { AppError, ResourceError } from '@/lib/errors'
 import { requireActorPermission, type Actor } from '@/server/auth/actor'
+import { assertCanManageCustomFields } from '@/server/policies/custom-fields.policy'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { CustomFieldType } from '@orm'
 import { toConfigField, toConfigSnapshot } from './config.mapper'
-import { assertCanManageConfig } from './config.policy'
 import { type CustomFieldConfigRepository } from './config.repository'
-import { type SaveCustomFieldConfig, type ConfigField } from '../shared/config.schemas'
-
-function assertCompatibleField(previous: ConfigField, next: ConfigField) {
-  if (previous.type !== next.type)
-    return AppError.badRequest(
-      `Cannot change the type of "${next.name}" because it has report values.`,
-    )
-  if (
-    next.type === CustomFieldType.SELECT &&
-    previous.options.some(
-      (option) => !next.options.some((candidate) => candidate.value === option.value),
-    )
-  ) {
-    return AppError.badRequest(
-      `Cannot remove options from "${next.name}" because it has report values.`,
-    )
-  }
-  if (
-    next.type === CustomFieldType.RANGE &&
-    (previous.rangeUnit ?? '') !== (next.rangeUnit ?? '')
-  ) {
-    return AppError.badRequest(
-      `Cannot change the unit of "${next.name}" because it has report values.`,
-    )
-  }
-  if (
-    next.type === CustomFieldType.RANGE &&
-    ((next.rangeMin ?? 0) > (previous.rangeMin ?? 0) ||
-      (next.rangeMax ?? 0) < (previous.rangeMax ?? 0) ||
-      (next.rangeDecimals ?? 0) < (previous.rangeDecimals ?? 0))
-  ) {
-    return AppError.badRequest(
-      `Cannot narrow the range of "${next.name}" because it has report values.`,
-    )
-  }
-}
+import { findIncompatibleChange } from '../../shared/custom-field-attributes.schemas'
+import { type SaveCustomFieldConfig } from '../shared/config.schemas'
 
 function matchConfigItems<
   Existing extends { id: string; name: string },
@@ -68,7 +33,7 @@ export class CustomFieldConfigService {
     requireActorPermission(actor, PERMISSIONS.MANAGE_CUSTOM_FIELDS)
     const emulator = await this.repository.getEmulator(emulatorId)
     if (!emulator) return ResourceError.emulator.notFound()
-    assertCanManageConfig(actor, emulator)
+    assertCanManageCustomFields(actor, emulator.verifiedDevelopers)
     return toConfigSnapshot(emulator)
   }
 
@@ -77,7 +42,7 @@ export class CustomFieldConfigService {
     return this.repository.transaction(async (repository) => {
       const emulator = await repository.getEmulator(input.emulatorId)
       if (!emulator) return ResourceError.emulator.notFound()
-      assertCanManageConfig(actor, emulator)
+      assertCanManageCustomFields(actor, emulator.verifiedDevelopers)
       const snapshot = toConfigSnapshot(emulator)
       if (snapshot.revision !== input.expectedRevision) {
         return AppError.conflict(
@@ -100,7 +65,12 @@ export class CustomFieldConfigService {
           field.previous &&
           field.previous._count.listingValues + field.previous._count.pcListingValues > 0
         ) {
-          assertCompatibleField(toConfigField(field.previous), field.value)
+          const change = findIncompatibleChange(toConfigField(field.previous), field.value)
+          if (change) {
+            return AppError.badRequest(
+              `Cannot ${change} "${field.value.name}" because it has report values.`,
+            )
+          }
         }
       }
 

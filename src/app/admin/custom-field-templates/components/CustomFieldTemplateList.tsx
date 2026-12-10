@@ -3,6 +3,7 @@
 import { Pencil, Trash2, Eye, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Card, useConfirmDialog, LocalizedDate } from '@/components/ui'
+import { CUSTOM_FIELD_TYPE_LABELS } from '@/features/emulators/shared/custom-field-types'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { FilterValueSchema } from '@/schemas/common'
@@ -73,18 +74,6 @@ function CustomFieldTemplateList(props: Props) {
       newExpanded.add(templateId)
     }
     setExpandedTemplates(newExpanded)
-  }
-
-  function getFieldTypeDisplayName(type: CustomFieldType) {
-    const typeMap: Record<CustomFieldType, string> = {
-      [CustomFieldType.TEXT]: 'Text',
-      [CustomFieldType.TEXTAREA]: 'Long Text',
-      [CustomFieldType.URL]: 'URL',
-      [CustomFieldType.BOOLEAN]: 'Yes/No',
-      [CustomFieldType.SELECT]: 'Dropdown',
-      [CustomFieldType.RANGE]: 'Range (Slider)',
-    }
-    return typeMap[type] || type
   }
 
   function getOptionsDisplay(options: unknown): string {
@@ -167,7 +156,7 @@ function CustomFieldTemplateList(props: Props) {
                         <div className="flex-1">
                           <div className="font-medium text-sm">{field.label}</div>
                           <div className="text-xs text-gray-500 dark:text-gray-400">
-                            {field.name} • {getFieldTypeDisplayName(field.type)}
+                            {field.name} • {CUSTOM_FIELD_TYPE_LABELS[field.type]}
                             {field.isRequired && ' • Required'}
                           </div>
                           {field.type === CustomFieldType.SELECT &&

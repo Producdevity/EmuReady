@@ -299,7 +299,7 @@ export const commentsRouter = createTRPCRouter({
     if (!comment) return ResourceError.comment.notFound()
     if (comment.deletedAt) return ResourceError.comment.alreadyDeleted()
     if (comment.listingId !== listingId)
-      return AppError.badRequest('Comment does not belong to this listing')
+      return AppError.badRequest('Comment does not belong to this report')
     if (!comment.listing) return ResourceError.listing.notFound()
 
     const listing = comment.listing

@@ -1,7 +1,8 @@
-import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect } from 'react'
+import { isNullish } from 'remeda'
 import { PAGINATION, type PageSizeOption } from '@/data/constants'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
+import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { PageSizePreferenceSchema } from '@/schemas/preferences'
 import { type SortDirection } from '@/types/api'
@@ -10,22 +11,21 @@ import { parseLimit } from '../utils/pagination'
 const storedPageSizeSchema = PageSizePreferenceSchema.catch(PAGINATION.PUBLIC_DEFAULT_LIMIT)
 
 interface Config {
-  basePath: string
   storageKey: string
   maxLimit: number
 }
 
 export function useUrlFilterState<TSortField extends string>(config: Config) {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const [searchInput, setSearchInternal, search] = useUrlSearch(300)
+  const urlParams = useUrlParams()
+  const { params, changeParams } = urlParams
+  const [searchInput, setSearch, search] = useUrlSearch(urlParams)
 
-  const urlPage = Math.floor(Number(searchParams.get('page')))
-  const sortField = (searchParams.get('sortField') as TSortField) ?? null
-  const sortDirection = (searchParams.get('sortDirection') as SortDirection) ?? null
-  const myListings = searchParams.get('myListings') === 'true'
+  const urlPage = Math.floor(Number(params.get('page')))
+  const sortField = (params.get('sortField') as TSortField) ?? null
+  const sortDirection = (params.get('sortDirection') as SortDirection) ?? null
+  const myListings = params.get('myListings') === 'true'
 
-  const urlLimit = searchParams.get('limit')
+  const urlLimit = params.get('limit')
   const [storedLimit, setStoredLimit] = useLocalStorage(
     config.storageKey,
     parseLimit(null, config.maxLimit),
@@ -47,40 +47,24 @@ export function useUrlFilterState<TSortField extends string>(config: Config) {
   }, [config.maxLimit, urlLimit, setStoredLimit])
 
   const updateFilters = useCallback(
-    (updates: Record<string, unknown>, shouldPush = false) => {
-      const params = new URLSearchParams(searchParams.toString())
+    (updates: Record<string, unknown>, push = false) => {
+      changeParams(
+        (next) => {
+          Object.entries(updates).forEach(([key, value]) => {
+            const isEmpty = Array.isArray(value)
+              ? value.length === 0
+              : isNullish(value) || value === ''
+            if (isEmpty) next.delete(key)
+            else next.set(key, Array.isArray(value) ? JSON.stringify(value) : String(value))
+          })
 
-      Object.entries(updates).forEach(([key, value]) => {
-        if (value === null || value === '' || value === undefined) {
-          params.delete(key)
-        } else if (Array.isArray(value)) {
-          if (value.length === 0) {
-            params.delete(key)
-          } else {
-            params.set(key, JSON.stringify(value))
-          }
-        } else {
-          params.set(key, String(value))
-        }
-      })
-
-      if (!('page' in updates)) params.delete('page')
-
-      const url = params.toString() ? `?${params.toString()}` : config.basePath
-      if (shouldPush) {
-        router.push(url)
-      } else {
-        router.replace(url, { scroll: false })
-      }
+          if (!('page' in updates)) next.delete('page')
+        },
+        { push },
+      )
+      if (push) window.scrollTo({ top: 0 })
     },
-    [config.basePath, router, searchParams],
-  )
-
-  const setSearch = useCallback(
-    (value: string) => {
-      setSearchInternal(value)
-    },
-    [setSearchInternal],
+    [changeParams],
   )
 
   const setPage = useCallback(
@@ -146,10 +130,9 @@ export function useUrlFilterState<TSortField extends string>(config: Config) {
     [sortDirection, sortField, updateFilters],
   )
 
-  const getParam = useCallback((key: string) => searchParams.get(key), [searchParams])
+  const getParam = useCallback((key: string) => params.get(key), [params])
 
   return {
-    searchParams,
     getParam,
     updateFilters,
     page,

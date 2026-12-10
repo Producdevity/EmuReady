@@ -246,7 +246,7 @@ function EmulatorsPage() {
                               className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-xs"
                               onClick={(ev) => ev.stopPropagation()}
                             >
-                              View Listings
+                              View Reports
                             </Link>
                           )}
                         </div>

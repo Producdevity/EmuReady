@@ -162,11 +162,11 @@ export const RejectListingSchema = z.object({
 })
 
 export const BulkApproveListingsSchema = z.object({
-  listingIds: z.array(z.string().uuid()).min(1, 'At least one listing must be selected'),
+  listingIds: z.array(z.string().uuid()).min(1, 'At least one report must be selected'),
 })
 
 export const BulkRejectListingsSchema = z.object({
-  listingIds: z.array(z.string().uuid()).min(1, 'At least one listing must be selected'),
+  listingIds: z.array(z.string().uuid()).min(1, 'At least one report must be selected'),
   notes: z.string().nullable().optional(),
 })
 

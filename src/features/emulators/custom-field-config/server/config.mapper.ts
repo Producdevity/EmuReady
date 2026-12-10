@@ -3,7 +3,7 @@ import { AppError } from '@/lib/errors'
 import { CustomFieldType } from '@orm'
 import { type ConfigEmulatorRecord } from './persistence/config.prisma'
 import {
-  normalizeRangeDefault,
+  parseStoredDefault,
   supportsPlaceholder,
 } from '../../shared/custom-field-attributes.schemas'
 import {
@@ -14,14 +14,6 @@ import {
 } from '../shared/config.schemas'
 
 export function toConfigField(field: ConfigEmulatorRecord['customFieldDefinitions'][number]) {
-  let defaultValue = typeof field.defaultValue === 'object' ? null : field.defaultValue
-  if (
-    field.type === CustomFieldType.BOOLEAN &&
-    (defaultValue === 'true' || defaultValue === 'false')
-  ) {
-    defaultValue = defaultValue === 'true'
-  }
-  if (field.type === CustomFieldType.RANGE) defaultValue = normalizeRangeDefault(defaultValue)
   const result = ConfigFieldSchema.safeParse({
     id: field.id,
     name: field.name,
@@ -29,7 +21,7 @@ export function toConfigField(field: ConfigEmulatorRecord['customFieldDefinition
     type: field.type,
     category: field.category?.name ?? null,
     options: field.type === CustomFieldType.SELECT ? (field.options ?? []) : [],
-    defaultValue,
+    defaultValue: parseStoredDefault(field.type, field.defaultValue),
     placeholder: supportsPlaceholder(field.type) ? field.placeholder : null,
     rangeMin: field.type === CustomFieldType.RANGE ? field.rangeMin : null,
     rangeMax: field.type === CustomFieldType.RANGE ? field.rangeMax : null,

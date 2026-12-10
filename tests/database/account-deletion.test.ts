@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { setTimeout } from 'node:timers/promises'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { canUserAutoApprove } from '@/lib/trust/service'
@@ -11,6 +10,7 @@ import { ActivityService } from '@/server/services/activity.service'
 import { updateListingVoteCounts } from '@/server/utils/vote-counts'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { ApprovalStatus, PcOs, Role, TrustAction } from '@orm/client'
+import { getBackendPid, waitUntilBlockedBy } from './locks'
 
 const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
 if (
@@ -28,20 +28,6 @@ const games = new GamesRepository(db)
 const activity = new ActivityService(db)
 const prefix = `account-deletion-${randomUUID()}`
 const previousUpdate = new Date('2000-01-01T00:00:00Z')
-
-async function waitForBlockedTransaction(blockingPid: number) {
-  const deadline = Date.now() + 5_000
-  while (Date.now() < deadline) {
-    const [result] = await db.$queryRaw<{ blocked: boolean }[]>`
-      SELECT EXISTS (
-        SELECT 1 FROM pg_stat_activity WHERE ${blockingPid} = ANY(pg_blocking_pids(pid))
-      ) AS blocked
-    `
-    if (result?.blocked) return
-    await setTimeout(10)
-  }
-  throw new Error('Account deletion did not wait for the competing vote transaction')
-}
 
 async function createFixtures() {
   const owner = await db.user.create({
@@ -603,9 +589,7 @@ describe('account deletion against PostgreSQL', () => {
             data: { listingId: report.id, userId: fixtures.other.id, value: false },
           })
           await updateListingVoteCounts(tx, report.id, 'create', false)
-          const [connection] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`
-          if (!connection) throw new Error('Missing PostgreSQL backend PID')
-          writerReady.resolve(connection.pid)
+          writerReady.resolve(await getBackendPid(tx))
           await releaseWriter.promise
         } catch (error) {
           writerReady.reject(error)
@@ -619,7 +603,7 @@ describe('account deletion against PostgreSQL', () => {
     try {
       const blockingPid = await writerReady.promise
       deletionResult = Promise.allSettled([accounts.deleteAccount({ id: voter.id })])
-      await waitForBlockedTransaction(blockingPid)
+      await waitUntilBlockedBy(db, blockingPid)
       releaseWriter.resolve()
       expect((await writerResult)[0]).toMatchObject({ status: 'fulfilled' })
       expect((await deletionResult)[0]).toMatchObject({ status: 'fulfilled' })

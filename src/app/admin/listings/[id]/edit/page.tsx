@@ -7,7 +7,7 @@ interface Props {
 
 export default function EditListingPage(props: Props) {
   return (
-    <Suspense fallback={<div className="container mx-auto px-4 py-8">Loading listing...</div>}>
+    <Suspense fallback={<div className="container mx-auto px-4 py-8">Loading report...</div>}>
       <EditListingPageContent params={props.params} />
     </Suspense>
   )

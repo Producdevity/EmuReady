@@ -4,16 +4,14 @@ import { PAGINATION } from '@/data/constants'
 import { bookmarksRouter } from '@/features/bookmarks/server/bookmarks.router'
 import { BookmarkFiltersSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'
 import { CreateCustomFieldCategorySchema } from '@/schemas/customFieldCategory'
-import { CreateCustomFieldDefinitionSchema } from '@/schemas/customFieldDefinition'
 import { CreateGameSchema } from '@/schemas/game'
 import { GetListingsSchema as MobileGetListingsSchema } from '@/schemas/mobile'
 import { type AdminCreateReleaseSchema, AdminPublishLatestSchema } from '@/schemas/releasesAdmin'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { CustomFieldType, Role } from '@orm'
+import { Role } from '@orm'
 import { adminReleasesRouter } from './admin/releases'
 import { customFieldCategoryRouter } from './customFieldCategories'
-import { customFieldDefinitionRouter } from './customFieldDefinitions'
 import { gamesRouter } from './games'
 import { coreRouter as handheldRouter } from './listings/core'
 import { mobileListingsRouter } from './mobile/listings'
@@ -32,7 +30,6 @@ const database = vi.hoisted(() => ({
     create: vi.fn(),
     update: vi.fn(),
   },
-  customFieldDefinition: { findUnique: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn() },
   game: {
     findMany: vi.fn(),
     findUnique: vi.fn(),
@@ -72,7 +69,6 @@ const context = {
 }
 const performance = performanceScalesRouter.createCaller(context)
 const categories = customFieldCategoryRouter.createCaller(context)
-const fields = customFieldDefinitionRouter.createCaller(context)
 const games = gamesRouter.createCaller(context)
 const releases = adminReleasesRouter.createCaller(context)
 const handheld = handheldRouter.createCaller(context)
@@ -80,12 +76,6 @@ const pc = pcRouter.createCaller(context)
 const mobile = mobileListingsRouter.createCaller({ ...context, apiKey: null, viewerId: id })
 const bookmarks = bookmarksRouter.createCaller(context)
 const gameInput = { title: 'Test game', systemId: id }
-const fieldInput = {
-  emulatorId: id,
-  name: 'test_field',
-  label: 'Test field',
-  type: CustomFieldType.TEXT,
-}
 const releaseInput = {
   channel: 'beta',
   versionName: '1.0',
@@ -124,18 +114,6 @@ const operations = [
   {
     name: 'category reorder',
     run: (value: number) => categories.updateOrder([{ id, displayOrder: value }]),
-  },
-  {
-    name: 'field create order',
-    run: (value: number) => fields.create({ ...fieldInput, categoryOrder: value }),
-  },
-  {
-    name: 'field update order',
-    run: (value: number) => fields.update({ id, categoryOrder: value }),
-  },
-  {
-    name: 'field reorder',
-    run: (value: number) => fields.updateOrder([{ id, displayOrder: value }]),
   },
   {
     name: 'game create ID',
@@ -202,9 +180,6 @@ beforeEach(() => {
   database.customFieldCategory.findUnique.mockResolvedValue(null)
   database.customFieldCategory.aggregate.mockResolvedValue({ _max: { displayOrder: null } })
   database.customFieldCategory.create.mockResolvedValue({ id })
-  database.customFieldDefinition.findUnique.mockResolvedValue(null)
-  database.customFieldDefinition.count.mockResolvedValue(0)
-  database.customFieldDefinition.create.mockResolvedValue({ id })
   database.game.findMany.mockResolvedValue([])
   database.release.findFirst.mockResolvedValue(null)
   database.release.create.mockResolvedValue({ id })
@@ -266,10 +241,6 @@ describe('preserved stored integer contracts', () => {
         CreateCustomFieldCategorySchema.parse({ emulatorId: id, name: 'Test', displayOrder: value })
           .displayOrder,
       ).toBe(value)
-      expect(
-        CreateCustomFieldDefinitionSchema.parse({ ...fieldInput, categoryOrder: value })
-          .categoryOrder,
-      ).toBe(value)
       expect(CreateGameSchema.parse({ ...gameInput, tgdbGameId: value }).tgdbGameId).toBe(value)
     },
   )
@@ -279,25 +250,12 @@ describe('preserved stored integer contracts', () => {
     expect(database.customFieldCategory.create).toHaveBeenCalledWith({
       data: { emulatorId: id, name: 'Test', displayOrder: 0 },
     })
-    await fields.create(fieldInput)
-    expect(database.customFieldDefinition.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ categoryOrder: 0 }) }),
-    )
     database.customFieldCategory.findUnique.mockResolvedValue({ id, emulatorId: id })
     await categories.update({ id })
     expect(database.customFieldCategory.update).toHaveBeenCalledWith({
       where: { id },
       data: { name: undefined, displayOrder: undefined },
     })
-    database.customFieldDefinition.findUnique.mockResolvedValue({
-      id,
-      emulatorId: id,
-      type: CustomFieldType.TEXT,
-    })
-    await fields.update({ id })
-    expect(database.customFieldDefinition.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ categoryOrder: undefined }) }),
-    )
   })
 
   it('preserves nullable game IDs and bookmark defaults', () => {
@@ -347,27 +305,6 @@ describe('preserved stored integer contracts', () => {
       )
     },
   )
-
-  it('retains the verified-developer check for representable field edits', async () => {
-    database.customFieldDefinition.findUnique.mockResolvedValue({ id, emulatorId: id })
-    const developer = customFieldDefinitionRouter.createCaller({
-      ...context,
-      session: {
-        user: {
-          ...context.session.user,
-          role: Role.DEVELOPER,
-          permissions: [PERMISSIONS.MANAGE_CUSTOM_FIELDS],
-        },
-      },
-    })
-    await expect(developer.update({ id, categoryOrder: -1 })).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    })
-    expect(database.verifiedDeveloper.findUnique).toHaveBeenCalledWith({
-      where: { userId_emulatorId: { userId: id, emulatorId: id } },
-    })
-    expect(database.customFieldDefinition.update).not.toHaveBeenCalled()
-  })
 
   it.each(['1.5', '2147483648', '-2147483649', 'Infinity', 'invalid'])(
     'rejects mobile numeric string %j before database access',

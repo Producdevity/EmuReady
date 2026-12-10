@@ -8,7 +8,7 @@ import {
 import { CustomFieldType, type CustomFieldDefinition } from '@orm'
 
 export interface CustomFieldDefinitionWithOptions
-  extends Omit<CustomFieldDefinition, 'defaultValue'> {
+  extends Omit<CustomFieldDefinition, 'defaultValue' | 'createdAt' | 'updatedAt'> {
   parsedOptions?: CustomFieldOptionUI[]
   defaultValue?: string | number | boolean | null
 }

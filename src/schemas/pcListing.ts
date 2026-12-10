@@ -126,11 +126,11 @@ export const RejectPcListingSchema = z.object({
 })
 
 export const BulkApprovePcListingsSchema = z.object({
-  pcListingIds: z.array(z.string().uuid()).min(1, 'At least one PC listing must be selected'),
+  pcListingIds: z.array(z.string().uuid()).min(1, 'At least one PC report must be selected'),
 })
 
 export const BulkRejectPcListingsSchema = z.object({
-  pcListingIds: z.array(z.string().uuid()).min(1, 'At least one PC listing must be selected'),
+  pcListingIds: z.array(z.string().uuid()).min(1, 'At least one PC report must be selected'),
   notes: z.string().optional(),
 })
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { RefreshCw, Users, FileText, AlertCircle, Clock } from 'lucide-react'
+import { BarChart3, RefreshCw, Users, FileText, AlertCircle, Clock } from 'lucide-react'
 import { TrendIcon } from '@/app/admin/dashboard/components/TrendIcon'
 import { cn } from '@/lib/utils'
 import { type TimeRange } from '@/schemas/activity'
@@ -67,7 +67,7 @@ export function PlatformStats(props: Props) {
       urgent: props.stats.pendingGamesCount > 5,
     },
     {
-      label: 'Pending Listings',
+      label: 'Pending Compatibility Reports',
       value: props.stats.pendingListingsCount + props.stats.pendingPcListingsCount,
       urgent: props.stats.pendingListingsCount + props.stats.pendingPcListingsCount > 10,
     },
@@ -86,7 +86,7 @@ export function PlatformStats(props: Props) {
       <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-lg">📊</span>
+            <BarChart3 aria-hidden className="h-5 w-5 text-gray-500 dark:text-gray-400" />
             <h3 className="font-semibold text-gray-900 dark:text-white">Platform Stats</h3>
           </div>
           <div className="flex items-center gap-2">

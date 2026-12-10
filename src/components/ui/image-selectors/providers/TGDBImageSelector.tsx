@@ -208,7 +208,6 @@ export function TGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
                   height={200}
                   objectFit="cover"
                   className="w-full h-full"
-                  fallbackSrc="/placeholder/game.svg"
                   quality={75}
                 />
               </div>
@@ -303,7 +302,6 @@ export function TGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
                         height={200}
                         objectFit="cover"
                         className="w-full h-full"
-                        fallbackSrc="/placeholder/game.svg"
                         quality={75}
                       />
 
@@ -388,7 +386,6 @@ export function TGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
                 height={400}
                 objectFit="contain"
                 className="w-full h-auto max-h-[70vh]"
-                fallbackSrc="/placeholder/game.svg"
                 quality={75}
               />
             </div>

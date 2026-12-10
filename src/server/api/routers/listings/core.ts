@@ -340,7 +340,7 @@ export const coreRouter = createTRPCRouter({
       select: { authorId: true, status: true, processedAt: true },
     })
 
-    if (!listing) return { canEdit: false, isOwner: false, reason: 'Listing not found' }
+    if (!listing) return { canEdit: false, isOwner: false, reason: 'Report not found' }
 
     // Check ownership
     const isOwner = listing.authorId === ctx.session.user.id
@@ -350,18 +350,18 @@ export const coreRouter = createTRPCRouter({
       return {
         canEdit: true,
         isOwner,
-        reason: 'Moderators can edit any listing',
+        reason: 'Moderators can edit any report',
       }
     }
 
-    if (!isOwner) return { canEdit: false, isOwner: false, reason: 'Not your listing' }
+    if (!isOwner) return { canEdit: false, isOwner: false, reason: 'Not your report' }
 
     // PENDING listings can always be edited by the author
     if (listing.status === ApprovalStatus.PENDING) {
       return {
         canEdit: true,
         isOwner: true,
-        reason: 'Pending listings can always be edited',
+        reason: 'Pending reports can always be edited',
         isPending: true,
       }
     }
@@ -371,7 +371,7 @@ export const coreRouter = createTRPCRouter({
       return {
         canEdit: false,
         isOwner: true,
-        reason: 'Rejected listings cannot be edited. Please create a new listing.',
+        reason: 'Rejected reports cannot be edited. Please create a new report.',
       }
     }
 
@@ -409,7 +409,7 @@ export const coreRouter = createTRPCRouter({
       }
     }
 
-    return { canEdit: false, isOwner: true, reason: 'Invalid listing status' }
+    return { canEdit: false, isOwner: true, reason: 'Invalid report status' }
   }),
 
   update: authorProcedure.input(UpdateListingUserSchema).mutation(async ({ ctx, input }) => {
@@ -438,7 +438,7 @@ export const coreRouter = createTRPCRouter({
 
       // For APPROVED listings, check time limits for regular users
       if (listing.status === ApprovalStatus.APPROVED) {
-        if (!listing.processedAt) return AppError.badRequest('Listing approval time not found')
+        if (!listing.processedAt) return AppError.badRequest('Report approval time not found')
 
         const now = new Date()
         const timeSinceApproval = now.getTime() - listing.processedAt.getTime()

@@ -21,7 +21,7 @@ export class ListingsPage extends BasePage {
   }
 
   get addReportButton() {
-    return this.page.getByRole('link', { name: /add.*(?:report|listing)/i })
+    return this.page.getByRole('link', { name: /add.*report/i })
   }
 
   get listingItems() {
@@ -35,7 +35,7 @@ export class ListingsPage extends BasePage {
   }
 
   get noListingsMessage() {
-    return this.page.getByText(/no listings found|no results|empty|nothing found/i)
+    return this.page.getByText(/no reports found|no results|empty|nothing found/i)
   }
 
   get deviceFilter() {

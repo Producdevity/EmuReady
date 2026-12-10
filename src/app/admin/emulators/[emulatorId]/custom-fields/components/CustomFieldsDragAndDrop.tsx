@@ -2,385 +2,187 @@
 
 import {
   DndContext,
+  type DragEndEvent,
   DragOverlay,
-  rectIntersection,
   KeyboardSensor,
   PointerSensor,
+  rectIntersection,
   useSensor,
   useSensors,
-  type DragEndEvent,
-  type DragStartEvent,
-  type DragOverEvent,
 } from '@dnd-kit/core'
-import { arrayMove, SortableContext, rectSortingStrategy } from '@dnd-kit/sortable'
-import { PlusCircle, GripVertical } from 'lucide-react'
-import { useState, useMemo } from 'react'
+import {
+  arrayMove,
+  rectSortingStrategy,
+  SortableContext,
+  sortableKeyboardCoordinates,
+} from '@dnd-kit/sortable'
+import { GripVertical, PlusCircle } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '@/components/ui'
+import {
+  applyFieldOrder,
+  getCategoryFields,
+  moveField,
+} from '@/features/emulators/custom-field-definitions/client/admin/field-order'
+import { type CustomFieldOutput } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { type CustomFieldDefinition, type CustomFieldCategory } from '@orm'
+import { type RouterOutput } from '@/types/trpc'
 import CategoryFormModal from './CategoryFormModal'
-import DroppableCategoryZone from './DroppableCategoryZone'
-
-type CustomFieldWithCategory = CustomFieldDefinition & {
-  category: CustomFieldCategory | null
-}
+import DroppableCategoryZone, {
+  getCategoryDropId,
+  getCategorySortId,
+} from './DroppableCategoryZone'
 
 interface Props {
   emulatorId: string
-  fields: CustomFieldWithCategory[]
-  categories: (CustomFieldCategory & { fields: CustomFieldDefinition[] })[]
-  onFieldEdit: (fieldId: string) => void
-  onFieldDelete: (fieldId: string) => void
+  fields: CustomFieldOutput[]
+  categories: RouterOutput['customFieldCategories']['getByEmulator']
+  onFieldEdit: (field: CustomFieldOutput) => void
   onRefresh: () => void
-}
-
-const DRAG_ACTIVATION_DISTANCE = 3
-
-/**
- * Check if two fields are in the same category (including both being uncategorized)
- */
-function areFieldsInSameCategory(
-  fieldCategoryId: string | null,
-  otherFieldCategoryId: string | null,
-): boolean {
-  return (
-    fieldCategoryId === otherFieldCategoryId ||
-    (fieldCategoryId === null && otherFieldCategoryId === null)
-  )
 }
 
 export default function CustomFieldsDragAndDrop(props: Props) {
   const utils = api.useUtils()
   const [activeId, setActiveId] = useState<string | null>(null)
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
-  const [localFields, setLocalFields] = useState<CustomFieldWithCategory[]>([])
-  const [localCategories, setLocalCategories] = useState<CustomFieldCategory[]>([])
+  const query = { emulatorId: props.emulatorId }
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: DRAG_ACTIVATION_DISTANCE,
-      },
-    }),
-    useSensor(KeyboardSensor),
+    useSensor(PointerSensor, { activationConstraint: { distance: 3 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
-  // Use local fields if we have them, otherwise use props
-  const displayFields = localFields.length > 0 ? localFields : props.fields
-
-  // Organize fields by category
-  const fieldsByCategory = useMemo(() => {
-    const grouped: Record<string, CustomFieldWithCategory[]> = {
-      uncategorized: [],
-    }
-
-    props.categories.forEach((cat) => {
-      grouped[cat.id] = []
-    })
-
-    displayFields.forEach((field) => {
-      const categoryId = field.categoryId || 'uncategorized'
-      if (!grouped[categoryId]) {
-        grouped[categoryId] = []
-      }
-      grouped[categoryId].push(field)
-    })
-
-    // Sort fields within each category by categoryOrder
-    Object.keys(grouped).forEach((catId) => {
-      grouped[catId].sort((a, b) => a.categoryOrder - b.categoryOrder)
-    })
-
-    return grouped
-  }, [displayFields, props.categories])
-
-  // Use local categories if we have them, otherwise use props
-  const displayCategories = localCategories.length > 0 ? localCategories : props.categories
-
-  // Sort categories by displayOrder
-  const sortedCategories = useMemo(() => {
-    return [...displayCategories].sort((a, b) => a.displayOrder - b.displayOrder)
-  }, [displayCategories])
-
-  const updateFieldMutation = api.customFieldDefinitions.update.useMutation({
-    onSuccess: async () => {
-      // Invalidate queries and wait for refetch to complete
-      await Promise.all([
-        utils.customFieldDefinitions.getByEmulator.invalidate({ emulatorId: props.emulatorId }),
-        utils.customFieldCategories.getByEmulator.invalidate({ emulatorId: props.emulatorId }),
-      ])
-
-      // Only clear local state after queries have refetched
-      setLocalFields([])
-      props.onRefresh()
+  const reorderFieldsMutation = api.customFieldDefinitions.reorder.useMutation({
+    scope: { id: 'custom-field-order' },
+    onMutate: async (order) => {
+      await utils.customFieldDefinitions.getByEmulator.cancel(query)
+      utils.customFieldDefinitions.getByEmulator.setData(
+        query,
+        (fields) => fields && applyFieldOrder(fields, order),
+      )
     },
-    onError: (error) => {
-      // Rollback to server state on error
-      setLocalFields([])
-      toast.error(`Failed to update field: ${getErrorMessage(error)}`)
+    onError: (error) => toast.error(error.message),
+    onSettled: () => {
+      const isLast = utils.customFieldDefinitions.reorder.isMutating() === 1
+      if (isLast) return utils.customFieldDefinitions.getByEmulator.invalidate(query)
     },
   })
 
-  const updateCategoryOrderMutation = api.customFieldCategories.updateOrder.useMutation({
-    onSuccess: async () => {
-      await utils.customFieldCategories.getByEmulator.invalidate({ emulatorId: props.emulatorId })
-      setLocalCategories([])
-      toast.success('Category order updated')
+  const reorderCategoriesMutation = api.customFieldCategories.updateOrder.useMutation({
+    scope: { id: 'custom-field-category-order' },
+    onMutate: async (order) => {
+      await utils.customFieldCategories.getByEmulator.cancel(query)
+      const positions = new Map(order.map((category) => [category.id, category.displayOrder]))
+      utils.customFieldCategories.getByEmulator.setData(query, (categories) =>
+        categories?.map((category) => ({
+          ...category,
+          displayOrder: positions.get(category.id) ?? category.displayOrder,
+        })),
+      )
     },
-    onError: (error) => {
-      setLocalCategories([])
-      toast.error(`Failed to update category order: ${getErrorMessage(error)}`)
+    onError: (error) => toast.error(error.message),
+    onSettled: () => {
+      const isLast = utils.customFieldCategories.updateOrder.isMutating() === 1
+      if (isLast) return utils.customFieldCategories.getByEmulator.invalidate(query)
     },
   })
 
-  function handleDragStart(event: DragStartEvent) {
-    const id = event.active.id as string
-    setActiveId(id)
+  const categories = [...props.categories].sort((a, b) => a.displayOrder - b.displayOrder)
+  const uncategorizedFields = getCategoryFields(props.fields, null)
+  const activeField = props.fields.find((field) => field.id === activeId)
+  const activeCategory = categories.find((category) => getCategorySortId(category.id) === activeId)
+
+  function moveCategory(overId: string) {
+    const from = categories.findIndex((category) => getCategorySortId(category.id) === activeId)
+    const to = categories.findIndex((category) => getCategorySortId(category.id) === overId)
+    if (from === -1 || to === -1 || from === to) return
+    reorderCategoriesMutation.mutate(
+      arrayMove(categories, from, to).map((category, displayOrder) => ({
+        id: category.id,
+        displayOrder,
+      })),
+    )
   }
 
-  function handleDragOver(_event: DragOverEvent) {
-    // Allow dragging to happen
-    return
-  }
-
-  function handleCategoryDragEnd(activeId: string, overId: string) {
-    // Check if over another category
-    if (!overId.startsWith('category-')) return
-
-    const activeCategory = sortedCategories.find((c) => `category-${c.id}` === activeId)
-    const overCategory = sortedCategories.find((c) => `category-${c.id}` === overId)
-
-    if (!activeCategory || !overCategory) return
-    if (activeCategory.id === overCategory.id) return
-
-    // Find indices in sorted array
-    const oldIndex = sortedCategories.findIndex((c) => c.id === activeCategory.id)
-    const newIndex = sortedCategories.findIndex((c) => c.id === overCategory.id)
-
-    if (oldIndex === -1 || newIndex === -1) return
-
-    // Reorder categories
-    const reordered = arrayMove(sortedCategories, oldIndex, newIndex)
-
-    // Optimistically update local state with new displayOrder
-    const reorderedWithDisplayOrder = reordered.map((cat, index) => ({
-      ...cat,
-      displayOrder: index,
-    }))
-    setLocalCategories(reorderedWithDisplayOrder)
-
-    // Update displayOrder for all categories on server
-    const updates = reordered.map((cat, index) => ({
-      id: cat.id,
-      displayOrder: index,
-    }))
-
-    updateCategoryOrderMutation.mutate(updates)
+  function getDropTarget(overId: string) {
+    const overField = props.fields.find((field) => field.id === overId)
+    if (overField) return { categoryId: overField.categoryId, overFieldId: overField.id }
+    if (overId === getCategoryDropId(null)) return { categoryId: null }
+    const category = categories.find((item) => getCategoryDropId(item.id) === overId)
+    return category ? { categoryId: category.id } : null
   }
 
   function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event
     setActiveId(null)
+    if (!event.over) return
+    const overId = String(event.over.id)
+    if (activeCategory) return moveCategory(overId)
 
-    if (!over) return
-
-    const activeId = active.id as string
-    const overId = over.id as string
-
-    // Check if we're dragging a category
-    if (activeId.startsWith('category-')) {
-      handleCategoryDragEnd(activeId, overId)
-      return
-    }
-
-    // Otherwise, we're dragging a field
-    const activeField = props.fields.find((f) => f.id === activeId)
-    if (!activeField) return
-
-    // Check if dropped on a category drop zone
-    if (overId.startsWith('category-dropzone-')) {
-      const targetCategoryId = overId.replace('category-dropzone-', '')
-      const newCategoryId = targetCategoryId === 'uncategorized' ? null : targetCategoryId
-
-      // Only update if category changed
-      if (activeField.categoryId !== newCategoryId) {
-        // Find the highest categoryOrder in the target category
-        const targetFields = fieldsByCategory[targetCategoryId] || []
-        const maxOrder = targetFields.reduce((max, f) => Math.max(max, f.categoryOrder), -1)
-        const newOrder = maxOrder + 1
-
-        // Optimistically update local state immediately
-        setLocalFields(
-          props.fields.map((f) =>
-            f.id === activeField.id
-              ? { ...f, categoryId: newCategoryId, categoryOrder: newOrder }
-              : f,
-          ),
-        )
-
-        // Send update to server
-        updateFieldMutation.mutate({
-          id: activeField.id,
-          categoryId: newCategoryId,
-          categoryOrder: newOrder,
-        })
-      }
-      return
-    }
-
-    // Check if dropped on a field
-    const overField = props.fields.find((f) => f.id === overId)
-    if (!overField) return
-
-    // If fields are in the same category, reorder within that category
-    if (activeField.categoryId === overField.categoryId) {
-      const categoryId = activeField.categoryId || 'uncategorized'
-      const fieldsInCategory = fieldsByCategory[categoryId] || []
-      const oldIndex = fieldsInCategory.findIndex((f) => f.id === activeId)
-      const targetIndex = fieldsInCategory.findIndex((f) => f.id === overId)
-
-      if (oldIndex !== targetIndex && oldIndex !== -1 && targetIndex !== -1) {
-        // Reorder the fields array
-        const reordered = arrayMove(fieldsInCategory, oldIndex, targetIndex)
-
-        // Optimistically update all fields in this category with their new order
-        setLocalFields(
-          props.fields.map((f) => {
-            if (!areFieldsInSameCategory(f.categoryId, activeField.categoryId)) return f
-
-            // Find this field's new position in the reordered array
-            const newPosition = reordered.findIndex((rf) => rf.id === f.id)
-            if (newPosition !== -1) {
-              return { ...f, categoryOrder: newPosition }
-            }
-            return f
-          }),
-        )
-
-        // Send update to server - just update the dragged field
-        // The server will see the new categoryOrder and the UI already shows the change
-        updateFieldMutation.mutate({
-          id: activeField.id,
-          categoryOrder: targetIndex,
-        })
-      }
-    } else {
-      // Fields are in different categories - move the field to the target category
-      const newCategoryId = overField.categoryId
-      const targetCategoryKey = newCategoryId || 'uncategorized'
-      const targetFields = fieldsByCategory[targetCategoryKey] || []
-      const maxOrder = targetFields.reduce((max, f) => Math.max(max, f.categoryOrder), -1)
-      const newOrder = maxOrder + 1
-
-      // Optimistically update local state immediately
-      setLocalFields(
-        props.fields.map((f) =>
-          f.id === activeField.id
-            ? { ...f, categoryId: newCategoryId, categoryOrder: newOrder }
-            : f,
-        ),
-      )
-
-      // Send update to server
-      updateFieldMutation.mutate({
-        id: activeField.id,
-        categoryId: newCategoryId,
-        categoryOrder: newOrder,
-      })
-    }
+    const target = getDropTarget(overId)
+    const order = target && moveField(props.fields, String(event.active.id), target)
+    if (order) reorderFieldsMutation.mutate({ emulatorId: props.emulatorId, ...order })
   }
-
-  function handleCategoryModalSuccess() {
-    setIsCategoryModalOpen(false)
-    props.onRefresh()
-  }
-
-  const activeField = activeId ? props.fields.find((f) => f.id === activeId) : null
-  const activeCategory = activeId?.startsWith('category-')
-    ? sortedCategories.find((c) => `category-${c.id}` === activeId)
-    : null
-
-  const isDraggingCategory = activeId?.startsWith('category-') ?? false
-
-  // Only category IDs for parent SortableContext
-  const categoryIds = sortedCategories.map((c) => `category-${c.id}`)
 
   return (
     <>
       <DndContext
+        id="custom-fields"
         sensors={sensors}
         collisionDetection={rectIntersection}
-        onDragStart={handleDragStart}
-        onDragOver={handleDragOver}
+        onDragStart={(event) => setActiveId(String(event.active.id))}
+        onDragCancel={() => setActiveId(null)}
         onDragEnd={handleDragEnd}
       >
         <div className="space-y-6">
-          {/* Categories Section */}
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Categories</h2>
+          <section>
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <h2 className="text-2xl font-bold">Categories</h2>
               <Button icon={PlusCircle} onClick={() => setIsCategoryModalOpen(true)} size="sm">
                 Create Category
               </Button>
             </div>
 
-            <SortableContext items={categoryIds} strategy={rectSortingStrategy}>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                {sortedCategories.map((category) => {
-                  const fieldsInCategory = fieldsByCategory[category.id] || []
-
-                  // Check if we're dragging a field from outside this category
-                  const draggingFieldFromOutside = Boolean(
-                    activeField && activeField.categoryId !== category.id,
-                  )
-
-                  return (
-                    <DroppableCategoryZone
-                      key={category.id}
-                      sortableId={`category-${category.id}`}
-                      category={category}
-                      fields={fieldsInCategory}
-                      emulatorId={props.emulatorId}
-                      onFieldEdit={props.onFieldEdit}
-                      onFieldDelete={props.onFieldDelete}
-                      onRefresh={props.onRefresh}
-                      isDraggingCategory={isDraggingCategory}
-                      disableFieldSorting={draggingFieldFromOutside}
-                    />
-                  )
-                })}
+            <SortableContext
+              items={categories.map((category) => getCategorySortId(category.id))}
+              strategy={rectSortingStrategy}
+            >
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {categories.map((category) => (
+                  <DroppableCategoryZone
+                    key={category.id}
+                    category={category}
+                    fields={getCategoryFields(props.fields, category.id)}
+                    emulatorId={props.emulatorId}
+                    onFieldEdit={props.onFieldEdit}
+                    onRefresh={props.onRefresh}
+                    isDraggingCategory={Boolean(activeCategory)}
+                  />
+                ))}
               </div>
             </SortableContext>
-          </div>
+          </section>
 
-          {/* Uncategorized Section */}
-          {fieldsByCategory.uncategorized && fieldsByCategory.uncategorized.length > 0 && (
-            <div>
-              <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
-                Uncategorized Fields
-              </h2>
+          {(uncategorizedFields.length > 0 || activeField) && (
+            <section>
+              <h2 className="mb-4 text-xl font-bold">Uncategorized Fields</h2>
               <DroppableCategoryZone
                 category={null}
-                fields={fieldsByCategory.uncategorized}
+                fields={uncategorizedFields}
                 emulatorId={props.emulatorId}
                 onFieldEdit={props.onFieldEdit}
-                onFieldDelete={props.onFieldDelete}
                 onRefresh={props.onRefresh}
-                isDraggingCategory={isDraggingCategory}
-                disableFieldSorting={Boolean(activeField && activeField.categoryId !== null)}
+                isDraggingCategory={Boolean(activeCategory)}
               />
-            </div>
+            </section>
           )}
 
-          {/* Empty State */}
           {props.fields.length === 0 && (
-            <div className="text-center py-12 border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg">
-              <p className="text-gray-500 dark:text-gray-400 text-lg">
+            <div className="rounded-lg border-2 border-dashed border-gray-300 py-12 text-center dark:border-gray-700">
+              <p className="text-lg text-gray-600 dark:text-gray-400">
                 No custom fields defined yet.
               </p>
-              <p className="text-gray-400 dark:text-gray-500 text-sm mt-2">
+              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                 Create a custom field to get started.
               </p>
             </div>
@@ -388,23 +190,14 @@ export default function CustomFieldsDragAndDrop(props: Props) {
         </div>
 
         <DragOverlay dropAnimation={null}>
-          {activeCategory ? (
-            <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-2xl border-2 border-blue-500 dark:border-blue-400 cursor-grabbing opacity-90 min-w-[200px]">
-              <div className="flex items-center gap-2">
-                <GripVertical className="h-5 w-5 text-gray-400 flex-shrink-0" />
-                <span className="font-semibold text-gray-900 dark:text-gray-100">
-                  {activeCategory.name}
-                </span>
-              </div>
+          {(activeCategory || activeField) && (
+            <div className="flex max-w-xs cursor-grabbing items-center gap-2 rounded-lg border-2 border-blue-500 bg-white p-3 shadow-2xl dark:border-blue-400 dark:bg-gray-800">
+              <GripVertical className="size-5 shrink-0 text-gray-400" aria-hidden="true" />
+              <span className="truncate font-medium">
+                {activeCategory?.name ?? activeField?.label}
+              </span>
             </div>
-          ) : activeField ? (
-            <div className="bg-white dark:bg-gray-800 p-3 rounded-lg shadow-2xl border-2 border-blue-500 dark:border-blue-400 cursor-grabbing max-w-xs">
-              <div className="flex items-center gap-2">
-                <GripVertical className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                <span className="font-medium truncate">{activeField.label}</span>
-              </div>
-            </div>
-          ) : null}
+          )}
         </DragOverlay>
       </DndContext>
 
@@ -412,9 +205,12 @@ export default function CustomFieldsDragAndDrop(props: Props) {
         <CategoryFormModal
           emulatorId={props.emulatorId}
           categoryToEdit={null}
-          isOpen={isCategoryModalOpen}
+          isOpen
           onClose={() => setIsCategoryModalOpen(false)}
-          onSuccess={handleCategoryModalSuccess}
+          onSuccess={() => {
+            setIsCategoryModalOpen(false)
+            props.onRefresh()
+          }}
         />
       )}
     </>

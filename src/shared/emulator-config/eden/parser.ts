@@ -1,172 +1,131 @@
-import { DEFAULT_CONFIG } from '@/server/utils/emulator-config/eden/eden.defaults'
-import { EDEN_FIELD_MAPPINGS, edenConfigValueToCustomValue } from './mapping'
-import { formatEdenResolutionMultiplier } from './resolution'
+import { formatCountLabel } from '@/utils/text'
+import { EDEN_DRIVER_FIELD, EDEN_FIELD_MAPPINGS, EDEN_RESOLUTION_FIELDS } from './mapping'
+import { findEdenResolutionOption } from './resolution'
+import type { EdenConfigSection } from './types'
 import type { CustomFieldImportDefinition, EmulatorConfigImportResult } from '../types'
-import type { EdenConfig } from '@/server/utils/emulator-config/eden/eden.types'
 
-interface EdenIniSections {
-  [section: string]: Record<string, string>
-}
+type EdenIniSections = Map<string, Map<string, string>>
 
-function cloneDefaultConfig(): EdenConfig {
-  return JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as EdenConfig
+interface ImportedSetting {
+  raw: string
+  /** Undefined when the form has no answer for the value in the file. */
+  answer: string | number | boolean | undefined
 }
 
 function parseIni(raw: string): EdenIniSections {
-  const sections: EdenIniSections = {}
-  let currentSection = 'Global'
+  const sections: EdenIniSections = new Map()
+  let current = new Map<string, string>()
 
-  raw.split(/\r?\n/).forEach((line) => {
+  for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim()
-    if (trimmed.length === 0 || trimmed.startsWith(';') || trimmed.startsWith('#')) return
+    if (trimmed === '' || trimmed.startsWith(';') || trimmed.startsWith('#')) continue
 
     if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
-      currentSection = trimmed.slice(1, -1).trim()
-      if (!sections[currentSection]) sections[currentSection] = {}
-      return
+      const name = trimmed.slice(1, -1).trim()
+      current = sections.get(name) ?? new Map()
+      sections.set(name, current)
+      continue
     }
 
     const equalsIndex = trimmed.indexOf('=')
-    if (equalsIndex === -1) return
-
-    const key = trimmed.slice(0, equalsIndex).trim()
-    const value = trimmed.slice(equalsIndex + 1).trim()
-
-    if (!sections[currentSection]) sections[currentSection] = {}
-    sections[currentSection][key] = value
-  })
+    if (equalsIndex === -1) continue
+    current.set(trimmed.slice(0, equalsIndex).trim(), trimmed.slice(equalsIndex + 1).trim())
+  }
 
   return sections
 }
 
-function parsePrimitive(value: string): string | number | boolean {
-  const lower = value.toLowerCase()
-  if (lower === 'true') return true
-  if (lower === 'false') return false
-
-  const num = Number(value)
-  return Number.isNaN(num) ? value : num
+function readSetting(
+  sections: EdenIniSections,
+  section: EdenConfigSection,
+  key: string,
+): string | undefined {
+  const entries = sections.get(section)
+  if (!entries || entries.get(`${key}\\use_global`) === 'true') return undefined
+  return entries.get(key) || undefined
 }
 
-function applySectionEntries(
-  config: EdenConfig,
-  sectionName: string,
-  entries: Record<string, string>,
-) {
-  const section = config[sectionName as keyof EdenConfig]
-  if (!section || typeof section !== 'object') return
-
-  for (const [rawKey, rawValue] of Object.entries(entries)) {
-    const [baseKey, modifier] = rawKey.split('\\')
-    const configEntry = section[baseKey as keyof typeof section]
-
-    if (!configEntry || typeof configEntry !== 'object') continue
-
-    if (modifier === 'use_global') {
-      if ('use_global' in configEntry) {
-        ;(configEntry as { use_global: boolean }).use_global = rawValue === 'true'
-      }
-      continue
-    }
-
-    if (modifier === 'default') {
-      if ('default' in configEntry) {
-        ;(configEntry as { default: unknown }).default = parsePrimitive(rawValue)
-      }
-      continue
-    }
-
-    if ('value' in configEntry) {
-      ;(configEntry as { value: unknown }).value = parsePrimitive(rawValue)
-    }
-  }
+function readDriver(sections: EdenIniSections): ImportedSetting | undefined {
+  const raw = readSetting(sections, 'GpuDriver', 'driver_path')
+  // The form matches the file name with its driver list.
+  return raw === undefined ? undefined : { raw, answer: raw.split('/').pop() || undefined }
 }
 
-function buildConfigFromIni(raw: string): EdenConfig {
-  const config = cloneDefaultConfig()
-  const sections = parseIni(raw)
+function readResolution(
+  sections: EdenIniSections,
+  field: CustomFieldImportDefinition,
+): ImportedSetting | undefined {
+  const raw = readSetting(sections, 'Renderer', 'resolution_setup')
+  if (raw === undefined) return undefined
+  return { raw, answer: findEdenResolutionOption(Number(raw), field.options) }
+}
 
-  for (const [sectionName, entries] of Object.entries(sections)) {
-    applySectionEntries(config, sectionName, entries)
-  }
+function readMappedSetting(
+  sections: EdenIniSections,
+  field: CustomFieldImportDefinition,
+): ImportedSetting | undefined {
+  const mapping = EDEN_FIELD_MAPPINGS.get(field.name)
+  if (!mapping) return undefined
 
-  return config
+  const raw =
+    (mapping.switchKey && readSetting(sections, mapping.section, mapping.switchKey)) ??
+    readSetting(sections, mapping.section, mapping.key)
+  if (raw === undefined) return undefined
+
+  const answer = mapping.fromConfig(raw)
+  const isOffered =
+    !field.options?.length || field.options.some((option) => option.value === String(answer))
+  return { raw, answer: isOffered ? answer : undefined }
+}
+
+function isEdenSetting(field: CustomFieldImportDefinition): boolean {
+  return (
+    field.name === EDEN_DRIVER_FIELD ||
+    EDEN_RESOLUTION_FIELDS.has(field.name) ||
+    EDEN_FIELD_MAPPINGS.has(field.name)
+  )
+}
+
+function readField(
+  sections: EdenIniSections,
+  field: CustomFieldImportDefinition,
+): ImportedSetting | undefined {
+  if (field.name === EDEN_DRIVER_FIELD) return readDriver(sections)
+  if (EDEN_RESOLUTION_FIELDS.has(field.name)) return readResolution(sections, field)
+  return readMappedSetting(sections, field)
 }
 
 export function parseEdenConfigFromIni(
   raw: string,
   customFields: CustomFieldImportDefinition[],
 ): EmulatorConfigImportResult {
-  const config = buildConfigFromIni(raw)
-
+  const sections = parseIni(raw)
   const values: { id: string; value: unknown }[] = []
   const missing: string[] = []
   const warnings: string[] = []
+  let absentCount = 0
 
   for (const field of customFields) {
-    const mapping = EDEN_FIELD_MAPPINGS[field.name]
-    if (!mapping) {
-      if (field.defaultValue !== undefined && field.defaultValue !== null) {
-        values.push({ id: field.id, value: field.defaultValue })
-      } else if (field.isRequired) {
-        missing.push(field.label)
-      }
+    const setting = readField(sections, field)
+    if (setting?.answer !== undefined) {
+      values.push({ id: field.id, value: setting.answer })
       continue
     }
 
-    const section = config[mapping.section]
-    const entry = section?.[mapping.key as keyof typeof section]
-
-    if (!entry || typeof entry !== 'object' || !('value' in entry)) {
-      if (field.defaultValue !== undefined && field.defaultValue !== null) {
-        values.push({ id: field.id, value: field.defaultValue })
-      } else if (field.isRequired) {
-        missing.push(field.label)
-      }
-      continue
+    if (setting) {
+      warnings.push(`${field.label}: the form has no choice for "${setting.raw}" from this file.`)
+    } else if (isEdenSetting(field)) {
+      absentCount += 1
     }
 
-    const rawValue = (entry as { value: unknown }).value
+    const hasDefault = field.defaultValue !== undefined && field.defaultValue !== null
+    if (field.isRequired && !hasDefault) missing.push(field.label)
+  }
 
-    if (mapping.key === 'driver_path') {
-      // Special handling: extract filename from absolute path and pass it through.
-      // The form component will reconcile this filename with the fetched driver list
-      // and replace it with the canonical option value.
-      const str = String(rawValue ?? '')
-      const filename = str.split('/').pop() || str
-      if (filename) {
-        values.push({ id: field.id, value: filename })
-      } else if (field.defaultValue !== undefined && field.defaultValue !== null) {
-        values.push({ id: field.id, value: field.defaultValue })
-      } else if (field.isRequired) {
-        missing.push(field.label)
-      }
-      continue
-    }
-
-    if (mapping.key === 'resolution_setup') {
-      if (typeof rawValue === 'number') {
-        const value = formatEdenResolutionMultiplier(rawValue)
-        values.push({ id: field.id, value })
-      } else if (field.defaultValue !== undefined && field.defaultValue !== null) {
-        values.push({ id: field.id, value: field.defaultValue })
-      } else if (field.isRequired) {
-        missing.push(field.label)
-      }
-      continue
-    }
-
-    const parsedValue = edenConfigValueToCustomValue(mapping.key, rawValue)
-    if (parsedValue === undefined) {
-      if (field.defaultValue !== undefined && field.defaultValue !== null) {
-        values.push({ id: field.id, value: field.defaultValue })
-      } else if (field.isRequired) {
-        missing.push(field.label)
-      }
-      continue
-    }
-
-    values.push({ id: field.id, value: parsedValue })
+  if (absentCount > 0) {
+    warnings.push(
+      `${formatCountLabel('setting', absentCount)} not found in this file. Check the answers we could not fill in.`,
+    )
   }
 
   return { values, missing, warnings }

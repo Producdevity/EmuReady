@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { setTimeout } from 'node:timers/promises'
 import { afterAll, beforeAll } from 'vitest'
 import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
 import {
@@ -25,6 +24,7 @@ import {
   Role,
   type User,
 } from '@orm/client'
+import { getBackendPid } from './locks'
 
 const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
 if (
@@ -311,8 +311,7 @@ export function holdTransaction(operation: (tx: Prisma.TransactionClient) => Pro
   const done = db.$transaction(
     async (tx) => {
       await operation(tx)
-      const [row] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`
-      ready.resolve(row?.pid ?? 0)
+      ready.resolve(await getBackendPid(tx))
       await release.promise
     },
     { timeout: 20_000 },
@@ -325,21 +324,6 @@ export function holdTransaction(operation: (tx: Prisma.TransactionClient) => Pro
       return done
     },
   }
-}
-
-// Resolves once a statement of another session waits for a lock held by blockingPid.
-export async function waitUntilBlockedBy(blockingPid: number) {
-  const deadline = Date.now() + 5_000
-  while (Date.now() < deadline) {
-    const [row] = await db.$queryRaw<{ blocked: boolean }[]>`
-      SELECT EXISTS (
-        SELECT 1 FROM pg_stat_activity WHERE ${blockingPid} = ANY(pg_blocking_pids(pid))
-      ) AS blocked
-    `
-    if (row?.blocked) return
-    await setTimeout(10)
-  }
-  throw new Error(`No statement waited for a lock held by ${blockingPid}`)
 }
 
 export function names(users: User[], ids: string[]) {

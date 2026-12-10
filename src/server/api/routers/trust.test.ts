@@ -6,11 +6,14 @@ import { Role, TrustAction } from '@orm'
 vi.unmock('@/server/api/trpc')
 vi.unmock('@/server/api/root')
 
-const mockApplyMonthlyActiveBonus = vi.fn().mockResolvedValue({ processedUsers: 0, errors: [] })
+const mockPayMonthlyBonus = vi.fn().mockResolvedValue({ processedUsers: 0, errors: [] })
 const mockApplyManualAdjustment = vi.fn().mockResolvedValue(undefined)
 
+vi.mock('@/features/trust/monthly-bonus/server/monthly-bonus.service', () => ({
+  payMonthlyBonus: (...args: unknown[]) => mockPayMonthlyBonus(...args),
+}))
+
 vi.mock('@/lib/trust/service', () => ({
-  applyMonthlyActiveBonus: (...args: unknown[]) => mockApplyMonthlyActiveBonus(...args),
   TrustService: vi.fn().mockImplementation(function MockTrustService() {
     return {
       applyManualAdjustment: (...args: unknown[]) => mockApplyManualAdjustment(...args),
@@ -91,7 +94,7 @@ describe('trust router permission checks', () => {
     ).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
     expect(mockPrismaTrustActionLogFindMany).not.toHaveBeenCalled()
     expect(mockPrismaTrustActionLogCount).not.toHaveBeenCalled()
-    expect(mockApplyMonthlyActiveBonus).not.toHaveBeenCalled()
+    expect(mockPayMonthlyBonus).not.toHaveBeenCalled()
     expect(mockApplyManualAdjustment).not.toHaveBeenCalled()
   })
 
@@ -216,7 +219,7 @@ describe('trust router permission checks', () => {
           /Super Admin|insufficient|forbidden/i,
         )
 
-        expect(mockApplyMonthlyActiveBonus).not.toHaveBeenCalled()
+        expect(mockPayMonthlyBonus).not.toHaveBeenCalled()
       })
     })
 
@@ -225,7 +228,7 @@ describe('trust router permission checks', () => {
 
       await caller.runMonthlyActiveBonus({})
 
-      expect(mockApplyMonthlyActiveBonus).toHaveBeenCalledTimes(1)
+      expect(mockPayMonthlyBonus).toHaveBeenCalledTimes(1)
     })
   })
 

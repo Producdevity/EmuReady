@@ -255,7 +255,7 @@ export const adminRouter = createTRPCRouter({
     // Invalidate listing stats cache
     listingStatsCache.delete(LISTING_STATS_CACHE_KEY)
 
-    return { success: true, message: 'Listing deleted successfully' }
+    return { success: true, message: 'Report deleted successfully' }
   }),
 
   bulkApprove: protectedProcedure
@@ -272,7 +272,7 @@ export const adminRouter = createTRPCRouter({
       })
       if (result.approvedCount + result.rejectedCount === 0)
         return AppError.badRequest(
-          'No valid pending listings found to approve. The listings may have already been processed.',
+          'No valid pending reports found to approve. The reports may have already been processed.',
         )
       return {
         success: true,
@@ -297,7 +297,7 @@ export const adminRouter = createTRPCRouter({
       })
       if (result.rejectedCount === 0)
         return AppError.badRequest(
-          'No valid pending listings found to reject. The listings may have already been processed.',
+          'No valid pending reports found to reject. The reports may have already been processed.',
         )
       return {
         success: true,

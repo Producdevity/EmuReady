@@ -6,13 +6,14 @@ import { useState } from 'react'
 import UnauthenticatedPage from '@/components/auth/UnauthenticatedPage'
 import { Button, LoadingSpinner } from '@/components/ui'
 import { CustomFieldConfigModal } from '@/features/emulators/custom-field-config/client/admin/CustomFieldConfigModal'
+import { CustomFieldFormModal } from '@/features/emulators/custom-field-definitions/client/admin/CustomFieldFormModal'
+import { type CustomFieldOutput } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
 import { api } from '@/lib/api'
 import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
 import ApplyTemplatesModal from './components/ApplyTemplatesModal'
-import CustomFieldFormModal from './components/CustomFieldFormModal'
 import CustomFieldsDragAndDrop from './components/CustomFieldsDragAndDrop'
 import FeedbackCard from './components/FeedbackCard'
 
@@ -24,7 +25,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false)
   const [isApplyTemplatesModalOpen, setIsApplyTemplatesModalOpen] = useState(false)
   const [isJsonModalOpen, setIsJsonModalOpen] = useState(false)
-  const [editingFieldId, setEditingFieldId] = useState<string | null>(null)
+  const [editingField, setEditingField] = useState<CustomFieldOutput | null>(null)
 
   const userQuery = api.users.me.useQuery()
   const emulatorQuery = api.emulators.byId.useQuery(
@@ -80,29 +81,14 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
 
   const canApplyTemplates = hasRolePermission(user.role, Role.SUPER_ADMIN)
 
-  function handleOpenCreateModal() {
-    setEditingFieldId(null)
+  function handleOpenForm(field: CustomFieldOutput | null) {
+    setEditingField(field)
     setIsFormModalOpen(true)
-  }
-
-  function handleOpenEditModal(fieldId: string) {
-    setEditingFieldId(fieldId)
-    setIsFormModalOpen(true)
-  }
-
-  function handleCloseModal() {
-    setIsFormModalOpen(false)
-    setEditingFieldId(null)
-    void customFieldDefinitionsQuery.refetch()
   }
 
   function handleRefresh() {
     void customFieldDefinitionsQuery.refetch()
     void categoriesQuery.refetch()
-  }
-
-  function handleFieldDelete() {
-    void customFieldDefinitionsQuery.refetch()
   }
 
   if (customFieldDefinitionsQuery.isLoading || categoriesQuery.isLoading) {
@@ -190,7 +176,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
               Apply Templates
             </Button>
           )}
-          <Button icon={PlusCircle} onClick={handleOpenCreateModal}>
+          <Button icon={PlusCircle} onClick={() => handleOpenForm(null)}>
             Add Custom Field
           </Button>
         </div>
@@ -200,16 +186,16 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
         emulatorId={props.emulatorId}
         fields={customFieldDefinitionsQuery.data ?? []}
         categories={categoriesQuery.data ?? []}
-        onFieldEdit={handleOpenEditModal}
-        onFieldDelete={handleFieldDelete}
+        onFieldEdit={handleOpenForm}
         onRefresh={handleRefresh}
       />
 
       {isFormModalOpen && (
         <CustomFieldFormModal
           emulatorId={props.emulatorId}
-          fieldIdToEdit={editingFieldId}
-          onClose={handleCloseModal}
+          field={editingField}
+          categories={categoriesQuery.data ?? []}
+          onClose={() => setIsFormModalOpen(false)}
         />
       )}
 

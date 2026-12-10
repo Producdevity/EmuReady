@@ -474,7 +474,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
 
       const configResult = generateEmulatorConfig({
         listingId: listing.id,
-        packageName: input.packageName || null,
+        packageName: input.packageName,
         gameId: listing.game.id,
         emulatorName: listing.emulator.name,
         customFieldValues: listing.customFieldValues.map((cfv) => ({
