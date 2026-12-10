@@ -7,6 +7,7 @@ export const EmulatorSortField = z.enum(['name', 'systemCount', 'listingCount'])
 export const GetEmulatorsSchema = z
   .object({
     search: z.string().optional(),
+    systemId: z.string().uuid().optional(),
     limit: z.number().int().safe().default(20),
     offset: z.number().int().safe().default(0),
     page: z.number().int().safe().optional(),

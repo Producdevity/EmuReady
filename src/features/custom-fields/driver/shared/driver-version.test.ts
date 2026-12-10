@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   findDriverReleaseByFilename,
   normalizeFilename,
-  reconcileDriverValue,
+  getDriverLabel,
+  isListedDriverValue,
 } from './driver-version'
 import { type DriverRelease } from './driver-version.schemas'
 
@@ -27,12 +28,13 @@ describe('driver version values', () => {
     expect(findDriverReleaseByFilename(releases, '/gpu_drivers/turnip_B.zip')).toBe(releases[1])
   })
 
-  it('reconciles plain filename to canonical value', () => {
-    expect(reconcileDriverValue('turnip_A.zip', releases)).toBe('[Repo] Turnip A|||turnip_A.zip')
+  it('tells a listed driver from typed text', () => {
+    expect(isListedDriverValue('[Repo] Turnip A|||turnip_A.zip')).toBe(true)
+    expect(isListedDriverValue('turnip_A.zip')).toBe(false)
   })
 
-  it('returns null when current is already canonical or not found', () => {
-    expect(reconcileDriverValue('[Repo] Turnip A|||turnip_A.zip', releases)).toBeNull()
-    expect(reconcileDriverValue('unknown.zip', releases)).toBeNull()
+  it('shows the name of a listed driver without its filename', () => {
+    expect(getDriverLabel('[Repo] Turnip A|||turnip_A.zip')).toBe('[Repo] Turnip A')
+    expect(getDriverLabel('My own driver')).toBe('My own driver')
   })
 })

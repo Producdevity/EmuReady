@@ -1,5 +1,3 @@
-import { getDriverVersions } from '@/features/custom-fields/driver/server/driver-catalog'
-import { DriverVersionsSchema } from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import { toHandheldVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
 import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
 import {
@@ -134,8 +132,6 @@ export const coreRouter = createTRPCRouter({
       pagination: result.pagination,
     }
   }),
-
-  driverVersions: publicProcedure.output(DriverVersionsSchema).query(getDriverVersions),
 
   byId: publicProcedure.input(GetListingByIdSchema).query(async ({ ctx, input }) => {
     const userRole = ctx.session?.user?.role

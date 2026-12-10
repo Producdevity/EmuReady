@@ -5,14 +5,7 @@ import { Database, Pencil, PencilLine, Sparkles, ArrowRight } from 'lucide-react
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect, type FormEvent } from 'react'
-import {
-  LoadingSpinner,
-  Button,
-  Input,
-  ImageSelectorSwitcher,
-  Autocomplete,
-  type AutocompleteOptionBase,
-} from '@/components/ui'
+import { LoadingSpinner, Button, Input, ImageSelectorSwitcher, Autocomplete } from '@/components/ui'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -20,12 +13,6 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
 import NotSignedInMessage from './components/NotSignedInMessage'
-
-interface SystemOption extends AutocompleteOptionBase {
-  id: string
-  name: string
-  tgdbPlatformId: number | null
-}
 
 function AddGamePage() {
   const router = useRouter()
@@ -249,18 +236,14 @@ function AddGamePage() {
             </div>
 
             <div>
-              <Autocomplete<SystemOption>
+              <Autocomplete
                 label="System"
                 placeholder="Search for a system..."
+                searchPlaceholder="Search systems..."
                 value={systemId}
                 onChange={(value) => setSystemId(value ?? '')}
-                items={systemsQuery.data ?? []}
-                optionToValue={(option) => option.id}
-                optionToLabel={(option) => option.name}
-                filterKeys={['name']}
-                minCharsToTrigger={0}
+                options={systemsQuery.data ?? []}
                 disabled={systemsQuery.isPending}
-                className="w-full"
               />
             </div>
 

@@ -6,12 +6,6 @@ import { Input, Autocomplete, SegmentedControl, type SegmentedControlOption } fr
 import { api } from '@/lib/api'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
-import type { AutocompleteOptionBase } from '@/components/ui/form/Autocomplete'
-
-interface SystemOption extends AutocompleteOptionBase {
-  id: string
-  name: string
-}
 
 type ListingFilterValue = 'all' | 'withListings' | 'noListings'
 
@@ -64,24 +58,16 @@ function GameFilters(props: Props) {
         className="flex-1"
       />
 
-      <div className="relative">
-        <div className="relative flex items-center bg-white/80 dark:bg-gray-800/80 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 focus-within:ring-2 focus-within:ring-blue-500 transition-all duration-200">
-          <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400 dark:text-gray-500">
-            <Joystick className="w-5 h-5" />
-          </span>
-          <Autocomplete<SystemOption>
-            placeholder="All systems..."
-            value={props.systemId || null}
-            onChange={props.onSystemChange}
-            items={props.systems ?? []}
-            optionToValue={(option) => option.id}
-            optionToLabel={(option) => option.name}
-            filterKeys={['name']}
-            minCharsToTrigger={0}
-            className="[&>div]:border-none [&>div]:shadow-none [&>div]:bg-transparent [&_input]:bg-transparent [&_input]:border-none [&_input]:pl-10 [&_input]:shadow-none"
-          />
-        </div>
-      </div>
+      <Autocomplete
+        aria-label="System"
+        placeholder="All systems"
+        searchPlaceholder="Search systems..."
+        value={props.systemId}
+        onChange={props.onSystemChange}
+        options={props.systems ?? []}
+        leftIcon={<Joystick className="w-5 h-5" />}
+        className="w-full md:w-64"
+      />
 
       {isModerator && props.onListingFilterChange ? (
         <SegmentedControl

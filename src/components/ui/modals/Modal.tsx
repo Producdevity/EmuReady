@@ -33,18 +33,13 @@ export function Modal({ onClose, ...props }: Props) {
   const closeOnEscape = props.closeOnEscape ?? true
 
   useEffect(() => {
-    if (!closeOnEscape) return
+    if (!closeOnEscape || !props.isOpen) return
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      // An open list inside the modal handles Escape first.
+      if (event.key === 'Escape' && !event.defaultPrevented) onClose()
     }
-    if (props.isOpen) {
-      document.addEventListener('keydown', handleEscape)
-    } else {
-      document.removeEventListener('keydown', handleEscape)
-    }
-    return () => {
-      document.removeEventListener('keydown', handleEscape)
-    }
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
   }, [closeOnEscape, onClose, props.isOpen])
 
   if (!props.isOpen) return null

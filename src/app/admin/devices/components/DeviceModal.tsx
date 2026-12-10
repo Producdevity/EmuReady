@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Button, Input, Modal, Autocomplete } from '@/components/ui'
-import { LOOKUP_PAGINATION } from '@/data/constants'
+import { toSocOption, useSocOptions } from '@/features/hardware/soc/client/hooks/useSocOptions'
 import { api } from '@/lib/api'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -55,19 +55,7 @@ function DeviceModalForm(props: FormProps) {
   const createDevice = api.devices.create.useMutation()
   const updateDevice = api.devices.update.useMutation()
   const deviceBrandsQuery = api.deviceBrands.get.useQuery({ limit: 100 })
-  const utils = api.useUtils()
-  const loadSocs = useCallback(
-    async (search: string) => {
-      const result = await utils.socs.options.fetch({
-        search: search || undefined,
-        limit: LOOKUP_PAGINATION.DEFAULT_LIMIT,
-      })
-      return result.socs
-    },
-    [utils],
-  )
-  const initialSoc = props.deviceData?.soc
-  const selectedSocs = useMemo(() => (initialSoc ? [initialSoc] : []), [initialSoc])
+  const socOptions = useSocOptions()
 
   const [brandId, setBrandId] = useState(props.deviceData?.brandId ?? '')
   const [modelName, setModelName] = useState(props.deviceData?.modelName ?? '')
@@ -106,14 +94,13 @@ function DeviceModalForm(props: FormProps) {
           Brand
         </label>
         <Autocomplete
+          id="brand"
+          aria-label="Brand"
           value={brandId}
           onChange={(value) => setBrandId(value ?? '')}
-          items={deviceBrandsQuery.data ?? []}
-          optionToValue={(brand) => brand.id}
-          optionToLabel={(brand) => brand.name}
+          options={deviceBrandsQuery.data ?? []}
           placeholder="Select a brand..."
-          className="w-full"
-          filterKeys={['name']}
+          searchPlaceholder="Search brands..."
         />
       </div>
 
@@ -139,16 +126,14 @@ function DeviceModalForm(props: FormProps) {
           SoC (Optional)
         </label>
         <Autocomplete
+          id="soc"
+          aria-label="SoC (Optional)"
           value={socId}
           onChange={(value) => setSocId(value ?? '')}
-          id="soc"
-          items={selectedSocs}
-          loadItems={loadSocs}
-          optionToValue={(soc) => soc.id}
-          optionToLabel={(soc) => `${soc.manufacturer} ${soc.name}`}
+          options={socOptions}
+          selectedOption={props.deviceData?.soc && toSocOption(props.deviceData.soc)}
           placeholder="Select a SoC..."
-          className="w-full"
-          filterKeys={['name', 'manufacturer']}
+          searchPlaceholder="Search SoCs..."
         />
       </div>
 

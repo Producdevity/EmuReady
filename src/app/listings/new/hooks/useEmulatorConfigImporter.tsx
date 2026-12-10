@@ -17,7 +17,7 @@ interface UseEmulatorConfigImporterOptions {
     values: { id: string; value: unknown }[]
     missing: string[]
     warnings: string[]
-  }) => void
+  }) => void | Promise<void>
 }
 
 interface ImporterState {
@@ -116,7 +116,7 @@ export function useEmulatorConfigImporter(
           warnings: result.warnings,
         }
 
-        options.onResult(normalized)
+        await options.onResult(normalized)
         return normalized
       } catch (error) {
         const message =

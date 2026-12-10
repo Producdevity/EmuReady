@@ -1,0 +1,114 @@
+import { test, expect } from './fixtures'
+import { getPicker, openPicker, searchPicker } from './helpers/pickers'
+import type { Locator, Page } from '@playwright/test'
+
+const PHONE = { width: 390, height: 844 }
+const TABLET = { width: 820, height: 1180 }
+const MIN_TOUCH_SIZE = 44
+
+async function getBox(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('Expected the element to be visible')
+  return box
+}
+
+async function scrollToEnd(surface: Locator) {
+  await surface.getByRole('listbox').evaluate((list) => {
+    const scroller = list.parentElement
+    if (scroller) scroller.scrollTop = scroller.scrollHeight
+  })
+}
+
+async function openDeviceModal(page: Page) {
+  await page.goto('/admin/devices', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('table tbody tr').first()).toBeVisible()
+  await page.getByRole('button', { name: /add device/i }).click()
+  return page.getByRole('dialog').filter({ hasText: 'Model Name' })
+}
+
+test.describe('Pickers on a phone', () => {
+  test.use({
+    viewport: PHONE,
+    isMobile: true,
+    hasTouch: true,
+    storageState: 'tests/.auth/super_admin.json',
+  })
+
+  test('fills the screen, loads more while scrolling and leaves the page in place', async ({
+    page,
+  }) => {
+    await page.goto('/listings/new', { waitUntil: 'domcontentloaded' })
+    const field = getPicker(page, 'Device')
+    await field.scrollIntoViewIfNeeded()
+    const scrollBefore = await page.evaluate(() => window.scrollY)
+
+    const surface = await openPicker(page, 'Device')
+    expect(await getBox(surface)).toEqual({ x: 0, y: 0, ...PHONE })
+
+    const options = surface.getByRole('option')
+    await expect(options.first()).toBeVisible()
+    const loaded = await options.count()
+    expect(loaded).toBeLessThanOrEqual(100)
+    expect((await getBox(options.first())).height).toBeGreaterThanOrEqual(MIN_TOUCH_SIZE)
+
+    await scrollToEnd(surface)
+    await expect.poll(() => options.count()).toBeGreaterThan(loaded)
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore)
+
+    await surface.getByRole('button', { name: 'Close' }).click()
+    await expect(surface).toBeHidden()
+    await expect(field).toBeFocused()
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore)
+  })
+
+  test('does not zoom in on the search field', async ({ page }) => {
+    await page.goto('/listings/new', { waitUntil: 'domcontentloaded' })
+    const surface = await openPicker(page, 'Game')
+    const search = surface.getByRole('combobox')
+    await expect(search).toBeFocused()
+    // iOS zooms in on fields with smaller text.
+    await expect(search).toHaveCSS('font-size', '16px')
+  })
+
+  test('works inside an admin modal', async ({ page }) => {
+    const modal = await openDeviceModal(page)
+    const surface = await openPicker(page, 'SoC (Optional)')
+    expect(await getBox(surface)).toEqual({ x: 0, y: 0, ...PHONE })
+
+    const option = await searchPicker(surface, 'Snapdragon 8 Gen 2')
+    const name = await option.innerText()
+    await option.click()
+    await expect(surface).toBeHidden()
+    await expect(getPicker(page, 'SoC (Optional)')).toContainText(name.trim())
+    await expect(modal).toBeVisible()
+  })
+})
+
+test.describe('Pickers on a tablet', () => {
+  test.use({
+    viewport: TABLET,
+    isMobile: true,
+    hasTouch: true,
+    storageState: 'tests/.auth/super_admin.json',
+  })
+
+  test('stays attached to the field and follows it when the screen turns', async ({ page }) => {
+    await page.goto('/listings/new', { waitUntil: 'domcontentloaded' })
+    const surface = await openPicker(page, 'Device')
+    // The open list hides the rest of the page from assistive technology.
+    const field = page.locator('button[role="combobox"][aria-expanded="true"]')
+
+    const isAttached = async () => {
+      const fieldBox = await getBox(field)
+      const listBox = await getBox(surface)
+      const gap =
+        listBox.y > fieldBox.y
+          ? listBox.y - fieldBox.y - fieldBox.height
+          : fieldBox.y - listBox.y - listBox.height
+      return Math.abs(listBox.x - fieldBox.x) <= 1 && Math.round(gap) === 4
+    }
+    await expect.poll(isAttached).toBe(true)
+    await page.setViewportSize({ width: TABLET.height, height: TABLET.width })
+    await expect.poll(isAttached).toBe(true)
+  })
+})

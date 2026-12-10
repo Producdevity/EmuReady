@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures'
+import { getPicker } from './helpers/pickers'
 
 test.describe('Handheld Listing Creation Form', () => {
   test.use({ storageState: 'tests/.auth/user.json' })
@@ -19,8 +20,7 @@ test.describe('Handheld Listing Creation Form', () => {
   })
 
   test('should have game search autocomplete and add-game link', async ({ page }) => {
-    const gameInput = page.getByPlaceholder(/search for a game/i)
-    await expect(gameInput).toBeVisible()
+    await expect(getPicker(page, 'Game')).toBeVisible()
 
     const addGameLink = page.getByRole('link', { name: /add it here/i })
     await expect(addGameLink).toBeVisible()
@@ -28,8 +28,7 @@ test.describe('Handheld Listing Creation Form', () => {
   })
 
   test('should have device search autocomplete', async ({ page }) => {
-    const deviceInput = page.getByPlaceholder(/search for a device/i)
-    await expect(deviceInput).toBeVisible()
+    await expect(getPicker(page, 'Device')).toBeVisible()
   })
 
   test('should show emulator prerequisite warning before game selection', async ({ page }) => {
@@ -60,7 +59,6 @@ test.describe('PC Listing Creation Form', () => {
     const heading = page.getByRole('heading', { level: 1 })
     await expect(heading).toBeVisible()
 
-    const gameInput = page.getByPlaceholder(/search for a game/i)
-    await expect(gameInput).toBeVisible()
+    await expect(getPicker(page, 'Game')).toBeVisible()
   })
 })

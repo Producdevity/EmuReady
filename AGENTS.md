@@ -123,9 +123,9 @@ Filters:
   and never emit analytics.
 - Reuse `FilterSidebarShell`, `CollapsedBadges`, `ActiveFiltersSummary`, `MobileFilterSheet` and
   the option mappers in `src/utils/options.ts`.
-- Async entity filters wrap `src/components/ui/form/async-multi-select/AsyncMultiSelect.tsx`.
-  Selected chips derive from `options` plus `selectedByIds`, so URL-loaded selections stay
-  visible when they are not on the current page.
+- Large lists never load at once. Give `Autocomplete` or `MultiSelect` a `RemoteOptions` hook, such
+  as `useDeviceOptions`, that loads one page per search. Pass the current choice through
+  `selectedOption` or `selectedOptions`, so it stays visible when it is not on a loaded page.
 
 ## Analytics and monitoring
 

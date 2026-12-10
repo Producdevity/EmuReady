@@ -2,16 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
 import { type z } from 'zod'
-import {
-  FormValidationSummary,
-  renderCustomField,
-  type GameOption,
-  type EmulatorOption,
-  type DeviceOption,
-} from '@/app/listings/components/shared'
+import { FormValidationSummary, renderCustomField } from '@/app/listings/components/shared'
+import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import {
   Button,
   ApprovalStatusBadge,
@@ -19,7 +14,12 @@ import {
   Autocomplete,
   LocalizedDate,
 } from '@/components/ui'
-import { LOOKUP_PAGINATION } from '@/data/constants'
+import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
+import { toGameOption, useGameOptions } from '@/features/games/client/hooks/useGameOptions'
+import {
+  toDeviceOption,
+  useDeviceOptions,
+} from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { UpdateListingAdminSchema } from '@/schemas/listing'
@@ -39,116 +39,21 @@ function ListingEditForm(props: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const utils = api.useUtils()
 
-  const [initialGame] = useState<GameOption>({
-    id: props.listing.game.id,
-    title: props.listing.game.title,
-    system: props.listing.game.system,
-    status: props.listing.game.status,
-  })
-
-  const [initialDevice] = useState<DeviceOption>({
-    id: props.listing.device.id,
-    brand: props.listing.device.brand,
-    modelName: props.listing.device.modelName,
-    soc: props.listing.device.soc || {
-      id: '',
-      name: 'Unknown',
-      manufacturer: 'Unknown',
-    },
-  })
-
-  const [initialEmulator] = useState<EmulatorOption>({
-    id: props.listing.emulator.id,
-    name: props.listing.emulator.name,
-    systems: [],
-  })
-
-  // Async loader functions using REAL API endpoints that exist
-  const loadGameItems = useCallback(
-    async (query: string): Promise<GameOption[]> => {
-      try {
-        // If query is empty, don't call the API since it requires min 1 character
-        if (!query || query.trim().length === 0) return []
-        const result = await utils.client.games.get.query({
-          search: query,
-          limit: LOOKUP_PAGINATION.AUTOCOMPLETE_LIMIT,
-        })
-        return result.games.map((game) => ({
-          id: game.id,
-          title: game.title,
-          system: game.system,
-          status: game.status,
-        }))
-      } catch (error) {
-        console.error('Error loading games:', error)
-        return []
-      }
-    },
-    [utils.client],
-  )
-
-  const loadEmulatorItems = useCallback(
-    async (query: string): Promise<EmulatorOption[]> => {
-      try {
-        const result = await utils.client.emulators.get.query({
-          search: query || undefined, // Pass undefined instead of empty string
-          limit: LOOKUP_PAGINATION.AUTOCOMPLETE_LIMIT,
-        })
-        return result.emulators.map((emulator) => ({
-          id: emulator.id,
-          name: emulator.name,
-          systems: [], // Initialize with empty array since the API doesn't return systems data
-        }))
-      } catch (error) {
-        console.error('Error loading emulators:', error)
-        return []
-      }
-    },
-    [utils.client],
-  )
-
-  const loadDeviceItems = useCallback(
-    async (query: string): Promise<DeviceOption[]> => {
-      try {
-        const result = await utils.client.devices.options.query({
-          search: query || undefined, // Pass undefined instead of empty string
-          limit: LOOKUP_PAGINATION.AUTOCOMPLETE_LIMIT,
-        })
-        return result.devices.map((device) => ({
-          id: device.id,
-          brand: device.brand,
-          modelName: device.modelName,
-          soc: device.soc
-            ? {
-                id: device.soc.id,
-                name: device.soc.name,
-                manufacturer: device.soc.manufacturer,
-              }
-            : {
-                id: '',
-                name: 'Unknown',
-                manufacturer: 'Unknown',
-              },
-        }))
-      } catch (error) {
-        console.error('Error loading devices:', error)
-        return []
-      }
-    },
-    [utils.client],
-  )
+  const gameOptions = useGameOptions()
+  const deviceOptions = useDeviceOptions()
+  const emulatorOptions = useEmulatorOptions()
 
   const performanceScalesQuery = api.performanceScales.get.useQuery()
 
   const updateListing = api.listings.updateListingAdmin.useMutation({
     onSuccess: () => {
-      toast.success('Listing updated successfully')
+      toast.success('Compatibility Report updated')
       utils.listings.getAllListings.invalidate().catch(console.error)
       utils.listings.getForEdit.invalidate({ id: props.listing.id }).catch(console.error)
       router.push('/admin/listings')
     },
     onError: (error) => {
-      toast.error(`Failed to update listing: ${getErrorMessage(error)}`)
+      toast.error(`Failed to update the Compatibility Report: ${getErrorMessage(error)}`)
       console.error('Error updating listing:', error)
       setIsSubmitting(false)
     },
@@ -177,24 +82,21 @@ function ListingEditForm(props: Props) {
 
   // Watch for selected emulator to fetch its custom fields
   const selectedEmulatorId = useWatch({ control, name: 'emulatorId' })
-  const customFieldsQuery = api.customFieldDefinitions.getByEmulator.useQuery(
-    { emulatorId: selectedEmulatorId },
-    { enabled: !!selectedEmulatorId, refetchOnWindowFocus: false, refetchOnReconnect: false },
-  )
+  const { fields: customFields } = useEmulatorCustomFields(selectedEmulatorId)
 
   useEffect(() => {
-    if (!customFieldsQuery.data || customFieldsQuery.data.length === 0) return
+    if (customFields.length === 0) return
 
     // Compare current custom field definition IDs with incoming
     const current = getValues('customFieldValues') ?? []
     const currentIds = current.map((v) => v.customFieldDefinitionId)
-    const incomingIds = customFieldsQuery.data.map((f) => f.id)
+    const incomingIds = customFields.map((f) => f.id)
     const sameIds =
       currentIds.length === incomingIds.length && currentIds.every((id, i) => id === incomingIds[i])
     if (sameIds) return
 
     // Preserve in-progress values when possible
-    const newCustomFieldValues = customFieldsQuery.data.map((field) => {
+    const newCustomFieldValues = customFields.map((field) => {
       const existingValue = current.find((v) => v.customFieldDefinitionId === field.id)
 
       let value: unknown = existingValue?.value
@@ -216,7 +118,7 @@ function ListingEditForm(props: Props) {
     })
 
     setValue('customFieldValues', newCustomFieldValues)
-  }, [customFieldsQuery.data, setValue, getValues])
+  }, [customFields, setValue, getValues])
 
   const onSubmit = (data: UpdateListingFormData) => {
     setIsSubmitting(true)
@@ -232,12 +134,11 @@ function ListingEditForm(props: Props) {
     { id: ApprovalStatus.REJECTED, name: 'Rejected' },
   ]
 
-  const customFieldDefinitionsForSummary =
-    customFieldsQuery.data?.map((field) => ({
-      id: field.id,
-      label: field.label,
-      name: field.name,
-    })) ?? []
+  const customFieldDefinitionsForSummary = customFields.map((field) => ({
+    id: field.id,
+    label: field.label,
+    name: field.name,
+  }))
 
   const fieldLabels: Record<string, string> = {
     gameId: 'Game',
@@ -256,7 +157,7 @@ function ListingEditForm(props: Props) {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                Listing Details
+                Compatibility Report Details
               </h3>
               <p className="text-sm text-gray-600 dark:text-gray-400">ID: {props.listing.id}</p>
               <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -281,21 +182,24 @@ function ListingEditForm(props: Props) {
               name="gameId"
               control={control}
               render={({ field }) => (
-                <Autocomplete<GameOption>
+                <Autocomplete
                   label="Game"
                   value={field.value}
-                  onChange={field.onChange}
-                  items={[initialGame]}
-                  loadItems={loadGameItems}
-                  optionToValue={(item) => item.id}
-                  optionToLabel={(item) => item.title}
-                  placeholder="Search for games..."
-                  minCharsToTrigger={1}
+                  onChange={(value) => field.onChange(value ?? '')}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  options={gameOptions}
+                  selectedOption={toGameOption(props.listing.game)}
+                  placeholder="Search for a game..."
+                  searchPlaceholder="Search for a game..."
+                  aria-required
+                  aria-invalid={formState.errors.gameId ? true : undefined}
+                  aria-describedby={formState.errors.gameId ? 'gameId-error' : undefined}
                 />
               )}
             />
             {formState.errors.gameId && (
-              <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+              <p id="gameId-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
                 {formState.errors.gameId.message}
               </p>
             )}
@@ -308,21 +212,24 @@ function ListingEditForm(props: Props) {
                 name="deviceId"
                 control={control}
                 render={({ field }) => (
-                  <Autocomplete<DeviceOption>
+                  <Autocomplete
                     label="Device"
                     value={field.value}
-                    onChange={field.onChange}
-                    items={[initialDevice]}
-                    loadItems={loadDeviceItems}
-                    optionToValue={(item) => item.id}
-                    optionToLabel={(item) => `${item.brand.name} ${item.modelName}`}
-                    placeholder="Search for devices..."
-                    minCharsToTrigger={1}
+                    onChange={(value) => field.onChange(value ?? '')}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    options={deviceOptions}
+                    selectedOption={toDeviceOption(props.listing.device)}
+                    placeholder="Search for a device..."
+                    searchPlaceholder="Search for a device..."
+                    aria-required
+                    aria-invalid={formState.errors.deviceId ? true : undefined}
+                    aria-describedby={formState.errors.deviceId ? 'deviceId-error' : undefined}
                   />
                 )}
               />
               {formState.errors.deviceId && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+                <p id="deviceId-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
                   {formState.errors.deviceId.message}
                 </p>
               )}
@@ -334,21 +241,27 @@ function ListingEditForm(props: Props) {
                 name="emulatorId"
                 control={control}
                 render={({ field }) => (
-                  <Autocomplete<EmulatorOption>
+                  <Autocomplete
                     label="Emulator"
                     value={field.value}
-                    onChange={field.onChange}
-                    items={[initialEmulator]}
-                    loadItems={loadEmulatorItems}
-                    optionToValue={(item) => item.id}
-                    optionToLabel={(item) => item.name}
-                    placeholder="Search for emulators..."
-                    minCharsToTrigger={1}
+                    onChange={(value) => field.onChange(value ?? '')}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    options={emulatorOptions}
+                    selectedOption={{
+                      id: props.listing.emulator.id,
+                      name: props.listing.emulator.name,
+                    }}
+                    placeholder="Search for an emulator..."
+                    searchPlaceholder="Search for an emulator..."
+                    aria-required
+                    aria-invalid={formState.errors.emulatorId ? true : undefined}
+                    aria-describedby={formState.errors.emulatorId ? 'emulatorId-error' : undefined}
                   />
                 )}
               />
               {formState.errors.emulatorId && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+                <p id="emulatorId-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
                   {formState.errors.emulatorId.message}
                 </p>
               )}
@@ -358,16 +271,12 @@ function ListingEditForm(props: Props) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Performance Scale Selection */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Performance Scale *
-              </label>
               <Controller
                 name="performanceId"
                 control={control}
                 render={({ field }) => (
                   <SelectInput
                     label="Performance Scale"
-                    hideLabel
                     options={
                       performanceScalesQuery.data?.map((scale) => ({
                         id: scale.id.toString(),
@@ -388,16 +297,12 @@ function ListingEditForm(props: Props) {
 
             {/* Status Selection */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Status *
-              </label>
               <Controller
                 name="status"
                 control={control}
                 render={({ field }) => (
                   <SelectInput
-                    label="Approval Status"
-                    hideLabel
+                    label="Status"
                     options={statusOptions}
                     value={field.value}
                     onChange={(e) => field.onChange(e.target.value as ApprovalStatus)}
@@ -414,13 +319,17 @@ function ListingEditForm(props: Props) {
 
           {/* Notes */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label
+              htmlFor="notes"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+            >
               Notes
             </label>
             <textarea
+              id="notes"
               {...register('notes')}
               rows={4}
-              placeholder="Additional notes about this listing..."
+              placeholder="Additional notes about this report..."
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
             />
             {formState.errors.notes && (
@@ -431,13 +340,13 @@ function ListingEditForm(props: Props) {
           </div>
 
           {/* Custom Fields */}
-          {customFieldsQuery.data && customFieldsQuery.data.length > 0 && (
+          {customFields.length > 0 && (
             <div>
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
                 Custom Fields for Selected Emulator
               </h3>
               <div className="space-y-4">
-                {customFieldsQuery.data.map((fieldDef, index) =>
+                {customFields.map((fieldDef, index) =>
                   renderCustomField({
                     fieldDef,
                     index,

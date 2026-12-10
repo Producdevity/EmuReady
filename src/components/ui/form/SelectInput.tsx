@@ -1,4 +1,4 @@
-import { type ChangeEventHandler, type ReactNode, useId } from 'react'
+import { type AriaAttributes, type ChangeEventHandler, type ReactNode, useId } from 'react'
 import { Input } from '@/components/ui'
 
 interface Option {
@@ -15,6 +15,9 @@ interface Props {
   onChange: ChangeEventHandler<HTMLInputElement>
   className?: string
   options: Option[]
+  'aria-required'?: AriaAttributes['aria-required']
+  'aria-invalid'?: AriaAttributes['aria-invalid']
+  'aria-describedby'?: string
 }
 
 export function SelectInput(props: Props) {
@@ -31,6 +34,9 @@ export function SelectInput(props: Props) {
       <Input
         id={id}
         aria-label={props.hideLabel ? props.label : undefined}
+        aria-required={props['aria-required']}
+        aria-invalid={props['aria-invalid']}
+        aria-describedby={props['aria-describedby']}
         leftIcon={props.leftIcon}
         name={props.label}
         as="select"

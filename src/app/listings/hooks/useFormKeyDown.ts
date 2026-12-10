@@ -1,11 +1,9 @@
 import { type KeyboardEvent } from 'react'
 
+/** Stops Enter in a text field from sending an unfinished report. */
 export function useFormKeyDown() {
-  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (event.key === 'Enter' && event.target instanceof HTMLElement) {
-      if (event.target.tagName.toLowerCase() === 'textarea') return
-      event.preventDefault()
-    }
+  function handleKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault()
   }
 
   return { handleKeyDown }

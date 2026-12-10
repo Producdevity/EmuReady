@@ -36,6 +36,7 @@ export const emulatorsRouter = createTRPCRouter({
     const repository = new EmulatorsRepository(ctx.prisma)
     return repository.list({
       search: input?.search,
+      systemId: input?.systemId,
       limit: input?.limit,
       offset: input?.offset,
       page: input?.page,
@@ -55,6 +56,7 @@ export const emulatorsRouter = createTRPCRouter({
     const repository = new EmulatorsRepository(ctx.prisma)
     return repository.list({
       search: input?.search,
+      systemId: input?.systemId,
       searchNameOnly: true,
       limit: input?.limit,
       offset: input?.offset,

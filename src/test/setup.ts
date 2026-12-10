@@ -440,6 +440,9 @@ class MockIntersectionObserver implements IntersectionObserver {
 
 global.IntersectionObserver = MockIntersectionObserver
 
+// jsdom has no layout, so it has no scrollIntoView either
+if (typeof Element !== 'undefined') Element.prototype.scrollIntoView = vi.fn()
+
 // Mock matchMedia for responsive components - only if window is available
 if (typeof window !== 'undefined') {
   Object.defineProperty(window, 'matchMedia', {

@@ -2,11 +2,11 @@
 
 import { Clock } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { type DeviceChoice } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { cn } from '@/lib/utils'
-import { type DeviceOption } from '../types'
 
 interface Props {
-  lastUsedDevice: DeviceOption | null
+  lastUsedDevice: DeviceChoice | null
   onSelectLastUsedDevice: () => void
   isLoading: boolean
   className?: string

@@ -1,11 +1,10 @@
 'use client'
 
-import { useCallback, useState, type SubmitEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Button, Input, Modal, Autocomplete, SelectInput } from '@/components/ui'
-import { LOOKUP_PAGINATION } from '@/data/constants'
 import { PC_OS_OPTIONS } from '@/data/pc-os'
-import { getCpuLabel } from '@/features/hardware/cpu/shared/cpu-format'
-import { getGpuLabel } from '@/features/hardware/gpu/shared/gpu-format'
+import { toCpuOption, useCpuOptions } from '@/features/hardware/cpu/client/hooks/useCpuOptions'
+import { toGpuOption, useGpuOptions } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
 import { api } from '@/lib/api'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -15,8 +14,6 @@ type PcPreset = RouterOutput['pcListings']['presets']['get'][number]
 type PcPresetMutationResult =
   | RouterOutput['pcListings']['presets']['create']
   | RouterOutput['pcListings']['presets']['update']
-type CpuSummary = RouterOutput['cpus']['options']['cpus'][number]
-type GpuSummary = RouterOutput['gpus']['options']['gpus'][number]
 
 interface Props {
   onClose: () => void
@@ -25,7 +22,6 @@ interface Props {
 }
 
 function PcPresetModal(props: Props) {
-  const utils = api.useUtils()
   const createPreset = api.pcListings.presets.create.useMutation()
   const updatePreset = api.pcListings.presets.update.useMutation()
 
@@ -37,48 +33,8 @@ function PcPresetModal(props: Props) {
   const [osVersion, setOsVersion] = useState(props.preset?.osVersion ?? '')
   const [error, setError] = useState('')
 
-  const selectedCpuQuery = api.cpus.getByIds.useQuery(
-    { ids: cpuId ? [cpuId] : [] },
-    { enabled: cpuId !== '' },
-  )
-  const selectedGpuQuery = api.gpus.getByIds.useQuery(
-    { ids: gpuId ? [gpuId] : [] },
-    { enabled: gpuId !== '' },
-  )
-
-  const loadCpuItems = useCallback(
-    async (query: string): Promise<CpuSummary[]> => {
-      if (query.length < 2) return []
-      try {
-        const result = await utils.cpus.options.fetch({
-          search: query,
-          limit: LOOKUP_PAGINATION.AUTOCOMPLETE_LIMIT,
-        })
-        return result.cpus
-      } catch (err) {
-        console.error('Error fetching CPUs:', err)
-        return []
-      }
-    },
-    [utils.cpus.options],
-  )
-
-  const loadGpuItems = useCallback(
-    async (query: string): Promise<GpuSummary[]> => {
-      if (query.length < 2) return []
-      try {
-        const result = await utils.gpus.options.fetch({
-          search: query,
-          limit: LOOKUP_PAGINATION.AUTOCOMPLETE_LIMIT,
-        })
-        return result.gpus
-      } catch (err) {
-        console.error('Error fetching GPUs:', err)
-        return []
-      }
-    },
-    [utils.gpus.options],
-  )
+  const cpuOptions = useCpuOptions()
+  const gpuOptions = useGpuOptions()
 
   const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
@@ -147,15 +103,14 @@ function PcPresetModal(props: Props) {
             CPU
           </label>
           <Autocomplete
-            value={cpuId || null}
+            id="cpu"
+            aria-label="CPU"
+            value={cpuId}
             onChange={(value) => setCpuId(value ?? '')}
-            items={selectedCpuQuery.data ?? []}
-            loadItems={loadCpuItems}
-            optionToValue={(cpu) => cpu.id}
-            optionToLabel={getCpuLabel}
+            options={cpuOptions}
+            selectedOption={props.preset?.cpu && toCpuOption(props.preset.cpu)}
             placeholder="Select a CPU..."
-            className="w-full"
-            minCharsToTrigger={2}
+            searchPlaceholder="Search CPUs..."
           />
         </div>
 
@@ -164,15 +119,14 @@ function PcPresetModal(props: Props) {
             GPU
           </label>
           <Autocomplete
-            value={gpuId || null}
+            id="gpu"
+            aria-label="GPU"
+            value={gpuId}
             onChange={(value) => setGpuId(value ?? '')}
-            items={selectedGpuQuery.data ?? []}
-            loadItems={loadGpuItems}
-            optionToValue={(gpu) => gpu.id}
-            optionToLabel={getGpuLabel}
+            options={gpuOptions}
+            selectedOption={props.preset?.gpu && toGpuOption(props.preset.gpu)}
             placeholder="Select a GPU..."
-            className="w-full"
-            minCharsToTrigger={2}
+            searchPlaceholder="Search GPUs..."
           />
         </div>
 

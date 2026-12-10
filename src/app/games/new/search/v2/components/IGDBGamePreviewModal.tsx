@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { Button, Badge, Autocomplete } from '@/components/ui'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/Dialog'
-import type { AutocompleteOptionBase } from '@/components/ui/form/Autocomplete'
 import type { System } from '@orm'
 
 interface IGDBGameResult {
@@ -25,11 +24,6 @@ interface IGDBGameResult {
   boxartUrl: string | null
   bannerUrl: string | null
   isErotic: boolean
-}
-
-interface SystemOption extends AutocompleteOptionBase {
-  id: string
-  name: string
 }
 
 interface Props {
@@ -190,19 +184,14 @@ export default function IGDBGamePreviewModal(props: Props) {
             {/* System Selection - Only show if not already selected */}
             {!currentSystemId && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                  Select System *
-                </label>
-                <Autocomplete<SystemOption>
+                <Autocomplete
+                  label="System *"
                   placeholder="Choose the system for this game..."
+                  searchPlaceholder="Search systems..."
                   value={selectedSystemId}
                   onChange={(value) => setSelectedSystemId(value ?? '')}
-                  items={systems}
-                  optionToValue={(option) => option.id}
-                  optionToLabel={(option) => option.name}
-                  filterKeys={['name']}
-                  minCharsToTrigger={0}
-                  className="w-full"
+                  options={systems}
+                  aria-required
                 />
               </div>
             )}

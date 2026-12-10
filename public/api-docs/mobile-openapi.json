@@ -503,7 +503,8 @@
             "default": 0
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "default": {}
       },
       "DriverVersionsPageSchema": {
         "type": "object",
