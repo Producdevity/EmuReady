@@ -12318,7 +12318,8 @@
     },
     "/notifications.get": {
       "get": {
-        "summary": "get - notifications",
+        "summary": "Get notifications with pagination",
+        "description": "Get notifications with pagination",
         "tags": [
           "notifications"
         ],
@@ -12464,7 +12465,8 @@
     },
     "/notifications.unreadCount": {
       "get": {
-        "summary": "unreadCount - notifications",
+        "summary": "Get unread notification count",
+        "description": "Get unread notification count",
         "tags": [
           "notifications"
         ],
@@ -12598,7 +12600,8 @@
     },
     "/notifications.markAsRead": {
       "post": {
-        "summary": "markAsRead - notifications",
+        "summary": "Mark notification as read",
+        "description": "Mark notification as read",
         "tags": [
           "notifications"
         ],
@@ -12610,7 +12613,9 @@
               "schema": {
                 "$ref": "#/components/schemas/MarkNotificationReadSchema"
               },
-              "example": {}
+              "example": {
+                "notificationId": "example"
+              }
             }
           },
           "description": "Input data for mutation procedure."
@@ -12736,7 +12741,8 @@
     },
     "/notifications.markAllAsRead": {
       "post": {
-        "summary": "markAllAsRead - notifications",
+        "summary": "Mark all notifications as read",
+        "description": "Mark all notifications as read",
         "tags": [
           "notifications"
         ],

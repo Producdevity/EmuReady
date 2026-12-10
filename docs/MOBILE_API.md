@@ -1,6 +1,6 @@
 # EmuReady Public Integration API (mobile-compatible tRPC)
 
-*Auto-generated on: 2026-12-10T02:42:20.667Z*
+*Auto-generated on: 2026-12-10T03:53:28.097Z*
 
 ## Summary
 - **Total Endpoints**: 114
@@ -639,7 +639,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 18. **get**
 - **Method**: GET
 - **Path**: `/notifications.get`
-- **Description**: get - notifications
+- **Description**: Get notifications with pagination
 - **Tags**: notifications
 
 - **Authentication**: Bearer token required
@@ -647,7 +647,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 19. **unreadCount**
 - **Method**: GET
 - **Path**: `/notifications.unreadCount`
-- **Description**: unreadCount - notifications
+- **Description**: Get unread notification count
 - **Tags**: notifications
 
 - **Authentication**: Bearer token required
@@ -655,7 +655,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 20. **markAsRead**
 - **Method**: POST
 - **Path**: `/notifications.markAsRead`
-- **Description**: markAsRead - notifications
+- **Description**: Mark notification as read
 - **Tags**: notifications
 - **Request Body**: JSON object required
 - **Content-Type**: application/json
@@ -664,7 +664,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 21. **markAllAsRead**
 - **Method**: POST
 - **Path**: `/notifications.markAllAsRead`
-- **Description**: markAllAsRead - notifications
+- **Description**: Mark all notifications as read
 - **Tags**: notifications
 
 - **Authentication**: Bearer token required
