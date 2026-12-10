@@ -36,7 +36,7 @@ function SocModal(props: Props) {
     <Modal
       isOpen={props.isOpen}
       onClose={closeModal}
-      hideCloseButton={isPending}
+      isBusy={isPending}
       title={props.editId ? 'Edit SoC' : 'Add SoC'}
       closeOnEscape={false}
       closeOnBackdropClick={false}

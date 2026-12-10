@@ -370,15 +370,7 @@ export function RawgImageSelector({ onImageSelect, onError, ...props }: Props) {
 
       {/* Image Preview Modal */}
       {previewImage && (
-        <Modal
-          isOpen={true}
-          onClose={closePreview}
-          title={previewImage.gameName}
-          closeOnBackdropClick={false}
-          closeOnEscape={false}
-          size="lg"
-          isNested={true}
-        >
+        <Modal isOpen={true} onClose={closePreview} title={previewImage.gameName} size="lg">
           <div className="space-y-4">
             <div className="relative bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden">
               <OptimizedImage

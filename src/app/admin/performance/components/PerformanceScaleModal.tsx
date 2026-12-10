@@ -27,8 +27,7 @@ function PerformanceScaleModal(props: Props) {
     <Modal
       isOpen={props.isOpen}
       onClose={closeModal}
-      closeOnEscape={!isPending}
-      hideCloseButton={isPending}
+      isBusy={isPending}
       title={props.editId ? 'Edit Performance Scale' : 'Add Performance Scale'}
       closeOnBackdropClick={false}
       size="md"

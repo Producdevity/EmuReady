@@ -12,12 +12,18 @@ function subscribe(onChange: () => void) {
   }
 }
 
+/** Zooming in also shrinks the visual viewport, but must not shrink what is zoomed in on. */
+function getKeyboardViewport() {
+  const viewport = window.visualViewport
+  return viewport && viewport.scale <= 1.01 ? viewport : null
+}
+
 function getHeight() {
-  return window.visualViewport?.height ?? window.innerHeight
+  return getKeyboardViewport()?.height ?? window.innerHeight
 }
 
 function getTop() {
-  return window.visualViewport?.offsetTop ?? 0
+  return getKeyboardViewport()?.offsetTop ?? 0
 }
 
 function getServerSnapshot() {

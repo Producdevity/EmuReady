@@ -34,22 +34,15 @@ vi.mock('@/lib/api', () => ({
     }),
     customFieldDefinitions: {
       byId: { useQuery: () => ({ data: field }) },
-      create: { useMutation: () => ({ mutate: vi.fn() }) },
-      update: { useMutation: () => ({ mutate: update }) },
+      create: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
+      update: { useMutation: () => ({ mutate: update, isPending: false }) },
     },
     customFieldCategories: { getByEmulator: { useQuery: () => ({ data: [] }) } },
   },
 }))
 
 it('displays a stored numeric-string range default and preserves it on save', async () => {
-  render(
-    <CustomFieldFormModal
-      isOpen
-      emulatorId="emulator-1"
-      fieldIdToEdit="field-1"
-      onClose={vi.fn()}
-    />,
-  )
+  render(<CustomFieldFormModal emulatorId="emulator-1" fieldIdToEdit="field-1" onClose={vi.fn()} />)
   expect(screen.getByDisplayValue('50')).toHaveValue(50)
   fireEvent.click(screen.getByRole('button', { name: 'Update Field' }))
   await waitFor(() =>

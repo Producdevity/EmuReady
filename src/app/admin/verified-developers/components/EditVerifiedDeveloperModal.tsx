@@ -91,8 +91,7 @@ function VerifiedDeveloperForm(props: FormProps) {
     <Modal
       isOpen={props.isOpen}
       onClose={props.onClose}
-      hideCloseButton={updateVerifiedDeveloperMutation.isPending}
-      closeOnEscape={!updateVerifiedDeveloperMutation.isPending}
+      isBusy={updateVerifiedDeveloperMutation.isPending}
       title="Edit Verified Developer"
       size="md"
       closeOnBackdropClick={false}

@@ -191,8 +191,7 @@ function CreateBanForm(props: FormProps) {
       onClose={props.onClose}
       title="Create User Ban"
       size="lg"
-      closeOnEscape={!createBanMutation.isPending}
-      hideCloseButton={createBanMutation.isPending}
+      isBusy={createBanMutation.isPending}
     >
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">

@@ -24,8 +24,7 @@ function VerifyDeveloperModal(props: Props) {
     <Modal
       isOpen={props.isOpen}
       onClose={closeModal}
-      closeOnEscape={!mutation.isPending}
-      hideCloseButton={mutation.isPending}
+      isBusy={mutation.isPending}
       title="Verify Developer"
       size="md"
       closeOnBackdropClick={false}

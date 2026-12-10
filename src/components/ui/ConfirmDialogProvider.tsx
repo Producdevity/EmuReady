@@ -85,7 +85,7 @@ export function ConfirmDialogProvider(props: PropsWithChildren) {
     <ConfirmDialogContext.Provider value={confirm}>
       {props.children}
       <AlertDialog open={open} onOpenChange={handleOpenChange}>
-        <AlertDialogContent title={options.title ?? 'Are you sure?'}>
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{options.title ?? 'Are you sure?'}</AlertDialogTitle>
             {options.description && (

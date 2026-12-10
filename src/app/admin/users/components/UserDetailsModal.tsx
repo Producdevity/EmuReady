@@ -272,7 +272,7 @@ function UserDetailsModal(props: Props) {
       isOpen={props.isOpen}
       onClose={props.onClose}
       title={`User Details: ${userQuery.data?.name ?? 'Loading...'}`}
-      className="max-w-4xl"
+      size="4xl"
     >
       {userQuery.isPending && (
         <div className="flex items-center justify-center py-12">

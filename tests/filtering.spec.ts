@@ -43,7 +43,7 @@ test.describe('Filtering Tests', () => {
       await page.getByRole('button', { name: 'Collapse filters', exact: true }).click()
 
       await expect(page.getByRole('button', { name: 'Expand filters', exact: true })).toBeVisible()
-      await expect(page.locator('[aria-labelledby="mobile-filter-title"]')).toHaveCount(0)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
       await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
     })
   }
