@@ -37,6 +37,7 @@ export const emulatorsRouter = createTRPCRouter({
     return repository.list({
       search: input?.search,
       systemId: input?.systemId,
+      hasPcReports: input?.hasPcReports,
       limit: input?.limit,
       offset: input?.offset,
       page: input?.page,

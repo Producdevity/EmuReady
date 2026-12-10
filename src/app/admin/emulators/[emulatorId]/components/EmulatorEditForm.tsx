@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
-import { Save, X, ExternalLink } from 'lucide-react'
+import { Check, Save, X, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { EmulatorIcon, GitHubIcon } from '@/components/icons'
@@ -277,7 +277,7 @@ function EmulatorEditForm(props: Props) {
                   animate={{ scale: 1 }}
                   className="absolute -top-1 -right-1 w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center"
                 >
-                  <span className="text-white text-xs">✓</span>
+                  <Check aria-hidden className="h-3 w-3 text-white" />
                 </motion.div>
               )}
             </motion.button>

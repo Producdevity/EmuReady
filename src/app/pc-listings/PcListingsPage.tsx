@@ -107,7 +107,7 @@ function PcListingsPage() {
   const isAdmin = userRole ? hasRolePermission(userRole, Role.ADMIN) : false
   const isModerator = userRole ? roleIncludesRole(userRole, Role.MODERATOR) : false
 
-  const emulatorsQuery = api.emulators.get.useQuery({ limit: 100 })
+  const emulatorsQuery = api.emulators.get.useQuery({ limit: 100, hasPcReports: true })
   const performanceScalesQuery = api.listings.performanceScales.useQuery()
   const systemsQuery = api.systems.get.useQuery()
 

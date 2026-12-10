@@ -15,6 +15,7 @@ export interface EmulatorFilters {
   sortDirection?: Prisma.SortOrder | null
   systemId?: string | null
   verifiedDeveloperId?: string
+  hasPcReports?: boolean
   searchNameOnly?: boolean
 }
 
@@ -155,6 +156,9 @@ export class EmulatorsRepository extends BaseRepository {
     const where = this.buildWhereClause(search, systemId, filters.searchNameOnly)
     if (filters.verifiedDeveloperId) {
       where.verifiedDevelopers = { some: { userId: filters.verifiedDeveloperId } }
+    }
+    if (filters.hasPcReports) {
+      where.pcListings = { some: { status: ApprovalStatus.APPROVED } }
     }
     const orderBy = this.buildOrderBy(sortField, sortDirection)
     const resolvedLimit = limit ?? PAGINATION.DEFAULT_LIMIT
