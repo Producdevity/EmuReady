@@ -61,7 +61,7 @@ const STATUS_OPTIONS: SelectChoice<ApprovalStatus | ''>[] = [
 const GAMES_COLUMNS: ColumnDefinition[] = [
   { key: 'game', label: 'Game', defaultVisible: true },
   { key: 'system', label: 'System', defaultVisible: true },
-  { key: 'listings', label: 'Reports', defaultVisible: true },
+  { key: 'listings', label: 'Handheld Reports', defaultVisible: true },
   { key: 'status', label: 'Status', defaultVisible: true },
   { key: 'erotic', label: '18+', defaultVisible: false },
   { key: 'submitter', label: 'Submitter', defaultVisible: false },
@@ -312,7 +312,7 @@ function AdminGamesPage() {
                     )}
                     {columnVisibility.isColumnVisible('listings') && (
                       <SortableHeader
-                        label="Reports"
+                        label="Handheld Reports"
                         field="listingsCount"
                         currentSortField={table.sortField}
                         currentSortDirection={table.sortDirection}

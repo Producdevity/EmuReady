@@ -221,7 +221,7 @@ function UserDetailsModal(props: Props) {
   const TABS: { id: ActivityTab; label: string; icon: typeof GamepadIcon; count: number }[] = [
     {
       id: 'listings',
-      label: 'Reports',
+      label: 'Handheld Reports',
       icon: GamepadIcon,
       count: userQuery.data?._count?.listings ?? 0,
     },
@@ -239,7 +239,7 @@ function UserDetailsModal(props: Props) {
     },
     {
       id: 'reports',
-      label: 'Reports',
+      label: 'Flags',
       icon: Flag,
       count: reportStatsQuery.data?.totalReports ?? 0,
     },
@@ -339,7 +339,7 @@ function UserDetailsModal(props: Props) {
                 <div className="flex items-center gap-2 mb-2">
                   <GamepadIcon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                   <span className="text-sm font-medium text-blue-800 dark:text-blue-300">
-                    Reports
+                    Handheld Reports
                   </span>
                 </div>
                 <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
@@ -399,9 +399,7 @@ function UserDetailsModal(props: Props) {
               >
                 <div className="flex items-center gap-2 mb-2">
                   <Flag className="w-5 h-5 text-red-600 dark:text-red-400" />
-                  <span className="text-sm font-medium text-red-800 dark:text-red-300">
-                    Reports
-                  </span>
+                  <span className="text-sm font-medium text-red-800 dark:text-red-300">Flags</span>
                 </div>
                 <p className="text-2xl font-bold text-red-900 dark:text-red-100">
                   {reportStatsQuery.data?.totalReports ?? 0}

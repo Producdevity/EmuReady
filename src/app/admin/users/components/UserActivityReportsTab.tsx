@@ -75,7 +75,7 @@ function UserActivityReportsTab(props: Props) {
 
       {/* Count */}
       <div className="text-xs text-gray-500 dark:text-gray-400">
-        {formatCountLabel('report', pagination.total)}
+        {formatCountLabel('flag', pagination.total)}
       </div>
 
       {/* Report Rows */}
@@ -145,9 +145,7 @@ function UserActivityReportsTab(props: Props) {
           ))}
         </div>
       ) : (
-        <p className="text-xs text-gray-500 dark:text-gray-400 py-4 text-center">
-          No reports found
-        </p>
+        <p className="text-xs text-gray-500 dark:text-gray-400 py-4 text-center">No flags found</p>
       )}
 
       {pagination.pages > 1 && (

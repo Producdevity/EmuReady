@@ -100,12 +100,12 @@ test.describe('Admin User Management Tests - Requires Admin Role', () => {
     await expect(modal).toBeVisible()
     await expect(modal.getByText(/loading/i)).toBeHidden()
 
-    const tabButtons = modal.locator('button').filter({ hasText: /reports|votes|trust/i })
-    await expect(tabButtons.first()).toBeVisible()
+    await expect(modal.getByPlaceholder('Search reports...')).toBeVisible()
 
-    await tabButtons.first().click()
+    await modal.getByRole('button', { name: /^Votes/ }).click()
 
-    await expect(modal).toBeVisible()
+    await expect(modal.getByPlaceholder(/search votes/i)).toBeVisible()
+    await expect(modal.getByPlaceholder('Search reports...')).toBeHidden()
 
     const closeButton = modal.locator('button').filter({ hasText: /close/i }).first()
     await expect(closeButton).toBeVisible()

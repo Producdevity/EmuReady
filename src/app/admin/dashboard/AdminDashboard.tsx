@@ -130,7 +130,7 @@ export function AdminDashboard(props: Props) {
 
           {/* Recent Listings */}
           <ActivityCard
-            title="Recent Reports"
+            title="Recent Compatibility Reports"
             icon={<FileText className="h-5 w-5 text-green-500" />}
             timeRange={listingsTimeRange}
             onTimeRangeChange={setListingsTimeRange}
@@ -142,7 +142,7 @@ export function AdminDashboard(props: Props) {
             <div className="space-y-2">
               {dashboardQuery.data?.recentListings.length === 0 ? (
                 <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
-                  No new reports in this period
+                  No new compatibility reports in this period
                 </p>
               ) : (
                 dashboardQuery.data?.recentListings.map((listing) => (

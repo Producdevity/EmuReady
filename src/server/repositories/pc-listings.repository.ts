@@ -876,7 +876,7 @@ export class PcListingsRepository extends BaseRepository {
       include: PcListingsRepository.includes.forList,
     })
 
-    if (!result) throw new Error('Failed to load created PC report')
+    if (!result) return AppError.internalError('Failed to load created PC report')
     return result
   }
 
