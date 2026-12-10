@@ -60,8 +60,8 @@ describe('GpuFormModal', () => {
     const onSuccess = vi.fn()
     render(<GpuFormModal isOpen onClose={vi.fn()} gpuData={null} onSuccess={onSuccess} />)
 
-    fireEvent.focus(screen.getByPlaceholderText('Select a brand...'))
-    fireEvent.mouseDown(await screen.findByRole('option', { name: 'NVIDIA' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Brand' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'NVIDIA' }))
     fireEvent.change(screen.getByPlaceholderText('e.g., GeForce RTX 4090'), {
       target: { value: '  GeForce   RTX 4090  ' },
     })
@@ -100,8 +100,8 @@ describe('GpuFormModal', () => {
     apiMocks.createMutateAsync.mockRejectedValueOnce(new Error('Duplicate GPU'))
     render(<GpuFormModal isOpen onClose={vi.fn()} gpuData={null} onSuccess={onSuccess} />)
 
-    fireEvent.focus(screen.getByPlaceholderText('Select a brand...'))
-    fireEvent.mouseDown(await screen.findByRole('option', { name: 'NVIDIA' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Brand' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'NVIDIA' }))
     fireEvent.change(screen.getByPlaceholderText('e.g., GeForce RTX 4090'), {
       target: { value: 'GeForce RTX 4090' },
     })

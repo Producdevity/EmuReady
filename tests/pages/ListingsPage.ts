@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { BasePage } from './BasePage'
+import { getPicker } from '../helpers/pickers'
 import type { Page } from '@playwright/test'
 
 export class ListingsPage extends BasePage {
@@ -38,19 +39,19 @@ export class ListingsPage extends BasePage {
   }
 
   get deviceFilter() {
-    return this.page.getByRole('button', { name: /devices multi-select/i })
+    return getPicker(this.page, 'Devices')
   }
 
   get emulatorFilter() {
-    return this.page.getByRole('button', { name: /emulators multi-select/i })
+    return getPicker(this.page, 'Emulators')
   }
 
   get performanceFilter() {
-    return this.page.getByRole('button', { name: /performance multi-select/i })
+    return getPicker(this.page, 'Performance')
   }
 
   get systemFilter() {
-    return this.page.getByRole('button', { name: /systems multi-select/i })
+    return getPicker(this.page, 'Systems')
   }
 
   get clearFiltersButton() {

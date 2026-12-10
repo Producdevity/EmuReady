@@ -1,8 +1,9 @@
 'use client'
 
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { Button, Input, Modal, SelectInput } from '@/components/ui'
-import { Autocomplete } from '@/components/ui/form'
+import { Autocomplete, Button, Input, Modal } from '@/components/ui'
+import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
+import { useUserOptions } from '@/features/users/client/hooks/useUserOptions'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -12,15 +13,6 @@ interface Props {
   isOpen: boolean
   onClose: () => void
   onSuccess: () => void
-}
-
-interface UserOption {
-  id: string
-  name: string | null
-  email: string
-  profileImage: string | null
-  role: Role
-  [key: string]: unknown // Add index signature for AutocompleteOptionBase
 }
 
 function VerifyDeveloperModal(props: Props) {
@@ -60,28 +52,14 @@ function VerifyDeveloperForm(props: FormProps) {
       active.current = false
     }
   }, [])
-  const [userId, setUserId] = useState<string | null>(null)
+  const [userId, setUserId] = useState('')
   const [emulatorId, setEmulatorId] = useState('')
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
 
-  const utils = api.useUtils()
-
-  const emulatorsQuery = api.emulators.get.useQuery({
-    limit: 100,
-    sortField: 'name',
-    sortDirection: 'asc',
-  })
-
+  const userOptions = useUserOptions(Role.DEVELOPER)
+  const emulatorOptions = useEmulatorOptions()
   const verifyDeveloperMutation = props.mutation
-
-  const loadUsers = async (query: string): Promise<UserOption[]> => {
-    return await utils.users.searchUsers.fetch({
-      query,
-      limit: 20,
-      minRole: Role.DEVELOPER, // Only load users with DEVELOPER role or higher
-    })
-  }
 
   const handleSubmit = async (ev: FormEvent) => {
     ev.preventDefault()
@@ -110,49 +88,29 @@ function VerifyDeveloperForm(props: FormProps) {
     }
   }
 
-  const emulatorOptions = [
-    { id: '', name: 'Select an emulator' },
-    ...(emulatorsQuery.data?.emulators.map((emulator) => ({
-      id: emulator.id,
-      name: emulator.name,
-    })) ?? []),
-  ]
-
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <Autocomplete<UserOption>
+        <Autocomplete
           label="User"
           value={userId}
-          onChange={setUserId}
-          loadItems={loadUsers}
-          optionToValue={(user) => user.id}
-          optionToLabel={(user) => user.name || user.email}
-          customOptionRenderer={(user) => (
-            <div className="flex items-center justify-between w-full">
-              <div>
-                <div className="font-medium">{user.name || user.email}</div>
-                {user.name && (
-                  <div className="text-sm text-gray-500 dark:text-gray-400">{user.email}</div>
-                )}
-              </div>
-              <div className="text-xs px-2 py-1 rounded bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200">
-                {user.role}
-              </div>
-            </div>
-          )}
-          placeholder="Search for a user with DEVELOPER role or higher..."
-          minCharsToTrigger={2}
-          debounceTime={300}
+          onChange={(value) => setUserId(value ?? '')}
+          options={userOptions}
+          placeholder="Search for a developer..."
+          searchPlaceholder="Search by name or email..."
+          aria-required
         />
       </div>
 
       <div>
-        <SelectInput
+        <Autocomplete
           label="Emulator"
           value={emulatorId}
-          onChange={(ev) => setEmulatorId(ev.target.value)}
+          onChange={(value) => setEmulatorId(value ?? '')}
           options={emulatorOptions}
+          placeholder="Select an emulator..."
+          searchPlaceholder="Search emulators..."
+          aria-required
         />
       </div>
 

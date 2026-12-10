@@ -4,7 +4,7 @@ import { GetCustomFieldDefinitionsByEmulatorSchema } from '@/schemas/customField
 import { CreateListingSchema } from '@/schemas/listing'
 import { CustomFieldType, type CustomFieldDefinition, type Emulator } from '@orm'
 import { test, expect } from './fixtures'
-import { selectAutocompleteOption } from './helpers/data-factory'
+import { chooseOption } from './helpers/pickers'
 import type { Page, Request } from '@playwright/test'
 
 const TEXT_FIELD_ID = '00000000-0000-4000-a000-000000000101'
@@ -90,13 +90,13 @@ async function prepareForm(page: Page, includeFields = true): Promise<Request[]>
   })
 
   await page.goto('/listings/new', { waitUntil: 'domcontentloaded' })
-  await selectAutocompleteOption(page, /search for a game/i, 'Mario Kart 8 Deluxe')
-  await selectAutocompleteOption(page, /search for a device/i, 'Rog')
+  await chooseOption(page, 'Game', 'Mario Kart 8 Deluxe')
+  await chooseOption(page, 'Device', 'ROG')
   await page.locator('form select').selectOption({ label: 'Perfect' })
   const fieldsLoaded = page.waitForResponse((response) =>
     procedures(response.url()).includes('customFieldDefinitions.getByEmulator'),
   )
-  await selectAutocompleteOption(page, /search for emulators/i, 'Ryujinx')
+  await chooseOption(page, 'Emulator', 'Ryujinx')
   await fieldsLoaded
   await expect(page.getByText('Loading emulator-specific fields...')).toBeHidden()
   await page.getByPlaceholder(/share your experience/i).fill('Browser validation test')

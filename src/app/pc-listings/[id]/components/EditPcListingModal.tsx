@@ -6,13 +6,10 @@ import Link from 'next/link'
 import { useState, useEffect, type FormEvent } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { toast } from 'sonner'
-import {
-  FormValidationSummary,
-  renderCustomField,
-  PerformanceSelector,
-} from '@/app/listings/components/shared'
+import { FormValidationSummary, renderCustomField } from '@/app/listings/components/shared'
+import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
 import { initializeCustomFieldValues } from '@/app/listings/components/shared/utils/form-helpers'
-import { Button, Modal, LoadingSpinner, SelectInput } from '@/components/ui'
+import { Button, Input, Modal, LoadingSpinner, SelectInput } from '@/components/ui'
 import { api } from '@/lib/api'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import { UpdatePcListingUserSchema } from '@/schemas/pcListing'
@@ -59,7 +56,7 @@ function EditPcListingModal(props: Props) {
 
   const updateMutation = api.pcListings.update.useMutation({
     onSuccess: () => {
-      toast.success('PC listing updated successfully!')
+      toast.success('PC Report updated')
       setIsSubmitting(false)
       props.onClose()
       props.onSuccess?.()
@@ -112,7 +109,7 @@ function EditPcListingModal(props: Props) {
     <Modal
       isOpen={props.isOpen}
       onClose={props.onClose}
-      title="Edit PC Listing"
+      title="Edit PC Report"
       closeOnBackdropClick={false}
       closeOnEscape={false}
       size="lg"
@@ -140,12 +137,12 @@ function EditPcListingModal(props: Props) {
                   Edit Time Expired
                 </h3>
                 <p className="text-sm text-amber-700 dark:text-amber-300 mb-3">
-                  You can only edit PC listings within 60 minutes of approval. Since this time has
-                  passed, you&apos;ll need to create a new listing if you want to make changes.
+                  You can only edit a PC Report within 60 minutes of approval. Since this time has
+                  passed, you&apos;ll need to create a new one if you want to make changes.
                 </p>
                 <Link href="/pc-listings/new">
                   <Button variant="outline" size="sm" icon={ExternalLink}>
-                    Create New PC Listing
+                    Create New PC Report
                   </Button>
                 </Link>
               </div>
@@ -191,7 +188,7 @@ function EditPcListingModal(props: Props) {
                 {/* Game Info (read-only) */}
                 <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
                   <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    PC Listing Details (Read-only)
+                    Report details (read-only)
                   </h3>
                   <div className="space-y-1 text-sm text-gray-600 dark:text-gray-400">
                     <p>
@@ -216,31 +213,32 @@ function EditPcListingModal(props: Props) {
                   </div>
                 </div>
 
-                {/* Performance Scale Selection */}
-                <div>
-                  <PerformanceSelector
-                    control={control}
-                    name="performanceId"
-                    performanceScalesData={performanceScalesQuery.data}
-                    errorMessage={formState.errors.performanceId?.message}
-                  />
-                </div>
+                <PerformanceSelector
+                  control={control}
+                  name="performanceId"
+                  performanceScalesData={performanceScalesQuery.data}
+                  errorMessage={formState.errors.performanceId?.message}
+                />
 
                 {/* Memory Size */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label
+                    htmlFor="edit-pc-memory"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                  >
                     Memory Size (GB) *
                   </label>
                   <Controller
                     name="memorySize"
                     control={control}
                     render={({ field }) => (
-                      <input
+                      <Input
+                        id="edit-pc-memory"
                         type="number"
                         min="1"
                         max="256"
                         {...field}
-                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+                        className="w-full"
                         placeholder="Enter memory size in GB"
                       />
                     )}
@@ -254,7 +252,10 @@ function EditPcListingModal(props: Props) {
 
                 {/* Operating System */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label
+                    htmlFor="edit-pc-os"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                  >
                     Operating System *
                   </label>
                   <Controller
@@ -262,6 +263,7 @@ function EditPcListingModal(props: Props) {
                     control={control}
                     render={({ field }) => (
                       <SelectInput
+                        id="edit-pc-os"
                         label="Operating System"
                         hideLabel
                         options={osOptions.map((os) => ({
@@ -282,17 +284,20 @@ function EditPcListingModal(props: Props) {
 
                 {/* OS Version */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label
+                    htmlFor="edit-pc-os-version"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                  >
                     OS Version *
                   </label>
                   <Controller
                     name="osVersion"
                     control={control}
                     render={({ field }) => (
-                      <input
-                        type="text"
+                      <Input
+                        id="edit-pc-os-version"
                         {...field}
-                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+                        className="w-full"
                         placeholder="e.g., Windows 11 22H2, Ubuntu 22.04, macOS 13.0"
                       />
                     )}
@@ -334,7 +339,7 @@ function EditPcListingModal(props: Props) {
                       <MarkdownEditor
                         value={field.value || ''}
                         onChange={field.onChange}
-                        placeholder="Enter your notes about this PC listing..."
+                        placeholder="Describe how the game runs..."
                         rows={4}
                         label="Notes (Optional)"
                         maxLength={5000}
@@ -358,7 +363,7 @@ function EditPcListingModal(props: Props) {
                     Cancel
                   </Button>
                   <Button type="submit" isLoading={isSubmitting} disabled={isSubmitting}>
-                    Update PC Listing
+                    Save changes
                   </Button>
                 </div>
               </form>

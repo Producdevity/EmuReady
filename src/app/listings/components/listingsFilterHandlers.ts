@@ -4,7 +4,7 @@ import {
   getSelectedOptionNames,
   getSystemNames,
 } from '@/app/listings/shared/utils/selectedLabels'
-import { type Option } from '@/components/ui/form/async-multi-select/AsyncMultiSelect'
+import { type SelectOption } from '@/components/ui/form/combobox/types'
 import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
 
 interface Options {
@@ -26,11 +26,11 @@ export function createListingsFilterHandlers(options: Options) {
       options.onSystemChange(values)
       filterAnalytics.select('handheld', 'system', getSystemNames(options.systems, values))
     },
-    handleDeviceChange(values: string[], selectedOptions: Option[]) {
+    handleDeviceChange(values: string[], selectedOptions: SelectOption[]) {
       options.onDeviceChange(values)
       filterAnalytics.select('handheld', 'device', getSelectedOptionNames(selectedOptions, values))
     },
-    handleSocChange(values: string[], selectedOptions: Option[]) {
+    handleSocChange(values: string[], selectedOptions: SelectOption[]) {
       options.onSocChange(values)
       filterAnalytics.select('handheld', 'soc', getSelectedOptionNames(selectedOptions, values))
     },

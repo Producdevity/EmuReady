@@ -156,14 +156,13 @@ export default function AdminCpusView() {
         onClear={() => table.setAdditionalParam('brandId', '')}
       >
         <Autocomplete
-          value={table.additionalParams.brandId || ''}
-          onChange={(value) => table.setAdditionalParam('brandId', value || '')}
-          items={[{ id: '', name: 'All Brands' }, ...(brandsQuery.data || [])]}
-          optionToValue={(brand) => brand.id}
-          optionToLabel={(brand) => brand.name}
+          aria-label="Brand"
+          value={table.additionalParams.brandId}
+          onChange={(value) => table.setAdditionalParam('brandId', value ?? '')}
+          options={brandsQuery.data ?? []}
           className="w-full md:w-64"
-          placeholder="Filter by brand"
-          filterKeys={['name']}
+          placeholder="All brands"
+          searchPlaceholder="Search brands..."
         />
       </AdminSearchFilters>
 

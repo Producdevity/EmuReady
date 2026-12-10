@@ -6,6 +6,15 @@ export function buildDriverValue(label: string, filename: string): string {
   return `${label}${FILE_SEPARATOR}${filename}`
 }
 
+/** Listed drivers carry their filename. Typed drivers are plain text. */
+export function isListedDriverValue(value: string): boolean {
+  return value.includes(FILE_SEPARATOR)
+}
+
+export function getDriverLabel(value: string): string {
+  return value.split(FILE_SEPARATOR)[0] ?? value
+}
+
 export function getDriverFilename(value: string): string | null {
   return value.split(FILE_SEPARATOR)[1] ?? null
 }
@@ -25,14 +34,4 @@ export function findDriverReleaseByFilename(
   const file = normalizeFilename(filename)
   if (!releases || !file) return null
   return releases.find((release) => getDriverFilename(release.value) === file) ?? null
-}
-
-export function reconcileDriverValue(
-  currentValue: string | null | undefined,
-  releases: DriverRelease[] | null | undefined,
-): string | null {
-  const current = String(currentValue ?? '').trim()
-  if (!current || current.includes(FILE_SEPARATOR)) return null
-  const match = findDriverReleaseByFilename(releases, current)
-  return match ? match.value : null
 }

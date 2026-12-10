@@ -11,6 +11,7 @@ import {
   userId,
 } from '@/features/reports/last-settings/tests/fixtures'
 import toast from '@/lib/toast'
+import { type ApiAnswers, createApiWrapper, createTestQueryClient } from '@/test/api'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import { ApprovalStatus, CustomFieldType } from '@orm'
 import NewListingPage from './NewListingPage'
@@ -34,7 +35,6 @@ const mocks = vi.hoisted(() => ({
       input: RouterInput['pcListings']['create'],
     ) => Promise<Pick<RouterOutput['pcListings']['create'], 'id' | 'authorId' | 'emulatorId'>>
   >(),
-  invalidate: vi.fn(),
 }))
 const storage = createStorage()
 Object.defineProperty(window, 'localStorage', { value: storage, configurable: true })
@@ -57,7 +57,6 @@ const cpu = {
   brand: { id: fieldId(33), name: 'Test brand' },
 }
 const performance = [{ id: 1, label: 'Perfect', rank: 5, description: null }]
-const driverData = { releases: [], rateLimited: false, errorMessage: null }
 const fields = [
   customField(10, CustomFieldType.TEXT, { label: 'Emulator Version' }),
   customField(11, CustomFieldType.BOOLEAN, { label: 'Enable feature', defaultValue: true }),
@@ -75,19 +74,6 @@ const values = [
   { customFieldDefinitionId: fieldId(12), value: 0 },
 ]
 const settingsKey = `${storageKeys.newListing.lastUsedEmulatorSettings}:${userId}:${emulatorId}`
-const utils = {
-  emulators: { get: { fetch: vi.fn(async () => ({ emulators: [emulator] })) } },
-  games: {
-    get: { fetch: vi.fn(async () => ({ games: [game] })) },
-    byId: { invalidate: mocks.invalidate },
-  },
-  devices: { options: { fetch: vi.fn(async () => ({ devices: [device] })) } },
-  cpus: { options: { fetch: vi.fn(async () => ({ cpus: [cpu] })) } },
-  gpus: { options: { fetch: vi.fn(async () => ({ gpus: [] })) } },
-  listings: { get: { invalidate: mocks.invalidate } },
-  pcListings: { get: { invalidate: mocks.invalidate } },
-}
-
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push }),
   useSearchParams: () => new URLSearchParams('gameId=00000000-0000-4000-a000-000000000030'),
@@ -96,7 +82,9 @@ vi.mock('@clerk/nextjs', async (importOriginal) => ({
   ...(await importOriginal<typeof Clerk>()),
   useAuth: () => ({ isLoaded: true }),
 }))
-vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
+vi.mock('@/lib/toast', () => ({
+  default: { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() },
+}))
 vi.mock('@/lib/dynamic-imports', async () => ({
   MarkdownEditor: (await import('@/components/ui/form/MarkdownEditor')).MarkdownEditor,
 }))
@@ -106,40 +94,30 @@ vi.mock('@/features/human-verification/client', () => ({
       return operation()
     },
 }))
-vi.mock('@/lib/api', () => ({
-  api: {
-    useUtils: () => utils,
-    users: { me: { useQuery: () => ({ data: { id: userId }, isLoading: false }) } },
-    games: { byId: { useQuery: () => ({ data: game }) } },
-    customFieldDefinitions: {
-      getByEmulator: {
-        useQuery: (input: { emulatorId: string }) => ({
-          data: input.emulatorId ? definitions : undefined,
-          isPending: !input.emulatorId,
-          isSuccess: Boolean(input.emulatorId),
-          isFetching: false,
-        }),
-      },
-    },
-    listings: {
-      driverVersions: { useQuery: () => ({ data: driverData, isLoading: false }) },
-      performanceScales: { useQuery: () => ({ data: performance }) },
-      create: { useMutation: () => ({ mutateAsync: mocks.handheld, isPending: false }) },
-    },
-    performanceScales: { get: { useQuery: () => ({ data: performance }) } },
-    pcListings: {
-      presets: { get: { useQuery: () => ({ data: [] }) } },
-      create: { useMutation: () => ({ mutateAsync: mocks.pc, isPending: false }) },
-    },
-  },
-}))
+function getAnswers(): ApiAnswers {
+  const pagination = { hasNextPage: false }
+  return {
+    'users.me': () => ({ id: userId }),
+    'games.byId': () => game,
+    'games.get': () => ({ games: [game], pagination }),
+    'emulators.get': () => ({ emulators: [emulator], pagination }),
+    'devices.options': () => ({ devices: [device], hasMore: false }),
+    'cpus.options': () => ({ cpus: [cpu], hasMore: false }),
+    'gpus.options': () => ({ gpus: [], hasMore: false }),
+    'customFieldDefinitions.getByEmulator': () => definitions,
+    'listings.performanceScales': () => performance,
+    'performanceScales.get': () => performance,
+    'pcListings.presets.get': () => [],
+    'listings.create': (input) => mocks.handheld(input as RouterInput['listings']['create']),
+    'pcListings.create': (input) => mocks.pc(input as RouterInput['pcListings']['create']),
+  }
+}
 
 beforeEach(() => {
   storage.clear()
   vi.clearAllMocks()
   emulator.name = 'Test Emulator'
   definitions = fields.map((field) => ({ ...field, emulator, category: null }))
-  mocks.invalidate.mockResolvedValue(undefined)
   mocks.handheld
     .mockReset()
     .mockImplementation(async (input: RouterInput['listings']['create']) => ({
@@ -154,32 +132,32 @@ beforeEach(() => {
   }))
 })
 
-async function chooseOption(placeholder: RegExp, query: string, option: RegExp) {
-  const input = await screen.findByPlaceholderText(placeholder)
-  fireEvent.focus(input)
-  fireEvent.change(input, { target: { value: query } })
-  const match = await screen.findByRole('option', { name: option })
-  await act(async () => {
-    fireEvent.mouseDown(match)
-  })
+async function chooseOption(label: string, query: string, option: RegExp) {
+  fireEvent.click(await screen.findByRole('combobox', { name: label }))
+  fireEvent.change(screen.getByRole('combobox', { name: /^Search/ }), { target: { value: query } })
+  fireEvent.click(await screen.findByRole('option', { name: option }))
 }
 
 async function prepareForm(kind: 'handheld' | 'pc') {
-  const view = render(kind === 'handheld' ? <NewListingPage /> : <NewPcListingPage />)
-  await chooseOption(/Search for emulators/, emulator.name, new RegExp(emulator.name))
+  const queryClient = createTestQueryClient()
+  render(kind === 'handheld' ? <NewListingPage /> : <NewPcListingPage />, {
+    wrapper: createApiWrapper(getAnswers(), queryClient),
+  })
+  await screen.findByText(game.title)
+  await chooseOption('Emulator', emulator.name, new RegExp(emulator.name))
   await screen.findByLabelText('Emulator Version')
-  if (kind === 'handheld') await chooseOption(/Search for a device/, 'Test', /Test device/)
+  if (kind === 'handheld') await chooseOption('Device', 'Test', /Test device/)
   else {
-    await chooseOption(/Select a CPU/, 'Test', /Test CPU/)
+    await chooseOption('CPU *', 'Test', /Test CPU/)
     fireEvent.change(screen.getByPlaceholderText(/Windows 11 Pro/), {
       target: { value: 'Windows 11' },
     })
   }
-  const performanceSelect = screen.getByRole('option', { name: 'Perfect' }).closest('select')
-  if (!performanceSelect) throw new Error('Performance selector is missing')
-  fireEvent.change(performanceSelect, { target: { value: '1' } })
+  fireEvent.change(screen.getByRole('combobox', { name: 'Performance' }), {
+    target: { value: '1' },
+  })
   fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Keep these report notes' } })
-  return view
+  return { queryClient }
 }
 
 describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) => {
@@ -223,7 +201,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
 
   it('retains a manual draft when refreshed definitions reset form dirtiness', async () => {
     storage.setItem(settingsKey, JSON.stringify(createLastEmulatorSettings(values)))
-    const view = await prepareForm(kind)
+    const { queryClient } = await prepareForm(kind)
     fireEvent.change(screen.getByLabelText('Emulator Version'), {
       target: { value: 'Manual version' },
     })
@@ -235,7 +213,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
         category: null,
       },
     ]
-    view.rerender(kind === 'handheld' ? <NewListingPage /> : <NewPcListingPage />)
+    await act(() => queryClient.invalidateQueries())
     await screen.findByLabelText('New field')
     expect(screen.getByLabelText('Emulator Version')).toHaveValue('Manual version')
     expect(screen.queryByRole('button', { name: 'Use last settings' })).not.toBeInTheDocument()
@@ -312,18 +290,50 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
   })
 })
 
+async function importConfig(readText: () => Promise<string>) {
+  const file = new File([], 'config.ini', { type: 'text/plain' })
+  Object.defineProperty(file, 'text', { value: readText })
+  await act(async () => {
+    fireEvent.change(screen.getByLabelText(/Import Eden config/), { target: { files: [file] } })
+  })
+}
+
+const getFeature = () => screen.getByRole('checkbox', { name: 'Enable feature' })
+const shaderCacheOff = '[Renderer]\nuse_disk_shader_cache=false\n'
+const shaderCacheOn = '[Renderer]\nuse_disk_shader_cache=true\n'
+
+it('keeps the settings of the newest file when an older one is read later', async () => {
+  emulator.name = 'Eden'
+  definitions[1].name = 'disk_shader_cache'
+  await prepareForm('handheld')
+  const older = Promise.withResolvers<string>()
+  await importConfig(() => older.promise)
+  await importConfig(async () => shaderCacheOff)
+  expect(getFeature()).not.toBeChecked()
+  await act(async () => older.resolve(shaderCacheOn))
+  expect(getFeature()).not.toBeChecked()
+})
+
+it('drops an import when the emulator was chosen again in the meantime', async () => {
+  emulator.name = 'Eden'
+  definitions[1].name = 'disk_shader_cache'
+  await prepareForm('handheld')
+  const config = Promise.withResolvers<string>()
+  await importConfig(() => config.promise)
+  fireEvent.click(screen.getByRole('button', { name: 'Change emulator' }))
+  await chooseOption('Emulator', 'Eden', /Eden/)
+  await screen.findByRole('checkbox', { name: 'Enable feature' })
+  await act(async () => config.resolve(shaderCacheOff))
+  expect(getFeature()).toBeChecked()
+})
+
 it('keeps an imported configuration instead of replacing it with saved settings', async () => {
   emulator.name = 'Eden'
   definitions[1].name = 'disk_shader_cache'
   storage.setItem(settingsKey, JSON.stringify(createLastEmulatorSettings(values)))
   await prepareForm('handheld')
   await screen.findByRole('button', { name: 'Use last settings' })
-  const text = '[Renderer]\nuse_disk_shader_cache=true\n'
-  const file = new File([text], 'config.ini', { type: 'text/plain' })
-  Object.defineProperty(file, 'text', { value: async () => text })
-  await act(async () => {
-    fireEvent.change(screen.getByLabelText(/Import Eden config/), { target: { files: [file] } })
-  })
+  await importConfig(async () => '[Renderer]\nuse_disk_shader_cache=true\n')
   await screen.findByText(/Filled 0 fields/)
   expect(screen.getByRole('checkbox', { name: 'Enable feature' })).toBeChecked()
   expect(screen.queryByRole('button', { name: 'Use last settings' })).not.toBeInTheDocument()

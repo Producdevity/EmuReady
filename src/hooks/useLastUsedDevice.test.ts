@@ -2,7 +2,7 @@ import { renderHook, act } from '@testing-library/react'
 import { vi, describe, beforeEach, it, expect } from 'vitest'
 import { useLastUsedDevice } from './useLastUsedDevice'
 import { useLocalStorage } from './useLocalStorage'
-import type { DeviceOption } from '@/app/listings/components/shared'
+import type { DeviceChoice } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 
 vi.mock('./useLocalStorage', () => ({
   useLocalStorage: vi.fn(() => [null, vi.fn(), true]),
@@ -32,7 +32,7 @@ describe('useLastUsedDevice', () => {
   })
 
   it('should return stored device from localStorage', () => {
-    const mockDevice: DeviceOption = {
+    const mockDevice: DeviceChoice = {
       id: 'device-1',
       modelName: 'Steam Deck',
       brand: { id: 'brand-1', name: 'Valve' },
@@ -51,7 +51,7 @@ describe('useLastUsedDevice', () => {
     const mockSetDevice = vi.fn()
     vi.mocked(useLocalStorage).mockReturnValue([null, mockSetDevice, true])
 
-    const mockDevice: DeviceOption = {
+    const mockDevice: DeviceChoice = {
       id: 'device-2',
       modelName: 'ROG Ally',
       brand: { id: 'brand-2', name: 'ASUS' },

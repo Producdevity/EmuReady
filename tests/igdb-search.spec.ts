@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures'
+import { getPicker } from './helpers/pickers'
 
 test.describe('IGDB Search', () => {
   test.use({ storageState: 'tests/.auth/user.json' })
@@ -15,7 +16,7 @@ test.describe('IGDB Search', () => {
     await page.goto('/games/new/search/v2')
     await page.waitForLoadState('domcontentloaded')
 
-    await expect(page.getByPlaceholder(/choose a system/i)).toBeVisible()
+    await expect(getPicker(page, 'System')).toBeVisible()
     await expect(page.getByPlaceholder(/enter game title/i)).toBeVisible()
     await expect(page.locator('button[type="submit"]').filter({ hasText: /search/i })).toBeVisible()
   })

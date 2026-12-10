@@ -1,0 +1,47 @@
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type EmulatorChoice } from '@/features/emulators/client/hooks/useEmulatorOptions'
+import { type GameChoice } from '@/features/games/client/hooks/useGameOptions'
+import { api } from '@/lib/api'
+
+interface Params {
+  gameIdFromUrl: string | null
+  onGameChange: (gameId: string) => void
+  onEmulatorChange: (emulatorId: string) => void
+}
+
+/** The game and emulator of a new report. Another game always clears the emulator. */
+export function useReportTarget(params: Params) {
+  const { gameIdFromUrl } = params
+  const [game, setGame] = useState<GameChoice | null>(null)
+  const [emulator, setEmulator] = useState<EmulatorChoice | null>(null)
+  const preselection = useRef({ gameId: gameIdFromUrl, applied: false })
+  const gameQuery = api.games.byId.useQuery(
+    { id: gameIdFromUrl ?? '' },
+    { enabled: Boolean(gameIdFromUrl) },
+  )
+
+  function selectEmulator(nextEmulator: EmulatorChoice | null) {
+    setEmulator(nextEmulator)
+    params.onEmulatorChange(nextEmulator?.id ?? '')
+  }
+
+  function selectGame(nextGame: GameChoice | null) {
+    setGame(nextGame)
+    params.onGameChange(nextGame?.id ?? '')
+    selectEmulator(null)
+  }
+
+  const applyGameFromUrl = useEffectEvent(selectGame)
+  const gameFromUrl = gameQuery.data
+
+  useEffect(() => {
+    if (preselection.current.gameId !== gameIdFromUrl) {
+      preselection.current = { gameId: gameIdFromUrl, applied: false }
+    }
+    if (!gameFromUrl || gameFromUrl.id !== gameIdFromUrl || preselection.current.applied) return
+    preselection.current.applied = true
+    applyGameFromUrl(gameFromUrl)
+  }, [gameFromUrl, gameIdFromUrl])
+
+  return { game, emulator, selectGame, selectEmulator }
+}

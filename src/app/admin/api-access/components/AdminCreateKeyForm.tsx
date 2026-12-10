@@ -1,12 +1,10 @@
 import { type FormEvent, useMemo, useState } from 'react'
-import { Button, Input, RoleBadge, Toggle } from '@/components/ui'
-import { Autocomplete } from '@/components/ui/form/Autocomplete'
+import { Autocomplete, Button, Input, Toggle } from '@/components/ui'
 import { API_KEY_LIMITS } from '@/data/constants'
-import { api } from '@/lib/api'
+import { useUserOptions } from '@/features/users/client/hooks/useUserOptions'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { QuotaInputField } from './QuotaInputField'
-import { type UserOption } from './types'
 import { normalizeExpiration } from '../utils/normalize-expiration'
 
 interface SavedQuotas {
@@ -58,10 +56,8 @@ const DEFAULT_SAVED_QUOTAS: SavedQuotas = {
 }
 
 export function AdminCreateKeyForm(props: Props) {
-  const utils = api.useUtils()
+  const userOptions = useUserOptions()
   const [formState, setFormState] = useState<FormState>(DEFAULT_ADMIN_FORM_STATE)
-  const [options, setOptions] = useState<UserOption[]>([])
-  const [selectedUser, setSelectedUser] = useState<UserOption | null>(null)
   const [savedQuotas, setSavedQuotas] = useState<SavedQuotas>(DEFAULT_SAVED_QUOTAS)
   const [dateError, setDateError] = useState<string | null>(null)
 
@@ -75,12 +71,6 @@ export function AdminCreateKeyForm(props: Props) {
       burstQuota: savedQuotas.burstQuota,
     }
   }, [formState, isSystemKey, savedQuotas])
-
-  const handleUserChange = (value: string | null) => {
-    setFormState((prev) => ({ ...prev, userId: value ?? '' }))
-    const nextSelected = options.find((option) => option.id === value) ?? null
-    setSelectedUser(nextSelected)
-  }
 
   const handleSystemKeyToggle = (nextValue: boolean) => {
     if (!props.canCreateSystemKey) return
@@ -135,7 +125,6 @@ export function AdminCreateKeyForm(props: Props) {
       await props.onSubmit(payload)
       setFormState(DEFAULT_ADMIN_FORM_STATE)
       setSavedQuotas(DEFAULT_SAVED_QUOTAS)
-      setSelectedUser(null)
       setDateError(null)
     } catch {
       // Error messages handled upstream
@@ -150,57 +139,15 @@ export function AdminCreateKeyForm(props: Props) {
         reserved for official applications.
       </p>
 
-      <div className="grid gap-2">
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-          Assign to user
-        </label>
-        <Autocomplete<UserOption>
-          value={formState.userId || null}
-          onChange={handleUserChange}
-          loadItems={async (query) => {
-            const results = await utils.users.searchUsers.fetch({
-              query: query || undefined,
-              limit: 10,
-            })
-            setOptions(results)
-            return results
-          }}
-          optionToValue={(option) => option.id}
-          optionToLabel={(option) => option.name ?? option.email ?? option.id}
-          customOptionRenderer={(option, isHighlighted) => (
-            <div
-              className={cn(
-                'flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm',
-                isHighlighted ? 'bg-blue-50 dark:bg-blue-900/30' : undefined,
-              )}
-            >
-              <div>
-                <div className="font-medium text-gray-900 dark:text-gray-100">
-                  {option.name ?? option.email ?? option.id}
-                </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">{option.email}</div>
-              </div>
-              <RoleBadge role={option.role} />
-            </div>
-          )}
-          minCharsToTrigger={2}
-          placeholder="Search users by name or email"
-          className="w-full"
-        />
-        {selectedUser && (
-          <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900/40">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="font-medium text-gray-900 dark:text-gray-100">
-                  {selectedUser.name ?? selectedUser.email ?? selectedUser.id}
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{selectedUser.email}</p>
-              </div>
-              <RoleBadge role={selectedUser.role} />
-            </div>
-          </div>
-        )}
-      </div>
+      <Autocomplete
+        label="Assign to user"
+        value={formState.userId}
+        onChange={(value) => setFormState((prev) => ({ ...prev, userId: value ?? '' }))}
+        options={userOptions}
+        placeholder="Search users by name or email"
+        searchPlaceholder="Search users by name or email"
+        aria-required
+      />
 
       <div className="grid gap-2">
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Label</label>

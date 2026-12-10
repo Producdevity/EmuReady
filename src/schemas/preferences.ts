@@ -14,6 +14,6 @@ export const LastUsedDeviceSchema = z
     id: z.string(),
     brand: z.object({ id: z.string(), name: z.string() }),
     modelName: z.string(),
-    soc: z.object({ id: z.string(), name: z.string(), manufacturer: z.string() }),
+    soc: z.object({ id: z.string(), name: z.string(), manufacturer: z.string() }).nullable(),
   })
   .nullable()

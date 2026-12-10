@@ -101,13 +101,13 @@ export function GameEditForm(props: Props) {
           System
         </label>
         <Autocomplete
+          id="systemId"
+          aria-label="System"
           value={systemId}
           onChange={(value) => setValue('systemId', value ?? '')}
-          items={systemsQuery.data ?? []}
-          optionToValue={(system) => system.id}
-          optionToLabel={(system) => system.name}
+          options={systemsQuery.data ?? []}
           placeholder="Select a system"
-          filterKeys={['name']}
+          searchPlaceholder="Search systems..."
         />
         {formState.errors.systemId && (
           <p className="mt-1 text-sm text-red-600 dark:text-red-400">

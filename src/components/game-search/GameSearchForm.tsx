@@ -13,12 +13,6 @@ import {
 import { Button, Input, Autocomplete, Badge } from '@/components/ui'
 import { PLATFORM_MAPPINGS, type PlatformKey } from '@/data/constants'
 import type { GameSearchFormProps, GameProvider } from './types'
-import type { AutocompleteOptionBase } from '@/components/ui/form/Autocomplete'
-
-interface SystemOption extends AutocompleteOptionBase {
-  id: string
-  name: string
-}
 
 const providerConfig: Record<
   GameProvider,
@@ -126,18 +120,15 @@ export function GameSearchForm(props: GameSearchFormProps) {
             >
               System <span className="text-red-500">*</span>
             </label>
-            <Autocomplete<SystemOption>
-              name="system"
+            <Autocomplete
+              id="system"
+              aria-label="System"
+              aria-required
               placeholder="Choose a system..."
+              searchPlaceholder="Search systems..."
               value={selectedSystemId}
               onChange={(value) => setSelectedSystemId(value ?? '')}
-              items={props.systems}
-              optionToValue={(option) => option.id}
-              optionToLabel={(option) => option.name}
-              filterKeys={['name']}
-              minCharsToTrigger={0}
-              disabled={false}
-              className="w-full min-w-0"
+              options={props.systems}
             />
             {selectedSystem && platformId && (
               <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
