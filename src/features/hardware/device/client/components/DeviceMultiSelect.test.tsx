@@ -42,9 +42,9 @@ it('names a selection from the URL and loads the list when it is opened', async 
   expect(loadOptions).not.toHaveBeenCalled()
 
   await user.click(field)
-  await user.click(
-    await screen.findByRole('option', { name: 'Retroid Pocket 5 Qualcomm Snapdragon 865' }),
-  )
+  const option = await screen.findByRole('option', { name: 'Retroid Pocket 5' })
+  expect(option).toHaveAccessibleDescription('Qualcomm Snapdragon 865')
+  await user.click(option)
   expect(loadOptions).toHaveBeenCalledExactlyOnceWith({ limit: 50, offset: 0 })
   expect(field).toHaveTextContent('Steam Deck OLED, Retroid Pocket 5')
 })

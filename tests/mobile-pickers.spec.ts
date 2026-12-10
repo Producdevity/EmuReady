@@ -39,7 +39,8 @@ test.describe('Pickers on a phone', () => {
   }) => {
     await page.goto('/listings/new', { waitUntil: 'domcontentloaded' })
     const field = getPicker(page, 'Device')
-    await field.scrollIntoViewIfNeeded()
+    // The field is replaced once while the page hydrates.
+    await expect(() => field.scrollIntoViewIfNeeded({ timeout: 1000 })).toPass()
     const scrollBefore = await page.evaluate(() => window.scrollY)
 
     const surface = await openPicker(page, 'Device')
