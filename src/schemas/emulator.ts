@@ -8,6 +8,7 @@ export const GetEmulatorsSchema = z
   .object({
     search: z.string().optional(),
     systemId: z.string().uuid().optional(),
+    hasPcReports: z.literal(true).optional(),
     limit: z.number().int().safe().default(20),
     offset: z.number().int().safe().default(0),
     page: z.number().int().safe().optional(),
