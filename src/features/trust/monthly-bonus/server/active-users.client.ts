@@ -1,3 +1,5 @@
+import { clerkClient } from '@clerk/nextjs/server'
+
 const PAGE_SIZE = 500
 
 /**
@@ -5,7 +7,6 @@ const PAGE_SIZE = 500
  * an account, which includes votes by other people.
  */
 export async function listActiveClerkIds(since: Date): Promise<string[]> {
-  const { clerkClient } = await import('@clerk/nextjs/server')
   const clerk = await clerkClient()
   const clerkIds = new Set<string>()
 

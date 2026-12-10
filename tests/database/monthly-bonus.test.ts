@@ -87,6 +87,17 @@ describe('monthly active bonus', () => {
     expect(await scoreOf(active.id)).toBe(10)
   })
 
+  it('pays each person once when two runs overlap', async () => {
+    const users = await Promise.all(['a', 'b', 'c', 'd', 'e'].map((name) => createUser(name)))
+    reportActive(...users.map((user) => user.clerkId))
+
+    const results = await Promise.all([payMonthlyBonus(db), payMonthlyBonus(db)])
+
+    expect(results.flatMap((result) => result.errors)).toEqual([])
+    expect(results[0].processedUsers + results[1].processedUsers).toBe(users.length)
+    expect(await Promise.all(users.map((user) => scoreOf(user.id)))).toEqual([10, 10, 10, 10, 10])
+  })
+
   it('skips accounts younger than 30 days', async () => {
     const newcomer = await createUser('newcomer', subDays(new Date(), 10))
     reportActive(newcomer.clerkId)
