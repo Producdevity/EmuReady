@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { SignedInt32Schema } from '@/schemas/common'
-import { CreateCustomFieldDefinitionSchema } from '@/schemas/customFieldDefinition'
 import {
   CustomFieldAttributesSchema,
+  CustomFieldLabelSchema,
+  CustomFieldNameSchema,
   validateCustomFieldAttributes,
 } from '../../shared/custom-field-attributes.schemas'
 
@@ -16,19 +17,14 @@ export const ConfigCategorySchema = z
   })
   .strict()
 
-export const ConfigFieldSchema = CreateCustomFieldDefinitionSchema.omit({
-  emulatorId: true,
-  categoryId: true,
+export const ConfigFieldSchema = CustomFieldAttributesSchema.extend({
+  id: z.string().uuid().optional(),
+  name: CustomFieldNameSchema,
+  label: CustomFieldLabelSchema,
+  category: categoryNameSchema.nullable().default(null),
+  displayOrder: SignedInt32Schema.default(0),
+  categoryOrder: SignedInt32Schema.default(0),
 })
-  .merge(CustomFieldAttributesSchema)
-  .extend({
-    id: z.string().uuid().optional(),
-    name: CreateCustomFieldDefinitionSchema.shape.name.max(100),
-    label: z.string().trim().min(1).max(200),
-    category: categoryNameSchema.nullable().default(null),
-    displayOrder: SignedInt32Schema.default(0),
-    categoryOrder: SignedInt32Schema.default(0),
-  })
   .strict()
   .superRefine(validateCustomFieldAttributes)
 

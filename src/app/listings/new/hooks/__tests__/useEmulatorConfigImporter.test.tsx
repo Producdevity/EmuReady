@@ -29,8 +29,6 @@ function buildField(
   overrides: Pick<CustomFieldDefinitionWithOptions, 'id' | 'name' | 'label' | 'type'> &
     Partial<CustomFieldDefinitionWithOptions>,
 ): CustomFieldDefinitionWithOptions {
-  const timestamp = new Date('2025-01-01T00:00:00.000Z')
-
   return {
     emulatorId: overrides.emulatorId ?? 'eden-emulator-id',
     categoryId: overrides.categoryId ?? null,
@@ -43,8 +41,6 @@ function buildField(
     rangeDecimals: overrides.rangeDecimals ?? null,
     isRequired: overrides.isRequired ?? false,
     displayOrder: overrides.displayOrder ?? 0,
-    createdAt: overrides.createdAt ?? timestamp,
-    updatedAt: overrides.updatedAt ?? timestamp,
     defaultValue: overrides.defaultValue ?? null,
     parsedOptions: overrides.parsedOptions,
     ...overrides,

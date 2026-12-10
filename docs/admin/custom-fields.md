@@ -41,8 +41,8 @@ The [configuration schema](../../src/features/emulators/custom-field-config/shar
 
 ## Saving and conflicts
 
-Changing populated fields' types, removing select options, changing range units or narrowing ranges is blocked. Rename or relabel items while retaining their IDs to preserve report values.
+The field form on the same page follows the same rules. Changing populated fields' types, removing select options, changing range units or narrowing ranges is blocked. Rename or relabel items while retaining their IDs to preserve report values.
 
 If another edit changes the setup while the editor is open, saving returns a conflict. Copy the draft, reopen the editor and reconcile it with the current configuration before saving again.
 
-Custom-field management permission is required. Developers must also be verified for the emulator; the [access policy](../../src/features/emulators/custom-field-config/server/config.policy.ts) defines the role checks.
+Custom-field management permission is required. Developers must also be verified for the emulator; the [access policy](../../src/server/policies/custom-fields.policy.ts) defines the role checks.

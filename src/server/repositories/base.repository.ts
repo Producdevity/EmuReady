@@ -1,5 +1,5 @@
 import { BATCH_SIZES } from '@/data/constants'
-import { AppError, ResourceError, ValidationError } from '@/lib/errors'
+import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { hasRolePermission } from '@/utils/permissions'
 import { Prisma, Role, type PrismaClient } from '@orm/client'
@@ -77,11 +77,7 @@ export abstract class BaseRepository {
         }
       }
       // Re-throw if it's already an AppError or ResourceError
-      if (
-        error instanceof AppError ||
-        error instanceof ResourceError ||
-        error instanceof ValidationError
-      ) {
+      if (error instanceof AppError || error instanceof ResourceError) {
         throw error
       }
       // Re-throw if it's already a TRPCError

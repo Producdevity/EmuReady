@@ -3,236 +3,175 @@
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Pencil, Trash2, FolderOpen, GripVertical } from 'lucide-react'
+import { FolderOpen, GripVertical, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button, useConfirmDialog } from '@/components/ui'
+import { CustomFieldItem } from '@/features/emulators/custom-field-definitions/client/admin/CustomFieldItem'
+import { type CustomFieldOutput } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { type CustomFieldDefinition, type CustomFieldCategory } from '@orm'
+import { formatCountLabel } from '@/utils/text'
+import { type CustomFieldCategory } from '@orm'
 import CategoryFormModal from './CategoryFormModal'
-import DraggableFieldItem from './DraggableFieldItem'
 
 interface Props {
-  sortableId?: string // For category reordering
-  category: CustomFieldCategory | null // null for uncategorized
-  fields: CustomFieldDefinition[]
+  category: CustomFieldCategory | null
+  fields: CustomFieldOutput[]
   emulatorId: string
-  onFieldEdit: (fieldId: string) => void
-  onFieldDelete: (fieldId: string) => void
+  onFieldEdit: (field: CustomFieldOutput) => void
   onRefresh: () => void
   isDraggingCategory: boolean
-  disableFieldSorting?: boolean
+}
+
+export function getCategorySortId(categoryId: string | null) {
+  return `category-${categoryId ?? 'uncategorized'}`
+}
+
+export function getCategoryDropId(categoryId: string | null) {
+  return `category-dropzone-${categoryId ?? 'uncategorized'}`
 }
 
 export default function DroppableCategoryZone(props: Props) {
   const confirm = useConfirmDialog()
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+  const category = props.category
+  const name = category?.name ?? 'Uncategorized'
 
-  const categoryId = props.category?.id || 'uncategorized'
-  const dropZoneId = `category-dropzone-${categoryId}`
-  const isUncategorized = !props.category
-
-  // Field IDs for nested SortableContext
-  const fieldIds = props.fields.map((f) => f.id)
-
-  // Use droppable for field dropping - disabled when dragging categories
-  const { isOver, setNodeRef: setDroppableRef } = useDroppable({
-    id: dropZoneId,
+  const { isOver, setNodeRef: setDropRef } = useDroppable({
+    id: getCategoryDropId(category?.id ?? null),
     disabled: props.isDraggingCategory,
   })
-
-  // Use sortable for category reordering (only for actual categories, not uncategorized)
-  const sortable = useSortable({
-    id: props.sortableId || dropZoneId,
-    disabled: isUncategorized, // Don't allow dragging uncategorized section
-  })
-
   const {
     attributes,
+    isDragging,
     listeners,
-    setNodeRef: setSortableRef,
+    setNodeRef: setSortRef,
     transform,
     transition,
-    isDragging,
-  } = sortable
+  } = useSortable({
+    id: getCategorySortId(category?.id ?? null),
+    disabled: { draggable: !category, droppable: !category || !props.isDraggingCategory },
+  })
 
-  // Combine refs
-  const combinedRef = (node: HTMLElement | null) => {
-    setDroppableRef(node)
-    if (!isUncategorized) {
-      setSortableRef(node)
-    }
+  function setNodeRef(node: HTMLElement | null) {
+    setDropRef(node)
+    setSortRef(node)
   }
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  }
-
-  const utils = api.useUtils()
 
   const deleteMutation = api.customFieldCategories.delete.useMutation({
     onSuccess: () => {
-      utils.customFieldCategories.getByEmulator
-        .invalidate({ emulatorId: props.emulatorId })
-        .catch(console.error)
-      utils.customFieldDefinitions.getByEmulator
-        .invalidate({ emulatorId: props.emulatorId })
-        .catch(console.error)
-      toast.success('Category deleted. Fields moved to Uncategorized.')
+      toast.success('Category deleted. Its fields are now uncategorized.')
       props.onRefresh()
     },
-    onError: (error) => {
-      toast.error(`Failed to delete category: ${getErrorMessage(error)}`)
-    },
+    onError: (error) => toast.error(error.message),
   })
 
-  async function handleDelete() {
-    if (!props.category) return
-
+  async function handleDelete(categoryId: string) {
     const confirmed = await confirm({
       title: 'Delete Category',
-      description: `Are you sure you want to delete "${props.category.name}"? ${
+      description:
         props.fields.length > 0
-          ? `${props.fields.length} field${props.fields.length === 1 ? '' : 's'} will be moved to Uncategorized.`
-          : ''
-      }`,
+          ? `Delete "${name}"? Its ${formatCountLabel('field', props.fields.length)} will become uncategorized.`
+          : `Delete "${name}"?`,
       confirmText: 'Delete',
     })
-
-    if (!confirmed) return
-    deleteMutation.mutate({ id: props.category.id })
-  }
-
-  function handleEditModalSuccess() {
-    setIsEditModalOpen(false)
-    props.onRefresh()
+    if (confirmed) deleteMutation.mutate({ id: categoryId })
   }
 
   return (
     <>
       <div
-        ref={combinedRef}
-        style={style}
+        ref={setNodeRef}
+        style={{
+          transform: CSS.Transform.toString(transform),
+          transition,
+        }}
         className={cn(
-          'relative rounded-lg border-2 transition-all duration-200 flex flex-col',
-          'bg-white dark:bg-gray-800',
+          'flex flex-col rounded-lg border-2 bg-white transition-colors dark:bg-gray-800',
+          category
+            ? 'border-gray-200 dark:border-gray-700'
+            : 'border-dashed border-gray-300 dark:border-gray-700',
+          isOver &&
+            'border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-400 dark:bg-blue-950 dark:ring-blue-900',
           isDragging && 'opacity-30',
-          isOver && !isDragging
-            ? 'border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-950 shadow-lg scale-[1.01] ring-2 ring-blue-200 dark:ring-blue-900'
-            : isUncategorized
-              ? 'border-dashed border-gray-300 dark:border-gray-700'
-              : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600',
-          props.fields.length === 0 && !isOver && 'min-h-[160px]',
         )}
       >
-        {/* Category Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            {/* Drag Handle - only for non-uncategorized */}
-            {!isUncategorized && (
+        <div className="flex items-center justify-between gap-2 border-b border-gray-200 p-3 dark:border-gray-700">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            {category && (
               <button
+                type="button"
                 {...attributes}
                 {...listeners}
-                className="cursor-grab active:cursor-grabbing touch-none flex-shrink-0"
-                aria-label="Drag to reorder category"
+                aria-label={`Move category ${name}`}
+                className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none active:cursor-grabbing pointer-coarse:size-11 dark:text-gray-400 dark:hover:bg-gray-700"
               >
-                <GripVertical className="h-5 w-5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" />
+                <GripVertical className="size-5" aria-hidden="true" />
               </button>
             )}
-            <FolderOpen className="h-5 w-5 text-gray-500 dark:text-gray-400 flex-shrink-0" />
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">
-              {props.category?.name || 'Uncategorized'}
-            </h3>
-            <span className="text-sm text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full flex-shrink-0">
+            <FolderOpen
+              className="size-5 shrink-0 text-gray-500 dark:text-gray-400"
+              aria-hidden="true"
+            />
+            <h3 className="truncate text-lg font-semibold">{name}</h3>
+            <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-300">
               {props.fields.length}
             </span>
           </div>
 
-          {!isUncategorized && props.category && (
-            <div className="flex gap-1 flex-shrink-0">
+          {category && (
+            <div className="flex shrink-0">
               <Button
                 variant="ghost"
                 size="sm"
                 icon={Pencil}
                 onClick={() => setIsEditModalOpen(true)}
-                aria-label={`Edit ${props.category.name}`}
+                aria-label={`Edit category ${name}`}
+                className="pointer-coarse:size-11"
               />
               <Button
                 variant="ghost"
                 size="sm"
                 icon={Trash2}
-                onClick={handleDelete}
+                onClick={() => handleDelete(category.id)}
                 disabled={deleteMutation.isPending}
-                aria-label={`Delete ${props.category.name}`}
-                className="text-red-600 dark:text-red-400"
+                aria-label={`Delete category ${name}`}
+                className="text-red-600 pointer-coarse:size-11 dark:text-red-400"
               />
             </div>
           )}
         </div>
 
-        {/* Fields List - conditionally wrapped in SortableContext */}
-        {props.disableFieldSorting ? (
-          <div className="p-4 space-y-2 min-h-[60px]">
-            {props.fields.length === 0 ? (
-              <div className="text-center py-6">
-                <p className="text-sm text-gray-400 dark:text-gray-500">
-                  {isOver ? 'Drop field here' : 'Drag fields here'}
-                </p>
-              </div>
-            ) : (
-              props.fields.map((field) => (
-                <DraggableFieldItem
-                  key={field.id}
-                  field={field}
-                  onEdit={props.onFieldEdit}
-                  onDelete={props.onFieldDelete}
-                />
-              ))
-            )}
-          </div>
-        ) : (
-          <SortableContext items={fieldIds} strategy={verticalListSortingStrategy}>
-            <div className="p-4 space-y-2 min-h-[60px]">
-              {props.fields.length === 0 ? (
-                <div className="text-center py-6">
-                  <p className="text-sm text-gray-400 dark:text-gray-500">
-                    {isOver ? 'Drop field here' : 'Drag fields here'}
-                  </p>
-                </div>
-              ) : (
-                props.fields.map((field) => (
-                  <DraggableFieldItem
-                    key={field.id}
-                    field={field}
-                    onEdit={props.onFieldEdit}
-                    onDelete={props.onFieldDelete}
-                  />
-                ))
-              )}
-            </div>
-          </SortableContext>
-        )}
-
-        {/* Drop Zone Indicator Overlay - Only show for empty categories when dragging fields */}
-        {isOver && !props.isDraggingCategory && props.fields.length === 0 && (
-          <div className="absolute inset-0 rounded-lg pointer-events-none bg-blue-100/30 dark:bg-blue-900/30 flex items-center justify-center z-10">
-            <div className="bg-blue-600 dark:bg-blue-500 text-white px-6 py-3 rounded-lg font-semibold shadow-2xl text-lg">
-              Drop here
-            </div>
-          </div>
-        )}
+        <SortableContext
+          items={props.fields.map((field) => field.id)}
+          strategy={verticalListSortingStrategy}
+          disabled={{ droppable: props.isDraggingCategory }}
+        >
+          {props.fields.length === 0 ? (
+            <p className="flex min-h-24 flex-1 items-center justify-center p-4 text-sm text-gray-500 dark:text-gray-400">
+              {isOver ? 'Drop the field here' : 'Drag fields here'}
+            </p>
+          ) : (
+            <ul className="space-y-2 p-3 pb-6">
+              {props.fields.map((field) => (
+                <CustomFieldItem key={field.id} field={field} onEdit={props.onFieldEdit} />
+              ))}
+            </ul>
+          )}
+        </SortableContext>
       </div>
 
-      {isEditModalOpen && props.category && (
+      {isEditModalOpen && category && (
         <CategoryFormModal
           emulatorId={props.emulatorId}
-          categoryToEdit={props.category}
-          isOpen={isEditModalOpen}
+          categoryToEdit={category}
+          isOpen
           onClose={() => setIsEditModalOpen(false)}
-          onSuccess={handleEditModalSuccess}
+          onSuccess={() => {
+            setIsEditModalOpen(false)
+            props.onRefresh()
+          }}
         />
       )}
     </>

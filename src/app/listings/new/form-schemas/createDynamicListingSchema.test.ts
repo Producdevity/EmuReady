@@ -33,8 +33,6 @@ describe('createDynamicListingSchema - Custom Field Validation', () => {
     placeholder: null,
     rangeUnit: null,
     rangeDecimals: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
   })
 
   describe('BOOLEAN field validation', () => {

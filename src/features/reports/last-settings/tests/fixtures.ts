@@ -45,8 +45,6 @@ export function customField(
     placeholder: null,
     rangeUnit: null,
     rangeDecimals: null,
-    createdAt: new Date('2026-11-01'),
-    updatedAt: new Date('2026-11-01'),
     ...overrides,
   }
 }
