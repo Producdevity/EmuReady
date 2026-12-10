@@ -39,7 +39,7 @@
 /* ------------------------------------------------------------------ */
 
 /** Name of the image cache used by this Service Worker. */
-const CACHE_NAME = 'emuready_images_v0.15.0'
+const CACHE_NAME = 'emuready_images_v0.16.0'
 
 /** URLs cached during the installation step */
 const urlsToCache = [

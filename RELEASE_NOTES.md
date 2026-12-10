@@ -1,3 +1,89 @@
+# v0.16.0 (December 2026)
+
+It's been six months since the last proper release post, so this is a long one. v0.15.0 went live in August without an announcement, so everything from that version is in here too.
+
+Since June, about 1,000 of you added more than 3,000 handheld reports and over 400 PC reports. Thank you, the site is nothing without those.
+
+## New emulators and devices
+
+- **XenDroid** and **Xendroid+** are finally here, with the same settings the emulators themselves use. There were seven separate requests for this one. I wanted to see if it would stick around first, sorry for the wait.
+- **DroidDeck**, **ARMSX3**, **NX** and **touchHLE** were added as well.
+- Lots of new devices, many of them requested by you: the Galaxy S26 Ultra, Oppo Find X9, OnePlus 15R, Honor Magic 8 Lite, Legion Y700 Gen 5, Galaxy Tab S11 and more.
+
+## Creating reports
+
+- **The driver list went from about 300 to almost 900 drivers.** It now includes drivers from DroidDeck, GameNative, WinNative, Banners Turnip, Weab-Chan, ARMSX2 and others, plus Mali and Xclipse drivers. If yours is still missing, you can type it in yourself ([#272](https://github.com/Producdevity/EmuReady/issues/272)).
+- **Use last settings** fills in the emulator settings from your previous report, so you don't have to enter everything again ([#229](https://github.com/Producdevity/EmuReady/issues/229)).
+- If your CPU or GPU is missing, there is now a link next to the field to request it ([#260](https://github.com/Producdevity/EmuReady/issues/260)).
+- Text like `resolution=1920x1080` or `<3` no longer gets mangled when you save a report.
+- Eden settings use the right resolution scale again. Some values were off by a step.
+- Pressing Cmd+Enter or Ctrl+Enter posts your comment.
+
+## Using the site on your phone
+
+This was overdue. Dropdowns used to float away from their field when you scrolled, and the keyboard could cover half of what you were doing.
+
+- All dropdowns, search fields and inputs were rebuilt. The list stays attached to its field, and on a phone it opens full screen.
+- Long lists load a bit at a time while you scroll, instead of everything at once.
+- Every dialog stays above the keyboard, and the page behind it stays where it is.
+- You can add a game from your phone now ([#249](https://github.com/Producdevity/EmuReady/issues/249)).
+
+## Your profile
+
+- **My Reports** shows everything you submitted and whether it's pending, approved or rejected ([#144](https://github.com/Producdevity/EmuReady/issues/144)).
+- **Bookmarks** can be filtered and sorted, and you can bookmark a report straight from the list ([#62](https://github.com/Producdevity/EmuReady/issues/62)).
+- The report filters link to your saved devices and chips ([#68](https://github.com/Producdevity/EmuReady/issues/68)).
+- You can **block someone**. You won't see their reports, comments and activity anymore, and they won't see yours. Moderators can still see everything they need to do their work.
+- If you delete your account, your reports stay but your name is removed from them.
+
+## Notifications
+
+- They are more reliable. Some never arrived before, like votes on comments.
+- Opening a notification takes you to the right report or comment.
+- Downvotes and "new report for a device or chip you follow" are off by default now. If you already chose a setting yourself, that stays.
+
+## Privacy
+
+- Google Analytics only loads if you accept it. Before that, nothing is sent to Google.
+- You can change your mind at any time with the cookie settings link at the bottom of every page. Saying no also removes the old cookies.
+- The Ko-fi script is gone. The button just opens Ko-fi in a new tab.
+- The [privacy page](https://www.emuready.com/privacy) lists which companies are involved and what they receive.
+
+## Fixes
+
+- Opening a report could show an error page if you had visited the site before. That was an old cache on your device, and it cleans itself up now.
+- The page wouldn't scroll after you closed the filters on desktop ([#462](https://github.com/Producdevity/EmuReady/issues/462)).
+- Searching from the menu kept showing the previous search ([#465](https://github.com/Producdevity/EmuReady/issues/465)).
+- Searching reports mixed in results that didn't belong there.
+- Very large cover art broke the report page ([#337](https://github.com/Producdevity/EmuReady/issues/337)).
+- What you typed could disappear while the page was still signing you in.
+- Featured reports could open a "Report Unavailable" page.
+
+## For moderators
+
+- PC reports have the same processed reports page as handheld reports.
+- You get a notification when someone flags a report, with the game, the device and the reason in it.
+- Changing a decision on a report now also corrects the trust points and the public pages.
+- The custom fields of an emulator can be edited as JSON. Fields that reports already use are protected.
+- Removing an image from a game is now actually saved.
+- The admin menu follows your current role right away.
+
+## For developers
+
+- EmuReady moved from Vercel to our own server, with uploaded images on Cloudflare R2.
+- Next.js is on 16.4.6.
+- Notifications are saved together with the change that caused them and sent by a background worker, so a crash no longer loses them.
+- New in the mobile API: driver search in pages, and a smaller paged list of reports per game. The API docs are up to date again.
+- The service worker only caches images now. Pages and scripts always come from the server.
+- All pickers, inputs and dialogs share one set of components in `src/components/ui`.
+- [CONTRIBUTING.md](https://github.com/Producdevity/EmuReady/blob/master/CONTRIBUTING.md) was rewritten. If you want to help out, start there.
+
+Found something broken? [Open an issue](https://github.com/Producdevity/EmuReady/issues/new/choose) or tell me on Discord.
+
+**Full changelog**: https://github.com/Producdevity/EmuReady/compare/v0.14.0...v0.16.0
+
+---
+
 # 🚀 EmuReady Release Notes – 22 August 2026 (v0.15.0)
 
 v0.15.0 brings the PC moderation workflow up to parity with handheld reports, hardens the web and mobile API paths, and cuts unnecessary server traffic. It also includes a set of smaller fixes across report browsing, comments, notifications, admin tools, and GameNative configuration.
