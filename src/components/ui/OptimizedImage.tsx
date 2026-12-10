@@ -33,11 +33,12 @@ interface Props {
 }
 
 export function OptimizedImage(props: Props) {
+  const src = getImageUrl(props.src, null)
   const [isLoading, setIsLoading] = useState(true)
-  const [previousSrc, setPreviousSrc] = useState(props.src)
+  const [previousSrc, setPreviousSrc] = useState(src)
 
-  if (props.src !== previousSrc) {
-    setPreviousSrc(props.src)
+  if (src !== previousSrc) {
+    setPreviousSrc(src)
     setIsLoading(true)
   }
 
@@ -49,7 +50,7 @@ export function OptimizedImage(props: Props) {
         </div>
       )}
       <ImageRenderer
-        src={getImageUrl(props.src, null)}
+        src={src}
         alt={props.alt}
         width={props.width ?? 300}
         height={props.height ?? 300}
@@ -62,8 +63,7 @@ export function OptimizedImage(props: Props) {
         preload={props.preload}
         fetchPriority={props.fetchPriority}
         quality={props.quality ?? 75}
-        onLoad={() => setIsLoading(false)}
-        onError={() => setIsLoading(false)}
+        onSettled={() => setIsLoading(false)}
         loading={props.loading ?? undefined}
         unoptimized={props.unoptimized ?? false}
       />
