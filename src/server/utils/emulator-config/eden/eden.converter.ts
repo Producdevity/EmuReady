@@ -17,17 +17,14 @@ import type { Prisma } from '@orm/client'
 
 const DEFAULT_PACKAGE_NAME = 'dev.eden.eden_emulator'
 
-function getEdenAndroidBasePath(packageName: string | null = DEFAULT_PACKAGE_NAME) {
+function getEdenAndroidBasePath(packageName = DEFAULT_PACKAGE_NAME) {
   return `/storage/emulated/0/Android/data/${packageName}/files/gpu_drivers`
 }
 
-function transformDriverValue(
-  value: unknown,
-  opts: { packageName?: string | null },
-): string | undefined {
+function transformDriverValue(value: unknown, packageName?: string): string | undefined {
   const driverString = String(value).trim()
 
-  const EDEN_ANDROID_BASE_PATH = getEdenAndroidBasePath(opts?.packageName)
+  const EDEN_ANDROID_BASE_PATH = getEdenAndroidBasePath(packageName)
   if (EdenDefaults.isNoDriverValue(driverString)) return undefined
 
   if (driverString.includes('|||')) {
@@ -109,7 +106,7 @@ export interface CustomFieldValue {
 
 export interface EdenConfigInput {
   listingId: string
-  packageName?: string | null
+  packageName?: string
   gameId: string
   customFieldValues: CustomFieldValue[]
 }
@@ -187,9 +184,7 @@ export function convertToEdenConfig(input: EdenConfigInput): EdenConfig {
 
     if (mapping) {
       if (mapping.key === 'driver_path') {
-        const driverPath = transformDriverValue(fieldValue.value, {
-          packageName: input.packageName,
-        })
+        const driverPath = transformDriverValue(fieldValue.value, input.packageName)
         if (driverPath !== undefined) {
           applyEdenMapping(config, mapping, driverPath)
         }

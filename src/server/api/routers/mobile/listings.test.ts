@@ -502,6 +502,46 @@ describe('mobile listings trust integration', () => {
     })
   })
 
+  describe('getEmulatorConfig Eden driver path', () => {
+    const driver = '[Mr. Purple Turnip] turnip_mrpurple_T30|||turnip_mrpurple_T30.adpkg.zip'
+
+    beforeEach(() => {
+      models.userBlock.findMany.mockResolvedValue([])
+      models.listing.findUnique.mockReset().mockResolvedValue({
+        id: LISTING_ID,
+        authorId: AUTHOR_ID,
+        emulator: { name: 'Eden' },
+        game: { id: 'game-1', title: 'Game', system: { name: 'System' } },
+        customFieldValues: [
+          {
+            customFieldDefinition: {
+              name: 'dynamic_driver_version',
+              label: 'Driver Version',
+              type: 'DRIVER_VERSION',
+            },
+            value: driver,
+          },
+        ],
+      })
+    })
+
+    it.each([
+      { packageName: undefined, folder: 'dev.eden.eden_emulator' },
+      { packageName: 'dev.legacy.eden_emulator' as const, folder: 'dev.legacy.eden_emulator' },
+    ])('uses the $folder folder when the app sends $packageName', async (example) => {
+      const { caller } = createCaller()
+
+      const config = await caller.getEmulatorConfig({
+        listingId: LISTING_ID,
+        packageName: example.packageName,
+      })
+
+      expect(config.content).toContain(
+        `driver_path=/storage/emulated/0/Android/data/${example.folder}/files/gpu_drivers/turnip_mrpurple_T30.adpkg.zip`,
+      )
+    })
+  })
+
   describe('byUser viewer context', () => {
     beforeEach(() => {
       vi.spyOn(ListingsRepository.prototype, 'listByUserId').mockResolvedValue({
