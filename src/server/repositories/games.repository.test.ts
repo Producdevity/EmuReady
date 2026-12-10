@@ -373,3 +373,18 @@ describe('GamesRepository - byId viewer filtering', () => {
     )
   })
 })
+
+describe('GamesRepository - list', () => {
+  it('orders equal titles by id, so pages never repeat or skip a game', async () => {
+    const findMany = vi.fn().mockResolvedValue([])
+    const prisma = {
+      game: { findMany, count: vi.fn().mockResolvedValue(0) },
+    } as unknown as PrismaClient
+
+    await new GamesRepository(prisma).list({ sortField: 'title', sortDirection: 'asc' })
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ orderBy: [{ title: 'asc' }, { id: 'asc' }] }),
+    )
+  })
+})

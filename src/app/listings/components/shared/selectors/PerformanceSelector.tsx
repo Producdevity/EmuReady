@@ -39,39 +39,33 @@ export function PerformanceSelector<TFieldValues extends FieldValues = FieldValu
         const selected = scales.find((scale) => scale.id === Number(performance.value))
 
         return (
-          <SelectorField
-            {...field}
-            selected={
-              selected
-                ? {
-                    leftContent: (
-                      <div
-                        className={cn(
-                          'w-12 h-12 rounded-lg flex items-center justify-center',
-                          performanceColorMap[selected.rank] ?? defaultPerformanceColor,
-                        )}
-                      >
-                        <Zap className="w-6 h-6" />
-                      </div>
-                    ),
-                    title: selected.label,
-                    subtitle: selected.description ?? undefined,
-                    onClear: () => performance.onChange(undefined),
-                  }
-                : null
-            }
-          >
+          <SelectorField {...field}>
             <SelectInput
               {...getSelectorFieldProps(field)}
               label={field.label}
               hideLabel
-              leftIcon={<Zap className="w-5 h-5" />}
-              options={scales.map((scale) => ({ id: String(scale.id), name: scale.label }))}
-              value=""
-              onChange={(event) =>
-                performance.onChange(event.target.value ? Number(event.target.value) : undefined)
+              leftIcon={
+                <span
+                  className={cn(
+                    'flex size-5 items-center justify-center rounded',
+                    selected && (performanceColorMap[selected.rank] ?? defaultPerformanceColor),
+                  )}
+                >
+                  <Zap className="size-4" />
+                </span>
               }
+              options={scales.map((scale) => ({ id: String(scale.id), name: scale.label }))}
+              value={selected ? String(selected.id) : ''}
+              onChange={(event) => {
+                // A rating is required, so the empty option doesn't replace one.
+                if (event.target.value) performance.onChange(Number(event.target.value))
+              }}
             />
+            {selected?.description && (
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                {selected.description}
+              </p>
+            )}
           </SelectorField>
         )
       }}

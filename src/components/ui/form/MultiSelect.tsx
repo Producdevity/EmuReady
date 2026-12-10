@@ -1,7 +1,7 @@
 'use client'
 
 import { X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 import { PickerClearButton, type PickerFieldProps, PickerTrigger } from './combobox/PickerField'
@@ -31,6 +31,7 @@ interface Props<TOption extends SelectOption> extends PickerFieldProps {
 export function MultiSelect<TOption extends SelectOption>({ ref, ...props }: Props<TOption>) {
   const generatedId = useId()
   const id = props.id ?? generatedId
+  const doneRef = useRef<HTMLButtonElement>(null)
   const [picked, setPicked] = useState<SelectOption[]>([])
   const picker = usePickerState({ onClose: props.onBlur })
 
@@ -108,11 +109,15 @@ export function MultiSelect<TOption extends SelectOption>({ ref, ...props }: Pro
                   size="sm"
                   className="flex-1 pointer-coarse:min-h-11"
                   disabled={!canClear}
-                  onClick={clearAll}
+                  onClick={() => {
+                    clearAll()
+                    doneRef.current?.focus()
+                  }}
                 >
                   Clear all ({props.value.length})
                 </Button>
                 <Button
+                  ref={doneRef}
                   type="button"
                   size="sm"
                   className="flex-1 pointer-coarse:min-h-11"
@@ -124,7 +129,9 @@ export function MultiSelect<TOption extends SelectOption>({ ref, ...props }: Pro
             }
           />
         </PickerSurface>
-        {canClear && <PickerClearButton label={`Clear ${props.label}`} onClick={clearAll} />}
+        {canClear && (
+          <PickerClearButton fieldId={id} label={`Clear ${props.label}`} onClick={clearAll} />
+        )}
       </div>
 
       {selected.length > 0 && (

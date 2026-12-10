@@ -4,6 +4,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
 import { X } from 'lucide-react'
 import { type ReactElement, type ReactNode } from 'react'
+import { useIsInsideDialog } from '@/components/ui/Dialog'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useVisibleViewport } from './useVisibleViewport'
 
@@ -24,6 +25,7 @@ interface Props {
 export function PickerSurface(props: Props) {
   const isPhone = useMediaQuery(PHONE_QUERY)
   const isTouch = useMediaQuery(TOUCH_QUERY)
+  const isInsideDialog = useIsInsideDialog()
 
   if (isPhone) {
     return (
@@ -41,7 +43,11 @@ export function PickerSurface(props: Props) {
 
   return (
     // Touch screens keep scrolling after the finger lifts, so the page is locked while open.
-    <PopoverPrimitive.Root open={props.open} onOpenChange={props.onOpenChange} modal={isTouch}>
+    <PopoverPrimitive.Root
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      modal={isTouch || isInsideDialog}
+    >
       <PopoverPrimitive.Trigger asChild>{props.trigger}</PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content

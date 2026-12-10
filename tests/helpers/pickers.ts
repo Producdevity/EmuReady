@@ -24,6 +24,8 @@ export async function openPicker(page: Page, name: Name): Promise<Locator> {
 
 export async function searchPicker(surface: Locator, search: string): Promise<Locator> {
   await surface.getByRole('combobox').fill(search)
+  // Matching options of the previous search can still be visible until the new one is done.
+  await expect(surface.getByRole('listbox')).toHaveAttribute('aria-busy', 'false')
   const option = surface.getByRole('option').filter({ hasText: search }).first()
   await expect(option).toBeVisible()
   return option

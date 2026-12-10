@@ -16,10 +16,15 @@ interface Props {
 }
 
 export function PickerOption(props: Props) {
+  const nameId = `${props.id}-name`
+  const descriptionId = `${props.id}-description`
+
   return (
     <div
       id={props.id}
       role="option"
+      aria-labelledby={nameId}
+      aria-describedby={props.description ? descriptionId : undefined}
       aria-selected={props.isSelected}
       aria-posinset={props.position}
       aria-setsize={props.total}
@@ -46,9 +51,14 @@ export function PickerOption(props: Props) {
           {props.isSelected && <Check className="size-3" strokeWidth={3} />}
         </span>
       )}
-      <span className="min-w-0 flex-1 break-words">{props.name}</span>
+      <span id={nameId} className="min-w-0 flex-1 break-words">
+        {props.name}
+      </span>
       {props.description && (
-        <span className="max-w-1/2 text-right text-sm font-normal break-words text-gray-500 dark:text-gray-400">
+        <span
+          id={descriptionId}
+          className="max-w-1/2 text-right text-sm font-normal break-words text-gray-500 dark:text-gray-400"
+        >
           {props.description}
         </span>
       )}

@@ -6,14 +6,14 @@ interface Props {
   label: string
   errorMessage?: string
   /** The chosen item. It takes the place of the field until it is cleared. */
-  selected: Omit<Parameters<typeof SelectedItemCard>[0], 'label'> | null
+  selected?: Omit<Parameters<typeof SelectedItemCard>[0], 'label'> | null
   children: ReactNode
 }
 
 export function SelectorField(props: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const hasFocus = useRef(false)
-  const isSelected = props.selected !== null
+  const isSelected = Boolean(props.selected)
 
   // Focus would be lost when the field and the card replace each other.
   useEffect(() => {

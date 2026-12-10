@@ -125,13 +125,13 @@ function EditListingModal(props: Props) {
                   Edit Time Expired
                 </h3>
                 <p className="text-sm text-amber-700 dark:text-amber-300 mb-3">
-                  You can only edit listings within 60 minutes of approval. Since this time has
-                  passed, you&apos;ll need to create a new listing if you want to make changes.
+                  You can only edit a report within 60 minutes of approval. Since this time has
+                  passed, you&apos;ll need to create a new report if you want to make changes.
                 </p>
                 <Link href="/listings/new">
                   <Button variant="outline" size="sm" className="gap-2">
                     <ExternalLink className="w-4 h-4" />
-                    Create New Listing
+                    Create New Report
                   </Button>
                 </Link>
               </div>

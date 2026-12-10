@@ -1,8 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ComponentProps, StrictMode, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/Dialog'
 import { mockListEnd } from '@/test/list-end'
 import { Autocomplete } from './Autocomplete'
 import {
@@ -530,5 +539,49 @@ describe('Autocomplete with a server list', () => {
     fireEvent.click(getField())
     await screen.findByRole('option', { name: 'Apple' })
     expect(load).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Autocomplete inside a dialog', () => {
+  async function openInDialog() {
+    const onChange = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Dialog defaultOpen>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Add game</DialogTitle>
+            <Harness onChange={onChange} />
+          </DialogContent>
+        </Dialog>
+      </QueryClientProvider>,
+    )
+    await openWithMouse(user)
+    return { onChange, user }
+  }
+
+  it('picks with the mouse', async () => {
+    const { onChange, user } = await openInDialog()
+    await user.click(screen.getByRole('option', { name: 'Cherry' }))
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('3', fruits[2])
+  })
+
+  it('scrolls with the mouse wheel', async () => {
+    await openInDialog()
+    const list = screen.getByRole('listbox')
+    list.style.overflowY = 'auto'
+    vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(1000)
+    vi.spyOn(list, 'clientHeight', 'get').mockReturnValue(100)
+
+    const wheel = createEvent.wheel(screen.getByRole('option', { name: 'Apple' }), { deltaY: 50 })
+    fireEvent(screen.getByRole('option', { name: 'Apple' }), wheel)
+    expect(wheel.defaultPrevented).toBe(false)
+  })
+
+  it('closes with Escape and keeps the dialog open', async () => {
+    const { user } = await openInDialog()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+    expect(screen.getByRole('dialog', { name: 'Add game' })).toBeInTheDocument()
   })
 })

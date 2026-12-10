@@ -84,6 +84,7 @@ describe('MultiSelect field', () => {
     await user.click(screen.getByRole('button', { name: 'Clear Devices' }))
     expect(onChange).toHaveBeenCalledExactlyOnceWith([], [])
     expect(getField()).toHaveTextContent('Select Devices')
+    expect(getField()).toHaveFocus()
   })
 })
 
@@ -128,6 +129,7 @@ describe('MultiSelect list', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith([], [])
     expect(screen.getByRole('listbox')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clear all (0)' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus()
   })
 
   it.each(['Done', 'Escape'] as const)('closes with %s and forgets the search', async (way) => {

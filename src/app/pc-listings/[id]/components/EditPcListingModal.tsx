@@ -137,12 +137,12 @@ function EditPcListingModal(props: Props) {
                   Edit Time Expired
                 </h3>
                 <p className="text-sm text-amber-700 dark:text-amber-300 mb-3">
-                  You can only edit PC listings within 60 minutes of approval. Since this time has
-                  passed, you&apos;ll need to create a new listing if you want to make changes.
+                  You can only edit a PC Report within 60 minutes of approval. Since this time has
+                  passed, you&apos;ll need to create a new one if you want to make changes.
                 </p>
                 <Link href="/pc-listings/new">
                   <Button variant="outline" size="sm" icon={ExternalLink}>
-                    Create New PC Listing
+                    Create New PC Report
                   </Button>
                 </Link>
               </div>

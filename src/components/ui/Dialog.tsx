@@ -2,8 +2,15 @@
 
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { XIcon } from 'lucide-react'
-import { type ComponentProps } from 'react'
+import { type ComponentProps, createContext, useContext } from 'react'
 import { cn } from '@/lib/utils'
+
+const InsideDialogContext = createContext(false)
+
+/** True inside a `DialogContent`, where nested layers must be modal to receive pointer events. */
+export function useIsInsideDialog() {
+  return useContext(InsideDialogContext)
+}
 
 export function Dialog({ ...props }: ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -56,7 +63,7 @@ export function DialogContent({
         )}
         {...props}
       >
-        {children}
+        <InsideDialogContext value={true}>{children}</InsideDialogContext>
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"

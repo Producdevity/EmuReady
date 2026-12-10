@@ -76,16 +76,23 @@ export function PickerTrigger({
 }
 
 interface ClearButtonProps {
+  fieldId: string
   label: string
   onClick: () => void
 }
 
 export function PickerClearButton(props: ClearButtonProps) {
+  function handleClick() {
+    props.onClick()
+    // This button disappears with the value, so the focus moves to the field.
+    document.getElementById(props.fieldId)?.focus()
+  }
+
   return (
     <button
       type="button"
       aria-label={props.label}
-      onClick={props.onClick}
+      onClick={handleClick}
       className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-gray-500 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none focus-visible:ring-inset dark:text-gray-400 dark:hover:text-gray-200"
     >
       <X className="size-4" />

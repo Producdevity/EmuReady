@@ -98,7 +98,11 @@ export function Autocomplete<TOption extends SelectOption>({ ref, ...props }: Pr
           />
         </PickerSurface>
         {canClear && (
-          <PickerClearButton label={`Clear ${name}`} onClick={() => props.onChange(null, null)} />
+          <PickerClearButton
+            fieldId={id}
+            label={`Clear ${name}`}
+            onClick={() => props.onChange(null, null)}
+          />
         )}
       </div>
     </div>
