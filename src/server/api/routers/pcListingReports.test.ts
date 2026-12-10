@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { APPROVAL_TRUST_SOURCE } from '@/features/reports/approval/shared/approval-trust.types'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, ReportReason, ReportStatus, Role, TrustAction, type Prisma } from '@orm'
+import {
+  ApprovalStatus,
+  NotificationEventType,
+  NotificationSubjectType,
+  ReportReason,
+  ReportStatus,
+  Role,
+  TrustAction,
+  type Prisma,
+} from '@orm'
 
 vi.unmock('@/server/api/trpc')
 
@@ -46,9 +55,11 @@ function createMockPrisma() {
 
   return {
     ...tx,
+    notificationEvent: { create: vi.fn() },
     $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) =>
       callback(tx),
     ),
+    transaction: tx,
   }
 }
 
@@ -97,6 +108,21 @@ describe('pcListingReportsRouter', () => {
     })
 
     expect(prisma.$transaction).toHaveBeenCalled()
+    expect(prisma.notificationEvent.create).not.toHaveBeenCalled()
+    expect(prisma.transaction.notificationEvent.create).toHaveBeenCalledWith({
+      data: {
+        type: NotificationEventType.ABUSE_REPORT_RESOLVED,
+        actorId: USER_ID,
+        subjectType: NotificationSubjectType.PC_LISTING,
+        subjectId: PC_LISTING_ID,
+        params: {
+          abuseReportId: REPORT_ID,
+          reporterId: USER_ID,
+          status: ReportStatus.RESOLVED,
+        },
+      },
+      select: { id: true },
+    })
     expect(prisma.pcListing.update).toHaveBeenCalledWith({
       where: { id: PC_LISTING_ID },
       data: expect.objectContaining({

@@ -28,6 +28,9 @@ interface Props {
   disabled?: boolean
   label?: string
   description?: string
+  // Names and describes the switch by text rendered elsewhere, instead of label and description.
+  labelledBy?: string
+  describedBy?: string
   className?: string
   size?: 'sm' | 'md' | 'lg'
 }
@@ -54,6 +57,8 @@ export function AnimatedToggle(props: Props) {
         role="switch"
         aria-checked={props.checked}
         aria-label={props.label}
+        aria-labelledby={props.labelledBy}
+        aria-describedby={props.describedBy}
         onClick={handleToggle}
         onKeyDown={handleKeyDown}
         disabled={props.disabled}

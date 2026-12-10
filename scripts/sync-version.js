@@ -16,7 +16,7 @@ const versionTargets = [
 const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'))
 const version = packageJson.version
 
-const versionRegex = /const CACHE_NAME = 'emuready_v([^']+)'/
+const versionRegex = /const CACHE_NAME = 'emuready_images_v([^']+)'/
 
 const updatedTargets = []
 
@@ -31,7 +31,7 @@ for (const target of versionTargets) {
   if (match[1] !== version) {
     const updatedContent = content.replace(
       versionRegex,
-      `const CACHE_NAME = 'emuready_v${version}'`,
+      `const CACHE_NAME = 'emuready_images_v${version}'`,
     )
     writeFileSync(target.path, updatedContent)
     updatedTargets.push(target.label)

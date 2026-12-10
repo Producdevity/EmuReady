@@ -1,6 +1,6 @@
 # EmuReady Public Integration API (mobile-compatible tRPC)
 
-*Auto-generated on: 2026-12-07T23:44:56.951Z*
+*Auto-generated on: 2026-12-10T03:53:28.097Z*
 
 ## Summary
 - **Total Endpoints**: 114

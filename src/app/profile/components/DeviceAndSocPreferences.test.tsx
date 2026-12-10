@@ -79,7 +79,6 @@ const initialPreferences = {
   bio: null,
   defaultToUserDevices: false,
   defaultToUserSocs: false,
-  notifyOnNewListings: true,
   showNsfw: false,
   lastUsedDeviceId: null,
   profilePublic: true,
@@ -174,6 +173,12 @@ describe('async hardware preference saves', () => {
     mocks.devices.mockReset()
     mocks.socs.mockReset()
     saved = initialPreferences
+  })
+
+  it('names each preference switch by its visible label', () => {
+    renderPreferences()
+    for (const name of ['Default to My Devices', 'Default to My SOCs', 'Show Mature Content'])
+      expect(screen.getByRole('switch', { name })).toBeInTheDocument()
   })
 
   it('keeps a later selection visible while earlier responses arrive, and serializes writes', async () => {

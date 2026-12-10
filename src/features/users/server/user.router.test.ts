@@ -46,7 +46,7 @@ const effects = vi.hoisted(() => ({
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 vi.mock('@/server/cache/invalidation', () => ({ invalidateUser: effects.invalidate }))
-vi.mock('@/server/utils/roleSync', () => ({ syncRoleToClerk: effects.syncRole }))
+vi.mock('@/server/utils/roleSync', () => ({ publishRoleToClerk: effects.syncRole }))
 vi.mock('@clerk/nextjs/server', () => ({
   auth: vi.fn(),
   clerkClient: async () => ({ users: { updateUser: effects.updateClerk } }),
@@ -54,6 +54,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 
 const userId = '00000000-0000-4000-a000-000000000001'
 const targetId = '00000000-0000-4000-a000-000000000002'
+const targetClerkId = 'user_clerk_target'
 const createdAt = new Date('2026-11-01T12:00:00.000Z')
 const profile = {
   id: targetId,
@@ -474,6 +475,25 @@ function roleChangeTransaction() {
   return tx
 }
 
+// The second transaction of a role update: it locks the row, reads the stored role and syncs Clerk.
+function lockedRoleTransaction(role: Role) {
+  const lock = {
+    open: false,
+    tx: { $queryRawTyped: vi.fn().mockResolvedValue([{ role, clerkId: targetClerkId }]) },
+  }
+  database.$transaction.mockImplementationOnce(
+    async (operation: (client: typeof lock.tx) => unknown) => {
+      lock.open = true
+      try {
+        return await operation(lock.tx)
+      } finally {
+        lock.open = false
+      }
+    },
+  )
+  return lock
+}
+
 describe('user administration and edits', () => {
   it('validates admin list, search, and statistics responses', async () => {
     const admin = caller({ permissions: [PERMISSIONS.VIEW_USER_BANS, PERMISSIONS.VIEW_STATISTICS] })
@@ -544,6 +564,7 @@ describe('user administration and edits', () => {
   it('keeps the committed role change when Clerk synchronization fails', async () => {
     database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.USER })
     const tx = roleChangeTransaction()
+    lockedRoleTransaction(Role.AUTHOR)
     effects.syncRole.mockRejectedValue(new Error('Role synchronization failed'))
     await expect(
       caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
@@ -644,12 +665,21 @@ describe('user administration and edits', () => {
   it('records an allowed role change with its event, syncs Clerk and returns a receipt', async () => {
     database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.USER })
     const tx = roleChangeTransaction()
+    const lock = lockedRoleTransaction(Role.AUTHOR)
+    effects.syncRole.mockImplementation(async () => expect(lock.open).toBe(true))
     const result = await caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
       userId: targetId,
       role: Role.AUTHOR,
     })
     expect(result).toEqual({ success: true })
-    expect(database.$transaction).toHaveBeenCalledOnce()
+    expect(database.$transaction).toHaveBeenCalledTimes(2)
+    expect(database.$transaction).toHaveBeenLastCalledWith(expect.any(Function), {
+      timeout: 15_000,
+    })
+    expect(lock.tx.$queryRawTyped).toHaveBeenCalledExactlyOnceWith({
+      sql: 'lockUserRole',
+      params: [targetId],
+    })
     expect(tx.user.update).toHaveBeenCalledWith({
       where: { id: targetId, role: Role.USER },
       data: { role: Role.AUTHOR },
@@ -666,7 +696,7 @@ describe('user administration and edits', () => {
       }),
       select: { id: true },
     })
-    expect(effects.syncRole).toHaveBeenCalledWith(targetId, Role.AUTHOR)
+    expect(effects.syncRole).toHaveBeenCalledWith(targetClerkId, Role.AUTHOR)
     expect(effects.invalidate).toHaveBeenCalledWith(targetId)
     expect(database.user.findUnique).toHaveBeenCalledTimes(1)
   })
@@ -686,18 +716,61 @@ describe('user administration and edits', () => {
     expect(effects.invalidate).not.toHaveBeenCalled()
   })
 
-  it('treats assigning the current role as a no-op without an event or Clerk sync', async () => {
+  it('resyncs Clerk under the row lock without writing or an event when the role is already saved', async () => {
     database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.AUTHOR })
+    const lock = lockedRoleTransaction(Role.AUTHOR)
+    effects.syncRole.mockImplementation(async () => expect(lock.open).toBe(true))
     const result = await caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
       userId: targetId,
       role: Role.AUTHOR,
     })
     expect(result).toEqual({ success: true })
-    expect(database.$transaction).not.toHaveBeenCalled()
+    expect(database.$transaction).toHaveBeenCalledOnce()
     expect(database.user.update).not.toHaveBeenCalled()
     expect(database.notificationEvent.create).not.toHaveBeenCalled()
-    expect(effects.syncRole).not.toHaveBeenCalled()
+    expect(effects.syncRole).toHaveBeenCalledExactlyOnceWith(targetClerkId, Role.AUTHOR)
     expect(effects.invalidate).not.toHaveBeenCalled()
+  })
+
+  it('syncs Clerk to the stored role and reports a conflict when it changed during a resync', async () => {
+    database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.AUTHOR })
+    lockedRoleTransaction(Role.MODERATOR)
+    await expect(
+      caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
+        userId: targetId,
+        role: Role.AUTHOR,
+      }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    expect(effects.syncRole).toHaveBeenCalledExactlyOnceWith(targetClerkId, Role.MODERATOR)
+    expect(database.user.update).not.toHaveBeenCalled()
+  })
+
+  it('syncs Clerk to a newer stored role when another change lands after its own', async () => {
+    database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.USER })
+    const tx = roleChangeTransaction()
+    lockedRoleTransaction(Role.MODERATOR)
+    await expect(
+      caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
+        userId: targetId,
+        role: Role.AUTHOR,
+      }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    expect(tx.user.update).toHaveBeenCalledOnce()
+    expect(effects.syncRole).toHaveBeenCalledExactlyOnceWith(targetClerkId, Role.MODERATOR)
+    expect(effects.invalidate).toHaveBeenCalledWith(targetId)
+  })
+
+  it('reports a user deleted before Clerk could be synced', async () => {
+    database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.AUTHOR })
+    const lock = lockedRoleTransaction(Role.AUTHOR)
+    lock.tx.$queryRawTyped.mockResolvedValue([])
+    await expect(
+      caller({ permissions: [PERMISSIONS.CHANGE_USER_ROLES] }).updateRole({
+        userId: targetId,
+        role: Role.AUTHOR,
+      }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(effects.syncRole).not.toHaveBeenCalled()
   })
 
   it('returns only the canonical persisted name and bio after a profile write', async () => {

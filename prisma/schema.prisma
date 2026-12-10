@@ -579,6 +579,8 @@ model Notification {
   // Events merged into this row, including the first.
   eventCount      Int                        @default(1) @map("event_count")
   lastEventAt     DateTime                   @default(now()) @map("last_event_at")
+  // Creation time of the event whose params the row holds; null on rows written before it existed.
+  paramsEventAt   DateTime?                  @map("params_event_at")
   // title, message, actionUrl and metadata belong to legacy rows (params is null).
   title           String?                    @db.VarChar(255)
   message         String?                    @db.Text
@@ -609,6 +611,8 @@ model Notification {
 model NotificationActor {
   notificationId String   @map("notification_id")
   userId         String   @map("user_id")
+  // Subtracted from the notification's eventCount when this user is deleted.
+  eventCount     Int      @default(1) @map("event_count")
   createdAt      DateTime @default(now()) @map("created_at")
 
   notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
@@ -1513,8 +1517,6 @@ enum RelationshipStatus {
   PENDING
   ACCEPTED
   DECLINED
-  // Unused since blocks moved to user_blocks. Dropped once no running release references it.
-  BLOCKED
 
   @@map("relationship_status")
 }

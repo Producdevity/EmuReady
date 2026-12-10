@@ -8,9 +8,12 @@ const mocks = vi.hoisted(() => ({
   verifyWebhook: vi.fn(),
   getUser: vi.fn(),
   deleteAccountData: vi.fn(),
+  publishStoredRole: vi.fn(),
+  publishRoleToClerk: vi.fn(),
   user: {
     create: vi.fn(),
     deleteMany: vi.fn(),
+    findFirst: vi.fn(),
     findUnique: vi.fn(),
     update: vi.fn(),
   },
@@ -44,6 +47,14 @@ vi.mock('@/lib/analytics', () => ({
   },
 }))
 
+vi.mock('@/features/users/server/user.repository', () => ({
+  UserRepository: class {
+    publishStoredRole = mocks.publishStoredRole
+  },
+}))
+
+vi.mock('@/server/utils/roleSync', () => ({ publishRoleToClerk: mocks.publishRoleToClerk }))
+
 vi.mock('@/features/accounts/server/account-deletion.service', () => ({
   AccountDeletionService: class {
     deleteAccountData = mocks.deleteAccountData
@@ -64,6 +75,27 @@ function createdEvent() {
       public_metadata: {},
     },
   }
+}
+
+function updatedEvent(role?: string) {
+  return {
+    ...createdEvent(),
+    type: 'user.updated',
+    data: { ...createdEvent().data, public_metadata: role ? { role } : {} },
+  }
+}
+
+// The stored row read under the user's row lock when the webhook reconciles Clerk.
+function storedRole(role: string) {
+  mocks.publishStoredRole.mockImplementationOnce(
+    async (
+      _userId: string,
+      publish: (stored: { role: string; clerkId: string }) => Promise<void>,
+    ) => {
+      await publish({ role, clerkId: 'user_clerk_1' })
+      return role
+    },
+  )
 }
 
 function currentClerkUser() {
@@ -98,6 +130,9 @@ describe('Clerk webhook route', () => {
     mocks.user.create.mockReset()
     mocks.user.deleteMany.mockReset()
     mocks.deleteAccountData.mockReset()
+    mocks.publishStoredRole.mockReset()
+    mocks.publishRoleToClerk.mockReset()
+    mocks.user.findFirst.mockReset().mockResolvedValue(null)
     mocks.user.findUnique.mockReset()
     mocks.user.update.mockReset()
     mocks.analytics.signedUp.mockReset()
@@ -248,5 +283,39 @@ describe('Clerk webhook route', () => {
     mocks.deleteAccountData.mockRejectedValueOnce(new Error('Database unavailable'))
     expect((await POST(request)).status).toBe(500)
     consoleError.mockRestore()
+  })
+  it('never copies a Clerk role into the database and restores the stored role in Clerk', async () => {
+    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent('ADMIN'))
+    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: 'USER' })
+    storedRole('USER')
+
+    const response = await POST(request)
+
+    expect(response.status).toBe(200)
+    expect(mocks.user.update.mock.calls[0]?.[0].data).not.toHaveProperty('role')
+    expect(mocks.publishStoredRole).toHaveBeenCalledWith('database_user_1', expect.any(Function))
+    expect(mocks.publishRoleToClerk).toHaveBeenCalledExactlyOnceWith('user_clerk_1', 'USER')
+  })
+
+  it('leaves Clerk alone when its role matches the stored role', async () => {
+    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent('MODERATOR'))
+    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: 'MODERATOR' })
+
+    const response = await POST(request)
+
+    expect(response.status).toBe(200)
+    expect(mocks.publishStoredRole).not.toHaveBeenCalled()
+    expect(mocks.publishRoleToClerk).not.toHaveBeenCalled()
+  })
+
+  it('skips the Clerk write when the stored role caught up before the lock was taken', async () => {
+    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent('ADMIN'))
+    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: 'USER' })
+    storedRole('ADMIN')
+
+    const response = await POST(request)
+
+    expect(response.status).toBe(200)
+    expect(mocks.publishRoleToClerk).not.toHaveBeenCalled()
   })
 })

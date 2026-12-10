@@ -21,6 +21,7 @@ import { createMobileTRPCRouter, mobileProtectedProcedure } from '@/server/api/m
 import { NotificationPreferencesRepository } from '@/server/repositories/notification-preferences.repository'
 
 export const mobileNotificationsRouter = createMobileTRPCRouter({
+  /** Get notifications with pagination */
   get: mobileProtectedProcedure
     .input(GetNotificationsSchema)
     .output(MobileNotificationPageSchema)
@@ -46,12 +47,14 @@ export const mobileNotificationsRouter = createMobileTRPCRouter({
       }
     }),
 
+  /** Get unread notification count */
   unreadCount: mobileProtectedProcedure
     .output(z.number().int())
     .query(async ({ ctx }) =>
       new NotificationInboxService(ctx.prisma).unreadCount(ctx.session.user.id),
     ),
 
+  /** Mark notification as read */
   markAsRead: mobileProtectedProcedure
     .input(MarkNotificationReadSchema)
     .output(MutationSuccessSchema)
@@ -63,6 +66,7 @@ export const mobileNotificationsRouter = createMobileTRPCRouter({
       return { success: true as const }
     }),
 
+  /** Mark all notifications as read */
   markAllAsRead: mobileProtectedProcedure
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx }) => {

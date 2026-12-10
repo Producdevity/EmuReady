@@ -29,6 +29,7 @@ vi.mock('@orm/sql', () => ({
   })),
   claimNotificationFanout: vi.fn(() => ({ sql: 'claimNotificationFanout', params: [] })),
   lockNotificationRetention: vi.fn(() => ({ sql: 'lockNotificationRetention', params: [] })),
+  lockUserRole: vi.fn((userId: string) => ({ sql: 'lockUserRole', params: [userId] })),
   getNotificationActorSummaries: vi.fn(() => ({
     sql: 'getNotificationActorSummaries',
     params: [],
@@ -106,11 +107,6 @@ const ormMock = {
     MODERATOR: 'MODERATOR',
     ADMIN: 'ADMIN',
     SUPER_ADMIN: 'SUPER_ADMIN',
-  },
-  RelationshipStatus: {
-    PENDING: 'PENDING',
-    ACCEPTED: 'ACCEPTED',
-    DECLINED: 'DECLINED',
   },
   TrustAction: {
     UPVOTE: 'UPVOTE',

@@ -42,7 +42,7 @@ export const NOTIFICATION_CATEGORY_BY_TYPE: Record<NotificationType, Notificatio
   [NotificationType.FOLLOWED_USER_NEW_PC_LISTING]: NotificationCategory.SOCIAL,
 }
 
-// Legacy rows and preferences may still hold these alias types; new rows never do.
+// Legacy rows may still hold these alias types; new rows and preferences never do.
 const CANONICAL_TYPE_BY_ALIAS: Partial<Record<NotificationType, NotificationType>> = {
   [NotificationType.COMMENT_ON_LISTING]: NotificationType.LISTING_COMMENT,
   [NotificationType.REPLY_TO_COMMENT]: NotificationType.COMMENT_REPLY,
@@ -52,16 +52,6 @@ const CANONICAL_TYPE_BY_ALIAS: Partial<Record<NotificationType, NotificationType
 
 export function canonicalNotificationType(type: NotificationType): NotificationType {
   return CANONICAL_TYPE_BY_ALIAS[type] ?? type
-}
-
-const ALIAS_BY_CANONICAL_TYPE: Partial<Record<NotificationType, NotificationType>> =
-  Object.fromEntries(
-    Object.entries(CANONICAL_TYPE_BY_ALIAS).map(([alias, canonical]) => [canonical, alias]),
-  )
-
-// The legacy alias a preference for this type may still be saved under.
-export function preferenceAliasType(type: NotificationType): NotificationType | null {
-  return ALIAS_BY_CANONICAL_TYPE[type] ?? null
 }
 
 export type NotificationPreferenceAudience = 'everyone' | 'staff'
@@ -75,7 +65,12 @@ export interface NotificationPreferenceItem {
 }
 
 // Types that stay off until the user turns them on. Every other type is on by default.
-const OFF_BY_DEFAULT_TYPES: ReadonlySet<NotificationType> = new Set()
+const OFF_BY_DEFAULT_TYPES: ReadonlySet<NotificationType> = new Set([
+  NotificationType.NEW_DEVICE_LISTING,
+  NotificationType.NEW_SOC_LISTING,
+  NotificationType.LISTING_VOTE_DOWN,
+  NotificationType.COMMENT_DOWNVOTED,
+])
 
 export function isInAppEnabledByDefault(type: NotificationType): boolean {
   return !OFF_BY_DEFAULT_TYPES.has(type)
