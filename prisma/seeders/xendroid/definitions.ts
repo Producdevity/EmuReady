@@ -109,22 +109,20 @@ const EMPTY_DEFAULT_EQUIVALENTS: Record<string, string> = {
 
 const REPORT_CATEGORY = 'Report Details'
 
-const EMULATOR_VERSION_PLACEHOLDERS: Record<string, string> = {
-  XenDroid: '0b11201',
-  'Xendroid+': '0.5.0',
-}
+// Review flags reports that copy this version, so it must not be a real release.
+const EMULATOR_VERSION_PLACEHOLDER = '0.1.4'
 
 type FieldInput = Pick<ConfigField, 'name' | 'label' | 'type'> &
   Partial<Omit<ConfigField, 'category' | 'displayOrder' | 'categoryOrder'>>
 
-function buildReportFields(emulator: string): FieldInput[] {
+function buildReportFields(): FieldInput[] {
   return [
     {
       name: 'emulator_version',
       label: 'Emulator Version',
       type: CustomFieldType.TEXT,
       isRequired: true,
-      placeholder: EMULATOR_VERSION_PLACEHOLDERS[emulator],
+      placeholder: EMULATOR_VERSION_PLACEHOLDER,
     },
     {
       name: 'dynamic_driver_version',
@@ -201,7 +199,7 @@ function buildSettingField(setting: UpstreamSetting): FieldInput {
 
 export function buildCustomFieldConfig(snapshot: UpstreamSnapshot): CustomFieldConfig {
   const excluded = new Set(Object.values(XENDROID_EXCLUDED_SETTINGS).flat())
-  const groups = new Map([[REPORT_CATEGORY, buildReportFields(snapshot.emulator)]])
+  const groups = new Map([[REPORT_CATEGORY, buildReportFields()]])
   for (const setting of snapshot.settings) {
     if (excluded.has(setting.key)) continue
     const fields = groups.get(setting.screen) ?? []
