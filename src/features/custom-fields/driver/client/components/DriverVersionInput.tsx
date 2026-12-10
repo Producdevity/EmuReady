@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Autocomplete, Button, Input } from '@/components/ui'
-import { type DriverRelease } from '@/types/driver-versions'
 import { reconcileDriverValue } from '../../shared/driver-version'
+import { type DriverRelease } from '../../shared/driver-version.schemas'
 
-const baseOptions = [
-  { label: 'Select for Non-Android Device', value: 'N/A', name: 'Select for Non-Android Device' },
-  { label: 'Default System Driver', value: 'Default System Driver', name: 'Default System Driver' },
+const baseOptions: DriverRelease[] = [
+  { label: 'Select for Non-Android Device', value: 'N/A' },
+  { label: 'Default System Driver', value: 'Default System Driver' },
 ]
-type DriverOption = DriverRelease | (typeof baseOptions)[number]
 
 interface Props {
   id: string
@@ -77,7 +76,7 @@ export function DriverVersionInput(props: Props) {
 
   return (
     <div className="space-y-2">
-      <Autocomplete<DriverOption>
+      <Autocomplete<DriverRelease>
         id={input.id}
         value={listedValue}
         onChange={(value) => onChange(value ?? '')}
@@ -94,7 +93,7 @@ export function DriverVersionInput(props: Props) {
         aria-required={input.required}
         aria-describedby={input.errorId}
         aria-invalid={input.errorId ? true : undefined}
-        filterKeys={['name', 'label', 'value']}
+        filterKeys={['label', 'value']}
       />
       <Button
         type="button"

@@ -2,8 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useForm, useWatch } from 'react-hook-form'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { type DriverRelease } from '@/types/driver-versions'
 import DriverVersionField from './DriverVersionField'
+import { type DriverRelease } from '../../shared/driver-version.schemas'
 
 const mocks = vi.hoisted(() => ({ submit: vi.fn() }))
 let releases: DriverRelease[] | null = []
@@ -15,13 +15,8 @@ vi.mock('../hooks/useDriverVersions', () => ({
 }))
 
 const knownRelease: DriverRelease = {
-  id: 'known',
-  name: 'Known Turnip',
   label: 'Known Turnip release',
   value: 'Known Turnip release|||known.zip',
-  tagName: 'v1',
-  publishedAt: '2026-11-01T12:00:00.000Z',
-  assets: [{ id: 1, name: 'known.zip', downloadUrl: '', contentType: 'application/zip', size: 1 }],
 }
 
 interface Props {
@@ -170,6 +165,15 @@ it('does not rewrite explicit custom text when a matching release arrives', asyn
   await waitFor(() =>
     expect(mocks.submit).toHaveBeenCalledWith({ driver: 'known.zip' }, expect.anything()),
   )
+})
+
+it('finds a listed driver by words in any order', async () => {
+  releases = [knownRelease, { label: 'Other Turnip', value: 'Other Turnip|||other.zip' }]
+  const user = userEvent.setup()
+  render(<Form />)
+  await user.type(screen.getByRole('combobox'), 'release known')
+  expect(await screen.findByRole('option', { name: 'Known Turnip release' })).toBeVisible()
+  expect(screen.queryByRole('option', { name: 'Other Turnip' })).not.toBeInTheDocument()
 })
 
 it('shows newly loaded releases in an already opened catalog', async () => {

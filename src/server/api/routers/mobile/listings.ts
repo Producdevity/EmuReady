@@ -1,3 +1,5 @@
+import { getDriverVersions } from '@/features/custom-fields/driver/server/driver-catalog'
+import { DriverVersionsSchema } from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import { createGameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import {
   GameReportsPageSchema,
@@ -39,7 +41,6 @@ import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { ReportCommentService } from '@/server/services/report-comment.service'
-import { getDriverVersions } from '@/server/utils/driver-versions'
 import { ConfigTypeUtils, type EmulatorConfigType } from '@/server/utils/emulator-config/constants'
 import {
   detectEmulatorConfigType,
@@ -105,7 +106,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   /**
    * Get available driver versions (mirrors web listings.driverVersions)
    */
-  driverVersions: mobilePublicProcedure.query(async () => getDriverVersions()),
+  driverVersions: mobilePublicProcedure.output(DriverVersionsSchema).query(getDriverVersions),
 
   /**
    * Get listings with pagination and filtering

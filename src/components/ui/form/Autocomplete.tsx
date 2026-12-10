@@ -143,7 +143,7 @@ export function Autocomplete<T extends AutocompleteOptionBase>(props: Props<T>) 
   }, [inputDraft, value])
 
   const inputValue = inputDraft ?? (matchingOption ? optionToLabel(matchingOption) : '')
-  const lowerQuery = inputValue.toLowerCase()
+  const queryWords = inputValue.toLowerCase().split(/\s+/).filter(Boolean)
   const suggestions = loadItems
     ? (searchItems ?? initialItems)
     : (inputValue.length > 0 && inputValue.length < minCharsToTrigger
@@ -152,12 +152,14 @@ export function Autocomplete<T extends AutocompleteOptionBase>(props: Props<T>) 
       ).filter((item) => {
         if (!inputValue) return true
         if (filterKeys.length) {
-          return filterKeys.some((key) => {
-            const field = item[key]
-            return typeof field === 'string' && field.toLowerCase().includes(lowerQuery)
-          })
+          const fields = filterKeys
+            .map((key) => item[key])
+            .filter((field) => typeof field === 'string')
+            .map((field) => field.toLowerCase())
+          return queryWords.every((word) => fields.some((field) => field.includes(word)))
         }
-        return optionToLabel(item)?.toLowerCase().includes(lowerQuery)
+        const optionLabel = optionToLabel(item)?.toLowerCase() ?? ''
+        return queryWords.every((word) => optionLabel.includes(word))
       })
 
   useEffect(() => {
