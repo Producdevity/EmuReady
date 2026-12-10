@@ -32,18 +32,16 @@ describe('trackEvent', () => {
   })
 
   it('truncates string values to the GA4 limit of 100 characters', () => {
-    trackEvent('navigation_click', { menu_item: 'a'.repeat(150), nav_location: 'main_nav' })
+    trackEvent('search', { search_term: 'a'.repeat(150), search_location: 'navbar' })
 
     expect(vi.mocked(gtag).mock.calls[0]?.[2]).toEqual({
-      menu_item: 'a'.repeat(100),
-      nav_location: 'main_nav',
+      search_term: 'a'.repeat(100),
+      search_location: 'navbar',
     })
   })
 
   it('throws on params that break the catalog in tests', () => {
-    expect(() =>
-      trackEvent('navigation_click', { menu_item: '', nav_location: 'main_nav' }),
-    ).toThrow()
+    expect(() => trackEvent('search', { search_term: '', search_location: 'navbar' })).toThrow()
     expect(gtag).not.toHaveBeenCalled()
   })
 })

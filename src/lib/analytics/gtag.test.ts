@@ -46,7 +46,7 @@ describe('gtag (basic Consent Mode)', () => {
   it('loads nothing and sends nothing before the visitor chooses', async () => {
     const analytics = await loadModule()
 
-    analytics.gtag('event', 'search', { search_location: 'games' })
+    analytics.gtag('event', 'search', { search_term: 'zelda' })
 
     expect(queue).not.toHaveBeenCalled()
     expect(googleTagScripts()).toHaveLength(0)
@@ -56,7 +56,7 @@ describe('gtag (basic Consent Mode)', () => {
     setAnalyticsChoice(false)
     const analytics = await loadModule()
 
-    analytics.gtag('event', 'search', { search_location: 'games' })
+    analytics.gtag('event', 'search', { search_term: 'zelda' })
 
     expect(queue).not.toHaveBeenCalled()
     expect(googleTagScripts()).toHaveLength(0)
@@ -66,8 +66,8 @@ describe('gtag (basic Consent Mode)', () => {
     setAnalyticsChoice(true)
     const analytics = await loadModule()
 
-    analytics.gtag('event', 'search', { search_location: 'games' })
-    analytics.gtag('event', 'search', { search_location: 'navbar' })
+    analytics.gtag('event', 'search', { search_term: 'zelda' })
+    analytics.gtag('event', 'search', { search_term: 'mario' })
 
     expect(googleTagScripts()).toHaveLength(1)
     expect(queue.mock.calls.map((call) => call[0])).toEqual([
@@ -99,7 +99,7 @@ describe('gtag (basic Consent Mode)', () => {
     setAnalyticsChoice(true)
     storage.set(storageKeys.analytics.trackedSessionId, 'sess_1')
     const analytics = await loadModule()
-    analytics.gtag('event', 'search', { search_location: 'games' })
+    analytics.gtag('event', 'search', { search_term: 'zelda' })
     document.cookie = '_ga=GA1.1.123; path=/'
     document.cookie = '_ga_TEST=GS1.1.456; path=/'
     document.cookie = 'theme=dark; path=/'
@@ -107,7 +107,7 @@ describe('gtag (basic Consent Mode)', () => {
     setAnalyticsChoice(false)
     analytics.revokeAnalytics()
     queue.mockClear()
-    analytics.gtag('event', 'search', { search_location: 'navbar' })
+    analytics.gtag('event', 'search', { search_term: 'mario' })
 
     expect(queue).not.toHaveBeenCalled()
     expect(Reflect.get(window, 'ga-disable-G-TEST')).toBe(true)
@@ -119,19 +119,19 @@ describe('gtag (basic Consent Mode)', () => {
   it('resumes after a renewed opt-in without loading the tag twice', async () => {
     setAnalyticsChoice(true)
     const analytics = await loadModule()
-    analytics.gtag('event', 'search', { search_location: 'games' })
+    analytics.gtag('event', 'search', { search_term: 'zelda' })
     setAnalyticsChoice(false)
     analytics.revokeAnalytics()
     queue.mockClear()
 
     setAnalyticsChoice(true)
-    analytics.gtag('event', 'search', { search_location: 'navbar' })
+    analytics.gtag('event', 'search', { search_term: 'mario' })
 
     expect(googleTagScripts()).toHaveLength(1)
     expect(Reflect.get(window, 'ga-disable-G-TEST')).toBe(false)
     expect(queue.mock.calls).toEqual([
       ['consent', 'update', { analytics_storage: 'granted' }],
-      ['event', 'search', { search_location: 'navbar' }],
+      ['event', 'search', { search_term: 'mario' }],
     ])
   })
 })
