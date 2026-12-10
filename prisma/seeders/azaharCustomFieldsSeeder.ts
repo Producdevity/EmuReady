@@ -1,5 +1,9 @@
 import { CustomFieldType, Prisma, type PrismaClient } from '@orm/client'
-import { syncCustomFieldCategories, type CustomFieldCategorySeed } from './customFieldCategoryUtils'
+import {
+  removeUnusedCustomFields,
+  syncCustomFieldCategories,
+  type CustomFieldCategorySeed,
+} from './customFieldCategoryUtils'
 
 interface SelectOption {
   value: string
@@ -307,15 +311,10 @@ export default async function azaharCustomFieldsSeeder(prisma: PrismaClient) {
     })
   }
 
-  const removed = await prisma.customFieldDefinition.deleteMany({
-    where: {
-      emulatorId: azahar.id,
-      name: { notIn: fieldNames },
-    },
-  })
+  const removedCount = await removeUnusedCustomFields(prisma, azahar.id, fieldNames)
 
   console.info(
-    `✅ Azahar custom fields synced. Updated ${AZAHAR_CUSTOM_FIELDS.length} definitions, removed ${removed.count}.`,
+    `✅ Azahar custom fields synced. Updated ${AZAHAR_CUSTOM_FIELDS.length} definitions, removed ${removedCount}.`,
   )
 }
 

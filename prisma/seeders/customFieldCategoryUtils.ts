@@ -39,3 +39,25 @@ export async function syncCustomFieldCategories(
 
   return categoryIdByName
 }
+
+/** Deletes fields that left the seed. Fields with saved report values stay, because deleting them deletes the values. */
+export async function removeUnusedCustomFields(
+  prisma: PrismaClient,
+  emulatorId: string,
+  seededNames: string[],
+) {
+  const unseeded = { emulatorId, name: { notIn: seededNames } }
+  const removed = await prisma.customFieldDefinition.deleteMany({
+    where: { ...unseeded, listingValues: { none: {} }, pcListingValues: { none: {} } },
+  })
+  const kept = await prisma.customFieldDefinition.findMany({
+    where: unseeded,
+    select: { name: true },
+  })
+  if (kept.length > 0) {
+    console.warn(
+      `Kept custom fields that reports still use: ${kept.map((field) => field.name).join(', ')}`,
+    )
+  }
+  return removed.count
+}
