@@ -46,7 +46,6 @@
   /* Custom animations */
   --animate-pulse-slow: pulse-slow 5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   --animate-fade-in-up: fadeInUp 0.6s ease-out forwards;
-  --animate-slide-up: slideUp 0.3s ease-out;
   --animate-fade-in: fadeIn 0.2s ease-out forwards;
   --animate-gradient-x: gradient-x 3s ease infinite;
 }
@@ -189,17 +188,6 @@
   }
 }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -275,10 +263,6 @@
     animation: var(--animate-fade-in-up);
     opacity: 0;
     transform: translateY(20px);
-  }
-
-  .animate-slide-up {
-    animation: var(--animate-slide-up);
   }
 
   .animate-fadeIn {
