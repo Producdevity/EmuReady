@@ -1,46 +1,85 @@
 import { act, renderHook } from '@testing-library/react'
+import { type PropsWithChildren } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { UrlProvider } from '@/test/navigation'
+import { parseArrayParam } from '@/utils/parse-params'
 import { useUrlFilterState } from './useUrlFilterState'
 
-const mocks = vi.hoisted(() => ({
-  router: { replace: vi.fn(), push: vi.fn() },
-  params: new URLSearchParams('page=3'),
-}))
+vi.mock('next/navigation', () => import('@/test/navigation'))
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => mocks.router,
-  useSearchParams: () => mocks.params,
-  usePathname: () => '/listings',
-}))
+const config = { storageKey: 'test-filters', maxLimit: 100 }
 
-const config = { basePath: '/listings', storageKey: 'test-filter-focus', maxLimit: 100 }
+function openPage(search: string, slowPage?: Promise<void>) {
+  window.history.replaceState(null, '', `/listings${search}`)
+  return renderHook(() => useUrlFilterState(config), {
+    wrapper: (props: PropsWithChildren) => (
+      <UrlProvider slowPage={slowPage}>{props.children}</UrlProvider>
+    ),
+  })
+}
 
-describe('report filter navigation', () => {
+describe('report filters in the address', () => {
+  const scrollTo = vi.fn()
+
   beforeEach(() => {
-    vi.clearAllMocks()
+    scrollTo.mockClear()
     vi.stubGlobal('localStorage', { getItem: vi.fn(() => null), setItem: vi.fn() })
+    vi.stubGlobal('scrollTo', scrollTo)
   })
 
   afterEach(() => vi.unstubAllGlobals())
 
-  it('preserves the active filter control when replacing filter parameters', () => {
-    const { result } = renderHook(() => useUrlFilterState(config))
+  it('shows every choice at once and keeps it while the page is still updating', async () => {
+    const slowPage = Promise.withResolvers<void>()
+    const { result } = openPage('', slowPage.promise)
+    const devices = () => parseArrayParam(result.current.getParam('deviceIds'))
 
-    act(() => result.current.updateFilters({ deviceIds: ['device-a'] }))
+    await act(async () => result.current.updateFilters({ deviceIds: ['a'] }))
+    expect(devices()).toEqual(['a'])
 
-    expect(mocks.router.replace).toHaveBeenCalledExactlyOnceWith(
-      '?deviceIds=%5B%22device-a%22%5D',
-      { scroll: false },
-    )
-    expect(mocks.router.push).not.toHaveBeenCalled()
+    await act(async () => result.current.updateFilters({ deviceIds: [...devices(), 'b'] }))
+    await act(async () => result.current.updateFilters({ systemIds: ['switch'] }))
+    expect(devices()).toEqual(['a', 'b'])
+    expect(result.current.getParam('systemIds')).toBe('["switch"]')
+
+    await act(async () => slowPage.resolve())
+    expect(devices()).toEqual(['a', 'b'])
+    expect(result.current.getParam('systemIds')).toBe('["switch"]')
   })
 
-  it('retains normal navigation for pagination', () => {
-    const { result } = renderHook(() => useUrlFilterState(config))
+  it('combines two changes made before the page rendered again', () => {
+    const { result } = openPage('?page=3')
+
+    act(() => {
+      result.current.updateFilters({ deviceIds: ['a'] })
+      result.current.updateFilters({ systemIds: ['switch'] })
+    })
+
+    expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+      deviceIds: '["a"]',
+      systemIds: '["switch"]',
+    })
+  })
+
+  it('removes emptied filters and keeps the address clean', () => {
+    const { result } = openPage('?deviceIds=%5B%22a%22%5D&minMemory=8&page=2')
+
+    act(() => result.current.updateFilters({ deviceIds: [], minMemory: null }))
+
+    expect(window.location.href).toBe(`${window.location.origin}/listings`)
+  })
+
+  it('stays in place for a filter and goes back to the top for a new page', () => {
+    const { result } = openPage('')
+    const entries = window.history.length
+
+    act(() => result.current.updateFilters({ deviceIds: ['a'] }))
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(window.history.length).toBe(entries)
 
     act(() => result.current.setPage(4))
-
-    expect(mocks.router.push).toHaveBeenCalledExactlyOnceWith('?page=4')
-    expect(mocks.router.replace).not.toHaveBeenCalled()
+    expect(result.current.page).toBe(4)
+    expect(scrollTo).toHaveBeenCalledOnce()
+    expect(window.history.length).toBe(entries + 1)
   })
 })

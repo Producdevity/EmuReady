@@ -286,9 +286,6 @@ export function AdminImageSelectorSwitcher(props: Props) {
                         width={64}
                         height={64}
                         className="w-16 h-16 object-cover rounded border"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none'
-                        }}
                         unoptimized
                       />
                       <p className="text-sm font-mono text-gray-600 dark:text-gray-400 break-all">

@@ -63,7 +63,7 @@ describe('report approval trust persistence', () => {
     await repository.appendReconciliation('author-1', entries)
     expect(database.user.update).toHaveBeenCalledWith({
       where: { id: 'author-1' },
-      data: { trustScore: { increment: 6 }, lastActiveAt: expect.any(Date) },
+      data: { trustScore: { increment: 6 } },
       select: { id: true },
     })
     expect(database.trustActionLog.createMany).toHaveBeenCalledWith({

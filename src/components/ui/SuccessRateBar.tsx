@@ -21,7 +21,7 @@ export function SuccessRateBar(props: Props) {
     <div className={cn('flex flex-col gap-1', compact ? 'w-20' : 'w-full')}>
       <div
         role="progressbar"
-        aria-label="Listing success rate"
+        aria-label="Report success rate"
         aria-valuenow={roundedRate}
         aria-valuemin={0}
         aria-valuemax={100}

@@ -181,7 +181,6 @@ function GameBoxartContent(props: Props) {
             className="w-full max-h-96 rounded-lg shadow-md"
             imageClassName="w-full max-h-96"
             objectFit="contain"
-            fallbackSrc="/placeholder/game.svg"
             preload
             quality={75}
           />

@@ -1042,7 +1042,7 @@ export class ListingsRepository extends BaseRepository {
             processedByUser: { select: ListingsRepository.moderatorInfoUserSelect },
           },
         }),
-      'Listing',
+      'Report',
     )
 
     if (!listing) throw ResourceError.listing.notFound()

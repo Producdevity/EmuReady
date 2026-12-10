@@ -13,7 +13,6 @@ const baseFields: CustomFieldImportDefinition[] = [
     options: [
       { value: 'Native code execution (NCE)', label: 'Native code execution (NCE)' },
       { value: 'Dynamic (Slow)', label: 'Dynamic (Slow)' },
-      { value: 'Software', label: 'Software' },
     ],
   },
   {
@@ -74,7 +73,7 @@ backend=0
 use_disk_shader_cache=false
 resolution_setup=6
 dyna_state=2
-use_video_framerate=true
+frame_interpolation=true
 
 [System]
 use_docked_mode=true
@@ -114,7 +113,7 @@ use_docked_mode=true
     expect(result.warnings).toEqual([])
   })
 
-  it('marks unmapped fields as missing and applies defaults when available', () => {
+  it('returns only settings from the file and lists required fields without a default', () => {
     const ini = `
 [Renderer]
 backend=1
@@ -145,12 +144,7 @@ backend=1
 
     const result = parseEdenConfigFromIni(ini, fields)
 
-    expect(result.values).toEqual(
-      expect.arrayContaining([
-        { id: 'gpu_backend', value: 'Vulkan' },
-        { id: 'accuracy_level', value: 'Normal' },
-      ]),
-    )
-    expect(result.missing).toEqual([])
+    expect(result.values).toEqual([{ id: 'gpu_backend', value: 'Vulkan' }])
+    expect(result.missing).toEqual(['CPU Backend', 'CPU Accuracy'])
   })
 })

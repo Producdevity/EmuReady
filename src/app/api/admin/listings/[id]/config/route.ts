@@ -53,7 +53,7 @@ export async function GET(_: NextRequest, props: { params: Promise<{ id: string 
       },
     })
 
-    if (!listing) return NextResponse.json({ error: 'Listing not found' }, { status: 404 })
+    if (!listing) return NextResponse.json({ error: 'Report not found' }, { status: 404 })
 
     // Check permissions now that we have the listing and emulator info
     const isAdmin = roleIncludesRole(user.role, Role.ADMIN)

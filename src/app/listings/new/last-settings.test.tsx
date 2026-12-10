@@ -338,3 +338,14 @@ it('keeps an imported configuration instead of replacing it with saved settings'
   expect(screen.getByRole('checkbox', { name: 'Enable feature' })).toBeChecked()
   expect(screen.queryByRole('button', { name: 'Use last settings' })).not.toBeInTheDocument()
 })
+
+it('keeps an answer when the imported file does not contain that setting', async () => {
+  emulator.name = 'Eden'
+  definitions[1].name = 'disk_shader_cache'
+  await prepareForm('handheld')
+  fireEvent.click(getFeature())
+  expect(getFeature()).not.toBeChecked()
+  await importConfig(async () => '[Renderer]\nbackend=1\n')
+  await screen.findByText(/Filled 0 fields/)
+  expect(getFeature()).not.toBeChecked()
+})

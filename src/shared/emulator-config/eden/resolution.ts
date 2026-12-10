@@ -42,7 +42,15 @@ export function parseEdenResolutionMultiplier(value: string): ResolutionSetup | 
   return closest.setup
 }
 
-export function formatEdenResolutionMultiplier(setup: number): string {
-  const multiplier = EDEN_RESOLUTION_SCALES.find((scale) => scale.setup === setup)?.multiplier ?? 1
-  return `${Number.isInteger(multiplier) ? multiplier.toFixed(1) : multiplier}x`
+/** Fields with options get the option for the same scale, text fields get a label such as "1.5x". */
+export function findEdenResolutionOption(
+  setup: number,
+  options: readonly { value: string }[] | undefined,
+): string | undefined {
+  const scale = EDEN_RESOLUTION_SCALES.find((candidate) => candidate.setup === setup)
+  if (!scale) return undefined
+  if (options?.length) {
+    return options.find((option) => parseEdenResolutionMultiplier(option.value) === setup)?.value
+  }
+  return `${Number.isInteger(scale.multiplier) ? scale.multiplier.toFixed(1) : scale.multiplier}x`
 }

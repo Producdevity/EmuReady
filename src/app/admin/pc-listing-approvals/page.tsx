@@ -158,27 +158,27 @@ function PcListingApprovalsPage() {
 
   const approveMutation = api.pcListings.approve.useMutation({
     onSuccess: async () => {
-      toast.success('PC Listing approved successfully!')
+      toast.success('PC Report approved successfully!')
 
       await invalidateQueries()
       approvalModal.close()
     },
     onError: (err) => {
       logger.error('Failed to approve PC listing:', err)
-      toast.error(`Failed to approve PC listing: ${getErrorMessage(err)}`)
+      toast.error(`Failed to approve PC report: ${getErrorMessage(err)}`)
     },
   })
 
   const rejectMutation = api.pcListings.reject.useMutation({
     onSuccess: async () => {
-      toast.success('PC Listing rejected successfully!')
+      toast.success('PC Report rejected successfully!')
 
       await invalidateQueries()
       approvalModal.close()
     },
     onError: (err) => {
       logger.error('Failed to reject PC listing:', err)
-      toast.error(`Failed to reject PC listing: ${getErrorMessage(err)}`)
+      toast.error(`Failed to reject PC report: ${getErrorMessage(err)}`)
     },
   })
 
@@ -193,21 +193,21 @@ function PcListingApprovalsPage() {
     },
     onError: async (err) => {
       logger.error('Failed to bulk approve PC listings:', err)
-      toast.error(`Failed to bulk approve PC listings: ${getErrorMessage(err)}`)
+      toast.error(`Failed to bulk approve PC reports: ${getErrorMessage(err)}`)
       await invalidateQueries()
     },
   })
 
   const bulkRejectMutation = api.pcListings.bulkReject.useMutation({
     onSuccess: async (result) => {
-      toast.success(`Rejected ${result.count} PC listings`)
+      toast.success(`Rejected ${result.count} PC reports`)
 
       await invalidateQueries()
       setSelectedListingIds([])
     },
     onError: async (err) => {
       logger.error('Failed to bulk reject PC listings:', err)
-      toast.error(`Failed to bulk reject PC listings: ${getErrorMessage(err)}`)
+      toast.error(`Failed to bulk reject PC reports: ${getErrorMessage(err)}`)
       await invalidateQueries()
     },
   })
@@ -226,7 +226,7 @@ function PcListingApprovalsPage() {
   })
 
   const handleBulkApprovalWithConfirmation = async (listingIds: string[]) => {
-    const confirmed = await confirmBulkApproval(pcListings, listingIds, confirm, 'PC listings')
+    const confirmed = await confirmBulkApproval(pcListings, listingIds, confirm, 'PC reports')
     if (!confirmed) return
 
     await bulkApproveMutation.mutateAsync({ pcListingIds: listingIds })
@@ -296,7 +296,7 @@ function PcListingApprovalsPage() {
   if (pendingPcListingsQuery.error) {
     return (
       <AdminErrorState
-        message={`Error loading pending PC listings: ${pendingPcListingsQuery.error.message}`}
+        message={`Error loading pending PC reports: ${pendingPcListingsQuery.error.message}`}
         onRetry={() => {
           void pendingPcListingsQuery.refetch()
         }}
@@ -309,8 +309,8 @@ function PcListingApprovalsPage() {
 
   return (
     <AdminPageLayout
-      title="PC Listing Approvals"
-      description="Review and approve or reject pending PC listing submissions"
+      title="PC Report Approvals"
+      description="Review and approve or reject pending PC report submissions"
       headerActions={
         <>
           <DisplayToggleButton
@@ -372,7 +372,7 @@ function PcListingApprovalsPage() {
 
       <AdminSearchFilters<PcApprovalSortField>
         table={table}
-        searchPlaceholder="Search PC listings..."
+        searchPlaceholder="Search PC reports..."
       >
         <ReviewRiskFilterButton
           isActive={reviewRiskFilter.isRiskOnly}
@@ -421,7 +421,7 @@ function PcListingApprovalsPage() {
 
       <AdminTableContainer>
         {pendingPcListingsQuery.isPending ? (
-          <LoadingSpinner text="Loading pending PC listings..." />
+          <LoadingSpinner text="Loading pending PC reports..." />
         ) : pcListings.length === 0 ? (
           <AdminTableNoResults
             icon={Clock}
@@ -643,7 +643,7 @@ function PcListingApprovalsPage() {
                             PERMISSIONS.APPROVE_LISTINGS,
                           ) && (
                             <ApproveButton
-                              title="Approve PC Listing"
+                              title="Approve PC Report"
                               onClick={() =>
                                 approvalModal.open(
                                   listing,
@@ -658,7 +658,7 @@ function PcListingApprovalsPage() {
                             PERMISSIONS.APPROVE_LISTINGS,
                           ) && (
                             <RejectButton
-                              title="Reject PC Listing"
+                              title="Reject PC Report"
                               onClick={() =>
                                 approvalModal.open(
                                   listing,
@@ -678,7 +678,7 @@ function PcListingApprovalsPage() {
                                 href={`/admin/users?userId=${listing.author.id}`}
                               />
                             )}
-                          <ViewButton title="View PC Listing" href={`/pc-listings/${listing.id}`} />
+                          <ViewButton title="View PC Report" href={`/pc-listings/${listing.id}`} />
                         </div>
                       </td>
                     )}
@@ -707,7 +707,7 @@ function PcListingApprovalsPage() {
           isOpen={approvalModal.isOpen}
           onClose={approvalModal.close}
           decision={approvalModal.decision}
-          reportLabel="PC Listing"
+          reportLabel="PC Report"
           report={approvalModal.selectedReport}
           rejectionNotes={approvalModal.notes}
           onRejectionNotesChange={approvalModal.setNotes}

@@ -31,9 +31,7 @@ function UserActivityVoteAnalysis(props: Props) {
         result.pcVotesNullified +
         result.commentVotesNullified +
         result.pcCommentVotesNullified
-      toast.success(
-        `Nullified ${total} votes, recalculated ${result.listingsRecalculated} listings`,
-      )
+      toast.success(`Nullified ${total} votes, recalculated ${result.listingsRecalculated} reports`)
       void patternsQuery.refetch()
     },
     onError: (err) => toast.error(`Failed to nullify votes: ${getErrorMessage(err)}`),
@@ -46,7 +44,7 @@ function UserActivityVoteAnalysis(props: Props) {
         result.pcVotesRestored +
         result.commentVotesRestored +
         result.pcCommentVotesRestored
-      toast.success(`Restored ${total} votes, recalculated ${result.listingsRecalculated} listings`)
+      toast.success(`Restored ${total} votes, recalculated ${result.listingsRecalculated} reports`)
       void patternsQuery.refetch()
     },
     onError: (err) => toast.error(`Failed to restore votes: ${getErrorMessage(err)}`),
@@ -56,7 +54,7 @@ function UserActivityVoteAnalysis(props: Props) {
     if (!patternsQuery.data) return
     const confirmed = await confirm({
       title: 'Nullify All Votes',
-      description: `This will nullify ${patternsQuery.data.summary.totalVotes} active votes, recalculate all affected listing scores, and reverse trust impacts. This action can be undone with "Restore Votes".`,
+      description: `This will nullify ${patternsQuery.data.summary.totalVotes} active votes, recalculate all affected report scores, and reverse trust impacts. This action can be undone with "Restore Votes".`,
       confirmText: 'Nullify Votes',
     })
     if (!confirmed) return
@@ -71,7 +69,7 @@ function UserActivityVoteAnalysis(props: Props) {
     const confirmed = await confirm({
       title: 'Restore Nullified Votes',
       description:
-        'This will restore all previously nullified votes, recalculate listing scores, and re-apply trust impacts.',
+        'This will restore all previously nullified votes, recalculate report scores, and re-apply trust impacts.',
       confirmText: 'Restore Votes',
     })
     if (!confirmed) return

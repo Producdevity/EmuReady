@@ -1,5 +1,6 @@
 'use client'
 
+import { Gamepad2 } from 'lucide-react'
 import { useState } from 'react'
 import { ImageRenderer } from '@/components/ui'
 import { cn } from '@/lib/utils'
@@ -50,7 +51,10 @@ export function GameImage(props: Props) {
         )}
       >
         <div className="text-center p-4">
-          <div className="text-4xl mb-2">🎮</div>
+          <Gamepad2
+            aria-hidden
+            className="mx-auto mb-2 h-10 w-10 text-indigo-500 dark:text-indigo-300"
+          />
           <div className="text-sm font-medium text-gray-600 dark:text-gray-300 line-clamp-2">
             {props.game.title}
           </div>

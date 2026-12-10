@@ -99,6 +99,6 @@ describe('AuthorRiskWarningBanner', () => {
 
   it('includes review guidance text', () => {
     render(<AuthorRiskWarningBanner riskProfile={lowRiskProfile} />)
-    expect(screen.getByText(/Review this listing carefully/)).toBeInTheDocument()
+    expect(screen.getByText(/Review this report carefully/)).toBeInTheDocument()
   })
 })

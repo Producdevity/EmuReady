@@ -51,7 +51,7 @@ export default function AccountDeletePage() {
             </h2>
             <ul className="text-sm text-gray-600 dark:text-gray-400 text-left space-y-2">
               <li>• All your personal data will be permanently deleted</li>
-              <li>• Your listings and comments will be removed</li>
+              <li>• Your compatibility reports and comments will be removed</li>
               <li>• You will lose access to all EmuReady services</li>
               <li>• This action cannot be undone</li>
             </ul>

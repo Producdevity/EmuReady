@@ -242,6 +242,13 @@ export function getImageRenderMode(src: string): ImageRenderMode {
   return 'invalid'
 }
 
+/** Originals can be over 8 MB, more than our image optimizer accepts. Both providers offer smaller ones. */
+export function getSizedImageUrl(src: string): string {
+  return src
+    .replace(/^https:\/\/media\.rawg\.io\/media\/(?=games\/|screenshots\/)/, '$&resize/1280/-/')
+    .replace(/^(https:\/\/cdn\.thegamesdb\.net\/images\/)original\//, '$1large/')
+}
+
 export function getGameImageUrlValidationError(src: string): string | null {
   const trimmedSrc = src.trim()
   if (!trimmedSrc) return null

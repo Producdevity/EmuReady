@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { type Metadata } from 'next'
 import Link from 'next/link'
 import { generatePageMetadata } from '@/lib/seo/metadata'
@@ -23,7 +24,7 @@ function MobileApiDocsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-            📚 Documentation
+            Documentation
           </h2>
           <p className="text-gray-600 dark:text-gray-300 mb-4">
             Auto-generated API reference covering all endpoints, authentication, and usage patterns.
@@ -38,7 +39,7 @@ function MobileApiDocsPage() {
 
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-            🔧 Interactive Testing
+            Interactive Testing
           </h2>
           <p className="text-gray-600 dark:text-gray-300 mb-4">
             Swagger UI for testing API endpoints with live requests and responses.
@@ -93,7 +94,7 @@ function MobileApiDocsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <h3 className="font-semibold text-green-600 mb-2">📄 OpenAPI Spec</h3>
+            <h3 className="font-semibold text-green-600 mb-2">OpenAPI Spec</h3>
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
               API specification - automatically generated
             </p>
@@ -107,7 +108,7 @@ function MobileApiDocsPage() {
           </div>
 
           <div>
-            <h3 className="font-semibold text-blue-600 mb-2">🔍 Endpoints</h3>
+            <h3 className="font-semibold text-blue-600 mb-2">Endpoints</h3>
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
               all endpoints across all routers that EmuReady uses for the mobile app are available.
             </p>
@@ -117,7 +118,7 @@ function MobileApiDocsPage() {
           </div>
 
           <div>
-            <h3 className="font-semibold text-purple-600 mb-2">🚀 TRPC</h3>
+            <h3 className="font-semibold text-purple-600 mb-2">TRPC</h3>
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
               Type-safe API with automatic validation
             </p>
@@ -137,25 +138,25 @@ function MobileApiDocsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <ul className="space-y-2">
             <li className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
+              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 CRUD operations for most resources
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
+              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Advanced filtering & search
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
+              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Real-time notifications
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
+              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 User preference management
               </span>
@@ -164,25 +165,25 @@ function MobileApiDocsPage() {
 
           <ul className="space-y-2">
             <li className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
+              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Pagination & filtering
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
+              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Authentication & authorization
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
+              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Consistent error handling
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
+              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Reasonable rate limits
               </span>

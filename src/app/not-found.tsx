@@ -52,7 +52,9 @@ export default function NotFound() {
             href="/listings"
             className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow"
           >
-            <span className="block text-gray-900 dark:text-white font-medium">Listings</span>
+            <span className="block text-gray-900 dark:text-white font-medium">
+              Handheld Reports
+            </span>
           </Link>
 
           <Link

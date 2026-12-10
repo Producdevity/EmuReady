@@ -80,7 +80,7 @@ function getEntityDisplayName(entity: EntityType): string {
     system: 'System',
     game: 'Game',
     emulator: 'Emulator',
-    listing: 'Listing',
+    listing: 'Report',
     customField: 'Custom Field',
     customFieldTemplate: 'Custom Field Template',
     performanceScale: 'Performance Scale',

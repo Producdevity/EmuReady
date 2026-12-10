@@ -13,7 +13,6 @@ type SortField = NonNullable<RouterInput['pcListings']['get']['sortField']>
  */
 export default function usePcListingsState() {
   const baseState = useUrlFilterState<SortField>({
-    basePath: '/pc-listings',
     storageKey: storageKeys.pagination.pcListingsPageSize,
     maxLimit: PAGINATION.PUBLIC_MAX_LIMIT_PC_LISTINGS,
   })
