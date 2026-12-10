@@ -9,7 +9,8 @@ import { LogoIcon, LoadingIcon } from '@/components/icons'
 import NotificationCenter from '@/components/notifications/NotificationCenter'
 import { ThemeToggle } from '@/components/ui'
 import useMounted from '@/hooks/useMounted'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
+import { api } from '@/lib/api'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
 import { navbarItems } from './data'
@@ -43,8 +44,8 @@ function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  // Get a user role with proper type casting
-  const userRole = user?.publicMetadata?.role as Role | null
+  const userQuery = api.users.me.useQuery(undefined, { enabled: Boolean(user) })
+  const userRole = user ? userQuery.data?.role : null
 
   const getNavItemClass = useCallback(
     (path: string) => {
@@ -58,16 +59,9 @@ function Navbar() {
     [pathname],
   )
 
-  const handleMenuItemClick = useCallback(
-    (item: { href: string; label: string }) => {
-      analytics.navigation.menuItemClicked({
-        menuItem: item.label,
-        section: 'main_navigation',
-        page: pathname,
-      })
-    },
-    [pathname],
-  )
+  const handleMenuItemClick = useCallback((item: { href: string; label: string }) => {
+    trackEvent('navigation_click', { menu_item: item.label, nav_location: 'main_nav' })
+  }, [])
 
   const getMobileNavItemClass = useCallback(
     (path: string) => {
@@ -271,7 +265,7 @@ function Navbar() {
                       className="block px-4 py-3 rounded-xl font-semibold text-base bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg"
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      Create Listing
+                      Create Compatibility Report
                     </Link>
                   )}
                   {hasRolePermission(userRole, Role.DEVELOPER) && (

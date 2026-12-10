@@ -1,5 +1,4 @@
 import axios, { type AxiosError } from 'axios'
-import analytics from '@/lib/analytics'
 import { logger } from '@/lib/logger'
 
 const http = axios.create({
@@ -13,13 +12,6 @@ http.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     logger.error('HTTP Error:', error)
-    analytics.performance.errorOccurred({
-      errorType: 'api_request_error',
-      errorMessage: error.message,
-      page: error.config?.url || 'unknown',
-      reason: `HTTP ${error.response?.status || 'Network Error'}`,
-    })
-
     return Promise.reject(error)
   },
 )

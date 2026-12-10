@@ -8,7 +8,6 @@ import {
   type UpdateUserRoleSchema,
   type UpdateUserSchema,
 } from '@/features/users/shared/user.schemas'
-import analytics from '@/lib/analytics'
 import { ResourceError } from '@/lib/errors'
 import { type MutationSuccess } from '@/schemas/common'
 import { requireActorPermission, requireUserActor, type Actor } from '@/server/auth/actor'
@@ -265,15 +264,7 @@ export class UserService {
     const storedRole = await this.repository.publishStoredRole(target.id, (stored) =>
       publishRoleToClerk(stored.clerkId, stored.role),
     )
-    if (changed) {
-      analytics.admin.userRoleChanged({
-        userId: target.id,
-        adminId: user.userId,
-        oldRole: target.role,
-        newRole: input.role,
-      })
-      await invalidateUser(input.userId)
-    }
+    if (changed) await invalidateUser(input.userId)
     if (storedRole === null) return ResourceError.user.notFound()
     if (storedRole !== input.role) return ResourceError.user.roleChanged()
     return { success: true }

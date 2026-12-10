@@ -1,7 +1,6 @@
 import { AppError, ResourceError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { TrustScoreRepository } from '@/server/repositories/trust-score.repository'
-import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { TrustAction } from '@orm'
 import { type Prisma, type PrismaClient } from '@orm/client'
 import { TRUST_ACTIONS, TRUST_CONFIG, hasTrustLevel } from './config'
@@ -112,18 +111,14 @@ export async function applyMonthlyActiveBonus(): Promise<{
 export class TrustService {
   constructor(private readonly prisma: PrismaClient) {}
 
-  static inTransaction(transaction: Prisma.TransactionClient, changes: TrustScoreChange[]) {
-    return new TrustActionService(new TrustScoreRepository(transaction), changes)
+  static inTransaction(transaction: Prisma.TransactionClient) {
+    return new TrustActionService(new TrustScoreRepository(transaction))
   }
 
-  private async run<T>(operation: (service: TrustActionService) => Promise<T>): Promise<T> {
-    const committed = await this.prisma.$transaction(async (transaction) => {
-      const changes: TrustScoreChange[] = []
-      const result = await operation(TrustService.inTransaction(transaction, changes))
-      return { result, changes }
-    })
-    for (const change of committed.changes) trackTrustScoreChange(change)
-    return committed.result
+  private run<T>(operation: (service: TrustActionService) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction((transaction) =>
+      operation(TrustService.inTransaction(transaction)),
+    )
   }
 
   logAction(params: Parameters<TrustActionService['logAction']>[0]) {
@@ -146,10 +141,7 @@ export class TrustService {
 }
 
 class TrustActionService {
-  constructor(
-    private readonly repository: TrustScoreRepository,
-    private readonly changes: TrustScoreChange[],
-  ) {}
+  constructor(private readonly repository: TrustScoreRepository) {}
 
   async logAction(params: {
     userId: string
@@ -159,14 +151,12 @@ class TrustActionService {
   }): Promise<void> {
     if (!TRUST_ACTIONS[params.action])
       return AppError.badRequest(`Invalid trust action: ${params.action}`)
-    this.changes.push(
-      await this.repository.appendAction({
-        userId: params.userId,
-        action: params.action,
-        weight: TRUST_ACTIONS[params.action].weight,
-        metadata: params.metadata,
-      }),
-    )
+    await this.repository.appendAction({
+      userId: params.userId,
+      action: params.action,
+      weight: TRUST_ACTIONS[params.action].weight,
+      metadata: params.metadata,
+    })
   }
 
   async reverseLogAction(params: {
@@ -179,14 +169,12 @@ class TrustActionService {
       return AppError.badRequest(`Invalid trust action: ${params.originalAction}`)
     const weight = -TRUST_ACTIONS[params.originalAction].weight
     if (weight === 0) return
-    this.changes.push(
-      await this.repository.appendAction({
-        userId: params.userId,
-        action: TrustAction.VOTE_CHANGE_REVERSAL,
-        weight,
-        metadata: { ...params.metadata, originalAction: params.originalAction, reversed: true },
-      }),
-    )
+    await this.repository.appendAction({
+      userId: params.userId,
+      action: TrustAction.VOTE_CHANGE_REVERSAL,
+      weight,
+      metadata: { ...params.metadata, originalAction: params.originalAction, reversed: true },
+    })
   }
 
   async applyManualAdjustment(params: {
@@ -199,22 +187,20 @@ class TrustActionService {
     if (!(await this.repository.findAdjustmentTarget(params.userId)))
       return ResourceError.user.notFound()
     const admin = await this.repository.findAdministrator(params.adminUserId)
-    this.changes.push(
-      await this.repository.appendAction({
-        userId: params.userId,
-        action:
-          params.adjustment > 0
-            ? TrustAction.ADMIN_ADJUSTMENT_POSITIVE
-            : TrustAction.ADMIN_ADJUSTMENT_NEGATIVE,
-        weight: params.adjustment,
-        metadata: {
-          reason: params.reason,
-          adminUserId: params.adminUserId,
-          adminName: admin?.name || admin?.email || 'Unknown Admin',
-          adjustment: params.adjustment,
-        },
-      }),
-    )
+    await this.repository.appendAction({
+      userId: params.userId,
+      action:
+        params.adjustment > 0
+          ? TrustAction.ADMIN_ADJUSTMENT_POSITIVE
+          : TrustAction.ADMIN_ADJUSTMENT_NEGATIVE,
+      weight: params.adjustment,
+      metadata: {
+        reason: params.reason,
+        adminUserId: params.adminUserId,
+        adminName: admin?.name || admin?.email || 'Unknown Admin',
+        adjustment: params.adjustment,
+      },
+    })
   }
 
   async applyBulkManualAdjustments(params: {
@@ -229,7 +215,7 @@ class TrustActionService {
     const selected = entries.filter(([id]) => found.has(id))
     if (selected.length === 0) return 0
     const admin = await this.repository.findAdministrator(params.adminUserId)
-    const changes = await this.repository.appendBulkActions(
+    await this.repository.appendBulkActions(
       selected.map(([userId, adjustment]) => ({
         userId,
         action:
@@ -245,7 +231,6 @@ class TrustActionService {
         },
       })),
     )
-    this.changes.push(...changes)
-    return changes.length
+    return selected.length
   }
 }

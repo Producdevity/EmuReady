@@ -4,8 +4,6 @@ import {
   PcDeveloperVerificationSchema,
   RemovedPcDeveloperVerificationSchema,
 } from '@/features/reports/developer-verification/shared/developer-verification.schemas'
-import { VoteEffectsRepository } from '@/features/reports/voting/server/vote-effects.repository'
-import { VoteEffectsService } from '@/features/reports/voting/server/vote-effects.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { AppError, ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
@@ -46,7 +44,6 @@ import { normalizeCustomFieldValues } from '@/server/utils/custom-field-values'
 import { toPrismaCustomFieldValue } from '@/server/utils/prisma-json'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
-import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { updatePcListingVoteCounts } from '@/server/utils/vote-counts'
 import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -411,7 +408,6 @@ export const coreRouter = createTRPCRouter({
 
     if (!pcListing) return ResourceError.pcListing.notFound()
 
-    const trustChanges: TrustScoreChange[] = []
     const voteResult = await ctx.prisma.$transaction(async (tx) => {
       const existingVote = await tx.pcListingVote.findUnique({
         where: { userId_pcListingId: { userId, pcListingId } },
@@ -450,7 +446,6 @@ export const coreRouter = createTRPCRouter({
 
       await handleListingVoteTrustEffects({
         tx,
-        trustChanges,
         action: result.action,
         currentValue: value,
         previousValue: result.previousValue,
@@ -468,16 +463,6 @@ export const coreRouter = createTRPCRouter({
       })
 
       return result
-    })
-
-    for (const change of trustChanges) trackTrustScoreChange(change)
-    const voteEffects = new VoteEffectsService(new VoteEffectsRepository(ctx.prisma))
-    await voteEffects.afterCommit({
-      listingId: pcListingId,
-      userId,
-      action: voteResult.action,
-      value,
-      previousValue: voteResult.previousValue,
     })
 
     return voteResult.vote

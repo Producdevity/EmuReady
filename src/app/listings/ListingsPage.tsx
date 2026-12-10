@@ -42,6 +42,8 @@ import {
   useColumnVisibility,
   type ColumnDefinition,
 } from '@/hooks'
+import { useSearchTracking } from '@/hooks/useSearchTracking'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
@@ -55,6 +57,7 @@ import {
 import { roleIncludesRole } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role, ApprovalStatus } from '@orm'
+import { createListingsFilterHandlers } from './components/listingsFilterHandlers'
 import ListingsFiltersContent from './components/ListingsFiltersContent'
 import ListingsFiltersSidebar from './components/ListingsFiltersSidebar'
 import useListingsState from './hooks/useListingsState'
@@ -205,11 +208,24 @@ function ListingsPage() {
     [listingsState],
   )
 
+  const trackSearch = useSearchTracking('handheld_reports')
+
+  const handleToggleMyReports = () => {
+    const enabled = !listingsState.myListings
+    listingsState.setMyListings(enabled)
+    trackEvent('filter_change', {
+      report_type: 'handheld',
+      filter_name: 'my_reports',
+      filter_action: enabled ? 'set' : 'clear',
+    })
+  }
+
   const handleSearchChange = useCallback(
     (value: string) => {
       listingsState.setSearch(value)
+      trackSearch(value)
     },
-    [listingsState],
+    [listingsState, trackSearch],
   )
 
   const handleClearAllFilters = useCallback(() => {
@@ -230,6 +246,18 @@ function ListingsPage() {
     // Clear any manual SoC selections to allow user preferences to take effect
     listingsState.setSocIds([])
   }, [preferred, listingsState])
+
+  const mobileFilterHandlers = createListingsFilterHandlers({
+    systems: systemsQuery.data ?? [],
+    emulators: emulatorsQuery.data?.emulators ?? [],
+    performanceScales: performanceScalesQuery.data ?? [],
+    onSystemChange: handleSystemChange,
+    onDeviceChange: handleDeviceChange,
+    onSocChange: handleSocChange,
+    onEmulatorChange: handleEmulatorChange,
+    onPerformanceChange: handlePerformanceChange,
+    onClearAll: handleClearAllFilters,
+  })
 
   if (listingsQuery?.error) {
     return <div className="p-8 text-center text-red-500">Failed to load listings.</div>
@@ -284,13 +312,13 @@ function ListingsPage() {
               systems={systemsQuery.data ?? []}
               emulators={emulatorsQuery.data?.emulators ?? []}
               performanceScales={performanceScalesQuery.data ?? []}
-              onSystemChange={handleSystemChange}
-              onDeviceChange={handleDeviceChange}
-              onSocChange={handleSocChange}
-              onEmulatorChange={handleEmulatorChange}
-              onPerformanceChange={(values) => handlePerformanceChange(values.map(Number))}
+              onSystemChange={mobileFilterHandlers.handleSystemChange}
+              onDeviceChange={mobileFilterHandlers.handleDeviceChange}
+              onSocChange={mobileFilterHandlers.handleSocChange}
+              onEmulatorChange={mobileFilterHandlers.handleEmulatorChange}
+              onPerformanceChange={mobileFilterHandlers.handlePerformanceChange}
               onSearchChange={handleSearchChange}
-              onClearAll={handleClearAllFilters}
+              onClearAll={mobileFilterHandlers.handleClearAll}
               showActiveFilters
             />
           </MobileFilterSheet>
@@ -309,9 +337,7 @@ function ListingsPage() {
                 <Button
                   variant={listingsState.myListings ? 'primary' : 'outline'}
                   size="sm"
-                  onClick={() => {
-                    listingsState.setMyListings(!listingsState.myListings)
-                  }}
+                  onClick={handleToggleMyReports}
                 >
                   {listingsState.myListings ? 'All Reports' : 'My Reports'}
                 </Button>
@@ -352,9 +378,7 @@ function ListingsPage() {
                 <Button
                   variant={listingsState.myListings ? 'primary' : 'ghost'}
                   size="sm"
-                  onClick={() => {
-                    listingsState.setMyListings(!listingsState.myListings)
-                  }}
+                  onClick={handleToggleMyReports}
                   className="px-3 py-1.5 text-xs"
                 >
                   {listingsState.myListings ? 'All' : 'My'} Reports
@@ -402,7 +426,7 @@ function ListingsPage() {
             </div>
           </div>
 
-          <CommunitySupportBanner variant="list" page="listings" />
+          <CommunitySupportBanner variant="list" />
 
           <div className="overflow-x-auto rounded-2xl shadow-xl bg-white/90 dark:bg-gray-900/90">
             <table className="table-auto lg:table-fixed min-w-full divide-y divide-gray-200 dark:divide-gray-800 rounded-2xl">

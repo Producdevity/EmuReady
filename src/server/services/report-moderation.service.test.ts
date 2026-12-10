@@ -40,8 +40,8 @@ const pendingReport = {
 beforeEach(() => {
   vi.clearAllMocks()
   mockEventCreate.create.mockResolvedValue({ id: 'event-1' })
-  vi.spyOn(ApprovalTrustService.prototype, 'reconcile').mockResolvedValue(null)
-  vi.spyOn(TrustScoreRepository.prototype, 'appendActions').mockResolvedValue({} as never)
+  vi.spyOn(ApprovalTrustService.prototype, 'reconcile').mockResolvedValue()
+  vi.spyOn(TrustScoreRepository.prototype, 'appendActions').mockResolvedValue()
   vi.spyOn(ReportModerationRepository.prototype, 'rejectListingFromReport').mockResolvedValue(
     {} as never,
   )

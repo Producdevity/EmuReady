@@ -310,14 +310,3 @@
     background-image: var(--app-glow);
   }
 }
-
-/* Ko-fi Widget Positioning and Dark Mode Fixes */
-.dark [id^='kofi-widget'] {
-  color-scheme: light !important;
-}
-
-/* Fix Ko-fi widget positioning to prevent overlaps */
-[id^='kofi-widget'],
-iframe[src*='ko-fi.com'] {
-  z-index: 40 !important; /* Below cookie banner (z-70) but above most content */
-}

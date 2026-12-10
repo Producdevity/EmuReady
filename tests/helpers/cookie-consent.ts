@@ -8,8 +8,6 @@ function applyConsent(keys: typeof storageKeys.cookies) {
     JSON.stringify({ necessary: true, analytics: false, performance: false }),
   )
   localStorage.setItem(keys.consentDate, JSON.stringify(new Date().toISOString()))
-  localStorage.setItem(keys.analyticsEnabled, JSON.stringify(false))
-  localStorage.setItem(keys.performanceEnabled, JSON.stringify(false))
 
   const styleId = '__e2e_cookie_consent_hidden__'
   const css = '[data-testid="cookie-consent"]{display:none !important;}'

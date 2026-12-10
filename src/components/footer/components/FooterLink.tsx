@@ -1,4 +1,3 @@
-import analytics from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 
 const colorClasses = {
@@ -10,7 +9,6 @@ interface Props {
   href: string
   label: string
   color: keyof typeof colorClasses
-  analyticsContextKey: string
 }
 
 export function FooterLink(props: Props) {
@@ -25,12 +23,6 @@ export function FooterLink(props: Props) {
         colorClasses[props.color],
         'transition-colors duration-300',
       )}
-      onClick={() => {
-        analytics.contentDiscovery.externalLinkClicked({
-          url: props.href,
-          context: props.analyticsContextKey,
-        })
-      }}
     >
       <span className="w-1.5 h-1.5 bg-current rounded-full opacity-50 group-hover:opacity-100 transition-opacity" />
       {props.label}

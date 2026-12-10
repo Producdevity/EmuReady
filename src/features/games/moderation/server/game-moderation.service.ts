@@ -11,7 +11,6 @@ import {
 } from '@/server/cache/invalidation'
 import { recordGameSubmissionReviewed } from '@/server/notifications/events/game-events'
 import { gameStatsCache } from '@/server/utils/cache'
-import { trackTrustScoreChange, type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, TrustAction } from '@orm'
 import { requireGameStatusOverride } from './game-moderation.policy'
@@ -28,8 +27,7 @@ export class GameModerationService {
 
   async review(actor: Actor, input: ApproveGameInput) {
     const user = requireActorPermission(actor, PERMISSIONS.APPROVE_GAMES)
-    const committed = await this.repository.transaction(async (repository, transaction) => {
-      const trustChanges: TrustScoreChange[] = []
+    const result = await this.repository.transaction(async (repository, transaction) => {
       const game = await repository.find(input.id)
       if (!game) return ResourceError.game.notFound()
       if (game.status !== ApprovalStatus.PENDING) return ResourceError.game.alreadyProcessed()
@@ -42,17 +40,17 @@ export class GameModerationService {
         newStatus: input.status,
       })
       await applyDecisionTrust(
-        TrustService.inTransaction(transaction, trustChanges),
+        TrustService.inTransaction(transaction),
         result,
         input.status,
         user.userId,
         false,
       )
-      return { result, trustChanges }
+      return result
     })
-    this.complete(committed.trustChanges)
-    await invalidateStatusChange(committed.result, ApprovalStatus.PENDING)
-    return committed.result
+    this.complete()
+    await invalidateStatusChange(result, ApprovalStatus.PENDING)
+    return result
   }
 
   async overrideStatus(actor: Actor, input: GameStatusOverride) {
@@ -94,8 +92,7 @@ export class GameModerationService {
 
   private async reviewPending(actor: Actor, gameIds: string[], status: GameModerationStatus) {
     const user = requireActorPermission(actor, PERMISSIONS.APPROVE_GAMES)
-    const committed = await this.repository.transaction(async (repository, transaction) => {
-      const trustChanges: TrustScoreChange[] = []
+    const reviewed = await this.repository.transaction(async (repository, transaction) => {
       const games = await repository.pending(gameIds)
       if (games.length === 0)
         return AppError.badRequest(
@@ -106,7 +103,7 @@ export class GameModerationService {
         status,
         user.userId,
       )
-      const trust = TrustService.inTransaction(transaction, trustChanges)
+      const trust = TrustService.inTransaction(transaction)
       for (const game of games) {
         await recordGameSubmissionReviewed(transaction, {
           gameId: game.id,
@@ -117,14 +114,13 @@ export class GameModerationService {
         })
         await applyDecisionTrust(trust, game, status, user.userId, true)
       }
-      return { games, trustChanges }
+      return games
     })
-    this.complete(committed.trustChanges)
-    return committed.games
+    this.complete()
+    return reviewed
   }
 
-  private complete(trustChanges: TrustScoreChange[]) {
-    for (const change of trustChanges) trackTrustScoreChange(change)
+  private complete() {
     gameStatsCache.delete(GAME_STATS_CACHE_KEY)
   }
 }

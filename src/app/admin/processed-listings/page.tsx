@@ -121,7 +121,6 @@ function ProcessedListingsPage() {
       }
       searchPlaceholder="Search by game, system, device, author, emulator, or notes..."
       storageKey={storageKeys.columnVisibility.adminProcessedListings}
-      analyticsContext="admin_processed_handheld_reports_view"
       table={table}
       reports={processedListings}
       pagination={processedListingsQuery.data?.pagination}

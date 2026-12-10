@@ -235,6 +235,30 @@ const eslintConfig = [
       ],
       'import/no-restricted-paths': ['error', { zones: featureBoundaryZones }],
     },
+  }, // Analytics goes through src/lib/analytics only
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/lib/analytics/**', 'src/components/GoogleTag.tsx'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'gtag', message: 'Use trackEvent or trackPageView from @/lib/analytics.' },
+        { name: 'dataLayer', message: 'Use trackEvent or trackPageView from @/lib/analytics.' },
+      ],
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'window',
+          property: 'gtag',
+          message: 'Use trackEvent or trackPageView from @/lib/analytics.',
+        },
+        {
+          object: 'window',
+          property: 'dataLayer',
+          message: 'Use trackEvent or trackPageView from @/lib/analytics.',
+        },
+      ],
+    },
   }, // UI component import cycle override
   {
     files: ['src/components/ui/**/*.{ts,tsx}'],

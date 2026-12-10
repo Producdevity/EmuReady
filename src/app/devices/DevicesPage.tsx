@@ -268,7 +268,6 @@ function DevicesPage() {
                         onClick={(ev) => ev.stopPropagation()}
                       >
                         <RetroCatalogButton
-                          deviceId={device.id}
                           brandName={device.brand.name}
                           modelName={device.modelName}
                           variant="pill"

@@ -1,7 +1,6 @@
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { Button, ImageRenderer, Modal } from '@/components/ui'
-import analytics from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 import { type GameImageType } from '@/types/models'
 import { type RouterOutput } from '@/types/trpc'
@@ -111,11 +110,6 @@ function ImagePreviewModal(props: Props) {
                 <button
                   type="button"
                   onClick={() => {
-                    analytics.contentDiscovery.externalLinkClicked({
-                      url: currentImageUrl,
-                      context: 'admin_game_approval_image_preview',
-                      entityId: props.game?.id,
-                    })
                     window.open(currentImageUrl, '_blank', 'noopener,noreferrer')
                   }}
                   className="p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg transition-colors duration-200"

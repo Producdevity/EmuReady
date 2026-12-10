@@ -18,7 +18,7 @@ function Home() {
       <div className="container mx-auto px-4 pb-8">
         <HomeHero />
 
-        <CommunitySupportBanner variant="home" page="home" />
+        <CommunitySupportBanner variant="home" />
 
         <HomeTrendingDevices />
 

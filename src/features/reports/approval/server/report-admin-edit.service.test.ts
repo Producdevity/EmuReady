@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { invalidateListingsSeo, invalidatePcListingsSeo } from '@/server/cache/invalidation'
 import { prisma } from '@/server/db'
-import { trackTrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, Role, type UserBan } from '@orm'
 import { ApprovalTrustRepository } from './approval-trust.repository'
@@ -9,7 +8,6 @@ import { ReportAdminEditService } from './report-admin-edit.service'
 import { ReportApprovalRepository } from './report-approval.repository'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
-vi.mock('@/server/utils/trust-score-analytics', () => ({ trackTrustScoreChange: vi.fn() }))
 vi.mock('@/server/cache/invalidation', () => ({
   invalidateListingSeo: vi.fn(),
   invalidatePcListingSeo: vi.fn(),
@@ -65,7 +63,7 @@ function setup(status: ApprovalStatus = ApprovalStatus.REJECTED) {
   }))
   const recordDecision = vi.spyOn(bound, 'recordDecision').mockResolvedValue()
   vi.spyOn(trust, 'statusContribution').mockResolvedValue(-8)
-  const append = vi.spyOn(trust, 'appendReconciliation').mockResolvedValue(106)
+  const append = vi.spyOn(trust, 'appendReconciliation').mockResolvedValue()
   const actor = {
     id: 'reviewer-1',
     role: Role.MODERATOR,
@@ -135,7 +133,6 @@ describe('admin report edits', () => {
             )
       try {
         await vi.waitFor(() => expect(run.append).toHaveBeenCalledOnce())
-        expect(trackTrustScoreChange).not.toHaveBeenCalled()
         expect(invalidateListingsSeo).not.toHaveBeenCalled()
         expect(invalidatePcListingsSeo).not.toHaveBeenCalled()
         expect(run.recordDecision).toHaveBeenCalledOnce()
@@ -144,7 +141,6 @@ describe('admin report edits', () => {
       }
       await edit
       expect(run.transaction).toHaveBeenCalledOnce()
-      expect(trackTrustScoreChange).toHaveBeenCalledOnce()
       expect(reportType === 'handheld' ? run.updateHandheld : run.updatePc).toHaveBeenCalledOnce()
     },
   )
@@ -162,9 +158,6 @@ describe('admin report edits', () => {
     expect(invalidateListingsSeo).toHaveBeenCalledWith([
       expect.objectContaining({ gameId: 'new-game', deviceId: 'new-device' }),
     ])
-    expect(trackTrustScoreChange).toHaveBeenCalledWith(
-      expect.objectContaining({ delta: 14, oldScore: 92, newScore: 106 }),
-    )
   })
 
   it('reconciles PC status within the edit transaction', async () => {
@@ -201,7 +194,6 @@ describe('admin report edits', () => {
       run.service.updateHandheld({ ...run.input, deviceId: 'new-device' }, run.actor),
     ).rejects.toThrow('Invalid custom field')
     expect(run.append).not.toHaveBeenCalled()
-    expect(trackTrustScoreChange).not.toHaveBeenCalled()
     expect(invalidateListingsSeo).not.toHaveBeenCalled()
     expect(run.recordDecision).not.toHaveBeenCalled()
   })

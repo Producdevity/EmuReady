@@ -2,7 +2,6 @@ import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { TrustService } from '@/lib/trust/service'
 import { type ListingType } from '@/schemas/common'
 import { logAudit } from '@/server/services/audit.service'
-import { type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import {
   AuditAction,
@@ -15,7 +14,6 @@ import {
 type PrismaClientOrTransaction = PrismaClient | Prisma.TransactionClient
 
 interface NullifyParams {
-  trustChanges: TrustScoreChange[]
   userId: string
   adminUserId: string
   reason: string
@@ -24,7 +22,6 @@ interface NullifyParams {
 }
 
 interface RestoreParams {
-  trustChanges: TrustScoreChange[]
   userId: string
   adminUserId: string
   reason: string
@@ -334,7 +331,7 @@ export async function nullifyUserVotes(
   }
 
   // Apply trust adjustments using TrustService for transaction participation
-  const trustService = TrustService.inTransaction(prisma, params.trustChanges)
+  const trustService = TrustService.inTransaction(prisma)
   const trustAdjustmentCount = await trustService.applyBulkManualAdjustments({
     adjustments: trustAdjustments,
     reason: `Vote nullification: ${reason}`,
@@ -489,7 +486,7 @@ export async function restoreUserVotes(
     }
   }
 
-  const trustService = TrustService.inTransaction(prisma, params.trustChanges)
+  const trustService = TrustService.inTransaction(prisma)
   const trustAdjustmentCount = await trustService.applyBulkManualAdjustments({
     adjustments: trustAdjustments,
     reason: `Vote restoration: ${reason}`,

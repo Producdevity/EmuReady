@@ -135,7 +135,6 @@ function PcProcessedListingsPage() {
       }
       searchPlaceholder="Search by game, system, CPU, GPU, author, emulator, or notes..."
       storageKey={storageKeys.columnVisibility.adminPcProcessedListings}
-      analyticsContext="admin_processed_pc_reports_view"
       table={table}
       reports={processedPcListings}
       pagination={processedPcListingsQuery.data?.pagination}

@@ -3,24 +3,16 @@
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { buttonVariants, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
-import analytics from '@/lib/analytics'
+import { type RetroCatalogLinkLocation, trackEvent } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 import { RetroCatalogIconAnimated } from './RetroCatalogIconAnimated'
 import { useRetroCatalogDevice } from './useRetroCatalogDevice'
 
-type AnalyticsSource =
-  | 'device_view_modal'
-  | 'listing_details'
-  | 'devices_table'
-  | 'listing_card'
-  | 'trending_devices'
-
 interface Props {
-  deviceId: string
   brandName: string
   modelName: string
   variant?: 'pill' | 'button' | 'icon-only' | 'badge'
-  analyticsSource: AnalyticsSource
+  analyticsSource: RetroCatalogLinkLocation
   className?: string
 }
 
@@ -30,7 +22,7 @@ interface Props {
  * Opens device specs in new tab
  */
 export function RetroCatalogButton(props: Props) {
-  const { deviceId, brandName, modelName, variant = 'pill' } = props
+  const { brandName, modelName, variant = 'pill' } = props
   const [isHovered, setIsHovered] = useState(false)
 
   const { exists, url, isLoading } = useRetroCatalogDevice({ brandName, modelName })
@@ -38,12 +30,9 @@ export function RetroCatalogButton(props: Props) {
   if (isLoading || !exists || !url) return null
 
   const handleClick = () => {
-    analytics.contentDiscovery.retroCatalogSpecsClicked({
-      deviceId,
-      brandName,
-      modelName,
-      source: props.analyticsSource,
-      retroCatalogUrl: url,
+    trackEvent('partner_link_click', {
+      partner: 'retrocatalog',
+      link_location: props.analyticsSource,
     })
   }
 

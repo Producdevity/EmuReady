@@ -23,11 +23,10 @@ export class ApprovalTrustRepository extends PrismaRepository {
     return result._sum.weight ?? 0
   }
 
-  async appendReconciliation(
+  appendReconciliation(
     authorId: string,
     entries: Omit<Prisma.TrustActionLogCreateManyInput, 'userId'>[],
-  ): Promise<number> {
-    const result = await this.scores.appendActions(authorId, entries)
-    return result.newScore
+  ): Promise<void> {
+    return this.scores.appendActions(authorId, entries)
   }
 }

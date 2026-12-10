@@ -11,11 +11,6 @@ interface Props {
   upVoteCount: number
   totalVotes: number
   onVoteSuccess?: () => void
-  gameId?: string
-  systemId?: string
-  emulatorId?: string
-  cpuId?: string
-  gpuId?: string
 }
 
 function PcVoteButtons(props: Props) {
@@ -41,12 +36,7 @@ function PcVoteButtons(props: Props) {
       onVote={handleVote}
       onVoteSuccess={props.onVoteSuccess}
       isLoading={voteMutation.isPending}
-      analyticsContext={{
-        gameId: props.gameId,
-        systemId: props.systemId,
-        emulatorId: props.emulatorId,
-        deviceId: props.cpuId, // Use CPU ID as device identifier
-      }}
+      reportType="pc"
       VotingHelpModal={VotingHelpModal}
       labels={{
         signInMessage: 'Please sign in to verify this PC listing',

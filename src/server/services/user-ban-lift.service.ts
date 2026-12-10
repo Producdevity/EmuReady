@@ -1,7 +1,6 @@
 import { recordUserUnbanned } from '@/server/notifications/events/user-events'
 import { UserBansRepository } from '@/server/repositories/user-bans.repository'
 import { restoreUserVotes } from '@/server/services/vote-nullification.service'
-import { type TrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { type Prisma, type UserBan } from '@orm/client'
 
 interface LiftActiveUserBanInput {
@@ -15,7 +14,6 @@ interface LiftActiveUserBanInput {
 // concurrent lift or archive records nothing twice.
 export async function liftActiveUserBan(
   tx: Prisma.TransactionClient,
-  trustChanges: TrustScoreChange[],
   input: LiftActiveUserBanInput,
 ) {
   const bans = new UserBansRepository(tx)
@@ -30,7 +28,6 @@ export async function liftActiveUserBan(
     !(await bans.hasOtherVoteNullifyingBan(input.ban.userId, input.ban.id))
   const restorationResult = restoreVotes
     ? await restoreUserVotes(tx, {
-        trustChanges,
         userId: input.ban.userId,
         adminUserId: input.actorId,
         reason: `Ban lifted: ${input.ban.reason}`,

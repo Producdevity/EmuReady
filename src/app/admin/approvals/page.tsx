@@ -49,7 +49,6 @@ import {
   type ColumnDefinition,
 } from '@/hooks'
 import { useAdminTable, useReviewRiskFilter } from '@/hooks/admin'
-import analytics from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
@@ -154,15 +153,8 @@ function AdminApprovalsPage() {
   }
 
   const approveMutation = api.listings.approveListing.useMutation({
-    onSuccess: async (_result, variables) => {
+    onSuccess: async () => {
       toast.success('Listing approved successfully!')
-
-      analytics.admin.listingApproved({
-        listingId: variables.listingId,
-        adminId: currentUserQuery.data?.id ?? 'unknown',
-        gameId: approvalModal.selectedReport?.game.id,
-        systemId: approvalModal.selectedReport?.game.system.id,
-      })
 
       await invalidateQueries()
       approvalModal.close()
@@ -174,16 +166,8 @@ function AdminApprovalsPage() {
   })
 
   const rejectMutation = api.listings.rejectListing.useMutation({
-    onSuccess: async (_result, variables) => {
+    onSuccess: async () => {
       toast.success('Listing rejected successfully!')
-
-      analytics.admin.listingRejected({
-        listingId: variables.listingId,
-        adminId: currentUserQuery.data?.id ?? 'unknown',
-        reason: variables.notes ?? undefined,
-        gameId: approvalModal.selectedReport?.game.id,
-        systemId: approvalModal.selectedReport?.game.system.id,
-      })
 
       await invalidateQueries()
       approvalModal.close()
@@ -195,15 +179,8 @@ function AdminApprovalsPage() {
   })
 
   const bulkApproveMutation = api.listings.bulkApproveListing.useMutation({
-    onSuccess: async (result, variables) => {
+    onSuccess: async (result) => {
       toast.success(result.message)
-
-      analytics.admin.bulkOperation({
-        operation: 'approve',
-        entityType: 'listing',
-        count: variables.listingIds.length,
-        adminId: currentUserQuery.data?.id ?? 'unknown',
-      })
 
       await invalidateQueries()
       setSelectedListingIds([])
@@ -216,15 +193,8 @@ function AdminApprovalsPage() {
   })
 
   const bulkRejectMutation = api.listings.bulkRejectListing.useMutation({
-    onSuccess: async (result, variables) => {
+    onSuccess: async (result) => {
       toast.success(result.message)
-
-      analytics.admin.bulkOperation({
-        operation: 'reject',
-        entityType: 'listing',
-        count: variables.listingIds.length,
-        adminId: currentUserQuery.data?.id ?? 'unknown',
-      })
 
       await invalidateQueries()
       setSelectedListingIds([])
@@ -239,15 +209,6 @@ function AdminApprovalsPage() {
   const autoRejectRiskyMutation = api.listings.autoRejectRiskyListings.useMutation({
     onSuccess: async (result) => {
       toast.success(result.message)
-
-      if (result.rejectedCount > 0) {
-        analytics.admin.bulkOperation({
-          operation: 'reject',
-          entityType: 'listing',
-          count: result.rejectedCount,
-          adminId: currentUserQuery.data?.id ?? 'unknown',
-        })
-      }
 
       await invalidateQueries()
       setSelectedListingIds([])

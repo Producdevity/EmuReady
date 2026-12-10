@@ -7,18 +7,12 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { env } from '@/lib/env'
 import { cn } from '@/lib/utils'
 
-type BannerVariant = 'home' | 'list' | 'detail'
-
 interface Props {
-  variant: BannerVariant
-  page: string
+  variant: Parameters<typeof useCommunitySupportBanner>[0]
 }
 
 function CommunitySupportBanner(props: Props) {
-  const { isVisible, dismiss, handleCTAClick } = useCommunitySupportBanner({
-    variant: props.variant,
-    page: props.page,
-  })
+  const { isVisible, dismiss, handleCTAClick } = useCommunitySupportBanner(props.variant)
 
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 

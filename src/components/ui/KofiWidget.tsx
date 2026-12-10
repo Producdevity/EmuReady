@@ -1,34 +1,17 @@
-'use client'
-
-import Script from 'next/script'
-import useMounted from '@/hooks/useMounted'
+import Image from 'next/image'
+import { env } from '@/lib/env'
 
 function KofiWidget() {
-  const mounted = useMounted()
-
-  if (!mounted) return null
-
-  const isMobile =
-    window.innerWidth <= 768 ||
-    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-
-  if (isMobile) return null
-
   return (
-    <Script
-      src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"
-      strategy="lazyOnload"
-      onLoad={() => {
-        if (window.kofiWidgetOverlay) {
-          window.kofiWidgetOverlay.draw('producdevity', {
-            type: 'floating-chat',
-            'floating-chat.donateButton.text': 'Support Us',
-            'floating-chat.donateButton.background-color': '#6a64ff',
-            'floating-chat.donateButton.text-color': '#fff',
-          })
-        }
-      }}
-    />
+    <a
+      href={env.KOFI_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="fixed bottom-4 left-4 z-40 hidden h-[46px] items-center gap-2 rounded-full bg-[#6a64ff] px-5 text-base text-white shadow-lg transition-transform hover:scale-105 md:inline-flex"
+    >
+      <Image src="/assets/kofi/kofi_symbol.svg" alt="" width={39} height={31} unoptimized />
+      Support Us
+    </a>
   )
 }
 

@@ -31,6 +31,9 @@ export const siteConfig = {
   authors: [{ name: 'Producdevity', url: appUrl }],
 } as const
 
+/** Follows the user's name in profile titles; analytics uses it to keep names out of page titles. */
+export const USER_PROFILE_TITLE = 'User Profile'
+
 export const defaultMetadata: Metadata = {
   applicationName: siteConfig.name,
   metadataBase: new URL(siteConfig.url),

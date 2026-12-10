@@ -41,9 +41,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/profile',
   useSearchParams: () => new URLSearchParams(),
 }))
-vi.mock('@/lib/analytics', () => ({
-  default: { navigation: { pageView: vi.fn() }, conversion: { goalCompleted: vi.fn() } },
-}))
 vi.mock('@/lib/toast', () => ({
   default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))

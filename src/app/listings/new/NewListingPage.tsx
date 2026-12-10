@@ -22,7 +22,7 @@ import { CACHE_DURATIONS, LOOKUP_PAGINATION } from '@/data/constants'
 import { reconcileDriverValue } from '@/features/custom-fields/driver/shared/driver-version'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
 import { useLastEmulatorSettings } from '@/features/reports/last-settings/client/useLastEmulatorSettings'
-import analytics from '@/lib/analytics'
+import { useReportFormAnalytics } from '@/hooks/useReportFormAnalytics'
 import { api } from '@/lib/api'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import toast from '@/lib/toast'
@@ -390,12 +390,15 @@ function AddListingPage() {
   }, [customFieldIdsKey, form, parsedCustomFields])
 
   const createListingMutation = api.listings.create.useMutation()
+  const formAnalytics = useReportFormAnalytics('handheld')
 
   const onSubmit = async (data: ListingFormValues) => {
     if (!currentUserQuery.data?.id) {
+      formAnalytics.trackSignedOut()
       return toast.error('You must be signed in to create a Compatibility Report.')
     }
 
+    formAnalytics.trackSubmit()
     try {
       const result = await submitWithHumanVerification((humanVerificationToken) =>
         createListingMutation.mutateAsync({
@@ -404,22 +407,7 @@ function AddListingPage() {
         }),
       )
       lastSettings.remember(result.authorId, result.emulatorId, data.customFieldValues)
-      analytics.listing.created({
-        listingId: result.id,
-        gameId: result.gameId,
-        systemId: selectedGame?.system.id,
-        emulatorId: result.emulatorId,
-        deviceId: result.deviceId,
-        performanceId: result.performanceId,
-      })
-
-      if (currentUserQuery.data?.id) {
-        analytics.conversion.goalCompleted({
-          userId: currentUserQuery.data.id,
-          goalType: 'listing_created',
-          goalValue: 1,
-        })
-      }
+      formAnalytics.trackCreate()
 
       // Invalidate queries to refresh data
       await utils.listings.get.invalidate()
@@ -430,6 +418,7 @@ function AddListingPage() {
       toast.success('Handheld Report successfully submitted for review!')
       router.push('/listings')
     } catch (error) {
+      formAnalytics.trackServerError()
       toast.error(`Error creating Handheld Report: ${getErrorMessage(error)}`)
     }
   }
@@ -444,7 +433,8 @@ function AddListingPage() {
           Create a Handheld Compatibility Report
         </h1>
         <form
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={form.handleSubmit(onSubmit, formAnalytics.trackValidationError)}
+          onFocusCapture={formAnalytics.handleFormFocus}
           onKeyDown={handleKeyDown}
           className="grid grid-cols-1 lg:grid-cols-2 gap-8"
         >

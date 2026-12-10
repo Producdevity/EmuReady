@@ -14,9 +14,6 @@ vi.unmock('@orm')
 vi.unmock('@orm/client')
 vi.mock('@/server/db', () => ({ prisma: {} }))
 
-const trackTrustScoreChange = vi.hoisted(() => vi.fn())
-vi.mock('@/server/utils/trust-score-analytics', () => ({ trackTrustScoreChange }))
-
 const REPORT_ID = 'report-1'
 const AUTHOR_ID = 'author-1'
 const DEVELOPER_ID = 'developer-1'
@@ -110,7 +107,6 @@ function setup(
   vi.spyOn(repository, 'appendTrust').mockImplementation(async (entry) => {
     write()
     state.trust.push(entry)
-    return { userId: entry.userId, action: entry.action, oldScore: 0, newScore: 0, delta: 0 }
   })
   vi.spyOn(repository, 'recordVerified').mockImplementation(async (target) => {
     write()
@@ -152,12 +148,6 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
       }),
     ])
     expect(state.events).toEqual([{ reportType, reportId: REPORT_ID, developerId: DEVELOPER_ID }])
-    expect(trackTrustScoreChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId: AUTHOR_ID,
-        action: TrustAction.LISTING_DEVELOPER_VERIFIED,
-      }),
-    )
   })
 
   it('rejects a missing report', async () => {
