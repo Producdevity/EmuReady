@@ -1,10 +1,10 @@
 # EmuReady Public Integration API (mobile-compatible tRPC)
 
-*Auto-generated on: 2026-12-10T03:53:28.097Z*
+*Auto-generated on: 2026-12-10T16:23:07.171Z*
 
 ## Summary
-- **Total Endpoints**: 114
-- **Public Endpoints**: 66
+- **Total Endpoints**: 115
+- **Public Endpoints**: 67
 - **Protected Endpoints**: 48
 - **OpenAPI Version**: 3.0.0
 
@@ -100,385 +100,392 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Tags**: devices
 
 
-#### 12. **get**
+#### 12. **search**
+- **Method**: GET
+- **Path**: `/driverVersions.search`
+- **Description**: Search graphics drivers by name or file, one page at a time
+- **Tags**: driverVersions
+
+
+#### 13. **get**
 - **Method**: GET
 - **Path**: `/emulators.get`
 - **Description**: Get emulators with search and filtering
 - **Tags**: emulators
 
 
-#### 13. **byId**
+#### 14. **byId**
 - **Method**: GET
 - **Path**: `/emulators.byId`
 - **Description**: Get emulator by ID
 - **Tags**: emulators
 
 
-#### 14. **get**
+#### 15. **get**
 - **Method**: GET
 - **Path**: `/games.get`
 - **Description**: Get games with search and filtering
 - **Tags**: games
 
 
-#### 15. **getPopularGames**
+#### 16. **getPopularGames**
 - **Method**: GET
 - **Path**: `/games.getPopularGames`
 - **Description**: Get popular games
 - **Tags**: games
 
 
-#### 16. **searchGames**
+#### 17. **searchGames**
 - **Method**: GET
 - **Path**: `/games.searchGames`
 - **Description**: Search games
 - **Tags**: games
 
 
-#### 17. **byId**
+#### 18. **byId**
 - **Method**: GET
 - **Path**: `/games.byId`
 - **Description**: Get game by ID
 - **Tags**: games
 
 
-#### 18. **findSwitchTitleId**
+#### 19. **findSwitchTitleId**
 - **Method**: GET
 - **Path**: `/games.findSwitchTitleId`
 - **Description**: Find Nintendo Switch title IDs by game name (fuzzy search)
 - **Tags**: games
 
 
-#### 19. **getBestSwitchTitleId**
+#### 20. **getBestSwitchTitleId**
 - **Method**: GET
 - **Path**: `/games.getBestSwitchTitleId`
 - **Description**: Get the best matching Nintendo Switch title ID for a game name
 - **Tags**: games
 
 
-#### 20. **getSwitchGamesStats**
+#### 21. **getSwitchGamesStats**
 - **Method**: GET
 - **Path**: `/games.getSwitchGamesStats`
 - **Description**: Get Nintendo Switch games cache statistics
 - **Tags**: games
 
 
-#### 21. **findThreeDsTitleId**
+#### 22. **findThreeDsTitleId**
 - **Method**: GET
 - **Path**: `/games.findThreeDsTitleId`
 - **Description**: Find Nintendo 3DS title IDs by game name (fuzzy search)
 - **Tags**: games
 
 
-#### 22. **getBestThreeDsTitleId**
+#### 23. **getBestThreeDsTitleId**
 - **Method**: GET
 - **Path**: `/games.getBestThreeDsTitleId`
 - **Description**: Get the best matching Nintendo 3DS title ID for a game name
 - **Tags**: games
 
 
-#### 23. **getThreeDsGamesStats**
+#### 24. **getThreeDsGamesStats**
 - **Method**: GET
 - **Path**: `/games.getThreeDsGamesStats`
 - **Description**: Get Nintendo 3DS games cache statistics
 - **Tags**: games
 
 
-#### 24. **findSteamAppId**
+#### 25. **findSteamAppId**
 - **Method**: GET
 - **Path**: `/games.findSteamAppId`
 - **Description**: Find Steam App IDs by game name (fuzzy search)
 - **Tags**: games
 
 
-#### 25. **getBestSteamAppId**
+#### 26. **getBestSteamAppId**
 - **Method**: GET
 - **Path**: `/games.getBestSteamAppId`
 - **Description**: Get the best matching Steam App ID for a game name
 - **Tags**: games
 
 
-#### 26. **getSteamGamesStats**
+#### 27. **getSteamGamesStats**
 - **Method**: GET
 - **Path**: `/games.getSteamGamesStats`
 - **Description**: Get Steam games cache statistics
 - **Tags**: games
 
 
-#### 27. **batchBySteamAppIds**
+#### 28. **batchBySteamAppIds**
 - **Method**: GET
 - **Path**: `/games.batchBySteamAppIds`
 - **Description**: Batch lookup games by Steam App IDs Optimized for large batches (up to 1000 Steam App IDs) Returns games with their listings filtered by emulator if specified Results cached for 15 minutes to optimize repeated queries
 - **Tags**: games
 
 
-#### 28. **stats**
+#### 29. **stats**
 - **Method**: GET
 - **Path**: `/general.stats`
 - **Description**: Get app statistics
 - **Tags**: general
 
 
-#### 29. **systems**
+#### 30. **systems**
 - **Method**: GET
 - **Path**: `/general.systems`
 - **Description**: Get all systems
 - **Tags**: general
 
 
-#### 30. **performanceScales**
+#### 31. **performanceScales**
 - **Method**: GET
 - **Path**: `/general.performanceScales`
 - **Description**: Get performance scales
 - **Tags**: general
 
 
-#### 31. **searchSuggestions**
+#### 32. **searchSuggestions**
 - **Method**: GET
 - **Path**: `/general.searchSuggestions`
 - **Description**: Get search suggestions
 - **Tags**: general
 
 
-#### 32. **trustLevels**
+#### 33. **trustLevels**
 - **Method**: GET
 - **Path**: `/general.trustLevels`
 - **Description**: Get trust levels (for mobile trust system integration)
 - **Tags**: general
 
 
-#### 33. **get**
+#### 34. **get**
 - **Method**: GET
 - **Path**: `/gpus.get`
 - **Description**: Get GPUs with search, filtering, and pagination.
 - **Tags**: gpus
 
 
-#### 34. **getById**
+#### 35. **getById**
 - **Method**: GET
 - **Path**: `/gpus.getById`
 - **Description**: Get GPU by ID.
 - **Tags**: gpus
 
 
-#### 35. **checkUserHasReports**
+#### 36. **checkUserHasReports**
 - **Method**: GET
 - **Path**: `/listingReports.checkUserHasReports`
 - **Description**: Check if a user has reports (for showing warnings)
 - **Tags**: listingReports
 
 
-#### 36. **driverVersions**
+#### 37. **driverVersions**
 - **Method**: GET
 - **Path**: `/listings.driverVersions`
-- **Description**: Get available driver versions (mirrors web listings.driverVersions)
+- **Description**: Get every driver version at once. Use driverVersions.search instead; installed apps still need this one
 - **Tags**: listings
 
 
-#### 37. **get**
+#### 38. **get**
 - **Method**: GET
 - **Path**: `/listings.get`
 - **Description**: Get listings with pagination and filtering
 - **Tags**: listings
 
 
-#### 38. **getListings**
+#### 39. **getListings**
 - **Method**: GET
 - **Path**: `/listings.getListings`
 - **Description**: Use 'get' instead - kept for backwards compatibility with Eden
 - **Tags**: listings
 
 
-#### 39. **featured**
+#### 40. **featured**
 - **Method**: GET
 - **Path**: `/listings.featured`
 - **Description**: Get featured listings
 - **Tags**: listings
 
 
-#### 40. **byGame**
+#### 41. **byGame**
 - **Method**: GET
 - **Path**: `/listings.byGame`
 - **Description**: Legacy: up to 100 full reports for a game. Kept for app 1.1.x (game screen and compatibility tool); remove once the minimum supported app version uses byGamePaged.
 - **Tags**: listings
 
 
-#### 41. **byGamePaged**
+#### 42. **byGamePaged**
 - **Method**: GET
 - **Path**: `/listings.byGamePaged`
 - **Description**: Get a page of a game's reports, newest first. Pass the returned nextCursor to read the next page.
 - **Tags**: listings
 
 
-#### 42. **byId**
+#### 43. **byId**
 - **Method**: GET
 - **Path**: `/listings.byId`
 - **Description**: Get listing by ID
 - **Tags**: listings
 
 
-#### 43. **comments**
+#### 44. **comments**
 - **Method**: GET
 - **Path**: `/listings.comments`
 - **Description**: Get listing comments
 - **Tags**: listings
 
 
-#### 44. **getEmulatorConfig**
+#### 45. **getEmulatorConfig**
 - **Method**: GET
 - **Path**: `/listings.getEmulatorConfig`
 - **Description**: Get emulator configuration for a listing Returns the configuration file content that the mobile app can use to launch the game with the correct settings
 - **Tags**: listings
 
 
-#### 45. **byId**
+#### 46. **byId**
 - **Method**: GET
 - **Path**: `/pcListings.byId`
 - **Description**: Get a single PC listing by ID (mobile) Matches web visibility rules and returns materialized stats + userVote
 - **Tags**: pcListings
 
 
-#### 46. **get**
+#### 47. **get**
 - **Method**: GET
 - **Path**: `/pcListings.get`
 - **Description**: Get PC listings with pagination and filtering
 - **Tags**: pcListings
 
 
-#### 47. **cpus**
+#### 48. **cpus**
 - **Method**: GET
 - **Path**: `/pcListings.cpus`
 - **Description**: Get CPUs for PC compatibility report filters.
 - **Tags**: pcListings
 
 
-#### 48. **gpus**
+#### 49. **gpus**
 - **Method**: GET
 - **Path**: `/pcListings.gpus`
 - **Description**: Get GPUs for PC compatibility report filters.
 - **Tags**: pcListings
 
 
-#### 49. **searchGameImages**
+#### 50. **searchGameImages**
 - **Method**: GET
 - **Path**: `/rawg.searchGameImages`
 - **Description**: Search for game images in RAWG database
 - **Tags**: rawg
 
 
-#### 50. **searchGames**
+#### 51. **searchGames**
 - **Method**: GET
 - **Path**: `/rawg.searchGames`
 - **Description**: Search for games in RAWG database
 - **Tags**: rawg
 
 
-#### 51. **getGameImages**
+#### 52. **getGameImages**
 - **Method**: GET
 - **Path**: `/rawg.getGameImages`
 - **Description**: Get game images by ID
 - **Tags**: rawg
 
 
-#### 52. **getFollowers**
+#### 53. **getFollowers**
 - **Method**: GET
 - **Path**: `/social.getFollowers`
 - **Description**: getFollowers - social
 - **Tags**: social
 
 
-#### 53. **getFollowing**
+#### 54. **getFollowing**
 - **Method**: GET
 - **Path**: `/social.getFollowing`
 - **Description**: getFollowing - social
 - **Tags**: social
 
 
-#### 54. **isFollowing**
+#### 55. **isFollowing**
 - **Method**: GET
 - **Path**: `/social.isFollowing`
 - **Description**: isFollowing - social
 - **Tags**: social
 
 
-#### 55. **getFollowCounts**
+#### 56. **getFollowCounts**
 - **Method**: GET
 - **Path**: `/social.getFollowCounts`
 - **Description**: getFollowCounts - social
 - **Tags**: social
 
 
-#### 56. **getBulkFollowStatuses**
+#### 57. **getBulkFollowStatuses**
 - **Method**: GET
 - **Path**: `/social.getBulkFollowStatuses`
 - **Description**: getBulkFollowStatuses - social
 - **Tags**: social
 
 
-#### 57. **getRelationshipStatus**
+#### 58. **getRelationshipStatus**
 - **Method**: GET
 - **Path**: `/social.getRelationshipStatus`
 - **Description**: getRelationshipStatus - social
 - **Tags**: social
 
 
-#### 58. **get**
+#### 59. **get**
 - **Method**: GET
 - **Path**: `/socs.get`
 - **Description**: Get SoCs with search, filtering, and pagination
 - **Tags**: socs
 
 
-#### 59. **getById**
+#### 60. **getById**
 - **Method**: GET
 - **Path**: `/socs.getById`
 - **Description**: Get SoC by ID
 - **Tags**: socs
 
 
-#### 60. **searchGameImages**
+#### 61. **searchGameImages**
 - **Method**: GET
 - **Path**: `/tgdb.searchGameImages`
 - **Description**: Search for game images in TGDB database
 - **Tags**: tgdb
 
 
-#### 61. **searchGames**
+#### 62. **searchGames**
 - **Method**: GET
 - **Path**: `/tgdb.searchGames`
 - **Description**: Search for games in TGDB database
 - **Tags**: tgdb
 
 
-#### 62. **getGameImageUrls**
+#### 63. **getGameImageUrls**
 - **Method**: GET
 - **Path**: `/tgdb.getGameImageUrls`
 - **Description**: Get game image URLs for a specific game
 - **Tags**: tgdb
 
 
-#### 63. **getGameImages**
+#### 64. **getGameImages**
 - **Method**: GET
 - **Path**: `/tgdb.getGameImages`
 - **Description**: Get game images by game IDs
 - **Tags**: tgdb
 
 
-#### 64. **getPlatforms**
+#### 65. **getPlatforms**
 - **Method**: GET
 - **Path**: `/tgdb.getPlatforms`
 - **Description**: Get available platforms from TGDB
 - **Tags**: tgdb
 
 
-#### 65. **userInfo**
+#### 66. **userInfo**
 - **Method**: GET
 - **Path**: `/trust.userInfo`
 - **Description**: Get trust info for a specific user (public)
 - **Tags**: trust
 
 
-#### 66. **byId**
+#### 67. **byId**
 - **Method**: GET
 - **Path**: `/users.byId`
 - **Description**: Get user profile by ID (public user profiles)

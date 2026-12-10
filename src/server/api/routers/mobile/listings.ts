@@ -100,7 +100,7 @@ async function getListingsHelper(
 
 export const mobileListingsRouter = createMobileTRPCRouter({
   /**
-   * Get available driver versions (mirrors web listings.driverVersions)
+   * Get every driver version at once. Use driverVersions.search instead; installed apps still need this one
    */
   driverVersions: mobilePublicProcedure.output(DriverVersionsSchema).query(getDriverVersions),
 

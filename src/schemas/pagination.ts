@@ -27,7 +27,7 @@ function createPaginationInputSchema(options: PaginationInputSchemaOptions = {})
   })
 }
 
-function createOffsetPaginationInputSchema(options: PaginationInputSchemaOptions = {}) {
+export function createOffsetPaginationInputSchema(options: PaginationInputSchemaOptions = {}) {
   const defaultLimit = options.defaultLimit ?? PAGINATION.DEFAULT_LIMIT
   const maxLimit = options.maxLimit ?? PAGINATION.MAX_LIMIT
 
