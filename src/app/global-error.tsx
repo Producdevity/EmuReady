@@ -1,8 +1,8 @@
 'use client'
 
 import * as Sentry from '@sentry/nextjs'
-import NextError from 'next/error'
 import { useEffect } from 'react'
+import { reloadAfterCrash } from '@/lib/reload-after-crash'
 
 interface Props {
   error: Error & { digest?: string }
@@ -11,16 +11,32 @@ interface Props {
 export default function GlobalError(props: Props) {
   useEffect(() => {
     Sentry.captureException(props.error)
+    reloadAfterCrash()
   }, [props.error])
 
   return (
-    <html>
-      <body>
-        {/* `NextError` is the default Next.js error page component. Its type
-        definition requires a `statusCode` prop. However, since the App Router
-        does not expose status codes for errors, we simply pass 0 to render a
-        generic error message. */}
-        <NextError statusCode={0} />
+    <html lang="en" style={{ colorScheme: 'light dark' }}>
+      <body
+        style={{
+          display: 'grid',
+          placeContent: 'center',
+          minHeight: '100vh',
+          margin: 0,
+          padding: 24,
+          textAlign: 'center',
+          fontFamily: 'system-ui, sans-serif',
+        }}
+      >
+        <title>EmuReady stopped working</title>
+        <h1>EmuReady stopped working</h1>
+        <p>Reloading the page usually fixes it.</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          style={{ justifySelf: 'center', minHeight: 44, padding: '0 24px', font: 'inherit' }}
+        >
+          Reload
+        </button>
       </body>
     </html>
   )
