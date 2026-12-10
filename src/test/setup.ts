@@ -440,8 +440,15 @@ class MockIntersectionObserver implements IntersectionObserver {
 
 global.IntersectionObserver = MockIntersectionObserver
 
-// jsdom has no layout, so it has no scrollIntoView either
-if (typeof Element !== 'undefined') Element.prototype.scrollIntoView = vi.fn()
+// jsdom has no layout. Without sizes, popovers treat their field as scrolled out of view and hide.
+if (typeof Element !== 'undefined') {
+  Element.prototype.scrollIntoView = vi.fn()
+  Element.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40)
+  Object.defineProperties(document.documentElement, {
+    clientWidth: { configurable: true, get: () => window.innerWidth },
+    clientHeight: { configurable: true, get: () => window.innerHeight },
+  })
+}
 
 // Mock matchMedia for responsive components - only if window is available
 if (typeof window !== 'undefined') {

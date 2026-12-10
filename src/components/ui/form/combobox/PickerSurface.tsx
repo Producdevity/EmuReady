@@ -53,6 +53,7 @@ export function PickerSurface(props: Props) {
           align="start"
           sideOffset={4}
           collisionPadding={8}
+          hideWhenDetached
           onOpenAutoFocus={(event) => focusOnOpen(event, props.searchFirst || !isTouch)}
           className="z-50 flex max-h-[min(var(--radix-popover-content-available-height),26rem)] w-(--radix-popover-trigger-width) min-w-64 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white text-gray-900 shadow-lg outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
         >
