@@ -13,7 +13,6 @@ type SortField = NonNullable<RouterInput['listings']['get']['sortField']>
  */
 function useListingsState() {
   const baseState = useUrlFilterState<SortField>({
-    basePath: '/listings',
     storageKey: storageKeys.pagination.listingsPageSize,
     maxLimit: PAGINATION.PUBLIC_MAX_LIMIT_LISTINGS,
   })
