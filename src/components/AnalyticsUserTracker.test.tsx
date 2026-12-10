@@ -3,13 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import storageKeys from '@/data/storageKeys'
 import { useAnalyticsConsent } from '@/hooks/useAnalyticsConsent'
 import { setAnalyticsUserProperties, trackEvent } from '@/lib/analytics'
+import { Role } from '@orm'
 import AnalyticsUserTracker from './AnalyticsUserTracker'
 
 const NOW = new Date('2026-12-10T12:00:00Z')
 const clerk = vi.hoisted(() => ({ useSession: vi.fn(), useUser: vi.fn() }))
+const me = vi.hoisted(() => ({ useQuery: vi.fn() }))
 const storage = new Map<string, string>()
 
 vi.mock('@clerk/nextjs', () => clerk)
+vi.mock('@/lib/api', () => ({ api: { users: { me } } }))
 vi.mock('@/hooks/useAnalyticsConsent', () => ({ useAnalyticsConsent: vi.fn() }))
 vi.mock('@/lib/analytics', () => ({ setAnalyticsUserProperties: vi.fn(), trackEvent: vi.fn() }))
 
@@ -23,7 +26,7 @@ function signIn(
     sessionAge?: number
     accountAge?: number
     provider?: string
-    role?: string
+    role?: Role
   } = {},
 ) {
   clerk.useUser.mockReturnValue({
@@ -32,9 +35,9 @@ function signIn(
       createdAt: minutesAgo(options.accountAge ?? 60 * 24),
       externalAccounts: options.provider ? [{ provider: options.provider }] : [],
       primaryEmailAddress: { emailAddress: 'jane@example.com' },
-      publicMetadata: options.role ? { role: options.role } : {},
     },
   })
+  me.useQuery.mockReturnValue({ data: { role: options.role ?? Role.USER } })
   clerk.useSession.mockReturnValue({
     session: {
       id: options.sessionId ?? 'sess_1',
@@ -52,6 +55,7 @@ describe('AnalyticsUserTracker', () => {
       setItem: (key: string, value: string) => storage.set(key, value),
     })
     vi.mocked(useAnalyticsConsent).mockReturnValue(true)
+    me.useQuery.mockReturnValue({ data: undefined })
   })
 
   afterEach(() => {
@@ -94,18 +98,18 @@ describe('AnalyticsUserTracker', () => {
     expect(trackEvent).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['MODERATOR', 'moderator'],
-    ['something-else', 'user'],
-    [undefined, 'user'],
-  ])('reports role %s as %s', (role, expected) => {
-    signIn({ role })
+  it('reports the stored role once it has loaded', () => {
+    signIn()
+    me.useQuery.mockReturnValue({ data: undefined })
+    const view = render(<AnalyticsUserTracker />)
+    expect(setAnalyticsUserProperties).not.toHaveBeenCalled()
 
-    render(<AnalyticsUserTracker />)
+    signIn({ role: Role.MODERATOR })
+    view.rerender(<AnalyticsUserTracker />)
 
-    expect(setAnalyticsUserProperties).toHaveBeenCalledWith({
+    expect(setAnalyticsUserProperties).toHaveBeenCalledExactlyOnceWith({
       signed_in: true,
-      user_role: expected,
+      user_role: 'moderator',
     })
   })
 
