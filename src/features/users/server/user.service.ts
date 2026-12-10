@@ -208,7 +208,6 @@ export class UserService {
       ...(input.email && { email: input.email }),
       ...(input.profileImage && { profileImage: input.profileImage }),
       ...(input.bio !== undefined && { bio: input.bio ? sanitizeBio(input.bio) : null }),
-      lastActiveAt: new Date(),
     })
     await invalidateUser(actorUser.userId)
     return { success: true, profile }

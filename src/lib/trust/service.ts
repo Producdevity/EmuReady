@@ -48,66 +48,6 @@ export async function canUserAutoApprove(
   return hasTrustLevel(user.trustScore, TRUST_CONFIG.AUTO_APPROVAL_MIN_LEVEL)
 }
 
-export async function getUsersEligibleForMonthlyBonus(): Promise<string[]> {
-  const cutoffDate = new Date()
-  cutoffDate.setDate(cutoffDate.getDate() - TRUST_CONFIG.MIN_ACCOUNT_AGE_FOR_BONUS)
-
-  const activityCutoff = new Date()
-  activityCutoff.setDate(activityCutoff.getDate() - TRUST_CONFIG.MAX_DAYS_INACTIVE_FOR_BONUS)
-
-  const eligibleUsers = await prisma.user.findMany({
-    where: {
-      createdAt: { lte: cutoffDate }, // Account older than 30 days
-      lastActiveAt: { gte: activityCutoff }, // Active within last 30 days
-    },
-    select: { id: true },
-  })
-
-  return eligibleUsers.map((user) => user.id)
-}
-
-export async function applyMonthlyActiveBonus(): Promise<{
-  processedUsers: number
-  errors: string[]
-}> {
-  const eligibleUserIds = await getUsersEligibleForMonthlyBonus()
-  const errors: string[] = []
-  let processedUsers = 0
-  // TODO: this should only be applied to active users, we should check for recent activity (month timeframe), like votes, comments, listings, pc-listings, or last time signed in
-
-  for (const userId of eligibleUserIds) {
-    try {
-      // Check if user already received bonus this month
-      const thisMonth = new Date()
-      thisMonth.setDate(1) // First day of current month
-      thisMonth.setHours(0, 0, 0, 0)
-
-      const existingBonus = await prisma.trustActionLog.findFirst({
-        where: {
-          userId,
-          action: TrustAction.MONTHLY_ACTIVE_BONUS,
-          createdAt: { gte: thisMonth },
-        },
-      })
-
-      if (!existingBonus) {
-        await applyTrustAction({
-          userId,
-          action: TrustAction.MONTHLY_ACTIVE_BONUS,
-          context: { reason: 'Monthly active user bonus' },
-        })
-        processedUsers++
-      }
-    } catch (error) {
-      errors.push(
-        `Failed to process user ${userId}: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      )
-    }
-  }
-
-  return { processedUsers, errors }
-}
-
 export class TrustService {
   constructor(private readonly prisma: PrismaClient) {}
 

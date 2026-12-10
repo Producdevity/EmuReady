@@ -27,7 +27,7 @@ export class TrustScoreRepository extends PrismaWriteRepository<string> {
     return this.executeWrite(async () => {
       await this.prisma.user.update({
         where: { id: userId },
-        data: { trustScore: { increment: delta }, lastActiveAt: new Date() },
+        data: { trustScore: { increment: delta } },
         select: { id: true },
       })
     }, userId)
