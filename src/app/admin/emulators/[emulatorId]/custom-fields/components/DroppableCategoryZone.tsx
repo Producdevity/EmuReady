@@ -146,6 +146,7 @@ export default function DroppableCategoryZone(props: Props) {
         <SortableContext
           items={props.fields.map((field) => field.id)}
           strategy={verticalListSortingStrategy}
+          disabled={{ droppable: props.isDraggingCategory }}
         >
           {props.fields.length === 0 ? (
             <p className="flex min-h-24 flex-1 items-center justify-center p-4 text-sm text-gray-500 dark:text-gray-400">

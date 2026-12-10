@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { setTimeout } from 'node:timers/promises'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { CustomFieldDefinitionRepository } from '@/features/emulators/custom-field-definitions/server/definition.repository'
 import { CustomFieldDefinitionService } from '@/features/emulators/custom-field-definitions/server/definition.service'
@@ -7,6 +6,7 @@ import { type UserActor } from '@/server/auth/actor'
 import { createPrismaClient } from '@/server/prisma-client'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { CustomFieldType, Role } from '@orm/client'
+import { getBackendPid, waitUntilBlockedBy } from './locks'
 import { removeUnusedCustomFields } from '../../prisma/seeders/customFieldCategoryUtils'
 
 const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
@@ -127,6 +127,27 @@ it('saves the order of a category, including a field that comes from another one
   ])
 })
 
+it('saves the last order when two people reorder the same category at once', async () => {
+  for (const name of ['a', 'b', 'c']) await createField(name)
+  const [a, b, c] = await Promise.all(['a', 'b', 'c'].map(getFieldId))
+  const category = { emulatorId: fixtures.emulator.id, categoryId: null }
+  let second: Promise<unknown> | undefined
+
+  await db.$transaction(async (tx) => {
+    const first = new CustomFieldDefinitionService(new CustomFieldDefinitionRepository(tx))
+    await first.reorder(actor, { ...category, fieldIds: [b, a, c] })
+    second = service.reorder(actor, { ...category, fieldIds: [a, c, b] })
+    await waitUntilBlockedBy(db, await getBackendPid(tx))
+  })
+  await second
+
+  expect((await listFields()).map((field) => [field.name, field.categoryOrder])).toEqual([
+    ['a', 0],
+    ['c', 1],
+    ['b', 2],
+  ])
+})
+
 it('keeps a field when a report saves a value while it is being deleted', async () => {
   await createField('driver')
   const customFieldDefinitionId = await getFieldId('driver')
@@ -137,7 +158,7 @@ it('keeps a field when a report saves a value while it is being deleted', async 
       data: { listingId: fixtures.listing.id, customFieldDefinitionId, value: 'Turnip' },
     })
     deletion = service.delete(actor, customFieldDefinitionId).catch((error: unknown) => error)
-    await setTimeout(200)
+    await waitUntilBlockedBy(db, await getBackendPid(tx))
   })
 
   expect(await deletion).toMatchObject({
@@ -163,5 +184,26 @@ it('lets a seeder remove only the fields that no report uses', async () => {
 
   expect((await listFields()).map((field) => field.name).sort()).toEqual(['seeded', 'used'])
   expect(warn).toHaveBeenCalledWith('Kept custom fields that reports still use: used')
+  warn.mockRestore()
+})
+
+it('keeps a field when a report saves a value while a seeder removes unused ones', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  await createField('driver')
+  const customFieldDefinitionId = await getFieldId('driver')
+  let removal: Promise<number> | undefined
+
+  await db.$transaction(async (tx) => {
+    await tx.listingCustomFieldValue.create({
+      data: { listingId: fixtures.listing.id, customFieldDefinitionId, value: 'Turnip' },
+    })
+    removal = removeUnusedCustomFields(db, fixtures.emulator.id, [])
+    await waitUntilBlockedBy(db, await getBackendPid(tx))
+  })
+
+  expect(await removal).toBe(0)
+  expect(
+    await db.listingCustomFieldValue.count({ where: { listingId: fixtures.listing.id } }),
+  ).toBe(1)
   warn.mockRestore()
 })

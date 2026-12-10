@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MAX_INT32 } from '@/schemas/common'
 import { type UserActor } from '@/server/auth/actor'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
@@ -31,7 +32,7 @@ function setup() {
   vi.spyOn(repository, 'transaction').mockImplementation((operation) => operation(repository))
   return {
     lock: vi.spyOn(repository, 'lock').mockResolvedValue(undefined),
-    getLayout: vi.spyOn(repository, 'getLayout').mockResolvedValue(layoutRecord()),
+    lockLayout: vi.spyOn(repository, 'lockLayout').mockResolvedValue(layoutRecord()),
     getManaged: vi.spyOn(repository, 'getManaged').mockResolvedValue(managedRecord()),
     create: vi.spyOn(repository, 'create').mockResolvedValue({ id: FIELD_ID }),
     update: vi.spyOn(repository, 'update').mockResolvedValue({ id: FIELD_ID }),
@@ -51,6 +52,23 @@ describe('creating a custom field', () => {
     await s.service.create(admin, { emulatorId: EMULATOR_ID, ...field })
 
     expect(s.create).toHaveBeenCalledWith(EMULATOR_ID, field, { displayOrder: 8, categoryOrder: 3 })
+  })
+
+  it('adds the field even when the highest possible order is taken', async () => {
+    const s = setup()
+    const full = { categoryId: null, displayOrder: MAX_INT32, categoryOrder: MAX_INT32 }
+    s.lockLayout.mockResolvedValue({
+      ...layoutRecord(),
+      customFieldDefinitions: [{ id: FIELD_ID, ...full }],
+    })
+    const field = customFieldInput()
+
+    await s.service.create(admin, { emulatorId: EMULATOR_ID, ...field })
+
+    expect(s.create).toHaveBeenCalledWith(EMULATOR_ID, field, {
+      displayOrder: MAX_INT32,
+      categoryOrder: MAX_INT32,
+    })
   })
 
   it('refuses a category of another emulator', async () => {

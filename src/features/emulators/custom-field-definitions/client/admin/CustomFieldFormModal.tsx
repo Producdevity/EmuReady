@@ -46,6 +46,12 @@ export function CustomFieldFormModal(props: Props) {
   const isPending = createMutation.isPending || updateMutation.isPending
   const error = createMutation.error ?? updateMutation.error
 
+  function clearServerError() {
+    if (!error) return
+    createMutation.reset()
+    updateMutation.reset()
+  }
+
   function handleSaved() {
     void utils.customFieldDefinitions.getByEmulator.invalidate({ emulatorId: props.emulatorId })
     toast.success(props.field ? 'Custom field updated' : 'Custom field created')
@@ -73,7 +79,11 @@ export function CustomFieldFormModal(props: Props) {
       closeOnEscape={false}
     >
       <FormProvider {...form}>
-        <form noValidate onSubmit={form.handleSubmit(handleValidSubmit)}>
+        <form
+          noValidate
+          onChange={clearServerError}
+          onSubmit={form.handleSubmit(handleValidSubmit)}
+        >
           <fieldset disabled={isPending} className="min-w-0 space-y-5">
             <FormField label="Label" error={errors.label?.message}>
               {(control) => (

@@ -44,15 +44,30 @@ export class CustomFieldDefinitionRepository extends PrismaWriteRepository<Write
     })
   }
 
-  getLayout(emulatorId: string) {
+  /** Locks the emulator first, so nobody else changes the layout before the transaction ends. */
+  async lockLayout(emulatorId: string) {
+    await this.prisma.$queryRaw(
+      Prisma.sql`SELECT "id" FROM "Emulator" WHERE "id" = ${emulatorId} FOR NO KEY UPDATE`,
+    )
     return this.prisma.emulator.findUnique({
       where: { id: emulatorId },
       select: CUSTOM_FIELD_LAYOUT_SELECT,
     })
   }
 
-  // Report values reference the field, so this lock keeps new ones out until the transaction ends.
+  /**
+   * Report values reference the field, so this lock keeps new ones out until the transaction ends.
+   * The emulator comes first, as in `lockLayout`, so the two can't wait for each other.
+   */
   async lock(id: string) {
+    await this.prisma.$queryRaw(
+      Prisma.sql`
+        SELECT emulator."id" FROM "Emulator" emulator
+        JOIN "CustomFieldDefinition" field ON field."emulatorId" = emulator."id"
+        WHERE field."id" = ${id}
+        FOR NO KEY UPDATE OF emulator
+      `,
+    )
     await this.prisma.$queryRaw(
       Prisma.sql`SELECT "id" FROM "CustomFieldDefinition" WHERE "id" = ${id} FOR UPDATE`,
     )

@@ -1,5 +1,5 @@
 import { AppError, ResourceError } from '@/lib/errors'
-import { createMutationSuccess } from '@/schemas/common'
+import { createMutationSuccess, MAX_INT32 } from '@/schemas/common'
 import { requireActorPermission, type Actor } from '@/server/auth/actor'
 import { assertCanManageCustomFields } from '@/server/policies/custom-fields.policy'
 import { PERMISSIONS } from '@/utils/permission-system'
@@ -33,7 +33,8 @@ function assertCategoryExists(layout: CustomFieldLayoutRecord, categoryId: strin
 }
 
 function getNextOrder(orders: number[]) {
-  return orders.reduce((highest, order) => Math.max(highest, order), -1) + 1
+  const highest = orders.reduce((max, order) => Math.max(max, order), -1)
+  return Math.min(highest + 1, MAX_INT32)
 }
 
 function getNextCategoryOrder(layout: CustomFieldLayoutRecord, categoryId: string | null) {
@@ -56,7 +57,7 @@ export class CustomFieldDefinitionService {
     requireActorPermission(actor, PERMISSIONS.MANAGE_CUSTOM_FIELDS)
     return this.repository.transaction(async (repository) => {
       const { emulatorId, ...field } = input
-      const layout = await repository.getLayout(emulatorId)
+      const layout = await repository.lockLayout(emulatorId)
       if (!layout) return ResourceError.emulator.notFound()
       assertCanManageCustomFields(actor, layout.verifiedDevelopers)
       assertCategoryExists(layout, field.categoryId)
@@ -87,7 +88,7 @@ export class CustomFieldDefinitionService {
         await repository.update(id, field)
         return createMutationSuccess()
       }
-      const layout = await repository.getLayout(previous.emulatorId)
+      const layout = await repository.lockLayout(previous.emulatorId)
       if (!layout) return ResourceError.emulator.notFound()
       assertCategoryExists(layout, field.categoryId)
       await repository.update(id, field, getNextCategoryOrder(layout, field.categoryId))
@@ -114,7 +115,7 @@ export class CustomFieldDefinitionService {
   reorder(actor: Actor, input: ReorderCustomFields) {
     requireActorPermission(actor, PERMISSIONS.MANAGE_CUSTOM_FIELDS)
     return this.repository.transaction(async (repository) => {
-      const layout = await repository.getLayout(input.emulatorId)
+      const layout = await repository.lockLayout(input.emulatorId)
       if (!layout) return ResourceError.emulator.notFound()
       assertCanManageCustomFields(actor, layout.verifiedDevelopers)
       assertCategoryExists(layout, input.categoryId)

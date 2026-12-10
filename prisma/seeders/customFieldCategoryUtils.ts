@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@orm/client'
+import { Prisma, type PrismaClient } from '@orm/client'
 
 export interface CustomFieldCategorySeed {
   name: string
@@ -47,9 +47,19 @@ export async function removeUnusedCustomFields(
   seededNames: string[],
 ) {
   const unseeded = { emulatorId, name: { notIn: seededNames } }
-  const removed = await prisma.customFieldDefinition.deleteMany({
-    where: { ...unseeded, listingValues: { none: {} }, pcListingValues: { none: {} } },
-  })
+  // The lock keeps reports from saving a value to a field between the check and the deletion.
+  const [, removed] = await prisma.$transaction([
+    prisma.$queryRaw(
+      Prisma.sql`
+        SELECT "id" FROM "CustomFieldDefinition"
+        WHERE "emulatorId" = ${emulatorId} AND "name" <> ALL(${seededNames})
+        FOR UPDATE
+      `,
+    ),
+    prisma.customFieldDefinition.deleteMany({
+      where: { ...unseeded, listingValues: { none: {} }, pcListingValues: { none: {} } },
+    }),
+  ])
   const kept = await prisma.customFieldDefinition.findMany({
     where: unseeded,
     select: { name: true },

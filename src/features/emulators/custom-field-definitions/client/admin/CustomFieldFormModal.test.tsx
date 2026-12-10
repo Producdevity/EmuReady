@@ -117,4 +117,8 @@ it('keeps the form open and shows why the server refused', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent(reason)
   expect(onClose).not.toHaveBeenCalled()
+
+  await user.type(screen.getByRole('spinbutton', { name: 'Maximum' }), '0')
+
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
