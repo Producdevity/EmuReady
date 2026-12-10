@@ -50,6 +50,7 @@ export function OptimizedImage(props: Props) {
         </div>
       )}
       <ImageRenderer
+        key={src}
         src={src}
         alt={props.alt}
         width={props.width ?? 300}
