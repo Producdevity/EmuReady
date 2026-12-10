@@ -3,6 +3,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { getSocLabel } from '@/utils/soc-label'
 import { type ApprovalStatus, NotificationSubjectType } from '@orm'
 import {
   COMMENT_SUBJECT_SELECT,
@@ -60,7 +61,7 @@ function toListingSubject(record: ListingSubjectRecord): ReportSubject {
     soc: record.device.soc
       ? {
           id: record.device.soc.id,
-          name: `${record.device.soc.manufacturer} ${record.device.soc.name}`,
+          name: getSocLabel(record.device.soc),
         }
       : null,
     snapshot: {

@@ -86,7 +86,7 @@ export function VoteReminderBanner(props: Props) {
               stiffness: 300,
               damping: 30,
             }}
-            className="fixed right-4 top-1/2 -translate-y-1/2 z-[9998] w-80 max-w-[calc(100vw-2rem)] pointer-events-auto"
+            className="fixed right-4 top-1/2 -translate-y-1/2 z-40 w-80 max-w-[calc(100vw-2rem)] pointer-events-auto"
           >
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 relative">
               {/* Subtle gradient background */}

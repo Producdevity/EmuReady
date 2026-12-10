@@ -18,7 +18,6 @@ interface Props {
 }
 
 function ViewConfigButton(props: Props) {
-  const [isModalOpen, setIsModalOpen] = useState(false)
   const [configData, setConfigData] = useState<{
     type: EmulatorConfigType
     filename: string
@@ -63,7 +62,6 @@ function ViewConfigButton(props: Props) {
       const result = await fetchConfigQuery.refetch()
       if (result.data) {
         setConfigData(result.data)
-        setIsModalOpen(true)
       }
       if (result.error) {
         toast.error(`Failed to generate config: ${getErrorMessage(result.error)}`)
@@ -85,12 +83,8 @@ function ViewConfigButton(props: Props) {
         Emulator Config
       </Button>
 
-      {isModalOpen && configData && (
-        <ViewConfigModal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          configData={configData}
-        />
+      {configData && (
+        <ViewConfigModal onClose={() => setConfigData(null)} configData={configData} />
       )}
     </>
   )

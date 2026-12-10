@@ -27,7 +27,7 @@ function SystemModal(props: Props) {
     <Modal
       isOpen={props.isOpen}
       onClose={closeModal}
-      hideCloseButton={isPending}
+      isBusy={isPending}
       title={props.editId ? 'Edit System' : 'Add System'}
       closeOnEscape={false}
       closeOnBackdropClick={false}

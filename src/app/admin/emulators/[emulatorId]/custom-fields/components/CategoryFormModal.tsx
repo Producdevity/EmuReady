@@ -26,9 +26,7 @@ export default function CategoryFormModal(props: Props) {
     <Modal
       isOpen={props.isOpen}
       onClose={closeModal}
-      closeOnEscape={!isPending}
-      closeOnBackdropClick={!isPending}
-      hideCloseButton={isPending}
+      isBusy={isPending}
       title={props.categoryToEdit ? 'Edit Category' : 'Create Category'}
     >
       <CategoryForm

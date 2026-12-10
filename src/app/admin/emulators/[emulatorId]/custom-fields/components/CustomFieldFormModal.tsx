@@ -9,6 +9,7 @@ import {
   Button,
   Checkbox,
   Input,
+  Modal,
   Select,
   RangeFieldConfig,
   SelectFieldOptions,
@@ -53,7 +54,6 @@ type CustomFieldFormValues = z.infer<typeof customFieldFormSchema>
 interface Props {
   emulatorId: string
   fieldIdToEdit?: string | null
-  isOpen: boolean
   onClose: () => void
 }
 
@@ -286,7 +286,7 @@ function CustomFieldFormModal(props: Props) {
     setValue('options', newOptions)
   }
 
-  if (!props.isOpen) return null
+  const isPending = createMutation.isPending || updateMutation.isPending
 
   // Build error objects for shared components
   const rangeErrors: { [key: string]: string } = {}
@@ -312,225 +312,218 @@ function CustomFieldFormModal(props: Props) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <h2 className="text-2xl font-semibold mb-4">
-          {props.fieldIdToEdit ? 'Edit' : 'Create'} Custom Field
-        </h2>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label
-              htmlFor="label"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
-              Display Label
-            </label>
-            <Input
-              id="label"
-              {...register('label')}
-              aria-invalid={!!formState.errors.label}
-              aria-describedby={formState.errors.label ? 'label-error' : undefined}
-              placeholder="e.g., Driver Version"
-              className="mt-1"
-            />
-            {formState.errors.label && (
-              <p id="label-error" className="text-red-500 text-xs mt-1">
-                {formState.errors.label.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="name"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
-              Internal Name (lowercase, underscores)
-            </label>
-            <Input
-              id="name"
-              {...register('name')}
-              aria-invalid={!!formState.errors.name}
-              aria-describedby={formState.errors.name ? 'name-error' : undefined}
-              placeholder="e.g., driver_version"
-              className="mt-1"
-              onChange={(ev) => {
-                userHasEditedNameRef.current = true
-                register('name').onChange(ev).catch(console.error)
-              }}
-            />
-            {formState.errors.name && (
-              <p id="name-error" className="text-red-500 text-xs mt-1">
-                {formState.errors.name.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <Controller
-              name="type"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  label="Field Type"
-                  options={FIELD_TYPE_OPTIONS}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  aria-invalid={!!formState.errors.type}
-                  aria-describedby={formState.errors.type ? 'type-error' : undefined}
-                />
-              )}
-            />
-            {formState.errors.type && (
-              <p id="type-error" className="text-red-500 text-xs mt-1">
-                {formState.errors.type.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <Controller
-              name="categoryId"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  label="Category (Optional)"
-                  options={[
-                    { value: '', label: 'Uncategorized' },
-                    ...(categoriesQuery.data ?? []).map((cat) => ({
-                      value: cat.id,
-                      label: cat.name,
-                    })),
-                  ]}
-                  value={field.value ?? ''}
-                  onChange={(value) => field.onChange(value === '' ? null : value)}
-                  onBlur={field.onBlur}
-                  aria-invalid={!!formState.errors.categoryId}
-                  aria-describedby={formState.errors.categoryId ? 'categoryId-error' : undefined}
-                />
-              )}
-            />
-            {formState.errors.categoryId && (
-              <p id="categoryId-error" className="text-red-500 text-xs mt-1">
-                {formState.errors.categoryId.message}
-              </p>
-            )}
-          </div>
-
-          {/* Placeholder for TEXT, TEXTAREA, and URL fields */}
-          {(selectedFieldType === CustomFieldType.TEXT ||
-            selectedFieldType === CustomFieldType.TEXTAREA ||
-            selectedFieldType === CustomFieldType.URL) && (
-            <div>
-              <label
-                htmlFor="placeholder"
-                className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-              >
-                Placeholder Text (Optional)
-              </label>
-              <Input
-                id="placeholder"
-                {...register('placeholder')}
-                aria-invalid={!!formState.errors.placeholder}
-                aria-describedby={formState.errors.placeholder ? 'placeholder-error' : undefined}
-                placeholder="e.g., Enter driver version..."
-                className="mt-1"
-              />
-              {formState.errors.placeholder && (
-                <p id="placeholder-error" className="text-red-500 text-xs mt-1">
-                  {formState.errors.placeholder.message}
-                </p>
-              )}
-            </div>
+    <Modal
+      isOpen
+      onClose={props.onClose}
+      title={`${props.fieldIdToEdit ? 'Edit' : 'Create'} Custom Field`}
+      size="2xl"
+      isBusy={isPending}
+      closeOnBackdropClick={false}
+      closeOnEscape={false}
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <div>
+          <label
+            htmlFor="label"
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            Display Label
+          </label>
+          <Input
+            id="label"
+            {...register('label')}
+            aria-invalid={!!formState.errors.label}
+            aria-describedby={formState.errors.label ? 'label-error' : undefined}
+            placeholder="e.g., Driver Version"
+            className="mt-1"
+          />
+          {formState.errors.label && (
+            <p id="label-error" className="text-red-500 text-xs mt-1">
+              {formState.errors.label.message}
+            </p>
           )}
+        </div>
 
-          {/* Use shared DefaultValueSelector for non-range types */}
-          {selectedFieldType !== CustomFieldType.RANGE &&
-            selectedFieldType !== CustomFieldType.TEXTAREA &&
-            selectedFieldType !== CustomFieldType.URL && (
-              <Controller
-                name="defaultValue"
-                control={control}
-                render={({ field }) => (
-                  <DefaultValueSelector
-                    fieldType={selectedFieldType}
-                    defaultValue={field.value}
-                    options={fields}
-                    onChange={(value) => field.onChange(value)}
-                    error={formState.errors.defaultValue?.message}
-                  />
-                )}
+        <div>
+          <label
+            htmlFor="name"
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            Internal Name (lowercase, underscores)
+          </label>
+          <Input
+            id="name"
+            {...register('name')}
+            aria-invalid={!!formState.errors.name}
+            aria-describedby={formState.errors.name ? 'name-error' : undefined}
+            placeholder="e.g., driver_version"
+            className="mt-1"
+            onChange={(ev) => {
+              userHasEditedNameRef.current = true
+              register('name').onChange(ev).catch(console.error)
+            }}
+          />
+          {formState.errors.name && (
+            <p id="name-error" className="text-red-500 text-xs mt-1">
+              {formState.errors.name.message}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <Controller
+            name="type"
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Field Type"
+                options={FIELD_TYPE_OPTIONS}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                aria-invalid={!!formState.errors.type}
+                aria-describedby={formState.errors.type ? 'type-error' : undefined}
               />
             )}
-
-          {/* Use shared RangeFieldConfig for RANGE type */}
-          {selectedFieldType === CustomFieldType.RANGE && (
-            <RangeFieldConfig
-              rangeMin={rangeMin}
-              rangeMax={rangeMax}
-              rangeUnit={rangeUnit}
-              rangeDecimals={rangeDecimals}
-              defaultValue={
-                typeof defaultValue === 'number' || typeof defaultValue === 'string'
-                  ? defaultValue
-                  : null
-              }
-              errors={rangeErrors}
-              onChange={handleRangeChange}
-            />
+          />
+          {formState.errors.type && (
+            <p id="type-error" className="text-red-500 text-xs mt-1">
+              {formState.errors.type.message}
+            </p>
           )}
+        </div>
 
-          {/* Use shared SelectFieldOptions for SELECT type */}
-          {selectedFieldType === CustomFieldType.SELECT && (
-            <SelectFieldOptions
-              options={fields}
-              errors={optionErrors}
-              onAddOption={() => append({ value: '', label: '' })}
-              onRemoveOption={(index: number) => remove(index)}
-              onUpdateOption={handleUpdateOption}
-              onReorderOptions={handleReorderOptions}
-            />
+        <div>
+          <Controller
+            name="categoryId"
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Category (Optional)"
+                options={[
+                  { value: '', label: 'Uncategorized' },
+                  ...(categoriesQuery.data ?? []).map((cat) => ({
+                    value: cat.id,
+                    label: cat.name,
+                  })),
+                ]}
+                value={field.value ?? ''}
+                onChange={(value) => field.onChange(value === '' ? null : value)}
+                onBlur={field.onBlur}
+                aria-invalid={!!formState.errors.categoryId}
+                aria-describedby={formState.errors.categoryId ? 'categoryId-error' : undefined}
+              />
+            )}
+          />
+          {formState.errors.categoryId && (
+            <p id="categoryId-error" className="text-red-500 text-xs mt-1">
+              {formState.errors.categoryId.message}
+            </p>
           )}
+        </div>
 
-          <div className="flex items-center">
+        {/* Placeholder for TEXT, TEXTAREA, and URL fields */}
+        {(selectedFieldType === CustomFieldType.TEXT ||
+          selectedFieldType === CustomFieldType.TEXTAREA ||
+          selectedFieldType === CustomFieldType.URL) && (
+          <div>
+            <label
+              htmlFor="placeholder"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Placeholder Text (Optional)
+            </label>
+            <Input
+              id="placeholder"
+              {...register('placeholder')}
+              aria-invalid={!!formState.errors.placeholder}
+              aria-describedby={formState.errors.placeholder ? 'placeholder-error' : undefined}
+              placeholder="e.g., Enter driver version..."
+              className="mt-1"
+            />
+            {formState.errors.placeholder && (
+              <p id="placeholder-error" className="text-red-500 text-xs mt-1">
+                {formState.errors.placeholder.message}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Use shared DefaultValueSelector for non-range types */}
+        {selectedFieldType !== CustomFieldType.RANGE &&
+          selectedFieldType !== CustomFieldType.TEXTAREA &&
+          selectedFieldType !== CustomFieldType.URL && (
             <Controller
-              name="isRequired"
+              name="defaultValue"
               control={control}
               render={({ field }) => (
-                <Checkbox
-                  label="Is Required?"
-                  checked={field.value ?? false}
-                  onChange={(e) => field.onChange(e.target.checked)}
+                <DefaultValueSelector
+                  fieldType={selectedFieldType}
+                  defaultValue={field.value}
+                  options={fields}
+                  onChange={(value) => field.onChange(value)}
+                  error={formState.errors.defaultValue?.message}
                 />
               )}
             />
-            {formState.errors.isRequired && (
-              <p className="text-red-500 text-xs mt-1">{formState.errors.isRequired.message}</p>
-            )}
-          </div>
+          )}
 
-          <div className="flex justify-end space-x-3 pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={props.onClose}
-              disabled={formState.isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              isLoading={formState.isSubmitting}
-              disabled={formState.isSubmitting}
-            >
-              {props.fieldIdToEdit ? 'Update' : 'Create'} Field
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+        {/* Use shared RangeFieldConfig for RANGE type */}
+        {selectedFieldType === CustomFieldType.RANGE && (
+          <RangeFieldConfig
+            rangeMin={rangeMin}
+            rangeMax={rangeMax}
+            rangeUnit={rangeUnit}
+            rangeDecimals={rangeDecimals}
+            defaultValue={
+              typeof defaultValue === 'number' || typeof defaultValue === 'string'
+                ? defaultValue
+                : null
+            }
+            errors={rangeErrors}
+            onChange={handleRangeChange}
+          />
+        )}
+
+        {/* Use shared SelectFieldOptions for SELECT type */}
+        {selectedFieldType === CustomFieldType.SELECT && (
+          <SelectFieldOptions
+            options={fields}
+            errors={optionErrors}
+            onAddOption={() => append({ value: '', label: '' })}
+            onRemoveOption={(index: number) => remove(index)}
+            onUpdateOption={handleUpdateOption}
+            onReorderOptions={handleReorderOptions}
+          />
+        )}
+
+        <div className="flex items-center">
+          <Controller
+            name="isRequired"
+            control={control}
+            render={({ field }) => (
+              <Checkbox
+                label="Is Required?"
+                checked={field.value ?? false}
+                onChange={(e) => field.onChange(e.target.checked)}
+              />
+            )}
+          />
+          {formState.errors.isRequired && (
+            <p className="text-red-500 text-xs mt-1">{formState.errors.isRequired.message}</p>
+          )}
+        </div>
+
+        <div className="flex justify-end space-x-3 pt-4">
+          <Button type="button" variant="outline" onClick={props.onClose} disabled={isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" isLoading={isPending} disabled={isPending}>
+            {props.fieldIdToEdit ? 'Update' : 'Create'} Field
+          </Button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 

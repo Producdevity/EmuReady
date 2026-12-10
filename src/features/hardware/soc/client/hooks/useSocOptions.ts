@@ -2,6 +2,7 @@ import { getQueryKey } from '@trpc/react-query'
 import { type RemoteOptions, type SelectOption } from '@/components/ui/form/combobox/types'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
+import { getSocLabel } from '@/utils/soc-label'
 
 type SocSummary = Pick<
   RouterOutput['socs']['options']['socs'][number],
@@ -11,7 +12,7 @@ type SocSummary = Pick<
 export function toSocOption(soc: SocSummary): SelectOption {
   return {
     id: soc.id,
-    name: `${soc.manufacturer} ${soc.name}`,
+    name: getSocLabel(soc),
     badgeName: soc.name,
   }
 }

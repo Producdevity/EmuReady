@@ -261,7 +261,7 @@ function CustomFieldTemplateFormModal(props: Props) {
     <Modal
       isOpen={props.isOpen}
       onClose={closeModal}
-      hideCloseButton={isPending}
+      isBusy={isPending}
       title={props.templateIdToEdit ? 'Edit Template' : 'Create Template'}
       closeOnBackdropClick={false}
       closeOnEscape={false}

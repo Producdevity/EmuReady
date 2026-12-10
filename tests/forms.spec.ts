@@ -146,6 +146,28 @@ test.describe('Listing Form - Authenticated User', () => {
       await expect.poll(getGap).toBe(4)
     }
   })
+
+  test('should scroll the open list under the site header and keep the typed search', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 500 })
+    const surface = await openPicker(page, 'Device')
+    await searchPicker(surface, 'ROG')
+
+    await getPicker(page, 'Device').evaluate((field) => {
+      window.scrollBy({ top: field.getBoundingClientRect().bottom })
+    })
+    await expect.poll(async () => (await surface.boundingBox())?.y).toBe(4)
+
+    const isHeaderOnTop = await surface.evaluate((list) => {
+      const { left, width, top } = list.getBoundingClientRect()
+      return Boolean(document.elementFromPoint(left + width / 2, top + 20)?.closest('nav'))
+    })
+    expect(isHeaderOnTop).toBe(true)
+
+    await expect(surface.getByRole('combobox')).toBeFocused()
+    await expect(surface.getByRole('combobox')).toHaveValue('ROG')
+  })
 })
 
 test.describe('Listing Form - Navigation', () => {

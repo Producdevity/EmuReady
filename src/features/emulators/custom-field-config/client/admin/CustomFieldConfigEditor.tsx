@@ -88,8 +88,7 @@ export function CustomFieldConfigEditor(props: Props) {
       title={`Custom field configuration: ${props.emulator.name}`}
       size="3xl"
       closeOnBackdropClick={false}
-      closeOnEscape={!busy}
-      hideCloseButton={busy}
+      isBusy={busy}
     >
       <div className="space-y-4">
         <p className="text-sm text-gray-600 dark:text-gray-400">

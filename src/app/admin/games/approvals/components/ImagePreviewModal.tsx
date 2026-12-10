@@ -66,7 +66,7 @@ function ImagePreviewModal(props: Props) {
       isOpen={props.isOpen}
       onClose={props.onClose}
       title={`${props.game.title} - Images`}
-      className="max-w-6xl"
+      size="6xl"
     >
       <div className="space-y-4">
         {/* Image Type Tabs */}

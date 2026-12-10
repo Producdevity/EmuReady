@@ -150,7 +150,7 @@ export default function GameDetailsModal(props: Props) {
   }
 
   return (
-    <Modal isOpen={props.isOpen} onClose={props.onClose} title="Game Details" className="max-w-4xl">
+    <Modal isOpen={props.isOpen} onClose={props.onClose} title="Game Details" size="4xl">
       <div className="relative">
         {/* Header with Hero Image */}
         <div className="relative h-48 bg-gradient-to-br from-blue-500 via-purple-600 to-pink-500 rounded-t-lg overflow-hidden">

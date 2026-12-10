@@ -1,98 +1,75 @@
 'use client'
 
 import { X } from 'lucide-react'
-import { useEffect, type PropsWithChildren, type MouseEvent } from 'react'
+import { type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { Dialog, DialogClose, DialogDescription, DialogSurface, DialogTitle } from '../Dialog'
 
 const sizeClasses = {
-  sm: 'w-full max-w-sm',
-  md: 'w-full max-w-md',
-  lg: 'w-full max-w-lg',
-  xl: 'w-full max-w-xl',
-  '2xl': 'w-full max-w-2xl',
-  '3xl': 'w-full max-w-3xl',
+  sm: 'max-w-sm',
+  md: 'max-w-md',
+  lg: 'max-w-lg',
+  xl: 'max-w-xl',
+  '2xl': 'max-w-2xl',
+  '3xl': 'max-w-3xl',
+  '4xl': 'max-w-4xl',
+  '6xl': 'max-w-6xl',
 }
 
-interface Props extends PropsWithChildren {
+interface Props {
   isOpen: boolean
   onClose: () => void
-  title?: string
+  title: string
+  description?: ReactNode
   size?: keyof typeof sizeClasses
-  className?: string
-  hideCloseButton?: boolean
-  isNested?: boolean
+  /** Keeps the modal open while its work is being saved. */
+  isBusy?: boolean
   closeOnBackdropClick?: boolean
   closeOnEscape?: boolean
+  children: ReactNode
 }
 
-export function Modal({ onClose, ...props }: Props) {
-  const size = props.size ?? 'md'
-  const hideCloseButton = props.hideCloseButton ?? false
-  const isNested = props.isNested ?? false
-  const closeOnBackdropClick = props.closeOnBackdropClick ?? true
-  const closeOnEscape = props.closeOnEscape ?? true
-
-  useEffect(() => {
-    if (!closeOnEscape || !props.isOpen) return
-    const handleEscape = (event: KeyboardEvent) => {
-      // An open list inside the modal handles Escape first.
-      if (event.key === 'Escape' && !event.defaultPrevented) onClose()
-    }
-    document.addEventListener('keydown', handleEscape)
-    return () => document.removeEventListener('keydown', handleEscape)
-  }, [closeOnEscape, onClose, props.isOpen])
-
-  if (!props.isOpen) return null
-
-  const handleBackdropClick = (ev: MouseEvent) => {
-    if (!closeOnBackdropClick) return
-    // Only close if the click is directly on the backdrop, not bubbling from child elements
-    if (ev.target !== ev.currentTarget) return
-    onClose()
-  }
+export function Modal(props: Props) {
+  const canClose = !props.isBusy
 
   return (
-    <div
-      className={cn(
-        'fixed inset-0 flex items-center justify-center px-4 py-6 sm:px-6 bg-black/70 backdrop-blur-sm animate-fade-in',
-        isNested ? 'z-[60]' : 'z-50',
-      )}
-      onClick={handleBackdropClick}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={props.title}
+    <Dialog open={props.isOpen} onOpenChange={(isOpen) => !isOpen && props.onClose()}>
+      <DialogSurface
+        // Focusing the modal itself reads out its title and keeps the touch keyboard closed.
+        onOpenAutoFocus={focusDialog}
+        closeOnBackdropClick={canClose && (props.closeOnBackdropClick ?? true)}
+        closeOnEscape={canClose && (props.closeOnEscape ?? true)}
+        {...(props.description ? {} : { 'aria-describedby': undefined })}
         className={cn(
-          'relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl flex flex-col max-h-[90vh] transform transition-all duration-300 ease-out animate-slide-up',
-          sizeClasses[size],
-          props.className,
+          'data-[state=open]:animate-in data-[state=open]:zoom-in-95 flex max-h-full w-full flex-col overflow-hidden rounded-xl bg-white text-gray-900 shadow-2xl duration-200 motion-reduce:animate-none dark:bg-gray-800 dark:text-gray-100',
+          sizeClasses[props.size ?? 'md'],
         )}
-        onClick={(ev) => ev.stopPropagation()}
       >
-        {/* Header */}
-        {(!!props.title || !hideCloseButton) && (
-          <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
-            {props.title && (
-              <h2 className="text-xl font-semibold text-gray-800 dark:text-white">{props.title}</h2>
-            )}
-            {!hideCloseButton && (
-              <button
-                onClick={onClose}
-                className="p-1 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
-                aria-label="Close modal"
-              >
-                <X className="h-5 w-5" />
-              </button>
+        <header className="flex shrink-0 items-center gap-3 border-b border-gray-200 py-3 pr-3 pl-4 sm:pl-6 dark:border-gray-700">
+          <div className="min-w-0 flex-1 py-1.5">
+            <DialogTitle className="text-xl leading-tight break-words">{props.title}</DialogTitle>
+            {props.description && (
+              <DialogDescription className="mt-1">{props.description}</DialogDescription>
             )}
           </div>
-        )}
-
-        {/* Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-grow min-h-0 overflow-x-visible">
+          {canClose && (
+            <DialogClose
+              aria-label="Close modal"
+              className="flex size-11 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none dark:text-gray-400 dark:hover:bg-gray-700"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </DialogClose>
+          )}
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {props.children}
         </div>
-      </div>
-    </div>
+      </DialogSurface>
+    </Dialog>
   )
+}
+
+function focusDialog(event: Event) {
+  event.preventDefault()
+  if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
 }

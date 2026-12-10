@@ -1,6 +1,6 @@
 'use client'
 
-import { X, Copy, Download, Check } from 'lucide-react'
+import { Copy, Download, Check } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useState } from 'react'
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter'
@@ -10,7 +10,7 @@ import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javasc
 import json from 'react-syntax-highlighter/dist/esm/languages/prism/json'
 import xml from 'react-syntax-highlighter/dist/esm/languages/prism/xml-doc'
 import { solarizedDarkAtom, solarizedlight } from 'react-syntax-highlighter/dist/esm/styles/prism'
-import { Button } from '@/components/ui'
+import { Button, Modal } from '@/components/ui'
 import toast from '@/lib/toast'
 import { ConfigTypeUtils, type EmulatorConfigType } from '@/server/utils/emulator-config/constants'
 import { getConfigDisplayName } from '@/server/utils/emulator-config/emulator-detector'
@@ -23,7 +23,6 @@ SyntaxHighlighter.registerLanguage('bash', bash)
 SyntaxHighlighter.registerLanguage('ini', ini)
 
 interface Props {
-  isOpen: boolean
   onClose: () => void
   configData: {
     type: EmulatorConfigType
@@ -41,8 +40,6 @@ interface Props {
 function ViewConfigModal(props: Props) {
   const { resolvedTheme } = useTheme()
   const [copied, setCopied] = useState(false)
-
-  if (!props.isOpen) return null
 
   const handleCopyToClipboard = async () => {
     try {
@@ -74,88 +71,45 @@ function ViewConfigModal(props: Props) {
     }
   }
 
-  const getLanguage = () => {
-    return ConfigTypeUtils.getSyntaxLanguage(props.configData.type)
-  }
+  const { listing } = props.configData
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={props.onClose} />
-
-      {/* Modal */}
-      <div className="relative bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex-1">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
-              {getConfigDisplayName(props.configData.type)}
-            </h2>
-            <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-              <span className="font-medium">{props.configData.listing.game}</span>
-              {' on '}
-              <span className="font-medium">{props.configData.listing.emulator}</span>
-              {' ('}
-              <span className="font-medium">{props.configData.listing.system}</span>
-              {')'}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Action Buttons */}
-            <Button
-              variant="outline"
-              size="sm"
-              icon={copied ? Check : Copy}
-              onClick={handleCopyToClipboard}
-            >
-              {copied ? 'Copied' : 'Copy'}
-            </Button>
-
-            <Button variant="outline" size="sm" icon={Download} onClick={handleSaveFile}>
-              Save File
-            </Button>
-
-            <Button variant="ghost" size="sm" icon={X} onClick={props.onClose} className="p-2" />
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="p-6">
-          <div className="mb-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Filename: {props.configData.filename}
-              </span>
-              <span className="text-sm text-gray-500 dark:text-gray-400 uppercase">
-                {props.configData.type}
-              </span>
-            </div>
-          </div>
-
-          {/* Code Block with Syntax Highlighting */}
-          <div className="relative">
-            <SyntaxHighlighter
-              language={getLanguage()}
-              style={resolvedTheme === 'dark' ? solarizedDarkAtom : solarizedlight}
-              customStyle={{
-                margin: 0,
-                padding: '1rem',
-                borderRadius: '0.5rem',
-                fontSize: '0.875rem',
-                maxHeight: '60vh',
-                overflow: 'auto',
-              }}
-              showLineNumbers={true}
-              wrapLines={true}
-              wrapLongLines={true}
-            >
-              {props.configData.content}
-            </SyntaxHighlighter>
-          </div>
+    <Modal
+      isOpen
+      onClose={props.onClose}
+      title={getConfigDisplayName(props.configData.type)}
+      description={`${listing.game} on ${listing.emulator} (${listing.system})`}
+      size="4xl"
+    >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 text-sm font-medium break-all text-gray-700 dark:text-gray-300">
+          {props.configData.filename}
+        </p>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            icon={copied ? Check : Copy}
+            onClick={handleCopyToClipboard}
+          >
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+          <Button variant="outline" size="sm" icon={Download} onClick={handleSaveFile}>
+            Save File
+          </Button>
         </div>
       </div>
-    </div>
+      <SyntaxHighlighter
+        language={ConfigTypeUtils.getSyntaxLanguage(props.configData.type)}
+        style={resolvedTheme === 'dark' ? solarizedDarkAtom : solarizedlight}
+        customStyle={{ margin: 0, padding: '1rem', borderRadius: '0.5rem', fontSize: '0.875rem' }}
+        showLineNumbers
+        wrapLines
+        wrapLongLines
+      >
+        {props.configData.content}
+      </SyntaxHighlighter>
+    </Modal>
   )
 }
 

@@ -3,6 +3,7 @@ import { type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Role } from '@orm'
 import Navbar from './Navbar'
+import type * as Ui from '@/components/ui'
 
 const clerk = vi.hoisted(() => ({ useUser: vi.fn() }))
 const me = vi.hoisted(() => ({ useQuery: vi.fn() }))
@@ -19,7 +20,10 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/lib/api', () => ({ api: { users: { me } } }))
 vi.mock('@/components/notifications/NotificationCenter', () => ({ default: () => null }))
-vi.mock('@/components/ui', () => ({ ThemeToggle: () => null }))
+vi.mock('@/components/ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof Ui>()),
+  ThemeToggle: () => null,
+}))
 
 function adminLinks() {
   return screen.queryAllByRole('link', { name: 'Admin' })

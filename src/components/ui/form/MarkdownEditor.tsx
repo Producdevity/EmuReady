@@ -23,14 +23,23 @@ import { cn } from '@/lib/utils'
 import { FieldShell, type FieldSize, getFieldControlClassName } from './FieldShell'
 import { MarkdownToolbarButton } from './MarkdownToolbarButton'
 
-interface Format {
+interface FormatButton {
   title: string
   icon: LucideIcon
-  before: string
-  after: string
   sample: string
   startsGroup?: boolean
 }
+
+interface InlineFormat extends FormatButton {
+  before: string
+  after: string
+}
+
+interface LineFormat extends FormatButton {
+  getLinePrefix: (index: number) => string
+}
+
+type Format = InlineFormat | LineFormat
 
 const FORMATS: Format[] = [
   { title: 'Bold', icon: Bold, before: '**', after: '**', sample: 'bold text' },
@@ -54,13 +63,17 @@ const FORMATS: Format[] = [
   {
     title: 'Bullet List',
     icon: List,
-    before: '- ',
-    after: '',
+    getLinePrefix: () => '- ',
     sample: 'list item',
     startsGroup: true,
   },
-  { title: 'Numbered List', icon: ListOrdered, before: '1. ', after: '', sample: 'list item' },
-  { title: 'Quote', icon: Quote, before: '> ', after: '', sample: 'quoted text' },
+  {
+    title: 'Numbered List',
+    icon: ListOrdered,
+    getLinePrefix: (index) => `${index + 1}. `,
+    sample: 'list item',
+  },
+  { title: 'Quote', icon: Quote, getLinePrefix: () => '> ', sample: 'quoted text' },
 ]
 
 const EXPANDED_HEIGHT = '37.5rem'
@@ -108,21 +121,13 @@ export function MarkdownEditor({ ref, ...props }: Props) {
     const textArea = textAreaRef.current
     if (!textArea) return
 
-    const start = textArea.selectionStart
-    const content = text.slice(start, textArea.selectionEnd) || format.sample
-    const end = start + format.before.length + content.length
-    props.onChange(
-      text.slice(0, start) +
-        format.before +
-        content +
-        format.after +
-        text.slice(textArea.selectionEnd),
-    )
+    const formatted = formatText(format, text, textArea.selectionStart, textArea.selectionEnd)
+    props.onChange(formatted.text)
 
     // The cursor can only be placed once the new text is in the field.
     setTimeout(() => {
       textArea.focus()
-      textArea.setSelectionRange(end, end)
+      textArea.setSelectionRange(formatted.cursor, formatted.cursor)
     }, 0)
   }
 
@@ -227,6 +232,32 @@ export function MarkdownEditor({ ref, ...props }: Props) {
       </div>
     </div>
   )
+}
+
+function formatText(format: Format, text: string, start: number, end: number) {
+  if ('getLinePrefix' in format) return formatLines(format, text, start, end)
+
+  const content = format.before + (text.slice(start, end) || format.sample)
+  return {
+    text: text.slice(0, start) + content + format.after + text.slice(end),
+    cursor: start + content.length,
+  }
+}
+
+function formatLines(format: LineFormat, text: string, start: number, end: number) {
+  const firstLineStart = text.slice(0, start).lastIndexOf('\n') + 1
+  // Selecting a whole line includes its line break, which must not add the next line.
+  const selectionEnd = end > start && text[end - 1] === '\n' ? end - 1 : end
+  const nextLineBreak = text.indexOf('\n', selectionEnd)
+  const lastLineEnd = nextLineBreak === -1 ? text.length : nextLineBreak
+  const content = (text.slice(firstLineStart, lastLineEnd) || format.sample)
+    .split('\n')
+    .map((line, index) => format.getLinePrefix(index) + line)
+    .join('\n')
+  return {
+    text: text.slice(0, firstLineStart) + content + text.slice(lastLineEnd),
+    cursor: firstLineStart + content.length,
+  }
 }
 
 function getCountColor(usage: number) {

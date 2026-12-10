@@ -450,11 +450,7 @@ function AdminUsersPage() {
 
       {/* Role Modal */}
       {selectedUserForRole && (
-        <UserRoleModal
-          user={selectedUserForRole}
-          isOpen={true}
-          onClose={() => setSelectedUserForRole(null)}
-        />
+        <UserRoleModal user={selectedUserForRole} onClose={() => setSelectedUserForRole(null)} />
       )}
 
       {/* Badge Modal */}
