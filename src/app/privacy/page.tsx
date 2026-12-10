@@ -171,10 +171,14 @@ function PrivacyPolicyPage() {
                 <strong>Clerk:</strong> User authentication and account management
               </li>
               <li>
-                <strong>Vercel:</strong> Website hosting
+                <strong>DigitalOcean:</strong> Website hosting
               </li>
               <li>
-                <strong>Supabase:</strong> Database and storage services
+                <strong>Cloudflare:</strong> Delivery of all site traffic, storage of uploaded
+                files, and human verification (Turnstile)
+              </li>
+              <li>
+                <strong>Supabase:</strong> Database
               </li>
               <li>
                 <strong>Google Analytics:</strong> Usage analytics. Google Analytics is not loaded
