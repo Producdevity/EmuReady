@@ -85,11 +85,7 @@ export default function PcFiltersContent(props: Props) {
       {/* Search */}
       <div>
         <label className="block mb-2 font-medium text-gray-700 dark:text-gray-300">Search</label>
-        <ListingsSearchBar
-          value={props.searchTerm}
-          onChange={props.onSearchChange}
-          className="transition-all duration-200 focus:scale-[1.02]"
-        />
+        <ListingsSearchBar value={props.searchTerm} onChange={props.onSearchChange} />
       </div>
 
       {/* Systems */}
@@ -148,7 +144,6 @@ export default function PcFiltersContent(props: Props) {
             onChange={handleMinMemoryChange}
             min={1}
             max={128}
-            className="transition-all duration-200 focus:scale-[1.02]"
           />
           <Input
             leftIcon={<MemoryStick className="w-5 h-5" />}
@@ -158,7 +153,6 @@ export default function PcFiltersContent(props: Props) {
             onChange={handleMaxMemoryChange}
             min={1}
             max={128}
-            className="transition-all duration-200 focus:scale-[1.02]"
           />
         </div>
       </div>

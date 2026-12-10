@@ -137,17 +137,15 @@ function DevicesPage() {
 
       {/* Controls */}
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
-        <div className="flex-1">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-            <Input
-              placeholder="Search devices, brands, or SoCs..."
-              value={search}
-              onChange={handleSearchChange}
-              className="w-full pl-10"
-            />
-          </div>
-        </div>
+        <Input
+          type="search"
+          aria-label="Search devices"
+          placeholder="Search devices, brands, or SoCs..."
+          value={search}
+          onChange={handleSearchChange}
+          leftIcon={<Search className="size-5" />}
+          className="flex-1"
+        />
         <div className="flex gap-2">
           <ColumnVisibilityControl columns={DEVICES_COLUMNS} columnVisibility={columnVisibility} />
           <Button

@@ -679,7 +679,8 @@ function UserDetailsModal(props: Props) {
                       value={customAdjustment}
                       onChange={(e) => setCustomAdjustment(e.target.value)}
                       disabled={isAdjusting}
-                      className="h-8 text-xs w-20"
+                      size="sm"
+                      className="w-24"
                       min="-1000"
                       max="1000"
                     />
@@ -709,7 +710,7 @@ function UserDetailsModal(props: Props) {
                       value={adjustmentReason}
                       onChange={(e) => setAdjustmentReason(e.target.value)}
                       disabled={isAdjusting}
-                      className="h-8 text-xs"
+                      size="sm"
                       maxLength={500}
                     />
                   </div>

@@ -109,10 +109,15 @@ function CategoryForm(props: FormProps) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g., Graphics, Audio, Performance"
-          className={error ? 'border-red-500' : ''}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? 'category-name-error' : undefined}
           disabled={isLoading}
         />
-        {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
+        {error && (
+          <p id="category-name-error" className="text-red-500 text-xs mt-1">
+            {error}
+          </p>
+        )}
       </div>
 
       <div className="flex justify-end gap-3 pt-4">
