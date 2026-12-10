@@ -148,7 +148,7 @@ export class ReportApprovalService {
               input.actor.id,
             )
           : report
-      return { report, updated, changed: false, trustChange: null, banReason: null, notes }
+      return { report, updated, changed: false, banReason: null, notes }
     }
     const updated = await repository.setStatus({
       ...input,
@@ -157,7 +157,7 @@ export class ReportApprovalService {
       processedAt: now,
       notes,
     })
-    const trustChange = await new ApprovalTrustService(trustRepository).reconcile({
+    await new ApprovalTrustService(trustRepository).reconcile({
       reportId: input.reportId,
       reportType: input.reportType,
       authorId: report.authorId,
@@ -176,6 +176,6 @@ export class ReportApprovalService {
         reason: notes,
       })
     }
-    return { report, updated, changed: true, trustChange, banReason: ban?.reason ?? null, notes }
+    return { report, updated, changed: true, banReason: ban?.reason ?? null, notes }
   }
 }

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { CookieSettingsButton } from '@/components/CookieSettingsButton'
 import { FooterAppLinks } from '@/components/footer/components/FooterAppLinks'
 import { FooterKofiButton } from '@/components/footer/components/FooterKofiButton'
 import { FooterLink } from '@/components/footer/components/FooterLink'
@@ -9,7 +10,6 @@ import { FooterPatreonButton } from '@/components/footer/components/FooterPatreo
 import { GitHubIcon } from '@/components/icons'
 import { ThemeSelect } from '@/components/ui'
 import useMounted from '@/hooks/useMounted'
-import analytics from '@/lib/analytics'
 import { env } from '@/lib/env'
 
 function Footer() {
@@ -57,12 +57,6 @@ function Footer() {
                   rel="noopener noreferrer"
                   aria-label="EmuReady GitHub"
                   className="inline-flex items-center justify-center p-3 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-200 hover:scale-105"
-                  onClick={() => {
-                    analytics.contentDiscovery.externalLinkClicked({
-                      url: env.GITHUB_URL,
-                      context: 'footer_github_link',
-                    })
-                  }}
                 >
                   <GitHubIcon className="w-5 h-5 text-gray-700 dark:text-gray-300" />
                 </a>
@@ -88,20 +82,10 @@ function Footer() {
               </h4>
               <ul className="space-y-4">
                 <li>
-                  <FooterLink
-                    href={env.GITHUB_README_URL}
-                    label="About"
-                    color="blue"
-                    analyticsContextKey="footer_about_link"
-                  />
+                  <FooterLink href={env.GITHUB_README_URL} label="About" color="blue" />
                 </li>
                 <li>
-                  <FooterLink
-                    href={env.GITHUB_SUPPORT_URL}
-                    label="Support"
-                    color="blue"
-                    analyticsContextKey="footer_support_link"
-                  />
+                  <FooterLink href={env.GITHUB_SUPPORT_URL} label="Support" color="blue" />
                 </li>
                 <li>
                   <Link
@@ -123,6 +107,12 @@ function Footer() {
                     Terms of Service
                   </Link>
                 </li>
+                <li>
+                  <CookieSettingsButton className="group flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300">
+                    <span className="w-1.5 h-1.5 bg-current rounded-full opacity-50 group-hover:opacity-100 transition-opacity" />
+                    Cookie Settings
+                  </CookieSettingsButton>
+                </li>
               </ul>
             </div>
 
@@ -138,7 +128,6 @@ function Footer() {
                     href={env.GITHUB_CONTRIBUTING_URL}
                     label="Contribute"
                     color="purple"
-                    analyticsContextKey="footer_contribute_link"
                   />
                 </li>
                 <li>
@@ -146,32 +135,16 @@ function Footer() {
                     href={env.GITHUB_REQUEST_EMULATOR_URL}
                     label="Add Your Emulator"
                     color="purple"
-                    analyticsContextKey="footer_add_emulator_link"
                   />
                 </li>
                 <li>
-                  <FooterLink
-                    href={env.GITHUB_URL}
-                    label="GitHub"
-                    color="purple"
-                    analyticsContextKey="footer_github_community_link"
-                  />
+                  <FooterLink href={env.GITHUB_URL} label="GitHub" color="purple" />
                 </li>
                 <li>
-                  <FooterLink
-                    href={env.DISCORD_URL}
-                    label="Discord"
-                    color="purple"
-                    analyticsContextKey="footer_discord_link"
-                  />
+                  <FooterLink href={env.DISCORD_URL} label="Discord" color="purple" />
                 </li>
                 <li>
-                  <FooterLink
-                    href={env.PATREON_URL}
-                    label="Patreon"
-                    color="purple"
-                    analyticsContextKey="footer_patreon_link"
-                  />
+                  <FooterLink href={env.PATREON_URL} label="Patreon" color="purple" />
                 </li>
               </ul>
             </div>

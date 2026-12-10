@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Flame, ChevronRight, Smartphone, Monitor } from 'lucide-react'
 import Link from 'next/link'
 import { EmulatorIcon } from '@/components/icons'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -97,12 +97,11 @@ export function HomePopularEmulators() {
                         <Link
                           href={`/listings?emulatorIds=${emulator.id}`}
                           onClick={() => {
-                            analytics.contentDiscovery.homeEmulatorClicked({
-                              emulatorId: emulator.id,
-                              emulatorName: emulator.name,
-                              systemCount: emulator.systems.length,
-                              listingCount: emulator.listingCount,
-                              actionType: 'handheld',
+                            trackEvent('select_content', {
+                              content_type: 'emulator',
+                              item_id: emulator.id,
+                              content_source: 'home_popular_emulators',
+                              report_type: 'handheld',
                             })
                           }}
                           className="flex items-center gap-1.5 sm:gap-2 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-blue-600 hover:to-cyan-600 hover:shadow-xl"
@@ -113,12 +112,11 @@ export function HomePopularEmulators() {
                         <Link
                           href={`/pc-listings?emulatorIds=${emulator.id}`}
                           onClick={() => {
-                            analytics.contentDiscovery.homeEmulatorClicked({
-                              emulatorId: emulator.id,
-                              emulatorName: emulator.name,
-                              systemCount: emulator.systems.length,
-                              listingCount: emulator.listingCount,
-                              actionType: 'pc',
+                            trackEvent('select_content', {
+                              content_type: 'emulator',
+                              item_id: emulator.id,
+                              content_source: 'home_popular_emulators',
+                              report_type: 'pc',
                             })
                           }}
                           className="flex items-center gap-1.5 sm:gap-2 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-purple-600 hover:to-pink-600 hover:shadow-xl"
@@ -171,7 +169,10 @@ export function HomePopularEmulators() {
             <Link
               href="/emulators"
               onClick={() => {
-                analytics.contentDiscovery.homeViewAllClicked({ section: 'emulators' })
+                trackEvent('navigation_click', {
+                  menu_item: 'View All Emulators',
+                  nav_location: 'home_popular_emulators',
+                })
               }}
               className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-6 py-2.5 sm:py-3 text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:from-orange-600 hover:to-red-600 hover:shadow-xl hover:scale-105"
             >

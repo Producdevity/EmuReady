@@ -9,7 +9,7 @@ import { LogoIcon, LoadingIcon } from '@/components/icons'
 import NotificationCenter from '@/components/notifications/NotificationCenter'
 import { ThemeToggle } from '@/components/ui'
 import useMounted from '@/hooks/useMounted'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
 import { navbarItems } from './data'
@@ -58,16 +58,9 @@ function Navbar() {
     [pathname],
   )
 
-  const handleMenuItemClick = useCallback(
-    (item: { href: string; label: string }) => {
-      analytics.navigation.menuItemClicked({
-        menuItem: item.label,
-        section: 'main_navigation',
-        page: pathname,
-      })
-    },
-    [pathname],
-  )
+  const handleMenuItemClick = useCallback((item: { href: string; label: string }) => {
+    trackEvent('navigation_click', { menu_item: item.label, nav_location: 'main_nav' })
+  }, [])
 
   const getMobileNavItemClass = useCallback(
     (path: string) => {

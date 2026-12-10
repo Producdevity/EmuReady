@@ -7,7 +7,6 @@ import {
   invalidateCatalogCompatibilityCacheForDevice,
   listingStatsCache,
 } from '@/server/utils/cache/instances'
-import { trackTrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role } from '@orm'
@@ -85,7 +84,7 @@ export class ReportAdminEditService {
         if (ban) return errors.cannotApproveBannedUser(ban.reason)
       }
       const updated = await persist(repository, previous)
-      const change = await new ApprovalTrustService(trust).reconcile({
+      await new ApprovalTrustService(trust).reconcile({
         reportId: target.reportId,
         reportType: target.reportType,
         authorId: previous.authorId,
@@ -103,9 +102,8 @@ export class ReportAdminEditService {
           reason: updated.processedNotes,
         })
       }
-      return { previous, updated, change }
+      return { previous, updated }
     })
-    trackTrustScoreChange(result.change)
     await invalidateEditedReport(result.previous, result.updated)
     return {
       id: result.updated.id,

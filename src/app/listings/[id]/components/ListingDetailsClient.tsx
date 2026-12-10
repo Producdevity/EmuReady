@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { CustomFieldsSection } from '@/app/listings/components/shared/CustomFieldsSection'
 import { ActionButtonsStack } from '@/app/listings/components/shared/details/ActionButtonsStack'
 import { AuthorPanel } from '@/app/listings/components/shared/details/AuthorPanel'
@@ -19,6 +19,7 @@ import CommunitySupportBanner from '@/components/banners/CommunitySupportBanner'
 import { CompatibilityReportApprovalActions } from '@/components/compatibility/review'
 import { BannedUserBadge, Button, Card } from '@/components/ui'
 import BookmarkButton from '@/features/bookmarks/client/components/BookmarkButton'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -47,6 +48,24 @@ function ListingDetailsClient(props: Props) {
   const canViewBannedUsers = roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR)
 
   const refreshData = () => refreshHandheldListingDetail({ utils, listingId: props.listing.id })
+
+  const listingId = props.listing.id
+  const emulatorName = props.listing.emulator.name
+  const systemName = props.listing.game.system?.name
+  const deviceName = props.listing.device
+    ? `${props.listing.device.brand?.name ?? ''} ${props.listing.device.modelName}`.trim()
+    : undefined
+  const performanceLabel = props.listing.performance?.label
+
+  useEffect(() => {
+    trackEvent('report_view', {
+      report_type: 'handheld',
+      emulator_name: emulatorName,
+      system_name: systemName,
+      device_name: deviceName,
+      performance_label: performanceLabel,
+    })
+  }, [listingId, emulatorName, systemName, deviceName, performanceLabel])
 
   const scrollToVoteSection = () => {
     voteSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -92,7 +111,7 @@ function ListingDetailsClient(props: Props) {
           </Button>
         </div>
 
-        <CommunitySupportBanner variant="detail" page="listing-detail" />
+        <CommunitySupportBanner variant="detail" />
 
         <Card className="w-full p-4 lg:p-8 shadow-2xl rounded-2xl lg:rounded-3xl border-0 bg-white dark:bg-gray-900 overflow-hidden">
           <div className="flex w-full min-w-0 flex-col items-start gap-6 lg:gap-8 md:flex-row">
@@ -189,10 +208,6 @@ function ListingDetailsClient(props: Props) {
               upVoteCount={props.listing.upVotes}
               totalVotes={props.listing.totalVotes}
               onVoteSuccess={refreshData}
-              gameId={props.listing.game.id}
-              systemId={props.listing.game.system?.id}
-              emulatorId={props.listing.emulator.id}
-              deviceId={props.listing.device?.id}
             />
           </VotingSection>
 
@@ -203,8 +218,6 @@ function ListingDetailsClient(props: Props) {
           <div className="mt-10 border-t border-gray-200 dark:border-gray-700 pt-8">
             <CommentThread
               listingId={props.listing?.id}
-              gameId={props.listing?.game.id}
-              systemId={props.listing?.game.system?.id}
               listingOwnerId={props.listing.authorId ?? undefined}
               emulatorId={props.listing?.emulatorId}
             />

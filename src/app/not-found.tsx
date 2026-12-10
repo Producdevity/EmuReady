@@ -5,7 +5,7 @@ import { House, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 
 export default function NotFound() {
   const pathname = usePathname()
@@ -13,7 +13,7 @@ export default function NotFound() {
 
   // Track 404 errors
   useEffect(() => {
-    analytics.navigation.pageNotFound({ page: pathname })
+    trackEvent('page_not_found', {})
     console.error('404 error: Page not found')
   }, [pathname])
 

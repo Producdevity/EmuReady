@@ -10,6 +10,7 @@ import {
 } from '@/components/comments'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import useVerifiedDeveloper from '@/hooks/useVerifiedDeveloper'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
@@ -17,8 +18,6 @@ import { Role } from '@orm'
 interface Props {
   pcListingId: string
   initialSortBy?: 'newest' | 'oldest' | 'score'
-  gameId?: string
-  systemId?: string
   pcListingOwnerId?: string
   emulatorId?: string
 }
@@ -125,6 +124,7 @@ function PcCommentThread(props: Props) {
       parentId: data.parentId,
       humanVerificationToken: data.humanVerificationToken,
     })
+    trackEvent('comment_create', { report_type: 'pc', is_reply: Boolean(data.parentId) })
   }
 
   const handleUpdateComment = async (data: { commentId: string; content: string }) => {

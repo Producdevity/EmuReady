@@ -1,35 +1,23 @@
-import analytics from '@/lib/analytics'
+import { type AnalyticsEventParams, type ReportType } from './events'
+import { trackEvent } from './trackEvent'
+
+type SelectableFilter = Exclude<AnalyticsEventParams<'filter_change'>['filter_name'], 'all'>
 
 export const filterAnalytics = {
-  systems(values: string[], names: string[]) {
-    if (values.length === 0) return analytics.filter.clearSystemFilter()
-    analytics.filter.system(values, names)
+  select(reportType: ReportType, filterName: SelectableFilter, selectedLabels: string[]) {
+    trackEvent('filter_change', {
+      report_type: reportType,
+      filter_name: filterName,
+      filter_action: selectedLabels.length === 0 ? 'clear' : 'set',
+      selected_count: selectedLabels.length,
+      filter_value: selectedLabels.length === 0 ? undefined : selectedLabels.join(', '),
+    })
   },
-  devices(values: string[], names: string[]) {
-    if (values.length === 0) return analytics.filter.clearDeviceFilter()
-    analytics.filter.device(values, names)
-  },
-  cpus(values: string[], names: string[]) {
-    if (values.length === 0) return analytics.filter.clearCpuFilter()
-    analytics.filter.cpu(values, names)
-  },
-  gpus(values: string[], names: string[]) {
-    if (values.length === 0) return analytics.filter.clearGpuFilter()
-    analytics.filter.gpu(values, names)
-  },
-  socs(values: string[], names: string[]) {
-    if (values.length === 0) return analytics.filter.clearSocFilter()
-    analytics.filter.soc(values, names)
-  },
-  emulators(values: string[], names: string[]) {
-    if (values.length === 0) return analytics.filter.clearEmulatorFilter()
-    analytics.filter.emulator(values, names)
-  },
-  performance(values: number[], labels: string[]) {
-    if (values.length === 0) return analytics.filter.performance([], [])
-    analytics.filter.performance(values, labels)
-  },
-  clearAll() {
-    analytics.filter.clearAll()
+  clearAll(reportType: ReportType) {
+    trackEvent('filter_change', {
+      report_type: reportType,
+      filter_name: 'all',
+      filter_action: 'clear_all',
+    })
   },
 }

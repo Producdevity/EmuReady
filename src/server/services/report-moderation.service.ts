@@ -20,7 +20,6 @@ import {
 } from '@/server/utils/cache/instances'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
-import { trackTrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { ApprovalStatus, ReportStatus, TrustAction, Prisma, type PrismaClient } from '@orm/client'
 
 const FINAL_REPORT_STATUSES: ReadonlySet<ReportStatus> = new Set([
@@ -99,34 +98,30 @@ async function recordReporterTrustEffect(params: {
   nextStatus: ReportStatus
   reviewerId: string
   reviewNotes?: string
-}) {
+}): Promise<void> {
   const action =
     params.nextStatus === ReportStatus.RESOLVED
       ? TrustAction.REPORT_CONFIRMED
       : params.nextStatus === ReportStatus.DISMISSED
         ? TrustAction.FALSE_REPORT
         : null
-  if (!action) return null
+  if (!action) return
   const reportKey = 'listingId' in params.report ? 'listingId' : 'pcListingId'
   const reportId =
     'listingId' in params.report ? params.report.listingId : params.report.pcListingId
-  const result = await new TrustScoreRepository(params.tx).appendActions(
-    params.report.reportedById,
-    [
-      {
-        action,
-        weight: TRUST_ACTIONS[action].weight,
-        metadata: {
-          reportId: params.report.id,
-          [reportKey]: reportId,
-          reviewedBy: params.reviewerId,
-          reason: params.report.reason,
-          ...(params.reviewNotes === undefined ? {} : { reviewNotes: params.reviewNotes }),
-        },
+  await new TrustScoreRepository(params.tx).appendActions(params.report.reportedById, [
+    {
+      action,
+      weight: TRUST_ACTIONS[action].weight,
+      metadata: {
+        reportId: params.report.id,
+        [reportKey]: reportId,
+        reviewedBy: params.reviewerId,
+        reason: params.report.reason,
+        ...(params.reviewNotes === undefined ? {} : { reviewNotes: params.reviewNotes }),
       },
-    ],
-  )
-  return { ...result, userId: params.report.reportedById, action }
+    },
+  ])
 }
 
 function translateListingReportModerationError(error: unknown): never {
@@ -166,8 +161,6 @@ export class ReportModerationService {
 
           const statusChanged = report.status !== input.status
           const reviewedAt = new Date()
-          let approvalTrustChange: Awaited<ReturnType<ApprovalTrustService['reconcile']>> = null
-          let reporterTrustChange: Awaited<ReturnType<typeof recordReporterTrustEffect>> = null
           let rejectedReport: Parameters<typeof invalidateListingSeo>[0] | null = null
 
           if (
@@ -191,9 +184,7 @@ export class ReportModerationService {
               reviewNotes: input.reviewNotes,
               processedAt: reviewedAt,
             })
-            approvalTrustChange = await new ApprovalTrustService(
-              new ApprovalTrustRepository(tx),
-            ).reconcile({
+            await new ApprovalTrustService(new ApprovalTrustRepository(tx)).reconcile({
               reportId: report.listingId,
               reportType: 'handheld',
               authorId: report.listing?.authorId ?? null,
@@ -212,7 +203,7 @@ export class ReportModerationService {
           }
 
           if (statusChanged && isFinalReportStatus(input.status)) {
-            reporterTrustChange = await recordReporterTrustEffect({
+            await recordReporterTrustEffect({
               tx,
               report,
               nextStatus: input.status,
@@ -236,12 +227,10 @@ export class ReportModerationService {
             reviewerId: input.reviewerId,
             reviewedAt,
           })
-          return { updatedReport, approvalTrustChange, reporterTrustChange, rejectedReport }
+          return { updatedReport, rejectedReport }
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       )
-      trackTrustScoreChange(result.approvalTrustChange)
-      trackTrustScoreChange(result.reporterTrustChange)
       if (result.rejectedReport) await invalidateRejectedListing(result.rejectedReport)
       return result.updatedReport
     } catch (error) {
@@ -267,8 +256,6 @@ export class ReportModerationService {
 
           const statusChanged = report.status !== input.status
           const reviewedAt = new Date()
-          let approvalTrustChange: Awaited<ReturnType<ApprovalTrustService['reconcile']>> = null
-          let reporterTrustChange: Awaited<ReturnType<typeof recordReporterTrustEffect>> = null
           let rejectedReport: Parameters<typeof invalidatePcListingSeo>[0] | null = null
 
           if (
@@ -292,9 +279,7 @@ export class ReportModerationService {
               reviewNotes: input.reviewNotes,
               processedAt: reviewedAt,
             })
-            approvalTrustChange = await new ApprovalTrustService(
-              new ApprovalTrustRepository(tx),
-            ).reconcile({
+            await new ApprovalTrustService(new ApprovalTrustRepository(tx)).reconcile({
               reportId: report.pcListingId,
               reportType: 'pc',
               authorId: report.pcListing?.authorId ?? null,
@@ -313,7 +298,7 @@ export class ReportModerationService {
           }
 
           if (statusChanged && isFinalReportStatus(input.status)) {
-            reporterTrustChange = await recordReporterTrustEffect({
+            await recordReporterTrustEffect({
               tx,
               report,
               nextStatus: input.status,
@@ -337,12 +322,10 @@ export class ReportModerationService {
             reviewerId: input.reviewerId,
             reviewedAt,
           })
-          return { updatedReport, approvalTrustChange, reporterTrustChange, rejectedReport }
+          return { updatedReport, rejectedReport }
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       )
-      trackTrustScoreChange(result.approvalTrustChange)
-      trackTrustScoreChange(result.reporterTrustChange)
       if (result.rejectedReport) await invalidateRejectedPcListing(result.rejectedReport)
       return result.updatedReport
     } catch (error) {

@@ -183,7 +183,6 @@ export function ProcessedReportsAdminPage<TReport, TSortField extends string>(
             columnVisibility={columnVisibility}
             accessors={props.accessors}
             reportLabel={props.reportLabel}
-            analyticsContext={props.analyticsContext}
             showSystemIcons={showSystemIcons}
             isSystemIconsHydrated={isSystemIconsHydrated}
             showEmulatorLogos={emulatorLogos.showEmulatorLogos}

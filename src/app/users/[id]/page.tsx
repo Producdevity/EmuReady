@@ -1,7 +1,7 @@
 import { type Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
-import { generatePageMetadata } from '@/lib/seo/metadata'
+import { generatePageMetadata, USER_PROFILE_TITLE } from '@/lib/seo/metadata'
 import { getUserForSEO } from '@/server/db/seo-queries'
 import UserProfilePageSkeleton from './components/UserProfilePageSkeleton'
 import UserProfilePage from './UserProfilePage'
@@ -20,7 +20,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const description = `View ${displayName}'s compatibility reports and contributions on EmuReady.`
 
   return generatePageMetadata(
-    `${displayName} - User Profile`,
+    `${displayName} - ${USER_PROFILE_TITLE}`,
     description,
     `/users/${user.id}`,
     user.profileImage || undefined,

@@ -2,7 +2,7 @@
 
 import { Eye, Activity, Users } from 'lucide-react'
 import { AnimatedToggle } from '@/components/ui'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
@@ -38,11 +38,7 @@ function PrivacySettings(props: Props) {
       utils.userPreferences.get.invalidate().catch(console.error)
       toast.success('Privacy settings updated')
 
-      analytics.user.preferencesUpdated({
-        userId: props.preferencesQuery.data?.id || 'unknown',
-        preferenceType: 'privacy',
-        action: 'updated',
-      })
+      trackEvent('preference_update', { preference_type: 'privacy' })
     },
     onError: (error) => {
       toast.error(`Failed to update privacy settings: ${getErrorMessage(error)}`)

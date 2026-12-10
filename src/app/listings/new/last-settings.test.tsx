@@ -97,9 +97,6 @@ vi.mock('@clerk/nextjs', async (importOriginal) => ({
   useAuth: () => ({ isLoaded: true }),
 }))
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
-vi.mock('@/lib/analytics', () => ({
-  default: { listing: { created: vi.fn() }, conversion: { goalCompleted: vi.fn() } },
-}))
 vi.mock('@/lib/dynamic-imports', async () => ({
   MarkdownEditor: (await import('@/components/ui/form/MarkdownEditor')).MarkdownEditor,
 }))

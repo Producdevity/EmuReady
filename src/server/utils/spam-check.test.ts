@@ -10,18 +10,9 @@ import {
   HUMAN_VERIFICATION_ERROR_CODES,
   HUMAN_VERIFICATION_TOKEN_MAX_LENGTH,
 } from '@/features/human-verification/shared/constants'
-import analytics from '@/lib/analytics'
 import { type PrismaClient } from '@orm/client'
 import { checkSpamContent } from './spam-check'
 import { SpamDetectionService } from './spamDetection'
-
-vi.mock('@/lib/analytics', () => ({
-  default: {
-    contentQuality: {
-      spamDetected: vi.fn(),
-    },
-  },
-}))
 
 vi.mock('@/features/human-verification/server/providers/turnstile', () => ({
   getRequestIp: vi.fn(() => undefined),
@@ -65,10 +56,9 @@ describe('checkSpamContent', () => {
     ).resolves.toBeUndefined()
 
     expect(detectSpy).toHaveBeenCalledOnce()
-    expect(analytics.contentQuality.spamDetected).not.toHaveBeenCalled()
   })
 
-  it('emits analytics and throws AppError.badRequest with reason when spam is detected', async () => {
+  it('throws AppError.badRequest with reason when spam is detected', async () => {
     vi.spyOn(SpamDetectionService.prototype, 'detectSpam').mockResolvedValue({
       isSpam: true,
       confidence: 0.85,
@@ -84,14 +74,6 @@ describe('checkSpamContent', () => {
         entityType: 'listing',
       }),
     ).rejects.toThrow(/Spam detected: Spam pattern matched/)
-
-    expect(analytics.contentQuality.spamDetected).toHaveBeenCalledTimes(1)
-    expect(analytics.contentQuality.spamDetected).toHaveBeenCalledWith({
-      entityType: 'listing',
-      entityId: USER_ID,
-      confidence: 0.85,
-      method: 'pattern_matching',
-    })
   })
 
   it('throws TOO_MANY_REQUESTS when rate limiting flags the content', async () => {

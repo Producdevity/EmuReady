@@ -10,7 +10,7 @@ import {
 } from '@/components/comments'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import useVerifiedDeveloper from '@/hooks/useVerifiedDeveloper'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { type RouterInput } from '@/types/trpc'
 import { hasRolePermission } from '@/utils/permissions'
@@ -19,8 +19,6 @@ import { Role } from '@orm'
 interface Props {
   listingId: string
   initialSortBy?: 'newest' | 'oldest' | 'popular'
-  gameId?: string
-  systemId?: string
   listingOwnerId?: string
   emulatorId?: string
 }
@@ -44,18 +42,7 @@ function CommentThread(props: Props) {
   const blockActions = useUserBlockActions()
 
   const createComment = api.listings.createComment.useMutation({
-    onSuccess: (data) => {
-      if (data?.id) {
-        analytics.engagement.comment({
-          action: 'created',
-          commentId: data.id,
-          listingId: props.listingId,
-          isReply: false,
-          contentLength: 0, // We don't have access to content length here
-          gameId: props.gameId,
-          systemId: props.systemId,
-        })
-      }
+    onSuccess: () => {
       refreshData()
     },
   })
@@ -120,7 +107,6 @@ function CommentThread(props: Props) {
     entityIdField: 'listingId',
     entityType: 'listing',
     enableVoting: true,
-    enableAnalytics: true,
     sortOptions: [
       { value: 'newest', label: 'Newest' },
       { value: 'oldest', label: 'Oldest' },
@@ -129,8 +115,6 @@ function CommentThread(props: Props) {
     defaultSort: 'newest',
     avatarStyle: 'initials',
     replyIndentStyle: 'line',
-    gameId: props.gameId,
-    systemId: props.systemId,
   }
 
   const formConfig: CommentFormConfig = {
@@ -162,30 +146,13 @@ function CommentThread(props: Props) {
     parentId?: string
     humanVerificationToken?: string
   }) => {
-    const mutation = createComment.mutateAsync({
+    await createComment.mutateAsync({
       listingId: props.listingId,
       content: data.content,
       parentId: data.parentId,
       humanVerificationToken: data.humanVerificationToken,
     } satisfies RouterInput['listings']['createComment'])
-
-    // Track analytics for replies
-    if (data.parentId) {
-      mutation.then((result) => {
-        if (!result?.id) return
-        analytics.engagement.comment({
-          action: 'reply',
-          commentId: result.id,
-          listingId: props.listingId,
-          isReply: true,
-          contentLength: data.content.length,
-          gameId: props.gameId,
-          systemId: props.systemId,
-        })
-      })
-    }
-
-    await mutation
+    trackEvent('comment_create', { report_type: 'handheld', is_reply: Boolean(data.parentId) })
   }
 
   const handleEditComment = async (data: { commentId: string; content: string }) => {
@@ -193,16 +160,6 @@ function CommentThread(props: Props) {
       commentId: data.commentId,
       content: data.content,
     } satisfies RouterInput['listings']['editComment'])
-
-    // Track analytics
-    analytics.engagement.comment({
-      action: 'edited',
-      commentId: data.commentId,
-      listingId: props.listingId,
-      contentLength: data.content.length,
-      gameId: props.gameId,
-      systemId: props.systemId,
-    })
   }
 
   return (

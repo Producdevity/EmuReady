@@ -4,7 +4,6 @@ import { verifyWebhook } from '@clerk/nextjs/webhooks'
 import { NextResponse } from 'next/server'
 import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { AccountDeletionService } from '@/features/accounts/server/account-deletion.service'
-import analytics from '@/lib/analytics'
 import { prisma } from '@/server/db'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { Role } from '@orm'
@@ -68,7 +67,7 @@ async function handleUserCreated(data: ClerkWebhookEvent['data']) {
   }
 
   try {
-    const user = await prisma.user.create({
+    await prisma.user.create({
       data: {
         clerkId: data.id,
         email: primaryEmail.emailAddress,
@@ -77,19 +76,6 @@ async function handleUserCreated(data: ClerkWebhookEvent['data']) {
         role: role,
         settings: { create: {} },
       },
-    })
-
-    analytics.user.signedUp({ userId: user.id })
-
-    analytics.userJourney.registrationCompleted({ userId: user.id })
-
-    analytics.userJourney.registrationStarted({ userId: user.id })
-
-    analytics.conversion.funnelStepCompleted({
-      userId: user.id,
-      funnelName: 'user_registration',
-      stepName: 'registration_completed',
-      stepIndex: 1,
     })
   } catch (error) {
     if (isPrismaError(error, PRISMA_ERROR_CODES.UNIQUE_CONSTRAINT_VIOLATION)) {

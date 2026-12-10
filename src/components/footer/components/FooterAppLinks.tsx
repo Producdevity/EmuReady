@@ -3,7 +3,7 @@
 import { ArrowUpRight, Download } from 'lucide-react'
 import { useState } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { env } from '@/lib/env'
 import { cn } from '@/lib/utils'
 
@@ -20,11 +20,10 @@ function LiteAppButton(props: ButtonState) {
           aria-label="Open the EmuReady App releases on GitHub"
           className="group relative inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-500/25 bg-gradient-to-br from-emerald-500/15 via-blue-500/10 to-violet-500/15 px-4 py-2 text-left transition-all duration-200 hover:border-emerald-500/45 hover:shadow-lg hover:shadow-emerald-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-400/25 dark:from-emerald-400/15 dark:via-blue-400/10 dark:to-violet-400/15 dark:hover:border-emerald-400/45 dark:hover:shadow-emerald-400/15"
           onClick={() => {
-            analytics.conversion.appDownloadClicked({
-              appName: 'EmuReady Lite',
+            trackEvent('app_download_click', {
               platform: 'android',
-              location: 'footer_lite_cta',
-              url: env.EMUREADY_LITE_GITHUB_URL,
+              app_name: 'emuready_lite',
+              link_location: 'footer',
             })
           }}
         >
@@ -68,11 +67,10 @@ function BetaAppButton(props: ButtonState) {
           aria-label="Open the EmuReady Beta app on Google Play"
           className="group relative inline-flex items-center justify-center gap-2 rounded-lg border border-blue-500/25 bg-gradient-to-br from-blue-500/15 via-indigo-500/10 to-purple-500/15 px-4 py-2 text-left transition-all duration-200 hover:border-blue-500/45 hover:shadow-lg hover:shadow-blue-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:border-blue-400/25 dark:from-blue-400/15 dark:via-indigo-400/10 dark:to-purple-400/15 dark:hover:border-blue-400/45 dark:hover:shadow-blue-400/15"
           onClick={() => {
-            analytics.conversion.appDownloadClicked({
-              appName: 'EmuReady Beta',
+            trackEvent('app_download_click', {
               platform: 'android',
-              location: 'footer_beta_cta',
-              url: env.EMUREADY_BETA_URL,
+              app_name: 'emuready_beta',
+              link_location: 'footer',
             })
           }}
         >

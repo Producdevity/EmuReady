@@ -37,9 +37,8 @@ export const voteInvestigationRouter = createTRPCRouter({
   nullifyVotes: manageBansProcedure
     .input(NullifyUserVotesSchema)
     .mutation(async ({ ctx, input }) => {
-      return withTrustScoreTransaction(ctx.prisma, (tx, trustChanges) =>
+      return withTrustScoreTransaction(ctx.prisma, (tx) =>
         nullifyUserVotes(tx, {
-          trustChanges,
           userId: input.userId,
           adminUserId: ctx.session.user.id,
           reason: input.reason,
@@ -52,9 +51,8 @@ export const voteInvestigationRouter = createTRPCRouter({
   restoreVotes: manageBansProcedure
     .input(RestoreUserVotesSchema)
     .mutation(async ({ ctx, input }) => {
-      return withTrustScoreTransaction(ctx.prisma, (tx, trustChanges) =>
+      return withTrustScoreTransaction(ctx.prisma, (tx) =>
         restoreUserVotes(tx, {
-          trustChanges,
           userId: input.userId,
           adminUserId: ctx.session.user.id,
           reason: input.reason,

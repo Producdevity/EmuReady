@@ -127,6 +127,22 @@ Filters:
   Selected chips derive from `options` plus `selectedByIds`, so URL-loaded selections stay
   visible when they are not on the current page.
 
+## Analytics and monitoring
+
+- GA4 events are declared in the Zod catalog in `src/lib/analytics/events.ts` and sent only
+  through `trackEvent`. Use GA4 recommended events where one fits, otherwise `object_action`
+  snake_case names; at most 10 params.
+- Never send user IDs, emails, comment text or other PII. Catalog IDs (device, emulator), names,
+  labels and search terms sent through `trackSearch` (it drops terms that look like personal data)
+  are fine. Events are sent only from the client. `src/lib/analytics/pageContext.ts` cleans the
+  page URL, title and referrer; a new route with a person in its path or title needs a rule there.
+- Google Analytics loads only after the cookie banner's Analytics choice (basic Consent Mode);
+  `gtag` in `src/lib/analytics/gtag.ts` is the only sender and checks consent. Sentry tracing
+  and replay follow its Performance choice (`src/lib/monitoring.ts`). Error reports are always on,
+  without query strings. `ConsentSync` applies a changed or withdrawn choice in every open tab.
+- New tracking that stores anything on the device or identifies a person needs a consent
+  category and a privacy-page update in the same change.
+
 ## Security
 
 - For writes where ownership matters, use `ctx.session.user.id`, never a user ID from input.

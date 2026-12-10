@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameModerationRepository } from '@/features/games/moderation/server/game-moderation.repository'
 import { GameModerationService } from '@/features/games/moderation/server/game-moderation.service'
-import analytics from '@/lib/analytics'
 import { createActorFromSession } from '@/server/auth/actor'
 import { prisma } from '@/server/db'
 import { gameStatsCache } from '@/server/utils/cache'
@@ -33,12 +32,6 @@ const models = vi.hoisted(() => ({
   notificationEvent: { create: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: root }))
-vi.mock('@/lib/analytics', () => ({
-  default: {
-    trust: { trustScoreChanged: vi.fn(), trustLevelChanged: vi.fn() },
-    performance: { errorOccurred: vi.fn() },
-  },
-}))
 vi.mock('@/server/utils/cache', () => ({
   gameStatsCache: { delete: vi.fn(), get: vi.fn(), set: vi.fn() },
 }))
@@ -157,7 +150,6 @@ describe('game moderation transactions', () => {
       await expect(result).rejects.toMatchObject({ code: 'BAD_REQUEST' })
       expect(models.game.updateMany).not.toHaveBeenCalled()
       expect(models.trustActionLog.create).not.toHaveBeenCalled()
-      expect(analytics.trust.trustScoreChanged).not.toHaveBeenCalled()
       expect(gameStatsCache.delete).not.toHaveBeenCalled()
     },
   )
@@ -182,7 +174,7 @@ describe('game moderation transactions', () => {
     )
   })
 
-  it('discards failed-attempt rewards when a concurrent decision forces a retry', async () => {
+  it('retries the bulk approval when a concurrent decision forces a retry', async () => {
     models.game.findMany.mockResolvedValue([game(firstId, 'rolled-back-author')])
     root.$transaction.mockImplementationOnce(
       async (operation: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
@@ -193,10 +185,6 @@ describe('game moderation transactions', () => {
     )
     await caller.bulkApproveGames({ gameIds: [firstId, secondId] })
     expect(root.$transaction).toHaveBeenCalledTimes(2)
-    expect(analytics.trust.trustScoreChanged).toHaveBeenCalledOnce()
-    expect(analytics.trust.trustScoreChanged).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'committed-author' }),
-    )
   })
 
   it('rechecks a single game before deciding and refuses an already processed game', async () => {
@@ -216,10 +204,9 @@ describe('game moderation transactions', () => {
     )
   })
 
-  it('serializes bulk rejection and returns no internal trust receipts', async () => {
+  it('serializes bulk rejection', async () => {
     const result = await caller.bulkRejectGames({ gameIds: [firstId, secondId] })
     expect(result.rejectedCount).toBe(1)
-    expect(result).not.toHaveProperty('trustChanges')
     expect(root.$transaction).toHaveBeenCalledWith(
       expect.any(Function),
       expect.objectContaining({ isolationLevel: Prisma.TransactionIsolationLevel.Serializable }),
@@ -252,7 +239,7 @@ describe('game moderation transactions', () => {
     },
   )
 
-  it('publishes analytics and cache changes only after the owning transaction commits', async () => {
+  it('publishes cache changes only after the owning transaction commits', async () => {
     const commit = Promise.withResolvers<void>()
     root.$transaction.mockImplementationOnce(
       async (operation: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
@@ -264,11 +251,9 @@ describe('game moderation transactions', () => {
     const result = caller.approveGame({ id: firstId, status: ApprovalStatus.APPROVED })
     try {
       await vi.waitFor(() => expect(models.trustActionLog.create).toHaveBeenCalledOnce())
-      expect(analytics.trust.trustScoreChanged).not.toHaveBeenCalled()
       expect(gameStatsCache.delete).not.toHaveBeenCalled()
       commit.resolve()
       await expect(result).resolves.toEqual({ status: ApprovalStatus.APPROVED })
-      expect(analytics.trust.trustScoreChanged).toHaveBeenCalledOnce()
       expect(gameStatsCache.delete).toHaveBeenCalledOnce()
     } finally {
       commit.resolve()
@@ -291,7 +276,6 @@ describe('game moderation transactions', () => {
             ? caller.bulkApproveGames({ gameIds: [firstId, secondId] })
             : caller.bulkRejectGames({ gameIds: [firstId, secondId] })
       await expect(decision).rejects.toThrow('Commit failed')
-      expect(analytics.trust.trustScoreChanged).not.toHaveBeenCalled()
       expect(gameStatsCache.delete).not.toHaveBeenCalled()
     },
   )
@@ -306,7 +290,6 @@ describe('game moderation transactions', () => {
     expect(root.$transaction).toHaveBeenCalledTimes(2)
     expect(models.game.findUnique).toHaveBeenCalledTimes(2)
     expect(models.trustActionLog.create).toHaveBeenCalledOnce()
-    expect(analytics.trust.trustScoreChanged).toHaveBeenCalledOnce()
   })
 
   it.each(['approve', 'reject'] as const)(
@@ -320,7 +303,6 @@ describe('game moderation transactions', () => {
       await expect(result).rejects.toThrow(`No valid pending games found to ${decision}`)
       expect(models.game.updateMany).not.toHaveBeenCalled()
       expect(models.trustActionLog.create).not.toHaveBeenCalled()
-      expect(analytics.trust.trustScoreChanged).not.toHaveBeenCalled()
       expect(gameStatsCache.delete).not.toHaveBeenCalled()
     },
   )

@@ -34,7 +34,6 @@ import {
 import storageKeys from '@/data/storageKeys'
 import { useLocalStorage, useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
-import analytics from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
@@ -120,16 +119,8 @@ function GameApprovalsPage() {
   // Mutation for approving/rejecting games
   const utils = api.useUtils()
   const approveGameMutation = api.games.approveGame.useMutation({
-    onSuccess: async (data, variables) => {
+    onSuccess: async (data) => {
       toast.success(`Game ${data.status.toLowerCase()} successfully!`)
-
-      if (data.status === ApprovalStatus.APPROVED) {
-        analytics.admin.entityCreated({
-          entityType: 'game',
-          entityId: variables.id,
-          adminId: userQuery.data?.id ?? 'unknown',
-        })
-      }
 
       await pendingGamesQuery.refetch()
       await utils.games.stats.invalidate()

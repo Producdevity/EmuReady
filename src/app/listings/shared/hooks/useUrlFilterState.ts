@@ -3,7 +3,6 @@ import { useCallback, useEffect } from 'react'
 import { PAGINATION, type PageSizeOption } from '@/data/constants'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
-import analytics from '@/lib/analytics'
 import { PageSizePreferenceSchema } from '@/schemas/preferences'
 import { type SortDirection } from '@/types/api'
 import { parseLimit } from '../utils/pagination'
@@ -87,9 +86,8 @@ export function useUrlFilterState<TSortField extends string>(config: Config) {
   const setPage = useCallback(
     (value: number) => {
       updateFilters({ page: value }, true)
-      analytics.filter.page({ prevPage: page, nextPage: value })
     },
-    [page, updateFilters],
+    [updateFilters],
   )
 
   const setLimit = useCallback(
@@ -103,7 +101,6 @@ export function useUrlFilterState<TSortField extends string>(config: Config) {
   const setSortField = useCallback(
     (value: TSortField | null) => {
       updateFilters({ sortField: value })
-      analytics.filter.sort(value ?? undefined)
     },
     [updateFilters],
   )
@@ -118,7 +115,6 @@ export function useUrlFilterState<TSortField extends string>(config: Config) {
   const setMyListings = useCallback(
     (value: boolean) => {
       updateFilters({ myListings: value ? true : null })
-      analytics.filter.myListings(value)
     },
     [updateFilters],
   )

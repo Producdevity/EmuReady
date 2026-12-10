@@ -1,7 +1,6 @@
 import { ResourceError } from '@/lib/errors'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { type ListingType } from '@/schemas/common'
-import { trackTrustScoreChange } from '@/server/utils/trust-score-analytics'
 import { isModerator } from '@/utils/permissions'
 import { type Role, TrustAction, type TrustActionLog } from '@orm'
 import { type PrismaClient } from '@orm/client'
@@ -36,7 +35,7 @@ export class DeveloperVerificationService {
   constructor(private readonly repository: DeveloperVerificationRepository) {}
 
   async verify(input: VerifyInput) {
-    const result = await this.repository.transaction(async (repository) => {
+    return this.repository.transaction(async (repository) => {
       const report = await repository.findReport(input.reportType, input.reportId)
       if (!report) return reportErrors(input.reportType).notFound()
       if (!(await repository.isVerifiedDeveloper(input.actorId, report.emulatorId))) {
@@ -54,27 +53,24 @@ export class DeveloperVerificationService {
         return ResourceError.verifiedDeveloper.alreadyVerifiedListing()
       }
       const verification = await repository.create(target, input.notes ?? null)
-      if (report.authorId === null) return { verification, trustChange: null }
+      if (report.authorId === null) return verification
 
       const history = await repository.trustHistory(report.authorId, target)
-      const trustChange =
-        contribution(history) === 0
-          ? await repository.appendTrust({
-              userId: report.authorId,
-              action: TrustAction.LISTING_DEVELOPER_VERIFIED,
-              weight: TRUST_ACTIONS[TrustAction.LISTING_DEVELOPER_VERIFIED].weight,
-              metadata: verificationTrustMetadata(target),
-            })
-          : null
+      if (contribution(history) === 0) {
+        await repository.appendTrust({
+          userId: report.authorId,
+          action: TrustAction.LISTING_DEVELOPER_VERIFIED,
+          weight: TRUST_ACTIONS[TrustAction.LISTING_DEVELOPER_VERIFIED].weight,
+          metadata: verificationTrustMetadata(target),
+        })
+      }
       await repository.recordVerified(target)
-      return { verification, trustChange }
+      return verification
     })
-    trackTrustScoreChange(result.trustChange)
-    return result.verification
   }
 
   async unverify(input: UnverifyInput) {
-    const result = await this.repository.transaction(async (repository) => {
+    return this.repository.transaction(async (repository) => {
       const verification =
         'verificationId' in input
           ? await repository.find(input.reportType, input.verificationId)
@@ -89,7 +85,7 @@ export class DeveloperVerificationService {
         return ResourceError.verification.canOnlyRemoveOwn()
       }
       await repository.delete(input.reportType, verification.id)
-      if (verification.authorId === null) return { verification, trustChange: null }
+      if (verification.authorId === null) return verification
 
       const target: VerificationTarget = {
         reportType: input.reportType,
@@ -98,19 +94,16 @@ export class DeveloperVerificationService {
       }
       // Verifications created before trust was applied on every path have nothing to reverse.
       const credited = contribution(await repository.trustHistory(verification.authorId, target))
-      const trustChange =
-        credited > 0
-          ? await repository.appendTrust({
-              userId: verification.authorId,
-              action: TrustAction.ADMIN_ADJUSTMENT_NEGATIVE,
-              weight: -credited,
-              metadata: { ...verificationTrustMetadata(target), reversedContribution: credited },
-            })
-          : null
-      return { verification, trustChange }
+      if (credited > 0) {
+        await repository.appendTrust({
+          userId: verification.authorId,
+          action: TrustAction.ADMIN_ADJUSTMENT_NEGATIVE,
+          weight: -credited,
+          metadata: { ...verificationTrustMetadata(target), reversedContribution: credited },
+        })
+      }
+      return verification
     })
-    trackTrustScoreChange(result.trustChange)
-    return result.verification
   }
 }
 

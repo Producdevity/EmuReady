@@ -66,7 +66,6 @@ export interface CommentThreadConfig {
 
   // Feature flags
   enableVoting: boolean
-  enableAnalytics?: boolean
 
   // Sort options
   sortOptions: {
@@ -78,10 +77,6 @@ export interface CommentThreadConfig {
   // Styling
   avatarStyle?: 'initials' | 'image'
   replyIndentStyle?: 'line' | 'margin'
-
-  // Additional props for forms
-  gameId?: string
-  systemId?: string
 }
 
 interface GenericCommentThreadProps {

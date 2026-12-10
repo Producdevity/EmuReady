@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { AnimatedToggle } from '@/components/ui'
 import DeviceMultiSelect from '@/features/hardware/device/client/components/DeviceMultiSelect'
 import SocMultiSelect from '@/features/hardware/soc/client/components/SocMultiSelect'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
@@ -28,11 +28,7 @@ function DeviceAndSocPreferences(props: Props) {
       invalidatePreferences()
       toast.success('Preferences updated successfully!')
 
-      analytics.user.preferencesUpdated({
-        userId: props.preferencesQuery.data?.id || 'unknown',
-        preferenceType: 'general',
-        action: 'updated',
-      })
+      trackEvent('preference_update', { preference_type: 'general' })
     },
     onError: (error) => {
       console.error('Error updating preferences:', error)
@@ -50,11 +46,7 @@ function DeviceAndSocPreferences(props: Props) {
       setDeviceDraft((current) => clearSubmittedSelection(current, variables.deviceIds))
       toast.success('Device preferences updated successfully!')
 
-      analytics.user.preferencesUpdated({
-        userId: props.preferencesQuery.data?.id || 'unknown',
-        preferenceType: 'device',
-        action: 'updated',
-      })
+      trackEvent('preference_update', { preference_type: 'device' })
     },
     onError: (error, variables) => {
       setDeviceDraft((current) => clearSubmittedSelection(current, variables.deviceIds))
@@ -73,11 +65,7 @@ function DeviceAndSocPreferences(props: Props) {
       setSocDraft((current) => clearSubmittedSelection(current, variables.socIds))
       toast.success('SOC preferences updated successfully!')
 
-      analytics.user.preferencesUpdated({
-        userId: props.preferencesQuery.data?.id || 'unknown',
-        preferenceType: 'soc',
-        action: 'updated',
-      })
+      trackEvent('preference_update', { preference_type: 'soc' })
     },
     onError: (error, variables) => {
       setSocDraft((current) => clearSubmittedSelection(current, variables.socIds))

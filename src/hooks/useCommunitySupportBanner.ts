@@ -1,20 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect } from 'react'
 import storageKeys from '@/data/storageKeys'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
-import analytics from '@/lib/analytics'
-import { env } from '@/lib/env'
+import { type AnalyticsEventParams, trackEvent } from '@/lib/analytics'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
 
-interface UseCommunitySupportBannerOptions {
-  variant: 'home' | 'list' | 'detail'
-  page: string
-}
+type BannerVariant = AnalyticsEventParams<'support_banner_view'>['variant']
 
-export function useCommunitySupportBanner(options: UseCommunitySupportBannerOptions) {
-  const shownAtRef = useRef<number>(0)
-
+export function useCommunitySupportBanner(variant: BannerVariant) {
   const [localDismissed, setLocalDismissed, isHydrated] = useLocalStorage(
     storageKeys.popups.supportBannerDismissed,
     false,
@@ -25,40 +19,17 @@ export function useCommunitySupportBanner(options: UseCommunitySupportBannerOpti
 
   useEffect(() => {
     if (!isVisible) return
-    shownAtRef.current = Date.now()
-
-    analytics.engagement.supportBannerShown({
-      variant: options.variant,
-      page: options.page,
-    })
-  }, [isVisible, options.variant, options.page])
-
-  const getTimeToInteraction = useCallback(() => {
-    if (shownAtRef.current === 0) return 0
-    return Math.round((Date.now() - shownAtRef.current) / 1000)
-  }, [])
+    trackEvent('support_banner_view', { variant })
+  }, [isVisible, variant])
 
   const dismiss = useCallback(() => {
     setLocalDismissed(true)
-
-    analytics.engagement.supportBannerDismissed({
-      variant: options.variant,
-      page: options.page,
-      timeToInteraction: getTimeToInteraction(),
-    })
-  }, [setLocalDismissed, options.variant, options.page, getTimeToInteraction])
+    trackEvent('support_banner_dismiss', { variant })
+  }, [setLocalDismissed, variant])
 
   const handleCTAClick = useCallback(() => {
-    analytics.engagement.supportBannerCTA({
-      variant: options.variant,
-      page: options.page,
-      timeToInteraction: getTimeToInteraction(),
-    })
-    analytics.contentDiscovery.externalLinkClicked({
-      url: env.PATREON_URL,
-      context: `support_banner_${options.variant}`,
-    })
-  }, [options.variant, options.page, getTimeToInteraction])
+    trackEvent('support_banner_click', { variant })
+  }, [variant])
 
   return {
     isVisible,

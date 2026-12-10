@@ -1,3 +1,4 @@
+import { CookieSettingsButton } from '@/components/CookieSettingsButton'
 import { env } from '@/lib/env'
 import type { Metadata } from 'next'
 
@@ -14,7 +15,7 @@ function PrivacyPolicyPage() {
         <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-8">Privacy Policy</h1>
 
         <p className="text-gray-600 dark:text-gray-400 mb-8">
-          <strong>Last updated:</strong> June 6, 2026
+          <strong>Last updated:</strong> December 10, 2026
         </p>
 
         <div className="space-y-8">
@@ -65,7 +66,8 @@ function PrivacyPolicyPage() {
                 experience
               </li>
               <li>
-                <strong>Analytics:</strong> Anonymous usage statistics to improve our services
+                <strong>Analytics:</strong> Which pages and features are used, so we can improve the
+                site. Analytics cookies are set only after you accept them in the cookie banner.
               </li>
             </ul>
 
@@ -175,7 +177,16 @@ function PrivacyPolicyPage() {
                 <strong>Supabase:</strong> Database and storage services
               </li>
               <li>
-                <strong>Google Analytics:</strong> Anonymous usage analytics (if enabled)
+                <strong>Google Analytics:</strong> Usage analytics. Google Analytics is not loaded
+                and receives nothing until you accept analytics cookies. After you accept, it uses a
+                random browser identifier that is not linked to your account. Withdrawing consent
+                stops it and deletes its cookies.
+              </li>
+              <li>
+                <strong>Sentry:</strong> Error reports with technical details of what failed. We do
+                not attach your account or IP address. Load-time measurements and session replays
+                (all text and inputs masked, page addresses included) only after you accept
+                performance cookies.
               </li>
               <li>
                 <strong>TheGamesDB & RAWG:</strong> Game information and metadata
@@ -226,7 +237,11 @@ function PrivacyPolicyPage() {
                 <strong>Opt-out:</strong> Unsubscribe from promotional communications
               </li>
               <li>
-                <strong>Cookie Control:</strong> Manage cookie preferences in your browser
+                <strong>Cookie Control:</strong> Change or withdraw your cookie choices at any time
+                in{' '}
+                <CookieSettingsButton className="text-blue-600 dark:text-blue-400 hover:underline">
+                  Cookie Settings
+                </CookieSettingsButton>
               </li>
             </ul>
           </section>

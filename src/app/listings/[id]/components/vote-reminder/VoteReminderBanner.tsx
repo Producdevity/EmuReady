@@ -5,7 +5,7 @@ import { X, HelpCircle } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import storageKeys from '@/data/storageKeys'
 import { useLocalStorage } from '@/hooks'
-import analytics from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
 import { ms } from '@/utils/time'
 import VotingHelpModal from '../VotingHelpModal'
@@ -27,17 +27,11 @@ export function VoteReminderBanner(props: Props) {
   )
   const [showHelpModal, setShowHelpModal] = useState(false)
 
-  const [startTime] = useState(() => Date.now())
   const [previousVote, setPreviousVote] = useState(props.currentVote)
 
   if (previousVote !== props.currentVote) {
     setPreviousVote(props.currentVote)
     setIsVisible(false)
-  }
-
-  // Function to get actual time spent on page in seconds
-  const getTimeOnPage = (): number => {
-    return Math.round((Date.now() - startTime) / 1000)
   }
 
   // Randomly select a message when the component mounts
@@ -52,30 +46,21 @@ export function VoteReminderBanner(props: Props) {
 
     const timer = setTimeout(() => {
       setIsVisible(true)
-      analytics.engagement.voteReminderShown({
-        listingId: props.listingId,
-        timeOnPage: Math.round((Date.now() - startTime) / 1000),
-      })
+      trackEvent('vote_reminder_view', {})
     }, ms.seconds(60))
 
     return () => clearTimeout(timer)
-  }, [hasBeenDismissed, props.listingId, props.currentVote, startTime])
+  }, [hasBeenDismissed, props.listingId, props.currentVote])
 
   const handleDismiss = () => {
-    analytics.engagement.voteReminderDismissed({
-      listingId: props.listingId,
-      timeOnPage: getTimeOnPage(),
-    })
+    trackEvent('vote_reminder_dismiss', {})
 
     setIsVisible(false)
     setHasBeenDismissed(true)
   }
 
   const handleVote = (voteValue: boolean | null) => {
-    analytics.engagement.voteReminderClicked({
-      listingId: props.listingId,
-      timeOnPage: getTimeOnPage(),
-    })
+    trackEvent('vote_reminder_click', {})
 
     props.onVote(voteValue)
     setIsVisible(false)

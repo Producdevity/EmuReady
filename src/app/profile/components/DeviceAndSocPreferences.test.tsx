@@ -53,7 +53,6 @@ vi.mock('@/lib/api', () => ({
   },
 }))
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
-vi.mock('@/lib/analytics', () => ({ default: { user: { preferencesUpdated: vi.fn() } } }))
 vi.mock('@/features/hardware/device/client/components/DeviceMultiSelect', () => ({
   default: Selection,
 }))

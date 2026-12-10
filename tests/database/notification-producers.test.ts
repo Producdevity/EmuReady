@@ -319,9 +319,7 @@ describe('producers', () => {
     const admin = await createUser('admin', Role.ADMIN)
     const ban = await db.userBan.create({ data: { userId: banned.id, reason: 'test' } })
     const lift = () =>
-      withTrustScoreTransaction(db, (tx, trustChanges) =>
-        liftActiveUserBan(tx, trustChanges, { ban, actorId: admin.id }),
-      )
+      withTrustScoreTransaction(db, (tx) => liftActiveUserBan(tx, { ban, actorId: admin.id }))
 
     expect(await lift()).not.toBeNull()
     expect(await lift()).toBeNull()

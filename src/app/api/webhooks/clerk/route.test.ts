@@ -14,12 +14,6 @@ const mocks = vi.hoisted(() => ({
     findUnique: vi.fn(),
     update: vi.fn(),
   },
-  analytics: {
-    signedUp: vi.fn(),
-    registrationCompleted: vi.fn(),
-    registrationStarted: vi.fn(),
-    funnelStepCompleted: vi.fn(),
-  },
 }))
 
 vi.mock('@clerk/nextjs/webhooks', async () => {
@@ -31,17 +25,6 @@ vi.mock('@/server/db', () => ({ prisma: { user: mocks.user } }))
 
 vi.mock('@clerk/nextjs/server', () => ({
   clerkClient: async () => ({ users: { getUser: mocks.getUser } }),
-}))
-
-vi.mock('@/lib/analytics', () => ({
-  default: {
-    user: { signedUp: mocks.analytics.signedUp },
-    userJourney: {
-      registrationCompleted: mocks.analytics.registrationCompleted,
-      registrationStarted: mocks.analytics.registrationStarted,
-    },
-    conversion: { funnelStepCompleted: mocks.analytics.funnelStepCompleted },
-  },
 }))
 
 vi.mock('@/features/accounts/server/account-deletion.service', () => ({
@@ -100,10 +83,6 @@ describe('Clerk webhook route', () => {
     mocks.deleteAccountData.mockReset()
     mocks.user.findUnique.mockReset()
     mocks.user.update.mockReset()
-    mocks.analytics.signedUp.mockReset()
-    mocks.analytics.registrationCompleted.mockReset()
-    mocks.analytics.registrationStarted.mockReset()
-    mocks.analytics.funnelStepCompleted.mockReset()
   })
 
   afterEach(() => {
@@ -111,7 +90,7 @@ describe('Clerk webhook route', () => {
     vi.unstubAllEnvs()
   })
 
-  it('creates a new user and emits signup analytics once', async () => {
+  it('creates a new user once', async () => {
     mocks.verifyWebhook.mockResolvedValueOnce(createdEvent())
     mocks.user.findUnique.mockResolvedValueOnce(null)
     mocks.user.create.mockResolvedValueOnce({ id: 'database_user_1' })
@@ -120,14 +99,9 @@ describe('Clerk webhook route', () => {
 
     expect(response.status).toBe(200)
     expect(mocks.user.create).toHaveBeenCalledOnce()
-    expect(mocks.analytics.signedUp).toHaveBeenCalledOnce()
-    expect(mocks.analytics.signedUp).toHaveBeenCalledWith({ userId: 'database_user_1' })
-    expect(mocks.analytics.registrationCompleted).toHaveBeenCalledOnce()
-    expect(mocks.analytics.registrationStarted).toHaveBeenCalledOnce()
-    expect(mocks.analytics.funnelStepCompleted).toHaveBeenCalledOnce()
   })
 
-  it('accepts a repeated user.created event without creating or tracking the user again', async () => {
+  it('accepts a repeated user.created event without creating the user again', async () => {
     mocks.verifyWebhook.mockResolvedValueOnce(createdEvent())
     mocks.user.findUnique.mockResolvedValueOnce({ id: 'database_user_1' })
 
@@ -136,7 +110,6 @@ describe('Clerk webhook route', () => {
     expect(response.status).toBe(200)
     expect(mocks.user.create).not.toHaveBeenCalled()
     expect(mocks.getUser).not.toHaveBeenCalled()
-    expect(mocks.analytics.signedUp).not.toHaveBeenCalled()
   })
 
   it('uses current Clerk identity data instead of a delayed creation payload', async () => {
@@ -182,7 +155,6 @@ describe('Clerk webhook route', () => {
     expect(mocks.deleteAccountData).toHaveBeenCalledWith({ clerkId: 'user_clerk_1' })
     expect(mocks.getUser).toHaveBeenCalledWith('user_clerk_1')
     expect(mocks.user.create).not.toHaveBeenCalled()
-    expect(mocks.analytics.signedUp).not.toHaveBeenCalled()
   })
 
   it('requests webhook retry when Clerk cannot establish that the identity is deleted', async () => {
@@ -193,7 +165,6 @@ describe('Clerk webhook route', () => {
 
     expect((await POST(request)).status).toBe(500)
     expect(mocks.user.create).not.toHaveBeenCalled()
-    expect(mocks.analytics.signedUp).not.toHaveBeenCalled()
   })
 
   it('accepts a concurrent duplicate after the competing create wins', async () => {
@@ -208,7 +179,6 @@ describe('Clerk webhook route', () => {
     const response = await POST(request)
 
     expect(response.status).toBe(200)
-    expect(mocks.analytics.signedUp).not.toHaveBeenCalled()
   })
 
   it('rejects an email collision that belongs to another Clerk user', async () => {
@@ -222,7 +192,6 @@ describe('Clerk webhook route', () => {
     const response = await POST(request)
 
     expect(response.status).toBe(500)
-    expect(mocks.analytics.signedUp).not.toHaveBeenCalled()
     expect(consoleError).toHaveBeenCalled()
     consoleError.mockRestore()
   })
