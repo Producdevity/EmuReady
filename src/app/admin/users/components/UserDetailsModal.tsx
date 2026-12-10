@@ -159,22 +159,20 @@ function UserDetailsModal(props: Props) {
   // Trust score adjustment state
   const [customAdjustment, setCustomAdjustment] = useState('')
   const [adjustmentReason, setAdjustmentReason] = useState('')
-  const [isAdjusting, setIsAdjusting] = useState(false)
 
   const adjustTrustScoreMutation = api.trust.adjustTrustScore.useMutation({
     onSuccess: () => {
       toast.success('Trust score adjusted successfully')
       setCustomAdjustment('')
       setAdjustmentReason('')
-      setIsAdjusting(false)
       if (!props.userId) return
       utils.users.getUserById.invalidate({ userId: props.userId }).catch(console.error)
     },
     onError: (error) => {
       toast.error(`Failed to adjust trust score: ${getErrorMessage(error)}`)
-      setIsAdjusting(false)
     },
   })
+  const isAdjusting = adjustTrustScoreMutation.isPending
 
   const handleTrustScoreAdjustment = (adjustment: number) => {
     if (!props.userId || !adjustmentReason.trim()) {
@@ -185,7 +183,6 @@ function UserDetailsModal(props: Props) {
       return toast.error('Adjustment value must be between -1000 and 1000')
     }
 
-    setIsAdjusting(true)
     adjustTrustScoreMutation.mutate({
       userId: props.userId,
       adjustment,
@@ -273,6 +270,7 @@ function UserDetailsModal(props: Props) {
       onClose={props.onClose}
       title={`User Details: ${userQuery.data?.name ?? 'Loading...'}`}
       size="4xl"
+      isBusy={isAdjusting}
     >
       {userQuery.isPending && (
         <div className="flex items-center justify-center py-12">
@@ -778,7 +776,7 @@ function UserDetailsModal(props: Props) {
                 </span>
               )}
               <div className="ml-auto">
-                <Button size="sm" variant="outline" onClick={props.onClose}>
+                <Button size="sm" variant="outline" onClick={props.onClose} disabled={isAdjusting}>
                   Close
                 </Button>
               </div>

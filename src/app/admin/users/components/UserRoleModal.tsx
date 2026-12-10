@@ -67,55 +67,52 @@ function UserRoleModal(props: Props) {
       description={props.user.name ?? props.user.email}
       isBusy={updateRoleMutation.isPending}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <p id={labelId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            User Role
-          </p>
-          <div role="group" aria-labelledby={labelId} className="grid grid-cols-3 gap-2">
-            {roles.map((option) => (
-              <UserRoleButton
-                key={option}
-                role={option}
-                currentRole={role}
-                onClick={() => setRole(option)}
-              />
-            ))}
+      <form onSubmit={handleSubmit}>
+        <fieldset disabled={updateRoleMutation.isPending} className="min-w-0 space-y-4">
+          <div className="space-y-2">
+            <p id={labelId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              User Role
+            </p>
+            <div role="group" aria-labelledby={labelId} className="grid grid-cols-3 gap-2">
+              {roles.map((option) => (
+                <UserRoleButton
+                  key={option}
+                  role={option}
+                  currentRole={role}
+                  onClick={() => setRole(option)}
+                />
+              ))}
+            </div>
+
+            {role === Role.DEVELOPER && (
+              <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
+                Note: Remember to verify this user for specific emulators after assigning the
+                Developer role.
+              </p>
+            )}
+
+            {!isSuperAdmin && props.user.role === Role.SUPER_ADMIN && (
+              <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
+                Note: Only Super Admins can modify Super Admin roles
+              </p>
+            )}
           </div>
 
-          {role === Role.DEVELOPER && (
-            <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
-              Note: Remember to verify this user for specific emulators after assigning the
-              Developer role.
-            </p>
-          )}
-
-          {!isSuperAdmin && props.user.role === Role.SUPER_ADMIN && (
-            <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
-              Note: Only Super Admins can modify Super Admin roles
-            </p>
-          )}
-        </div>
-
-        <div className="flex justify-end gap-3 pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={props.onClose}
-            disabled={updateRoleMutation.isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            isLoading={updateRoleMutation.isPending}
-            disabled={
-              role === props.user.role || (!isSuperAdmin && props.user.role === Role.SUPER_ADMIN)
-            }
-          >
-            Save Changes
-          </Button>
-        </div>
+          <div className="flex justify-end gap-3 pt-4">
+            <Button variant="outline" onClick={props.onClose}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              isLoading={updateRoleMutation.isPending}
+              disabled={
+                role === props.user.role || (!isSuperAdmin && props.user.role === Role.SUPER_ADMIN)
+              }
+            >
+              Save Changes
+            </Button>
+          </div>
+        </fieldset>
       </form>
     </Modal>
   )

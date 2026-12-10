@@ -44,33 +44,35 @@ function EmulatorModal(props: Props) {
       isBusy={isPending}
       closeOnBackdropClick={false}
     >
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="space-y-2">
-          <label htmlFor={id} className="block text-sm font-medium">
-            Name
-          </label>
-          <Input
-            id={id}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? `${id}-error` : undefined}
-          />
-          {error && (
-            <p id={`${id}-error`} role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {getErrorMessage(error, 'Failed to save emulator.')}
-            </p>
-          )}
-        </div>
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={props.onClose} disabled={isPending}>
-            Cancel
-          </Button>
-          <Button type="submit" isLoading={isPending} disabled={isPending}>
-            {props.editId ? 'Save' : 'Create'}
-          </Button>
-        </div>
+      <form onSubmit={handleSubmit}>
+        <fieldset disabled={isPending} className="min-w-0 space-y-6">
+          <div className="space-y-2">
+            <label htmlFor={id} className="block text-sm font-medium">
+              Name
+            </label>
+            <Input
+              id={id}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? `${id}-error` : undefined}
+            />
+            {error && (
+              <p id={`${id}-error`} role="alert" className="text-sm text-red-600 dark:text-red-400">
+                {getErrorMessage(error, 'Failed to save emulator.')}
+              </p>
+            )}
+          </div>
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" onClick={props.onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={isPending}>
+              {props.editId ? 'Save' : 'Create'}
+            </Button>
+          </div>
+        </fieldset>
       </form>
     </Modal>
   )

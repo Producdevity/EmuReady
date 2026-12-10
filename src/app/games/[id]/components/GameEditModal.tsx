@@ -45,7 +45,6 @@ export function GameEditModal(props: Props) {
   const [titleError, setTitleError] = useState<string>()
 
   const userQuery = api.users.me.useQuery(undefined, { enabled: !!user })
-  const systemQuery = api.systems.byId.useQuery({ id: props.game.systemId })
   const isModerator = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
 
   const updateGame = api.games.update.useMutation({ onSuccess: handleSaved })
@@ -58,7 +57,20 @@ export function GameEditModal(props: Props) {
   const imageUrl = images[activeImage]
   const imageLabel = imageLabels[activeImage]
 
-  async function handleSaved() {
+  async function handleSaved(saved: RouterOutput['games']['update']) {
+    // Reopening the editor before the refetch is done must start from the saved values.
+    utils.games.byId.setData(
+      { id: props.game.id },
+      (current) =>
+        current && {
+          ...current,
+          title: saved.title,
+          imageUrl: saved.imageUrl,
+          boxartUrl: saved.boxartUrl,
+          bannerUrl: saved.bannerUrl,
+          isErotic: saved.isErotic,
+        },
+    )
     props.onClose()
     toast.success('Game updated successfully')
     try {
@@ -102,118 +114,124 @@ export function GameEditModal(props: Props) {
       isBusy={mutation.isPending}
       closeOnBackdropClick={false}
     >
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="space-y-2">
-          <label htmlFor={`${formId}-title`} className="block text-sm font-medium">
-            Title
-          </label>
-          <Input
-            id={`${formId}-title`}
-            value={title}
-            onChange={(event) => {
-              setTitle(event.target.value)
-              setTitleError(undefined)
-            }}
-            placeholder="Game title"
-            required
-            maxLength={100}
-            aria-invalid={Boolean(titleError)}
-            aria-describedby={titleError ? `${formId}-title-error` : undefined}
-          />
-          {titleError && (
-            <p
-              id={`${formId}-title-error`}
-              role="alert"
-              className="text-sm text-red-600 dark:text-red-400"
-            >
-              {titleError}
-            </p>
-          )}
-        </div>
-
-        <fieldset className="space-y-3">
-          <legend className="mb-3 flex items-center gap-2 text-lg font-semibold">
-            <ImageIcon className="size-5" aria-hidden="true" />
-            Game Images
-          </legend>
-          <SegmentedControl
-            options={[
-              { value: 'imageUrl', label: imageLabels.imageUrl },
-              { value: 'boxartUrl', label: imageLabels.boxartUrl },
-              { value: 'bannerUrl', label: imageLabels.bannerUrl },
-            ]}
-            value={activeImage}
-            onChange={setActiveImage}
-            className="w-full"
-          />
-          <label htmlFor={`${formId}-image`} className="block text-sm font-medium">
-            {imageLabel} URL
-          </label>
-          <Input
-            id={`${formId}-image`}
-            inputMode="url"
-            value={imageUrl}
-            onChange={(event) => setActiveImageUrl(event.target.value)}
-            placeholder={`Enter ${imageLabel.toLowerCase()} URL`}
-          />
-          {imageUrl && (
-            <ImageRenderer
-              src={getImageUrl(imageUrl, title) ?? ''}
-              alt={`${title} - ${imageLabel}`}
-              width={400}
-              height={200}
-              className="h-48 w-full rounded-lg bg-gray-100 object-contain dark:bg-gray-900"
-              unoptimized
+      <form onSubmit={handleSubmit}>
+        <fieldset disabled={mutation.isPending} className="min-w-0 space-y-6">
+          <div className="space-y-2">
+            <label htmlFor={`${formId}-title`} className="block text-sm font-medium">
+              Title
+            </label>
+            <Input
+              id={`${formId}-title`}
+              value={title}
+              onChange={(event) => {
+                setTitle(event.target.value)
+                setTitleError(undefined)
+              }}
+              placeholder="Game title"
+              required
+              maxLength={100}
+              aria-invalid={Boolean(titleError)}
+              aria-describedby={titleError ? `${formId}-title-error` : undefined}
             />
-          )}
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setIsSelectingImage(true)} className="flex-1">
-              Search for {imageLabel}
-            </Button>
-            {imageUrl && (
-              <Button variant="outline" onClick={() => setActiveImageUrl('')}>
-                Clear
-              </Button>
+            {titleError && (
+              <p
+                id={`${formId}-title-error`}
+                role="alert"
+                className="text-sm text-red-600 dark:text-red-400"
+              >
+                {titleError}
+              </p>
             )}
           </div>
-        </fieldset>
 
-        {isModerator && (
-          <div className="space-y-1">
-            <Checkbox
-              label="Mark as 18+ Content (Erotic)"
-              checked={isErotic}
-              onChange={(event) => setIsErotic(event.target.checked)}
-              aria-describedby={`${formId}-erotic-hint`}
-              className="font-medium"
+          <fieldset className="space-y-3">
+            <legend className="mb-3 flex items-center gap-2 text-lg font-semibold">
+              <ImageIcon className="size-5" aria-hidden="true" />
+              Game Images
+            </legend>
+            <SegmentedControl
+              options={[
+                { value: 'imageUrl', label: imageLabels.imageUrl },
+                { value: 'boxartUrl', label: imageLabels.boxartUrl },
+                { value: 'bannerUrl', label: imageLabels.bannerUrl },
+              ]}
+              value={activeImage}
+              onChange={setActiveImage}
+              className="w-full"
             />
-            <p
-              id={`${formId}-erotic-hint`}
-              className="ml-6 text-xs text-gray-500 dark:text-gray-400"
-            >
-              This game contains adult content and will be filtered based on user preferences
-            </p>
-          </div>
-        )}
+            <label htmlFor={`${formId}-image`} className="block text-sm font-medium">
+              {imageLabel} URL
+            </label>
+            <Input
+              id={`${formId}-image`}
+              inputMode="url"
+              value={imageUrl}
+              onChange={(event) => setActiveImageUrl(event.target.value)}
+              placeholder={`Enter ${imageLabel.toLowerCase()} URL`}
+            />
+            {imageUrl && (
+              <ImageRenderer
+                src={getImageUrl(imageUrl, title) ?? ''}
+                alt={`${title} - ${imageLabel}`}
+                width={400}
+                height={200}
+                className="h-48 w-full rounded-lg bg-gray-100 object-contain dark:bg-gray-900"
+                unoptimized
+              />
+            )}
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setIsSelectingImage(true)}
+                className="flex-1"
+              >
+                Search for {imageLabel}
+              </Button>
+              {imageUrl && (
+                <Button variant="outline" onClick={() => setActiveImageUrl('')}>
+                  Clear
+                </Button>
+              )}
+            </div>
+          </fieldset>
 
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          The system ({systemName}) cannot be changed. Create a new game entry if needed.
-        </p>
+          {isModerator && (
+            <div className="space-y-1">
+              <Checkbox
+                label="Mark as 18+ Content (Erotic)"
+                checked={isErotic}
+                onChange={(event) => setIsErotic(event.target.checked)}
+                aria-describedby={`${formId}-erotic-hint`}
+                className="font-medium"
+              />
+              <p
+                id={`${formId}-erotic-hint`}
+                className="ml-6 text-xs text-gray-500 dark:text-gray-400"
+              >
+                This game contains adult content and will be filtered based on user preferences
+              </p>
+            </div>
+          )}
 
-        {mutation.error && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {getErrorMessage(mutation.error)}
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            The system ({systemName}) cannot be changed. Create a new game entry if needed.
           </p>
-        )}
 
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={props.onClose} disabled={mutation.isPending}>
-            Cancel
-          </Button>
-          <Button type="submit" isLoading={mutation.isPending} disabled={mutation.isPending}>
-            Save Changes
-          </Button>
-        </div>
+          {mutation.error && (
+            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+              {getErrorMessage(mutation.error)}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" onClick={props.onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={mutation.isPending}>
+              Save Changes
+            </Button>
+          </div>
+        </fieldset>
       </form>
 
       <Modal
@@ -225,7 +243,7 @@ export function GameEditModal(props: Props) {
         <ImageSelectorSwitcher
           gameTitle={title}
           systemName={props.game.system?.name}
-          tgdbPlatformId={systemQuery.data?.tgdbPlatformId ?? undefined}
+          tgdbPlatformId={props.game.system?.tgdbPlatformId ?? undefined}
           selectedImageUrl={imageUrl}
           onImageSelect={(url) => {
             setActiveImageUrl(url)
