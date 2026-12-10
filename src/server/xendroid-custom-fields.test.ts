@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type CustomFieldConfig } from '@/features/emulators/custom-field-config/shared/config.schemas'
+import { isPlaceholderLikeEmulatorVersion } from '@/server/services/submission-risk.service'
 import { CustomFieldType } from '@orm'
 import { emulators } from '../../prisma/seeders/emulatorsSeeder'
 import {
@@ -119,6 +120,11 @@ describe.each(XENDROID_UPSTREAM_SNAPSHOTS)('$emulator custom fields', (snapshot)
       'emulator_version',
       'dynamic_driver_version',
     ])
+  })
+
+  it('shows an example emulator version that review flags when someone copies it', () => {
+    const field = config.fields.find((item) => item.name === 'emulator_version')
+    expect(isPlaceholderLikeEmulatorVersion(field?.placeholder)).toBe(true)
   })
 
   it('puts the report fields first, then the screens in upstream order', () => {

@@ -1,3 +1,5 @@
+import { getDriverVersions } from '@/features/custom-fields/driver/server/driver-catalog'
+import { DriverVersionsSchema } from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import { toHandheldVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
 import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
 import {
@@ -34,7 +36,6 @@ import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
 import { normalizeCustomFieldValues } from '@/server/utils/custom-field-values'
-import { getDriverVersions } from '@/server/utils/driver-versions'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { withSavepoint } from '@/server/utils/transactions'
@@ -134,7 +135,7 @@ export const coreRouter = createTRPCRouter({
     }
   }),
 
-  driverVersions: publicProcedure.query(async () => getDriverVersions()),
+  driverVersions: publicProcedure.output(DriverVersionsSchema).query(getDriverVersions),
 
   byId: publicProcedure.input(GetListingByIdSchema).query(async ({ ctx, input }) => {
     const userRole = ctx.session?.user?.role

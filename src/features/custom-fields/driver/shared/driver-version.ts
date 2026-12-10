@@ -1,4 +1,14 @@
-import type { DriverRelease } from '@/types/driver-versions'
+import { type DriverRelease } from './driver-version.schemas'
+
+const FILE_SEPARATOR = '|||'
+
+export function buildDriverValue(label: string, filename: string): string {
+  return `${label}${FILE_SEPARATOR}${filename}`
+}
+
+export function getDriverFilename(value: string): string | null {
+  return value.split(FILE_SEPARATOR)[1] ?? null
+}
 
 export function normalizeFilename(input: string | null | undefined): string {
   if (!input) return ''
@@ -14,16 +24,7 @@ export function findDriverReleaseByFilename(
 ): DriverRelease | null {
   const file = normalizeFilename(filename)
   if (!releases || !file) return null
-
-  for (const rel of releases) {
-    if (rel.value && rel.value.includes('|||')) {
-      const suffix = rel.value.split('|||')[1]
-      if (suffix === file) return rel
-    }
-    if (rel.assets && rel.assets.some((a) => a.name === file)) return rel
-  }
-
-  return null
+  return releases.find((release) => getDriverFilename(release.value) === file) ?? null
 }
 
 export function reconcileDriverValue(
@@ -31,7 +32,7 @@ export function reconcileDriverValue(
   releases: DriverRelease[] | null | undefined,
 ): string | null {
   const current = String(currentValue ?? '').trim()
-  if (!current || current.includes('|||')) return null
+  if (!current || current.includes(FILE_SEPARATOR)) return null
   const match = findDriverReleaseByFilename(releases, current)
   return match ? match.value : null
 }
