@@ -28,8 +28,6 @@ function createField(
     placeholder: null,
     rangeUnit: null,
     rangeDecimals: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
     ...overrides,
   }
 }
