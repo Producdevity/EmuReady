@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { api } from '@/lib/api'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
-import { parseCustomFieldOptions } from '@/utils/custom-fields'
+import { CustomFieldType } from '@orm'
 
 export function useEmulatorCustomFields(emulatorId: string) {
   const query = api.customFieldDefinitions.getByEmulator.useQuery(
@@ -15,8 +15,7 @@ export function useEmulatorCustomFields(emulatorId: string) {
       (definitions ?? []).map(
         (field): CustomFieldDefinitionWithOptions => ({
           ...field,
-          parsedOptions: parseCustomFieldOptions(field),
-          defaultValue: toDefaultValue(field.defaultValue),
+          parsedOptions: field.type === CustomFieldType.SELECT ? field.options : undefined,
         }),
       ),
     [definitions],
@@ -28,10 +27,4 @@ export function useEmulatorCustomFields(emulatorId: string) {
     isLoading: emulatorId !== '' && query.isPending,
     isReady: query.isSuccess && !query.isFetching,
   }
-}
-
-function toDefaultValue(value: unknown): string | number | boolean | null {
-  const isPrimitive =
-    typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
-  return isPrimitive ? value : null
 }

@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { CreateCustomFieldDefinitionSchema } from '@/schemas/customFieldDefinition'
 import { CustomFieldType } from '@orm'
 
 export function supportsPlaceholder(type: CustomFieldType) {
@@ -11,14 +10,24 @@ export function supportsPlaceholder(type: CustomFieldType) {
 }
 
 export const CustomFieldOptionSchema = z
-  .object({ value: z.string().min(1).max(500), label: z.string().min(1).max(200) })
+  .object({
+    value: z.string().min(1, 'Enter a value.').max(500),
+    label: z.string().min(1, 'Enter a label.').max(200),
+  })
   .strict()
 
-export const CustomFieldAttributesSchema = CreateCustomFieldDefinitionSchema.pick({
-  type: true,
-  isRequired: true,
-})
-  .extend({
+export const CustomFieldNameSchema = z
+  .string()
+  .min(1, 'Enter a name.')
+  .max(100)
+  .regex(/^[a-z0-9_]*$/, 'Use only lowercase letters, numbers and underscores.')
+
+export const CustomFieldLabelSchema = z.string().trim().min(1, 'Enter a label.').max(200)
+
+export const CustomFieldAttributesSchema = z
+  .object({
+    type: z.nativeEnum(CustomFieldType),
+    isRequired: z.boolean().default(false),
     options: z.array(CustomFieldOptionSchema).max(500).default([]),
     defaultValue: z
       .union([z.string().max(10_000), z.boolean(), z.number().finite(), z.null()])
@@ -31,18 +40,48 @@ export const CustomFieldAttributesSchema = CreateCustomFieldDefinitionSchema.pic
   })
   .strict()
 
-export function normalizeRangeDefault(
-  value: z.output<typeof CustomFieldAttributesSchema>['defaultValue'],
-) {
+export type CustomFieldAttributes = z.output<typeof CustomFieldAttributesSchema>
+
+export function normalizeRangeDefault(value: CustomFieldAttributes['defaultValue']) {
   if (typeof value !== 'string') return value
   const number = value.trim() ? Number(value) : NaN
   return Number.isFinite(number) ? number : value
 }
 
-export function validateCustomFieldAttributes(
-  field: z.output<typeof CustomFieldAttributesSchema>,
-  ctx: z.RefinementCtx,
-) {
+export function parseStoredDefault(
+  type: CustomFieldType,
+  value: unknown,
+): CustomFieldAttributes['defaultValue'] {
+  if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+    return null
+  }
+  if (type === CustomFieldType.BOOLEAN && (value === 'true' || value === 'false')) {
+    return value === 'true'
+  }
+  return type === CustomFieldType.RANGE ? normalizeRangeDefault(value) : value
+}
+
+export function findIncompatibleChange(
+  previous: CustomFieldAttributes,
+  next: CustomFieldAttributes,
+): string | null {
+  if (previous.type !== next.type) return 'change the type of'
+  if (next.type === CustomFieldType.SELECT) {
+    const values = new Set(next.options.map((option) => option.value))
+    return previous.options.every((option) => values.has(option.value))
+      ? null
+      : 'remove options from'
+  }
+  if (next.type !== CustomFieldType.RANGE) return null
+  if ((previous.rangeUnit ?? '') !== (next.rangeUnit ?? '')) return 'change the unit of'
+  const isNarrower =
+    (next.rangeMin ?? 0) > (previous.rangeMin ?? 0) ||
+    (next.rangeMax ?? 0) < (previous.rangeMax ?? 0) ||
+    (next.rangeDecimals ?? 0) < (previous.rangeDecimals ?? 0)
+  return isNarrower ? 'narrow the range of' : null
+}
+
+export function validateCustomFieldAttributes(field: CustomFieldAttributes, ctx: z.RefinementCtx) {
   function issue(path: string, message: string) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
   }
@@ -52,7 +91,7 @@ export function validateCustomFieldAttributes(
   }
 
   if (field.type === CustomFieldType.SELECT) {
-    if (field.options.length === 0) issue('options', 'Select fields require options.')
+    if (field.options.length === 0) issue('options', 'Add at least one option.')
     if (new Set(field.options.map((option) => option.value)).size !== field.options.length) {
       issue('options', 'Option values must be unique.')
     }
@@ -68,7 +107,7 @@ export function validateCustomFieldAttributes(
 
   if (field.type === CustomFieldType.RANGE) {
     if (field.rangeMin === null || field.rangeMax === null || field.rangeMin >= field.rangeMax) {
-      issue('rangeMin', 'Range fields require a minimum below the maximum.')
+      issue('rangeMin', 'The minimum must be below the maximum.')
     }
   } else if (
     [field.rangeMin, field.rangeMax, field.rangeUnit, field.rangeDecimals].some(

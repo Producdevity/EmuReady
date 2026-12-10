@@ -250,31 +250,6 @@ export class AppError {
   }
 }
 
-// Utility functions for common validation patterns
-export class ValidationError {
-  static requiresOptions(fieldType: string): never {
-    AppError.badRequest(`Options are required for ${fieldType} type custom fields`)
-  }
-
-  static optionsNotAllowed(fieldType: string): never {
-    AppError.badRequest(
-      `Options can only be provided for SELECT type custom fields, not ${fieldType}`,
-    )
-  }
-
-  static emptyOptions(fieldType: string): never {
-    AppError.badRequest(
-      `Options list cannot be empty for ${fieldType} type. Provide at least one option`,
-    )
-  }
-
-  static invalidOptions(fieldType: string): never {
-    AppError.badRequest(
-      `Existing options are invalid or empty for ${fieldType} type. Please provide new options`,
-    )
-  }
-}
-
 // Resource-specific error helpers
 export class ResourceError {
   static deviceBrand = {
@@ -431,9 +406,6 @@ export class ResourceError {
       ),
     canOnlyManageVerified: () =>
       AppError.forbidden('You can only manage custom fields for emulators you are verified for'),
-    rangeMinMaxRequired: () =>
-      AppError.badRequest('Range minimum and maximum are required for RANGE type fields'),
-    rangeMinLessThanMax: () => AppError.badRequest('Range minimum must be less than maximum'),
   }
 
   static customFieldTemplate = {

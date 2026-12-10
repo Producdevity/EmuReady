@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { getFieldTypeDisplayName } from '@/app/admin/emulators/[emulatorId]/custom-fields/utils/getFieldTypeDisplayName'
 import { Button, Checkbox, LoadingSpinner, Modal } from '@/components/ui'
+import { CUSTOM_FIELD_TYPE_LABELS } from '@/features/emulators/shared/custom-field-types'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { type Nullable } from '@/types/utils'
@@ -142,7 +142,7 @@ export default function ApplyTemplatesModal(props: Props) {
                           >
                             {field.label}
                             <span className="ml-1 text-gray-500 dark:text-gray-400">
-                              ({getFieldTypeDisplayName(field.type)})
+                              ({CUSTOM_FIELD_TYPE_LABELS[field.type]})
                             </span>
                             {field.isRequired && <span className="ml-1 text-red-500">*</span>}
                           </span>

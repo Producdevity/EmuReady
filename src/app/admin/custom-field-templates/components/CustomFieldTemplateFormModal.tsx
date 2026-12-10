@@ -37,6 +37,7 @@ import {
   normalizeRangeDefault,
   supportsPlaceholder,
 } from '@/features/emulators/shared/custom-field-attributes.schemas'
+import { CUSTOM_FIELD_TYPE_OPTIONS } from '@/features/emulators/shared/custom-field-types'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { FilterValueSchema, type FilterValue } from '@/schemas/common'
@@ -54,15 +55,6 @@ interface Props {
   isOpen: boolean
   onClose: () => void
 }
-
-const FIELD_TYPES: SelectChoice<CustomFieldType>[] = [
-  { value: CustomFieldType.TEXT, label: 'Text' },
-  { value: CustomFieldType.TEXTAREA, label: 'Long Text' },
-  { value: CustomFieldType.URL, label: 'URL' },
-  { value: CustomFieldType.BOOLEAN, label: 'Yes/No' },
-  { value: CustomFieldType.SELECT, label: 'Dropdown' },
-  { value: CustomFieldType.RANGE, label: 'Range (Slider)' },
-]
 
 type BooleanDefault = '' | 'true' | 'false'
 
@@ -824,7 +816,7 @@ function TemplateForm(props: FormProps) {
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <Select
                   label="Field Type"
-                  options={FIELD_TYPES}
+                  options={CUSTOM_FIELD_TYPE_OPTIONS}
                   value={field.type}
                   onChange={(type) =>
                     updateField(fieldIndex, {
