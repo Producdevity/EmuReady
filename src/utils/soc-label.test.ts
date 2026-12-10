@@ -11,4 +11,12 @@ describe('getSocLabel', () => {
   it('does not repeat a manufacturer that the name already starts with', () => {
     expect(getSocLabel({ manufacturer: 'AMD', name: 'AMD Z1 Extreme' })).toBe('AMD Z1 Extreme')
   })
+
+  it('names a chip once when it is called the same as its manufacturer', () => {
+    expect(getSocLabel({ manufacturer: 'Qualcomm', name: 'Qualcomm' })).toBe('Qualcomm')
+  })
+
+  it('keeps the manufacturer when the name only starts with the same letters', () => {
+    expect(getSocLabel({ manufacturer: 'Arm', name: 'Armada 370' })).toBe('Arm Armada 370')
+  })
 })

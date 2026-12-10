@@ -5,6 +5,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Dialog, DialogTrigger, useIsInsideDialog } from '@/components/ui/Dialog'
 import { FullScreenDialog } from '@/components/ui/FullScreenDialog'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { cn } from '@/lib/utils'
 
 const PHONE_QUERY = '(max-width: 639px), (max-height: 500px) and (pointer: coarse)'
 const TOUCH_QUERY = '(pointer: coarse)'
@@ -53,9 +54,12 @@ export function PickerSurface(props: Props) {
           align="start"
           sideOffset={4}
           collisionPadding={8}
-          hideWhenDetached
           onOpenAutoFocus={(event) => focusOnOpen(event, props.searchFirst || !isTouch)}
-          className="z-50 flex max-h-[min(var(--radix-popover-content-available-height),26rem)] w-(--radix-popover-trigger-width) min-w-64 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white text-gray-900 shadow-lg outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          className={cn(
+            'flex max-h-[min(var(--radix-popover-content-available-height),26rem)] w-(--radix-popover-trigger-width) min-w-64 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white text-gray-900 shadow-lg outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100',
+            // On a page the list scrolls under the site header, together with its field.
+            isInsideDialog ? 'z-50' : 'z-40',
+          )}
         >
           {props.children}
         </PopoverPrimitive.Content>

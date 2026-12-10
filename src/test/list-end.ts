@@ -13,14 +13,10 @@ export function mockListEnd() {
       readonly scrollMargin = ''
       readonly thresholds = []
 
-      constructor(
-        private readonly callback: IntersectionObserverCallback,
-        private readonly options?: IntersectionObserverInit,
-      ) {}
+      constructor(private readonly callback: IntersectionObserverCallback) {}
 
       observe() {
-        // Popover positioning observes too, but against the page instead of a list.
-        if (this.options?.root instanceof Element) observers.add(this.callback)
+        observers.add(this.callback)
       }
       unobserve() {
         observers.delete(this.callback)

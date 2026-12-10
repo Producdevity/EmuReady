@@ -54,7 +54,7 @@ function GameFilters(props: Props) {
     props.listingFilter || (props.hideGamesWithNoListings ? 'withListings' : 'all')
 
   return (
-    <div className="flex flex-col sm:flex-row gap-4 mb-8">
+    <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-8">
       <Input
         leftIcon={<Search className="w-5 h-5" />}
         type="search"

@@ -40,6 +40,17 @@ describe('MarkdownEditor', () => {
     expect(getText().selectionStart).toBe(16)
   })
 
+  it.each([
+    ['Bullet List', 'the line with the cursor', [10, 10], 'Intro\n- First\nSecond\nEnd'],
+    ['Quote', 'a whole selected line', [6, 12], 'Intro\n> First\nSecond\nEnd'],
+    ['Numbered List', 'every selected line', [8, 14], 'Intro\n1. First\n2. Second\nEnd'],
+  ])('%s formats %s', async (title, _lines, [start, end], expected) => {
+    render(<Harness value={'Intro\nFirst\nSecond\nEnd'} />)
+    getText().setSelectionRange(start, end)
+    await userEvent.click(screen.getByRole('button', { name: title }))
+    expect(getText()).toHaveValue(expected)
+  })
+
   it('keeps the field, its cursor and its size while the preview is shown', async () => {
     render(<Harness value="**Great**" />)
     const field = getText()
