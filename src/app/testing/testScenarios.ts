@@ -1,3 +1,5 @@
+import { KeyRound, type LucideIcon, PenLine, Shield, User, UserCog, Wrench } from 'lucide-react'
+
 export type TestScenario = {
   id: string
   description: string
@@ -12,7 +14,7 @@ export type TestCategory = {
 export type TestRole = {
   id: string
   name: string
-  icon: string
+  icon: LucideIcon
   color: string
   note?: string
   categories: TestCategory[]
@@ -61,7 +63,7 @@ export const testScenarios: TestRole[] = [
   {
     id: 'user',
     name: 'USER - Basic Functionality',
-    icon: '🟢',
+    icon: User,
     color: 'bg-green-600',
     categories: [
       {
@@ -157,7 +159,7 @@ export const testScenarios: TestRole[] = [
   {
     id: 'author',
     name: 'AUTHOR - Content Creation Without Approval',
-    icon: '📝',
+    icon: PenLine,
     color: 'bg-blue-600',
     note: 'Includes all USER tests, plus the following:',
     categories: [
@@ -188,7 +190,7 @@ export const testScenarios: TestRole[] = [
   {
     id: 'developer',
     name: 'DEVELOPER - Emulator Management',
-    icon: '🔧',
+    icon: Wrench,
     color: 'bg-purple-600',
     note: 'Includes all AUTHOR tests. Setup Required: Admin must assign an emulator at /admin/verified-developers',
     categories: [
@@ -250,7 +252,7 @@ export const testScenarios: TestRole[] = [
   {
     id: 'moderator',
     name: 'MODERATOR - Content Moderation',
-    icon: '🛡️',
+    icon: Shield,
     color: 'bg-amber-600',
     note: 'Includes all AUTHOR tests, plus the following:',
     categories: [
@@ -311,7 +313,7 @@ export const testScenarios: TestRole[] = [
   {
     id: 'admin',
     name: 'ADMIN - System Administration',
-    icon: '👨‍💼',
+    icon: UserCog,
     color: 'bg-red-600',
     note: 'Includes all MODERATOR tests, plus the following:',
     categories: [
@@ -345,7 +347,7 @@ export const testScenarios: TestRole[] = [
   {
     id: 'superadmin',
     name: 'SUPER_ADMIN - Full System Access',
-    icon: '🔑',
+    icon: KeyRound,
     color: 'bg-gray-800',
     note: 'Includes all ADMIN tests, plus the following:',
     categories: [
