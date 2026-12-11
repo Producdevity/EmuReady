@@ -40,7 +40,6 @@ export * from './UnderlineTabBar'
 export * from './TrustLevelBadge'
 export * from './UserBadgeItem'
 export * from './VerifiedDeveloperBadge'
-export * from './VoteButtons'
 
 // Collection of components
 export * from './charts'
