@@ -155,11 +155,10 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   byUser: mobileProtectedProcedure.input(GetUserListingsSchema).query(async ({ ctx, input }) => {
     const repository = new ListingsRepository(ctx.prisma)
-    const viewer = ctx.viewerId ? ctx.session?.user : undefined
     return await repository.listByUserId(input.userId, {
-      userId: viewer?.id,
-      userRole: viewer?.role,
-      showNsfw: viewer?.showNsfw,
+      userId: ctx.session.user.id,
+      userRole: ctx.session.user.role,
+      showNsfw: ctx.session.user.showNsfw,
     })
   }),
 

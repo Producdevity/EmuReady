@@ -171,7 +171,7 @@ export const socialRouter = createTRPCRouter({
 
   getActivityFeed: protectedProcedure.input(GetActivityFeedSchema).query(async ({ ctx, input }) => {
     const repo = new SocialRepository(ctx.prisma)
-    return repo.getActivityFeed(ctx.session.user.id, ctx.session.user.id, input.page, input.limit, {
+    return repo.getActivityFeed(ctx.session.user.id, input.page, input.limit, {
       scope: input.scope,
       type: input.type,
     })

@@ -38,16 +38,18 @@ const OWNER_ID = '00000000-0000-4000-a000-000000000002'
 
 function createCaller(viewerId: string | null) {
   return mobilePreferencesRouter.createCaller({
-    session: {
-      user: {
-        id: VIEWER_ID,
-        email: 'viewer@example.com',
-        name: 'Viewer',
-        role: Role.USER,
-        permissions: [],
-        showNsfw: false,
-      },
-    },
+    session: viewerId
+      ? {
+          user: {
+            id: viewerId,
+            email: 'viewer@example.com',
+            name: 'Viewer',
+            role: Role.USER,
+            permissions: [],
+            showNsfw: false,
+          },
+        }
+      : null,
     viewerId,
     prisma,
     headers: new Headers(),
@@ -112,17 +114,11 @@ describe('mobile preferences.profile', () => {
     })
   })
 
-  it('checks access as the signed-in viewer, never the API key owner', async () => {
-    mocks.checkProfileAccess.mockResolvedValue({
-      accessible: false,
-      reason: PROFILE_ACCESS_REASONS.NOT_FOUND,
+  it('asks for a sign-in when no user is signed in', async () => {
+    await expect(createCaller(null).profile({ userId: OWNER_ID })).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
     })
 
-    await createCaller(null).profile({ userId: OWNER_ID })
-
-    expect(mocks.checkProfileAccess).toHaveBeenCalledWith(prisma, OWNER_ID, {
-      currentUserId: undefined,
-      currentUserRole: Role.USER,
-    })
+    expect(mocks.checkProfileAccess).not.toHaveBeenCalled()
   })
 })

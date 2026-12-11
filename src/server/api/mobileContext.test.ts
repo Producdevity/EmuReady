@@ -3,6 +3,7 @@ import { Role } from '@orm/client'
 import type { FetchCreateContextFnOptions } from '@trpc/server/adapters/fetch'
 
 const authorizeApiKeyMock = vi.hoisted(() => vi.fn())
+const consumeRequestMock = vi.hoisted(() => vi.fn())
 const verifyTokenMock = vi.hoisted(() => vi.fn())
 const prismaMock = vi.hoisted(() => ({
   user: {
@@ -25,11 +26,24 @@ vi.mock('@/server/services/api-access.service', () => ({
   ApiAccessService: vi.fn().mockImplementation(function MockApiAccessService() {
     return {
       authorize: authorizeApiKeyMock,
+      consumeRequest: consumeRequestMock,
     }
   }),
 }))
 
-const { createMobileTRPCFetchContext } = await import('./mobileContext')
+const {
+  createMobileTRPCFetchContext,
+  createMobileTRPCRouter,
+  mobileAdminProcedure,
+  mobileProtectedProcedure,
+  mobilePublicProcedure,
+} = await import('./mobileContext')
+
+const accessRouter = createMobileTRPCRouter({
+  public: mobilePublicProcedure.query(() => 'ok'),
+  protected: mobileProtectedProcedure.query(() => 'ok'),
+  admin: mobileAdminProcedure.query(() => 'ok'),
+})
 
 function createFetchContextOptions(headers: HeadersInit = {}): FetchCreateContextFnOptions {
   const req = new Request('https://www.emuready.com/api/mobile/trpc/games.get', { headers })
@@ -92,7 +106,7 @@ describe('createMobileTRPCFetchContext', () => {
   it('uses a valid Bearer token even when the optional x-api-key is invalid', async () => {
     authorizeApiKeyMock.mockResolvedValue(null)
     verifyTokenMock.mockResolvedValue({ sub: 'clerk-user-1' })
-    prismaMock.user.findUnique.mockResolvedValueOnce({ id: 'user-1' }).mockResolvedValueOnce({
+    prismaMock.user.findUnique.mockResolvedValueOnce({
       id: 'user-1',
       email: 'user@example.com',
       name: 'Test User',
@@ -146,9 +160,7 @@ describe('createMobileTRPCFetchContext', () => {
     it('uses the signed-in Bearer user and keeps the API key for rate limiting', async () => {
       authorizeApiKeyMock.mockResolvedValue(validApiKey)
       verifyTokenMock.mockResolvedValue({ sub: 'clerk-user-1' })
-      prismaMock.user.findUnique
-        .mockResolvedValueOnce({ id: 'user-1' })
-        .mockResolvedValueOnce(signedInUser)
+      prismaMock.user.findUnique.mockResolvedValueOnce(signedInUser)
 
       const context = await createMobileTRPCFetchContext(
         createFetchContextOptions({
@@ -163,24 +175,43 @@ describe('createMobileTRPCFetchContext', () => {
       expect(context.apiKey).toBe(validApiKey)
     })
 
-    it('uses the API key owner when no Bearer token is sent', async () => {
+    it.each([
+      ['x-api-key', { 'x-api-key': 'valid-app-key' }],
+      ['Authorization', { authorization: 'ApiKey valid-app-key' }],
+    ])('signs nobody in for a valid API key sent as %s', async (_header, headers) => {
       authorizeApiKeyMock.mockResolvedValue(validApiKey)
 
-      const context = await createMobileTRPCFetchContext(
-        createFetchContextOptions({ 'x-api-key': 'valid-app-key' }),
-      )
+      const context = await createMobileTRPCFetchContext(createFetchContextOptions(headers))
 
-      expect(context.session?.user.id).toBe('key-owner')
+      expect(context.session).toBeNull()
       expect(context.viewerId).toBeNull()
       expect(context.apiKey).toBe(validApiKey)
-      expect(verifyTokenMock).not.toHaveBeenCalled()
+      expect(prismaMock.user.findUnique).not.toHaveBeenCalled()
     })
+
+    it.each(['x-api-key', 'authorization'])(
+      'refuses protected and admin procedures for a super admin API key sent as %s',
+      async (header) => {
+        authorizeApiKeyMock.mockResolvedValue({
+          id: 'api-key-2',
+          user: { ...apiKeyOwner, role: Role.SUPER_ADMIN },
+        })
+        const rawKey = header === 'authorization' ? 'ApiKey valid-app-key' : 'valid-app-key'
+        const context = await createMobileTRPCFetchContext(
+          createFetchContextOptions({ [header]: rawKey }),
+        )
+        const caller = accessRouter.createCaller(context)
+
+        await expect(caller.public()).resolves.toBe('ok')
+        await expect(caller.protected()).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+        await expect(caller.admin()).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+        expect(consumeRequestMock).toHaveBeenCalledTimes(3)
+      },
+    )
 
     it('uses the Bearer user when no API key is sent', async () => {
       verifyTokenMock.mockResolvedValue({ sub: 'clerk-user-1' })
-      prismaMock.user.findUnique
-        .mockResolvedValueOnce({ id: 'user-1' })
-        .mockResolvedValueOnce(signedInUser)
+      prismaMock.user.findUnique.mockResolvedValueOnce(signedInUser)
 
       const context = await createMobileTRPCFetchContext(
         createFetchContextOptions({ authorization: 'Bearer valid-token' }),
