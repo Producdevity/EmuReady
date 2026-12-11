@@ -15,7 +15,7 @@ function PrivacyPolicyPage() {
         <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-8">Privacy Policy</h1>
 
         <p className="text-gray-600 dark:text-gray-400 mb-8">
-          <strong>Last updated:</strong> December 10, 2026
+          <strong>Last updated:</strong> December 12, 2026
         </p>
 
         <div className="space-y-8">
@@ -176,7 +176,12 @@ function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>Cloudflare:</strong> Delivery of all site traffic, storage of uploaded
-                files, and human verification (Turnstile)
+                files, human verification (Turnstile), and Cloudflare Web Analytics. Web Analytics
+                counts page visits and measures load times for every visitor. It sets no cookies and
+                does not identify you; it records the page, the referring site, and your browser,
+                operating system, device type and country. Cloudflare also sets two security
+                cookies, __cf_bm and _cfuvid, that help it tell people from bots and limit abusive
+                traffic.
               </li>
               <li>
                 <strong>Supabase:</strong> Database
