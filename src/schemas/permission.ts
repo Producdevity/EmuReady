@@ -90,16 +90,6 @@ export const GetPermissionMatrixSchema = z
   })
   .optional()
 
-export const ValidateRolePermissionSchema = z.object({
-  role: z.nativeEnum(Role),
-  permissionKey: z.string(),
-})
-
-export const CheckUserPermissionSchema = z.object({
-  userId: z.string().uuid(),
-  permissionKey: z.string(),
-})
-
 export const BulkPermissionActionSchema = z.object({
   action: z.enum(['assign', 'remove']),
   rolePermissions: z.array(
@@ -109,17 +99,6 @@ export const BulkPermissionActionSchema = z.object({
     }),
   ),
 })
-
-export type CreatePermissionInput = z.infer<typeof CreatePermissionSchema>
-export type UpdatePermissionInput = z.infer<typeof UpdatePermissionSchema>
-export type GetAllPermissionsInput = z.infer<typeof GetAllPermissionsSchema>
-export type GetRolePermissionsInput = z.infer<typeof GetRolePermissionsSchema>
-export type AssignPermissionToRoleInput = z.infer<typeof AssignPermissionToRoleSchema>
-export type RemovePermissionFromRoleInput = z.infer<typeof RemovePermissionFromRoleSchema>
-export type BulkUpdateRolePermissionsInput = z.infer<typeof BulkUpdateRolePermissionsSchema>
-export type GetPermissionLogsInput = z.infer<typeof GetPermissionLogsSchema>
-export type GetPermissionMatrixInput = z.infer<typeof GetPermissionMatrixSchema>
-export type BulkPermissionActionInput = z.infer<typeof BulkPermissionActionSchema>
 
 export const GetPermissionLogByIdSchema = z.object({
   id: z.string().uuid(),
@@ -142,8 +121,3 @@ export const ExportPermissionLogsSchema = z.object({
   userId: z.string().uuid().optional(),
   action: z.nativeEnum(PermissionActionType).optional(),
 })
-
-export type GetPermissionLogByIdInput = z.infer<typeof GetPermissionLogByIdSchema>
-export type GetPermissionTimelineInput = z.infer<typeof GetPermissionTimelineSchema>
-export type GetUserPermissionActivityInput = z.infer<typeof GetUserPermissionActivitySchema>
-export type ExportPermissionLogsInput = z.infer<typeof ExportPermissionLogsSchema>

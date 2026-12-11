@@ -53,12 +53,6 @@ export const CACHE_DURATIONS = {
   STATIC_GC: ms.days(2),
 } as const
 
-// Rate limiting
-export const RATE_LIMITS = {
-  REQUESTS_PER_WINDOW: 100,
-  WINDOW_SIZE_MS: ms.minutes(1),
-} as const
-
 // Game submission limits
 // Users can only add this many more games than they have listings (listings + pc-listings)
 // This encourages users to contribute compatibility reports rather than just adding games

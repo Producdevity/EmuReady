@@ -95,11 +95,6 @@ const PURIFY_CONFIG: Config = {
   FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover'],
 }
 
-const TEXT_ONLY_CONFIG: Config = {
-  ALLOWED_TAGS: [],
-  ALLOWED_ATTR: [],
-}
-
 let purify: DOMPurify | null = null
 
 function getPurify(): DOMPurify {
@@ -150,10 +145,6 @@ function escapeHtml(markdownText: string): string {
   )
 }
 
-function escapePlainText(markdownText: string): string {
-  return escapeHtml(markdownText).replace(/\s+/g, ' ').trim()
-}
-
 function renderMarkdown(markdownText: string): string {
   return sanitizeHtml(md.render(markdownText))
 }
@@ -185,20 +176,6 @@ export function hasMarkdownSyntax(text: string): boolean {
   ]
 
   return markdownPatterns.some((pattern) => pattern.test(text))
-}
-
-export function stripMarkdown(markdownText: string): string {
-  if (!markdownText) return ''
-
-  try {
-    const html = md.render(markdownText)
-    const textOnly = sanitizeHtml(html, TEXT_ONLY_CONFIG)
-
-    return textOnly.replace(/\s+/g, ' ').trim()
-  } catch (error) {
-    console.warn('Stripping markdown failed:', error)
-    return escapePlainText(markdownText)
-  }
 }
 
 export function validateMarkdown(markdownText: string): {

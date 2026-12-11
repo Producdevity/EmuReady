@@ -308,11 +308,6 @@ export const GetPcListingReportsSchema = z
   .superRefine(refinePaginationOffset)
   .optional()
 
-export const VerifyPcListingSchema = z.object({
-  pcListingId: z.string().uuid(),
-  notes: z.string().max(500).optional(),
-})
-
 export const RemovePcListingVerificationSchema = z.object({
   verificationId: z.string().uuid(),
 })
@@ -324,12 +319,3 @@ export const GetPcListingVerificationsSchema = z.object({
 export const GetPcListingForUserEditSchema = z.object({
   id: z.string().uuid(),
 })
-
-export type CreatePcListingInput = z.infer<typeof CreatePcListingSchema>
-export type GetPcListingsInput = z.infer<typeof GetPcListingsSchema>
-export type UpdatePcListingInput = z.infer<typeof UpdatePcListingUserSchema>
-export type VotePcListingInput = z.infer<typeof VotePcListingSchema>
-export type CreatePcListingCommentInput = z.infer<typeof CreatePcListingCommentSchema>
-export type UpdatePcListingCommentInput = z.infer<typeof UpdatePcListingCommentSchema>
-export type CreatePcListingReportInput = z.infer<typeof CreatePcListingReportSchema>
-export type VerifyPcListingInput = z.infer<typeof VerifyPcListingSchema>

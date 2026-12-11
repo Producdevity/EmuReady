@@ -56,12 +56,3 @@ export function isRetryableTransactionError(error: unknown): boolean {
   // Prisma's raw-query path preserves PostgreSQL conflicts inside P2010, rather than P2034.
   return cause.originalCode === '40001' || cause.originalCode === '40P01'
 }
-
-export function getConstraintField(error: unknown): string | null {
-  if (isPrismaError(error, PRISMA_ERROR_CODES.UNIQUE_CONSTRAINT_VIOLATION)) {
-    // P2002 errors include metadata about the constraint
-    const prismaError = error as { meta?: { target?: string[] } }
-    return prismaError.meta?.target?.[0] ?? null
-  }
-  return null
-}

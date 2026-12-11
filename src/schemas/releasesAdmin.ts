@@ -17,7 +17,6 @@ export const AdminListReleasesSchema = z.object({
 })
 
 export type AdminCreateReleaseInput = z.infer<typeof AdminCreateReleaseSchema>
-export type AdminListReleasesInput = z.infer<typeof AdminListReleasesSchema>
 
 export const AdminGetUploadUrlSchema = AdminCreateReleaseSchema.pick({
   channel: true,
@@ -37,11 +36,7 @@ export const AdminPublishLatestSchema = AdminCreateReleaseSchema.pick({
   notesUrl: z.string().url().optional(),
 })
 
-export type AdminGetUploadUrlInput = z.infer<typeof AdminGetUploadUrlSchema>
-export type AdminPublishLatestInput = z.infer<typeof AdminPublishLatestSchema>
-
 export const AdminDeleteReleaseSchema = z.object({
   id: z.string().uuid(),
   deleteFromR2: z.boolean().optional(),
 })
-export type AdminDeleteReleaseInput = z.infer<typeof AdminDeleteReleaseSchema>

@@ -60,4 +60,3 @@ const extendedClient = basePrisma.$extends({
 })
 
 export const prisma = extendedClient as unknown as PrismaClient
-export type ExtendedPrismaClient = typeof extendedClient

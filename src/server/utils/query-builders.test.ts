@@ -5,11 +5,7 @@ import {
   buildApprovalStatusFilter,
   buildSearchFilter,
   buildNsfwFilter,
-  combineWhereConditions,
-  buildDateRangeFilter,
   buildArrayFilter,
-  buildRelationFilter,
-  buildExistenceFilter,
 } from './query-builders'
 
 describe('query-builders', () => {
@@ -160,67 +156,6 @@ describe('query-builders', () => {
     })
   })
 
-  describe('combineWhereConditions', () => {
-    it('should return empty object for no conditions', () => {
-      expect(combineWhereConditions([])).toEqual({})
-      expect(combineWhereConditions([undefined])).toEqual({})
-    })
-
-    it('should return single condition without wrapping', () => {
-      const condition = { status: 'active' }
-      expect(combineWhereConditions([condition])).toEqual(condition)
-    })
-
-    it('should combine with AND by default', () => {
-      const conditions = [{ status: 'active' }, { type: 'public' }]
-      expect(combineWhereConditions(conditions)).toEqual({
-        AND: conditions,
-      })
-    })
-
-    it('should combine with OR when specified', () => {
-      const conditions = [{ status: 'active' }, { status: 'pending' }]
-      expect(combineWhereConditions(conditions, 'OR')).toEqual({
-        OR: conditions,
-      })
-    })
-  })
-
-  describe('buildDateRangeFilter', () => {
-    it('should return undefined for no dates', () => {
-      expect(buildDateRangeFilter()).toBeUndefined()
-    })
-
-    it('should handle start date only', () => {
-      const date = new Date('2024-01-01')
-      expect(buildDateRangeFilter(date)).toEqual({
-        createdAt: { gte: date },
-      })
-    })
-
-    it('should handle end date only', () => {
-      const date = new Date('2024-12-31')
-      expect(buildDateRangeFilter(null, date)).toEqual({
-        createdAt: { lte: date },
-      })
-    })
-
-    it('should handle date range', () => {
-      const start = new Date('2024-01-01')
-      const end = new Date('2024-12-31')
-      expect(buildDateRangeFilter(start, end)).toEqual({
-        createdAt: { gte: start, lte: end },
-      })
-    })
-
-    it('should support custom field names', () => {
-      const date = new Date('2024-01-01')
-      expect(buildDateRangeFilter(date, null, 'updatedAt')).toEqual({
-        updatedAt: { gte: date },
-      })
-    })
-  })
-
   describe('buildArrayFilter', () => {
     it('should return undefined for empty arrays', () => {
       expect(buildArrayFilter([], 'id')).toBeUndefined()
@@ -231,43 +166,6 @@ describe('query-builders', () => {
       const ids = ['1', '2', '3']
       expect(buildArrayFilter(ids, 'id')).toEqual({
         id: { in: ids },
-      })
-    })
-  })
-
-  describe('buildRelationFilter', () => {
-    it('should build some filter by default', () => {
-      const condition = { status: 'active' }
-      expect(buildRelationFilter('posts', condition)).toEqual({
-        posts: { some: condition },
-      })
-    })
-
-    it('should support none filter', () => {
-      const condition = { status: 'deleted' }
-      expect(buildRelationFilter('posts', condition, 'none')).toEqual({
-        posts: { none: condition },
-      })
-    })
-
-    it('should support every filter', () => {
-      const condition = { approved: true }
-      expect(buildRelationFilter('posts', condition, 'every')).toEqual({
-        posts: { every: condition },
-      })
-    })
-  })
-
-  describe('buildExistenceFilter', () => {
-    it('should build exists filter', () => {
-      expect(buildExistenceFilter('posts', true)).toEqual({
-        posts: { some: {} },
-      })
-    })
-
-    it('should build not exists filter', () => {
-      expect(buildExistenceFilter('posts', false)).toEqual({
-        posts: { none: {} },
       })
     })
   })

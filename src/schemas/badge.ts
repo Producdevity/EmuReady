@@ -85,11 +85,6 @@ export const GetUserBadgesSchema = z.object({
   userId: z.string().uuid('Invalid user ID'),
 })
 
-export const RemoveBadgeByIdSchema = z.object({
-  userId: z.string().uuid('Invalid user ID'),
-  badgeId: z.string().uuid('Invalid badge ID'),
-})
-
 export const BulkAssignBadgesSchema = z.object({
   userIds: z.array(z.string().uuid('Invalid user ID')).min(1, 'At least one user ID is required'),
   badgeId: z.string().uuid('Invalid badge ID'),

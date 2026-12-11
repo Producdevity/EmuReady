@@ -44,9 +44,6 @@ export const TitleIdProviderSchema = z.object({
 })
 
 export type TitleIdPlatformId = z.infer<typeof TitleIdPlatformIdSchema>
-export type TitleIdSearchInput = z.input<typeof TitleIdSearchInputSchema>
-export type TitleIdStatsInput = z.input<typeof TitleIdStatsInputSchema>
 export type TitleIdSearchResult = z.infer<typeof TitleIdSearchResultSchema>
-export type TitleIdSearchResponse = z.infer<typeof TitleIdSearchResponseSchema>
 export type TitleIdStats = z.infer<typeof TitleIdStatsSchema>
 export type TitleIdProviderInfo = z.infer<typeof TitleIdProviderSchema>

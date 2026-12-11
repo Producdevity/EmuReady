@@ -1,4 +1,3 @@
-import { AppError } from '@/lib/errors'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import type { Prisma, PrismaClient } from '@orm/client'
 
@@ -7,13 +6,6 @@ interface TransactionOptions {
   retryDelay?: number
   timeout?: number
   isolationLevel?: Prisma.TransactionIsolationLevel
-}
-
-interface TransactionOperation {
-  name: string
-  execute: (tx: Prisma.TransactionClient) => Promise<unknown>
-  onSuccess?: (result: unknown, tx: Prisma.TransactionClient) => Promise<void>
-  onError?: (error: unknown, tx: Prisma.TransactionClient) => Promise<void>
 }
 
 interface BatchOptions {
@@ -64,73 +56,6 @@ export async function withRetryTransaction<T>(
   }
 
   throw lastError
-}
-
-export async function transactionalBatch<T>(
-  prisma: PrismaClient,
-  operations: TransactionOperation[],
-): Promise<T> {
-  return withRetryTransaction(prisma, async (tx) => {
-    const results: unknown[] = []
-
-    for (const operation of operations) {
-      try {
-        const result = await operation.execute(tx)
-        results.push(result)
-
-        if (operation.onSuccess) {
-          await operation.onSuccess(result, tx)
-        }
-      } catch (error) {
-        if (operation.onError) {
-          await operation.onError(error, tx)
-        }
-        throw error
-      }
-    }
-
-    return results as T
-  })
-}
-
-export async function withOptimisticLock<T>(
-  prisma: PrismaClient,
-  model: {
-    findUnique: (args: { where: { id: string } }) => Promise<Record<string, unknown> | null>
-    update: (args: {
-      where: { id: string }
-      data: Record<string, unknown>
-    }) => Promise<Record<string, unknown>>
-  },
-  id: string,
-  versionField: string,
-  updateFn: (current: Record<string, unknown>, tx: Prisma.TransactionClient) => Promise<T>,
-): Promise<T> {
-  return withRetryTransaction(prisma, async (tx) => {
-    const current = await model.findUnique({
-      where: { id },
-    })
-
-    if (!current) throw AppError.notFound('Record not found')
-
-    const currentVersion = current[versionField]
-    const result = await updateFn(current, tx)
-
-    const updated = await model.findUnique({ where: { id } })
-
-    if (!updated) throw AppError.notFound('Record not found after update')
-
-    if (updated[versionField] !== currentVersion) {
-      throw AppError.conflict('Record was modified by another process')
-    }
-
-    await model.update({
-      where: { id },
-      data: { [versionField]: (currentVersion as number) + 1 },
-    })
-
-    return result
-  })
 }
 
 export async function batchOperations<T>(
