@@ -269,6 +269,30 @@ function firstUnionOption(schema: Record<string, unknown>): Record<string, unkno
   return options.find((option) => option.type !== 'null' && !option.not) ?? schema
 }
 
+function isNonEmptyRecord(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && Object.keys(value).length > 0
+}
+
+function generateArrayExample(items: unknown): unknown[] {
+  if (!isRecord(items)) return []
+
+  switch (items.type) {
+    case 'string':
+      return items.format === 'uuid'
+        ? ['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222']
+        : ['example1', 'example2']
+    case 'number':
+    case 'integer':
+      return [1, 2]
+    case 'object': {
+      const nestedExample = generateExampleFromSchema(items)
+      return isNonEmptyRecord(nestedExample) ? [nestedExample] : []
+    }
+    default:
+      return []
+  }
+}
+
 function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown {
   const resolvedSchema = resolveReferencedSchema(jsonSchema)
   const schemaType = resolvedSchema.type as string | undefined
@@ -316,49 +340,13 @@ function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown
           example[propName] = generateScalarExample(propName, propSchema)
           break
         case 'array':
-          // Handle array types
-          const items = propSchema.items as Record<string, unknown> | undefined
-          if (items) {
-            const itemType = items.type as string
-            const itemFormat = items.format as string | undefined
-
-            if (itemType === 'string' && itemFormat === 'uuid') {
-              // For UUID arrays like commentIds
-              example[propName] = [
-                '11111111-1111-1111-1111-111111111111',
-                '22222222-2222-2222-2222-222222222222',
-              ]
-            } else if (itemType === 'string') {
-              example[propName] = ['example1', 'example2']
-            } else if (itemType === 'number' || itemType === 'integer') {
-              example[propName] = [1, 2]
-            } else if (itemType === 'object') {
-              // Recursively generate example for nested object
-              const nestedExample = generateExampleFromSchema(items)
-              example[propName] =
-                typeof nestedExample === 'object' &&
-                nestedExample !== null &&
-                Object.keys(nestedExample).length > 0
-                  ? [nestedExample]
-                  : []
-            } else {
-              example[propName] = []
-            }
-          } else {
-            example[propName] = []
-          }
+          example[propName] = generateArrayExample(propSchema.items)
           break
-        case 'object':
-          // Recursively generate example for nested object
-          const nestedObjExample = generateExampleFromSchema(propSchema)
-          if (
-            typeof nestedObjExample === 'object' &&
-            nestedObjExample !== null &&
-            Object.keys(nestedObjExample).length > 0
-          ) {
-            example[propName] = nestedObjExample
-          }
+        case 'object': {
+          const nestedExample = generateExampleFromSchema(propSchema)
+          if (isNonEmptyRecord(nestedExample)) example[propName] = nestedExample
           break
+        }
         default:
           if (propSchema.default !== undefined) {
             example[propName] = propSchema.default

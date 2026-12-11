@@ -110,19 +110,7 @@ export class SoCsRepository extends BaseRepository {
     const exists = await this.existsByName(data.name)
     if (exists) throw ResourceError.soc.alreadyExists(data.name)
 
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.soC.create({
-          data: {
-            ...data,
-            architecture: data.architecture ?? null,
-            processNode: data.processNode ?? null,
-            cpuCores: data.cpuCores ?? null,
-            gpuModel: data.gpuModel ?? null,
-          },
-        }),
-      'SoC',
-    )
+    return this.handleDatabaseOperation(() => this.prisma.soC.create({ data }), 'SoC')
   }
 
   async update(id: string, data: Partial<UpdateSoCInput>): Promise<SoC> {
@@ -137,17 +125,7 @@ export class SoCsRepository extends BaseRepository {
     }
 
     return this.handleDatabaseOperation(
-      () =>
-        this.prisma.soC.update({
-          where: { id },
-          data: {
-            ...data,
-            architecture: data.architecture ?? undefined,
-            processNode: data.processNode ?? undefined,
-            cpuCores: data.cpuCores ?? undefined,
-            gpuModel: data.gpuModel ?? undefined,
-          },
-        }),
+      () => this.prisma.soC.update({ where: { id }, data }),
       'SoC',
     )
   }

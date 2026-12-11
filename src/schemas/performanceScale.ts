@@ -16,14 +16,14 @@ export const GetPerformanceScaleByIdSchema = z.object({ id: SignedInt32Schema })
 export const CreatePerformanceScaleSchema = z.object({
   label: z.string().min(1),
   rank: SignedInt32Schema,
-  description: z.string().optional(),
+  description: z.string().nullish(),
 })
 
 export const UpdatePerformanceScaleSchema = z.object({
   id: SignedInt32Schema,
   label: z.string().min(1),
   rank: SignedInt32Schema,
-  description: z.string().optional(),
+  description: z.string().nullish(),
 })
 
 export const DeletePerformanceScaleSchema = z

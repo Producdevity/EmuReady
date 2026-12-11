@@ -249,10 +249,6 @@ describe('Permission System', () => {
         expect(canBanUser(null, Role.USER)).toBe(false)
         expect(canBanUser(undefined, Role.USER)).toBe(false)
       })
-      it('should return false for null/undefined target role', () => {
-        expect(canBanUser(Role.ADMIN, null as any)).toBe(false)
-        expect(canBanUser(Role.ADMIN, undefined as any)).toBe(false)
-      })
     })
   })
 

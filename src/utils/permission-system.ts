@@ -101,7 +101,7 @@ export function roleIncludesRole(userRole: Maybe<Role>, requiredRole: Role): boo
 }
 
 export function canBanUser(actorRole: Maybe<Role>, targetRole: Role): boolean {
-  if (!actorRole || !targetRole) return false
+  if (!actorRole) return false
   if (actorRole === Role.SUPER_ADMIN) return true // Super admin is basically God
 
   const actorRoleIndex = ROLE_HIERARCHY.indexOf(actorRole)

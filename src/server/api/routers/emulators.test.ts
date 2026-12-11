@@ -5,7 +5,14 @@ import { ApprovalStatus, Prisma, Role } from '@orm'
 
 vi.unmock('@/server/api/trpc')
 const database = vi.hoisted(() => ({
-  emulator: { findMany: vi.fn(), count: vi.fn() },
+  emulator: {
+    findMany: vi.fn(),
+    count: vi.fn(),
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    update: vi.fn(),
+  },
+  verifiedDeveloper: { findUnique: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 
@@ -118,5 +125,50 @@ describe('public emulator list', () => {
     const where = { pcListings: { some: { status: ApprovalStatus.APPROVED } } }
     expect(database.emulator.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
     expect(database.emulator.count).toHaveBeenCalledWith({ where })
+  })
+})
+
+describe('emulator updates', () => {
+  const id = '00000000-0000-4000-a000-000000000001'
+  const permissions = [PERMISSIONS.MANAGE_EMULATORS]
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    database.emulator.findUnique.mockResolvedValue({ id, name: 'Edn' })
+    database.emulator.findFirst.mockResolvedValue(null)
+  })
+
+  it('keeps the logo, description and links when only the name is sent', async () => {
+    await caller(Role.ADMIN, permissions).update({ id, name: 'Eden' })
+
+    expect(database.emulator.update).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ where: { id }, data: { name: 'Eden' } }),
+    )
+  })
+
+  it('empties fields that are sent as null', async () => {
+    await caller(Role.ADMIN, permissions).update({ id, name: 'Eden', logo: null })
+
+    expect(database.emulator.update).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ data: { name: 'Eden', logo: null } }),
+    )
+  })
+
+  it('refuses a name that another emulator has', async () => {
+    database.emulator.findFirst.mockResolvedValue({ id: 'other', name: 'Eden' })
+
+    await expect(
+      caller(Role.ADMIN, permissions).update({ id, name: 'Eden' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    expect(database.emulator.update).not.toHaveBeenCalled()
+  })
+
+  it('refuses developers who are not verified for the emulator', async () => {
+    database.verifiedDeveloper.findUnique.mockResolvedValue(null)
+
+    await expect(
+      caller(Role.DEVELOPER, permissions).update({ id, name: 'Eden' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    expect(database.emulator.update).not.toHaveBeenCalled()
   })
 })
