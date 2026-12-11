@@ -45,7 +45,7 @@ import {
   getRiskOnlyReviewPage,
 } from '@/server/services/review-risk.service'
 import { listingStatsCache } from '@/server/utils/cache/instances'
-import { generateEmulatorConfig } from '@/server/utils/emulator-config/emulator-detector'
+import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
 import { paginate } from '@/server/utils/pagination'
 import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role } from '@orm'
@@ -529,34 +529,23 @@ export const adminRouter = createTRPCRouter({
       if (!verifiedDeveloper) return ResourceError.listing.mustBeVerifiedToViewConfigs()
     }
 
-    try {
-      // Generate config using the emulator detector
-      const configResult = generateEmulatorConfig({
-        listingId: listing.id,
-        gameId: listing.game.id,
-        emulatorName: listing.emulator.name,
-        customFieldValues: listing.customFieldValues.map((cfv) => ({
-          customFieldDefinition: cfv.customFieldDefinition,
-          value: cfv.value,
-        })),
-      })
+    const configResult = generateEmulatorConfig({
+      listingId: listing.id,
+      emulatorName: listing.emulator.name,
+      customFieldValues: listing.customFieldValues,
+      target: 'file',
+    })
 
-      return {
-        type: configResult.type,
-        filename: configResult.filename,
-        content: configResult.serialized,
-        listing: {
-          id: listing.id,
-          game: listing.game.title,
-          system: listing.game.system.name,
-          emulator: listing.emulator.name,
-        },
-      }
-    } catch (error) {
-      console.error('Error generating config:', error)
-      return AppError.internalError(
-        `Failed to generate config: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      )
+    return {
+      type: configResult.type,
+      filename: configResult.filename,
+      content: configResult.serialized,
+      listing: {
+        id: listing.id,
+        game: listing.game.title,
+        system: listing.game.system.name,
+        emulator: listing.emulator.name,
+      },
     }
   }),
 })

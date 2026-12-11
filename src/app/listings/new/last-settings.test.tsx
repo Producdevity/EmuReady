@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import NewPcListingPage from '@/app/pc-listings/new/NewPcListingPage'
 import storageKeys from '@/data/storageKeys'
@@ -160,16 +160,21 @@ async function prepareForm(kind: 'handheld' | 'pc') {
   return { queryClient }
 }
 
+function getFeature(choice: 'Not set' | 'Off' | 'On') {
+  const group = screen.getByRole('radiogroup', { name: 'Enable feature' })
+  return within(group).getByRole('radio', { name: choice })
+}
+
 describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) => {
   it('applies settings only on request and preserves the other report fields', async () => {
     storage.setItem(settingsKey, JSON.stringify(createLastEmulatorSettings(values)))
     await prepareForm(kind)
     expect(screen.getByLabelText('Emulator Version')).toHaveValue('')
-    expect(screen.getByRole('checkbox', { name: 'Enable feature' })).toBeChecked()
+    expect(getFeature('On')).toBeChecked()
     expect(screen.getByRole('slider', { name: 'Scale slider' })).toHaveValue('5')
     fireEvent.click(await screen.findByRole('button', { name: 'Use last settings' }))
     expect(screen.getByLabelText('Emulator Version')).toHaveValue('1.2.3')
-    expect(screen.getByRole('checkbox', { name: 'Enable feature' })).not.toBeChecked()
+    expect(getFeature('Off')).toBeChecked()
     expect(screen.getByRole('slider', { name: 'Scale slider' })).toHaveValue('0')
     expect(screen.getByLabelText('Notes')).toHaveValue('Keep these report notes')
     fireEvent.click(screen.getByRole('button', { name: 'Create Compatibility Report' }))
@@ -186,6 +191,47 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
       }),
     )
     await waitFor(() => expect(mocks.push).toHaveBeenCalled())
+  })
+
+  it('does not answer settings that nobody filled in', async () => {
+    const choice = customField(13, CustomFieldType.SELECT, {
+      label: 'Backend',
+      options: [{ value: 'vulkan', label: 'Vulkan' }],
+    })
+    definitions = [
+      ...definitions.map((field) => ({ ...field, defaultValue: null })),
+      { ...choice, emulator, category: null },
+    ]
+    await prepareForm(kind)
+    expect(getFeature('Not set')).toBeChecked()
+    expect(screen.getByRole('spinbutton', { name: 'Scale' })).toHaveValue(null)
+    expect(screen.getByRole('combobox', { name: 'Backend' })).toHaveDisplayValue('Not set')
+    fireEvent.click(getFeature('Off'))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Compatibility Report' }))
+    const mutation = kind === 'handheld' ? mocks.handheld : mocks.pc
+    await waitFor(() => expect(mutation).toHaveBeenCalledOnce())
+    expect(mutation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customFieldValues: [
+          { customFieldDefinitionId: fieldId(10), value: null },
+          { customFieldDefinitionId: fieldId(11), value: false },
+          { customFieldDefinitionId: fieldId(12), value: null },
+          { customFieldDefinitionId: fieldId(13), value: null },
+        ],
+      }),
+    )
+  })
+
+  it('asks for an answer to a required setting that has no default', async () => {
+    definitions[1].isRequired = true
+    definitions[1].defaultValue = null
+    await prepareForm(kind)
+    const group = screen.getByRole('radiogroup', { name: 'Enable feature' })
+    expect(within(group).queryByRole('radio', { name: 'Not set' })).not.toBeInTheDocument()
+    expect(within(group).queryByRole('radio', { checked: true })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Create Compatibility Report' }))
+    expect(await screen.findByText('Enable feature is required')).toBeInTheDocument()
+    expect(kind === 'handheld' ? mocks.handheld : mocks.pc).not.toHaveBeenCalled()
   })
 
   it('keeps manual custom settings instead of offering to overwrite them', async () => {
@@ -298,7 +344,6 @@ async function importConfig(readText: () => Promise<string>) {
   })
 }
 
-const getFeature = () => screen.getByRole('checkbox', { name: 'Enable feature' })
 const shaderCacheOff = '[Renderer]\nuse_disk_shader_cache=false\n'
 const shaderCacheOn = '[Renderer]\nuse_disk_shader_cache=true\n'
 
@@ -309,9 +354,9 @@ it('keeps the settings of the newest file when an older one is read later', asyn
   const older = Promise.withResolvers<string>()
   await importConfig(() => older.promise)
   await importConfig(async () => shaderCacheOff)
-  expect(getFeature()).not.toBeChecked()
+  expect(getFeature('Off')).toBeChecked()
   await act(async () => older.resolve(shaderCacheOn))
-  expect(getFeature()).not.toBeChecked()
+  expect(getFeature('Off')).toBeChecked()
 })
 
 it('drops an import when the emulator was chosen again in the meantime', async () => {
@@ -322,9 +367,9 @@ it('drops an import when the emulator was chosen again in the meantime', async (
   await importConfig(() => config.promise)
   fireEvent.click(screen.getByRole('button', { name: 'Change emulator' }))
   await chooseOption('Emulator', 'Eden', /Eden/)
-  await screen.findByRole('checkbox', { name: 'Enable feature' })
+  await screen.findByRole('radiogroup', { name: 'Enable feature' })
   await act(async () => config.resolve(shaderCacheOff))
-  expect(getFeature()).toBeChecked()
+  expect(getFeature('On')).toBeChecked()
 })
 
 it('keeps an imported configuration instead of replacing it with saved settings', async () => {
@@ -335,7 +380,7 @@ it('keeps an imported configuration instead of replacing it with saved settings'
   await screen.findByRole('button', { name: 'Use last settings' })
   await importConfig(async () => '[Renderer]\nuse_disk_shader_cache=true\n')
   await screen.findByText(/Filled 0 fields/)
-  expect(screen.getByRole('checkbox', { name: 'Enable feature' })).toBeChecked()
+  expect(getFeature('On')).toBeChecked()
   expect(screen.queryByRole('button', { name: 'Use last settings' })).not.toBeInTheDocument()
 })
 
@@ -343,9 +388,20 @@ it('keeps an answer when the imported file does not contain that setting', async
   emulator.name = 'Eden'
   definitions[1].name = 'disk_shader_cache'
   await prepareForm('handheld')
-  fireEvent.click(getFeature())
-  expect(getFeature()).not.toBeChecked()
+  fireEvent.click(getFeature('Off'))
+  expect(getFeature('Off')).toBeChecked()
   await importConfig(async () => '[Renderer]\nbackend=1\n')
   await screen.findByText(/Filled 0 fields/)
-  expect(getFeature()).not.toBeChecked()
+  expect(getFeature('Off')).toBeChecked()
+})
+
+it('asks to review only required fields that are still empty after an import', async () => {
+  emulator.name = 'Eden'
+  definitions[1].isRequired = true
+  const audio = customField(13, CustomFieldType.TEXT, { label: 'Audio', isRequired: true })
+  definitions.push({ ...audio, emulator, category: null })
+  await prepareForm('handheld')
+  await importConfig(async () => '[Renderer]\nbackend=1\n')
+  expect(await screen.findByText(/Missing:/)).toHaveTextContent('Missing: Audio.')
+  expect(toast.info).toHaveBeenCalledExactlyOnceWith('Review manually: Audio')
 })

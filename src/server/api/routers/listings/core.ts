@@ -38,7 +38,6 @@ import {
 import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
-import { normalizeCustomFieldValues } from '@/server/utils/custom-field-values'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { updateListingVoteCounts } from '@/server/utils/vote-counts'
@@ -179,7 +178,6 @@ export const coreRouter = createTRPCRouter({
       userRole: ctx.session.user.role,
       ...payload,
       notes: payload.notes ?? null,
-      customFieldValues: normalizeCustomFieldValues(payload.customFieldValues),
     })
 
     // Post-create side effects (trust, cache)

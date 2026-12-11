@@ -12,7 +12,7 @@ import { recordReportPublished } from '@/server/notifications/events/report-even
 import { hiddenCommentSubtreeIds, threadAuthorIds } from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
-import { toPrismaCustomFieldValue } from '@/server/utils/prisma-json'
+import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { validateCustomFields } from '@/server/utils/validate-custom-fields'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -768,7 +768,7 @@ export class PcListingsRepository extends BaseRepository {
     os: PcOs
     osVersion: string
     notes?: string | null
-    customFieldValues?: { customFieldDefinitionId: string; value: unknown }[] | null
+    customFieldValues?: { customFieldDefinitionId: string; value?: unknown }[] | null
   }): Promise<
     Prisma.PcListingGetPayload<{ include: typeof PcListingsRepository.includes.forList }>
   > {
@@ -854,15 +854,12 @@ export class PcListingsRepository extends BaseRepository {
         },
       })
 
-      if (customFieldValues && customFieldValues.length > 0) {
-        await tx.pcListingCustomFieldValue.createMany({
-          data: customFieldValues.map((cfv) => ({
-            pcListingId: pcListing.id,
-            customFieldDefinitionId: cfv.customFieldDefinitionId,
-            value: toPrismaCustomFieldValue(cfv.value),
-          })),
-        })
-      }
+      await tx.pcListingCustomFieldValue.createMany({
+        data: toCustomFieldValueRows(customFieldValues).map((row) => ({
+          pcListingId: pcListing.id,
+          ...row,
+        })),
+      })
 
       if (status === ApprovalStatus.APPROVED) {
         await recordReportPublished(tx, {

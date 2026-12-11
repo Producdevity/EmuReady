@@ -30,7 +30,7 @@ import { api } from '@/lib/api'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import toast from '@/lib/toast'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
-import { getCustomFieldDefaultValue } from '@/utils/custom-fields'
+import { getCustomFieldFormValues } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { PcOs } from '@orm'
 import createDynamicPcListingSchema from './form-schemas/createDynamicPcListingSchema'
@@ -118,21 +118,10 @@ function AddPcListingPage() {
     const currentValues = form.getValues()
     form.reset(currentValues)
 
-    const currentCustomValues = form.getValues('customFieldValues') ?? []
-    const newCustomValues = parsedCustomFields.map((field) => {
-      const existingValueObj = currentCustomValues.find(
-        (cv) => cv.customFieldDefinitionId === field.id,
-      )
-      if (existingValueObj) return existingValueObj
-
-      const defaultValue = getCustomFieldDefaultValue(field, field.parsedOptions)
-
-      return {
-        customFieldDefinitionId: field.id,
-        value: defaultValue,
-      }
-    })
-    form.setValue('customFieldValues', newCustomValues)
+    form.setValue(
+      'customFieldValues',
+      getCustomFieldFormValues(parsedCustomFields, form.getValues('customFieldValues')),
+    )
   }, [customFieldIdsKey, form, parsedCustomFields])
 
   async function onSubmit(data: PcListingFormValues) {

@@ -42,7 +42,6 @@ import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
-import { normalizeCustomFieldValues } from '@/server/utils/custom-field-values'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { updatePcListingVoteCounts } from '@/server/utils/vote-counts'
@@ -156,7 +155,7 @@ export const coreRouter = createTRPCRouter({
       os: payload.os,
       osVersion: payload.osVersion,
       notes: payload.notes ?? null,
-      customFieldValues: normalizeCustomFieldValues(payload.customFieldValues),
+      customFieldValues: payload.customFieldValues,
     })
 
     await applyTrustAction({

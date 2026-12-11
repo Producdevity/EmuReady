@@ -26,8 +26,9 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { UpdateListingAdminSchema } from '@/schemas/listing'
 import { type RouterOutput } from '@/types/trpc'
+import { getCustomFieldFormValues } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { ApprovalStatus, CustomFieldType } from '@orm'
+import { ApprovalStatus } from '@orm'
 
 const STATUS_OPTIONS: SelectChoice<ApprovalStatus>[] = [
   { value: ApprovalStatus.PENDING, label: 'Pending' },
@@ -103,29 +104,9 @@ function ListingEditForm(props: Props) {
       currentIds.length === incomingIds.length && currentIds.every((id, i) => id === incomingIds[i])
     if (sameIds) return
 
-    // Preserve in-progress values when possible
-    const newCustomFieldValues = customFields.map((field) => {
-      const existingValue = current.find((v) => v.customFieldDefinitionId === field.id)
-
-      let value: unknown = existingValue?.value
-
-      if (value === null || value === undefined) {
-        if (field.defaultValue !== null && field.defaultValue !== undefined) {
-          value = field.defaultValue
-        } else if (field.type === CustomFieldType.BOOLEAN) {
-          value = false
-        } else {
-          value = null
-        }
-      }
-
-      return {
-        customFieldDefinitionId: field.id,
-        value,
-      }
-    })
-
-    setValue('customFieldValues', newCustomFieldValues)
+    // Saving a moderator's correction must not answer a setting on behalf of the report's author.
+    const fieldsWithoutDefaults = customFields.map((field) => ({ id: field.id, isRequired: false }))
+    setValue('customFieldValues', getCustomFieldFormValues(fieldsWithoutDefaults, current))
   }, [customFields, setValue, getValues])
 
   const onSubmit = (data: UpdateListingFormData) => {

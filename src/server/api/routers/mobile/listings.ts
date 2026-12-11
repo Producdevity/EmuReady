@@ -39,17 +39,14 @@ import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { ReportCommentService } from '@/server/services/report-comment.service'
-import { ConfigTypeUtils, type EmulatorConfigType } from '@/server/utils/emulator-config/constants'
-import {
-  detectEmulatorConfigType,
-  generateEmulatorConfig,
-} from '@/server/utils/emulator-config/emulator-detector'
+import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { updateListingVoteCounts } from '@/server/utils/vote-counts'
 import {
   handleCommentVoteTrustEffects,
   handleListingVoteTrustEffects,
 } from '@/server/utils/vote-trust-effects'
+import { EMULATOR_CONFIG_FORMATS, findEmulatorConfigType } from '@/shared/emulator-config/formats'
 import { isModerator } from '@/utils/permissions'
 import { ApprovalStatus, type PrismaClient, type Role } from '@orm/client'
 
@@ -184,9 +181,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       userRole: ctx.session.user.role,
       ...input,
       notes: input.notes ?? null,
-      customFieldValues: (input.customFieldValues
-        ? (input.customFieldValues as { customFieldDefinitionId: string; value: unknown }[])
-        : null) as { customFieldDefinitionId: string; value: unknown }[] | null,
     })
   }),
 
@@ -432,39 +426,24 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       if (!listing) return ResourceError.listing.notFound()
       await createUserBlockService(ctx.prisma).assertReportVisible(ctx.viewerId, listing.authorId)
 
-      const resolvedType: EmulatorConfigType | null = input.emulatorType
-        ? ConfigTypeUtils.isValidConfigType(input.emulatorType)
-          ? input.emulatorType
-          : null
-        : (() => {
-            try {
-              return detectEmulatorConfigType(listing.emulator.name)
-            } catch {
-              return null
-            }
-          })()
-
-      if (!resolvedType) return AppError.badRequest('Unsupported emulator type')
+      const configType = findEmulatorConfigType(input.emulatorType ?? listing.emulator.name)
+      if (!configType) return AppError.badRequest('Unsupported emulator type')
 
       const configResult = generateEmulatorConfig({
         listingId: listing.id,
         packageName: input.packageName,
-        gameId: listing.game.id,
-        emulatorName: listing.emulator.name,
-        customFieldValues: listing.customFieldValues.map((cfv) => ({
-          customFieldDefinition: cfv.customFieldDefinition,
-          value: cfv.value,
-        })),
-        configTypeOverride: resolvedType,
+        emulatorName: configType,
+        customFieldValues: listing.customFieldValues,
+        target: 'launch',
       })
 
-      const fileExtension = ConfigTypeUtils.getFileExtension(configResult.type)
+      const format = EMULATOR_CONFIG_FORMATS[configType]
 
       return {
         type: configResult.type,
-        filename: `${listing.game.id}${fileExtension}`,
+        filename: `${listing.game.id}.${format.extension}`,
         content: configResult.serialized,
-        mimeType: ConfigTypeUtils.getMimeType(configResult.type),
+        mimeType: format.mimeType,
         metadata: {
           gameTitle: listing.game.title,
           systemName: listing.game.system.name,

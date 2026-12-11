@@ -13,6 +13,7 @@ const database = vi.hoisted(() => {
     listing: { findUnique: vi.fn() },
     listingReport: { findUnique: vi.fn(), create: vi.fn() },
     pcListing: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
+    pcListingCustomFieldValue: { createMany: vi.fn() },
     pcListingReport: { findUnique: vi.fn(), create: vi.fn() },
     game: { findUnique: vi.fn() },
     cpu: { findUnique: vi.fn() },

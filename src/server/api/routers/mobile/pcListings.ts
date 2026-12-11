@@ -181,9 +181,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       os: input.os,
       osVersion: input.osVersion,
       notes: input.notes ?? null,
-      customFieldValues: (input.customFieldValues
-        ? (input.customFieldValues as { customFieldDefinitionId: string; value: unknown }[])
-        : null) as { customFieldDefinitionId: string; value: unknown }[] | null,
+      customFieldValues: input.customFieldValues,
     })
 
     await applyTrustAction({

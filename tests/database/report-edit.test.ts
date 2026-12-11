@@ -237,13 +237,13 @@ describe.each([
     })
   })
 
-  it('saves an answer without a value as empty', async () => {
+  it('removes an answer that is left empty', async () => {
     const { id, field, caller } = await createReportWithAnswer()
     const updated = await caller.update({
       id,
       customFieldValues: [{ customFieldDefinitionId: field.id }],
     })
-    expect(updated).toMatchObject({ customFieldValues: [{ value: null }] })
+    expect(updated).toMatchObject({ customFieldValues: [] })
   })
 
   it.each(Object.values(CustomFieldType))(

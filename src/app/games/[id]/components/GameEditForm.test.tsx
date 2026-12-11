@@ -91,7 +91,7 @@ it('saves a removed image as removed', async () => {
 
 it('puts a picked image in the selected field and returns to the form', async () => {
   await openForm()
-  fireEvent.click(screen.getByRole('button', { name: 'Box Art' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'Box Art' }))
   fireEvent.click(screen.getByRole('button', { name: 'Search for Box Art' }))
   fireEvent.click(screen.getByRole('button', { name: /^Pick image/ }))
 

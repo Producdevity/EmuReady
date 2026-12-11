@@ -4,7 +4,6 @@ import { UpdatePcListingUserSchema } from '@/schemas/pcListing'
 import { prisma } from '@/server/db'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
-import { normalizeCustomFieldValues } from '@/server/utils/custom-field-values'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, type Listing, PcOs, type PcListing, type Prisma, Role } from '@orm'
 import { adminRouter as handheldAdminRouter } from './listings/admin'
@@ -41,6 +40,8 @@ const models = vi.hoisted(() => ({
   pcListingVote: { findUnique: vi.fn(), count: vi.fn() },
   userBlock: { findMany: vi.fn() },
   verifiedDeveloper: { findFirst: vi.fn() },
+  listingCustomFieldValue: { createMany: vi.fn() },
+  pcListingCustomFieldValue: { createMany: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({
   prisma: { ...models, $transaction: transaction, $queryRaw: queryRaw },
@@ -243,7 +244,6 @@ describe('valid report persistence', () => {
         ...parsed,
         authorId: ownerId,
         userRole: Role.USER,
-        customFieldValues: normalizeCustomFieldValues(parsed.customFieldValues),
       }),
     ).toEqual(report)
     expect(models.listing.create).toHaveBeenCalledWith(
@@ -265,7 +265,6 @@ describe('valid report persistence', () => {
         gpuId: null,
         authorId: ownerId,
         userRole: Role.USER,
-        customFieldValues: normalizeCustomFieldValues(parsed.customFieldValues),
       }),
     ).toEqual(pcReport)
     expect(models.pcListing.create).toHaveBeenCalledWith(

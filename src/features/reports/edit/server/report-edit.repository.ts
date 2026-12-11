@@ -5,7 +5,7 @@ import { type UpdateListingUserSchema } from '@/schemas/listing'
 import { type UpdatePcListingUserSchema } from '@/schemas/pcListing'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
-import { toPrismaCustomFieldValue } from '@/server/utils/prisma-json'
+import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { validateCustomFields } from '@/server/utils/validate-custom-fields'
 import { Prisma } from '@orm/client'
 import { HANDHELD_EDIT_SELECT, PC_EDIT_SELECT } from './persistence/report-edit.prisma'
@@ -103,11 +103,5 @@ export class ReportEditRepository extends PrismaWriteRepository<ListingType> {
 
 function replaceCustomFieldValues(values: CustomFieldValues) {
   if (!values) return undefined
-  return {
-    deleteMany: {},
-    create: values.map((field) => ({
-      customFieldDefinitionId: field.customFieldDefinitionId,
-      value: toPrismaCustomFieldValue(field.value),
-    })),
-  }
+  return { deleteMany: {}, create: toCustomFieldValueRows(values) }
 }

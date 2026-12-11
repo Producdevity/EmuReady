@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parseEdenConfigFromIni } from '@/shared/emulator-config/eden/parser'
-import { type CustomFieldImportDefinition } from '@/shared/emulator-config/types'
-import { CustomFieldType } from '@orm'
+import { importEdenConfig } from '@/shared/emulator-config/eden/importer'
+import { type ImportField } from '@/shared/emulator-config/import-fields'
 import { convertToEdenConfig, serializeEdenConfig } from './eden.converter'
 
 type Answer = string | number | boolean
@@ -218,21 +217,17 @@ const CASES = CONTRACTS.flatMap((contract) =>
 function exportAnswer(name: string, value: Answer): string {
   return serializeEdenConfig(
     convertToEdenConfig({
-      listingId: 'report',
-      gameId: 'game',
-      customFieldValues: [{ customFieldDefinition: { name, label: name, type: 'TEXT' }, value }],
+      customFieldValues: [{ customFieldDefinition: { name }, value }],
     }),
   )
 }
 
-function field(name: string, values?: string[]): CustomFieldImportDefinition {
+function field(name: string, values?: string[]): ImportField {
   return {
     id: name,
     name,
     label: name,
-    type: CustomFieldType.TEXT,
-    isRequired: false,
-    options: values?.map((value) => ({ value, label: value })),
+    parsedOptions: values?.map((value) => ({ value, label: value })),
   }
 }
 
@@ -251,9 +246,8 @@ describe('Eden settings, as read by Eden v0.2.1', () => {
         `${testCase.key}=${testCase.inFile}`,
       ]),
     )
-    expect(parseEdenConfigFromIni(ini, [field(testCase.name)])).toEqual({
+    expect(importEdenConfig(ini, [field(testCase.name)])).toEqual({
       values: [{ id: testCase.name, value: testCase.answer }],
-      missing: [],
       warnings: [],
     })
   })
@@ -274,7 +268,7 @@ describe('Eden settings, as read by Eden v0.2.1', () => {
     ['fast_cpu_time', 'Cpu', 'fast_cpu_time=2', true],
     ['use_fast_gpu_time', 'Renderer', 'fast_gpu_time=0', false],
   ])('reads %s from old and new files: %s %s', (name, section, entries, expected) => {
-    const result = parseEdenConfigFromIni(`[${section}]\n${entries}`, [field(name)])
+    const result = importEdenConfig(`[${section}]\n${entries}`, [field(name)])
     expect(result.values).toEqual([{ id: name, value: expected }])
   })
 })
@@ -282,23 +276,29 @@ describe('Eden settings, as read by Eden v0.2.1', () => {
 describe('Eden import', () => {
   it('picks the form option for the same resolution scale', () => {
     const resolution = field('resolution', ['0.75', '1', '1.5', '2'])
-    const result = parseEdenConfigFromIni('[Renderer]\nresolution_setup=5', [resolution])
+    const result = importEdenConfig('[Renderer]\nresolution_setup=5', [resolution])
     expect(result.values).toEqual([{ id: 'resolution', value: '1.5' }])
   })
 
   it('warns about a value the form does not offer and leaves the answer alone', () => {
-    const filter = { ...field('window_adapting_filter', ['Bilinear']), defaultValue: 'Bilinear' }
-    const result = parseEdenConfigFromIni('[Renderer]\nscaling_filter=4', [filter])
+    const filter = field('window_adapting_filter', ['Bilinear'])
+    const result = importEdenConfig('[Renderer]\nscaling_filter=4', [filter])
     expect(result.values).toEqual([])
     expect(result.warnings).toEqual([
       'window_adapting_filter: the form has no choice for "4" from this file.',
     ])
   })
 
+  it('answers "Other" for an unknown value when the form offers it', () => {
+    const filter = field('window_adapting_filter', ['Bilinear', 'Other'])
+    const result = importEdenConfig('[Renderer]\nscaling_filter=4', [filter])
+    expect(result).toEqual({ values: [{ id: filter.id, value: 'Other' }], warnings: [] })
+  })
+
   it('does not read a setting that the file leaves to the global settings', () => {
-    const docked = { ...field('docked_mode'), defaultValue: false }
+    const docked = field('docked_mode')
     const ini = '[System]\nuse_docked_mode\\use_global=true\nuse_docked_mode=1'
-    const result = parseEdenConfigFromIni(ini, [docked])
+    const result = importEdenConfig(ini, [docked])
     expect(result.values).toEqual([])
     expect(result.warnings).toEqual([
       '1 setting not found in this file. Check the answers we could not fill in.',

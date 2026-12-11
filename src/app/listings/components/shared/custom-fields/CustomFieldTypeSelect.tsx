@@ -1,4 +1,4 @@
-import { Controller, type FieldPath, type FieldPathValue, type FieldValues } from 'react-hook-form'
+import { Controller, type FieldValues } from 'react-hook-form'
 import { Select } from '@/components/ui'
 import {
   CustomFieldLayout,
@@ -6,7 +6,7 @@ import {
   getCustomFieldControlProps,
 } from './CustomFieldLayout'
 
-const notSpecified = { value: '', label: 'Not specified' }
+const notSet = { value: '', label: 'Not set' }
 
 export function CustomFieldTypeSelect<TFieldValues extends FieldValues>(
   props: CustomFieldTypeProps<TFieldValues>,
@@ -22,9 +22,6 @@ export function CustomFieldTypeSelect<TFieldValues extends FieldValues>(
       <Controller
         name={props.fieldName}
         control={props.control}
-        defaultValue={
-          (choices[0]?.value ?? '') as FieldPathValue<TFieldValues, FieldPath<TFieldValues>>
-        }
         rules={props.rules}
         render={({ field }) => (
           <Select
@@ -33,7 +30,7 @@ export function CustomFieldTypeSelect<TFieldValues extends FieldValues>(
             label={props.fieldDef.label}
             hideLabel
             leftIcon={props.icon}
-            options={props.fieldDef.isRequired ? choices : [notSpecified, ...choices]}
+            options={props.fieldDef.isRequired ? choices : [notSet, ...choices]}
             placeholder={props.fieldDef.isRequired ? 'Choose an option' : undefined}
             value={field.value}
             onChange={field.onChange}

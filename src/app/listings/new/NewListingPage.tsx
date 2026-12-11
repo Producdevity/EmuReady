@@ -6,9 +6,6 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
-import '@/shared/emulator-config/eden'
-import '@/shared/emulator-config/azahar'
-import '@/shared/emulator-config/gamenative'
 import { DeviceSelector } from '@/app/listings/components/shared/selectors/DeviceSelector'
 import { EmulatorSelector } from '@/app/listings/components/shared/selectors/EmulatorSelector'
 import { GameSelector } from '@/app/listings/components/shared/selectors/GameSelector'
@@ -27,9 +24,14 @@ import { api } from '@/lib/api'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
-import { type EmulatorConfigImportResult } from '@/shared/emulator-config'
+import {
+  EMULATOR_CONFIG_FORMATS,
+  type EmulatorConfigType,
+  findEmulatorConfigType,
+} from '@/shared/emulator-config/formats'
+import { type EmulatorConfigImportResult } from '@/shared/emulator-config/import-fields'
 import { type RouterInput } from '@/types/trpc'
-import { getCustomFieldDefaultValue } from '@/utils/custom-fields'
+import { getCustomFieldFormValues, isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { formatCountLabel } from '@/utils/text'
 import {
@@ -46,13 +48,13 @@ export type ListingFormValues = RouterInput['listings']['create']
 const HIGHLIGHT_DURATION_MS = 1800
 type ImportSummary = { filled: number; missing: string[] }
 type ImportFeedbackState = {
-  emulatorSlug: string | null
+  configType: EmulatorConfigType | null
   highlightedFieldIds: string[]
   summary: ImportSummary | null
 }
 
 const EMPTY_IMPORT_FEEDBACK: ImportFeedbackState = {
-  emulatorSlug: null,
+  configType: null,
   highlightedFieldIds: [],
   summary: null,
 }
@@ -111,17 +113,10 @@ function AddListingPage() {
     [parsedCustomFields],
   )
   const emulatorName = target.emulator?.name ?? ''
-  const normalizedEmulatorName = emulatorName.trim().toLowerCase()
-  const importerSlugMap: Record<string, 'eden' | 'azahar' | 'gamenative'> = {
-    eden: 'eden',
-    azahar: 'azahar',
-    gamenative: 'gamenative',
-  }
-  const selectedEmulatorSlug = importerSlugMap[normalizedEmulatorName] ?? null
-  const importSummary =
-    importFeedback.emulatorSlug === selectedEmulatorSlug ? importFeedback.summary : null
+  const configType = findEmulatorConfigType(emulatorName)
+  const importSummary = importFeedback.configType === configType ? importFeedback.summary : null
   const highlightedFieldIds =
-    importFeedback.emulatorSlug === selectedEmulatorSlug ? importFeedback.highlightedFieldIds : []
+    importFeedback.configType === configType ? importFeedback.highlightedFieldIds : []
 
   async function applyImport(result: EmulatorConfigImportResult, importId: number) {
     const driverFieldId = parsedCustomFields.find(
@@ -129,7 +124,7 @@ function AddListingPage() {
     )?.id
     const importedValues = await Promise.all(
       result.values.map(async ({ id, value }) => ({
-        id,
+        customFieldDefinitionId: id,
         value:
           id === driverFieldId && typeof value === 'string'
             ? await getListedDriverValue(value)
@@ -140,45 +135,38 @@ function AddListingPage() {
     if (importId !== latestImportRef.current) return
 
     const currentValues = form.getValues('customFieldValues') ?? []
-    const valueMap = new Map(importedValues.map((entry) => [entry.id, entry.value]))
-
-    const nextValues = parsedCustomFields.map((field) => {
-      const explicitValue = valueMap.has(field.id) ? valueMap.get(field.id) : undefined
-      const existingValue = currentValues.find(
-        (cv) => cv.customFieldDefinitionId === field.id,
-      )?.value
-      const fallbackValue =
-        explicitValue ?? existingValue ?? getCustomFieldDefaultValue(field, field.parsedOptions)
-
-      return {
-        customFieldDefinitionId: field.id,
-        value: fallbackValue,
-      }
-    })
+    const nextValues = getCustomFieldFormValues(parsedCustomFields, [
+      ...currentValues,
+      ...importedValues,
+    ])
 
     form.setValue('customFieldValues', nextValues, { shouldDirty: true, shouldValidate: true })
     void form.trigger('customFieldValues')
 
     const changedCount = importedValues.reduce((count, entry) => {
       const previousValue = currentValues.find(
-        (cv) => cv.customFieldDefinitionId === entry.id,
+        (cv) => cv.customFieldDefinitionId === entry.customFieldDefinitionId,
       )?.value
       return previousValue === entry.value ? count : count + 1
     }, 0)
 
-    const uniqueMissing = Array.from(new Set(result.missing))
+    const missing = parsedCustomFields
+      .filter(
+        (field, index) => field.isRequired && isCustomFieldValueEmpty(nextValues[index].value),
+      )
+      .map((field) => field.label)
     const nextHighlightedFieldIds = result.values.map((entry) => entry.id)
     setImportFeedback({
-      emulatorSlug: selectedEmulatorSlug,
+      configType,
       highlightedFieldIds: nextHighlightedFieldIds,
-      summary: { filled: changedCount, missing: uniqueMissing },
+      summary: { filled: changedCount, missing },
     })
     if (importHighlightTimeoutRef.current) {
       window.clearTimeout(importHighlightTimeoutRef.current)
     }
     importHighlightTimeoutRef.current = window.setTimeout(() => {
       setImportFeedback((currentFeedback) => {
-        if (currentFeedback.emulatorSlug !== selectedEmulatorSlug) return currentFeedback
+        if (currentFeedback.configType !== configType) return currentFeedback
         return { ...currentFeedback, highlightedFieldIds: [] }
       })
     }, HIGHLIGHT_DURATION_MS)
@@ -190,8 +178,8 @@ function AddListingPage() {
 
     toast.success(`Imported configuration. ${changedFieldsMessage}`)
 
-    if (uniqueMissing.length > 0) {
-      toast.info(`Review manually: ${uniqueMissing.join(', ')}`)
+    if (missing.length > 0) {
+      toast.info(`Review manually: ${missing.join(', ')}`)
     }
 
     result.warnings.forEach((warning) => toast.warning(warning))
@@ -203,9 +191,8 @@ function AddListingPage() {
     importFile: importEmulatorConfig,
     isImporting: isImportingConfig,
     error: importError,
-    supportedFileTypes,
   } = useEmulatorConfigImporter({
-    emulatorSlug: selectedEmulatorSlug,
+    configType,
     fields: parsedCustomFields,
   })
 
@@ -228,15 +215,11 @@ function AddListingPage() {
     }
   }
 
-  const showConfigImporter = selectedEmulatorSlug !== null && parsedCustomFields.length > 0
-  const supportedExtensions = supportedFileTypes.map((type) => `.${type}`).join(',') || '.ini'
-  const supportedExtensionsLabel =
-    supportedFileTypes.length === 0
-      ? '.ini'
-      : supportedFileTypes
-          .map((type) => `.${type}`)
-          .join(supportedFileTypes.length > 1 ? ' or ' : '')
-  const configUploadInputId = `${selectedEmulatorSlug || 'emulator'}-config-upload`
+  const configFileExtension =
+    configType && parsedCustomFields.length > 0
+      ? `.${EMULATOR_CONFIG_FORMATS[configType].extension}`
+      : null
+  const configUploadInputId = 'emulator-config-upload'
 
   const currentUserQuery = api.users.me.useQuery()
   const currentSettings = useWatch({ control: form.control, name: 'customFieldValues' })
@@ -268,21 +251,10 @@ function AddListingPage() {
     const currentValues = form.getValues()
     form.reset(currentValues)
 
-    const currentCustomValues = form.getValues('customFieldValues') ?? []
-    const newCustomValues = parsedCustomFields.map((field) => {
-      const existingValueObj = currentCustomValues.find(
-        (cv) => cv.customFieldDefinitionId === field.id,
-      )
-      if (existingValueObj) return existingValueObj
-
-      const defaultValue = getCustomFieldDefaultValue(field, field.parsedOptions)
-
-      return {
-        customFieldDefinitionId: field.id,
-        value: defaultValue,
-      }
-    })
-    form.setValue('customFieldValues', newCustomValues)
+    form.setValue(
+      'customFieldValues',
+      getCustomFieldFormValues(parsedCustomFields, form.getValues('customFieldValues')),
+    )
   }, [customFieldIdsKey, form, parsedCustomFields])
 
   const createListingMutation = api.listings.create.useMutation()
@@ -425,7 +397,7 @@ function AddListingPage() {
             </div>
 
             {/* Emulator Config Import */}
-            {showConfigImporter && (
+            {configFileExtension && (
               <div>
                 <label
                   htmlFor={configUploadInputId}
@@ -438,7 +410,7 @@ function AddListingPage() {
                     ref={fileInputRef}
                     id={configUploadInputId}
                     type="file"
-                    accept={supportedExtensions}
+                    accept={configFileExtension}
                     className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     onChange={handleConfigUpload}
                   />
@@ -451,7 +423,7 @@ function AddListingPage() {
                   </div>
                   <div className="mt-4 sm:mt-0 sm:text-left">
                     <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-200">
-                      Import {emulatorName} config ({supportedExtensionsLabel})
+                      Import {emulatorName} config ({configFileExtension})
                     </p>
                     <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
                       We&apos;ll auto-fill matching fields from your {emulatorName} configuration

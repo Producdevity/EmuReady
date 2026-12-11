@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { CustomFieldType } from '@orm'
-import { parseCustomFieldOptions, getCustomFieldDefaultValue } from './custom-fields'
+import {
+  getAnsweredCustomFields,
+  getCustomFieldFormValues,
+  getSavedCustomFieldFormValues,
+  parseCustomFieldOptions,
+} from './custom-fields'
 
 describe('parseCustomFieldOptions', () => {
   it('should return undefined for non-SELECT field types', () => {
@@ -86,160 +91,56 @@ describe('parseCustomFieldOptions', () => {
   })
 })
 
-describe('getCustomFieldDefaultValue', () => {
-  describe('BOOLEAN type', () => {
-    it('should return undefined when no default value is set', () => {
-      const field = { type: CustomFieldType.BOOLEAN }
-      expect(getCustomFieldDefaultValue(field)).toBeUndefined()
-    })
+const version = { id: 'version', isRequired: false, defaultValue: null }
+const cache = { id: 'cache', isRequired: false, defaultValue: true }
+const scale = { id: 'scale', isRequired: true, defaultValue: 100 }
+const answer = (customFieldDefinitionId: string, value?: unknown) => ({
+  customFieldDefinitionId,
+  value,
+})
 
-    it('should return undefined when defaultValue is null', () => {
-      const field = { type: CustomFieldType.BOOLEAN, defaultValue: null }
-      expect(getCustomFieldDefaultValue(field)).toBeUndefined()
-    })
-
-    it('should return undefined when defaultValue is undefined', () => {
-      const field = { type: CustomFieldType.BOOLEAN, defaultValue: undefined }
-      expect(getCustomFieldDefaultValue(field)).toBeUndefined()
-    })
-
-    it('should return true when defaultValue is true', () => {
-      const field = { type: CustomFieldType.BOOLEAN, defaultValue: true }
-      expect(getCustomFieldDefaultValue(field)).toBe(true)
-    })
-
-    it('should return false when defaultValue is false', () => {
-      const field = { type: CustomFieldType.BOOLEAN, defaultValue: false }
-      expect(getCustomFieldDefaultValue(field)).toBe(false)
-    })
+describe('getCustomFieldFormValues', () => {
+  it('uses the default of a new field and leaves a field without one empty', () => {
+    expect(getCustomFieldFormValues([version, cache, scale], undefined)).toEqual([
+      answer('version', null),
+      answer('cache', true),
+      answer('scale', 100),
+    ])
   })
 
-  describe('SELECT type', () => {
-    it('should return first option value when no default is set', () => {
-      const field = { type: CustomFieldType.SELECT }
-      const options = [
-        { value: 'option1', label: 'Option 1' },
-        { value: 'option2', label: 'Option 2' },
-      ]
-      expect(getCustomFieldDefaultValue(field, options)).toBe('option1')
-    })
-
-    it('should return undefined when no default and no options', () => {
-      const field = { type: CustomFieldType.SELECT }
-      expect(getCustomFieldDefaultValue(field)).toBeUndefined()
-    })
-
-    it('should return actual defaultValue when set', () => {
-      const field = { type: CustomFieldType.SELECT, defaultValue: 'custom-default' }
-      const options = [
-        { value: 'option1', label: 'Option 1' },
-        { value: 'option2', label: 'Option 2' },
-      ]
-      expect(getCustomFieldDefaultValue(field, options)).toBe('custom-default')
-    })
-
-    it('should fall back to first option if defaultValue is null', () => {
-      const field = { type: CustomFieldType.SELECT, defaultValue: null }
-      const options = [{ value: 'option1', label: 'Option 1' }]
-      expect(getCustomFieldDefaultValue(field, options)).toBe('option1')
-    })
+  it('keeps answers, also when the default was cleared', () => {
+    expect(
+      getCustomFieldFormValues(
+        [version, cache, scale],
+        [answer('scale', 0), answer('cache', null), answer('removed', 'old')],
+      ),
+    ).toEqual([answer('version', null), answer('cache', null), answer('scale', 0)])
   })
 
-  describe('RANGE type', () => {
-    it('should return rangeMin when set', () => {
-      const field = { type: CustomFieldType.RANGE, rangeMin: 10 }
-      expect(getCustomFieldDefaultValue(field)).toBe(10)
-    })
-
-    it('should return 0 when rangeMin is null', () => {
-      const field = { type: CustomFieldType.RANGE, rangeMin: null }
-      expect(getCustomFieldDefaultValue(field)).toBe(0)
-    })
-
-    it('should return 0 when rangeMin is undefined', () => {
-      const field = { type: CustomFieldType.RANGE }
-      expect(getCustomFieldDefaultValue(field)).toBe(0)
-    })
-
-    it('should return actual defaultValue when set', () => {
-      const field = { type: CustomFieldType.RANGE, defaultValue: 50, rangeMin: 10 }
-      expect(getCustomFieldDefaultValue(field)).toBe(50)
-    })
-
-    it('should handle rangeMin of 0', () => {
-      const field = { type: CustomFieldType.RANGE, rangeMin: 0 }
-      expect(getCustomFieldDefaultValue(field)).toBe(0)
-    })
+  it('uses the last answer to a field', () => {
+    expect(
+      getCustomFieldFormValues([cache], [answer('cache', true), answer('cache', false)]),
+    ).toEqual([answer('cache', false)])
   })
+})
 
-  describe('TEXT type', () => {
-    it('should return empty string when no default value', () => {
-      const field = { type: CustomFieldType.TEXT }
-      expect(getCustomFieldDefaultValue(field)).toBe('')
-    })
-
-    it('should return actual defaultValue when set', () => {
-      const field = { type: CustomFieldType.TEXT, defaultValue: 'default text' }
-      expect(getCustomFieldDefaultValue(field)).toBe('default text')
-    })
-
-    it('should fall back to empty string if defaultValue is null', () => {
-      const field = { type: CustomFieldType.TEXT, defaultValue: null }
-      expect(getCustomFieldDefaultValue(field)).toBe('')
-    })
-
-    it('should return empty string if that is the defaultValue', () => {
-      const field = { type: CustomFieldType.TEXT, defaultValue: '' }
-      expect(getCustomFieldDefaultValue(field)).toBe('')
-    })
+describe('getSavedCustomFieldFormValues', () => {
+  it('uses the default only for a required field without an answer', () => {
+    expect(
+      getSavedCustomFieldFormValues(
+        [version, cache, scale],
+        [answer('version', '1.2'), answer('scale', '')],
+      ),
+    ).toEqual([answer('version', '1.2'), answer('cache', null), answer('scale', 100)])
   })
+})
 
-  describe('TEXTAREA type', () => {
-    it('should return empty string when no default value', () => {
-      const field = { type: CustomFieldType.TEXTAREA }
-      expect(getCustomFieldDefaultValue(field)).toBe('')
-    })
-
-    it('should return actual defaultValue when set', () => {
-      const field = { type: CustomFieldType.TEXTAREA, defaultValue: 'default text' }
-      expect(getCustomFieldDefaultValue(field)).toBe('default text')
-    })
-  })
-
-  describe('URL type', () => {
-    it('should return empty string when no default value', () => {
-      const field = { type: CustomFieldType.URL }
-      expect(getCustomFieldDefaultValue(field)).toBe('')
-    })
-
-    it('should return actual defaultValue when set', () => {
-      const field = { type: CustomFieldType.URL, defaultValue: 'https://example.com' }
-      expect(getCustomFieldDefaultValue(field)).toBe('https://example.com')
-    })
-  })
-
-  describe('Edge cases', () => {
-    it('should prioritize explicit defaultValue over type-specific defaults', () => {
-      const booleanField = { type: CustomFieldType.BOOLEAN, defaultValue: true }
-      expect(getCustomFieldDefaultValue(booleanField)).toBe(true)
-
-      const selectField = { type: CustomFieldType.SELECT, defaultValue: 'custom' }
-      expect(getCustomFieldDefaultValue(selectField, [{ value: 'first', label: 'First' }])).toBe(
-        'custom',
-      )
-
-      const rangeField = { type: CustomFieldType.RANGE, defaultValue: 25, rangeMin: 10 }
-      expect(getCustomFieldDefaultValue(rangeField)).toBe(25)
-    })
-
-    it('should handle number defaultValue for numeric types', () => {
-      const rangeField = { type: CustomFieldType.RANGE, defaultValue: 42 }
-      expect(getCustomFieldDefaultValue(rangeField)).toBe(42)
-    })
-
-    it('should handle 0 as a valid defaultValue', () => {
-      const rangeField = { type: CustomFieldType.RANGE, defaultValue: 0 }
-      expect(getCustomFieldDefaultValue(rangeField)).toBe(0)
-    })
+describe('getAnsweredCustomFields', () => {
+  it('keeps "off" and zero but leaves out empty answers', () => {
+    const answered = [answer('cache', false), answer('scale', 0)]
+    expect(
+      getAnsweredCustomFields([...answered, answer('a', ''), answer('b', null), answer('c')]),
+    ).toEqual(answered)
+    expect(getAnsweredCustomFields(null)).toEqual([])
   })
 })
