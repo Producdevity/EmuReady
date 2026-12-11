@@ -37,7 +37,6 @@ function ProfileTabs(props: Props) {
               whileTap={{ scale: 0.98 }}
               layout
             >
-              {/* Background gradient for active tab */}
               {props.activeTab === tab.id && (
                 <motion.div
                   layoutId="activeTabBackground"
@@ -46,7 +45,6 @@ function ProfileTabs(props: Props) {
                 />
               )}
 
-              {/* Tab content */}
               <div className="relative flex items-center gap-2">
                 {tab.icon && (
                   <motion.div

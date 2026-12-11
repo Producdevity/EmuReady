@@ -10,11 +10,6 @@ interface User {
   role: Role
 }
 
-/**
- * Get the current authenticated user from the database.
- * Returns null if not authenticated or user not found.
- * This function is designed for use in server components.
- */
 export async function getCurrentUser(): Promise<Nullable<User>> {
   const { userId } = await auth()
 

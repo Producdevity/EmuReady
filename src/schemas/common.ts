@@ -16,7 +16,6 @@ export function createMutationSuccess(): MutationSuccess {
   return { success: true }
 }
 
-// Admin table URL parameters
 export const AdminTableParamsSchema = z.object({
   search: z.string().default(''),
   page: z.number().int().positive().default(1),
@@ -35,10 +34,8 @@ export const JsonValueSchema: z.ZodType<unknown> = z.lazy(() =>
   ]),
 )
 
-// Column visibility (array of visible column keys)
 export const ColumnVisibilitySchema = z.array(z.string())
 
-// Common filter values
 export const FilterValueSchema = z.object({
   value: z.string(),
   label: z.string(),
@@ -50,6 +47,5 @@ export type FilterValue = z.output<typeof FilterValueSchema>
 export const ListingType = z.enum(['handheld', 'pc'])
 export type ListingType = z.output<typeof ListingType>
 
-// Severity level
 export const Severity = z.enum(['low', 'medium', 'high'])
 export type Severity = z.output<typeof Severity>

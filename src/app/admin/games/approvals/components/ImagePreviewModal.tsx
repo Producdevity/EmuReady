@@ -69,7 +69,6 @@ function ImagePreviewModal(props: Props) {
       size="6xl"
     >
       <div className="space-y-4">
-        {/* Image Type Tabs */}
         {availableImageTypes.length > 1 && (
           <div className="flex gap-2 border-b border-gray-200 dark:border-gray-700 pb-4">
             {availableImageTypes.map((type) => (
@@ -90,7 +89,6 @@ function ImagePreviewModal(props: Props) {
           </div>
         )}
 
-        {/* Image Display */}
         <div className="relative">
           {currentImageUrl ? (
             <div className="relative bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden group">
@@ -105,7 +103,6 @@ function ImagePreviewModal(props: Props) {
                 />
               </div>
 
-              {/* Overlay with actions */}
               <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                 <button
                   type="button"
@@ -128,7 +125,6 @@ function ImagePreviewModal(props: Props) {
           )}
         </div>
 
-        {/* Action Buttons */}
         <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
           <Button variant="ghost" onClick={props.onClose}>
             Close

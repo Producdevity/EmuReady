@@ -1,8 +1,3 @@
-/**
- * Periodic refresh service for Nintendo 3DS game data
- * Keeps the cached lookup dataset current without blocking requests
- */
-
 import { logger } from '@/lib/logger'
 import { ms } from '@/utils/time'
 import { refreshThreeDsGamesData, getThreeDsGamesStats } from './threeDsGameSearch'

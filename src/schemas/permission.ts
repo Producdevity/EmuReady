@@ -3,12 +3,10 @@ import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { Role, PermissionActionType } from '@orm'
 
-// Sorting and filtering schemas
 export const PermissionSortField = z.enum(['label', 'key', 'category', 'createdAt', 'updatedAt'])
 
 export const PermissionCategory = z.enum(['CONTENT', 'MODERATION', 'USER_MANAGEMENT', 'SYSTEM'])
 
-// Get all permissions schema
 export const GetAllPermissionsSchema = z
   .object({
     search: z.string().optional(),
@@ -22,7 +20,6 @@ export const GetAllPermissionsSchema = z
   .superRefine(refinePaginationOffset)
   .optional()
 
-// Permission CRUD schemas
 export const CreatePermissionSchema = z.object({
   key: z
     .string()
@@ -50,7 +47,6 @@ export const GetPermissionByIdSchema = z.object({
   id: z.string().uuid(),
 })
 
-// Role permission assignment schemas
 export const GetRolePermissionsSchema = z.object({
   role: z.nativeEnum(Role).optional(),
 })
@@ -70,7 +66,6 @@ export const BulkUpdateRolePermissionsSchema = z.object({
   permissionIds: z.array(z.string().uuid()),
 })
 
-// Permission logs schemas
 export const PermissionLogSortField = z.enum(['createdAt', 'action', 'userId', 'targetRole'])
 
 export const GetPermissionLogsSchema = z
@@ -89,26 +84,22 @@ export const GetPermissionLogsSchema = z
   .superRefine(refinePaginationOffset)
   .optional()
 
-// Permission matrix schema for UI
 export const GetPermissionMatrixSchema = z
   .object({
     includeSystemPermissions: z.boolean().default(true),
   })
   .optional()
 
-// Validation schemas for role restrictions
 export const ValidateRolePermissionSchema = z.object({
   role: z.nativeEnum(Role),
   permissionKey: z.string(),
 })
 
-// User permission check schema
 export const CheckUserPermissionSchema = z.object({
   userId: z.string().uuid(),
   permissionKey: z.string(),
 })
 
-// Bulk operations for admin dashboard
 export const BulkPermissionActionSchema = z.object({
   action: z.enum(['assign', 'remove']),
   rolePermissions: z.array(
@@ -119,7 +110,6 @@ export const BulkPermissionActionSchema = z.object({
   ),
 })
 
-// Export types for TypeScript
 export type CreatePermissionInput = z.infer<typeof CreatePermissionSchema>
 export type UpdatePermissionInput = z.infer<typeof UpdatePermissionSchema>
 export type GetAllPermissionsInput = z.infer<typeof GetAllPermissionsSchema>
@@ -131,7 +121,6 @@ export type GetPermissionLogsInput = z.infer<typeof GetPermissionLogsSchema>
 export type GetPermissionMatrixInput = z.infer<typeof GetPermissionMatrixSchema>
 export type BulkPermissionActionInput = z.infer<typeof BulkPermissionActionSchema>
 
-// Additional permission log schemas
 export const GetPermissionLogByIdSchema = z.object({
   id: z.string().uuid(),
 })
@@ -154,7 +143,6 @@ export const ExportPermissionLogsSchema = z.object({
   action: z.nativeEnum(PermissionActionType).optional(),
 })
 
-// Export additional types
 export type GetPermissionLogByIdInput = z.infer<typeof GetPermissionLogByIdSchema>
 export type GetPermissionTimelineInput = z.infer<typeof GetPermissionTimelineSchema>
 export type GetUserPermissionActivityInput = z.infer<typeof GetUserPermissionActivitySchema>

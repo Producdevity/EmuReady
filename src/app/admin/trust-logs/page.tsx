@@ -171,7 +171,6 @@ function AdminTrustLogsPage() {
         isLoading={trustStatsQuery.isPending}
       />
 
-      {/* Search and Filters */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow mt-2 mb-6 p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Input
@@ -196,7 +195,6 @@ function AdminTrustLogsPage() {
         </div>
       </div>
 
-      {/* Trust Logs Table */}
       <AdminTableContainer>
         {trustLogsQuery.isPending ? (
           <LoadingSpinner text="Loading logs..." />

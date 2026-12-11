@@ -68,7 +68,6 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
   return (
     <div className="space-y-6">
       <div className="space-y-6">
-        {/* Ban Status */}
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">Ban Status</h3>
           <div className="flex items-center gap-2">
@@ -81,7 +80,6 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
           </div>
         </div>
 
-        {/* Banned User */}
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">Banned User</h3>
           <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded">
@@ -149,7 +147,6 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
           </div>
         </div>
 
-        {/* Ban Details */}
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">Ban Details</h3>
           <div className="space-y-4">
@@ -194,7 +191,6 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
           </div>
         </div>
 
-        {/* Related Reports */}
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
             Reports Against User’s Content
@@ -289,7 +285,6 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
           )}
         </div>
 
-        {/* Administrative Info */}
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
             Administrative Information

@@ -26,10 +26,8 @@ export function FooterPatreonButton() {
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
-          {/* Background glow effect */}
           <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-foreground/10 to-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-sm" />
 
-          {/* Patreon symbol (auto-switch for light/dark via theme) */}
           <div className="relative w-5 h-5 flex items-center justify-center">
             {mounted && (
               <Image
@@ -51,7 +49,6 @@ export function FooterPatreonButton() {
             )}
           </div>
 
-          {/* Accent pulse */}
           <div className="absolute -top-1 -right-1 w-2 h-2">
             <div
               className={cn(

@@ -8,7 +8,6 @@ import { CreateSoCSchema } from '@/schemas/soc'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 
-// Common values for quick selection
 const commonNames = ['Snapdragon', 'Exynos', 'Dimensity', 'Helio']
 const commonManufacturers = ['Qualcomm', 'MediaTek', 'Samsung', 'Apple', 'AMD', 'NVIDIA']
 const commonArchitectures = CreateSoCSchema.shape.architecture.unwrap().options

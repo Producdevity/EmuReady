@@ -117,7 +117,6 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
 
   return (
     <div className={cn('space-y-4', props.className)}>
-      {/* Search Input */}
       <div className="space-y-2">
         <div className="flex gap-2">
           <Input
@@ -148,14 +147,12 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
         </div>
       </div>
 
-      {/* Loading State */}
       {isLoading && (
         <div className="flex items-center justify-center py-8">
           <LoadingSpinner size="lg" />
         </div>
       )}
 
-      {/* Game Selection (if searching) */}
       {!selectedGameId && searchQuery.data && searchQuery.data.games.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Select a game:</h3>
@@ -199,7 +196,6 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
         </div>
       )}
 
-      {/* No Results */}
       {!selectedGameId && searchQuery.data && searchQuery.data.games.length === 0 && (
         <div className="text-center py-8 text-gray-500 dark:text-gray-400">
           <ImageIcon className="h-12 w-12 mx-auto mb-3 opacity-50" />
@@ -208,7 +204,6 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
         </div>
       )}
 
-      {/* Image Grid (when game selected) */}
       {selectedGameId && allImages.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
@@ -247,10 +242,8 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
                     className="absolute inset-0 w-full h-full object-cover"
                   />
 
-                  {/* Overlay on hover */}
                   <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-50 transition-opacity" />
 
-                  {/* Button container */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <Button
                       variant="secondary"
@@ -267,7 +260,6 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
                   </div>
                 </div>
 
-                {/* Image Type Badge */}
                 <div className="absolute top-2 left-2">
                   <span
                     className={cn(
@@ -279,7 +271,6 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
                   </span>
                 </div>
 
-                {/* Selected Indicator */}
                 {selectedImage?.url === image.url && (
                   <div className="absolute top-2 right-2">
                     <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
@@ -294,7 +285,6 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
                   </div>
                 )}
 
-                {/* Dimensions */}
                 {image.width && image.height && (
                   <div className="absolute bottom-2 left-2">
                     <span className="text-xs text-white bg-black bg-opacity-60 px-1 py-0.5 rounded">
@@ -308,7 +298,6 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
         </div>
       )}
 
-      {/* Selected Image Display */}
       {selectedImage && (
         <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">Selected:</p>
@@ -332,7 +321,6 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
         </div>
       )}
 
-      {/* Preview Modal */}
       <Modal
         isOpen={!!previewImage}
         onClose={() => setPreviewImage(null)}

@@ -1,13 +1,7 @@
-// Common types for game search functionality across all providers (IGDB, TGDB, RAWG)
-
 import type { System } from '@orm'
 
 export type GameProvider = 'igdb' | 'tgdb' | 'rawg'
 
-/**
- * Base game result interface that all providers must implement
- * Providers can extend this with additional fields
- */
 export interface BaseGameResult {
   id: string | number
   name: string

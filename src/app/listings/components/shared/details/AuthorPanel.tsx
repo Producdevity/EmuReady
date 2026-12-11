@@ -47,7 +47,6 @@ export function AuthorPanel(props: Props) {
         </Link>
       )}
 
-      {/* Posted Date */}
       <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
         <div className="text-center">
           <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">Posted</div>

@@ -11,7 +11,6 @@ export const ms = {
   weeks: (n: number): number => n * 7 * 24 * 60 * 60 * 1000,
 } as const
 
-// Commonly used time constants
 export const TIME_CONSTANTS = {
   ONE_SECOND: ms.seconds(1),
   ONE_MINUTE: ms.minutes(1),

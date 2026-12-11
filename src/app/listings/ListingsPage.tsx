@@ -267,7 +267,6 @@ function ListingsPage() {
   return (
     <main className="bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       <div className="lg:flex">
-        {/* Desktop Sidebar */}
         <div className="hidden lg:block">
           <ListingsFiltersSidebar
             systemIds={listingsState.systemIds}
@@ -300,7 +299,6 @@ function ListingsPage() {
           />
         </div>
 
-        {/* Mobile Sidebar Overlay */}
         {isMobileSidebarOpen && (
           <MobileFilterSheet title="Filters" onClose={() => setIsMobileSidebarOpen(false)}>
             <ListingsFiltersContent
@@ -325,9 +323,7 @@ function ListingsPage() {
           </MobileFilterSheet>
         )}
 
-        {/* Main Content - Listings */}
         <section className="flex-1 overflow-x-auto py-4 px-2 md:px-4 lg:py-6 lg:pl-8">
-          {/* Desktop Header */}
           <div className="hidden lg:flex lg:justify-between lg:items-center mb-6 lg:mb-8">
             <h1 className="text-2xl lg:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
               Handheld Reports
@@ -369,11 +365,9 @@ function ListingsPage() {
             </div>
           </div>
 
-          {/* Mobile Header - Compact */}
           <div className="flex lg:hidden items-center justify-between mb-4">
             <h1 className="text-xl font-bold text-gray-900 dark:text-white">Handheld Reports</h1>
 
-            {/* Mobile Action Menu */}
             <div className="flex items-center gap-2">
               {userQuery.data && (
                 <Button
@@ -389,7 +383,6 @@ function ListingsPage() {
                 <Link href="/listings/new">Add</Link>
               </Button>
 
-              {/* Compact View Options */}
               <div className="flex items-center">
                 <button
                   type="button"
@@ -727,7 +720,6 @@ function ListingsPage() {
         </section>
       </div>
 
-      {/* Floating Action Button for Filters - Mobile Only */}
       <MobileFiltersFab
         ariaLabel="Open Filters"
         onClick={() => setIsMobileSidebarOpen(true)}

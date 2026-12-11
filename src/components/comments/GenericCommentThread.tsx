@@ -249,7 +249,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
               isPinned ? 'ring-2 ring-amber-200 dark:ring-amber-400/50' : ''
             }`}
           >
-            {/* Comment header */}
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 {props.config.avatarStyle === 'initials' && (
@@ -268,7 +267,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
                       {comment.user?.name ?? 'Anonymous'}
                     </Link>
 
-                    {/* Show OP badge if comment author is the listing/PC listing owner */}
                     {props.entityOwnerId && comment.user?.id === props.entityOwnerId && (
                       <span className="px-1.5 py-0.5 text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded">
                         OP
@@ -340,7 +338,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
               )}
             </div>
 
-            {/* Comment content */}
             <div className="mb-3">
               {isDeleted ? (
                 <em className="text-gray-500 dark:text-gray-400">This comment has been deleted.</em>
@@ -353,10 +350,8 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
               )}
             </div>
 
-            {/* Comment actions */}
             {!isDeleted && (
               <div className="flex items-center justify-between text-sm">
-                {/* Vote controls */}
                 {props.config.enableVoting && props.onVote && (
                   <div className="flex items-center space-x-1">
                     <button
@@ -397,14 +392,11 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
                   </div>
                 )}
 
-                {/* For PC listings without voting, show score */}
                 {!props.config.enableVoting && comment.score !== undefined && (
                   <span className="text-gray-500 dark:text-gray-400">{comment.score} points</span>
                 )}
 
-                {/* Reply and expand/collapse */}
                 <div className="flex items-center space-x-2">
-                  {/* Reply button - allow replies at any level */}
                   {user && (
                     <button
                       type="button"
@@ -416,7 +408,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
                     </button>
                   )}
 
-                  {/* Expand/collapse replies */}
                   {hasReplies && (
                     <button
                       type="button"
@@ -440,7 +431,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
           </div>
         )}
 
-        {/* Reply form */}
         <AnimatePresence>
           {isReplying && (
             <motion.div
@@ -462,7 +452,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
           )}
         </AnimatePresence>
 
-        {/* Replies */}
         {!isDeleted && hasReplies && (
           <AnimatePresence>
             {expanded && (
@@ -494,13 +483,11 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
 
   return (
     <div className="space-y-6">
-      {/* Comments Header */}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
           Comments ({totalTopLevelCount})
         </h3>
 
-        {/* Sort Options */}
         {totalTopLevelCount > 0 && (
           <Select
             label="Sort comments"
@@ -552,7 +539,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
         </div>
       )}
 
-      {/* Comments List */}
       <div className="space-y-4">
         {props.comments.length > 0 ? (
           props.comments.map((comment) => renderComment(comment))

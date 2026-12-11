@@ -120,7 +120,6 @@ function DevicesPage() {
 
   return (
     <div className="container mx-auto px-2 sm:px-4 pt-4">
-      {/* Header */}
       <div className="mb-4 md:mb-6">
         <Button variant="outline" size="sm" icon={ArrowLeft} onClick={() => router.back()}>
           Back
@@ -135,7 +134,6 @@ function DevicesPage() {
         </p>
       </div>
 
-      {/* Controls */}
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
         <Input
           type="search"
@@ -160,7 +158,6 @@ function DevicesPage() {
         </div>
       </div>
 
-      {/* Table */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-200 dark:border-gray-700">
         {devicesQuery.isPending ? (
           <div className="flex justify-center items-center py-16">
@@ -297,7 +294,6 @@ function DevicesPage() {
         )}
       </div>
 
-      {/* Pagination */}
       {pagination && pagination.pages > 1 && (
         <div className="mt-6">
           <Pagination
@@ -311,7 +307,6 @@ function DevicesPage() {
         </div>
       )}
 
-      {/* Device Modal */}
       <DeviceViewModal isOpen={modalOpen} onClose={closeModal} deviceData={selectedDevice} />
     </div>
   )

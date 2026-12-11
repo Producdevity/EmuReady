@@ -172,14 +172,12 @@ export function Pagination(props: Props) {
 
   return (
     <nav className="mt-4" aria-label="Pagination navigation" role="navigation">
-      {/* Desktop: Single row with all elements */}
       <div className="hidden md:flex items-center justify-between gap-4">
         <div className="flex-shrink-0">{props.pageSizeSelector}</div>
         <div className="flex-1 flex justify-center">{showingLabel}</div>
         <div className="flex-shrink-0">{navigationButtons}</div>
       </div>
 
-      {/* Mobile: Stacked layout */}
       <div className="md:hidden flex flex-col items-center gap-3">
         {props.pageSizeSelector && <div>{props.pageSizeSelector}</div>}
         {showingLabel}

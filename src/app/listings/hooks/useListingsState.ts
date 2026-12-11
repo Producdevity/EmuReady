@@ -7,10 +7,6 @@ import { useUrlFilterState } from '../shared/hooks/useUrlFilterState'
 
 type SortField = NonNullable<RouterInput['listings']['get']['sortField']>
 
-/**
- * Hook for managing listings filter state through URL parameters
- * Uses proper URL state management without hacks
- */
 function useListingsState() {
   const baseState = useUrlFilterState<SortField>({
     storageKey: storageKeys.pagination.listingsPageSize,

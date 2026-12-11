@@ -26,7 +26,6 @@ function UserActivityVotesTab(props: Props) {
 
   return (
     <div className={cn('space-y-3', props.isFetching && 'opacity-60 transition-opacity')}>
-      {/* Vote Pattern Analysis */}
       {props.isModerator && (
         <>
           <UserActivityVoteAnalysis userId={props.userId} />
@@ -34,7 +33,6 @@ function UserActivityVotesTab(props: Props) {
         </>
       )}
 
-      {/* Search */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
           <Input
@@ -48,7 +46,6 @@ function UserActivityVotesTab(props: Props) {
         </div>
       </div>
 
-      {/* Count */}
       <div className="text-xs text-gray-500 dark:text-gray-400">
         {hasFilters ? (
           <span>
@@ -59,7 +56,6 @@ function UserActivityVotesTab(props: Props) {
         )}
       </div>
 
-      {/* Vote Rows */}
       {props.votes.items.length > 0 ? (
         <div className="space-y-1">
           {props.votes.items.map((vote) => (
@@ -93,7 +89,6 @@ function UserActivityVotesTab(props: Props) {
         </p>
       )}
 
-      {/* Pagination */}
       {props.votes.pagination.pages > 1 && (
         <Pagination
           page={props.page}

@@ -129,7 +129,7 @@ export default function GameDetailsModal(props: Props) {
 
   const navigateToUserModal = (userId: string) => {
     props.onClose()
-    router.push(`/admin/users?userId=${userId}`) // Navigate to admin users page with user modal open
+    router.push(`/admin/users?userId=${userId}`)
   }
 
   const handleImageClick = (imageType: GameImageType) => {
@@ -152,7 +152,6 @@ export default function GameDetailsModal(props: Props) {
   return (
     <Modal isOpen={props.isOpen} onClose={props.onClose} title="Game Details" size="4xl">
       <div className="relative">
-        {/* Header with Hero Image */}
         <div className="relative h-48 bg-gradient-to-br from-blue-500 via-purple-600 to-pink-500 rounded-t-lg overflow-hidden">
           {hasAnyImage && (
             <div className="absolute inset-0 bg-black/20">
@@ -168,7 +167,6 @@ export default function GameDetailsModal(props: Props) {
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
-          {/* Game Title Overlay */}
           <div className="absolute bottom-4 left-6 right-6">
             <div className="flex items-center gap-3 mb-2">
               <ApprovalStatusBadge status={props.selectedGame.status} />
@@ -194,9 +192,7 @@ export default function GameDetailsModal(props: Props) {
           </div>
         </div>
 
-        {/* Content */}
         <div className="p-6 space-y-6">
-          {/* Image Gallery */}
           {hasAnyImage && (
             <div className="space-y-4">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
@@ -204,7 +200,6 @@ export default function GameDetailsModal(props: Props) {
                 {hasOnlyOneImage ? 'Game Image' : 'Game Images'}
               </h3>
 
-              {/* Image Tabs */}
               {hasOnlyOneImage && (
                 <div className="flex gap-2">
                   {props.selectedGame.boxartUrl && !imageError.boxart && (
@@ -252,7 +247,6 @@ export default function GameDetailsModal(props: Props) {
                 </div>
               )}
 
-              {/* Image Display */}
               <div className="relative bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden group">
                 {displayImage && (
                   <button
@@ -286,9 +280,7 @@ export default function GameDetailsModal(props: Props) {
             </div>
           )}
 
-          {/* Details Grid */}
           <div className="grid md:grid-cols-2 gap-6">
-            {/* Submission Info */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <User className="w-5 h-5" />
@@ -296,7 +288,6 @@ export default function GameDetailsModal(props: Props) {
               </h3>
 
               <div className="space-y-3">
-                {/* Submitter */}
                 <div className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-gray-700">
                   {props.selectedGame.submitter?.profileImage && (
                     <Image
@@ -352,7 +343,6 @@ export default function GameDetailsModal(props: Props) {
                   )}
                 </div>
 
-                {/* Submission Date */}
                 {props.selectedGame?.submittedAt && (
                   <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                     <div className="flex items-center gap-2 mb-1">
@@ -372,7 +362,6 @@ export default function GameDetailsModal(props: Props) {
               </div>
             </div>
 
-            {/* System & Technical Info */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <Database className="w-5 h-5" />
@@ -380,7 +369,6 @@ export default function GameDetailsModal(props: Props) {
               </h3>
 
               <div className="space-y-3">
-                {/* System Info */}
                 <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                   <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Platform
@@ -410,7 +398,6 @@ export default function GameDetailsModal(props: Props) {
                   </div>
                 )}
 
-                {/* Game IDs */}
                 <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                   <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Identifiers
@@ -466,7 +453,6 @@ export default function GameDetailsModal(props: Props) {
             </div>
           </div>
 
-          {/* Quick Actions Bar */}
           <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
             <Link
               href={`/games/${props.selectedGame.id}`}
@@ -477,7 +463,6 @@ export default function GameDetailsModal(props: Props) {
             </Link>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
             <Button
               variant="ghost"
@@ -517,7 +502,6 @@ export default function GameDetailsModal(props: Props) {
         </div>
       </div>
 
-      {/* Image Preview Modal */}
       <ImagePreviewModal
         isOpen={isImagePreviewOpen}
         onClose={() => setIsImagePreviewOpen(false)}

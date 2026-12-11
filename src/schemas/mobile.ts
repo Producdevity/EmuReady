@@ -477,8 +477,6 @@ export const MarkNotificationReadSchema = z.object({
   notificationId: NotificationIdSchema,
 })
 
-// Mobile notification preference schemas
-
 export const UpdateNotificationPreferenceMobileSchema = z.object({
   type: z.nativeEnum(NotificationType),
   inAppEnabled: z.boolean().optional(),
@@ -517,13 +515,11 @@ export const BulkUpdateSocPreferencesSchema = z.object({
   socIds: z.array(z.string().uuid()),
 })
 
-// New schemas for verified developers
 export const IsVerifiedDeveloperSchema = z.object({
   userId: z.string().uuid(),
   emulatorId: z.string().uuid(),
 })
 
-// New schemas for listing verifications
 export const VerifyListingSchema = z.object({
   listingId: z.string().uuid(),
   notes: z.string().optional(),
@@ -544,7 +540,6 @@ export const GetMyVerificationsSchema = z
   })
   .superRefine(refinePaginationOffset)
 
-// PC Listings schemas
 export const CreatePcListingSchema = CreatePcListingBaseSchema
 
 export const UpdatePcListingSchema = UpdatePcListingUserSchema.extend({
@@ -603,8 +598,6 @@ export const UpdatePcPresetSchema = z.object({
 export const DeletePcPresetSchema = z.object({
   id: z.string().uuid(),
 })
-
-// ===== Mobile Admin Schemas =====
 
 export const MobileAdminGetStatsSchema = z.object({}).optional()
 
@@ -707,8 +700,6 @@ export const MobileAdminUpdateUserBanSchema = z.object({
   isActive: z.boolean().optional(),
   expiresAt: z.string().datetime().optional(),
 })
-
-// ===== Catalog Integration Schemas (RetroCatalog) =====
 
 export const GetDeviceCompatibilitySchema = z
   .object({

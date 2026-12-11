@@ -54,10 +54,6 @@ function isLocalAppEnvironment() {
   )
 }
 
-/**
- * Get allowed CORS origins from environment variables
- * This is the single source of truth for allowed origins
- */
 export function getAllowedOrigins(): string[] {
   const envOrigins = process.env.NEXT_PUBLIC_ALLOWED_ORIGINS || process.env.ALLOWED_ORIGINS
 
@@ -115,9 +111,6 @@ export function isAllowedRequestOrigin(params: {
   return params.allowedOrigins.includes(sourceOrigin)
 }
 
-/**
- * Get CORS headers for a request
- */
 export function getCORSHeaders(request?: NextRequest): Record<string, string> {
   const allowedOrigins = getAllowedOrigins()
   const origin = request?.headers.get('origin') || ''

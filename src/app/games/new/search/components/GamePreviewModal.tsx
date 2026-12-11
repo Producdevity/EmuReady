@@ -39,7 +39,6 @@ function GamePreviewModal(props: GamePreviewModalProps) {
       size="lg"
     >
       <div className="space-y-6">
-        {/* Game Image and Basic Info */}
         <div className="flex flex-col sm:flex-row gap-6">
           <div className="w-full sm:w-48 aspect-square bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden flex-shrink-0">
             {boxartUrl ? (
@@ -113,7 +112,6 @@ function GamePreviewModal(props: GamePreviewModalProps) {
           </div>
         </div>
 
-        {/* Overview */}
         {props.game.overview && (
           <div>
             <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-3">Overview</h3>
@@ -125,7 +123,6 @@ function GamePreviewModal(props: GamePreviewModalProps) {
           </div>
         )}
 
-        {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
           <Button onClick={props.onClose} variant="outline" className="flex-1">
             Close Preview

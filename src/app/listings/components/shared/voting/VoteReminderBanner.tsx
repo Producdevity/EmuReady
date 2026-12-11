@@ -97,12 +97,9 @@ export function VoteReminderBanner(props: Props) {
             className="fixed right-4 top-1/2 -translate-y-1/2 z-40 w-80 max-w-[calc(100vw-2rem)] pointer-events-auto"
           >
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 relative">
-              {/* Subtle gradient background */}
               <div className="absolute inset-0 bg-gradient-to-br from-blue-50/30 to-purple-50/30 dark:from-blue-900/10 dark:to-purple-900/10 rounded-xl pointer-events-none" />
 
-              {/* Content */}
               <div className="relative z-10">
-                {/* Header with icon, title, help button, and close button */}
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <upVote.Icon className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
@@ -129,12 +126,10 @@ export function VoteReminderBanner(props: Props) {
                   </button>
                 </div>
 
-                {/* Message */}
                 <p className="text-sm text-gray-600 dark:text-gray-300 mb-4 leading-relaxed">
                   {selectedMessage.text}
                 </p>
 
-                {/* Vote buttons */}
                 <div className="flex flex-col gap-2">
                   <button
                     onClick={() => handleVote(true)}
@@ -156,7 +151,6 @@ export function VoteReminderBanner(props: Props) {
                     <span>{downVote.label}</span>
                   </button>
 
-                  {/* Dismiss button */}
                   <button
                     onClick={handleDismiss}
                     type="button"

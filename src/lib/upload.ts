@@ -8,19 +8,16 @@ import { Role } from '@orm'
 // File size limit in bytes (5MB)
 export const MAX_FILE_SIZE = 5 * 1024 * 1024
 
-// Allowed image types and extensions
 export const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
 
 export const ALLOWED_EXTENSIONS = IMAGE_EXTENSIONS
 
-// Upload configuration types
 export interface UploadConfig {
   directory: string
   requiredRole?: Role
   updateUserProfile?: boolean
 }
 
-// Predefined upload configurations
 export const UPLOAD_CONFIGS: Record<string, UploadConfig> = {
   games: {
     directory: 'games',
@@ -34,7 +31,6 @@ export const UPLOAD_CONFIGS: Record<string, UploadConfig> = {
 
 export type UploadType = keyof typeof UPLOAD_CONFIGS
 
-// Validation functions
 export function isValidImage(file: File): boolean {
   if (!file) return false
 
@@ -59,7 +55,6 @@ export function getFileExtension(filename: string): ImageExtension {
 
 type PermissionCheckResult = { success: true } | { success: false; error: string; status: number }
 
-// Permission checking
 export async function checkUploadPermissions(
   userId: string,
   config: UploadConfig,
@@ -86,7 +81,6 @@ export async function checkUploadPermissions(
 
 type UploadFileResult = { success: true; imageUrl: string } | { success: false; error: string }
 
-// File upload logic
 export async function uploadFile(
   file: File,
   userId: string,
@@ -154,7 +148,6 @@ type HandleFileUploadResult =
   | { success: true; imageUrl: string }
   | { success: false; error: string; status: number }
 
-// Main upload handler
 export async function handleFileUpload(
   formData: FormData,
   userId: string,

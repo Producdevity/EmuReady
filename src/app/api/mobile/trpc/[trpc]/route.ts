@@ -7,7 +7,6 @@ import { mobileRouter } from '@/server/api/routers/mobile'
 import { getTRPCResponseCacheHeaders, TRPC_PRIVATE_CACHE_CONTROL } from '@/server/api/trpc-cache'
 import { reportTRPCError } from '@/server/api/trpc-errors'
 
-// Get CORS headers with additional tRPC headers
 function getTRPCCorsHeaders(request: NextRequest) {
   const baseHeaders = getCORSHeaders(request)
   return {
@@ -41,7 +40,6 @@ function setResponseHeader(response: Response, key: string, value: string) {
   response.headers.set(key, value)
 }
 
-// Handle preflight OPTIONS requests
 export async function OPTIONS(request: NextRequest) {
   return new NextResponse(null, {
     status: 200,

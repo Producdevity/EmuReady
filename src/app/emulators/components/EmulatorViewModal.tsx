@@ -25,7 +25,6 @@ function EmulatorViewModal(props: Props) {
   return (
     <Modal isOpen={props.isOpen} onClose={props.onClose} title="Emulator Details" size="2xl">
       <div className="space-y-6">
-        {/* Emulator Header */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Emulator
@@ -44,7 +43,6 @@ function EmulatorViewModal(props: Props) {
               )}
               <div className="flex-1">
                 <h3 className="font-medium text-lg">{props.emulatorData.name}</h3>
-                {/* URLs */}
                 {(props.emulatorData.repositoryUrl ||
                   props.emulatorData.officialUrl ||
                   props.emulatorData.androidGithubRepoUrl) && (
@@ -60,7 +58,6 @@ function EmulatorViewModal(props: Props) {
                         Repository
                       </a>
                     )}
-                    {/* Android GitHub Repo */}
                     {props.emulatorData.androidGithubRepoUrl && (
                       <a
                         href={props.emulatorData.androidGithubRepoUrl}
@@ -91,7 +88,6 @@ function EmulatorViewModal(props: Props) {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Supported Systems */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Supported Systems
@@ -121,7 +117,6 @@ function EmulatorViewModal(props: Props) {
             </div>
           </div>
 
-          {/* Verified Developers */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Verified Developers
@@ -170,7 +165,6 @@ function EmulatorViewModal(props: Props) {
           </div>
         </div>
 
-        {/* Description */}
         {props.emulatorData.description && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -182,7 +176,6 @@ function EmulatorViewModal(props: Props) {
           </div>
         )}
 
-        {/* Compatibility Reports */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Compatibility Reports

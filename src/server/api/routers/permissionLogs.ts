@@ -12,9 +12,6 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import { ms } from '@/utils/time'
 
 export const permissionLogsRouter = createTRPCRouter({
-  /**
-   * Get permission action logs with filtering and pagination
-   */
   get: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS)
     .input(GetPermissionLogsSchema)
     .query(async ({ ctx, input }) => {
@@ -71,9 +68,6 @@ export const permissionLogsRouter = createTRPCRouter({
       }
     }),
 
-  /**
-   * Get permission log statistics
-   */
   stats: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS).query(async ({ ctx }) => {
     const now = new Date()
     const last24Hours = new Date(now.getTime() - ms.days(1))
@@ -154,9 +148,6 @@ export const permissionLogsRouter = createTRPCRouter({
     }
   }),
 
-  /**
-   * Get log details by ID
-   */
   byId: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS)
     .input(GetPermissionLogByIdSchema)
     .query(async ({ ctx, input }) => {
@@ -179,9 +170,6 @@ export const permissionLogsRouter = createTRPCRouter({
       return log || AppError.notFound('Permission log')
     }),
 
-  /**
-   * Get permission activity timeline for a specific permission
-   */
   timeline: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS)
     .input(GetPermissionTimelineSchema)
     .query(
@@ -194,9 +182,6 @@ export const permissionLogsRouter = createTRPCRouter({
         }),
     ),
 
-  /**
-   * Get user activity for permission management
-   */
   userActivity: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS)
     .input(GetUserPermissionActivitySchema)
     .query(
@@ -211,9 +196,6 @@ export const permissionLogsRouter = createTRPCRouter({
         }),
     ),
 
-  /**
-   * Export permission logs (for audit purposes)
-   */
   export: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS)
     .input(ExportPermissionLogsSchema)
     .query(async ({ ctx, input }) => {

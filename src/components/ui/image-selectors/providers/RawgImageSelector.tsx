@@ -300,7 +300,6 @@ export function RawgImageSelector({ onImageSelect, onError, ...props }: Props) {
                         quality={75}
                       />
 
-                      {/* Preview Button - Shows on hover */}
                       <button
                         type="button"
                         onClick={(e) => handlePreviewImage(e, image)}
@@ -366,7 +365,6 @@ export function RawgImageSelector({ onImageSelect, onError, ...props }: Props) {
         </>
       )}
 
-      {/* Image Preview Modal */}
       {previewImage && (
         <Modal isOpen={true} onClose={closePreview} title={previewImage.gameName} size="lg">
           <div className="space-y-4">

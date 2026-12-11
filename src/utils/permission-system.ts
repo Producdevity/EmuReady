@@ -2,12 +2,6 @@ import { type Maybe } from '@/types/utils'
 import { Role } from '@orm'
 import type { TRPCContext } from '@/server/api/trpc'
 
-/**
- * Check if a user has a specific permission
- * @param userPermissions Array of permission keys the user has
- * @param requiredPermission The permission key to check for
- * @returns boolean indicating if user has the permission
- */
 export function hasPermission(
   userPermissions: string[] | undefined | null,
   requiredPermission: string,
@@ -17,12 +11,6 @@ export function hasPermission(
   return userPermissions.includes(requiredPermission)
 }
 
-/**
- * Check if a user has any of the specified permissions
- * @param userPermissions Array of permission keys the user has
- * @param requiredPermissions Array of permission keys to check for
- * @returns boolean indicating if user has at least one of the permissions
- */
 export function hasAnyPermission(
   userPermissions: string[] | undefined | null,
   requiredPermissions: string[],
@@ -32,12 +20,6 @@ export function hasAnyPermission(
   return requiredPermissions.some((permission) => userPermissions.includes(permission))
 }
 
-/**
- * Check if a user has all of the specified permissions
- * @param userPermissions Array of permission keys the user has
- * @param requiredPermissions Array of permission keys to check for
- * @returns boolean indicating if user has all of the permissions
- */
 export function hasAllPermissions(
   userPermissions: string[] | undefined | null,
   requiredPermissions: string[],
@@ -47,22 +29,10 @@ export function hasAllPermissions(
   return requiredPermissions.every((permission) => userPermissions.includes(permission))
 }
 
-/**
- * Context-aware permission check for tRPC procedures
- * @param ctx tRPC context containing user session
- * @param requiredPermission The permission key to check for
- * @returns boolean indicating if user has the permission
- */
 export function hasPermissionInContext(ctx: TRPCContext, requiredPermission: string): boolean {
   return hasPermission(ctx.session?.user?.permissions, requiredPermission)
 }
 
-/**
- * Context-aware check for any permission
- * @param ctx tRPC context containing user session
- * @param requiredPermissions Array of permission keys to check for
- * @returns boolean indicating if user has at least one of the permissions
- */
 export function hasAnyPermissionInContext(
   ctx: TRPCContext,
   requiredPermissions: string[],
@@ -70,12 +40,6 @@ export function hasAnyPermissionInContext(
   return hasAnyPermission(ctx.session?.user?.permissions, requiredPermissions)
 }
 
-/**
- * Context-aware check for all permissions
- * @param ctx tRPC context containing user session
- * @param requiredPermissions Array of permission keys to check for
- * @returns boolean indicating if user has all of the permissions
- */
 export function hasAllPermissionsInContext(
   ctx: TRPCContext,
   requiredPermissions: string[],
@@ -83,7 +47,6 @@ export function hasAllPermissionsInContext(
   return hasAllPermissions(ctx.session?.user?.permissions, requiredPermissions)
 }
 
-// Permission constants for better type safety and IDE support
 export const PERMISSIONS = {
   // Content Management
   CREATE_LISTING: 'create_listing',
@@ -139,7 +102,6 @@ export const PERMISSIONS = {
   MANAGE_PERFORMANCE_SCALES: 'manage_performance_scales',
 } as const
 
-// Type for permission keys
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]
 
 export const ROLE_HIERARCHY: Role[] = [
@@ -161,11 +123,6 @@ export function roleIncludesRole(userRole: Maybe<Role>, requiredRole: Role): boo
   return userRoleIndex >= requiredRoleIndex
 }
 
-/**
- * Check if an actor with a specific role can ban a target with another rol
- * @param actorRole
- * @param targetRole
- */
 export function canBanUser(actorRole: Maybe<Role>, targetRole: Role): boolean {
   if (!actorRole || !targetRole) return false
   if (actorRole === Role.SUPER_ADMIN) return true // Super admin is basically God

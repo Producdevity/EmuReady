@@ -64,7 +64,6 @@ export const ERROR_MESSAGES = {
   EXTERNAL_SERVICE_ERROR: 'An external service error occurred',
 } as const
 
-// Error factory functions for common scenarios
 export class AppError {
   // Authentication & Authorization
   static notAuthenticated(message?: string): never {
@@ -250,7 +249,6 @@ export class AppError {
   }
 }
 
-// Resource-specific error helpers
 export class ResourceError {
   static deviceBrand = {
     notFound: () => AppError.notFound('Device brand'),

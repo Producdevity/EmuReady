@@ -20,12 +20,6 @@ export function extractApiKeyFromRequest(request: NextRequest): string | null {
   return null
 }
 
-/**
- * Validates API key and enforces quota limits
- * Throws AppError if validation or quota check fails
- *
- * @returns Validated API key with user information
- */
 export async function validateAndConsumeApiKey(request: NextRequest): Promise<ApiKeyWithUser> {
   const rawKey = extractApiKeyFromRequest(request)
 

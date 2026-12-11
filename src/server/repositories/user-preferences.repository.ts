@@ -206,9 +206,6 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserPreferences')
   }
 
-  /**
-   * Add a device to user preferences
-   */
   async addDevice(userId: string, deviceId: string) {
     return this.handleDatabaseOperation(async () => {
       const [user, device] = await Promise.all([
@@ -232,9 +229,6 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserDevicePreference')
   }
 
-  /**
-   * Remove a device from user preferences
-   */
   async removeDevice(userId: string, deviceId: string) {
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({
@@ -257,9 +251,6 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserDevicePreference')
   }
 
-  /**
-   * Replace all device preferences with a new set
-   */
   async bulkUpdateDevices(userId: string, deviceIds: string[]) {
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({
@@ -297,9 +288,6 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserDevicePreference')
   }
 
-  /**
-   * Replace all SOC preferences with a new set
-   */
   async bulkUpdateSocs(userId: string, socIds: string[]) {
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({
@@ -337,9 +325,6 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserSocPreference')
   }
 
-  /**
-   * Get the current user's profile with activity counts and votes received.
-   */
   async getCurrentProfile(userId: string) {
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({
@@ -365,9 +350,6 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserProfile')
   }
 
-  /**
-   * Update user profile fields (name, bio).
-   */
   async updateProfile(userId: string, input: { name?: string; bio?: string }) {
     return this.handleDatabaseOperation(async () => {
       const updateData: { name?: string; bio?: string } = {}
@@ -382,9 +364,6 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserProfile')
   }
 
-  /**
-   * Flatten UserSettings into a plain object with defaults for missing settings
-   */
   private flattenSettings(
     settings: {
       defaultToUserDevices: boolean

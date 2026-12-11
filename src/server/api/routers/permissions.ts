@@ -21,9 +21,6 @@ import { paginate } from '@/server/utils/pagination'
 import { PermissionActionType, Role } from '@orm/client'
 
 export const permissionsRouter = createTRPCRouter({
-  /**
-   * Get all permissions with filtering and pagination
-   */
   get: accessAdminPanelProcedure.input(GetAllPermissionsSchema).query(async ({ ctx, input }) => {
     const {
       search,
@@ -81,9 +78,6 @@ export const permissionsRouter = createTRPCRouter({
     }
   }),
 
-  /**
-   * Get permission by ID
-   */
   byId: accessAdminPanelProcedure.input(GetPermissionByIdSchema).query(async ({ ctx, input }) => {
     const permission = await ctx.prisma.permission.findUnique({
       where: { id: input.id },
@@ -106,9 +100,6 @@ export const permissionsRouter = createTRPCRouter({
     }
   }),
 
-  /**
-   * Create new permission
-   */
   create: managePermissionsProcedure
     .input(CreatePermissionSchema)
     .mutation(async ({ ctx, input }) => {
@@ -141,9 +132,6 @@ export const permissionsRouter = createTRPCRouter({
       return permission
     }),
 
-  /**
-   * Update permission
-   */
   update: managePermissionsProcedure
     .input(UpdatePermissionSchema)
     .mutation(async ({ ctx, input }) => {
@@ -174,9 +162,6 @@ export const permissionsRouter = createTRPCRouter({
       return permission
     }),
 
-  /**
-   * Delete permission
-   */
   delete: managePermissionsProcedure
     .input(DeletePermissionSchema)
     .mutation(async ({ ctx, input }) => {
@@ -209,9 +194,6 @@ export const permissionsRouter = createTRPCRouter({
       return { success: true }
     }),
 
-  /**
-   * Get permissions for specific role or all roles
-   */
   getRolePermissions: accessAdminPanelProcedure
     .input(GetRolePermissionsSchema)
     .query(async ({ ctx, input }) => {
@@ -241,9 +223,6 @@ export const permissionsRouter = createTRPCRouter({
       })
     }),
 
-  /**
-   * Assign permission to role
-   */
   assignPermissionToRole: managePermissionsProcedure
     .input(AssignPermissionToRoleSchema)
     .mutation(async ({ ctx, input }) => {
@@ -291,9 +270,6 @@ export const permissionsRouter = createTRPCRouter({
       return rolePermission
     }),
 
-  /**
-   * Remove permission from role
-   */
   removePermissionFromRole: managePermissionsProcedure
     .input(RemovePermissionFromRoleSchema)
     .mutation(async ({ ctx, input }) => {
@@ -393,9 +369,6 @@ export const permissionsRouter = createTRPCRouter({
       return { success: true }
     }),
 
-  /**
-   * Get permission matrix for UI display
-   */
   getPermissionMatrix: accessAdminPanelProcedure
     .input(GetPermissionMatrixSchema)
     .query(async ({ ctx, input }) => {
@@ -440,9 +413,6 @@ export const permissionsRouter = createTRPCRouter({
       }
     }),
 
-  /**
-   * Bulk permission actions
-   */
   bulkAction: managePermissionsProcedure
     .input(BulkPermissionActionSchema)
     .mutation(async ({ ctx, input }) => {

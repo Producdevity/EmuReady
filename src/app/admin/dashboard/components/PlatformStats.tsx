@@ -82,7 +82,6 @@ export function PlatformStats(props: Props) {
         props.className,
       )}
     >
-      {/* Header */}
       <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -111,14 +110,12 @@ export function PlatformStats(props: Props) {
         </div>
       </div>
 
-      {/* Stats Grid */}
       <div
         className={cn(
           'p-4 space-y-4 transition-opacity',
           isRefreshing && !isLoading && 'opacity-60',
         )}
       >
-        {/* Growth Stats */}
         <div className="space-y-3">
           {stats_data.map((stat) => (
             <div key={stat.label} className="flex items-center justify-between">
@@ -143,10 +140,8 @@ export function PlatformStats(props: Props) {
           ))}
         </div>
 
-        {/* Divider */}
         <div className="border-t border-gray-200 dark:border-gray-700" />
 
-        {/* Pending Items */}
         <div className="space-y-3">
           <h4 className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
             Requires Attention
@@ -171,7 +166,6 @@ export function PlatformStats(props: Props) {
           ))}
         </div>
 
-        {/* Total Pending */}
         <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-gray-700 dark:text-gray-300">

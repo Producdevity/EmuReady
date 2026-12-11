@@ -112,7 +112,6 @@ export function GameSearchForm(props: GameSearchFormProps) {
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-5">
-          {/* System Selection Row */}
           <div>
             <label
               className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
@@ -149,7 +148,6 @@ export function GameSearchForm(props: GameSearchFormProps) {
             )}
           </div>
 
-          {/* Game Title Search Row */}
           <div>
             <label
               className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"

@@ -119,7 +119,6 @@ function PcListingDetailsClient(props: Props) {
         transition={{ duration: 0.6, ease: 'easeOut' }}
         className="mx-auto w-full max-w-5xl"
       >
-        {/* Back Navigation */}
         <div className="mb-6">
           <Button
             variant="outline"
@@ -136,9 +135,7 @@ function PcListingDetailsClient(props: Props) {
 
         <Card className="w-full p-4 lg:p-8 shadow-2xl rounded-2xl lg:rounded-3xl border-0 bg-white dark:bg-gray-900 overflow-hidden">
           <div className="flex w-full min-w-0 flex-col items-start gap-6 lg:gap-8 md:flex-row">
-            {/* Game Info */}
             <div className="w-full min-w-0 flex-1 md:pr-8 sm:border-r-0 md:border-r md:border-gray-200 md:dark:border-gray-700">
-              {/* Game Image */}
               <div className="mb-6 w-full max-w-full overflow-hidden">
                 <GameImage
                   prioritizeBanner={true}
@@ -162,7 +159,6 @@ function PcListingDetailsClient(props: Props) {
                 ]}
               />
 
-              {/* PC Hardware Specifications */}
               <div className="mb-6">
                 <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-3">
                   PC Specifications
@@ -243,7 +239,6 @@ function PcListingDetailsClient(props: Props) {
             </div>
           </div>
 
-          {/* Voting Section */}
           <VotingSection id="vote-section">
             <VoteButtons
               reportType="pc"
@@ -261,7 +256,6 @@ function PcListingDetailsClient(props: Props) {
             <ModeratorInfoPanel listingId={props.pcListing.id} listingType="pc" />
           )}
 
-          {/* Comments Section */}
           <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
             <PcCommentThread
               pcListingId={props.pcListing.id}
@@ -272,7 +266,6 @@ function PcListingDetailsClient(props: Props) {
         </Card>
       </motion.div>
 
-      {/* Vote Reminder Banner */}
       <VoteReminderBanner
         listingId={props.pcListing.id}
         currentVote={props.pcListing.userVote ?? null}

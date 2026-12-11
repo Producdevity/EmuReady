@@ -29,7 +29,6 @@ export const TranslatableMarkdown = dynamic(
   },
 )
 
-// Admin components
 export const RolePermissionMatrix = dynamic(
   () => import('@/app/admin/permissions/components/RolePermissionMatrix'),
   { loading: LoadingFallback },
