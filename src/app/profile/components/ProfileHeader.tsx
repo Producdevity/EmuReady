@@ -2,14 +2,14 @@
 
 import { type UserResource } from '@clerk/types'
 import { motion } from 'framer-motion'
-import { Download, ExternalLink, Shield, Calendar, UserIcon, Award, BarChart3 } from 'lucide-react'
+import { Download, ExternalLink, Shield, Calendar, Award, BarChart3 } from 'lucide-react'
 import Link from 'next/link'
 import { Button, TrustLevelBadge, LocalizedDate } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { type RouterOutput } from '@/types/trpc'
 import { getRoleColor } from '@/utils/badge-colors'
 import { formatUserRole } from '@/utils/format'
-import ProfileUpload from './ProfileUpload'
+import { ProfilePicture } from './ProfilePicture'
 
 function maskEmail(email: string | undefined | null): string {
   if (!email) return ''
@@ -22,8 +22,6 @@ function maskEmail(email: string | undefined | null): string {
 interface Props {
   clerkUser: UserResource
   profileData?: RouterOutput['users']['getProfile'] | null
-  currentImage?: string | null
-  onImageUpload?: (imageUrl: string) => void
 }
 
 function ProfileHeader(props: Props) {
@@ -38,16 +36,7 @@ function ProfileHeader(props: Props) {
       <div className="relative p-8 lg:p-12">
         <div className="flex flex-col lg:flex-row items-start lg:items-center gap-8">
           <div className="flex-shrink-0">
-            {props.onImageUpload ? (
-              <ProfileUpload
-                currentImage={props.currentImage ?? props.profileData?.profileImage}
-                onUploadSuccess={props.onImageUpload}
-              />
-            ) : (
-              <div className="w-24 h-24 lg:w-32 lg:h-32 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                <UserIcon className="w-12 h-12 lg:w-16 lg:h-16 text-white/80" />
-              </div>
-            )}
+            <ProfilePicture imageUrl={props.clerkUser.imageUrl} />
           </div>
 
           <div className="flex-1 min-w-0">
@@ -126,7 +115,7 @@ function ProfileHeader(props: Props) {
                   <span className="text-blue-100 font-medium">Contributions</span>
                 </div>
                 <p className="text-white text-lg font-semibold">
-                  {(props.profileData?._count?.listings ?? 0).toLocaleString()}
+                  {(props.profileData?.contributionCount ?? 0).toLocaleString()}
                 </p>
               </motion.div>
 
