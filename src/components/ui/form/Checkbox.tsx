@@ -28,7 +28,7 @@ export function Checkbox({ label, className, ...inputProps }: Props) {
       )}
     >
       {box}
-      {label}
+      <span>{label}</span>
     </label>
   )
 }

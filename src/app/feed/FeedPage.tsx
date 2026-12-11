@@ -223,7 +223,7 @@ function TypeChip(props: {
       )}
     >
       {props.icon}
-      {props.label}
+      <span>{props.label}</span>
     </button>
   )
 }
@@ -282,10 +282,15 @@ function FeedCard(props: { item: FeedItem }) {
                   </>
                 ) : (
                   <>
-                    {props.item.data.cpu.brand?.name} {props.item.data.cpu.modelName}
-                    {props.item.data.gpu
-                      ? ` · ${props.item.data.gpu.brand?.name} ${props.item.data.gpu.modelName}`
-                      : ''}
+                    <span>
+                      {props.item.data.cpu.brand?.name} {props.item.data.cpu.modelName}
+                    </span>
+                    {props.item.data.gpu && (
+                      <span>
+                        {' · '}
+                        {props.item.data.gpu.brand?.name} {props.item.data.gpu.modelName}
+                      </span>
+                    )}
                   </>
                 )}
               </p>
@@ -321,7 +326,7 @@ function FeedCard(props: { item: FeedItem }) {
                   unoptimized
                 />
               )}
-              by{' '}
+              <span>by</span>
               {props.item.data.author ? (
                 <Link
                   href={`/users/${props.item.data.author.id}`}
@@ -330,7 +335,7 @@ function FeedCard(props: { item: FeedItem }) {
                   {props.item.data.author.name || 'Anonymous'}
                 </Link>
               ) : (
-                'Anonymous'
+                <span>Anonymous</span>
               )}
             </span>
             <span className="text-xs text-gray-400 dark:text-gray-500">

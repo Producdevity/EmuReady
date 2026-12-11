@@ -16,6 +16,7 @@ import { useLocalStorage } from '@/hooks'
 import { cn } from '@/lib/utils'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
 import { sortCustomFieldsByCategory } from '@/utils/sortCustomFields'
+import { formatCountLabel } from '@/utils/text'
 
 interface Props {
   title?: string
@@ -171,7 +172,7 @@ export function CustomFieldsSection(props: Props) {
           className="mt-4 text-sm text-gray-500 dark:text-gray-400 text-center"
         >
           <motion.p initial={{ y: -10 }} animate={{ y: 0 }} transition={{ delay: 0.2 }}>
-            {defaultFields.length} default setting{defaultFields.length !== 1 ? 's' : ''} hidden
+            {`${formatCountLabel('default setting', defaultFields.length)} hidden`}
           </motion.p>
         </motion.div>
       )}

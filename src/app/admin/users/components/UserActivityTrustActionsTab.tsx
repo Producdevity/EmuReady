@@ -52,8 +52,7 @@ function UserActivityTrustActionsTab(props: Props) {
                       : 'text-gray-500',
                 )}
               >
-                {log.weight > 0 ? '+' : ''}
-                {log.weight}
+                {log.weight > 0 ? `+${log.weight}` : log.weight}
               </span>
             </div>
           ))}

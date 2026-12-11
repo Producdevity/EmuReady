@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { ImageRenderer, Input, Button } from '@/components/ui'
 import getImageUrl from '@/utils/getImageUrl'
 import { getGameImageUrlValidationError } from '@/utils/imageUrls'
+import { imageServiceTexts } from './image-service-texts'
 import { IGDBImageSelector } from './providers/IGDBImageSelector'
 import { RawgImageSelector } from './providers/RawgImageSelector'
 import { TGDBImageSelector } from './providers/TGDBImageSelector'
@@ -29,6 +30,11 @@ const imageServiceMap: Record<ImageService, ImageService> = {
   rawg: 'rawg',
   tgdb: 'tgdb',
   igdb: 'igdb',
+}
+
+const adminServiceTexts = {
+  ...imageServiceTexts,
+  url: { title: 'Enter image URL manually', description: 'HTTPS image URL' },
 }
 
 export function AdminImageSelectorSwitcher(props: Props) {
@@ -193,20 +199,11 @@ export function AdminImageSelectorSwitcher(props: Props) {
           </div>
 
           <div className="text-sm text-gray-600 dark:text-gray-400 text-center">
-            {selectedService === 'url' && 'Enter image URL manually'}
-            {selectedService === 'rawg' && 'Using RAWG.io for game images'}
-            {selectedService === 'tgdb' && 'Using TheGamesDB for game images'}
-            {selectedService === 'igdb' && 'Using IGDB for comprehensive game media'}
+            {adminServiceTexts[selectedService].title}
           </div>
 
           <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
-            {selectedService === 'url' && 'HTTPS image URL'}
-            {selectedService === 'rawg' &&
-              'RAWG.io provides comprehensive game data with screenshots and backgrounds'}
-            {selectedService === 'tgdb' &&
-              'TheGamesDB offers high-quality boxart and game media from the community'}
-            {selectedService === 'igdb' &&
-              'IGDB provides rich media including covers, artworks, and screenshots with detailed metadata'}
+            {adminServiceTexts[selectedService].description}
           </div>
         </div>
       </div>

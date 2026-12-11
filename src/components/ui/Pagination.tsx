@@ -148,7 +148,7 @@ export function Pagination(props: Props) {
     </div>
   )
 
-  const showingLabel = showLabel && props.totalItems && (
+  const showingLabel = showLabel && !!props.totalItems && (
     <div className="text-sm text-gray-600 dark:text-gray-400 font-medium whitespace-nowrap">
       <span className="hidden sm:inline">
         Showing <span className="font-semibold text-gray-900 dark:text-gray-100">{itemsStart}</span>{' '}
@@ -158,7 +158,7 @@ export function Pagination(props: Props) {
       </span>
       <span className="sm:hidden">
         <span className="font-semibold text-gray-900 dark:text-gray-100">
-          {itemsStart}-{itemsEnd}
+          {`${itemsStart}-${itemsEnd}`}
         </span>{' '}
         of{' '}
         <span className="font-semibold text-gray-900 dark:text-gray-100">{props.totalItems}</span>
@@ -186,7 +186,7 @@ export function Pagination(props: Props) {
         {navigationButtons}
         {showNavigation && (
           <div className="text-xs text-gray-500 dark:text-gray-400">
-            Page {props.page} of {props.totalPages}
+            {`Page ${props.page} of ${props.totalPages}`}
           </div>
         )}
       </div>

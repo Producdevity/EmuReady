@@ -18,6 +18,7 @@ import {
 } from '@/components/ui'
 import { useEmulatorLogos } from '@/hooks'
 import getImageUrl from '@/utils/getImageUrl'
+import { formatCountLabel } from '@/utils/text'
 import {
   type CompatibilityReportReviewAuthor,
   CompatibilityReportReviewDecision,
@@ -270,7 +271,7 @@ function CustomFieldsApprovalSection(props: {
             onClick={() => setExpanded(true)}
             className="text-xs text-brand-500 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300"
           >
-            Show {remainingFields.length} more setting{remainingFields.length > 1 ? 's' : ''}
+            {`Show ${formatCountLabel('more setting', remainingFields.length)}`}
           </button>
         )}
         {expanded &&

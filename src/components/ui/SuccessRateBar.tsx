@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils'
 import { getSuccessRateBarColor } from '@/utils/badge-colors'
+import { formatCountLabel } from '@/utils/text'
 import { getBarWidth } from '@/utils/vote'
 
 interface Props {
@@ -27,7 +28,7 @@ export function SuccessRateBar(props: Props) {
         aria-valuemax={100}
         aria-valuetext={
           voteCount > 0
-            ? `${roundedRate}% based on ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`
+            ? `${roundedRate}% based on ${formatCountLabel('vote', voteCount)}`
             : `${roundedRate}%`
         }
         className={cn(
@@ -45,7 +46,9 @@ export function SuccessRateBar(props: Props) {
       </div>
       {!props.hideVoteCount && !compact && (
         <span className="text-xs text-gray-600 dark:text-gray-400">
-          {roundedRate}% {voteCount > 0 && `(${voteCount} ${voteCount === 1 ? 'vote' : 'votes'})`}
+          {voteCount > 0
+            ? `${roundedRate}% (${formatCountLabel('vote', voteCount)})`
+            : `${roundedRate}%`}
         </span>
       )}
     </div>

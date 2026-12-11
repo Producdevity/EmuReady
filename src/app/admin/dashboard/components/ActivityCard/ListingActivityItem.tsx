@@ -29,8 +29,8 @@ export function ListingActivityItem(props: Props) {
             : `${props.listing.cpuName || 'Unknown CPU'} / ${props.listing.gpuName || 'Unknown GPU'}`}
         </p>
         <p className="text-xs text-gray-400 dark:text-gray-500">
-          {formatDistanceToNow(props.listing.createdAt, { addSuffix: true })}
-          {props.listing.authorName && ` by ${props.listing.authorName}`}
+          <span>{formatDistanceToNow(props.listing.createdAt, { addSuffix: true })}</span>
+          {props.listing.authorName && <span>{` by ${props.listing.authorName}`}</span>}
         </p>
       </div>
       <Link

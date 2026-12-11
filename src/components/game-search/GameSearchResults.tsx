@@ -129,11 +129,7 @@ export function GameSearchResults<T extends BaseGameResult>(props: GameSearchRes
                 {/* Platforms */}
                 {game.platforms && game.platforms.length > 0 && (
                   <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 break-words">
-                    {game.platforms
-                      .slice(0, 2)
-                      .map((p) => p.name)
-                      .join(', ')}
-                    {game.platforms.length > 2 && ` +${game.platforms.length - 2}`}
+                    {formatPlatforms(game.platforms)}
                   </div>
                 )}
               </div>
@@ -143,4 +139,12 @@ export function GameSearchResults<T extends BaseGameResult>(props: GameSearchRes
       </div>
     </motion.div>
   )
+}
+
+function formatPlatforms(platforms: { name: string }[]): string {
+  const names = platforms
+    .slice(0, 2)
+    .map((platform) => platform.name)
+    .join(', ')
+  return platforms.length > 2 ? `${names} +${platforms.length - 2}` : names
 }

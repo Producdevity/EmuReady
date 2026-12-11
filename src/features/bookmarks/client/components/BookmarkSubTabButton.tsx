@@ -21,7 +21,7 @@ function BookmarkSubTabButton(props: Props) {
       className={cn('gap-2', props.active && 'shadow-sm')}
     >
       {props.icon}
-      {props.label}
+      <span>{props.label}</span>
       <span
         className={cn(
           'inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full',

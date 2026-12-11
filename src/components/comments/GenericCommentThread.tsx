@@ -535,9 +535,9 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
                     >
                       {props.pinnedComment.pinnedBy.name ?? 'Unknown'}
                     </Link>
-                    {props.pinnedComment.pinnedAt ? ' • ' : ''}
                   </span>
                 )}
+                {props.pinnedComment.pinnedBy && props.pinnedComment.pinnedAt && <span> • </span>}
                 {props.pinnedComment.pinnedAt && (
                   <LocalizedDate date={props.pinnedComment.pinnedAt} format="timeAgo" />
                 )}

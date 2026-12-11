@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactElement, useId, useState } from 'react'
 import { needsSearch } from './combobox/option-helpers'
 import { PickerClearButton, type PickerFieldProps, PickerTrigger } from './combobox/PickerField'
 import { PickerPanel } from './combobox/PickerPanel'
@@ -16,7 +16,7 @@ interface Props<TOption extends SelectOption> extends PickerFieldProps {
   /** The current choice, for a server list that was not loaded yet. */
   selectedOption?: SelectOption | null
   searchPlaceholder?: string
-  emptyMessage?: ReactNode
+  emptyMessage?: ReactElement
   /** Also accepts text that is not in the list. */
   allowText?: boolean
 }

@@ -1116,18 +1116,11 @@ function TemplateForm(props: FormProps) {
                       Preview
                     </h4>
                     <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+                      <span>{`Min: ${field.rangeMin ?? 0}${field.rangeUnit ?? ''}`}</span>
                       <span>
-                        Min: {field.rangeMin ?? 0}
-                        {field.rangeUnit}
+                        {`Range: ${field.rangeMin ?? 0} - ${field.rangeMax ?? 100}${field.rangeUnit ?? ''}`}
                       </span>
-                      <span>
-                        Range: {field.rangeMin ?? 0} - {field.rangeMax ?? 100}
-                        {field.rangeUnit}
-                      </span>
-                      <span>
-                        Max: {field.rangeMax ?? 100}
-                        {field.rangeUnit}
-                      </span>
+                      <span>{`Max: ${field.rangeMax ?? 100}${field.rangeUnit ?? ''}`}</span>
                     </div>
                     <div className="mt-2 text-xs text-gray-500 dark:text-gray-500">
                       Step:{' '}
