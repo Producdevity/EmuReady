@@ -9,15 +9,13 @@ vi.mock('@/server/prisma-client', () => ({
 vi.mock('@/server/utils/transactions', () => ({ batchOperations: vi.fn() }))
 vi.mock('../../prisma/seeders/permissionsSeeder', () => ({ default: vi.fn() }))
 
-const originalArgv = process.argv
-
 beforeEach(() => {
   vi.resetModules()
   vi.clearAllMocks()
 })
 
 afterEach(() => {
-  process.argv = originalArgv
+  vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
 })
@@ -27,8 +25,8 @@ describe('full seed run', () => {
     'stops on a live Clerk key before changing the database (arguments: %j)',
     async (args) => {
       vi.stubEnv('CLERK_SECRET_KEY', 'sk_live_fixture')
-      process.argv = ['node', 'prisma/seed.ts', ...args]
-      const exit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never)
+      const exit = vi.fn()
+      vi.stubGlobal('process', { ...process, argv: ['node', 'prisma/seed.ts', ...args], exit })
       const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
       await import('../../prisma/seed')
