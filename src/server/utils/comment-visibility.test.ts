@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  hiddenCommentSubtreeIds,
-  pruneHiddenCommentSubtrees,
-  threadAuthorIds,
-} from './comment-visibility'
+import { hiddenCommentSubtreeIds, threadAuthorIds } from './comment-visibility'
 
 const thread = [
   { id: 'c1', parentId: null, userId: 'alice' },
@@ -15,38 +11,16 @@ const thread = [
   { id: 'c7', parentId: 'c6', userId: 'bob' },
 ]
 
-describe('pruneHiddenCommentSubtrees', () => {
-  it('keeps every comment when nobody is hidden', () => {
-    expect(pruneHiddenCommentSubtrees(thread, [])).toEqual(thread)
-  })
-
-  it('removes hidden comments and every reply below them', () => {
-    expect(pruneHiddenCommentSubtrees(thread, ['hidden']).map((c) => c.id)).toEqual(['c1', 'c5'])
-  })
-
-  it('removes replies regardless of the order the rows arrive in', () => {
-    const reversed = [...thread].reverse()
-
-    expect(
-      pruneHiddenCommentSubtrees(reversed, ['hidden'])
-        .map((c) => c.id)
-        .sort(),
-    ).toEqual(['c1', 'c5'])
-  })
-
-  it('keeps hidden users replies out even when the parent is visible', () => {
-    const rows = [
-      { id: 'root', parentId: null, userId: 'alice' },
-      { id: 'reply', parentId: 'root', userId: 'hidden' },
-    ]
-
-    expect(pruneHiddenCommentSubtrees(rows, ['hidden']).map((c) => c.id)).toEqual(['root'])
-  })
-})
-
 describe('hiddenCommentSubtreeIds', () => {
-  it('returns the ids of hidden comments and their replies', () => {
-    expect([...hiddenCommentSubtreeIds(thread, ['hidden'])].sort()).toEqual([
+  it('hides nothing when nobody is hidden', () => {
+    expect(hiddenCommentSubtreeIds(thread, []).size).toBe(0)
+  })
+
+  it.each([
+    ['in order', thread],
+    ['in reverse order', [...thread].reverse()],
+  ])('returns hidden comments and every reply below them, rows %s', (_order, rows) => {
+    expect([...hiddenCommentSubtreeIds(rows, ['hidden'])].sort()).toEqual([
       'c2',
       'c3',
       'c4',

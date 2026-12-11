@@ -47,10 +47,9 @@ export function hiddenCommentSubtreeIds(
   return removed
 }
 
-export function pruneHiddenCommentSubtrees<T extends ThreadComment>(
-  comments: readonly T[],
-  hiddenUserIds: readonly string[],
-): T[] {
-  const removed = hiddenCommentSubtreeIds(comments, hiddenUserIds)
-  return comments.filter((comment) => !removed.has(comment.id))
+/** Deleted comments stay in a thread as a placeholder for their replies, without their text. */
+export function withoutDeletedText<T extends { content: string; deletedAt: Date | null }>(
+  comment: T,
+): T {
+  return comment.deletedAt ? { ...comment, content: '' } : comment
 }

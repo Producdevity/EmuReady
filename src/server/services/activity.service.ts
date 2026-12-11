@@ -250,6 +250,7 @@ export class ActivityService {
 
     const whereClause: Prisma.CommentWhereInput = {
       createdAt: { gte: dateFrom },
+      deletedAt: null,
     }
 
     // Apply shadow ban filter for non-moderators

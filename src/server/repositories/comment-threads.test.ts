@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
+import { Role } from '@orm'
 import { CommentsRepository } from './comments.repository'
 import { PcListingsRepository } from './pc-listings.repository'
 
@@ -33,7 +34,6 @@ describe('comments of a report hidden by a block', () => {
     ).rejects.toThrow('You blocked the author of this Compatibility Report')
     await expect(
       new CommentsRepository(prisma).listThread('listing-1', {
-        canSeeBannedUsers: false,
         viewerId: 'me',
       }),
     ).rejects.toThrow('You blocked the author of this Compatibility Report')
@@ -44,9 +44,9 @@ describe('comments of a report hidden by a block', () => {
     mocks.pcListing.findUnique.mockResolvedValue({ authorId: 'blocked' })
     mocks.pcListingComment.findMany.mockResolvedValue([])
 
-    await expect(new PcListingsRepository(prisma).listCommentThread('pc-1', 'me')).rejects.toThrow(
-      'This Compatibility Report is not available',
-    )
+    await expect(
+      new PcListingsRepository(prisma).listCommentThread('pc-1', { viewerId: 'me' }),
+    ).rejects.toThrow('This Compatibility Report is not available')
   })
 
   it('skips the report lookup for signed-out viewers', async () => {
@@ -116,7 +116,9 @@ describe('comment threads for a viewer with a block', () => {
         { id: 'reply', parentId: 'deleted', userId: 'bob' },
       ])
 
-    const comments = await new PcListingsRepository(prisma).listCommentThread('pc-1', 'me')
+    const comments = await new PcListingsRepository(prisma).listCommentThread('pc-1', {
+      viewerId: 'me',
+    })
 
     expect(comments.map((comment) => comment.id)).toEqual(['root'])
   })
@@ -161,5 +163,54 @@ describe('reply chain authors', () => {
       new PcListingsRepository(prisma).replyChainAuthorIds('pc-1', 'deep'),
     ).resolves.toEqual(['alice', 'bob'])
     expect(mocks.pcListingComment.findMany).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('comments that must stay hidden', () => {
+  const deleted = {
+    id: 'deleted',
+    parentId: null,
+    userId: 'alice',
+    content: 'Text its author removed',
+    deletedAt: new Date('2026-12-01T10:00:00Z'),
+    votes: [],
+  }
+  const handheld = () => new CommentsRepository(prisma)
+  const pc = () => new PcListingsRepository(prisma)
+
+  beforeEach(() => {
+    mocks.comment.findMany.mockResolvedValue([deleted])
+    mocks.pcListingComment.findMany.mockResolvedValue([deleted])
+  })
+
+  it.each([
+    ['Handheld Report', () => handheld().listThread('listing-1', { viewerId: 'me' })],
+    ['Handheld Report in the app', () => handheld().listByListing('listing-1', Role.USER, 'me')],
+    ['Handheld Report in the app, signed out', () => handheld().listByListing('listing-1')],
+    ['PC Report', () => pc().listCommentThread('pc-1', { viewerId: 'me' })],
+  ])('never returns the text of a deleted comment: %s', async (_report, list) => {
+    const comments = await list()
+
+    expect(comments).toHaveLength(1)
+    expect(comments[0]?.content).toBe('')
+  })
+
+  it.each([
+    [
+      'Handheld Report',
+      mocks.comment.findMany,
+      (viewerRole: Role) => handheld().listThread('listing-1', { viewerRole }),
+    ],
+    [
+      'PC Report',
+      mocks.pcListingComment.findMany,
+      (viewerRole: Role) => pc().listCommentThread('pc-1', { viewerRole }),
+    ],
+  ])('leaves out banned authors for everyone below moderator: %s', async (_report, query, list) => {
+    await list(Role.USER)
+    expect(query.mock.calls[0]?.[0].where.user.userBans.none.isActive).toBe(true)
+
+    await list(Role.MODERATOR)
+    expect(query.mock.calls[1]?.[0].where.user).toBeUndefined()
   })
 })

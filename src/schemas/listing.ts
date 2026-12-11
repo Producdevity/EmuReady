@@ -139,8 +139,6 @@ export const GetSortedCommentsSchema = z.object({
   sortBy: z.enum(['newest', 'oldest', 'popular']).default('newest'),
 })
 
-export const GetCommentsSchema = z.object({ listingId: z.string().uuid() })
-
 export const DeleteCommentSchema = z.object({ commentId: z.string().uuid() })
 
 export const PinCommentSchema = z.object({

@@ -4,7 +4,6 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import { recordReportPublished } from '@/server/notifications/events/report-events'
-import { pruneHiddenCommentSubtrees } from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
@@ -116,7 +115,6 @@ export class ListingsRepository extends BaseRepository {
           verifiedDeveloperFor: { select: { emulatorId: true } },
         },
       },
-      comments: { include: { user: { select: { id: true, name: true, profileImage: true } } } },
       customFieldValues: {
         include: {
           customFieldDefinition: {
@@ -467,7 +465,6 @@ export class ListingsRepository extends BaseRepository {
     }
 
     await this.userBlocks.assertReportVisible(userId, listing.authorId)
-    const hiddenUserIds = await this.userBlocks.hiddenUserIds(userId)
 
     const userVote = userId
       ? await this.prisma.vote.findUnique({
@@ -485,7 +482,6 @@ export class ListingsRepository extends BaseRepository {
 
     return {
       ...listing,
-      comments: pruneHiddenCommentSubtrees(listing.comments, hiddenUserIds),
       upVotes,
       downVotes,
       totalVotes: listing.voteCount,
