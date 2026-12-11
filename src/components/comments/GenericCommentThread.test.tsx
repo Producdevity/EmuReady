@@ -1,8 +1,10 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import toast from '@/lib/toast'
 import { Role } from '@orm'
 import { type CommentWithReplies, GenericCommentThread } from './GenericCommentThread'
+import type * as UI from '@/components/ui'
 
 const CLERK_ID = 'user_clerk123'
 const DATABASE_ID = '00000000-0000-4000-a000-000000000001'
@@ -11,6 +13,11 @@ const mocks = vi.hoisted(() => ({
   useUser: vi.fn<() => { user: { id: string } | null }>(),
 }))
 vi.mock('@clerk/nextjs', () => ({ useUser: mocks.useUser }))
+vi.mock('@/lib/toast', () => ({ default: { error: vi.fn() } }))
+vi.mock('@/components/ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof UI>()),
+  useConfirmDialog: () => async () => true,
+}))
 
 function comment(id: string, userId: string, overrides: Partial<CommentWithReplies> = {}) {
   return {
@@ -28,8 +35,12 @@ function comment(id: string, userId: string, overrides: Partial<CommentWithRepli
   }
 }
 
-function renderThread(comments: CommentWithReplies[], viewer: { id: string; role: Role } | null) {
-  const onVote = vi.fn()
+function renderThread(
+  comments: CommentWithReplies[],
+  viewer: { id: string; role: Role } | null,
+  onDelete = vi.fn<(commentId: string) => Promise<void>>(),
+) {
+  const onVote = vi.fn<(commentId: string, isUpvote: boolean) => Promise<void>>()
   render(
     <GenericCommentThread
       sortOptions={[{ value: 'newest', label: 'Newest' }]}
@@ -41,7 +52,7 @@ function renderThread(comments: CommentWithReplies[], viewer: { id: string; role
       currentUserId={viewer?.id}
       onRefresh={vi.fn()}
       onVote={onVote}
-      onDelete={vi.fn()}
+      onDelete={onDelete}
       renderForm={() => null}
     />,
   )
@@ -81,6 +92,16 @@ describe('GenericCommentThread', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Downvote comment' }))
 
     expect(onVote).toHaveBeenCalledWith('theirs', false)
+  })
+
+  it('says so when a comment could not be deleted', async () => {
+    const onDelete = vi.fn().mockRejectedValue(new Error('You are offline'))
+    renderThread([comment('mine', DATABASE_ID)], { id: DATABASE_ID, role: Role.USER }, onDelete)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete comment' }))
+
+    expect(onDelete).toHaveBeenCalledWith('mine')
+    expect(toast.error).toHaveBeenCalledWith('Failed to delete comment: You are offline')
   })
 
   it('shows signed-out visitors the score without working buttons', () => {

@@ -52,7 +52,7 @@ function PcCommentThread(props: Props) {
   })
 
   const voteComment = api.pcListings.voteComment.useMutation({
-    onSuccess: () => refreshComments(),
+    onSuccess: () => utils.pcListings.getComments.invalidate({ pcListingId: props.pcListingId }),
   })
 
   const deleteComment = api.pcListings.deleteComment.useMutation({
@@ -129,7 +129,7 @@ function PcCommentThread(props: Props) {
       onPin={canPinComments ? handlePinComment : undefined}
       onUnpin={canPinComments ? handleUnpinComment : undefined}
       onRefresh={refreshComments}
-      onVote={(commentId, isUpvote) => voteComment.mutate({ commentId, value: isUpvote })}
+      onVote={(commentId, isUpvote) => voteComment.mutateAsync({ commentId, value: isUpvote })}
       onDelete={handleDelete}
       currentUserId={userQuery.data?.id}
       onBlockUser={(author) => {

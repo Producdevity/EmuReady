@@ -58,11 +58,7 @@ function CommentThread(props: Props) {
   })
 
   const voteComment = api.listings.voteComment.useMutation({
-    onSuccess: () => {
-      utils.listings.getSortedComments
-        .invalidate({ listingId: props.listingId })
-        .catch(console.error)
-    },
+    onSuccess: () => utils.listings.getSortedComments.invalidate({ listingId: props.listingId }),
   })
 
   const deleteComment = api.listings.deleteComment.useMutation({
@@ -107,13 +103,6 @@ function CommentThread(props: Props) {
           props.emulatorId)),
   )
 
-  const handleVote = (commentId: string, isUpvote: boolean) => {
-    voteComment.mutate({
-      commentId,
-      value: isUpvote,
-    } satisfies RouterInput['listings']['voteComment'])
-  }
-
   const handleDelete = async (commentId: string) => {
     await deleteComment.mutateAsync({
       commentId,
@@ -155,7 +144,7 @@ function CommentThread(props: Props) {
         onPin={canPinComments ? handlePinComment : undefined}
         onUnpin={canPinComments ? handleUnpinComment : undefined}
         onRefresh={refreshData}
-        onVote={handleVote}
+        onVote={(commentId, isUpvote) => voteComment.mutateAsync({ commentId, value: isUpvote })}
         onDelete={handleDelete}
         currentUserId={userQuery.data?.id}
         onBlockUser={(author) => {
