@@ -60,7 +60,7 @@ const profile: RouterOutput['users']['getProfile'] = {
   role: Role.USER,
   trustScore: 1,
   createdAt: new Date('2026-11-01T12:00:00Z'),
-  _count: { listings: 0 },
+  contributionCount: 0,
 }
 let initialProfile: typeof profile | undefined = profile
 

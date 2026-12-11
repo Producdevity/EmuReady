@@ -67,8 +67,13 @@ export class UserService {
   }
 
   async getProfile(actor: Actor) {
-    const user = requireUserActor(actor)
-    return (await this.repository.ownProfile(user.userId)) ?? ResourceError.user.notFound()
+    const { userId } = requireUserActor(actor)
+    const [profile, contributions] = await Promise.all([
+      this.repository.ownProfile(userId),
+      this.repository.contributionBreakdown(userId),
+    ])
+    if (!profile) return ResourceError.user.notFound()
+    return { ...profile, contributionCount: contributions.total }
   }
 
   async getUserById(

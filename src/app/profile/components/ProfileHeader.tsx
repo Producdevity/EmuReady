@@ -115,7 +115,7 @@ function ProfileHeader(props: Props) {
                   <span className="text-blue-100 font-medium">Contributions</span>
                 </div>
                 <p className="text-white text-lg font-semibold">
-                  {(props.profileData?._count?.listings ?? 0).toLocaleString()}
+                  {(props.profileData?.contributionCount ?? 0).toLocaleString()}
                 </p>
               </motion.div>
 
