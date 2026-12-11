@@ -111,16 +111,18 @@ function voteRecord(value: boolean): Vote {
 function createCaller(viewerId: string | null = USER_ID) {
   return {
     caller: mobileListingsRouter.createCaller({
-      session: {
-        user: {
-          id: USER_ID,
-          email: 'test@test.com',
-          name: 'Test User',
-          role: Role.USER,
-          permissions: [],
-          showNsfw: false,
-        },
-      },
+      session: viewerId
+        ? {
+            user: {
+              id: viewerId,
+              email: 'test@test.com',
+              name: 'Test User',
+              role: Role.USER,
+              permissions: [],
+              showNsfw: false,
+            },
+          }
+        : null,
       prisma: database,
       headers: new Headers(),
       apiKey: null,
@@ -492,7 +494,7 @@ describe('mobile listings trust integration', () => {
       )
     })
 
-    it("does not apply the API key owner's blocks when no user is signed in", async () => {
+    it('applies no blocks when no user is signed in', async () => {
       const { caller, prisma } = createCaller(null)
 
       await expect(caller.getEmulatorConfig({ listingId: LISTING_ID })).rejects.toThrow(
@@ -566,16 +568,13 @@ describe('mobile listings trust integration', () => {
       })
     })
 
-    it("ignores the API key owner's role and settings when no user is signed in", async () => {
+    it('asks for a sign-in when no user is signed in', async () => {
       const { caller } = createCaller(null)
 
-      await caller.byUser({ userId: AUTHOR_ID })
-
-      expect(ListingsRepository.prototype.listByUserId).toHaveBeenCalledWith(AUTHOR_ID, {
-        userId: undefined,
-        userRole: undefined,
-        showNsfw: undefined,
+      await expect(caller.byUser({ userId: AUTHOR_ID })).rejects.toMatchObject({
+        code: 'UNAUTHORIZED',
       })
+      expect(ListingsRepository.prototype.listByUserId).not.toHaveBeenCalled()
     })
   })
 })
