@@ -13,7 +13,7 @@ vi.mock('./testScenarios', () => ({
     {
       id: 'user',
       name: 'User',
-      icon: '',
+      icon: () => null,
       color: '',
       categories: [
         {

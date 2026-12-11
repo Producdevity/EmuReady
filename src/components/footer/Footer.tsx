@@ -1,5 +1,6 @@
 'use client'
 
+import { Heart } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { CookieSettingsButton } from '@/components/CookieSettingsButton'
@@ -161,7 +162,13 @@ function Footer() {
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50">
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
                 <span className="text-sm text-gray-600 dark:text-gray-300 font-medium">
-                  Built with ❤️ by your mom
+                  Built with{' '}
+                  <Heart
+                    className="inline size-4 align-[-0.15em] fill-red-500 text-red-500"
+                    role="img"
+                    aria-label="love"
+                  />{' '}
+                  by your mom
                 </span>
               </div>
             </div>

@@ -205,7 +205,7 @@ export default function TestingPage() {
     markdown += `**Staging URL:** https://staging.emuready.com\n\n`
 
     testScenarios.forEach((role) => {
-      markdown += `## ${role.icon} ${role.name}\n\n`
+      markdown += `## ${role.name}\n\n`
 
       role.categories.forEach((category) => {
         const categoryHasResults = category.scenarios.some(
@@ -368,7 +368,7 @@ export default function TestingPage() {
                     'whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2',
                   )}
                 >
-                  <span className="text-lg">{role.icon}</span>
+                  <role.icon className="h-4 w-4" aria-hidden="true" />
                   <span>{role.name.split(' - ')[0]}</span>
                   {roleProgress.percentage > 0 && (
                     <span className="ml-2 text-xs bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
