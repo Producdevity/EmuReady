@@ -53,12 +53,14 @@ describe('GameNative answers', () => {
     ['direct_input_mapper_type', 'xinput_mapper', 'dinputMapperType', 2],
     ['enable_x_input_api', false, 'enableXInput', false],
     ['exec_arguments', '-dx11 ', 'execArgs', '-dx11'],
+    ['exec_arguments', '/windowed', 'execArgs', '/windowed'],
   ])('writes %s "%s" as %s=%s', (name, answer, key, value) => {
     expect(exportLaunch({ [name]: answer })).toEqual({ [key]: value })
   })
 
   it.each([
     ['resolution', 'Native'],
+    ['resolution', '__proto__'],
     ['dx_wrapper', 'Other'],
     ['audio_driver', 'other'],
     ['startup_selection', 'Other'],
@@ -67,6 +69,7 @@ describe('GameNative answers', () => {
     ['fex_core_version', 'N/A'],
     ['dxvk_version', 'other'],
     ['dx_wrapper_config', 'Wrapper v2'],
+    ['dx_wrapper_config', 'version='],
     ['dynamic_driver_version', 'N/A'],
     ['max_device_memory', ''],
     ['exec_arguments', '(none)'],
@@ -130,6 +133,14 @@ describe('GameNative file', () => {
     })
     expect(config.dxwrapperConfig).toMatch(/^version=1\.10\.3,/)
   })
+
+  it('ignores a pasted DXVK config without a version', () => {
+    const config = exportFile({
+      dxvk_version: '2.7.1',
+      dx_wrapper_config: 'version=,async=1',
+    })
+    expect(config.dxwrapperConfig).toMatch(/^version=2\.7\.1,/)
+  })
 })
 
 describe('GameNative launch settings', () => {
@@ -166,6 +177,9 @@ describe('GameNative graphics drivers', () => {
     ['Turnip (Adreno) 25.2.0', 'turnip'],
     ['Vortek (Universal)', 'vortek'],
     ['VirGL (Universal)', 'virgl'],
+    ['Adreno (Adreno)', 'adreno'],
+    ['SD 8 Elite (SD 8 Elite)', 'sd-8-elite'],
+    ['Wrapper-v2', undefined],
     ['System', undefined],
   ])('writes the glibc driver "%s"', (answer, graphicsDriver) => {
     const config = exportFile({
@@ -177,6 +191,13 @@ describe('GameNative graphics drivers', () => {
     expect(config.graphicsDriverVersion).toBe('25.2.0')
     expect(config).not.toHaveProperty('graphicsDriverConfig')
   })
+
+  it.each(['Wrapper', 'Wrapper-v2', 'Wrapper-leegao', 'Wrapper-legacy'])(
+    'writes the bionic driver "%s"',
+    (answer) => {
+      expect(exportFile({ graphics_driver: answer }).graphicsDriver).toBe(answer.toLowerCase())
+    },
+  )
 
   it('does not write an Adreno driver package into a glibc container', () => {
     const config = exportFile({ container_variant: 'glibc', dynamic_driver_version: T26_DRIVER })

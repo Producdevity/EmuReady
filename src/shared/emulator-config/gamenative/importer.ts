@@ -6,6 +6,7 @@ import {
   type ImportField,
 } from '../import-fields'
 import { parseConfigString } from './config-string'
+import { findContainerVariant } from './container'
 import { fromGameNativeDriver } from './drivers'
 import { GAMENATIVE_FIELD_MAPPINGS } from './mapping'
 
@@ -31,7 +32,11 @@ function unchanged(raw: string | undefined): ImportedSetting | undefined {
 }
 
 function isGlibc(config: GameNativeConfig): boolean {
-  return readText(config, 'containerVariant') === 'glibc'
+  const variant = findContainerVariant(
+    readText(config, 'containerVariant'),
+    readText(config, 'wineVersion'),
+  )
+  return variant === 'glibc'
 }
 
 /** GameNative has no key for the 64-bit emulator, it follows from the Wine build. */

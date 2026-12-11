@@ -8,13 +8,16 @@ interface GameNativeMapping {
   fromConfig: (value: unknown) => ConfigValue | undefined
 }
 
-const NAMED_RESOLUTIONS: Record<string, string> = { '720p': '1280x720', '1080p': '1920x1080' }
+const NAMED_RESOLUTIONS = new Map([
+  ['720p', '1280x720'],
+  ['1080p', '1920x1080'],
+])
 
 /** Accepts labels such as "1280 x 720 (16:9)". */
 function toScreenSize(answer: unknown): string | undefined {
   const text = String(answer).trim().toLowerCase()
   const size = text.match(/(\d+)\s*x\s*(\d+)/)
-  return size ? `${size[1]}x${size[2]}` : NAMED_RESOLUTIONS[text]
+  return size ? `${size[1]}x${size[2]}` : NAMED_RESOLUTIONS.get(text)
 }
 
 const ENV_VARIABLE = /(?:^|\s)(\w+)[ \t]*=(?:[ \t]+(?!\w+\s*=))?("[^"\n]*"|(?:\\ |[^\s"])*)/g
@@ -44,13 +47,20 @@ const graphicsDrivers = answerTable({
   'Vortek (Universal)': 'vortek',
   'Turnip (Adreno)': 'turnip',
   'VirGL (Universal)': 'virgl',
+  'Adreno (Adreno)': 'adreno',
+  'SD 8 Elite (SD 8 Elite)': 'sd-8-elite',
+  Wrapper: 'wrapper',
+  'Wrapper-v2': 'wrapper-v2',
+  'Wrapper-leegao': 'wrapper-leegao',
+  'Wrapper-legacy': 'wrapper-legacy',
 })
 
 /** Older reports add a version to the name, such as "Turnip (Adreno) 25.2.0". */
 function toGraphicsDriver(answer: unknown): string | undefined {
-  return String(answer)
+  const olderName = String(answer)
+    .match(/vortek|turnip|virgl/i)?.[0]
     .toLowerCase()
-    .match(/vortek|turnip|virgl/)?.[0]
+  return graphicsDrivers.toConfig(answer) ?? olderName
 }
 
 export const GAMENATIVE_FIELD_MAPPINGS: ReadonlyMap<string, GameNativeMapping> = new Map<
@@ -86,7 +96,7 @@ export const GAMENATIVE_FIELD_MAPPINGS: ReadonlyMap<string, GameNativeMapping> =
       ...answerTable({ alsa: 'alsa', pulse: 'pulseaudio' }, { PulseAudio: 'pulseaudio' }),
     },
   ],
-  ['exec_arguments', { key: 'execArgs', toConfig: textMatching(/^[-+%]+\w/), fromConfig: String }],
+  ['exec_arguments', { key: 'execArgs', toConfig: textMatching(/^[-+%/]+\w/), fromConfig: String }],
   [
     'startup_selection',
     {

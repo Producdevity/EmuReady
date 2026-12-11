@@ -1,6 +1,5 @@
 import type { Prisma } from '@orm/client'
 
-export interface CustomFieldAnswer {
-  customFieldDefinition: { name: string }
-  value: Prisma.JsonValue
-}
+export type CustomFieldAnswer = Prisma.ListingCustomFieldValueGetPayload<{
+  select: { value: true; customFieldDefinition: { select: { name: true } } }
+}>

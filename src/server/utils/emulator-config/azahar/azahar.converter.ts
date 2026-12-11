@@ -3,6 +3,7 @@ import {
   AZAHAR_SECTIONS,
   type AzaharSection,
 } from '@/shared/emulator-config/azahar/mapping'
+import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import type { CustomFieldAnswer } from '../answers'
 
 export function exportAzaharConfig(customFieldValues: readonly CustomFieldAnswer[]): string {
@@ -11,6 +12,8 @@ export function exportAzaharConfig(customFieldValues: readonly CustomFieldAnswer
   )
 
   for (const { customFieldDefinition, value } of customFieldValues) {
+    if (isCustomFieldValueEmpty(value)) continue
+
     const mapping = AZAHAR_FIELD_MAPPINGS.get(customFieldDefinition.name)
     const setting = mapping?.toConfig(value)
     if (mapping && setting !== undefined) sections.get(mapping.section)?.set(mapping.key, setting)

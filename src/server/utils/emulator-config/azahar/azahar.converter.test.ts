@@ -76,6 +76,7 @@ delay_start_for_lle_modules=false`)
     ['dynamic_driver_version', 'Test Driver'],
     ['graphics_api', 'Other'],
     ['delay_game_render_thread', ''],
+    ['delay_game_render_thread', null],
     ['enable_vsync', null],
   ])('leaves out %s "%s", which Azahar has no value for', (name, answer) => {
     expect(exportAnswers({ [name]: answer })).toBe('')

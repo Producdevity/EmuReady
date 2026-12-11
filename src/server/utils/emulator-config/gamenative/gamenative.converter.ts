@@ -4,6 +4,7 @@ import {
   formatConfigString,
   parseConfigString,
 } from '@/shared/emulator-config/gamenative/config-string'
+import { findContainerVariant } from '@/shared/emulator-config/gamenative/container'
 import { toGameNativeDriver } from '@/shared/emulator-config/gamenative/drivers'
 import { GAMENATIVE_FIELD_MAPPINGS } from '@/shared/emulator-config/gamenative/mapping'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
@@ -34,7 +35,10 @@ function buildDxWrapperConfig(
   const reported = parseConfigString(readAnswer(answers, 'dx_wrapper_config'))
   const dxvkVersion = readAnswer(answers, 'dxvk_version')
   const hasDxvkVersion = dxvkVersion !== '' && dxvkVersion.toLowerCase() !== 'other'
-  if (hasDxvkVersion && !reported.has('version')) reported.set('version', dxvkVersion)
+  if (!reported.get('version')) {
+    if (hasDxvkVersion) reported.set('version', dxvkVersion)
+    else reported.delete('version')
+  }
 
   const config = formatConfigString(new Map([...DEFAULT_DX_WRAPPER_CONFIG, ...reported]))
   if (target === 'file') return config
@@ -70,11 +74,6 @@ function getDefaultWineVersion(answers: Answers, containerVariant: string): stri
     : 'proton-9.0-arm64ec'
 }
 
-function findContainerVariant(config: Record<string, ConfigValue | undefined>): string {
-  if (config.containerVariant) return String(config.containerVariant)
-  return String(config.wineVersion ?? '').startsWith('wine-') ? 'glibc' : 'bionic'
-}
-
 /** Contains only what the report answers, apart from keys that a file import insists on. */
 export function exportGameNativeConfig(
   customFieldValues: readonly CustomFieldAnswer[],
@@ -92,7 +91,7 @@ export function exportGameNativeConfig(
     if (mapping) config[mapping.key] = mapping.toConfig(answer)
   }
 
-  const containerVariant = findContainerVariant(config)
+  const containerVariant = findContainerVariant(config.containerVariant, config.wineVersion)
   const isGlibc = containerVariant === 'glibc'
 
   config.dxwrapperConfig = buildDxWrapperConfig(answers, target)
@@ -101,10 +100,10 @@ export function exportGameNativeConfig(
   if (isGlibc) {
     const driverVersion = readAnswer(answers, DRIVER_VERSION_FIELD_NAME)
     if (/^\d+(\.\d+)+/.test(driverVersion)) config.graphicsDriverVersion = driverVersion
-  } else {
-    // The drivers the form offers do not run in bionic containers.
-    config.graphicsDriver = undefined
   }
+  const isWrapperDriver = String(config.graphicsDriver).startsWith('wrapper')
+  // Wrapper drivers run only in bionic containers, the others only in glibc ones.
+  if (isWrapperDriver === isGlibc) config.graphicsDriver = undefined
 
   if (target === 'file') {
     config.dxwrapper ??= 'dxvk'

@@ -7,6 +7,7 @@ import {
   parseEdenResolutionMultiplier,
   type ResolutionSetup,
 } from '@/shared/emulator-config/eden/resolution'
+import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import { DEFAULT_CONFIG } from './eden.defaults'
 import type { CustomFieldAnswer } from '../answers'
 import type {
@@ -26,7 +27,7 @@ export interface EdenConfigInput {
 function toDriverPath(answer: unknown, packageName = DEFAULT_PACKAGE_NAME): string | undefined {
   const file = findDriverFile(String(answer))
   if (!file) return undefined
-  const archive = file.endsWith('.adpkg') ? `${file}.zip` : file
+  const archive = /\.adpkg$/i.test(file) ? `${file}.zip` : file
   return `/storage/emulated/0/Android/data/${packageName}/files/gpu_drivers/${archive}`
 }
 
@@ -57,6 +58,8 @@ export function convertToEdenConfig(input: EdenConfigInput): EdenConfig {
   const config = structuredClone(DEFAULT_CONFIG)
 
   for (const { customFieldDefinition, value } of input.customFieldValues) {
+    if (isCustomFieldValueEmpty(value)) continue
+
     const fieldName = customFieldDefinition.name
 
     if (fieldName === DRIVER_VERSION_FIELD_NAME) {
