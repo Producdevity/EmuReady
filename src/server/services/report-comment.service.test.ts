@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
+import { PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { Role } from '@orm'
 import { ReportCommentService } from './report-comment.service'
 
@@ -61,7 +62,7 @@ describe.each(reports)('comments on a $report', (target) => {
 
     expect(target.comments.update).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
-        where: { id: 'comment-1' },
+        where: { id: 'comment-1', deletedAt: null },
         data: { content: 'Runs at 60 FPS', isEdited: true },
       }),
     )
@@ -119,6 +120,17 @@ describe.each(reports)('comments on a $report', (target) => {
       'Comment is already deleted',
     )
     expect(target.comments.update).not.toHaveBeenCalled()
+  })
+
+  it('refuses an edit when the comment is deleted just before the update', async () => {
+    store()
+    target.comments.update.mockRejectedValue(
+      Object.assign(new Error('Record not found'), { code: PRISMA_ERROR_CODES.RECORD_NOT_FOUND }),
+    )
+
+    await expect(
+      target.edit({ commentId: 'comment-1', content: 'Changed', actor: author }),
+    ).rejects.toThrow('Cannot edit a deleted comment')
   })
 
   it('refuses a comment that does not exist', async () => {

@@ -513,7 +513,7 @@ describe('handheld comments router — edit', () => {
 
     expect(prisma.comment.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: COMMENT_ID },
+        where: { id: COMMENT_ID, deletedAt: null },
         data: expect.objectContaining({ content: 'Runs well at 60 FPS', isEdited: true }),
       }),
     )

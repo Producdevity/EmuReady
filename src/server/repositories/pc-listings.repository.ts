@@ -605,9 +605,10 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
+  /** Fails when the comment is deleted. */
   async updateCommentContent(id: string, content: string) {
     return this.prisma.pcListingComment.update({
-      where: { id },
+      where: { id, deletedAt: null },
       data: { content, isEdited: true },
       include: { user: { select: { id: true, name: true, profileImage: true, role: true } } },
     })

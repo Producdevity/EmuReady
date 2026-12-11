@@ -5,6 +5,7 @@ import { recordCommentCreated } from '@/server/notifications/events/comment-even
 import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { logAudit } from '@/server/services/audit.service'
+import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { type SpamEntityType } from '@/server/utils/spamDetection'
 import { canDeleteComment, canEditComment } from '@/utils/permissions'
@@ -47,6 +48,14 @@ interface CommentTargets {
   reportAuthorId: string | null
   parentReportId: string | null
   threadAuthorIds: string[]
+}
+
+// The comment can be deleted between the check and the update.
+function rejectDeletedComment(error: unknown): never {
+  if (isPrismaError(error, PRISMA_ERROR_CODES.RECORD_NOT_FOUND)) {
+    return ResourceError.comment.cannotEditDeleted()
+  }
+  throw error
 }
 
 // Handheld and PC Report comments follow the same rules, on the website and in the app.
@@ -103,7 +112,7 @@ export class ReportCommentService {
     if (!comment) return ResourceError.comment.notFound()
     this.assertCanEdit(comment, input.actor)
 
-    return repository.updateContent(input.commentId, input.content)
+    return repository.updateContent(input.commentId, input.content).catch(rejectDeletedComment)
   }
 
   async editPc(input: EditReportCommentInput) {
@@ -112,7 +121,9 @@ export class ReportCommentService {
     if (!comment) return ResourceError.comment.notFound()
     this.assertCanEdit(comment, input.actor)
 
-    return repository.updateCommentContent(input.commentId, input.content)
+    return repository
+      .updateCommentContent(input.commentId, input.content)
+      .catch(rejectDeletedComment)
   }
 
   async deleteHandheld(input: DeleteReportCommentInput) {

@@ -162,9 +162,10 @@ export class CommentsRepository extends BaseRepository {
     })
   }
 
+  /** Fails when the comment is deleted. */
   async updateContent(id: string, content: string): Promise<MinimalComment> {
     return this.prisma.comment.update({
-      where: { id },
+      where: { id, deletedAt: null },
       data: { content, isEdited: true },
       include: CommentsRepository.includes.minimal,
     })
