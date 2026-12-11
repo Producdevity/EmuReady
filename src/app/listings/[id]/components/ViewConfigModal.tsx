@@ -12,8 +12,7 @@ import xml from 'react-syntax-highlighter/dist/esm/languages/prism/xml-doc'
 import { solarizedDarkAtom, solarizedlight } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import { Button, Modal } from '@/components/ui'
 import toast from '@/lib/toast'
-import { ConfigTypeUtils, type EmulatorConfigType } from '@/server/utils/emulator-config/constants'
-import { getConfigDisplayName } from '@/server/utils/emulator-config/emulator-detector'
+import { EMULATOR_CONFIG_FORMATS, type EmulatorConfigType } from '@/shared/emulator-config/formats'
 
 // Register only the languages we need
 SyntaxHighlighter.registerLanguage('json', json)
@@ -40,6 +39,8 @@ interface Props {
 function ViewConfigModal(props: Props) {
   const { resolvedTheme } = useTheme()
   const [copied, setCopied] = useState(false)
+  const { listing } = props.configData
+  const format = EMULATOR_CONFIG_FORMATS[props.configData.type]
 
   const handleCopyToClipboard = async () => {
     try {
@@ -55,7 +56,7 @@ function ViewConfigModal(props: Props) {
   const handleSaveFile = () => {
     try {
       const blob = new Blob([props.configData.content], {
-        type: ConfigTypeUtils.getMimeType(props.configData.type),
+        type: format.mimeType,
       })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -71,13 +72,11 @@ function ViewConfigModal(props: Props) {
     }
   }
 
-  const { listing } = props.configData
-
   return (
     <Modal
       isOpen
       onClose={props.onClose}
-      title={getConfigDisplayName(props.configData.type)}
+      title={`${format.emulatorName} Configuration`}
       description={`${listing.game} on ${listing.emulator} (${listing.system})`}
       size="4xl"
     >
@@ -100,7 +99,7 @@ function ViewConfigModal(props: Props) {
         </div>
       </div>
       <SyntaxHighlighter
-        language={ConfigTypeUtils.getSyntaxLanguage(props.configData.type)}
+        language={format.extension}
         style={resolvedTheme === 'dark' ? solarizedDarkAtom : solarizedlight}
         customStyle={{ margin: 0, padding: '1rem', borderRadius: '0.5rem', fontSize: '0.875rem' }}
         showLineNumbers

@@ -1,207 +1,176 @@
-import {
-  GRAPHICS_DRIVER_MAPPING,
-  DX_WRAPPER_MAPPING,
-  STARTUP_SELECTION_MAPPING,
-  BOX64_PRESET_MAPPING,
-  FEXCORE_PRESET_MAPPING,
-} from '@/server/utils/emulator-config/gamenative/gamenative.defaults'
+import { answerTable, type ConfigValue, parseFlag } from '../answers'
 
-function createReverseLookup<T extends Record<string, string | number | boolean>>(
-  mapping: T,
-): Record<string, string> {
-  const reverse: Record<string, string> = {}
-  for (const [customValue, configValue] of Object.entries(mapping)) {
-    const key = String(configValue)
-    if (!(key in reverse)) {
-      reverse[key] = customValue
-    }
+interface GameNativeMapping {
+  key: string
+  /** Returns undefined for an answer GameNative has no value for. */
+  toConfig: (answer: unknown) => ConfigValue | undefined
+  /** Returns undefined for a value the form has no answer for. */
+  fromConfig: (value: unknown) => ConfigValue | undefined
+}
+
+const NAMED_RESOLUTIONS = new Map([
+  ['720p', '1280x720'],
+  ['1080p', '1920x1080'],
+])
+
+/** Accepts labels such as "1280 x 720 (16:9)". */
+function toScreenSize(answer: unknown): string | undefined {
+  const text = String(answer).trim().toLowerCase()
+  const size = text.match(/(\d+)\s*x\s*(\d+)/)
+  return size ? `${size[1]}x${size[2]}` : NAMED_RESOLUTIONS.get(text)
+}
+
+const ENV_VARIABLE = /(?:^|\s)(\w+)[ \t]*=(?:[ \t]+(?!\w+\s*=))?("[^"\n]*"|(?:\\ |[^\s"])*)/g
+
+/** The answer is free text, so only its NAME=value pairs are kept. */
+function toEnvVars(answer: unknown): string | undefined {
+  const variables = Array.from(String(answer).matchAll(ENV_VARIABLE), ([, name, value]) => {
+    const plainValue = value.startsWith('"')
+      ? value.replaceAll('"', '').replaceAll(' ', '\\ ')
+      : value.replace(/[,;]+$/, '')
+    return `${name}=${plainValue}`
+  })
+  return variables.length > 0 ? variables.join(' ') : undefined
+}
+
+/** Keeps an answer only when it looks like something GameNative accepts for the setting. */
+function textMatching(pattern: RegExp) {
+  return (answer: unknown) => {
+    const text = String(answer).trim()
+    return pattern.test(text) ? text : undefined
   }
-  return reverse
 }
 
-const GRAPHICS_DRIVER_REVERSE = createReverseLookup(GRAPHICS_DRIVER_MAPPING)
-const DX_WRAPPER_REVERSE = createReverseLookup(DX_WRAPPER_MAPPING)
-const STARTUP_SELECTION_REVERSE = createReverseLookup(STARTUP_SELECTION_MAPPING)
+const wineVersions = answerTable({ 'proton-11.0.-1-arm64ec-1': 'proton-11.0-1-arm64ec-1' })
 
-export interface GameNativeFieldMapping {
-  jsonPath: string | string[]
-  fromConfig?: (rawValue: unknown, fullConfig?: Record<string, unknown>) => unknown
+const graphicsDrivers = answerTable({
+  'Vortek (Universal)': 'vortek',
+  'Turnip (Adreno)': 'turnip',
+  'VirGL (Universal)': 'virgl',
+  'Adreno (Adreno)': 'adreno',
+  'SD 8 Elite (SD 8 Elite)': 'sd-8-elite',
+  Wrapper: 'wrapper',
+  'Wrapper-v2': 'wrapper-v2',
+  'Wrapper-leegao': 'wrapper-leegao',
+  'Wrapper-legacy': 'wrapper-legacy',
+})
+
+/** Older reports add a version to the name, such as "Turnip (Adreno) 25.2.0". */
+function toGraphicsDriver(answer: unknown): string | undefined {
+  const olderName = String(answer)
+    .match(/vortek|turnip|virgl/i)?.[0]
+    .toLowerCase()
+  return graphicsDrivers.toConfig(answer) ?? olderName
 }
 
-/**
- * Parse a value from a comma-separated key=value config string
- */
-export function parseConfigString(configStr: string, key: string): string | undefined {
-  if (!configStr) return undefined
-  for (const part of configStr.split(',')) {
-    const eqIndex = part.indexOf('=')
-    if (eqIndex === -1) continue
-    const k = part.slice(0, eqIndex).trim()
-    const v = part.slice(eqIndex + 1).trim()
-    if (k === key) return v
-  }
-  return undefined
-}
-
-export const GAMENATIVE_IMPORT_MAPPINGS: Record<string, GameNativeFieldMapping> = {
-  resolution: {
-    jsonPath: 'screenSize',
-  },
-
-  env_variables: {
-    jsonPath: 'envVars',
-  },
-
-  graphics_driver: {
-    jsonPath: 'graphicsDriver',
-    fromConfig: (value) => GRAPHICS_DRIVER_REVERSE[String(value)] ?? String(value),
-  },
-
-  dx_wrapper: {
-    jsonPath: 'dxwrapper',
-    fromConfig: (value) => DX_WRAPPER_REVERSE[String(value)] ?? String(value),
-  },
-
-  dx_wrapper_config: {
-    jsonPath: 'dxwrapperConfig',
-  },
-
-  dxvk_version: {
-    jsonPath: ['dxwrapperConfig', 'dxvkVersion'],
-    fromConfig: (value, fullConfig) => {
-      const configStr = String(value || '')
-      const fromConfigStr = parseConfigString(configStr, 'version')
-      if (fromConfigStr) return fromConfigStr
-      // Fallback: check top-level dxvkVersion for old configs
-      if (fullConfig && typeof fullConfig['dxvkVersion'] === 'string') {
-        return fullConfig['dxvkVersion']
-      }
-      return configStr.includes('=') ? undefined : configStr || undefined
+export const GAMENATIVE_FIELD_MAPPINGS: ReadonlyMap<string, GameNativeMapping> = new Map<
+  string,
+  GameNativeMapping
+>([
+  ['resolution', { key: 'screenSize', toConfig: toScreenSize, fromConfig: String }],
+  [
+    'graphics_driver',
+    {
+      key: 'graphicsDriver',
+      toConfig: toGraphicsDriver,
+      fromConfig: graphicsDrivers.fromConfig,
     },
-  },
-
-  audio_driver: {
-    jsonPath: 'audioDriver',
-    fromConfig: (value) => {
-      const str = String(value)
-      if (str === 'pulseaudio' || str === 'pulse') return 'pulse'
-      if (str === 'alsa') return 'alsa'
-      return str
+  ],
+  ['env_variables', { key: 'envVars', toConfig: toEnvVars, fromConfig: String }],
+  [
+    'dx_wrapper',
+    {
+      key: 'dxwrapper',
+      ...answerTable({
+        WineD3D: 'wined3d',
+        DXVK: 'dxvk',
+        VKD3D: 'vkd3d',
+        'CNC DDraw': 'cnc-ddraw',
+      }),
     },
-  },
-
-  exec_arguments: {
-    jsonPath: 'execArgs',
-  },
-
-  startup_selection: {
-    jsonPath: 'startupSelection',
-    fromConfig: (value) => STARTUP_SELECTION_REVERSE[String(value)] ?? String(value),
-  },
-
-  box64_version: {
-    jsonPath: 'box64Version',
-  },
-
-  box64_preset: {
-    jsonPath: 'box64Preset',
-    fromConfig: (value) => {
-      const upper = String(value)
-      // Reverse: uppercase → lowercase for custom field
-      const reversed = createReverseLookup(BOX64_PRESET_MAPPING)
-      return reversed[upper] ?? upper.toLowerCase()
+  ],
+  [
+    'audio_driver',
+    {
+      key: 'audioDriver',
+      ...answerTable({ alsa: 'alsa', pulse: 'pulseaudio' }, { PulseAudio: 'pulseaudio' }),
     },
-  },
-
-  container_variant: {
-    jsonPath: 'containerVariant',
-  },
-
-  wine_version: {
-    jsonPath: 'wineVersion',
-  },
-
-  steam_type: {
-    jsonPath: 'steamType',
-    fromConfig: (value) => {
-      const str = String(value)
-      if (str === 'ultralight') return 'ultra_light'
-      return str
+  ],
+  ['exec_arguments', { key: 'execArgs', toConfig: textMatching(/^[-+%/]+\w/), fromConfig: String }],
+  [
+    'startup_selection',
+    {
+      key: 'startupSelection',
+      ...answerTable({
+        'Normal (Load all services)': 0,
+        'Essential (Load only essential services)': 1,
+        'Aggressive (Stop services on startup)': 2,
+      }),
     },
-  },
-
-  dynamic_driver_version: {
-    jsonPath: 'graphicsDriverVersion',
-  },
-
-  max_device_memory: {
-    jsonPath: ['graphicsDriverConfig', 'dxwrapperConfig'],
-    fromConfig: (value) => {
-      const configStr = String(value || '')
-      return parseConfigString(configStr, 'maxDeviceMemory')
+  ],
+  [
+    'box64_version',
+    { key: 'box64Version', toConfig: textMatching(/^\d+\.\d+/), fromConfig: String },
+  ],
+  [
+    'box64_preset',
+    {
+      key: 'box64Preset',
+      ...answerTable({
+        stability: 'STABILITY',
+        compatibility: 'COMPATIBILITY',
+        intermediate: 'INTERMEDIATE',
+        performance: 'PERFORMANCE',
+        unity: 'UNITY',
+        unity_mono_bleeding_edge: 'UNITY_MONO_BLEEDING_EDGE',
+        denuvo: 'DENUVO',
+      }),
     },
-  },
-
-  use_adrenotools_turnip: {
-    jsonPath: 'graphicsDriverConfig',
-    fromConfig: (value) => {
-      const configStr = String(value || '')
-      return parseConfigString(configStr, 'adrenotoolsTurnip') === '1'
+  ],
+  [
+    'container_variant',
+    { key: 'containerVariant', ...answerTable({ bionic: 'bionic', glibc: 'glibc' }) },
+  ],
+  [
+    'wine_version',
+    {
+      key: 'wineVersion',
+      toConfig: (answer) =>
+        wineVersions.toConfig(answer) ?? textMatching(/^(proton|wine)-/)(answer),
+      fromConfig: (value) => wineVersions.fromConfig(value) ?? String(value),
     },
-  },
-
-  fex_core_version: {
-    jsonPath: 'fexcoreVersion',
-  },
-
-  '32_bit_emulator': {
-    jsonPath: 'emulator',
-    fromConfig: (value) => {
-      const str = String(value)
-      if (str === 'FEXCore') return 'fex'
-      if (str === 'Box64') return 'box'
-      return str
+  ],
+  ['32_bit_emulator', { key: 'emulator', ...answerTable({ fex: 'FEXCore', box: 'Box64' }) }],
+  [
+    'steam_type',
+    {
+      key: 'steamType',
+      ...answerTable({ normal: 'normal', light: 'light', ultra_light: 'ultralight' }),
     },
-  },
-
-  '64_bit_emulator': {
-    jsonPath: 'emulator',
-    fromConfig: (value) => {
-      const str = String(value)
-      if (str === 'FEXCore') return 'fex'
-      if (str === 'Box64') return 'box'
-      return str
+  ],
+  [
+    'fex_core_version',
+    { key: 'fexcoreVersion', toConfig: textMatching(/^\d{4}(-[\w-]+)?$/), fromConfig: String },
+  ],
+  [
+    'fex_core_preset',
+    {
+      key: 'fexcorePreset',
+      ...answerTable({
+        stability: 'STABILITY',
+        compatibility: 'COMPATIBILITY',
+        intermediate: 'INTERMEDIATE',
+        performance: 'PERFORMANCE',
+        extreme: 'EXTREME',
+        denuvo: 'DENUVO',
+      }),
     },
-  },
-
-  fex_core_preset: {
-    jsonPath: 'fexcorePreset',
-    fromConfig: (value) => {
-      const upper = String(value)
-      const reversed = createReverseLookup(FEXCORE_PRESET_MAPPING)
-      return reversed[upper] ?? upper.toLowerCase()
-    },
-  },
-
-  use_steam_input: {
-    jsonPath: 'useSteamInput',
-  },
-
-  enable_x_input_api: {
-    jsonPath: 'enableXInput',
-  },
-
-  enable_direct_input_api: {
-    jsonPath: 'enableDInput',
-  },
-
-  direct_input_mapper_type: {
-    jsonPath: 'dinputMapperType',
-    fromConfig: (value) => {
-      const num = Number(value)
-      if (num === 1) return 'standard'
-      if (num === 2) return 'xinput_mapper'
-      return String(value)
-    },
-  },
-}
+  ],
+  ['use_steam_input', { key: 'useSteamInput', toConfig: parseFlag, fromConfig: parseFlag }],
+  ['enable_x_input_api', { key: 'enableXInput', toConfig: parseFlag, fromConfig: parseFlag }],
+  ['enable_direct_input_api', { key: 'enableDInput', toConfig: parseFlag, fromConfig: parseFlag }],
+  [
+    'direct_input_mapper_type',
+    { key: 'dinputMapperType', ...answerTable({ standard: 1, xinput_mapper: 2 }) },
+  ],
+])

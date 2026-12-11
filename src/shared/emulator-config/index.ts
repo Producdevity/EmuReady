@@ -1,38 +1,21 @@
-import type {
-  CustomFieldImportDefinition,
-  EmulatorConfigFileType,
-  EmulatorConfigImportResult,
-  EmulatorConfigMapper,
-} from './types'
-export * from './types'
+import { importAzaharConfig } from './azahar/importer'
+import { importEdenConfig } from './eden/importer'
+import { type EmulatorConfigType } from './formats'
+import { importGameNativeConfig } from './gamenative/importer'
+import { type EmulatorConfigImportResult, type ImportField } from './import-fields'
 
-const mappers = new Map<string, EmulatorConfigMapper>()
+type ConfigImporter = (raw: string, fields: readonly ImportField[]) => EmulatorConfigImportResult
 
-export function registerEmulatorConfigMapper(mapper: EmulatorConfigMapper) {
-  mappers.set(mapper.slug, mapper)
+const IMPORTERS: Record<EmulatorConfigType, ConfigImporter> = {
+  azahar: importAzaharConfig,
+  eden: importEdenConfig,
+  gamenative: importGameNativeConfig,
 }
 
-export function getEmulatorConfigMapper(slug: string): EmulatorConfigMapper | undefined {
-  return mappers.get(slug)
-}
-
-export function parseEmulatorConfig(
-  slug: string,
+export function importEmulatorConfig(
+  type: EmulatorConfigType,
   raw: string,
-  fields: CustomFieldImportDefinition[],
+  fields: readonly ImportField[],
 ): EmulatorConfigImportResult {
-  const mapper = mappers.get(slug)
-  if (!mapper) {
-    return {
-      values: [],
-      missing: fields.map((field) => field.label),
-      warnings: [`No config importer registered for ${slug}.`],
-    }
-  }
-
-  return mapper.parse(raw, fields)
-}
-
-export function getSupportedFileTypes(slug: string): EmulatorConfigFileType[] {
-  return mappers.get(slug)?.fileTypes ?? []
+  return IMPORTERS[type](raw, fields)
 }

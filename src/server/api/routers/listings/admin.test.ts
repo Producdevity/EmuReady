@@ -47,7 +47,7 @@ vi.mock('@/server/utils/cache/instances', () => ({
   invalidateCatalogCompatibilityCacheForDevices: vi.fn(),
 }))
 
-vi.mock('@/server/utils/emulator-config/emulator-detector', () => ({
+vi.mock('@/server/utils/emulator-config/generate', () => ({
   generateEmulatorConfig: vi.fn(),
 }))
 
