@@ -134,8 +134,7 @@ export function PlatformStats(props: Props) {
                   <div className="flex items-center gap-1">
                     <TrendIcon change={stat.change} />
                     <span className={cn('text-xs font-medium', getTrendColor(stat.change))}>
-                      {stat.change > 0 && '+'}
-                      {stat.change}%
+                      {stat.change > 0 ? `+${stat.change}%` : `${stat.change}%`}
                     </span>
                   </div>
                 )}

@@ -24,8 +24,8 @@ export function ReportActivityItem(props: Props) {
           </p>
         )}
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          {formatDistanceToNow(props.report.createdAt, { addSuffix: true })}
-          {props.report.reporterName && ` by ${props.report.reporterName}`}
+          <span>{formatDistanceToNow(props.report.createdAt, { addSuffix: true })}</span>
+          {props.report.reporterName && <span>{` by ${props.report.reporterName}`}</span>}
         </p>
       </div>
       <Link

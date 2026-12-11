@@ -520,7 +520,7 @@ export default function TestingPage() {
                     ) : (
                       <ChevronRight className="w-5 h-5" />
                     )}
-                    {category.name}
+                    <span>{category.name}</span>
                   </h3>
                   <span className="text-sm text-gray-500">
                     {

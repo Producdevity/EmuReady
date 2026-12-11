@@ -85,7 +85,7 @@ function ProfileVoteCard(props: Props) {
             ) : (
               <ThumbsDown className="mr-1 h-3 w-3" />
             )}
-            {props.vote.value ? 'Upvoted' : 'Downvoted'}
+            <span>{props.vote.value ? 'Upvoted' : 'Downvoted'}</span>
           </Badge>
           {props.vote.listing.emulator?.name ? (
             <Badge

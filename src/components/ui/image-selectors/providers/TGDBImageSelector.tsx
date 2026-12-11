@@ -10,6 +10,7 @@ import { getImageDisplayName, getImageTypeDisplayName } from '@/lib/tgdb-utils'
 import { cn } from '@/lib/utils'
 import { type GameImageOption, type TGDBGameImageType } from '@/types/tgdb'
 import getImageUrl from '@/utils/getImageUrl'
+import { formatCountLabel } from '@/utils/text'
 
 function getImageTypeClassName(imageType: TGDBGameImageType) {
   return imageType === 'boxart'
@@ -261,8 +262,7 @@ export function TGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
 
             {searchQuery.isSuccess && allImages.length > 0 && (
               <div className="text-sm text-gray-600 dark:text-gray-400">
-                Found {allImages.length} image
-                {allImages.length !== 1 ? 's' : ''}
+                {`Found ${formatCountLabel('image', allImages.length)}`}
               </div>
             )}
           </div>

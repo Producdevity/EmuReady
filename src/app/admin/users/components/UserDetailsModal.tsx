@@ -657,7 +657,7 @@ function UserDetailsModal(props: Props) {
                           ) : (
                             <Minus className="w-3 h-3 mr-1" />
                           )}
-                          {Math.abs(value)}
+                          <span>{Math.abs(value)}</span>
                         </Button>
                       ))}
                     </div>

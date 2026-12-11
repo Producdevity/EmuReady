@@ -1,10 +1,10 @@
-import { type ReactNode } from 'react'
+import { type ReactElement, type ReactNode } from 'react'
 import { type OptionResults, type SelectOption } from './types'
 
 interface Props {
   results: OptionResults<SelectOption>
   isEmpty: boolean
-  emptyMessage?: ReactNode
+  emptyMessage?: ReactElement
 }
 
 export function PickerStatus(props: Props) {
@@ -34,7 +34,7 @@ export function PickerStatus(props: Props) {
 function getMessage(props: Props): ReactNode {
   const { results } = props
   if (results.requiredSearchLength) {
-    return <p>Type at least {results.requiredSearchLength} characters to search</p>
+    return <p>{`Type at least ${results.requiredSearchLength} characters to search`}</p>
   }
   if (results.isLoading) return <p>Loading...</p>
   if (!props.isEmpty || results.hasError) return null

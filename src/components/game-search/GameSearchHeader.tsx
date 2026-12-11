@@ -101,7 +101,7 @@ export function GameSearchHeader(props: Props) {
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white">{config.title}</h1>
           <Badge variant="success" className="flex items-center gap-1">
             <BadgeIcon className="h-3 w-3" />
-            {config.badge}
+            <span>{config.badge}</span>
           </Badge>
         </div>
         <p className="text-slate-600 dark:text-slate-400">{config.description}</p>

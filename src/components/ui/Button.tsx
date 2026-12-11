@@ -129,13 +129,15 @@ export function Button({
           ) : (
             <>
               <LoadingIcon />
-              <span>Loading...</span>
+              <span key="loading">Loading...</span>
             </>
           )
         ) : (
           <>
             {Icon ? <Icon className={iconClassName} aria-hidden /> : null}
-            {children}
+            <span key="label" className="contents">
+              {children}
+            </span>
           </>
         )}
       </span>

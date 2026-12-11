@@ -43,6 +43,7 @@ import { type Nullable } from '@/types/utils'
 import getErrorMessage from '@/utils/getErrorMessage'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { hasRolePermission } from '@/utils/permissions'
+import { truncateText } from '@/utils/text'
 import { ApprovalStatus, Role } from '@orm'
 import ConfirmationModal from './components/ConfirmationModal'
 import GameDetailsModal from './components/GameDetailsModal'
@@ -477,8 +478,7 @@ function GameApprovalsPage() {
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <div className="text-sm text-gray-500 dark:text-gray-400">
-                                    ID: {game.id.substring(0, 20)}
-                                    {game.id.length > 20 && '…'}
+                                    ID: {truncateText(game.id, 20)}
                                   </div>
                                 </TooltipTrigger>
                                 <TooltipContent side="bottom">ID: {game.id}</TooltipContent>

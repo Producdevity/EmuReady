@@ -21,6 +21,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
+import { formatCountLabel } from '@/utils/text'
 
 type BadgeWithDetails = RouterOutput['badges']['byId']
 
@@ -117,11 +118,10 @@ export default function BadgeDetailsModal(props: Props) {
                       ) : (
                         <EyeOff className="w-3 h-3 mr-1" />
                       )}
-                      {badge.isActive ? 'Active' : 'Inactive'}
+                      <span>{badge.isActive ? 'Active' : 'Inactive'}</span>
                     </Badge>
                     <span className="text-sm text-gray-500 dark:text-gray-400">
-                      {badge._count.userBadges} assignment
-                      {badge._count.userBadges !== 1 ? 's' : ''}
+                      {formatCountLabel('assignment', badge._count.userBadges)}
                     </span>
                   </div>
                 </div>

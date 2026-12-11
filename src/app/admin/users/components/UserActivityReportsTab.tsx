@@ -134,8 +134,8 @@ function UserActivityReportsTab(props: Props) {
                     </div>
                     {report.reviewedBy && (
                       <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        Reviewed by: {report.reviewedBy.name ?? 'Unknown'}
-                        {report.reviewNotes && ` - ${report.reviewNotes}`}
+                        <span>Reviewed by: {report.reviewedBy.name ?? 'Unknown'}</span>
+                        {report.reviewNotes && <span>{` - ${report.reviewNotes}`}</span>}
                       </div>
                     )}
                   </div>

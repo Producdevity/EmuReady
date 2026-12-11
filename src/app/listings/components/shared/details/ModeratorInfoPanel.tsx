@@ -31,7 +31,7 @@ export function ModeratorInfoPanel(props: Props) {
         className="w-full flex items-center gap-2 px-4 py-3 text-sm font-semibold text-amber-800 dark:text-amber-200 hover:bg-amber-100/50 dark:hover:bg-amber-900/30 transition-colors"
       >
         <ChevronIcon className="h-4 w-4" />
-        Moderator Info
+        <span>Moderator Info</span>
       </button>
 
       {isExpanded && (
