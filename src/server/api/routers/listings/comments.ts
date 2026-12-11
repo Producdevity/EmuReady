@@ -19,7 +19,6 @@ import { logAudit } from '@/server/services/audit.service'
 import { ReportCommentService } from '@/server/services/report-comment.service'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { handleCommentVoteTrustEffects } from '@/server/utils/vote-trust-effects'
-import { canDeleteComment, canEditComment } from '@/utils/permissions'
 import { AuditAction, AuditEntityType } from '@orm/client'
 
 export const commentsRouter = createTRPCRouter({
@@ -50,63 +49,14 @@ export const commentsRouter = createTRPCRouter({
   }),
 
   edit: protectedProcedure.input(EditCommentSchema).mutation(async ({ ctx, input }) => {
-    const repository = new CommentsRepository(ctx.prisma)
-    const comment = await repository.byId(input.commentId)
-
-    if (!comment) return ResourceError.comment.notFound()
-
-    if (comment.deletedAt) return ResourceError.comment.cannotEditDeleted()
-
-    const canEdit = canEditComment(ctx.session.user.role, comment.user.id, ctx.session.user.id)
-
-    if (!canEdit) return ResourceError.comment.noPermission('edit')
-
-    return repository.update(input.commentId, {
-      content: input.content,
-      isEdited: true,
-      updatedAt: new Date(),
-    })
+    return new ReportCommentService(ctx.prisma).editHandheld({ ...input, actor: ctx.session.user })
   }),
 
   delete: protectedProcedure.input(DeleteCommentSchema).mutation(async ({ ctx, input }) => {
-    const repository = new CommentsRepository(ctx.prisma)
-    const comment = await repository.byId(input.commentId)
-
-    if (!comment) return ResourceError.comment.notFound()
-
-    if (comment.deletedAt) return ResourceError.comment.alreadyDeleted()
-
-    const canDelete = canDeleteComment(ctx.session.user.role, comment.user.id, ctx.session.user.id)
-
-    if (!canDelete) return ResourceError.comment.noPermission('delete')
-
-    const wasPinned = comment.listing?.pinnedCommentId === comment.id
-
-    await repository.delete(input.commentId)
-
-    if (wasPinned && comment.listing) {
-      await ctx.prisma.listing.update({
-        where: { id: comment.listing.id },
-        data: {
-          pinnedCommentId: null,
-          pinnedByUserId: null,
-          pinnedAt: null,
-        },
-      })
-
-      void logAudit(ctx.prisma, {
-        actorId: ctx.session.user.id,
-        action: AuditAction.UNPIN,
-        entityType: AuditEntityType.COMMENT,
-        entityId: comment.id,
-        metadata: {
-          listingId: comment.listing.id,
-          reason: 'comment_deleted',
-        },
-      })
-    }
-
-    return comment
+    return new ReportCommentService(ctx.prisma).deleteHandheld({
+      ...input,
+      actor: ctx.session.user,
+    })
   }),
 
   vote: protectedProcedure.input(CreateVoteComment).mutation(async ({ ctx, input }) => {

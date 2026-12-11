@@ -26,12 +26,6 @@ export class CommentsRepository extends BaseRepository {
       user: { select: { id: true, name: true, profileImage: true, role: true } },
     } satisfies Prisma.CommentInclude,
 
-    default: {
-      user: { select: { id: true, name: true, profileImage: true } },
-      votes: { select: { id: true, value: true, userId: true } },
-      _count: { select: { votes: true } },
-    } satisfies Prisma.CommentInclude,
-
     minimal: {
       user: { select: { id: true, name: true, profileImage: true } },
     } satisfies Prisma.CommentInclude,
@@ -49,32 +43,6 @@ export class CommentsRepository extends BaseRepository {
       },
     } satisfies Prisma.CommentInclude,
   } as const
-
-  async listByListing(
-    listingId: string,
-    userRole?: Role,
-    viewerId?: string,
-  ): Promise<Prisma.CommentGetPayload<{ include: typeof CommentsRepository.includes.default }>[]> {
-    const [comments, hiddenUserIds] = await Promise.all([
-      this.prisma.comment.findMany({
-        where: { listingId, user: buildShadowBanFilter(userRole) },
-        include: CommentsRepository.includes.default,
-        orderBy: { createdAt: this.sortOrder },
-      }),
-      this.userBlocks.hiddenUserIds(viewerId),
-      this.assertThreadVisible(listingId, viewerId),
-    ])
-    if (hiddenUserIds.length === 0) return comments.map(withoutDeletedText)
-
-    const hiddenCommentIds = await this.hiddenThreadCommentIds(listingId, hiddenUserIds)
-    const hiddenUsers = new Set(hiddenUserIds)
-    return comments
-      .filter((comment) => !hiddenCommentIds.has(comment.id))
-      .map((comment) => ({
-        ...withoutDeletedText(comment),
-        votes: comment.votes.filter((vote) => !hiddenUsers.has(vote.userId)),
-      }))
-  }
 
   async threadPinContext(listingId: string) {
     return this.prisma.listing.findUnique({
@@ -194,25 +162,23 @@ export class CommentsRepository extends BaseRepository {
     })
   }
 
-  async update(
-    id: string,
-    data: Prisma.CommentUpdateInput,
-  ): Promise<Prisma.CommentGetPayload<{ include: typeof CommentsRepository.includes.minimal }>> {
+  /** Fails when the comment is deleted. */
+  async updateContent(id: string, content: string): Promise<MinimalComment> {
     return this.prisma.comment.update({
-      where: { id },
-      data,
+      where: { id, deletedAt: null },
+      data: { content, isEdited: true },
       include: CommentsRepository.includes.minimal,
     })
   }
 
-  /**
-   * Soft delete a comment
-   */
-  async delete(id: string): Promise<void> {
-    await this.prisma.comment.update({
-      where: { id },
-      data: { deletedAt: new Date() },
+  // The row stays as a placeholder for its replies. Returns whether the comment was pinned.
+  async deleteAndUnpin(id: string): Promise<boolean> {
+    await this.prisma.comment.update({ where: { id }, data: { deletedAt: new Date() } })
+    const unpinned = await this.prisma.listing.updateMany({
+      where: { pinnedCommentId: id },
+      data: { pinnedCommentId: null, pinnedByUserId: null, pinnedAt: null },
     })
+    return unpinned.count > 0
   }
 }
 

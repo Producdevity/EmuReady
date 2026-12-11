@@ -62,7 +62,7 @@ const mockReplyChainAuthorIds = vi.hoisted(() => vi.fn())
 vi.mock('@/server/repositories/comments.repository', () => ({
   CommentsRepository: vi.fn().mockImplementation(function MockCommentsRepository() {
     return {
-      listByListing: vi.fn().mockResolvedValue([]),
+      listThread: vi.fn().mockResolvedValue([]),
       replyChainAuthorIds: mockReplyChainAuthorIds,
     }
   }),
@@ -80,9 +80,13 @@ vi.mock('@/server/notifications/events/comment-events', () => ({
 }))
 
 const mockCreateHandheldComment = vi.hoisted(() => vi.fn())
+const mockEditHandheldComment = vi.hoisted(() => vi.fn())
+const mockDeleteHandheldComment = vi.hoisted(() => vi.fn())
 vi.mock('@/server/services/report-comment.service', () => ({
   ReportCommentService: class {
     createHandheld = mockCreateHandheldComment
+    editHandheld = mockEditHandheldComment
+    deleteHandheld = mockDeleteHandheldComment
   },
 }))
 
@@ -599,6 +603,27 @@ describe('mobile comment creation', () => {
       headers: expect.any(Headers),
     })
     expect(result).toEqual(comment)
+  })
+})
+
+describe('mobile comment changes', () => {
+  const actor = expect.objectContaining({ id: USER_ID, role: Role.USER })
+
+  it('edits and deletes through the service the website uses', async () => {
+    const { caller } = createCaller()
+
+    await caller.updateComment({ commentId: COMMENT_ID, content: 'Runs at 60 FPS' })
+    expect(mockEditHandheldComment).toHaveBeenCalledExactlyOnceWith({
+      commentId: COMMENT_ID,
+      content: 'Runs at 60 FPS',
+      actor,
+    })
+
+    await caller.deleteComment({ commentId: COMMENT_ID })
+    expect(mockDeleteHandheldComment).toHaveBeenCalledExactlyOnceWith({
+      commentId: COMMENT_ID,
+      actor,
+    })
   })
 })
 

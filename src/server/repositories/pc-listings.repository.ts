@@ -598,6 +598,32 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
+  async commentById(id: string) {
+    return this.prisma.pcListingComment.findUnique({
+      where: { id },
+      select: { userId: true, deletedAt: true, pcListingId: true },
+    })
+  }
+
+  /** Fails when the comment is deleted. */
+  async updateCommentContent(id: string, content: string) {
+    return this.prisma.pcListingComment.update({
+      where: { id, deletedAt: null },
+      data: { content, isEdited: true },
+      include: { user: { select: { id: true, name: true, profileImage: true, role: true } } },
+    })
+  }
+
+  // The row stays as a placeholder for its replies. Returns whether the comment was pinned.
+  async deleteAndUnpinComment(id: string): Promise<boolean> {
+    await this.prisma.pcListingComment.update({ where: { id }, data: { deletedAt: new Date() } })
+    const unpinned = await this.prisma.pcListing.updateMany({
+      where: { pinnedCommentId: id },
+      data: { pinnedCommentId: null, pinnedByUserId: null, pinnedAt: null },
+    })
+    return unpinned.count > 0
+  }
+
   /** Authors of `commentId` and every comment above it. */
   async replyChainAuthorIds(pcListingId: string, commentId: string) {
     return threadAuthorIds(await this.commentThreadSkeleton(pcListingId), commentId)

@@ -46,6 +46,17 @@ export function buildCommentThread<T extends ThreadComment, TUser>(
   }
 }
 
+/** The same comments as one list, oldest first, for clients that nest them on their own. */
+export function flatCommentThread<T extends ThreadComment>(comments: readonly T[]): T[] {
+  const shown = new Set<string>()
+  const queue = buildCommentTree(comments)
+  for (const node of queue) {
+    shown.add(node.id)
+    queue.push(...node.replies)
+  }
+  return comments.filter((comment) => shown.has(comment.id)).sort(compareBy('oldest'))
+}
+
 function buildCommentTree<T extends ThreadComment>(comments: readonly T[]): CommentNode<T>[] {
   const nodes = new Map<string, CommentNode<T>>()
   for (const comment of comments) nodes.set(comment.id, { ...comment, replies: [], replyCount: 0 })

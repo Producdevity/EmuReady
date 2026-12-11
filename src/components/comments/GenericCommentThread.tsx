@@ -328,17 +328,19 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
               )}
             </div>
 
-            {!isDeleted && (
+            {(!isDeleted || hasReplies) && (
               <div className="flex items-center justify-between text-sm">
-                <CommentVotes
-                  score={comment.score ?? 0}
-                  userVote={comment.userVote ?? null}
-                  isSignedIn={Boolean(user)}
-                  onVote={(isUpvote) => props.onVote(comment.id, isUpvote)}
-                />
+                {!isDeleted && (
+                  <CommentVotes
+                    score={comment.score ?? 0}
+                    userVote={comment.userVote ?? null}
+                    isSignedIn={Boolean(user)}
+                    onVote={(isUpvote) => props.onVote(comment.id, isUpvote)}
+                  />
+                )}
 
-                <div className="flex items-center space-x-2">
-                  {user && (
+                <div className="ml-auto flex items-center space-x-2">
+                  {user && !isDeleted && (
                     <button
                       type="button"
                       onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}
