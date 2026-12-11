@@ -11,6 +11,7 @@ import ProfileInformation from './ProfileInformation'
 import type * as Clerk from '@clerk/nextjs'
 
 const mutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }))
+const openUserProfile = vi.hoisted(() => vi.fn())
 const invalidate = vi.hoisted(() =>
   vi.fn<ReturnType<typeof api.useUtils>['users']['getProfile']['invalidate']>(),
 )
@@ -35,7 +36,11 @@ vi.mock('@/lib/api', () => ({
 }))
 vi.mock('@clerk/nextjs', async (importOriginal) => ({
   ...(await importOriginal<typeof Clerk>()),
-  useUser: () => ({ user: { id: 'clerk-user' }, isLoaded: true }),
+  useUser: () => ({
+    user: { id: 'clerk-user', imageUrl: 'https://img.clerk.com/picture' },
+    isLoaded: true,
+  }),
+  useClerk: () => ({ openUserProfile }),
 }))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/profile',
@@ -222,5 +227,22 @@ describe('profile information draft', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.getByDisplayValue('Refreshed name')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Refreshed bio')).toBeInTheDocument()
+  })
+})
+
+describe('profile picture', () => {
+  it('shows the own picture and opens the account dialog to change it', () => {
+    initialProfile = profile
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ProfilePage />
+      </QueryClientProvider>,
+    )
+
+    const button = screen.getByRole('button', { name: 'Change profile picture' })
+    expect(button.querySelector('img')).toHaveAttribute('src', 'https://img.clerk.com/picture')
+
+    fireEvent.click(button)
+    expect(openUserProfile).toHaveBeenCalledOnce()
   })
 })
