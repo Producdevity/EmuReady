@@ -1,8 +1,8 @@
 import { ResourceError } from '@/lib/errors'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
-import { Role } from '@orm/client'
+import { canBanUser } from '@/utils/permission-system'
 import { BaseRepository } from './base.repository'
-import type { Prisma, UserBan } from '@orm/client'
+import type { Prisma, Role, UserBan } from '@orm/client'
 
 type BanWithDetails = UserBan & {
   user: {
@@ -21,15 +21,6 @@ type BanStatusDetailed = { isBanned: boolean; ban: BanWithDetails | null }
 type BanStatusBasic = { isBanned: boolean; ban: UserBan | null }
 
 export class UserBansRepository extends BaseRepository {
-  private static readonly ROLE_HIERARCHY = [
-    Role.USER,
-    Role.AUTHOR,
-    Role.DEVELOPER,
-    Role.MODERATOR,
-    Role.ADMIN,
-    Role.SUPER_ADMIN,
-  ]
-
   static readonly includes = {
     default: {
       user: {
@@ -104,7 +95,7 @@ export class UserBansRepository extends BaseRepository {
 
     if (!bannerRole || !targetRole) throw ResourceError.user.notFound()
 
-    if (!this.canBanUser(bannerRole, targetRole)) {
+    if (!canBanUser(bannerRole, targetRole)) {
       throw ResourceError.userBan.insufficientPermissions()
     }
 
@@ -201,15 +192,6 @@ export class UserBansRepository extends BaseRepository {
       select: { role: true },
     })
     return user?.role ?? null
-  }
-
-  canBanUser(bannerRole: Role, targetRole: Role): boolean {
-    if (bannerRole === Role.SUPER_ADMIN) return true
-
-    const bannerIndex = UserBansRepository.ROLE_HIERARCHY.indexOf(bannerRole)
-    const targetIndex = UserBansRepository.ROLE_HIERARCHY.indexOf(targetRole)
-
-    return bannerIndex > targetIndex
   }
 
   async listByUserId(userId: string) {
