@@ -27,6 +27,15 @@ export function normalizeFilename(input: string | null | undefined): string {
   return parts[parts.length - 1] || str
 }
 
+/** The driver file an answer names, or null when the answer only holds a label. */
+export function findDriverFile(answer: string): string | null {
+  const withoutRepository = getDriverLabel(answer)
+    .trim()
+    .replace(/^\[[^\]]*\]\s*/, '')
+  const file = normalizeFilename(getDriverFilename(answer) || withoutRepository)
+  return /\.(adpkg|zip)$/i.test(file) ? file : null
+}
+
 export function findDriverReleaseByFilename(
   releases: DriverRelease[] | null | undefined,
   filename: string | null | undefined,

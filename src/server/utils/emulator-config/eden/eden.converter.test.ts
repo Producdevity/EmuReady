@@ -2,134 +2,55 @@ import { describe, it, expect } from 'vitest'
 import { convertToEdenConfig, serializeEdenConfig, type EdenConfigInput } from './eden.converter'
 import type { EdenConfigValue } from '@/shared/emulator-config/eden/types'
 
+const DRIVER_FOLDER = '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers'
+
+function exportDriver(value: string, packageName?: string) {
+  return convertToEdenConfig({
+    packageName,
+    customFieldValues: [{ customFieldDefinition: { name: 'dynamic_driver_version' }, value }],
+  })
+}
+
 describe('Eden Converter', () => {
-  describe('GPU Driver Edge Cases', () => {
-    it('should handle various driver path formats correctly', () => {
-      const testCases = [
-        {
-          input: '[MrPurple666/purple-turnip] turnip_mrpurple-T19-toasted.adpkg',
-          expected:
-            '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/turnip_mrpurple-T19-toasted.adpkg.zip',
-          description: 'Standard format with brackets',
-        },
-        {
-          input: 'turnip_v24.3.0_R9v2.adpkg',
-          expected:
-            '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/turnip_v24.3.0_R9v2.adpkg.zip',
-          description: 'Just filename with .adpkg',
-        },
-        {
-          input: 'N/A',
-          expected: '',
-          description: 'N/A should result in empty driver (use system)',
-        },
-        {
-          input: 'Default System Driver',
-          expected: '',
-          description: 'Default System Driver should result in empty driver',
-        },
-        {
-          input: 'Default',
-          expected: '',
-          description: 'Default should result in empty driver',
-        },
-        {
-          input: '',
-          expected: '',
-          description: 'Empty string should remain empty',
-        },
-        {
-          input: 'turnip-driver',
-          expected:
-            '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/turnip-driver.adpkg.zip',
-          description: 'Legacy text field with driver name',
-        },
-        {
-          input:
-            '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/custom.zip',
-          expected:
-            '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/custom.zip',
-          description: 'Already formatted path should pass through',
-        },
-        {
-          input: 'some-random-text',
-          expected: '',
-          description: 'Unrecognized format should default to empty',
-        },
-      ]
+  describe('driver', () => {
+    it.each([
+      ['[MrPurple666/purple-turnip] turnip_T19.adpkg', 'turnip_T19.adpkg.zip'],
+      ['turnip_v24.3.0_R9v2.adpkg', 'turnip_v24.3.0_R9v2.adpkg.zip'],
+      ['TURNIP_V24.ADPKG', 'TURNIP_V24.ADPKG.zip'],
+      ['[KIMCHI Turnip] Qualcomm v762.10|||turnip_v762.10.adpkg', 'turnip_v762.10.adpkg.zip'],
+      ['[KIMCHI Turnip] Qualcomm v762.10|||turnip_v762.10.adpkg.zip', 'turnip_v762.10.adpkg.zip'],
+      ['[StevenMXZ] Turnip v26.2.0 R4|||Turnio_v26.2.0_R4.zip', 'Turnio_v26.2.0_R4.zip'],
+    ])('points Eden to the file of "%s"', (answer, file) => {
+      const config = exportDriver(answer)
 
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test',
-          gameId: 'game',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'dynamic_driver_version',
-                label: 'Driver Version',
-                type: 'TEXT',
-              },
-              value: input,
-            },
-          ],
-        })
-
-        if (expected === '') {
-          // Should keep useGlobal=true for empty driver
-          expect(config.GpuDriver?.driver_path?.use_global).toBe(true)
-          expect(config.GpuDriver?.driver_path?.value).toBe('')
-        } else {
-          expect(config.GpuDriver?.driver_path?.use_global).toBe(false)
-          expect(config.GpuDriver?.driver_path?.value).toBe(expected)
-        }
+      expect(config.GpuDriver.driver_path).toEqual({
+        use_global: false,
+        default: false,
+        value: `${DRIVER_FOLDER}/${file}`,
       })
+      expect(serializeEdenConfig(config)).toContain(`driver_path=${DRIVER_FOLDER}/${file}`)
     })
 
-    it('should serialize driver_path correctly in different scenarios', () => {
-      // Test with custom driver
-      const configWithDriver = convertToEdenConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'dynamic_driver_version',
-              label: 'Driver Version',
-              type: 'TEXT',
-            },
-            value: '[Author/Repo] driver.adpkg',
-          },
-        ],
-      })
+    it.each([
+      '',
+      'N/A',
+      'Default System Driver',
+      'Stock',
+      'turnip-driver',
+      '[K11MCH1/AdrenoToolsDrivers] Qualcomm driver v762.10',
+      '[KIMCHI Turnip] Qualcomm driver v762.10|||',
+    ])('leaves the driver to Eden when "%s" names no file', (answer) => {
+      const config = exportDriver(answer)
 
-      const serializedWithDriver = serializeEdenConfig(configWithDriver)
-      expect(serializedWithDriver).toContain('driver_path\\use_global=false')
-      expect(serializedWithDriver).toContain('driver_path\\default=false')
-      expect(serializedWithDriver).toContain(
-        'driver_path=/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/driver.adpkg.zip',
+      expect(config.GpuDriver.driver_path).toEqual({ use_global: true, value: '' })
+      expect(serializeEdenConfig(config)).not.toContain('driver_path=')
+    })
+
+    it('uses the folder of the installed Eden package', () => {
+      const config = exportDriver('turnip.zip', 'dev.legacy.eden_emulator')
+      expect(config.GpuDriver.driver_path.value).toBe(
+        '/storage/emulated/0/Android/data/dev.legacy.eden_emulator/files/gpu_drivers/turnip.zip',
       )
-
-      // Test with N/A (system driver)
-      const configSystemDriver = convertToEdenConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'dynamic_driver_version',
-              label: 'Driver Version',
-              type: 'TEXT',
-            },
-            value: 'N/A',
-          },
-        ],
-      })
-
-      const serializedSystem = serializeEdenConfig(configSystemDriver)
-      expect(serializedSystem).toContain('[GpuDriver]')
-      expect(serializedSystem).toContain('driver_path\\use_global=true')
-      expect(serializedSystem).not.toContain('driver_path\\default')
-      expect(serializedSystem).not.toContain('driver_path=/')
     })
   })
 
@@ -150,7 +71,6 @@ describe('Eden Converter', () => {
           expected: 3,
           description: 'Invalid defaults to native',
         },
-        { input: '', expected: 3, description: 'Empty defaults to native' },
         {
           input: '100x',
           expected: 12,
@@ -160,14 +80,10 @@ describe('Eden Converter', () => {
 
       testCases.forEach(({ input, expected }) => {
         const config = convertToEdenConfig({
-          listingId: 'test',
-          gameId: 'game',
           customFieldValues: [
             {
               customFieldDefinition: {
                 name: 'rosolution', // Note the typo in the field name
-                label: 'Resolution',
-                type: 'TEXT',
               },
               value: input,
             },
@@ -178,20 +94,23 @@ describe('Eden Converter', () => {
         expect(config.Renderer!.resolution_setup!.use_global).toBe(false)
       })
     })
+
+    it.each(['', null])('leaves the resolution to Eden when the answer is %j', (value) => {
+      const config = convertToEdenConfig({
+        customFieldValues: [{ customFieldDefinition: { name: 'resolution' }, value }],
+      })
+      expect(config.Renderer.resolution_setup).not.toHaveProperty('use_global', false)
+    })
   })
 
   describe('TEXT Field Type Detection', () => {
     it('should handle text fields with flexible input formats', () => {
       // Test with TEXT type fields that need smart detection
       const config = convertToEdenConfig({
-        listingId: 'test',
-        gameId: 'game',
         customFieldValues: [
           {
             customFieldDefinition: {
               name: 'rosolution',
-              label: 'Resolution',
-              type: 'TEXT',
             },
             value: '2X', // Mixed case
           },
@@ -206,262 +125,196 @@ describe('Eden Converter', () => {
     it('should convert all fields from the complete example listing', () => {
       // This is the exact data from notes/EdenListingByIdExample.ts
       const input: EdenConfigInput = {
-        listingId: '87488e65-02f1-4ca0-a5c1-1ed2aa90a7c7',
-        gameId: 'ec907cdd-013a-48a1-8bc9-1fc0849389cb',
         customFieldValues: [
           {
             customFieldDefinition: {
               name: 'accuracy_level',
-              label: 'Accuracy Level',
-              type: 'SELECT',
             },
             value: 'Normal',
           },
           {
             customFieldDefinition: {
               name: 'anisotropic_filtering',
-              label: 'Anisotropic filtering',
-              type: 'SELECT',
             },
             value: 'Default',
           },
           {
             customFieldDefinition: {
               name: 'anti_aliasing_method',
-              label: 'Anti-aliasing method',
-              type: 'SELECT',
             },
             value: 'None',
           },
           {
             customFieldDefinition: {
               name: 'astc_recompression_method',
-              label: 'ASTC Recompression Method',
-              type: 'SELECT',
             },
             value: 'Uncompressed',
           },
           {
             customFieldDefinition: {
               name: 'audio_output_engine',
-              label: 'Audio output engine',
-              type: 'SELECT',
             },
             value: 'Auto',
           },
           {
             customFieldDefinition: {
               name: 'average_fps',
-              label: 'Average FPS',
-              type: 'TEXT',
             },
             value: '30 to 60-ish',
           },
           {
             customFieldDefinition: {
               name: 'cpu_accuracy',
-              label: 'CPU accuracy',
-              type: 'SELECT',
             },
             value: 'Auto',
           },
           {
             customFieldDefinition: {
               name: 'cpu_backend',
-              label: 'CPU backend',
-              type: 'SELECT',
             },
             value: 'Native code execution (NCE)',
           },
           {
             customFieldDefinition: {
               name: 'descriptor_indexing',
-              label: 'Descriptor Indexing',
-              type: 'BOOLEAN',
             },
             value: false,
           },
           {
             customFieldDefinition: {
               name: 'disk_shader_cache',
-              label: 'Disk shader cache',
-              type: 'BOOLEAN',
             },
             value: true,
           },
           {
             customFieldDefinition: {
               name: 'docked_mode',
-              label: 'Docked Mode',
-              type: 'BOOLEAN',
             },
             value: false,
           },
           {
             customFieldDefinition: {
               name: 'dynamic_driver_version',
-              label: 'Driver Version',
-              type: 'TEXT',
             },
             value: '[MrPurple666/purple-turnip] turnip_mrpurple-T19-toasted.adpkg',
           },
           {
             customFieldDefinition: {
               name: 'emulator_version',
-              label: 'Emulator Version',
-              type: 'TEXT',
             },
             value: '0.0.3-rc2',
           },
           {
             customFieldDefinition: {
               name: 'enable_lru_cache',
-              label: 'Enable LRU Cache',
-              type: 'BOOLEAN',
             },
             value: false,
           },
           {
             customFieldDefinition: {
               name: 'enhanced_frame_pacing',
-              label: 'Enhanced Frame Pacing',
-              type: 'BOOLEAN',
             },
             value: true,
           },
           {
             customFieldDefinition: {
               name: 'extended_dynamic_state',
-              label: 'Extended Dynamic State',
-              type: 'RANGE',
             },
             value: '0',
           },
           {
             customFieldDefinition: {
               name: 'fast_cpu_time',
-              label: 'Fast CPU Time',
-              type: 'BOOLEAN',
             },
             value: false,
           },
           {
             customFieldDefinition: {
               name: 'game_version',
-              label: 'Game Version',
-              type: 'TEXT',
             },
             value: '1.3.0',
           },
           {
             customFieldDefinition: {
               name: 'gpu_api',
-              label: 'GPU API',
-              type: 'SELECT',
             },
             value: 'Vulkan',
           },
           {
             customFieldDefinition: {
               name: 'media_url',
-              label: 'Screenshots, Blog Post, etc',
-              type: 'URL',
             },
             value: '',
           },
           {
             customFieldDefinition: {
               name: 'nvdec_emulation',
-              label: 'NVDEC Emulation',
-              type: 'SELECT',
             },
             value: 'CPU',
           },
           {
             customFieldDefinition: {
               name: 'optimize_spirv_output',
-              label: 'Optimize SPIRV output',
-              type: 'SELECT',
             },
             value: 'On Load',
           },
           {
             customFieldDefinition: {
               name: 'provoking_vertex',
-              label: 'Provoking Vertex',
-              type: 'BOOLEAN',
             },
             value: false,
           },
           {
             customFieldDefinition: {
               name: 'rosolution',
-              label: 'Resolution',
-              type: 'TEXT',
             },
             value: '1280x720',
           },
           {
             customFieldDefinition: {
               name: 'synchronize_core_speed',
-              label: 'Syncronize Core Speed',
-              type: 'BOOLEAN',
             },
             value: false,
           },
           {
             customFieldDefinition: {
               name: 'use_async_shaders',
-              label: 'Use async shaders',
-              type: 'BOOLEAN',
             },
             value: true,
           },
           {
             customFieldDefinition: {
               name: 'use_fast_gpu_time',
-              label: 'Use Fast GPU Time',
-              type: 'BOOLEAN',
             },
             value: false,
           },
           {
             customFieldDefinition: {
               name: 'use_reactive_flushing',
-              label: 'Use reactive flushing',
-              type: 'BOOLEAN',
             },
             value: false,
           },
           {
             customFieldDefinition: {
               name: 'vram_usage_mode',
-              label: 'VRAM Usage Mode',
-              type: 'SELECT',
             },
             value: 'Conservative',
           },
           {
             customFieldDefinition: {
               name: 'vsync_mode',
-              label: 'VSync Mode',
-              type: 'SELECT',
             },
             value: 'FIFO (On)',
           },
           {
             customFieldDefinition: {
               name: 'window_adapting_filter',
-              label: 'Window adapting filter',
-              type: 'SELECT',
             },
             value: 'Bilinear',
           },
           {
             customFieldDefinition: {
               name: 'youtube',
-              label: 'YouTube',
-              type: 'URL',
             },
             value: '',
           },
@@ -562,14 +415,10 @@ describe('Eden Converter', () => {
     booleanTestCases.forEach(({ field, key, section }) => {
       it(`should convert ${field} true to 'true' string`, () => {
         const input: EdenConfigInput = {
-          listingId: 'test-id',
-          gameId: 'game-id',
           customFieldValues: [
             {
               customFieldDefinition: {
                 name: field,
-                label: field,
-                type: 'BOOLEAN',
               },
               value: true,
             },
@@ -589,14 +438,10 @@ describe('Eden Converter', () => {
 
       it(`should convert ${field} false to 'false' string`, () => {
         const input: EdenConfigInput = {
-          listingId: 'test-id',
-          gameId: 'game-id',
           customFieldValues: [
             {
               customFieldDefinition: {
                 name: field,
-                label: field,
-                type: 'BOOLEAN',
               },
               value: false,
             },
@@ -616,187 +461,16 @@ describe('Eden Converter', () => {
     })
   })
 
-  describe('convertToEdenConfig - Driver Path Transformations', () => {
-    it('should extract driver filename from bracketed format', () => {
-      const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'dynamic_driver_version',
-              label: 'Driver Version',
-              type: 'TEXT',
-            },
-            value: '[MrPurple666/purple-turnip] turnip_mrpurple-T19-toasted.adpkg',
-          },
-        ],
-      }
-
-      const config = convertToEdenConfig(input)
-      expect(config.GpuDriver!.driver_path!.value).toBe(
-        '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/turnip_mrpurple-T19-toasted.adpkg.zip',
-      )
-    })
-
-    it('should handle driver path with just .adpkg filename', () => {
-      const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'dynamic_driver_version',
-              label: 'Driver Version',
-              type: 'TEXT',
-            },
-            value: 'mesa-driver-v24.adpkg',
-          },
-        ],
-      }
-
-      const config = convertToEdenConfig(input)
-      expect(config.GpuDriver!.driver_path!.value).toBe(
-        '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/mesa-driver-v24.adpkg.zip',
-      )
-    })
-
-    it('should treat non-driver values as system default', () => {
-      const testCases = ['Xclipse Stock', 'Default Driver', 'System Default', '']
-
-      testCases.forEach((value) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'dynamic_driver_version',
-                label: 'Driver Version',
-                type: 'TEXT',
-              },
-              value,
-            },
-          ],
-        })
-        // These should all result in useGlobal=true (system driver)
-        expect(config.GpuDriver?.driver_path?.use_global).toBe(true)
-        expect(config.GpuDriver?.driver_path?.value).toBe('')
-      })
-    })
-
-    it('should handle driver field as SELECT type with new dropdown values', () => {
-      const testCases = [
-        {
-          input: '[MrPurple666/purple-turnip] turnip_mrpurple-T19-toasted.adpkg',
-          expected:
-            '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/turnip_mrpurple-T19-toasted.adpkg.zip',
-        },
-        {
-          input: '[RandomUser/random-repo] custom-driver.adpkg',
-          expected:
-            '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/custom-driver.adpkg.zip',
-        },
-        {
-          input: 'N/A',
-          expected: '',
-        },
-        {
-          input: 'Default System Driver',
-          expected: '',
-        },
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'dynamic_driver_version',
-                label: 'Graphics Driver',
-                type: 'SELECT', // New SELECT type
-                options: [
-                  'N/A',
-                  'Default System Driver',
-                  '[MrPurple666/purple-turnip] turnip_mrpurple-T19-toasted.adpkg',
-                  '[RandomUser/random-repo] custom-driver.adpkg',
-                ],
-              },
-              value: input,
-            },
-          ],
-        })
-
-        if (expected === '') {
-          expect(config.GpuDriver?.driver_path?.use_global).toBe(true)
-          expect(config.GpuDriver?.driver_path?.value).toBe('')
-        } else {
-          expect(config.GpuDriver?.driver_path?.use_global).toBe(false)
-          expect(config.GpuDriver?.driver_path?.value).toBe(expected)
-        }
-      })
-    })
-
-    it('should handle mixed legacy TEXT and new SELECT driver fields', () => {
-      // Test backwards compatibility - old listings with TEXT field should still work
-      const configText = convertToEdenConfig({
-        listingId: 'test-id',
-        gameId: 'game-id',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'dynamic_driver_version',
-              label: 'Driver Version',
-              type: 'TEXT', // Legacy TEXT field
-            },
-            value: 'turnip-driver.adpkg',
-          },
-        ],
-      })
-
-      expect(configText.GpuDriver?.driver_path?.value).toBe(
-        '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/turnip-driver.adpkg.zip',
-      )
-
-      // New SELECT field should work the same way
-      const configSelect = convertToEdenConfig({
-        listingId: 'test-id',
-        gameId: 'game-id',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'dynamic_driver_version',
-              label: 'Graphics Driver',
-              type: 'SELECT', // New SELECT field
-              options: ['N/A', 'turnip-driver.adpkg'],
-            },
-            value: 'turnip-driver.adpkg',
-          },
-        ],
-      })
-
-      expect(configSelect.GpuDriver?.driver_path?.value).toBe(
-        '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/turnip-driver.adpkg.zip',
-      )
-    })
-  })
-
   describe('convertToEdenConfig - Range Values', () => {
     it('should handle extended dynamic state range values', () => {
       const testCases = ['0', '1', '2', '3']
 
       testCases.forEach((value) => {
         const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
           customFieldValues: [
             {
               customFieldDefinition: {
                 name: 'extended_dynamic_state',
-                label: 'Extended Dynamic State',
-                type: 'RANGE',
               },
               value,
             },
@@ -808,14 +482,10 @@ describe('Eden Converter', () => {
 
     it('should handle numeric range values', () => {
       const config = convertToEdenConfig({
-        listingId: 'test-id',
-        gameId: 'game-id',
         customFieldValues: [
           {
             customFieldDefinition: {
               name: 'extended_dynamic_state',
-              label: 'Extended Dynamic State',
-              type: 'RANGE',
             },
             value: 2,
           },
@@ -826,14 +496,10 @@ describe('Eden Converter', () => {
 
     it('should fall back to defaults when value is outside supported range', () => {
       const config = convertToEdenConfig({
-        listingId: 'test-id',
-        gameId: 'game-id',
         customFieldValues: [
           {
             customFieldDefinition: {
               name: 'extended_dynamic_state',
-              label: 'Extended Dynamic State',
-              type: 'RANGE',
             },
             value: '9',
           },
@@ -849,14 +515,10 @@ describe('Eden Converter', () => {
 
       testCases.forEach((value) => {
         const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
           customFieldValues: [
             {
               customFieldDefinition: {
                 name: 'fast_cpu_time',
-                label: 'Fast CPU Time',
-                type: 'BOOLEAN',
               },
               value,
             },
@@ -875,14 +537,10 @@ describe('Eden Converter', () => {
 
       testCases.forEach((value) => {
         const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
           customFieldValues: [
             {
               customFieldDefinition: {
                 name: 'use_fast_gpu_time',
-                label: 'Use Fast GPU Time',
-                type: 'BOOLEAN',
               },
               value,
             },
@@ -907,14 +565,10 @@ describe('Eden Converter', () => {
 
       testCases.forEach(({ input, expected }) => {
         const config = convertToEdenConfig({
-          listingId: 'test-id',
-          gameId: 'game-id',
           customFieldValues: [
             {
               customFieldDefinition: {
                 name: 'rosolution', // Note the typo
-                label: 'Resolution',
-                type: 'TEXT',
               },
               value: input,
             },
@@ -928,46 +582,34 @@ describe('Eden Converter', () => {
   describe('convertToEdenConfig - Ignored Fields', () => {
     it('should ignore informational fields', () => {
       const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
         customFieldValues: [
           {
             customFieldDefinition: {
               name: 'emulator_version',
-              label: 'Emulator Version',
-              type: 'TEXT',
             },
             value: '0.0.3-rc2',
           },
           {
             customFieldDefinition: {
               name: 'game_version',
-              label: 'Game Version',
-              type: 'TEXT',
             },
             value: '1.3.0',
           },
           {
             customFieldDefinition: {
               name: 'average_fps',
-              label: 'Average FPS',
-              type: 'TEXT',
             },
             value: '30 to 60-ish',
           },
           {
             customFieldDefinition: {
               name: 'media_url',
-              label: 'Screenshots, Blog Post, etc',
-              type: 'URL',
             },
             value: 'https://example.com/screenshot.png',
           },
           {
             customFieldDefinition: {
               name: 'youtube',
-              label: 'YouTube',
-              type: 'URL',
             },
             value: 'https://youtube.com/watch?v=123',
           },
@@ -989,22 +631,16 @@ describe('Eden Converter', () => {
 
     it('should handle unknown fields gracefully', () => {
       const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
         customFieldValues: [
           {
             customFieldDefinition: {
               name: 'unknown_field_1',
-              label: 'Unknown Field 1',
-              type: 'TEXT',
             },
             value: 'some value',
           },
           {
             customFieldDefinition: {
               name: 'new_feature_flag',
-              label: 'New Feature Flag',
-              type: 'BOOLEAN',
             },
             value: true,
           },
@@ -1022,8 +658,6 @@ describe('Eden Converter', () => {
   describe('convertToEdenConfig - Default Values', () => {
     it('should maintain all default values when no custom fields provided', () => {
       const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
         customFieldValues: [],
       }
 
@@ -1051,14 +685,10 @@ describe('Eden Converter', () => {
 
     it('should override only specified fields and keep others as default', () => {
       const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
         customFieldValues: [
           {
             customFieldDefinition: {
               name: 'gpu_api',
-              label: 'GPU API',
-              type: 'SELECT',
             },
             value: 'OpenGL',
           },
@@ -1083,22 +713,16 @@ describe('Eden Converter', () => {
   describe('serializeEdenConfig', () => {
     it('should serialize complete config to proper .ini format', () => {
       const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
         customFieldValues: [
           {
             customFieldDefinition: {
               name: 'use_async_shaders',
-              label: 'Use async shaders',
-              type: 'BOOLEAN',
             },
             value: true,
           },
           {
             customFieldDefinition: {
               name: 'vsync_mode',
-              label: 'VSync Mode',
-              type: 'SELECT',
             },
             value: 'FIFO (On)',
           },
@@ -1141,8 +765,6 @@ describe('Eden Converter', () => {
 
     it('should handle empty sections correctly', () => {
       const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
         customFieldValues: [],
       }
 
@@ -1161,120 +783,6 @@ describe('Eden Converter', () => {
       // No custom values should be present
       const customValueLines = serialized.match(/\\use_global=false/g)
       expect(customValueLines).toBeNull()
-    })
-
-    it('should handle separator format with filename', () => {
-      const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'dynamic_driver_version',
-              label: 'Dynamic Graphics Driver',
-              type: 'TEXT',
-            },
-            value: '[KIMCHI Turnip] Qualcomm driver v762.10|||turnip_v762.10.adpkg',
-          },
-        ],
-      }
-
-      const config = convertToEdenConfig(input)
-      expect(config.GpuDriver?.driver_path?.value).toBe(
-        '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/turnip_v762.10.adpkg.zip',
-      )
-    })
-
-    it('should handle separator format with .zip extension already present', () => {
-      const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'dynamic_driver_version',
-              label: 'Dynamic Graphics Driver',
-              type: 'TEXT',
-            },
-            value: '[KIMCHI Turnip] Qualcomm driver v762.10|||turnip_v762.10.adpkg.zip',
-          },
-        ],
-      }
-
-      const config = convertToEdenConfig(input)
-      expect(config.GpuDriver?.driver_path?.value).toBe(
-        '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/turnip_v762.10.adpkg.zip',
-      )
-    })
-
-    it('should handle separator format without filename (fallback to display)', () => {
-      const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'dynamic_driver_version',
-              label: 'Dynamic Graphics Driver',
-              type: 'TEXT',
-            },
-            value: '[KIMCHI Turnip] Qualcomm driver v762.10|||',
-          },
-        ],
-      }
-
-      const config = convertToEdenConfig(input)
-      // Separator format without filename uses display part
-      expect(config.GpuDriver?.driver_path?.value).toBe(
-        '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/[KIMCHI Turnip] Qualcomm driver v762.10.adpkg.zip',
-      )
-    })
-
-    it('should handle legacy format without separator', () => {
-      const input: EdenConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'dynamic_driver_version',
-              label: 'Dynamic Graphics Driver',
-              type: 'TEXT',
-            },
-            value: '[K11MCH1/AdrenoToolsDrivers] Qualcomm driver v762.10',
-          },
-        ],
-      }
-
-      const config = convertToEdenConfig(input)
-      // Empty filename falls back to display name
-      expect(config.GpuDriver?.driver_path?.value).toBe(
-        '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers/[K11MCH1/AdrenoToolsDrivers] Qualcomm driver v762.10.adpkg.zip',
-      )
-    })
-
-    it('should handle special driver values', () => {
-      const specialValues = ['N/A', 'Default System Driver', 'System Default']
-
-      specialValues.forEach((value) => {
-        const input: EdenConfigInput = {
-          listingId: 'test-id',
-          gameId: 'game-id',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'dynamic_driver_version',
-                label: 'Dynamic Graphics Driver',
-                type: 'TEXT',
-              },
-              value,
-            },
-          ],
-        }
-
-        const config = convertToEdenConfig(input)
-        expect(config.GpuDriver?.driver_path?.value).toBe('')
-      })
     })
   })
 })

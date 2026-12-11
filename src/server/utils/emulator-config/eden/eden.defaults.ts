@@ -1,21 +1,6 @@
 import { DEFAULT_RESOLUTION_SETUP } from '@/shared/emulator-config/eden/resolution'
 import type { EdenConfig } from '@/shared/emulator-config/eden/types'
 
-// Values that indicate no custom GPU driver should be used
-const NO_DRIVER_VALUES = [
-  'N/A',
-  'n/a',
-  'Default System Driver',
-  'Default',
-  '',
-  'Xclipse Stock',
-  'Default Driver',
-  'System Default',
-]
-
-// Common driver names for path construction
-const COMMON_DRIVER_NAMES = ['turnip', 'freedreno', 'mesa', 'qualcomm']
-
 export const DEFAULT_CONFIG: EdenConfig = {
   Controls: {
     vibration_enabled: { use_global: true, value: true },
@@ -113,13 +98,4 @@ export const DEFAULT_CONFIG: EdenConfig = {
   GpuDriver: {
     driver_path: { use_global: true, value: '' },
   },
-}
-
-export function isNoDriverValue(value: string): boolean {
-  return NO_DRIVER_VALUES.includes(value)
-}
-
-export function isCommonDriverName(value: string): boolean {
-  const lowerValue = value.toLowerCase()
-  return COMMON_DRIVER_NAMES.some((driver) => lowerValue.includes(driver))
 }

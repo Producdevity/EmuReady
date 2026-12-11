@@ -1,7 +1,7 @@
 import { auth } from '@clerk/nextjs/server'
 import { connection, type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/server/db'
-import { generateEmulatorConfig } from '@/server/utils/emulator-config/emulator-detector'
+import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 
@@ -84,15 +84,11 @@ export async function GET(_: NextRequest, props: { params: Promise<{ id: string 
       }
     }
 
-    // Generate config using the emulator detector
     const configResult = generateEmulatorConfig({
       listingId: listing.id,
-      gameId: listing.game.id,
       emulatorName: listing.emulator.name,
-      customFieldValues: listing.customFieldValues.map((cfv) => ({
-        customFieldDefinition: cfv.customFieldDefinition,
-        value: cfv.value,
-      })),
+      customFieldValues: listing.customFieldValues,
+      target: 'file',
     })
 
     const response = {

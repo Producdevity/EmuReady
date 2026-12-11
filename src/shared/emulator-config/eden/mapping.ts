@@ -1,53 +1,15 @@
-import type { EdenConfigSection, EdenSettingValue } from './types'
+import { parseFlag } from '../answers'
+import { choice, flag, type IniMapping } from '../ini'
+import { type EdenConfigSection } from './types'
 
-type EdenFieldValue = string | number | boolean
-
-export interface EdenFieldMapping {
-  section: EdenConfigSection
-  key: string
+interface EdenFieldMapping extends IniMapping<EdenConfigSection> {
   /** Eden up to 0.0.4 also needs this switch before it reads the setting itself. */
   switchKey?: string
-  /** Returns undefined for an answer Eden has no value for. */
-  toConfig: (answer: unknown) => EdenSettingValue | undefined
-  /** Returns undefined for a value the form has no answer for. */
-  fromConfig: (value: string) => EdenFieldValue | undefined
 }
 
-export const EDEN_DRIVER_FIELD = 'dynamic_driver_version'
 export const EDEN_RESOLUTION_FIELDS = new Set(['resolution', 'rosolution'])
 
 const MAX_DYNAMIC_STATE = 3
-
-function choice(
-  section: EdenConfigSection,
-  key: string,
-  values: Record<string, number>,
-): EdenFieldMapping {
-  const entries = Object.entries(values)
-  const valueByAnswer = new Map(entries)
-
-  return {
-    section,
-    key,
-    toConfig: (answer) => valueByAnswer.get(String(answer)),
-    fromConfig: (value) => entries.find(([, number]) => String(number) === value)?.[0],
-  }
-}
-
-function parseFlag(value: string): boolean | undefined {
-  if (value === 'true' || value === '1') return true
-  if (value === 'false' || value === '0') return false
-  return undefined
-}
-
-function flag(section: EdenConfigSection, key: string): EdenFieldMapping {
-  return {
-    section,
-    key,
-    toConfig: (answer) => (typeof answer === 'boolean' ? answer : undefined),
-    fromConfig: parseFlag,
-  }
-}
 
 /** A yes or no answer for a setting that Eden stores as a level, with 0 as off. */
 function levelFlag(section: EdenConfigSection, key: string, switchKey?: string): EdenFieldMapping {
@@ -55,7 +17,10 @@ function levelFlag(section: EdenConfigSection, key: string, switchKey?: string):
     section,
     key,
     switchKey,
-    toConfig: (answer) => (typeof answer === 'boolean' ? Number(answer) : undefined),
+    toConfig: (answer) => {
+      const isOn = parseFlag(answer)
+      return isOn === undefined ? undefined : Number(isOn)
+    },
     fromConfig: (value) => (/^\d+$/.test(value) ? Number(value) !== 0 : parseFlag(value)),
   }
 }
@@ -77,7 +42,10 @@ function dynamicState(): EdenFieldMapping {
 }
 
 // Numbers come from src/common/settings_enums.h in Eden v0.2.1.
-export const EDEN_FIELD_MAPPINGS: ReadonlyMap<string, EdenFieldMapping> = new Map([
+export const EDEN_FIELD_MAPPINGS: ReadonlyMap<string, EdenFieldMapping> = new Map<
+  string,
+  EdenFieldMapping
+>([
   [
     'cpu_backend',
     choice('Cpu', 'cpu_backend', { 'Dynamic (Slow)': 0, 'Native code execution (NCE)': 1 }),
