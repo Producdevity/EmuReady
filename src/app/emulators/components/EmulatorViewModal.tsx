@@ -7,6 +7,7 @@ import { EmulatorIcon, GitHubIcon } from '@/components/icons'
 import { Modal } from '@/components/ui'
 import { TranslatableMarkdown } from '@/lib/dynamic-imports'
 import { type RouterOutput } from '@/types/trpc'
+import { formatCountLabel } from '@/utils/text'
 
 type EmulatorData = RouterOutput['emulators']['get']['emulators'][number]
 type EmulatorByIdData = RouterOutput['emulators']['byId']
@@ -129,8 +130,12 @@ function EmulatorViewModal(props: Props) {
               <div className="flex items-center justify-between mb-2">
                 <span className="font-medium">
                   <Users className="w-4 h-4 inline mr-1" />
-                  {props.emulatorData.verifiedDevelopers?.length ?? 0} verified developer
-                  {(props.emulatorData.verifiedDevelopers?.length ?? 0) !== 1 ? 's' : ''}
+                  <span>
+                    {formatCountLabel(
+                      'verified developer',
+                      props.emulatorData.verifiedDevelopers?.length ?? 0,
+                    )}
+                  </span>
                 </span>
               </div>
               {props.emulatorData.verifiedDevelopers &&
@@ -185,8 +190,7 @@ function EmulatorViewModal(props: Props) {
           <div className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
             <div className="flex items-center justify-between">
               <span className="font-medium">
-                {props.emulatorData._count?.listings ?? 0} compatibility report
-                {(props.emulatorData._count?.listings ?? 0) !== 1 ? 's' : ''}
+                {formatCountLabel('compatibility report', props.emulatorData._count?.listings ?? 0)}
               </span>
               {(props.emulatorData._count?.listings ?? 0) > 0 && (
                 <Link

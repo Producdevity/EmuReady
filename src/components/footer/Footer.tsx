@@ -154,7 +154,9 @@ function Footer() {
           <div className="relative pt-8 border-t border-gray-200/50 dark:border-gray-700/50">
             <div className="text-center">
               <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
-                &copy; {mounted ? `${copyrightYear} ` : ''}EmuReady. All rights reserved.
+                {mounted
+                  ? `© ${copyrightYear} EmuReady. All rights reserved.`
+                  : '© EmuReady. All rights reserved.'}
               </p>
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50">
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />

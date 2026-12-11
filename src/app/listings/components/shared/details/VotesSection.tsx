@@ -14,7 +14,9 @@ export function VotesSection(props: Props) {
   return (
     <div className="space-y-2">
       <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-        Votes ({up} up, {down} down{nullified > 0 && `, ${nullified} nullified`})
+        {nullified > 0
+          ? `Votes (${up} up, ${down} down, ${nullified} nullified)`
+          : `Votes (${up} up, ${down} down)`}
       </h4>
       {props.votes.length === 0 ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">No votes yet</p>

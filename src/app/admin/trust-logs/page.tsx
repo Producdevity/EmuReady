@@ -295,8 +295,7 @@ function AdminTrustLogsPage() {
                                 : 'text-gray-600 dark:text-gray-400'
                           }`}
                         >
-                          {log.weight > 0 ? '+' : ''}
-                          {log.weight}
+                          {log.weight > 0 ? `+${log.weight}` : log.weight}
                         </span>
                       </td>
                     )}

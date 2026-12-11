@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Database, Sparkles, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { imageServiceTexts } from './image-service-texts'
 import { IGDBImageSelector } from './providers/IGDBImageSelector'
 import { RawgImageSelector } from './providers/RawgImageSelector'
 import { TGDBImageSelector } from './providers/TGDBImageSelector'
@@ -143,20 +144,11 @@ export function ImageSelectorSwitcher(props: Props) {
           </div>
 
           <div className="text-sm text-gray-600 dark:text-gray-400 text-center">
-            {selectedService === 'rawg'
-              ? 'Using RAWG.io for game images'
-              : selectedService === 'tgdb'
-                ? 'Using TheGamesDB for game images'
-                : 'Using IGDB for comprehensive game media'}
+            {imageServiceTexts[selectedService].title}
           </div>
 
           <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
-            {selectedService === 'rawg' &&
-              'RAWG.io provides comprehensive game data with screenshots and backgrounds'}
-            {selectedService === 'tgdb' &&
-              'TheGamesDB offers high-quality boxart and game media from the community'}
-            {selectedService === 'igdb' &&
-              'IGDB provides rich media including covers, artworks, and screenshots with detailed metadata'}
+            {imageServiceTexts[selectedService].description}
           </div>
         </div>
       </div>

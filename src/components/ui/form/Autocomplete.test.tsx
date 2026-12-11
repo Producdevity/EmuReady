@@ -167,7 +167,7 @@ describe('Autocomplete with a fixed list', () => {
   })
 
   it('says so when nothing matches, in the words of the form if given', async () => {
-    const { user } = mount({ emptyMessage: 'No such fruit' })
+    const { user } = mount({ emptyMessage: <p>No such fruit</p> })
     await user.type(await openWithMouse(user), 'zzz')
     expect(screen.getByRole('status')).toHaveTextContent('No such fruit')
   })

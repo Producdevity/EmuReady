@@ -6,6 +6,7 @@ import { CUSTOM_FIELD_TYPE_LABELS } from '@/features/emulators/shared/custom-fie
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { type Nullable } from '@/types/utils'
+import { formatCountLabel } from '@/utils/text'
 
 interface ApplyResultState {
   success: boolean
@@ -90,8 +91,7 @@ export default function ApplyTemplatesModal(props: Props) {
             <p className="font-medium">{applyResult.message}</p>
             {applyResult.details && applyResult.details.skippedFields > 0 && (
               <p className="text-sm mt-2">
-                {applyResult.details.skippedFields} field
-                {applyResult.details.skippedFields !== 1 ? 's' : ''} skipped (already exist)
+                {`${formatCountLabel('field', applyResult.details.skippedFields)} skipped (already exist)`}
               </p>
             )}
           </div>

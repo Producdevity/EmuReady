@@ -58,6 +58,7 @@ import {
 } from '@/utils/navigation-events'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
+import { truncateText } from '@/utils/text'
 import { Role, ApprovalStatus } from '@orm'
 import { createPcFilterHandlers } from './components/pcFilterHandlers'
 import PcFiltersContent from './components/PcFiltersContent'
@@ -518,8 +519,7 @@ function PcListingsPage() {
                                     href={`/pc-listings/${listing.id}`}
                                     className="hover:text-blue-600 dark:hover:text-blue-400"
                                   >
-                                    {listing.game.title.substring(0, 30)}
-                                    {listing.game.title.length > 30 && '...'}
+                                    {truncateText(listing.game.title, 30)}
                                   </Link>
                                 </TooltipTrigger>
                                 <TooltipContent side="top">{listing.game.title}</TooltipContent>

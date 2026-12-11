@@ -19,8 +19,8 @@ export function BanActivityItem(props: Props) {
           {props.ban.reason || 'No reason provided'}
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          {formatDistanceToNow(props.ban.createdAt, { addSuffix: true })}
-          {props.ban.bannedBy && ` by ${props.ban.bannedBy}`}
+          <span>{formatDistanceToNow(props.ban.createdAt, { addSuffix: true })}</span>
+          {props.ban.bannedBy && <span>{` by ${props.ban.bannedBy}`}</span>}
         </p>
       </div>
       <Link

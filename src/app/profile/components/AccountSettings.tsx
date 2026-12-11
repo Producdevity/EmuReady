@@ -154,8 +154,9 @@ function AccountSettings() {
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {activity?.browserName ?? 'Unknown browser'}
-                        {activity?.deviceType ? ` on ${activity.deviceType}` : ''}
+                        {[activity?.browserName ?? 'Unknown browser', activity?.deviceType]
+                          .filter(Boolean)
+                          .join(' on ')}
                       </p>
                       {isCurrentSession && (
                         <Badge variant="success" size="sm">

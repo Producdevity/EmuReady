@@ -56,6 +56,7 @@ import {
 } from '@/utils/navigation-events'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
+import { truncateText } from '@/utils/text'
 import { Role, ApprovalStatus } from '@orm'
 import { createListingsFilterHandlers } from './components/listingsFilterHandlers'
 import ListingsFiltersContent from './components/ListingsFiltersContent'
@@ -559,8 +560,7 @@ function ListingsPage() {
                                     href={`/listings/${listing.id}`}
                                     className="hover:text-blue-600 dark:hover:text-blue-400"
                                   >
-                                    {listing.game.title.substring(0, 30)}
-                                    {listing.game.title.length > 30 && '...'}
+                                    {truncateText(listing.game.title, 30)}
                                   </Link>
                                 </TooltipTrigger>
                                 <TooltipContent side="top">{listing.game.title}</TooltipContent>
@@ -628,7 +628,7 @@ function ListingsPage() {
                                   size="sm"
                                 />
                               ) : (
-                                'N/A'
+                                <span>N/A</span>
                               )}
                               {listing.isVerifiedDeveloper && <VerifiedDeveloperBadge size="sm" />}
                             </div>

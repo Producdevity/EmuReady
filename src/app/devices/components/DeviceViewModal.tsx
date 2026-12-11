@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { RetroCatalogButton } from '@/components/retrocatalog'
 import { Button, Modal } from '@/components/ui'
 import { type RouterOutput } from '@/types/trpc'
+import { formatCountLabel } from '@/utils/text'
 
 type DeviceData = RouterOutput['devices']['get']['devices'][number]
 
@@ -73,8 +74,9 @@ function DeviceViewModal(props: Props) {
               Compatibility Reports
             </label>
             <div className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
-              {props.deviceData._count?.listings ?? 0} compatibility report
-              {(props.deviceData._count?.listings ?? 0) !== 1 ? 's' : ''}
+              <span>
+                {formatCountLabel('compatibility report', props.deviceData._count?.listings ?? 0)}
+              </span>
               {(props.deviceData._count?.listings ?? 0) > 0 && (
                 <div className="mt-2">
                   <Link

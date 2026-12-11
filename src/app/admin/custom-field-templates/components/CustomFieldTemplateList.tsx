@@ -8,6 +8,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { FilterValueSchema } from '@/schemas/common'
 import { type RouterOutput } from '@/types/trpc'
+import { formatCountLabel } from '@/utils/text'
 import { CustomFieldType } from '@orm'
 
 type CustomFieldTemplateWithFields = RouterOutput['customFieldTemplates']['get'][number]
@@ -95,10 +96,8 @@ function CustomFieldTemplateList(props: Props) {
                   </p>
                 )}
                 <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
-                  {template.fields.length} field
-                  {template.fields.length !== 1 ? 's' : ''}
-                  {' • '}
-                  Created <LocalizedDate date={template.createdAt} format="date" />
+                  {`${formatCountLabel('field', template.fields.length)} • Created `}
+                  <LocalizedDate date={template.createdAt} format="date" />
                 </p>
               </div>
               <div className="flex space-x-2">
@@ -156,8 +155,13 @@ function CustomFieldTemplateList(props: Props) {
                         <div className="flex-1">
                           <div className="font-medium text-sm">{field.label}</div>
                           <div className="text-xs text-gray-500 dark:text-gray-400">
-                            {field.name} • {CUSTOM_FIELD_TYPE_LABELS[field.type]}
-                            {field.isRequired && ' • Required'}
+                            {[
+                              field.name,
+                              CUSTOM_FIELD_TYPE_LABELS[field.type],
+                              field.isRequired && 'Required',
+                            ]
+                              .filter(Boolean)
+                              .join(' • ')}
                           </div>
                           {field.type === CustomFieldType.SELECT &&
                             Array.isArray(field.options) && (

@@ -130,9 +130,9 @@ export default function DownloadsSection() {
               )
             ) : (
               <div className="text-sm text-gray-600 dark:text-gray-400 max-w-sm text-right md:text-left">
-                You’re not yet eligible to download. Use the actions below to{' '}
-                {playVerificationEnabled ? 'verify your purchase or ' : ''}link Patreon (one paid
-                month unlocks lifetime downloads).
+                {playVerificationEnabled
+                  ? 'You’re not yet eligible to download. Use the actions below to verify your purchase or link Patreon (one paid month unlocks lifetime downloads).'
+                  : 'You’re not yet eligible to download. Use the actions below to link Patreon (one paid month unlocks lifetime downloads).'}
               </div>
             )}
 

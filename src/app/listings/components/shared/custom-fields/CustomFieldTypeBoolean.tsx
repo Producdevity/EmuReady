@@ -34,7 +34,7 @@ export function CustomFieldTypeBoolean<TFieldValues extends FieldValues>(
           className="flex min-w-0 items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200"
         >
           {props.icon}
-          {getCustomFieldLabel(props.fieldDef)}
+          <span>{getCustomFieldLabel(props.fieldDef)}</span>
         </span>
         <Controller
           name={props.fieldName}

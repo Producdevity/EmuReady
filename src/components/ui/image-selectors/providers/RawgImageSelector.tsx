@@ -9,6 +9,7 @@ import { api } from '@/lib/api'
 import { getImageDisplayName } from '@/lib/rawg-utils'
 import { type GameImageOption } from '@/types/rawg'
 import getImageUrl from '@/utils/getImageUrl'
+import { formatCountLabel } from '@/utils/text'
 
 interface Props {
   gameTitle?: string
@@ -256,8 +257,7 @@ export function RawgImageSelector({ onImageSelect, onError, ...props }: Props) {
 
             {searchQuery.isSuccess && allImages.length > 0 && (
               <div className="text-sm text-gray-600 dark:text-gray-400">
-                Found {allImages.length} image
-                {allImages.length !== 1 ? 's' : ''}
+                {`Found ${formatCountLabel('image', allImages.length)}`}
               </div>
             )}
           </div>

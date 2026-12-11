@@ -99,6 +99,40 @@ const featureBoundaryZones = [
   featureToAppRouteBoundaryZone,
 ]
 
+const jsxContent = ':matches(JSXElement, JSXFragment) > JSXExpressionContainer'
+const conditionalTextMessage =
+  'Build the whole text in one string or give this part its own element. Conditional text crashes translated pages.'
+const conditionalTextSelectors = [
+  {
+    selector: `${jsxContent} > LogicalExpression[operator='&&'] > :matches(Literal, TemplateLiteral).right`,
+    message: conditionalTextMessage,
+  },
+  {
+    selector: `${jsxContent} > ConditionalExpression > Literal[value='']`,
+    message: conditionalTextMessage,
+  },
+  {
+    selector: `${jsxContent} > ConditionalExpression:has(> :matches(Literal[value=/./], TemplateLiteral)) > Literal[raw='null']`,
+    message: conditionalTextMessage,
+  },
+]
+
+const rawFormFieldSelectors = [
+  {
+    selector: "JSXOpeningElement[name.name='select']",
+    message: 'Use Select, or Autocomplete for long lists, from @/components/ui.',
+  },
+  {
+    selector: "JSXOpeningElement[name.name='textarea']",
+    message: 'Use TextArea from @/components/ui.',
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value=/^(file|hidden|range)$/]))",
+    message: 'Use Input, Checkbox or Toggle from @/components/ui.',
+  },
+]
+
 const eslintConfig = [
   {
     ignores: [
@@ -259,27 +293,17 @@ const eslintConfig = [
         },
       ],
     },
+  }, // Page translation replaces text nodes, so React can't add or remove text next to other content
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/**/*.test.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...conditionalTextSelectors] },
   }, // Form fields come from src/components/ui/form
   {
     files: ['src/**/*.tsx'],
     ignores: ['src/components/ui/form/**', 'src/**/*.test.tsx'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "JSXOpeningElement[name.name='select']",
-          message: 'Use Select, or Autocomplete for long lists, from @/components/ui.',
-        },
-        {
-          selector: "JSXOpeningElement[name.name='textarea']",
-          message: 'Use TextArea from @/components/ui.',
-        },
-        {
-          selector:
-            "JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value=/^(file|hidden|range)$/]))",
-          message: 'Use Input, Checkbox or Toggle from @/components/ui.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...conditionalTextSelectors, ...rawFormFieldSelectors],
     },
   }, // UI component import cycle override
   {

@@ -1,7 +1,14 @@
 'use client'
 
 import { Loader2, Search, X } from 'lucide-react'
-import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  useId,
+  useRef,
+  useState,
+} from 'react'
 import { LoadMoreMarker } from './LoadMoreMarker'
 import { mergeOptions } from './option-helpers'
 import { PickerOption } from './PickerOption'
@@ -28,7 +35,7 @@ export interface PickerPanelProps<TOption extends SelectOption> {
   onPick: (option: SelectOption, source: TOption | null) => void
   /** Adds a last row that uses the typed text itself. */
   onUseText?: (text: string) => void
-  emptyMessage?: ReactNode
+  emptyMessage?: ReactElement
   footer?: ReactNode
 }
 

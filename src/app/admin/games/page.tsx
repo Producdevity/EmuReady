@@ -46,6 +46,7 @@ import { type Nullable } from '@/types/utils'
 import getErrorMessage from '@/utils/getErrorMessage'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { truncateText } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
 
 type Game = RouterOutput['games']['get']['games'][number]
@@ -402,8 +403,7 @@ function AdminGamesPage() {
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <div className="text-sm text-gray-500 dark:text-gray-400">
-                                    ID: {game.id.substring(0, 8)}
-                                    {game.id.length > 8 && '...'}
+                                    ID: {truncateText(game.id, 8)}
                                   </div>
                                 </TooltipTrigger>
                                 <TooltipContent side="bottom">ID: {game.id}</TooltipContent>

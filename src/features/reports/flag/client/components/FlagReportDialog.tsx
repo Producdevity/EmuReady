@@ -89,7 +89,7 @@ export function FlagReportDialog(props: Props) {
 
         <div>
           <label htmlFor={descriptionId} className="mb-1 block text-sm font-medium">
-            Additional details{isDescriptionRequired && ' *'}
+            {isDescriptionRequired ? 'Additional details *' : 'Additional details'}
           </label>
           <TextArea
             id={descriptionId}

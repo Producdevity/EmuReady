@@ -16,6 +16,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { formatCountLabel } from '@/utils/text'
 import type {
   BatchBySteamAppIdsResponse,
   BatchGameResult,
@@ -208,7 +209,7 @@ export function BatchSteamLookup() {
                   onChange={(e) => setSteamAppIds(e.target.value)}
                 />
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {parsedIds.length} valid ID{parsedIds.length !== 1 ? 's' : ''} detected
+                  {`${formatCountLabel('valid ID', parsedIds.length)} detected`}
                 </p>
               </div>
 
@@ -270,7 +271,7 @@ export function BatchSteamLookup() {
                   isLoading={isLoading}
                   className="w-full"
                 >
-                  Lookup {parsedIds.length} Steam App ID{parsedIds.length !== 1 ? 's' : ''}
+                  {`Lookup ${formatCountLabel('Steam App ID', parsedIds.length)}`}
                 </Button>
               </div>
             </div>

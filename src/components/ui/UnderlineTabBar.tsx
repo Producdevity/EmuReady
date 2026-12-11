@@ -41,7 +41,7 @@ export function UnderlineTabBar(props: Props) {
             )}
           >
             {Icon && <Icon className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />}
-            {tab.label}
+            <span>{tab.label}</span>
             {typeof tab.count === 'number' && (
               <span
                 className={cn(
