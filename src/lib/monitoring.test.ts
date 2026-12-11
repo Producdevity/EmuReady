@@ -148,6 +148,16 @@ describe('isThirdPartyError', () => {
     expect(isThirdPartyError(errorFrom('chrome-extension://abc/content.js'))).toBe(true)
   })
 
+  it('keeps errors whose frames name no file', () => {
+    expect(isThirdPartyError({ exception: { values: [{ stacktrace: { frames: [{}] } }] } })).toBe(
+      false,
+    )
+    expect(isThirdPartyError(errorFrom('', '  ', '<anonymous>', '[native code]'))).toBe(false)
+    expect(isThirdPartyError(errorFrom('<anonymous>', 'chrome-extension://abc/content.js'))).toBe(
+      true,
+    )
+  })
+
   it('keeps errors that pass through our own bundle', () => {
     expect(
       isThirdPartyError(errorFrom('app:///executors/101.js', 'app:///_next/static/chunks/a.js')),
