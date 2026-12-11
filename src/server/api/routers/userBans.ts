@@ -22,7 +22,7 @@ import { logAudit, buildDiff } from '@/server/services/audit.service'
 import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
 import { liftActiveUserBan } from '@/server/services/user-ban-lift.service'
 import { nullifyUserVotes } from '@/server/services/vote-nullification.service'
-import { PERMISSIONS } from '@/utils/permission-system'
+import { canBanUser, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { AuditAction, AuditEntityType, Role } from '@orm/client'
 
@@ -76,7 +76,7 @@ export const userBansRouter = createTRPCRouter({
     if (!userRole) return ResourceError.user.notFound()
 
     // Prevent banning admins or higher roles
-    if (!repository.canBanUser(ctx.session.user.role, userRole)) {
+    if (!canBanUser(ctx.session.user.role, userRole)) {
       return ResourceError.userBan.cannotBanHigherRole()
     }
 
@@ -153,8 +153,7 @@ export const userBansRouter = createTRPCRouter({
 
     // Enforce hierarchy: actor must be higher than target user
     const targetRole = await repository.getUserRole(ban.userId)
-    // repository.canBanUser expects (bannerRole, targetRole)
-    if (!targetRole || !repository.canBanUser(ctx.session.user.role, targetRole)) {
+    if (!targetRole || !canBanUser(ctx.session.user.role, targetRole)) {
       return ResourceError.userBan.insufficientPermissions()
     }
 
@@ -217,7 +216,7 @@ export const userBansRouter = createTRPCRouter({
     // Hierarchy check for lifting
     {
       const targetRole = await repository.getUserRole(ban.userId)
-      if (!targetRole || !repository.canBanUser(ctx.session.user.role, targetRole)) {
+      if (!targetRole || !canBanUser(ctx.session.user.role, targetRole)) {
         return ResourceError.userBan.insufficientPermissions()
       }
     }
@@ -285,7 +284,7 @@ export const userBansRouter = createTRPCRouter({
 
     // Enforce hierarchy: actor must outrank target
     const targetRole = await repository.getUserRole(ban.userId)
-    if (!targetRole || !repository.canBanUser(ctx.session.user.role, targetRole)) {
+    if (!targetRole || !canBanUser(ctx.session.user.role, targetRole)) {
       return ResourceError.userBan.insufficientPermissions()
     }
 
