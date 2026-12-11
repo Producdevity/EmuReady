@@ -11,10 +11,10 @@ import {
 } from '@/schemas/userBan'
 import {
   createTRPCRouter,
+  manageUserBansProcedure,
   permissionProcedure,
   publicProcedure,
   viewUserBansProcedure,
-  protectedProcedure,
 } from '@/server/api/trpc'
 import { recordUserBanned } from '@/server/notifications/events/user-events'
 import { UserBansRepository } from '@/server/repositories/user-bans.repository'
@@ -60,7 +60,7 @@ export const userBansRouter = createTRPCRouter({
     return ban ?? ResourceError.userBan.notFound()
   }),
 
-  create: protectedProcedure.input(CreateUserBanSchema).mutation(async ({ ctx, input }) => {
+  create: manageUserBansProcedure.input(CreateUserBanSchema).mutation(async ({ ctx, input }) => {
     // Allow moderators and above to create bans
     if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
       return ResourceError.userBan.requiresModerator()
@@ -139,7 +139,7 @@ export const userBansRouter = createTRPCRouter({
     return created
   }),
 
-  update: protectedProcedure.input(UpdateUserBanSchema).mutation(async ({ ctx, input }) => {
+  update: manageUserBansProcedure.input(UpdateUserBanSchema).mutation(async ({ ctx, input }) => {
     // Allow moderators and above to update bans
     if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
       return ResourceError.userBan.requiresModeratorToUpdate()
@@ -200,7 +200,7 @@ export const userBansRouter = createTRPCRouter({
     return updated
   }),
 
-  lift: protectedProcedure.input(LiftUserBanSchema).mutation(async ({ ctx, input }) => {
+  lift: manageUserBansProcedure.input(LiftUserBanSchema).mutation(async ({ ctx, input }) => {
     // Allow moderators and above to lift bans
     if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
       return ResourceError.userBan.requiresModeratorToLift()
@@ -272,7 +272,7 @@ export const userBansRouter = createTRPCRouter({
       return await repository.checkBanStatus(input.userId, true)
     }),
 
-  delete: protectedProcedure.input(DeleteUserBanSchema).mutation(async ({ ctx, input }) => {
+  delete: manageUserBansProcedure.input(DeleteUserBanSchema).mutation(async ({ ctx, input }) => {
     // Only ADMIN and SUPER_ADMIN can archive (soft-delete) bans
     if (!hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
       return ResourceError.userBan.requiresModeratorToDelete()
