@@ -1,8 +1,5 @@
 import type { TGDBGame, TGDBGamesByNameResponse } from '@/types/tgdb'
 
-/**
- * Extracts the first boxart URL from a TGDB game with its search response context
- */
 export function extractBoxartUrl(
   game: TGDBGame,
   searchResponse: TGDBGamesByNameResponse,
@@ -23,9 +20,6 @@ export function extractBoxartUrl(
   return `${baseUrl}${boxart.filename}`
 }
 
-/**
- * Gets display-friendly platform name, handling edge cases
- */
 export function formatPlatformName(platforms: string[]): string {
   if (platforms.length === 0) return 'Unknown Platform'
 

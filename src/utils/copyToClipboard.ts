@@ -3,11 +3,6 @@ import toast from '@/lib/toast'
 import { type Nullable } from '@/types/utils'
 import getErrorMessage from './getErrorMessage'
 
-/**
- * Copies the provided text to the clipboard and shows a toast notification.
- * @param rawValue
- * @param label
- */
 export function copyToClipboard(rawValue: Nullable<string | number>, label?: string) {
   const value = isNumber(rawValue) ? String(rawValue) : rawValue
 

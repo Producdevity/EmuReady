@@ -9,16 +9,10 @@ type LogMessage = Parameters<typeof console.log>[0]
 type LogExtra = Parameters<typeof console.log>[1]
 
 export const logger = {
-  /**
-   * General log (only in non-production)
-   */
   log: (message: LogMessage, ...extra: LogExtra) => {
     if (process.env.NODE_ENV === 'production') return
     console.log(`[LOG] ${message}`, ...extra)
   },
-  /**
-   * Log debug information (only in development)
-   */
   debug: (message: LogMessage, extra?: LogExtra) => {
     if (process.env.NODE_ENV === 'development') {
       console.log(`[DEBUG] ${message}`, extra)
@@ -26,25 +20,16 @@ export const logger = {
     Sentry.logger.debug(message, extra)
   },
 
-  /**
-   * Log general information (always)
-   */
   info: (message: LogMessage, extra?: LogExtra) => {
     console.log(`[INFO] ${message}`, extra)
     Sentry.logger.info(message, extra)
   },
 
-  /**
-   * Log warnings (non-critical issues)
-   */
   warn: (message: LogMessage, extra?: LogExtra) => {
     console.warn(`[WARN] ${message}`, extra)
     Sentry.logger.warn(message, extra)
   },
 
-  /**
-   * Log errors and capture them in Sentry (critical issues)
-   */
   error: (message: LogMessage, error?: Error | unknown, extra?: LogExtra) => {
     console.error(`[ERROR] ${message}`, error, extra)
 
@@ -58,9 +43,6 @@ export const logger = {
     Sentry.logger.error(message, { ...extra, error: error ? String(error) : undefined })
   },
 
-  /**
-   * Log fatal errors (system-critical issues)
-   */
   fatal: (message: LogMessage, error?: Error | unknown, extra?: Record<string, unknown>) => {
     console.error(`[FATAL] ${message}`, error, extra)
 
@@ -80,9 +62,6 @@ export const logger = {
   },
 }
 
-/**
- * Create a performance span for tracking operations
- */
 export function trackPerformance<T>(
   operation: {
     op: string
@@ -107,9 +86,6 @@ export function trackPerformance<T>(
   )
 }
 
-/**
- * Wrap an async function with error tracking
- */
 export function withErrorTracking<T extends unknown[], R>(
   fn: (...args: T) => Promise<R>,
   context?: { name?: string; tags?: Record<string, string> },

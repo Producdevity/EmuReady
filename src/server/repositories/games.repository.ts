@@ -37,15 +37,6 @@ export interface GameFilters {
   showNsfw?: boolean | null
 }
 
-/**
- * Repository for Game data access operations.
- * Handles all database interactions for games with support for:
- * - Pagination and filtering
- * - Permission-based visibility
- * - Shadow ban filtering
- * - NSFW content filtering
- * - Approval status management
- */
 export class GamesRepository extends BaseRepository {
   // Static query shapes for this repository
   static readonly includes = {
@@ -182,22 +173,6 @@ export class GamesRepository extends BaseRepository {
   // Type aliases for cleaner method signatures - using proper type declarations
   // These are compile-time only types, not runtime values
 
-  /**
-   * Get games with pagination and filtering for web interface.
-   * Applies role-based visibility rules and shadow ban filtering.
-   *
-   * @param filters - Filtering options including search, status, pagination
-   * @param filters.systemId - Filter by system/platform ID
-   * @param filters.search - Search term for title matching
-   * @param filters.status - Approval status filter (admin only)
-   * @param filters.listingFilter - Filter by listing existence
-   * @param filters.userRole - User's role for permission checking
-   * @param filters.userId - User's ID for showing their pending games
-   * @param filters.limit - Number of items per page (default: PAGINATION.DEFAULT_LIMIT)
-   * @param filters.page - Page number for pagination
-   * @returns Games array with complete pagination metadata
-   * @throws {Error} If database query fails
-   */
   async list(filters: GameFilters = {}): Promise<{
     games: (
       | Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.withSubmitter }>
@@ -243,18 +218,6 @@ export class GamesRepository extends BaseRepository {
     return { games, pagination }
   }
 
-  /**
-   * Get games optimized for mobile API.
-   * Returns approved games only with simplified structure.
-   *
-   * @param filters - Mobile-specific filtering options
-   * @param filters.systemId - Filter by system ID
-   * @param filters.search - Search in game titles
-   * @param filters.showNsfw - Include NSFW content (default: false)
-   * @param filters.page - Page number (default: 1)
-   * @param filters.limit - Items per page (default: PAGINATION.DEFAULT_LIMIT)
-   * @returns Simplified game data optimized for mobile consumption
-   */
   async listMobile(filters: GameFilters = {}): Promise<{
     games: Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]
     pagination: PaginationResult
@@ -311,13 +274,6 @@ export class GamesRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Get popular games for mobile based on listing count.
-   * Returns top 20 approved games sorted by listing count.
-   *
-   * @param showNsfw - Include NSFW content (default: false)
-   * @returns Array of popular games with mobile-optimized data
-   */
   async listPopularMobile(
     showNsfw = false,
   ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]> {
@@ -334,14 +290,6 @@ export class GamesRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Search games for mobile by title.
-   * Returns approved games matching the search query.
-   *
-   * @param query - Search query for game titles
-   * @param showNsfw - Include NSFW content (default: false)
-   * @returns Array of games matching the search
-   */
   async listSearchMobile(
     query: string,
     showNsfw = false,
@@ -371,13 +319,6 @@ export class GamesRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get a single game by ID for mobile.
-   * Returns simplified game data optimized for mobile.
-   *
-   * @param id - The game's unique identifier
-   * @returns Game data for mobile or null if not found
-   */
   async byIdMobile(
     id: string,
   ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }> | null> {
@@ -387,15 +328,6 @@ export class GamesRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get a single game by ID with full details including listings.
-   * Applies shadow ban filtering unless user can see banned content.
-   *
-   * @param id - The game's unique identifier
-   * @param canSeeBannedUsers - Whether to include content from banned users
-   * @param viewerId - Reports by users hidden from this viewer (block either way) are excluded
-   * @returns Complete game data with listings or null if not found
-   */
   async byId(
     id: string,
     canSeeBannedUsers = false,
@@ -428,26 +360,11 @@ export class GamesRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Check if a game exists with the given title and system.
-   * Used to prevent duplicate game entries.
-   *
-   * @param title - Game title to check
-   * @param systemId - System/platform ID
-   * @returns True if game exists, false otherwise
-   */
   async exists(title: string, systemId: string): Promise<boolean> {
     const game = await this.prisma.game.findFirst({ where: { title, systemId } })
     return !!game
   }
 
-  /**
-   * Create a new game entry.
-   *
-   * @param data - Game creation data following Prisma schema
-   * @returns Created game with system relationship
-   * @throws {Error} If unique constraint violated
-   */
   async create(
     data: Prisma.GameCreateInput,
   ): Promise<Prisma.GameGetPayload<{ include: typeof GamesRepository.includes.minimal }>> {
@@ -461,14 +378,6 @@ export class GamesRepository extends BaseRepository {
     )
   }
 
-  /**
-   * Update an existing game.
-   *
-   * @param id - Game ID to update
-   * @param data - Partial update data
-   * @returns Updated game with system relationship
-   * @throws {Error} If game not found or constraint violated
-   */
   async update(
     id: string,
     data: Prisma.GameUpdateInput,
@@ -484,22 +393,10 @@ export class GamesRepository extends BaseRepository {
     )
   }
 
-  /**
-   * Permanently delete a game.
-   *
-   * @param id - Game ID to delete
-   * @throws {Error} If game not found or has related listings
-   */
   async delete(id: string): Promise<void> {
     await this.handleDatabaseOperation(() => this.prisma.game.delete({ where: { id } }), 'Game')
   }
 
-  /**
-   * Get statistical summary of games in the system.
-   * Used for admin dashboard metrics.
-   *
-   * @returns Object containing counts by approval status
-   */
   async stats(): Promise<{
     pending: number
     approved: number
@@ -520,14 +417,6 @@ export class GamesRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Build Prisma where clause from filter parameters.
-   * Handles complex permission logic and visibility rules.
-   *
-   * @private
-   * @param filters - Filter parameters
-   * @returns Prisma where clause object
-   */
   private buildWhereClause(filters: GameFilters): Prisma.GameWhereInput {
     const { systemId, search, status, submittedBy, listingFilter, userRole, userId } = filters
 
@@ -575,14 +464,6 @@ export class GamesRepository extends BaseRepository {
     return where
   }
 
-  /**
-   * Build Prisma orderBy clause from sort parameters.
-   *
-   * @private
-   * @param sortField - Field to sort by
-   * @param sortDirection - Sort direction (asc/desc)
-   * @returns Prisma orderBy clause
-   */
   private buildOrderBy(
     sortField?: string | null,
     sortDirection?: Prisma.SortOrder | null,

@@ -1,8 +1,3 @@
-/**
- * Score a game name based on how well it matches a search query.
- * @param gameName - The name of the game to score.
- * @param searchQuery - The search query to match against the game name.
- */
 function scoreGameMatch(gameName: string, searchQuery: string): number {
   const normalizedGameName = gameName.toLowerCase().trim()
   const normalizedQuery = searchQuery.toLowerCase().trim()

@@ -31,9 +31,6 @@ interface BatchResult<T> {
   errorCount: number
 }
 
-/**
- * Execute a transaction with automatic retry on deadlock
- */
 export async function withRetryTransaction<T>(
   prisma: PrismaClient,
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
@@ -69,9 +66,6 @@ export async function withRetryTransaction<T>(
   throw lastError
 }
 
-/**
- * Execute multiple operations in a transaction with rollback support
- */
 export async function transactionalBatch<T>(
   prisma: PrismaClient,
   operations: TransactionOperation[],
@@ -99,9 +93,6 @@ export async function transactionalBatch<T>(
   })
 }
 
-/**
- * Execute operations with optimistic locking
- */
 export async function withOptimisticLock<T>(
   prisma: PrismaClient,
   model: {
@@ -142,9 +133,6 @@ export async function withOptimisticLock<T>(
   })
 }
 
-/**
- * Batch operations for better performance
- */
 export async function batchOperations<T>(
   operations: (() => Promise<T>)[],
   options?: BatchOptions,
@@ -193,9 +181,6 @@ export async function batchOperations<T>(
   }
 }
 
-/**
- * Check if an error is retryable
- */
 function isRetryableError(error: unknown): boolean {
   const seen = new Set<Error>()
   let cause = error

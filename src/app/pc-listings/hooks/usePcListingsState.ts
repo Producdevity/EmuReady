@@ -7,10 +7,6 @@ import { parseArrayParam, parseNumberArrayParam } from '@/utils/parse-params'
 
 type SortField = NonNullable<RouterInput['pcListings']['get']['sortField']>
 
-/**
- * Hook for managing PC listings filter state through URL parameters
- * Uses proper URL state management with router.push for pagination (back button support)
- */
 export default function usePcListingsState() {
   const baseState = useUrlFilterState<SortField>({
     storageKey: storageKeys.pagination.pcListingsPageSize,

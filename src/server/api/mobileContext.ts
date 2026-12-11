@@ -206,9 +206,6 @@ export const createMobileTRPCContext = async (opts: CreateNextContextOptions) =>
   return createAuthenticatedContext(clerkUserId, headers)
 }
 
-/**
- * Creates tRPC context for mobile fetch requests (used by the fetch adapter)
- */
 export const createMobileTRPCFetchContext = async (opts: FetchCreateContextFnOptions) => {
   const headers = opts.req.headers
 
@@ -245,14 +242,8 @@ const mobileRateLimitMiddleware = mt.middleware(async ({ ctx, next }) => {
   return next()
 })
 
-/**
- * Public mobile procedure (no auth required)
- */
 export const mobilePublicProcedure = mt.procedure.use(mobileRateLimitMiddleware)
 
-/**
- * Protected mobile procedure (requires authentication)
- */
 export const mobileProtectedProcedure = mt.procedure
   .use(mobileRateLimitMiddleware)
   .use(({ ctx, next }) => {
@@ -263,9 +254,6 @@ export const mobileProtectedProcedure = mt.procedure
     })
   })
 
-/**
- * Mobile admin procedure (requires admin role)
- */
 export const mobileAdminProcedure = mt.procedure
   .use(mobileRateLimitMiddleware)
   .use(({ ctx, next }) => {
@@ -319,9 +307,6 @@ export const mobileAuthorProcedure = mt.procedure
     })
   })
 
-/**
- * Mobile developer procedure (requires Developer role)
- */
 export const mobileDeveloperProcedure = mt.procedure
   .use(mobileRateLimitMiddleware)
   .use(({ ctx, next }) => {
@@ -340,9 +325,6 @@ export const mobileDeveloperProcedure = mt.procedure
     })
   })
 
-/**
- * Mobile super admin procedure (requires SUPER_ADMIN role)
- */
 export const mobileSuperAdminProcedure = mt.procedure
   .use(mobileRateLimitMiddleware)
   .use(({ ctx, next }) => {

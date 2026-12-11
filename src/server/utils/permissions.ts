@@ -2,15 +2,6 @@ import { prisma } from '@/server/db'
 import { hasRolePermission } from '@/utils/permissions'
 import { type PrismaClient, Role } from '@orm/client'
 
-/**
- * Checks if a user is a verified developer for a specific emulator
- * This is used to restrict developer access to only their emulators
- *
- * @param userId - The ID of the user to check
- * @param emulatorId - The ID of the emulator to check against
- * @param prismaClient - Prisma client instance (optional, will use the default db client if not provided)
- * @returns Promise resolving to boolean indicating if the user has access
- */
 export async function hasDeveloperAccessToEmulator(
   userId: string,
   emulatorId: string,

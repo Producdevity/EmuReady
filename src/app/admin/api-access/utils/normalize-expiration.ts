@@ -1,8 +1,3 @@
-/**
- * Normalizes an expiration date string to ISO format and validates it.
- * Returns an object with the ISO string and any error message.
- * @param value
- */
 export function normalizeExpiration(value: string | null | undefined) {
   if (!value) {
     return { iso: null, error: null }

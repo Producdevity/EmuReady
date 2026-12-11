@@ -39,9 +39,6 @@ const trendingDevicesSummaryCache = new LRUCache<string, TrendingDevicesSummary>
 type DeviceFilters = NonNullable<GetDevicesInput>
 type DeviceOptionFilters = NonNullable<GetDeviceOptionsInput>
 
-/**
- * Repository for Device data access
- */
 export class DevicesRepository extends BaseRepository {
   static readonly includes = {
     default: {
@@ -92,9 +89,6 @@ export class DevicesRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get Devices by a list of IDs (limited include)
-   */
   async listByIds(ids: GetDevicesByIdsInput['ids']) {
     if (ids.length === 0) return []
     return this.prisma.device.findMany({
@@ -380,9 +374,6 @@ export class DevicesRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Get device by ID for mobile with related data
-   */
   async byIdMobile(id: string): Promise<Prisma.DeviceGetPayload<{
     include: typeof DevicesRepository.includes.forMobile
   }> | null> {
@@ -392,9 +383,6 @@ export class DevicesRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get statistics about devices
-   */
   async stats(): Promise<{
     total: number
     withListings: number
@@ -412,9 +400,6 @@ export class DevicesRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Resolves a time range ID to a start date
-   */
   private resolveTimeRange(timeRange: TimeRangeId): Date | undefined {
     if (timeRange === 'allTime') return undefined
 
@@ -425,10 +410,6 @@ export class DevicesRepository extends BaseRepository {
     return startOfMonth(now)
   }
 
-  /**
-   * Get trending devices based on listings submitted since a given date.
-   * Uses TypedSQL for type-safe raw SQL queries.
-   */
   async getTrendingDevices(
     limit: number = HOME_PAGE_LIMITS.TRENDING_DEVICES,
     sinceDate?: Date,
@@ -446,9 +427,6 @@ export class DevicesRepository extends BaseRepository {
     }))
   }
 
-  /**
-   * Get trending devices for all time ranges
-   */
   async getTrendingDevicesSummary(
     limit: number = HOME_PAGE_LIMITS.TRENDING_DEVICES,
   ): Promise<TrendingDevicesSummary> {

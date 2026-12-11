@@ -179,20 +179,11 @@ async function translateBySegments({
   return anyTranslated ? translatedSegments.join('') : null
 }
 
-/**
- * Get the user's locale.
- * @return {string} The user's locale.
- */
 export function getUserLocale(): string {
   const locale = typeof navigator !== 'undefined' ? navigator.language.split('-')[0] : 'en'
   return SUPPORTED_LANGUAGE_CODES.has(locale) ? locale : 'en'
 }
 
-/**
- * Detect the language of the text.
- * @param text - The text to detect the language of.
- * @return A promise resolving to the language detection result.
- */
 async function detectSanitizedLanguage(sanitized: string): Promise<LanguageDetectionResult> {
   try {
     const { franc, francAll } = await loadFrancMin()
@@ -280,13 +271,6 @@ export function detectLanguage(text: string): Promise<LanguageDetectionResult> {
   return detectionPromise
 }
 
-/**
- * Translate text using MyMemory API.
- * @param text - The text to translate.
- * @param fromLang - Optional source language (ISO 639-1 code).
- * @param toLang - Optional target language (ISO 639-1 code).
- * @return {Promise<TranslationResult>} A promise that resolves to the translation result.
- */
 export async function translateText(
   text: string,
   fromLang?: string,
@@ -340,16 +324,8 @@ export async function translateText(
   }
 }
 
-/** Cache for translations to avoid repeated API calls */
 const translationCache = new Map<string, TranslationResult>()
 
-/**
- * Translate text with caching.
- * @param text - The text to translate.
- * @param fromLang - Optional source language (ISO 639-1 code).
- * @param toLang - Optional target language (ISO 639-1 code).
- * @return {Promise<TranslationResult>} A promise that resolves to the translation result.
- */
 export async function translateTextCached(
   text: string,
   fromLang?: string,
@@ -367,11 +343,6 @@ export async function translateTextCached(
   return result
 }
 
-/**
- * Check if translation should be shown based on text length and language detection.
- * @param text - The text to check.
- * @return A promise resolving to true if translation should be shown.
- */
 export async function shouldShowTranslation(text: string): Promise<boolean> {
   if (!text || text.trim().length < FRANC_MIN_LENGTH) return false
 
@@ -385,11 +356,6 @@ export async function shouldShowTranslation(text: string): Promise<boolean> {
   )
 }
 
-/**
- * Get the full language name from ISO language code.
- * @param isoCode - The ISO 639-1 language code.
- * @return {string} The full language name or the original code if not found.
- */
 export function getLanguageName(isoCode: string): string {
   // Find the language name by looking for the ISO code in our supported languages
   const languageEntry = Object.values(SUPPORTED_LANGUAGES).find(

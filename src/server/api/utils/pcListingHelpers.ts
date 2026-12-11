@@ -2,9 +2,6 @@ import { buildShadowBanFilter } from '@/server/utils/query-builders'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import type { Prisma, Role } from '@orm/client'
 
-/**
- * Common include for PC listings queries
- */
 export const pcListingInclude = {
   game: { include: { system: true } },
   cpu: { include: { brand: true } },
@@ -21,9 +18,6 @@ export const pcListingInclude = {
   },
 } as const
 
-/**
- * PC listing include with custom field values for detailed views
- */
 export const pcListingDetailInclude = {
   ...pcListingInclude,
   emulator: {
@@ -43,9 +37,6 @@ export const pcListingAdminInclude = {
   processedByUser: true,
 } as const
 
-/**
- * Builds orderBy array for PC listings based on sort field and direction
- */
 export function buildPcListingOrderBy(
   sortField?: string,
   sortDirection?: 'asc' | 'desc',
@@ -137,9 +128,6 @@ export function buildProcessedPcListingOrderBy(
   }
 }
 
-/**
- * Builds where clause for PC listings with banned user filtering
- */
 export function buildPcListingWhere(
   baseWhere: Prisma.PcListingWhereInput,
   canSeeBannedUsers: boolean = false,

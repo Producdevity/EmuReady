@@ -96,11 +96,6 @@ export namespace ActivityTypes {
 export class ActivityService {
   constructor(private prisma: PrismaClient) {}
 
-  /**
-   * Converts time range to a Date for filtering
-   * @param timeRange - The time range to convert ('24h', '48h', or '7d')
-   * @returns Date representing the start of the time range
-   */
   private getDateRange(timeRange: TimeRange): Date {
     const now = new Date()
     switch (timeRange) {
@@ -115,13 +110,6 @@ export class ActivityService {
     }
   }
 
-  /**
-   * Retrieves recent users registered within the specified time range
-   * @param timeRange - Time range to filter users
-   * @param limit - Maximum number of users to return
-   * @param userRole - Role of the requesting user for permission checks
-   * @returns Array of recent users if user has MODERATOR+ role, empty array otherwise
-   */
   async getRecentUsers(
     timeRange: TimeRange,
     limit: number,
@@ -147,14 +135,6 @@ export class ActivityService {
     })
   }
 
-  /**
-   * Retrieves recent listings based on user permissions
-   * @param timeRange - Time range to filter listings
-   * @param limit - Maximum number of listings to return
-   * @param userRole - Role of the requesting user
-   * @param userId - ID of the requesting user
-   * @returns Combined array of handheld and PC listings sorted by creation date
-   */
   async getRecentListings(
     timeRange: TimeRange,
     limit: number,
@@ -258,14 +238,6 @@ export class ActivityService {
     return combined.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit)
   }
 
-  /**
-   * Retrieves recent comments based on user permissions
-   * @param timeRange - Time range to filter comments
-   * @param limit - Maximum number of comments to return
-   * @param userRole - Role of the requesting user
-   * @param userId - ID of the requesting user
-   * @returns Array of recent comments with truncated content
-   */
   async getRecentComments(
     timeRange: TimeRange,
     limit: number,
@@ -335,13 +307,6 @@ export class ActivityService {
     }))
   }
 
-  /**
-   * Retrieves recent reports for moderators
-   * @param timeRange - Time range to filter reports
-   * @param limit - Maximum number of reports to return
-   * @param userRole - Role of the requesting user
-   * @returns Array of recent unresolved reports, empty if user lacks permission
-   */
   async getRecentReports(
     timeRange: TimeRange,
     limit: number,
@@ -411,13 +376,6 @@ export class ActivityService {
     return combined.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit)
   }
 
-  /**
-   * Retrieves recent user bans for moderators
-   * @param timeRange - Time range to filter bans
-   * @param limit - Maximum number of bans to return
-   * @param userRole - Role of the requesting user
-   * @returns Array of recent active bans, empty if user lacks permission
-   */
   async getRecentBans(
     timeRange: TimeRange,
     limit: number,
@@ -454,12 +412,6 @@ export class ActivityService {
     }))
   }
 
-  /**
-   * Retrieves pending items that need approval
-   * @param userRole - Role of the requesting user
-   * @param userId - ID of the requesting user
-   * @returns Array of pending approvals based on user permissions
-   */
   async getCriticalActions(
     userRole?: Role,
     userId?: string,
@@ -563,11 +515,6 @@ export class ActivityService {
     return results.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).slice(0, 5)
   }
 
-  /**
-   * Calculates platform statistics and trends
-   * @param timeRange - Time range for statistics calculation
-   * @returns Platform statistics with trend percentages
-   */
   async getPlatformStats(timeRange: TimeRange): Promise<ActivityTypes.PlatformStats> {
     const dateFrom = this.getDateRange(timeRange)
 

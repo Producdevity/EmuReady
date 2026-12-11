@@ -63,32 +63,19 @@ export function isValidImageUrl(url: string, requireHttps = false): boolean {
   }
 }
 
-/**
- * Validates if a filename is a valid image filename
- * Used for emulator logos and other filename-based validations
- */
 export function isValidImageFilename(filename: string): boolean {
   return IMAGE_FILENAME_REGEX.test(filename)
 }
 
-/**
- * Gets the file extension from a URL or filename
- */
 export function getImageExtension(urlOrFilename: string): ImageExtension | null {
   const match = urlOrFilename.match(IMAGE_EXTENSION_REGEX)
   return match ? (match[1].toLowerCase() as ImageExtension) : null
 }
 
-/**
- * Checks if a file extension is valid for images
- */
 export function isValidImageExtension(extension: string): extension is ImageExtension {
   return IMAGE_EXTENSIONS.includes(extension.toLowerCase() as ImageExtension)
 }
 
-/**
- * Creates user-friendly error messages for image validation failures
- */
 export function getImageValidationError(url: string, requireHttps = false): string {
   if (!url.trim()) {
     return 'Image URL is required'
@@ -131,9 +118,6 @@ export function getImageValidationError(url: string, requireHttps = false): stri
   }
 }
 
-/**
- * Helper for common image URL validation with user-friendly messages
- */
 export function validateImageUrl(
   url: string,
   requireHttps = false,

@@ -7,9 +7,6 @@ import type {
   UpdateDeviceBrandInput,
 } from '@/schemas/deviceBrand'
 
-/**
- * Repository for DeviceBrand data access
- */
 export class DeviceBrandsRepository extends BaseRepository {
   static readonly includes = {
     default: {} satisfies Prisma.DeviceBrandInclude,
@@ -46,12 +43,9 @@ export class DeviceBrandsRepository extends BaseRepository {
     return this.prisma.deviceBrand.findUnique({ where: { id } })
   }
 
-  async byIdWithCounts(
-    id: string,
-  ): Promise<
-    | Prisma.DeviceBrandGetPayload<{ include: typeof DeviceBrandsRepository.includes.withCounts }>
-    | null
-  > {
+  async byIdWithCounts(id: string): Promise<Prisma.DeviceBrandGetPayload<{
+    include: typeof DeviceBrandsRepository.includes.withCounts
+  }> | null> {
     return this.prisma.deviceBrand.findUnique({
       where: { id },
       include: DeviceBrandsRepository.includes.withCounts,
@@ -104,9 +98,6 @@ export class DeviceBrandsRepository extends BaseRepository {
     )
   }
 
-  /**
-   * Get total count with filters
-   */
   async count(filters: GetDeviceBrandsInput = {}): Promise<number> {
     const where = this.buildWhereClause(filters)
 
@@ -123,9 +114,6 @@ export class DeviceBrandsRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Check if brand name exists
-   */
   async existsByName(name: string, excludeId?: string): Promise<boolean> {
     const brand = await this.prisma.deviceBrand.findFirst({
       where: {
@@ -136,9 +124,6 @@ export class DeviceBrandsRepository extends BaseRepository {
     return !!brand
   }
 
-  /**
-   * Get brands with device counts
-   */
   async listWithCounts(): Promise<
     Prisma.DeviceBrandGetPayload<{ include: typeof DeviceBrandsRepository.includes.withCounts }>[]
   > {
@@ -148,9 +133,6 @@ export class DeviceBrandsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get all brands for mobile (simple list sorted alphabetically)
-   */
   async listForMobile(): Promise<{ id: string; name: string }[]> {
     return this.prisma.deviceBrand.findMany({
       select: { id: true, name: true },
@@ -158,9 +140,6 @@ export class DeviceBrandsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get statistics about brands
-   */
   async stats(): Promise<{
     total: number
     withDevices: number

@@ -172,10 +172,6 @@ export function buildImageUrl(
   return `${IGDB_IMAGE_BASE_URL}/t_${size}/${imageId}.jpg`
 }
 
-/**
- * Determine if a game contains NSFW content based on its themes and age ratings
- * @param game
- */
 export function isAdultContent(game: IGDBGame): boolean {
   // Check if game has adult themes
   if (game.themes?.some((theme) => IGDB_ADULT_THEME_IDS.includes(theme.id))) return true
@@ -186,10 +182,6 @@ export function isAdultContent(game: IGDBGame): boolean {
   return false
 }
 
-/**
- * Extract best image URLs for a game from its IGDB data
- * @param game
- */
 export function extractGameImages(game: IGDBGame): {
   imageUrl: string | null
   boxartUrl: string | null
@@ -264,10 +256,6 @@ export async function searchGames(
   }
 }
 
-/**
- * Fetch detailed game information by its IGDB ID
- * @param gameId
- */
 export async function getGameById(gameId: number): Promise<IGDBGame | null> {
   const query = `fields *,cover.*,artworks.*,screenshots.*,platforms.*,genres.*,themes.*; where id = ${gameId};`
 
@@ -276,10 +264,6 @@ export async function getGameById(gameId: number): Promise<IGDBGame | null> {
   return games.length > 0 ? games[0] : null
 }
 
-/**
- * Fetch all images for a game by its IGDB ID
- * @param gameId
- */
 export async function getGameImages(gameId: number): Promise<GameImageOption[]> {
   const game = await getGameById(gameId)
 
@@ -335,11 +319,6 @@ export interface IGDBPlatform {
   category?: IGDBPlatformCategory
 }
 
-/**
- * Search IGDB platforms by name, optionally filtering by category
- * @param query
- * @param category
- */
 export async function searchPlatforms(
   query: string,
   category?: IGDBPlatformCategory,

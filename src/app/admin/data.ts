@@ -283,10 +283,6 @@ export const moderatorNavItems: AdminNavItem[] = [
   },
 ]
 
-/**
- * Returns navigation items for a developer based on their emulator access
- * @param emulatorIds - Array of emulator IDs the developer has access to
- */
 export function getDeveloperNavItems(emulatorIds: string[]): AdminNavItem[] {
   if (!emulatorIds.length) return []
 
