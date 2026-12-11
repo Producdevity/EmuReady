@@ -192,7 +192,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     await createReportEditService(ctx.prisma).updateHandheld(input, user)
     return await new ListingsRepository(ctx.prisma).byIdWithAccess(
       input.id,
-      ctx.viewerId ?? undefined,
+      user.id,
       isModerator(user.role),
     )
   }),

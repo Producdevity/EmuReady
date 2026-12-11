@@ -216,7 +216,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     const updated = await new PcListingsRepository(ctx.prisma).getByIdWithDetails(
       input.id,
       isModerator(user.role),
-      ctx.viewerId ?? undefined,
+      user.id,
     )
     return updated ?? ResourceError.pcListing.notFound()
   }),

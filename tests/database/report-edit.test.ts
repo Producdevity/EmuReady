@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { type z } from 'zod'
+import { type UpdatePcListingSchema } from '@/schemas/mobile'
 import { coreRouter as handheldRouter } from '@/server/api/routers/listings/core'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
@@ -63,11 +65,10 @@ async function pcReport(author: User) {
   return pcListing.id
 }
 
-interface Edit {
-  notes?: string
-  performanceId?: number
-  customFieldValues?: { customFieldDefinitionId: string; value: string }[]
-}
+type Edit = Pick<
+  z.input<typeof UpdatePcListingSchema>,
+  'notes' | 'performanceId' | 'customFieldValues'
+>
 
 const endpoints = [
   {
@@ -227,16 +228,6 @@ describe.each([
     expect(updated).toEqual(await caller.byId({ id }))
   })
 
-  it('does not show the vote of the owner of an API key', async () => {
-    const { author, id } = await createReportWithAnswer()
-    await report.vote(author.id, id)
-
-    const keyCaller = report.router.createCaller({ ...mobileContext(author), viewerId: null })
-    await expect(keyCaller.update({ id, notes: 'By key' })).resolves.toMatchObject({
-      userVote: null,
-    })
-  })
-
   it('removes an answer that is left empty', async () => {
     const { id, field, caller } = await createReportWithAnswer()
     const updated = await caller.update({
@@ -277,13 +268,17 @@ describe.each(endpoints)('a decision during an edit: $name', (endpoint) => {
     const decision = { status: ApprovalStatus.REJECTED, processedAt: new Date() }
 
     let edit: Promise<PromiseSettledResult<unknown>[]> | undefined
-    await db.$transaction(async (tx) => {
-      const pid = await getBackendPid(tx)
-      await tx.listing.updateMany({ where: { id }, data: decision })
-      await tx.pcListing.updateMany({ where: { id }, data: decision })
-      edit = Promise.allSettled([endpoint.update(author, id, { notes: 'Too late' })])
-      await waitUntilBlockedBy(db, pid)
-    })
+    try {
+      await db.$transaction(async (tx) => {
+        const pid = await getBackendPid(tx)
+        await tx.listing.updateMany({ where: { id }, data: decision })
+        await tx.pcListing.updateMany({ where: { id }, data: decision })
+        edit = Promise.allSettled([endpoint.update(author, id, { notes: 'Too late' })])
+        await waitUntilBlockedBy(db, pid)
+      })
+    } finally {
+      await edit
+    }
 
     expect(await edit).toMatchObject([
       { status: 'rejected', reason: { message: expect.stringContaining('Rejected') } },
@@ -293,7 +288,7 @@ describe.each(endpoints)('a decision during an edit: $name', (endpoint) => {
 })
 
 describe('creating a PC report', () => {
-  it('asks for the required settings of the emulator', async () => {
+  it('asks for required settings and leaves blank optional ones out', async () => {
     const author = await createUser('author', Role.AUTHOR)
     const { game } = await createHardware()
     const field = await db.customFieldDefinition.create({
@@ -305,7 +300,15 @@ describe('creating a PC report', () => {
         isRequired: true,
       },
     })
-    const create = (value?: string) =>
+    const website = await db.customFieldDefinition.create({
+      data: {
+        emulatorId: catalog().emulator.id,
+        name: randomUUID(),
+        label: 'Source',
+        type: CustomFieldType.URL,
+      },
+    })
+    const create = (value?: string, source = '   ') =>
       mobilePcListingsRouter.createCaller(mobileContext(author)).create({
         gameId: game.id,
         cpuId: catalog().cpu.id,
@@ -314,11 +317,20 @@ describe('creating a PC report', () => {
         memorySize: 32,
         os: PcOs.WINDOWS,
         osVersion: '11',
-        customFieldValues: value ? [{ customFieldDefinitionId: field.id, value }] : [],
+        customFieldValues: [
+          { customFieldDefinitionId: website.id, value: source },
+          ...(value ? [{ customFieldDefinitionId: field.id, value }] : []),
+        ],
       })
 
     await expect(create()).rejects.toThrow('Driver')
+    await expect(create('Turnip', 'not a link')).rejects.toThrow('valid URL')
     expect(await db.pcListing.count({ where: { gameId: game.id } })).toBe(0)
-    await expect(create('Turnip')).resolves.toMatchObject({ gameId: game.id })
+
+    const created = await create('Turnip')
+    const answers = await db.pcListingCustomFieldValue.findMany({
+      where: { pcListingId: created.id },
+    })
+    expect(answers).toMatchObject([{ customFieldDefinitionId: field.id, value: 'Turnip' }])
   })
 })
