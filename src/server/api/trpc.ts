@@ -229,7 +229,6 @@ export function permissionProcedure(requiredPermission: string) {
 }
 
 export const createListingProcedure = permissionProcedure(PERMISSIONS.CREATE_LISTING)
-export const approveListingsProcedure = permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)
 
 export const manageUsersProcedure = permissionProcedure(PERMISSIONS.MANAGE_USERS)
 export const viewUserBansProcedure = permissionProcedure(PERMISSIONS.VIEW_USER_BANS)

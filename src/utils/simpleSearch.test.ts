@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { searchItems, getDeviceSearchText } from './simpleSearch'
+import { searchItems } from './simpleSearch'
 
 describe('simpleSearch', () => {
   describe('searchItems', () => {
@@ -63,41 +63,6 @@ describe('simpleSearch', () => {
     it('handles the "Retroid Poc" case', () => {
       const result = searchItems(items, 'Retroid Poc', (item) => item.name)
       expect(result).toHaveLength(3)
-    })
-  })
-
-  describe('getDeviceSearchText', () => {
-    it('combines all device fields', () => {
-      const device = {
-        modelName: 'Pocket 5',
-        brand: { name: 'Retroid' },
-        soc: { name: 'Snapdragon 865', manufacturer: 'Qualcomm' },
-      }
-
-      const text = getDeviceSearchText(device)
-      expect(text).toBe('Retroid Pocket 5 Snapdragon 865 Qualcomm')
-    })
-
-    it('handles missing SoC', () => {
-      const device = {
-        modelName: 'Classic',
-        brand: { name: 'Nintendo' },
-        soc: null,
-      }
-
-      const text = getDeviceSearchText(device)
-      expect(text).toBe('Nintendo Classic')
-    })
-
-    it('handles partial SoC data', () => {
-      const device = {
-        modelName: 'Deck',
-        brand: { name: 'Steam' },
-        soc: { name: 'Custom APU' },
-      }
-
-      const text = getDeviceSearchText(device)
-      expect(text).toBe('Steam Deck Custom APU')
     })
   })
 })

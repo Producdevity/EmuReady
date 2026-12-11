@@ -35,15 +35,3 @@ export interface GameSearchResultsProps<T extends BaseGameResult = BaseGameResul
   currentSystemId?: string
   provider: GameProvider
 }
-
-export interface GamePreviewModalProps<T extends BaseGameResult = BaseGameResult> {
-  game: T | null
-  isOpen: boolean
-  onClose: () => void
-  onSelect: (systemId: string) => void | Promise<void>
-  systems: System[]
-  isSelecting: boolean
-  existingGames?: Record<string, string>
-  currentSystemId?: string
-  provider: GameProvider
-}

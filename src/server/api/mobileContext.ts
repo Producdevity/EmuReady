@@ -1,16 +1,12 @@
 import { verifyToken } from '@clerk/backend'
-import { auth } from '@clerk/nextjs/server'
 import { initTRPC } from '@trpc/server'
 import { type FetchCreateContextFnOptions } from '@trpc/server/adapters/fetch'
-import { type CreateNextContextOptions } from '@trpc/server/adapters/next'
 import superjson from 'superjson'
 import { ZodError } from 'zod'
 import { getSerializableAppError } from '@/lib/app-error-cause'
 import { AppError } from '@/lib/errors'
-import { logger } from '@/lib/logger'
 import { prisma } from '@/server/db'
 import { ApiAccessService } from '@/server/services/api-access.service'
-import { hasDeveloperAccessToEmulator } from '@/server/utils/permissions'
 import { type Nullable } from '@/types/utils'
 import { hasPermissionInContext, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
@@ -183,29 +179,6 @@ async function createAuthenticatedContext(clerkUserId: string | null, headers: H
   return createInnerMobileContext({ session, apiKey, headers })
 }
 
-/**
- * Creates tRPC context for mobile requests
- * Handles both web sessions (via cookies) and mobile JWT tokens (via Authorization header)
- */
-export const createMobileTRPCContext = async (opts: CreateNextContextOptions) => {
-  const headers = new Headers(opts.req.headers as Record<string, string>)
-
-  let clerkUserId: string | null = null
-
-  try {
-    const webAuth = await auth()
-    clerkUserId = webAuth.userId
-  } catch (error) {
-    logger.error('Web auth failed, try mobile JWT token', error)
-  }
-
-  if (!clerkUserId) {
-    clerkUserId = await resolveClerkSessionFromHeaders(headers)
-  }
-
-  return createAuthenticatedContext(clerkUserId, headers)
-}
-
 export const createMobileTRPCFetchContext = async (opts: FetchCreateContextFnOptions) => {
   const headers = opts.req.headers
 
@@ -213,8 +186,6 @@ export const createMobileTRPCFetchContext = async (opts: FetchCreateContextFnOpt
 
   return createAuthenticatedContext(clerkUserId, headers)
 }
-
-export type MobileTRPCContext = ReturnType<typeof createInnerMobileContext>
 
 const mt = initTRPC.context<typeof createMobileTRPCFetchContext>().create({
   transformer: superjson,
@@ -272,41 +243,6 @@ export const mobileAdminProcedure = mt.procedure
     })
   })
 
-export const mobileModeratorProcedure = mt.procedure
-  .use(mobileRateLimitMiddleware)
-  .use(({ ctx, next }) => {
-    if (!ctx.session?.user) {
-      AppError.unauthorized()
-    }
-
-    const allowedRoles: Role[] = [Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN]
-    if (!allowedRoles.includes(ctx.session.user.role)) {
-      AppError.insufficientRole(Role.MODERATOR)
-    }
-
-    return next({
-      ctx: {
-        session: { ...ctx.session, user: ctx.session.user },
-      },
-    })
-  })
-
-export const mobileAuthorProcedure = mt.procedure
-  .use(mobileRateLimitMiddleware)
-  .use(({ ctx, next }) => {
-    if (!ctx.session?.user) return AppError.unauthorized()
-
-    if (!hasRolePermission(ctx.session.user.role, Role.USER)) {
-      AppError.forbidden()
-    }
-
-    return next({
-      ctx: {
-        session: { ...ctx.session, user: ctx.session.user },
-      },
-    })
-  })
-
 export const mobileDeveloperProcedure = mt.procedure
   .use(mobileRateLimitMiddleware)
   .use(({ ctx, next }) => {
@@ -325,34 +261,6 @@ export const mobileDeveloperProcedure = mt.procedure
     })
   })
 
-export const mobileSuperAdminProcedure = mt.procedure
-  .use(mobileRateLimitMiddleware)
-  .use(({ ctx, next }) => {
-    if (!ctx.session?.user) return AppError.unauthorized()
-
-    if (!hasRolePermission(ctx.session.user.role, Role.SUPER_ADMIN)) {
-      AppError.insufficientRole(Role.SUPER_ADMIN)
-    }
-
-    return next({
-      ctx: {
-        session: { ...ctx.session, user: ctx.session.user },
-      },
-    })
-  })
-
-export function mobileDeveloperEmulatorProcedure(emulatorId: string) {
-  return mobileProtectedProcedure.use(async ({ ctx, next }) => {
-    const userId = ctx.session.user.id
-
-    const hasAccess = await hasDeveloperAccessToEmulator(userId, emulatorId, ctx.prisma)
-
-    if (!hasAccess) return AppError.insufficientRole(Role.DEVELOPER)
-
-    return next({ ctx: { ...ctx, emulatorId } })
-  })
-}
-
 export function mobilePermissionProcedure(requiredPermission: string) {
   return mobileProtectedProcedure.use(({ ctx, next }) => {
     return hasPermissionInContext(ctx, requiredPermission)
@@ -360,49 +268,9 @@ export function mobilePermissionProcedure(requiredPermission: string) {
       : AppError.insufficientPermissions(requiredPermission)
   })
 }
-
-export function mobileMultiPermissionProcedure(requiredPermissions: string[]) {
-  return mobileProtectedProcedure.use(({ ctx, next }) => {
-    const missingPermissions = requiredPermissions.filter(
-      (permission) => !hasPermissionInContext(ctx, permission),
-    )
-
-    if (missingPermissions.length > 0) return AppError.insufficientPermissions(missingPermissions)
-
-    return next({ ctx: { ...ctx, session: { ...ctx.session, user: ctx.session.user } } })
-  })
-}
-
-export function mobileAnyPermissionProcedure(requiredPermissions: string[]) {
-  return mobileProtectedProcedure.use(({ ctx, next }) => {
-    const hasAnyPermission = requiredPermissions.some((permission) =>
-      hasPermissionInContext(ctx, permission),
-    )
-
-    if (!hasAnyPermission) return AppError.insufficientRoles(requiredPermissions)
-
-    return next({ ctx: { ...ctx, session: { ...ctx.session, user: ctx.session.user } } })
-  })
-}
-
-export const mobileCreateListingProcedure = mobilePermissionProcedure(PERMISSIONS.CREATE_LISTING)
 export const mobileApproveListingsProcedure = mobilePermissionProcedure(
   PERMISSIONS.APPROVE_LISTINGS,
 )
 export const mobileManageUsersProcedure = mobilePermissionProcedure(PERMISSIONS.MANAGE_USERS)
-export const mobileManagePermissionsProcedure = mobilePermissionProcedure(
-  PERMISSIONS.MANAGE_PERMISSIONS,
-)
-export const mobileAccessAdminPanelProcedure = mobilePermissionProcedure(
-  PERMISSIONS.ACCESS_ADMIN_PANEL,
-)
 export const mobileViewStatisticsProcedure = mobilePermissionProcedure(PERMISSIONS.VIEW_STATISTICS)
-export const mobileManageEmulatorsProcedure = mobilePermissionProcedure(
-  PERMISSIONS.MANAGE_EMULATORS,
-)
-export const mobileEditGamesProcedure = mobilePermissionProcedure(PERMISSIONS.EDIT_GAMES)
-export const mobileDeleteGamesProcedure = mobilePermissionProcedure(PERMISSIONS.DELETE_GAMES)
-export const mobileManageGamesProcedure = mobilePermissionProcedure(PERMISSIONS.MANAGE_GAMES)
 export const mobileApproveGamesProcedure = mobilePermissionProcedure(PERMISSIONS.APPROVE_GAMES)
-export const mobileManageDevicesProcedure = mobilePermissionProcedure(PERMISSIONS.MANAGE_DEVICES)
-export const mobileManageSystemsProcedure = mobilePermissionProcedure(PERMISSIONS.MANAGE_SYSTEMS)

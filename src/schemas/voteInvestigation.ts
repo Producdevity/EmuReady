@@ -43,6 +43,3 @@ export const RestoreUserVotesSchema = z.object({
 
 export type GetUserVotesInput = z.infer<typeof GetUserVotesSchema>
 export type GetVotesOnAuthorListingsInput = z.infer<typeof GetVotesOnAuthorListingsSchema>
-export type GetVotePatternAnalysisInput = z.infer<typeof GetVotePatternAnalysisSchema>
-export type NullifyUserVotesInput = z.infer<typeof NullifyUserVotesSchema>
-export type RestoreUserVotesInput = z.infer<typeof RestoreUserVotesSchema>

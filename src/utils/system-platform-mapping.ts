@@ -166,37 +166,3 @@ export function getIGDBPlatformId(
 
   return PLATFORM_MAPPINGS.igdb[platformKey] ?? null
 }
-
-export function getTGDBPlatformId(
-  systemOrName: string | { key?: string | null; name: string },
-): number | null {
-  // If it's a system object with a key, use that directly
-  if (typeof systemOrName === 'object' && systemOrName.key) {
-    const platformKey = systemOrName.key as PlatformKey
-    return PLATFORM_MAPPINGS.tgdb[platformKey] ?? null
-  }
-
-  // Otherwise, use name mapping as fallback
-  const systemName = typeof systemOrName === 'string' ? systemOrName : systemOrName.name
-  const platformKey = systemNameToPlatformKey(systemName)
-  if (!platformKey) return null
-
-  return PLATFORM_MAPPINGS.tgdb[platformKey] ?? null
-}
-
-export function getRAWGPlatformId(
-  systemOrName: string | { key?: string | null; name: string },
-): number | null {
-  // If it's a system object with a key, use that directly
-  if (typeof systemOrName === 'object' && systemOrName.key) {
-    const platformKey = systemOrName.key as PlatformKey
-    return PLATFORM_MAPPINGS.rawg[platformKey] ?? null
-  }
-
-  // Otherwise, use name mapping as fallback
-  const systemName = typeof systemOrName === 'string' ? systemOrName : systemOrName.name
-  const platformKey = systemNameToPlatformKey(systemName)
-  if (!platformKey) return null
-
-  return PLATFORM_MAPPINGS.rawg[platformKey] ?? null
-}

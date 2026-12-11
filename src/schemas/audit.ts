@@ -29,6 +29,3 @@ export const GetAuditLogsSchema = z
   .optional()
 
 export const GetAuditLogByIdSchema = z.object({ id: z.string().uuid() })
-
-export type GetAuditLogsInput = z.infer<typeof GetAuditLogsSchema>
-export type GetAuditLogByIdInput = z.infer<typeof GetAuditLogByIdSchema>

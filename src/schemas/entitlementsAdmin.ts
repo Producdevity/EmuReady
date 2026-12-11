@@ -6,8 +6,6 @@ export const ListEntitlementsByUserSchema = z.object({
   userId: z.string().uuid(),
 })
 
-export type ListEntitlementsByUserInput = z.infer<typeof ListEntitlementsByUserSchema>
-
 export const EntitlementSourceEnum = z.nativeEnum(EntitlementSource)
 export const EntitlementStatusEnum = z.nativeEnum(EntitlementStatus)
 
@@ -26,7 +24,4 @@ export const ListEntitlementsSchema = z
   })
   .superRefine(refinePaginationOffset)
 
-export type ListEntitlementsInput = z.infer<typeof ListEntitlementsSchema>
-
 export const EntitlementsStatsSchema = z.object({})
-export type EntitlementsStatsInput = z.infer<typeof EntitlementsStatsSchema>

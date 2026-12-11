@@ -131,57 +131,11 @@ export function buildNsfwFilter(
   return showNsfw === true ? undefined : { [fieldName]: false }
 }
 
-export function combineWhereConditions(
-  conditions: (Record<string, unknown> | undefined)[],
-  logic: 'AND' | 'OR' = 'AND',
-): Record<string, unknown> {
-  const validConditions = conditions.filter(
-    (condition): condition is Record<string, unknown> =>
-      condition !== undefined && condition !== null,
-  )
-
-  if (validConditions.length === 0) return {}
-  if (validConditions.length === 1) return validConditions[0]
-
-  return { [logic]: validConditions }
-}
-
-export function buildDateRangeFilter(
-  startDate?: Date | string | null,
-  endDate?: Date | string | null,
-  fieldName = 'createdAt',
-): Record<string, unknown> | undefined {
-  if (!startDate && !endDate) return undefined
-
-  const filter: Record<string, Date> = {}
-
-  if (startDate) filter.gte = new Date(startDate)
-
-  if (endDate) filter.lte = new Date(endDate)
-
-  return { [fieldName]: filter }
-}
-
 export function buildArrayFilter<T>(
   values: T[] | undefined | null,
   fieldName: string,
 ): Record<string, { in: T[] }> | undefined {
   return !values || values.length === 0 ? undefined : { [fieldName]: { in: values } }
-}
-
-export function buildRelationFilter(
-  relationName: string,
-  conditions: Record<string, unknown>,
-  type: 'some' | 'none' | 'every' = 'some',
-): Record<string, unknown> {
-  return { [relationName]: { [type]: conditions } }
-}
-
-export function buildExistenceFilter(
-  relationName: string,
-  exists: boolean,
-): Record<string, unknown> {
-  return { [relationName]: exists ? { some: {} } : { none: {} } }
 }
 
 /**

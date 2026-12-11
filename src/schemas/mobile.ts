@@ -389,8 +389,6 @@ export const GetGamesSchema = z
   .superRefine(refinePaginationOffset)
   .optional()
 
-export type GetGamesInput = z.infer<typeof GetGamesSchema>
-
 export const GameMobileSchema = z.object({
   id: z.string().uuid(),
   title: z.string(),
@@ -734,8 +732,6 @@ export const GetDeviceCompatibilitySchema = z
     message: 'Either deviceId or both deviceModelName and deviceBrandName must be provided',
   })
   .describe('Fetch device compatibility scores aggregated by system')
-
-export type GetDeviceCompatibilityInput = z.infer<typeof GetDeviceCompatibilitySchema>
 
 export const EmulatorCompatibilitySchema = z.object({
   id: z.string().uuid().describe('Emulator UUID'),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hasMarkdownSyntax, parseMarkdown, stripMarkdown, validateMarkdown } from './markdown'
+import { hasMarkdownSyntax, parseMarkdown, validateMarkdown } from './markdown'
 
 describe('Markdown Utils', () => {
   describe('hasMarkdownSyntax', () => {
@@ -201,7 +201,6 @@ This is **bold** and this is *italic*.
       const result = parseMarkdown('one = **safe**')
 
       expect(result).toContain('one = <strong>safe</strong>')
-      expect(stripMarkdown('one = **safe**')).toBe('one = safe')
     })
 
     it('should handle markdown-it linkify ReDoS input quickly', () => {

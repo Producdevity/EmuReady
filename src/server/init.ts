@@ -138,16 +138,6 @@ export async function initializeServer(): Promise<void> {
     .catch((error: unknown) => logger.error('[init] Failed to initialize catalog services', error))
 }
 
-export async function ensureServicesInitialized(): Promise<void> {
-  const promises: Promise<boolean>[] = []
-
-  if (!serviceStatus.switchGame.initialized) promises.push(initSwitchGameServiceWithRetry())
-
-  if (!serviceStatus.threeDsGame.initialized) promises.push(initThreeDsGameServiceWithRetry())
-
-  if (promises.length > 0) await Promise.all(promises)
-}
-
 export function getServiceStatus() {
   return {
     notificationWorker: { running: notificationWorkerRunning },

@@ -14,7 +14,6 @@ export const ActivityQuerySchema = z.object({
     .default(10)
     .describe('Maximum number of items to return'),
 })
-export type ActivityQuery = z.infer<typeof ActivityQuerySchema>
 
 export const DashboardQuerySchema = z.object({
   usersTimeRange: TimeRangeSchema.optional().default('24h').describe('Time range for recent users'),
@@ -32,4 +31,3 @@ export const DashboardQuerySchema = z.object({
     .default('24h')
     .describe('Time range for platform stats'),
 })
-export type DashboardQuery = z.infer<typeof DashboardQuerySchema>

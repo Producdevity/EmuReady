@@ -1,13 +1,3 @@
-export interface IGDBImage {
-  id: number
-  game?: number
-  height: number
-  width: number
-  image_id: string
-  url: string
-  checksum?: string
-}
-
 export interface IGDBCover {
   id: number
   game?: number

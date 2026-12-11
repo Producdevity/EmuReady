@@ -7,6 +7,3 @@ export const GetLatestReleaseSchema = z.object({
 export const SignDownloadSchema = z.object({
   releaseId: z.string().uuid(),
 })
-
-export type GetLatestReleaseInput = z.infer<typeof GetLatestReleaseSchema>
-export type SignDownloadInput = z.infer<typeof SignDownloadSchema>

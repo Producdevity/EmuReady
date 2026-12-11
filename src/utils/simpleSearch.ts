@@ -12,13 +12,3 @@ export function searchItems<T>(
     return searchWords.every((word) => text.includes(word))
   })
 }
-
-export function getDeviceSearchText(device: {
-  modelName: string
-  brand: { name: string }
-  soc?: { name?: string; manufacturer?: string } | null
-}): string {
-  return [device.brand.name, device.modelName, device.soc?.name, device.soc?.manufacturer]
-    .filter(Boolean)
-    .join(' ')
-}

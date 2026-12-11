@@ -11,15 +11,6 @@ export function hasPermission(
   return userPermissions.includes(requiredPermission)
 }
 
-export function hasAnyPermission(
-  userPermissions: string[] | undefined | null,
-  requiredPermissions: string[],
-): boolean {
-  if (!userPermissions || userPermissions.length === 0) return false
-
-  return requiredPermissions.some((permission) => userPermissions.includes(permission))
-}
-
 export function hasAllPermissions(
   userPermissions: string[] | undefined | null,
   requiredPermissions: string[],
@@ -31,20 +22,6 @@ export function hasAllPermissions(
 
 export function hasPermissionInContext(ctx: TRPCContext, requiredPermission: string): boolean {
   return hasPermission(ctx.session?.user?.permissions, requiredPermission)
-}
-
-export function hasAnyPermissionInContext(
-  ctx: TRPCContext,
-  requiredPermissions: string[],
-): boolean {
-  return hasAnyPermission(ctx.session?.user?.permissions, requiredPermissions)
-}
-
-export function hasAllPermissionsInContext(
-  ctx: TRPCContext,
-  requiredPermissions: string[],
-): boolean {
-  return hasAllPermissions(ctx.session?.user?.permissions, requiredPermissions)
 }
 
 export const PERMISSIONS = {
