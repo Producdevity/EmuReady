@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { CustomFieldsSection } from '@/app/listings/components/shared/CustomFieldsSection'
 import { ActionButtonsStack } from '@/app/listings/components/shared/details/ActionButtonsStack'
 import { AuthorPanel } from '@/app/listings/components/shared/details/AuthorPanel'
@@ -14,6 +14,8 @@ import { logHandheldVoteError } from '@/app/listings/components/shared/details/u
 import { refreshHandheldListingDetail } from '@/app/listings/components/shared/details/utils/refreshListingDetail'
 import { VotingSection } from '@/app/listings/components/shared/details/VotingSection'
 import { NotesSection } from '@/app/listings/components/shared/NotesSection'
+import { VoteButtons } from '@/app/listings/components/shared/voting/VoteButtons'
+import { VoteReminderBanner } from '@/app/listings/components/shared/voting/VoteReminderBanner'
 import { GameImage } from '@/app/listings/shared/components'
 import CommunitySupportBanner from '@/components/banners/CommunitySupportBanner'
 import { CompatibilityReportApprovalActions } from '@/components/compatibility/review'
@@ -29,8 +31,6 @@ import CommentThread from './CommentThread'
 import EditListingButton from './EditListingButton'
 import VerifyListingButton from './VerifyListingButton'
 import ViewConfigButton from './ViewConfigButton'
-import { VoteReminderBanner } from './vote-reminder/VoteReminderBanner'
-import { VoteButtons } from './VoteButtons'
 
 export type Listing = NonNullable<RouterOutput['listings']['byId']>
 
@@ -41,7 +41,6 @@ interface Props {
 function ListingDetailsClient(props: Props) {
   const utils = api.useUtils()
   const router = useRouter()
-  const voteSectionRef = useRef<HTMLDivElement>(null)
 
   // Get current user to check if they can see banned user indicators
   const currentUserQuery = api.users.me.useQuery()
@@ -67,28 +66,10 @@ function ListingDetailsClient(props: Props) {
     })
   }, [listingId, emulatorName, systemName, deviceName, performanceLabel])
 
-  const scrollToVoteSection = () => {
-    voteSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }
-
   const voteMutation = api.listings.vote.useMutation({
     onSuccess: refreshData,
     onError: (error) => logHandheldVoteError({ error, listingId: props.listing.id }),
   })
-
-  const handleVote = async (value: boolean | null) => {
-    if (value !== null) {
-      // Normal vote - send the value directly, API handles toggle logic
-      await voteMutation.mutateAsync({ listingId: props.listing.id, value })
-    } else if (props.listing.userVote !== null) {
-      // For vote removal, we need to know what the current vote is and send that same value
-      // The API handles toggle logic - if same value is sent, it removes the vote
-      await voteMutation.mutateAsync({
-        listingId: props.listing.id,
-        value: props.listing.userVote, // Send current vote value to toggle it off
-      })
-    }
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 dark:from-gray-900 dark:to-indigo-950 py-4 lg:py-10 px-4 overflow-x-hidden">
@@ -202,13 +183,14 @@ function ListingDetailsClient(props: Props) {
             </div>
           </div>
 
-          <VotingSection id="vote-section" ref={voteSectionRef}>
+          <VotingSection id="vote-section">
             <VoteButtons
-              listingId={props.listing.id}
+              reportType="handheld"
               currentVote={props.listing.userVote ?? null}
               upVoteCount={props.listing.upVotes}
               totalVotes={props.listing.totalVotes}
-              onVoteSuccess={refreshData}
+              onVote={(value) => voteMutation.mutateAsync({ listingId: props.listing.id, value })}
+              isLoading={voteMutation.isPending}
             />
           </VotingSection>
 
@@ -228,9 +210,9 @@ function ListingDetailsClient(props: Props) {
 
       <VoteReminderBanner
         listingId={props.listing.id}
-        onVoteClick={scrollToVoteSection}
         currentVote={props.listing.userVote ?? null}
-        onVote={handleVote}
+        onVote={(value) => voteMutation.mutate({ listingId: props.listing.id, value })}
+        isLoading={voteMutation.isPending}
       />
     </div>
   )
