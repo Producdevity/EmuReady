@@ -45,7 +45,7 @@ import {
   getRiskOnlyReviewPage,
 } from '@/server/services/review-risk.service'
 import { listingStatsCache } from '@/server/utils/cache/instances'
-import { generateEmulatorConfig } from '@/server/utils/emulator-config/emulator-detector'
+import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
 import { paginate } from '@/server/utils/pagination'
 import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role } from '@orm'
@@ -530,15 +530,11 @@ export const adminRouter = createTRPCRouter({
     }
 
     try {
-      // Generate config using the emulator detector
       const configResult = generateEmulatorConfig({
         listingId: listing.id,
-        gameId: listing.game.id,
         emulatorName: listing.emulator.name,
-        customFieldValues: listing.customFieldValues.map((cfv) => ({
-          customFieldDefinition: cfv.customFieldDefinition,
-          value: cfv.value,
-        })),
+        customFieldValues: listing.customFieldValues,
+        target: 'file',
       })
 
       return {

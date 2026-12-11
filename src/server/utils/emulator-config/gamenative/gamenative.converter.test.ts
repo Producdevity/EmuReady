@@ -1,963 +1,221 @@
-import { describe, it, expect } from 'vitest'
-import {
-  convertToGameNativeConfig,
-  serializeGameNativeConfig,
-  type GameNativeConfigInput,
-} from './gamenative.converter'
-
-describe('GameNative Converter', () => {
-  describe('convertToGameNativeConfig', () => {
-    it('should create default config when no custom fields provided', () => {
-      const input: GameNativeConfigInput = {
-        listingId: 'test-id',
-        gameId: 'game-id',
-        customFieldValues: [],
-      }
-
-      const config = convertToGameNativeConfig(input)
-
-      expect(config).toMatchObject({
-        name: '',
-        screenSize: '1280x720',
-        graphicsDriver: 'vortek',
-        dxwrapper: 'dxvk',
-        audioDriver: 'pulseaudio',
-        startupSelection: 1,
-        box64Version: '0.3.6',
-        box86Version: '0.3.2',
-        box64Preset: 'COMPATIBILITY',
-        box86Preset: 'COMPATIBILITY',
-        wow64Mode: true,
-        showFPS: false,
-        csmt: true,
-        containerVariant: 'glibc',
-        emulator: 'FEXCore',
-        fexcoreVersion: '2603',
-        fexcorePreset: 'INTERMEDIATE',
-        useSteamInput: false,
-        dinputMapperType: 1,
-      })
-    })
-
-    it('should convert resolution field correctly', () => {
-      const testCases = [
-        { input: '1920x1080 (16:9)', expected: '1920x1080' },
-        { input: '2560x1440', expected: '2560x1440' },
-        { input: '854x480 (16:9)', expected: '854x480' },
-        { input: 'invalid', expected: '1280x720' },
-        { input: '', expected: '1280x720' },
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToGameNativeConfig({
-          listingId: 'test',
-          gameId: 'game',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'resolution',
-                label: 'Resolution',
-                type: 'TEXT',
-              },
-              value: input,
-            },
-          ],
-        })
-
-        expect(config.screenSize).toBe(expected)
-      })
-    })
-
-    it('should handle environment variables properly', () => {
-      const configEmpty = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'env_variables',
-              label: 'Environment Variables',
-              type: 'TEXTAREA',
-            },
-            value: '',
-          },
-        ],
-      })
-
-      expect(configEmpty.envVars).toContain('ZINK_DESCRIPTORS=lazy')
-      expect(configEmpty.envVars).toContain('PULSE_LATENCY_MSEC=144')
-
-      const configCustom = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'env_variables',
-              label: 'Environment Variables',
-              type: 'TEXTAREA',
-            },
-            value: 'CUSTOM_VAR=value TEST_MODE=1',
-          },
-        ],
-      })
-
-      expect(configCustom.envVars).toBe('CUSTOM_VAR=value TEST_MODE=1')
-    })
-
-    it('should map graphics driver names correctly', () => {
-      const testCases = [
-        { input: 'Vortek (Universal)', expected: 'vortek' },
-        { input: 'Turnip (Adreno)', expected: 'turnip' },
-        { input: 'VirGL (Universal)', expected: 'virgl' },
-        { input: 'Adreno (Adreno)', expected: 'adreno' },
-        { input: 'Custom Driver', expected: 'vortek' },
-        { input: '', expected: 'vortek' },
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToGameNativeConfig({
-          listingId: 'test',
-          gameId: 'game',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'graphics_driver',
-                label: 'Graphics Driver',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-
-        expect(config.graphicsDriver).toBe(expected)
-      })
-    })
-
-    it('should map DX wrapper options correctly', () => {
-      const testCases = [
-        { input: 'WineD3D', expected: 'wined3d' },
-        { input: 'DXVK', expected: 'dxvk' },
-        { input: 'VKD3D', expected: 'vkd3d' },
-        { input: 'CNC DDraw', expected: 'cnc-ddraw' },
-        { input: 'Other', expected: 'dxvk' },
-        { input: 'Unknown', expected: 'dxvk' },
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToGameNativeConfig({
-          listingId: 'test',
-          gameId: 'game',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'dx_wrapper',
-                label: 'DX Wrapper',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-
-        expect(config.dxwrapper).toBe(expected)
-      })
-    })
-
-    it('should map audio driver options correctly', () => {
-      const testCases = [
-        { input: 'alsa', expected: 'alsa' },
-        { input: 'pulse', expected: 'pulseaudio' },
-        { input: 'other', expected: 'pulseaudio' },
-        { input: 'ALSA', expected: 'alsa' },
-        { input: 'PulseAudio', expected: 'pulseaudio' },
-        { input: 'Unknown', expected: 'pulseaudio' },
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToGameNativeConfig({
-          listingId: 'test',
-          gameId: 'game',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'audio_driver',
-                label: 'Audio Driver',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-
-        expect(config.audioDriver).toBe(expected)
-      })
-    })
-
-    it('should map startup selection correctly', () => {
-      const testCases = [
-        { input: 'Normal (Load all services)', expected: 0 },
-        { input: 'Essential (Load only essential services)', expected: 1 },
-        { input: 'Aggressive (Stop services on startup)', expected: 2 },
-        { input: 'Other', expected: 1 },
-        { input: 'Unknown', expected: 1 },
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToGameNativeConfig({
-          listingId: 'test',
-          gameId: 'game',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'startup_selection',
-                label: 'Startup Selection',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-
-        expect(config.startupSelection).toBe(expected)
-      })
-    })
-
-    it('should handle Box64 versions with defaults', () => {
-      const configWithValues = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'box64_version',
-              label: 'Box64 Version',
-              type: 'SELECT',
-            },
-            value: '0.3.8',
-          },
-        ],
-      })
-
-      expect(configWithValues.box64Version).toBe('0.3.8')
-
-      const configWithEmpty = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'box64_version',
-              label: 'Box64 Version',
-              type: 'SELECT',
-            },
-            value: '',
-          },
-        ],
-      })
-
-      expect(configWithEmpty.box64Version).toBe('0.3.6')
-    })
-
-    it('should accept bionic-specific Box64 versions', () => {
-      const bionicVersions = ['0.3.2', '0.3.7', '0.4.0']
-
-      bionicVersions.forEach((version) => {
-        const config = convertToGameNativeConfig({
-          listingId: 'test',
-          gameId: 'game',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'box64_version',
-                label: 'Box64 Version',
-                type: 'SELECT',
-              },
-              value: version,
-            },
-          ],
-        })
-
-        expect(config.box64Version).toBe(version)
-      })
-    })
-
-    it('should map Box64 presets correctly (lowercase input)', () => {
-      const presetOptions = [
-        { input: 'stability', expected: 'STABILITY' },
-        { input: 'compatibility', expected: 'COMPATIBILITY' },
-        { input: 'intermediate', expected: 'INTERMEDIATE' },
-        { input: 'performance', expected: 'PERFORMANCE' },
-        { input: 'denuvo', expected: 'DENUVO' },
-        { input: 'other/custom', expected: 'COMPATIBILITY' },
-      ]
-
-      presetOptions.forEach(({ input, expected }) => {
-        const config = convertToGameNativeConfig({
-          listingId: 'test',
-          gameId: 'game',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'box64_preset',
-                label: 'Box64 Preset',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-
-        expect(config.box64Preset).toBe(expected)
-      })
-    })
-
-    it('should handle execution arguments properly', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'exec_arguments',
-              label: 'Exec Arguments',
-              type: 'TEXT',
-            },
-            value: '-skipmovies -nologo',
-          },
-        ],
-      })
-
-      expect(config.execArgs).toBe('-skipmovies -nologo')
-    })
-
-    it('should merge dxvk_version into dxwrapperConfig', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'dxvk_version',
-              label: 'DXVK Version',
-              type: 'SELECT',
-            },
-            value: 'async-1.10.3',
-          },
-        ],
-      })
-
-      expect(config.dxwrapperConfig).toContain('version=async-1.10.3')
-    })
-
-    it('should merge max_device_memory into graphicsDriverConfig', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'max_device_memory',
-              label: 'Max Device Memory',
-              type: 'TEXT',
-            },
-            value: '4096',
-          },
-        ],
-      })
-
-      expect(config.graphicsDriverConfig).toContain('maxDeviceMemory=4096')
-    })
-
-    it('should merge use_adrenotools_turnip into graphicsDriverConfig', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'use_adrenotools_turnip',
-              label: 'Use Adrenotools Turnip',
-              type: 'BOOLEAN',
-            },
-            value: true,
-          },
-        ],
-      })
-
-      expect(config.graphicsDriverConfig).toContain('adrenotoolsTurnip=1')
-    })
-
-    it('should write adrenotoolsTurnip=0 when disabled', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'use_adrenotools_turnip',
-              label: 'Use Adrenotools Turnip',
-              type: 'BOOLEAN',
-            },
-            value: false,
-          },
-        ],
-      })
-
-      expect(config.graphicsDriverConfig).toContain('adrenotoolsTurnip=0')
-    })
-
-    it('should combine max_device_memory and use_adrenotools_turnip in graphicsDriverConfig', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'max_device_memory',
-              label: 'Max Device Memory',
-              type: 'TEXT',
-            },
-            value: '4096',
-          },
-          {
-            customFieldDefinition: {
-              name: 'use_adrenotools_turnip',
-              label: 'Use Adrenotools Turnip',
-              type: 'BOOLEAN',
-            },
-            value: true,
-          },
-        ],
-      })
-
-      expect(config.graphicsDriverConfig).toContain('maxDeviceMemory=4096')
-      expect(config.graphicsDriverConfig).toContain('adrenotoolsTurnip=1')
-    })
-
-    it('should map container_variant correctly', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'container_variant',
-              label: 'Container Variant',
-              type: 'SELECT',
-            },
-            value: 'bionic',
-          },
-        ],
-      })
-
-      expect(config.containerVariant).toBe('bionic')
-    })
-
-    it('should map steam_type with ultra_light conversion', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'steam_type',
-              label: 'Steam Type',
-              type: 'SELECT',
-            },
-            value: 'ultra_light',
-          },
-        ],
-      })
-
-      expect(config.steamType).toBe('ultralight')
-    })
-
-    it('should map emulator from 64_bit_emulator field', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: '64_bit_emulator',
-              label: '64-bit Emulator',
-              type: 'SELECT',
-            },
-            value: 'box',
-          },
-        ],
-      })
-
-      expect(config.emulator).toBe('Box64')
-    })
-
-    it('should map fex_core_preset correctly (lowercase input)', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'fex_core_preset',
-              label: 'FEXCore Preset',
-              type: 'SELECT',
-            },
-            value: 'performance',
-          },
-        ],
-      })
-
-      expect(config.fexcorePreset).toBe('PERFORMANCE')
-    })
-
-    it('should map direct_input_mapper_type string values to numbers', () => {
-      const testCases = [
-        { input: 'standard', expected: 1 },
-        { input: 'xinput_mapper', expected: 2 },
-      ]
-
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToGameNativeConfig({
-          listingId: 'test',
-          gameId: 'game',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'direct_input_mapper_type',
-                label: 'DirectInput Mapper Type',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
-
-        expect(config.dinputMapperType).toBe(expected)
-      })
-    })
-
-    it('should convert all fields from a complete listing', () => {
-      const input: GameNativeConfigInput = {
-        listingId: 'ea4107c5-371b-4030-b42c-4469f251fe8b',
-        gameId: 'f097b273-ad3d-4b2b-b6a4-d76856aafabf',
-        customFieldValues: [
-          {
-            customFieldDefinition: { name: 'audio_driver', label: 'Audio Driver', type: 'SELECT' },
-            value: 'alsa',
-          },
-          {
-            customFieldDefinition: { name: 'average_fps', label: 'Average FPS', type: 'TEXT' },
-            value: '120',
-          },
-          {
-            customFieldDefinition: {
-              name: 'box64_preset',
-              label: 'Box64 Preset',
-              type: 'SELECT',
-            },
-            value: 'performance',
-          },
-          {
-            customFieldDefinition: {
-              name: 'box64_version',
-              label: 'Box64 Version',
-              type: 'SELECT',
-            },
-            value: '0.3.6',
-          },
-          {
-            customFieldDefinition: { name: 'dx_wrapper', label: 'DX Wrapper', type: 'SELECT' },
-            value: 'DXVK',
-          },
-          {
-            customFieldDefinition: {
-              name: 'dx_wrapper_config',
-              label: 'DX Wrapper Config',
-              type: 'TEXTAREA',
-            },
-            value: 'async=1',
-          },
-          {
-            customFieldDefinition: {
-              name: 'emulator_version',
-              label: 'Emulator Version',
-              type: 'TEXT',
-            },
-            value: 'v0.3.0',
-          },
-          {
-            customFieldDefinition: {
-              name: 'env_variables',
-              label: 'Environment Variables',
-              type: 'TEXTAREA',
-            },
-            value: '',
-          },
-          {
-            customFieldDefinition: {
-              name: 'exec_arguments',
-              label: 'Exec Arguments',
-              type: 'TEXT',
-            },
-            value: '-skipmovies',
-          },
-          {
-            customFieldDefinition: {
-              name: 'graphics_driver',
-              label: 'Graphics Driver',
-              type: 'SELECT',
-            },
-            value: 'Vortek (Universal)',
-          },
-          {
-            customFieldDefinition: {
-              name: 'resolution',
-              label: 'Resolution (Screen Size)',
-              type: 'SELECT',
-            },
-            value: '1920x1080 (16:9)',
-          },
-          {
-            customFieldDefinition: {
-              name: 'startup_selection',
-              label: 'Startup Selection',
-              type: 'SELECT',
-            },
-            value: 'Aggressive (Stop services on startup)',
-          },
-          {
-            customFieldDefinition: {
-              name: 'container_variant',
-              label: 'Container Variant',
-              type: 'SELECT',
-            },
-            value: 'bionic',
-          },
-          {
-            customFieldDefinition: {
-              name: '64_bit_emulator',
-              label: '64-bit Emulator',
-              type: 'SELECT',
-            },
-            value: 'fex',
-          },
-          {
-            customFieldDefinition: {
-              name: 'fex_core_preset',
-              label: 'FEXCore Preset',
-              type: 'SELECT',
-            },
-            value: 'intermediate',
-          },
-        ],
-      }
-
-      const config = convertToGameNativeConfig(input)
-
-      expect(config.audioDriver).toBe('alsa')
-      expect(config.box64Preset).toBe('PERFORMANCE')
-      expect(config.box64Version).toBe('0.3.6')
-      expect(config.dxwrapper).toBe('dxvk')
-      expect(config.dxwrapperConfig).toBe('async=1')
-      expect(config.envVars).toContain('ZINK_DESCRIPTORS=lazy')
-      expect(config.execArgs).toBe('-skipmovies')
-      expect(config.graphicsDriver).toBe('vortek')
-      expect(config.screenSize).toBe('1920x1080')
-      expect(config.startupSelection).toBe(2)
-      expect(config.containerVariant).toBe('bionic')
-      expect(config.emulator).toBe('FEXCore')
-      expect(config.fexcorePreset).toBe('INTERMEDIATE')
-
-      expect(config.box86Preset).toBe('COMPATIBILITY')
-      expect(config.wow64Mode).toBe(true)
-      expect(config.showFPS).toBe(false)
-      expect(config.launchRealSteam).toBe(false)
-      expect(config.enableXInput).toBe(true)
-      expect(config.enableDInput).toBe(true)
-    })
-
-    it('should ignore unmapped fields', () => {
-      const input: GameNativeConfigInput = {
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'emulator_version',
-              label: 'Emulator Version',
-              type: 'TEXT',
-            },
-            value: 'v0.3.0',
-          },
-          {
-            customFieldDefinition: { name: 'game_version', label: 'Game Version', type: 'TEXT' },
-            value: '1.0.0',
-          },
-          {
-            customFieldDefinition: { name: 'average_fps', label: 'Average FPS', type: 'TEXT' },
-            value: '60',
-          },
-          {
-            customFieldDefinition: { name: 'media_url', label: 'Media URL', type: 'URL' },
-            value: 'https://example.com',
-          },
-          {
-            customFieldDefinition: { name: 'youtube', label: 'YouTube', type: 'URL' },
-            value: 'https://youtube.com/watch?v=123',
-          },
-        ],
-      }
-
-      const config = convertToGameNativeConfig(input)
-
-      expect(config.name).toBe('')
-      expect(config.screenSize).toBe('1280x720')
-      expect(config.graphicsDriver).toBe('vortek')
-      expect(config.dxwrapper).toBe('dxvk')
-    })
-
-    it('should handle null and undefined values gracefully', () => {
-      const input: GameNativeConfigInput = {
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'resolution',
-              label: 'Resolution',
-              type: 'TEXT',
-            },
-            value: null,
-          },
-          {
-            customFieldDefinition: {
-              name: 'graphics_driver',
-              label: 'Graphics Driver',
-              type: 'SELECT',
-            },
-            value: null,
-          },
-          {
-            customFieldDefinition: {
-              name: 'exec_arguments',
-              label: 'Exec Arguments',
-              type: 'TEXT',
-            },
-            value: null,
-          },
-        ],
-      }
-
-      const config = convertToGameNativeConfig(input)
-
-      expect(config.screenSize).toBe('1280x720')
-      expect(config.graphicsDriver).toBe('vortek')
-      expect(config.execArgs).toBe('')
+import { describe, expect, it } from 'vitest'
+import { importGameNativeConfig } from '@/shared/emulator-config/gamenative/importer'
+import { exportGameNativeConfig, type GameNativeConfigTarget } from './gamenative.converter'
+import type { Prisma } from '@orm/client'
+
+const T26_DRIVER =
+  '[Mr. Purple Turnip] turnip_mrpurple_T26-toasted.adpkg|||turnip_mrpurple_T26-toasted.adpkg.zip'
+
+const REQUIRED_KEYS = {
+  dxwrapper: 'dxvk',
+  dxwrapperConfig: expect.stringMatching(/^version=2\.6\.1-gplasync,framerate=0,/),
+  containerVariant: 'bionic',
+  wineVersion: 'proton-9.0-arm64ec',
+}
+
+type Answers = Record<string, Prisma.JsonValue>
+
+function exportText(answers: Answers, target: GameNativeConfigTarget): string {
+  return exportGameNativeConfig(
+    Object.entries(answers).map(([name, value]) => ({ customFieldDefinition: { name }, value })),
+    target,
+  )
+}
+
+function exportFile(answers: Answers) {
+  return JSON.parse(exportText(answers, 'file'))
+}
+
+function exportLaunch(answers: Answers) {
+  return JSON.parse(exportText(answers, 'launch'))
+}
+
+describe('GameNative answers', () => {
+  it.each([
+    ['resolution', '1280x720 (16:9)', 'screenSize', '1280x720'],
+    ['resolution', '1280 x 720', 'screenSize', '1280x720'],
+    ['resolution', '1080p', 'screenSize', '1920x1080'],
+    ['dx_wrapper', 'WineD3D', 'dxwrapper', 'wined3d'],
+    ['dx_wrapper', 'CNC DDraw', 'dxwrapper', 'cnc-ddraw'],
+    ['audio_driver', 'pulse', 'audioDriver', 'pulseaudio'],
+    ['audio_driver', 'PulseAudio', 'audioDriver', 'pulseaudio'],
+    ['audio_driver', 'ALSA', 'audioDriver', 'alsa'],
+    ['startup_selection', 'Normal (Load all services)', 'startupSelection', 0],
+    ['startup_selection', 'Aggressive (Stop services on startup)', 'startupSelection', 2],
+    ['box64_version', '0.4.2', 'box64Version', '0.4.2'],
+    ['box64_preset', 'unity_mono_bleeding_edge', 'box64Preset', 'UNITY_MONO_BLEEDING_EDGE'],
+    ['box64_preset', 'Compatibility', 'box64Preset', 'COMPATIBILITY'],
+    ['fex_core_version', '2601-217d039-0', 'fexcoreVersion', '2601-217d039-0'],
+    ['fex_core_preset', 'extreme', 'fexcorePreset', 'EXTREME'],
+    ['wine_version', 'proton-11.0.-1-arm64ec-1', 'wineVersion', 'proton-11.0-1-arm64ec-1'],
+    ['steam_type', 'ultra_light', 'steamType', 'ultralight'],
+    ['32_bit_emulator', 'box', 'emulator', 'Box64'],
+    ['direct_input_mapper_type', 'xinput_mapper', 'dinputMapperType', 2],
+    ['enable_x_input_api', false, 'enableXInput', false],
+    ['exec_arguments', '-dx11 ', 'execArgs', '-dx11'],
+  ])('writes %s "%s" as %s=%s', (name, answer, key, value) => {
+    expect(exportLaunch({ [name]: answer })).toEqual({ [key]: value })
+  })
+
+  it.each([
+    ['resolution', 'Native'],
+    ['dx_wrapper', 'Other'],
+    ['audio_driver', 'other'],
+    ['startup_selection', 'Other'],
+    ['box64_version', '12'],
+    ['box64_preset', 'Other/Custom'],
+    ['fex_core_version', 'N/A'],
+    ['dxvk_version', 'other'],
+    ['dx_wrapper_config', 'Wrapper v2'],
+    ['dynamic_driver_version', 'N/A'],
+    ['max_device_memory', ''],
+    ['exec_arguments', '(none)'],
+    ['env_variables', 'Default'],
+    ['enable_x_input_api', null],
+    ['average_fps', '60'],
+  ])('leaves %s "%s" to GameNative', (name, answer) => {
+    expect(exportLaunch({ [name]: answer })).toEqual({})
+  })
+
+  it.each([
+    [
+      'ZINK_DEBUG=compact,deck_emu  DXVK_FRAME_RATE=60',
+      'ZINK_DEBUG=compact,deck_emu DXVK_FRAME_RATE=60',
+    ],
+    ['ZINK_DESCRIPTORS = lazy\nDXVK_FRAME_RATE = 60', 'ZINK_DESCRIPTORS=lazy DXVK_FRAME_RATE=60'],
+    ['DXVK_FRAME_RATE=60 (to lock the fps to 60)', 'DXVK_FRAME_RATE=60'],
+    ['#For 120fps: DXVK_FRAME_RATE = 120', 'DXVK_FRAME_RATE=120'],
+    ['WINEDLLOVERRIDES="icu=n"', 'WINEDLLOVERRIDES=icu=n'],
+    ['GAME_DIR=C:\\Program\\ Files', 'GAME_DIR=C:\\Program\\ Files'],
+    ['GAME_DIR="Program Files"', 'GAME_DIR=Program\\ Files'],
+    ['EMPTY= NEXT=1', 'EMPTY= NEXT=1'],
+  ])('keeps the variables of "%s"', (answer, envVars) => {
+    expect(exportLaunch({ env_variables: answer })).toEqual({ envVars })
+  })
+})
+
+describe('GameNative file', () => {
+  it('adds the keys GameNative refuses a file without', () => {
+    expect(exportFile({})).toEqual(REQUIRED_KEYS)
+    expect(exportFile({ resolution: '720p' })).toEqual({
+      ...REQUIRED_KEYS,
+      screenSize: '1280x720',
     })
   })
 
-  describe('serializeGameNativeConfig', () => {
-    it('should serialize config to valid JSON', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'resolution',
-              label: 'Resolution',
-              type: 'SELECT',
-            },
-            value: '1920x1080',
-          },
-          {
-            customFieldDefinition: {
-              name: 'graphics_driver',
-              label: 'Graphics Driver',
-              type: 'SELECT',
-            },
-            value: 'vortek',
-          },
-        ],
-      })
-
-      const serialized = serializeGameNativeConfig(config)
-      const parsed = JSON.parse(serialized)
-
-      expect(parsed).toMatchObject({
-        screenSize: '1920x1080',
-        graphicsDriver: 'vortek',
-        dxwrapper: 'dxvk',
-        audioDriver: 'pulseaudio',
-      })
-
-      expect(serialized).toContain('\n')
-      expect(serialized).toContain('  ')
-    })
-
-    it('should produce valid JSON for empty config', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [],
-      })
-
-      const serialized = serializeGameNativeConfig(config)
-      const parsed = JSON.parse(serialized)
-
-      expect(parsed).toBeDefined()
-      expect(parsed.screenSize).toBe('1280x720')
-    })
+  it.each([
+    [{ '64_bit_emulator': 'box' }, 'bionic', 'proton-9.0-x86_64'],
+    [{ '64_bit_emulator': 'fex' }, 'bionic', 'proton-9.0-arm64ec'],
+    [{ container_variant: 'glibc' }, 'glibc', 'wine-9.2-x86_64'],
+    [{ wine_version: 'wine-9.2-x86_64' }, 'glibc', 'wine-9.2-x86_64'],
+    [{ wine_version: 'proton-10.0-arm64ec' }, 'bionic', 'proton-10.0-arm64ec'],
+  ])('derives the container of %j', (answers, containerVariant, wineVersion) => {
+    expect(exportFile(answers)).toMatchObject({ containerVariant, wineVersion })
   })
 
-  describe('Edge cases', () => {
-    it('should handle mixed case graphics driver names', () => {
-      const testCases = [
-        { input: 'VORTEK', expected: 'vortek' },
-        { input: 'Turnip', expected: 'turnip' },
-        { input: 'VIRGL', expected: 'virgl' },
-      ]
+  it('changes only the reported DXVK options', () => {
+    const config = exportFile({
+      dxvk_version: '2.7.1',
+      dx_wrapper_config: 'async=0, gpuName=Custom',
+    })
+    expect(config.dxwrapperConfig).toBe(
+      'version=2.7.1,framerate=0,maxDeviceMemory=0,async=0,asyncCache=0,vkd3dVersion=2.14.1,vkd3dLevel=12_1,ddrawrapper=none,csmt=3,gpuName=Custom,videoMemorySize=2048,strict_shader_math=1,OffscreenRenderingMode=fbo,renderer=gl',
+    )
+  })
 
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToGameNativeConfig({
-          listingId: 'test',
-          gameId: 'game',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'graphics_driver',
-                label: 'Graphics Driver',
-                type: 'SELECT',
-              },
-              value: input,
-            },
-          ],
-        })
+  it('prefers the version of a pasted DXVK config', () => {
+    const config = exportFile({
+      dxvk_version: '2.7.1',
+      dx_wrapper_config: 'version=1.10.3,async=1',
+    })
+    expect(config.dxwrapperConfig).toMatch(/^version=1\.10\.3,/)
+  })
+})
 
-        expect(config.graphicsDriver).toBe(expected)
-      })
+describe('GameNative launch settings', () => {
+  it('contains only what the report answers', () => {
+    expect(exportLaunch({})).toEqual({})
+  })
+
+  it('starts with the plain DXVK version, as GameNative adds the key itself', () => {
+    expect(exportLaunch({ dxvk_version: '2.4.1-gplasync' }).dxwrapperConfig).toMatch(
+      /^2\.4\.1-gplasync,framerate=0,/,
+    )
+  })
+})
+
+describe('GameNative graphics drivers', () => {
+  it.each([
+    [T26_DRIVER, 'Turnip Adreno Driver T26 (@Mr_Purple_666)'],
+    ['[StevenMXZ] Turnip v26.2.0 R4|||Turnio_v26.2.0_R4.zip', 'Turnip v26.2.0 R4'],
+    ['[Repo] Turnip R8|||turnip26.0.0_R8.adpkg.zip', 'turnip26.0.0_R8'],
+    ['Default System Driver', 'System'],
+    ['turnip 25.3.0', 'turnip 25.3.0'],
+  ])('names "%s" as GameNative does', (answer, name) => {
+    const config = exportFile({
+      dynamic_driver_version: answer,
+      graphics_driver: 'Turnip (Adreno)',
     })
 
-    it('should extract resolution from various formats', () => {
-      const testCases = [
-        { input: 'Resolution: 1920x1080', expected: '1920x1080' },
-        { input: '1920x1080 pixels', expected: '1920x1080' },
-        { input: 'Use 2560x1440 for best quality', expected: '2560x1440' },
-        { input: 'No resolution here', expected: '1280x720' },
-      ]
+    expect(config.graphicsDriverConfig).toContain(`vulkanVersion=1.3,version=${name},`)
+    expect(config).not.toHaveProperty('graphicsDriver')
+    expect(config).not.toHaveProperty('graphicsDriverVersion')
+  })
 
-      testCases.forEach(({ input, expected }) => {
-        const config = convertToGameNativeConfig({
-          listingId: 'test',
-          gameId: 'game',
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'resolution',
-                label: 'Resolution',
-                type: 'TEXT',
-              },
-              value: input,
-            },
-          ],
-        })
-
-        expect(config.screenSize).toBe(expected)
-      })
+  it.each([
+    ['Turnip (Adreno) 25.2.0', 'turnip'],
+    ['Vortek (Universal)', 'vortek'],
+    ['VirGL (Universal)', 'virgl'],
+    ['System', undefined],
+  ])('writes the glibc driver "%s"', (answer, graphicsDriver) => {
+    const config = exportFile({
+      container_variant: 'glibc',
+      graphics_driver: answer,
+      dynamic_driver_version: '25.2.0',
     })
+    expect(config.graphicsDriver).toBe(graphicsDriver)
+    expect(config.graphicsDriverVersion).toBe('25.2.0')
+    expect(config).not.toHaveProperty('graphicsDriverConfig')
+  })
 
-    it('should preserve whitespace in environment variables', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'env_variables',
-              label: 'Environment Variables',
-              type: 'TEXTAREA',
-            },
-            value: '  VAR1=value1   VAR2=value2  ',
-          },
-        ],
-      })
+  it('does not write an Adreno driver package into a glibc container', () => {
+    const config = exportFile({ container_variant: 'glibc', dynamic_driver_version: T26_DRIVER })
+    expect(config).not.toHaveProperty('graphicsDriverVersion')
+  })
 
-      expect(config.envVars).toBe('VAR1=value1   VAR2=value2')
+  it('writes the driver options into the same text', () => {
+    const { graphicsDriverConfig } = exportFile({
+      max_device_memory: '4096',
+      use_adrenotools_turnip: false,
     })
+    expect(graphicsDriverConfig).toContain('version=System,')
+    expect(graphicsDriverConfig).toContain('maxDeviceMemory=4096,')
+    expect(graphicsDriverConfig).toMatch(/,adrenotoolsTurnip=0$/)
+  })
+})
 
-    it('should handle multiple fields updating simultaneously', () => {
-      const config = convertToGameNativeConfig({
-        listingId: 'test',
-        gameId: 'game',
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'resolution',
-              label: 'Resolution',
-              type: 'SELECT',
-            },
-            value: '2560x1440',
-          },
-          {
-            customFieldDefinition: {
-              name: 'graphics_driver',
-              label: 'Graphics Driver',
-              type: 'SELECT',
-            },
-            value: 'turnip',
-          },
-          {
-            customFieldDefinition: {
-              name: 'dx_wrapper',
-              label: 'DX Wrapper',
-              type: 'SELECT',
-            },
-            value: 'VKD3D',
-          },
-          {
-            customFieldDefinition: {
-              name: 'audio_driver',
-              label: 'Audio Driver',
-              type: 'SELECT',
-            },
-            value: 'pulse',
-          },
-          {
-            customFieldDefinition: {
-              name: 'startup_selection',
-              label: 'Startup Selection',
-              type: 'SELECT',
-            },
-            value: 'Normal (Load all services)',
-          },
-          {
-            customFieldDefinition: {
-              name: 'box64_version',
-              label: 'Box64 Version',
-              type: 'SELECT',
-            },
-            value: '0.3.6',
-          },
-          {
-            customFieldDefinition: {
-              name: 'box64_preset',
-              label: 'Box64 Preset',
-              type: 'SELECT',
-            },
-            value: 'stability',
-          },
-        ],
-      })
+it('writes a file that imports as the same answers', () => {
+  const answers = {
+    resolution: '1280x720',
+    container_variant: 'bionic',
+    wine_version: 'proton-11.0.-1-arm64ec-1',
+    '32_bit_emulator': 'fex',
+    '64_bit_emulator': 'fex',
+    dx_wrapper: 'DXVK',
+    dxvk_version: '2.4.1-gplasync',
+    audio_driver: 'pulse',
+    startup_selection: 'Essential (Load only essential services)',
+    box64_preset: 'unity',
+    steam_type: 'ultra_light',
+    max_device_memory: '2048',
+    use_adrenotools_turnip: true,
+    use_steam_input: false,
+    dynamic_driver_version: 'Default System Driver',
+  }
+  const fields = Object.keys(answers).map((name) => ({ id: name, name, label: name }))
 
-      expect(config.screenSize).toBe('2560x1440')
-      expect(config.graphicsDriver).toBe('turnip')
-      expect(config.dxwrapper).toBe('vkd3d')
-      expect(config.audioDriver).toBe('pulseaudio')
-      expect(config.startupSelection).toBe(0)
-      expect(config.box64Version).toBe('0.3.6')
-      expect(config.box64Preset).toBe('STABILITY')
-    })
+  expect(importGameNativeConfig(exportText(answers, 'file'), fields)).toEqual({
+    values: Object.entries(answers).map(([id, value]) => ({ id, value })),
+    warnings: [],
   })
 })

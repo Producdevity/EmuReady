@@ -349,3 +349,14 @@ it('keeps an answer when the imported file does not contain that setting', async
   await screen.findByText(/Filled 0 fields/)
   expect(getFeature()).not.toBeChecked()
 })
+
+it('asks to review only required fields that are still empty after an import', async () => {
+  emulator.name = 'Eden'
+  definitions[1].isRequired = true
+  const audio = customField(13, CustomFieldType.TEXT, { label: 'Audio', isRequired: true })
+  definitions.push({ ...audio, emulator, category: null })
+  await prepareForm('handheld')
+  await importConfig(async () => '[Renderer]\nbackend=1\n')
+  expect(await screen.findByText(/Missing:/)).toHaveTextContent('Missing: Audio.')
+  expect(toast.info).toHaveBeenCalledExactlyOnceWith('Review manually: Audio')
+})

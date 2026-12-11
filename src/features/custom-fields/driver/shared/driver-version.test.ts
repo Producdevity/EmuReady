@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  findDriverFile,
   findDriverReleaseByFilename,
   normalizeFilename,
   getDriverLabel,
@@ -21,6 +22,18 @@ describe('driver version values', () => {
     expect(normalizeFilename('/a/b/c/file.zip')).toBe('file.zip')
     expect(normalizeFilename('file.zip')).toBe('file.zip')
     expect(normalizeFilename('')).toBe('')
+  })
+
+  it.each([
+    ['[Repo] Turnip A|||turnip_A.zip', 'turnip_A.zip'],
+    ['[Repo] turnip_A.adpkg', 'turnip_A.adpkg'],
+    ['[Repo] turnip_A.adpkg|||', 'turnip_A.adpkg'],
+    ['/gpu_drivers/turnip_A.zip', 'turnip_A.zip'],
+    ['[Repo] Turnip A', null],
+    ['Default System Driver', null],
+    ['', null],
+  ])('finds the file that "%s" names', (answer, file) => {
+    expect(findDriverFile(answer)).toBe(file)
   })
 
   it('finds the exact file of a release that publishes several', () => {

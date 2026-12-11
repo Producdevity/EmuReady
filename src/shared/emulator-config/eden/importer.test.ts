@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { CustomFieldType } from '@orm'
-import { parseEdenConfigFromIni } from './parser'
-import type { CustomFieldImportDefinition } from '../types'
+import { importEdenConfig } from './importer'
+import type { ImportField } from '../import-fields'
 
-const baseFields: CustomFieldImportDefinition[] = [
+const baseFields: ImportField[] = [
   {
     id: 'cpu_backend',
     name: 'cpu_backend',
     label: 'CPU Backend',
-    type: CustomFieldType.SELECT,
-    isRequired: true,
-    options: [
+    parsedOptions: [
       { value: 'Native code execution (NCE)', label: 'Native code execution (NCE)' },
       { value: 'Dynamic (Slow)', label: 'Dynamic (Slow)' },
     ],
@@ -19,9 +16,7 @@ const baseFields: CustomFieldImportDefinition[] = [
     id: 'cpu_accuracy',
     name: 'cpu_accuracy',
     label: 'CPU Accuracy',
-    type: CustomFieldType.SELECT,
-    isRequired: true,
-    options: [
+    parsedOptions: [
       { value: 'Auto', label: 'Auto' },
       { value: 'Accurate', label: 'Accurate' },
       { value: 'Unsafe', label: 'Unsafe' },
@@ -31,9 +26,7 @@ const baseFields: CustomFieldImportDefinition[] = [
     id: 'gpu_backend',
     name: 'gpu_api',
     label: 'GPU Backend',
-    type: CustomFieldType.SELECT,
-    isRequired: true,
-    options: [
+    parsedOptions: [
       { value: 'Vulkan', label: 'Vulkan' },
       { value: 'OpenGL', label: 'OpenGL' },
     ],
@@ -42,26 +35,20 @@ const baseFields: CustomFieldImportDefinition[] = [
     id: 'use_disk_shader_cache',
     name: 'disk_shader_cache',
     label: 'Disk shader cache',
-    type: CustomFieldType.BOOLEAN,
-    isRequired: false,
   },
   {
     id: 'resolution_setup',
     name: 'resolution',
     label: 'Resolution Scale',
-    type: CustomFieldType.SELECT,
-    isRequired: false,
   },
   {
     id: 'docked_mode',
     name: 'docked_mode',
     label: 'Docked Mode',
-    type: CustomFieldType.BOOLEAN,
-    isRequired: false,
   },
 ]
 
-describe('parseEdenConfigFromIni', () => {
+describe('importEdenConfig', () => {
   it('maps Eden INI values to custom field values', () => {
     const ini = `
 [Cpu]
@@ -79,21 +66,17 @@ frame_interpolation=true
 use_docked_mode=true
 `
 
-    const result = parseEdenConfigFromIni(ini, [
+    const result = importEdenConfig(ini, [
       ...baseFields,
       {
         id: 'extended_dynamic_state',
         name: 'extended_dynamic_state',
         label: 'Extended Dynamic State',
-        type: CustomFieldType.RANGE,
-        isRequired: false,
       },
       {
         id: 'enhanced_frame_pacing',
         name: 'enhanced_frame_pacing',
         label: 'Enhanced Frame Pacing',
-        type: CustomFieldType.BOOLEAN,
-        isRequired: false,
       },
     ])
 
@@ -109,42 +92,35 @@ use_docked_mode=true
         { id: 'enhanced_frame_pacing', value: true },
       ]),
     )
-    expect(result.missing).toEqual([])
     expect(result.warnings).toEqual([])
   })
 
-  it('returns only settings from the file and lists required fields without a default', () => {
+  it('returns only settings from the file', () => {
     const ini = `
 [Renderer]
 backend=1
 `
 
-    const fields: CustomFieldImportDefinition[] = [
+    const fields: ImportField[] = [
       ...baseFields,
       {
         id: 'driver_path',
         name: 'dynamic_driver_version',
         label: 'GPU Driver',
-        type: CustomFieldType.URL,
-        isRequired: false,
       },
       {
         id: 'accuracy_level',
         name: 'accuracy_level',
         label: 'GPU Accuracy',
-        type: CustomFieldType.SELECT,
-        isRequired: false,
-        defaultValue: 'Normal',
-        options: [
+        parsedOptions: [
           { value: 'Normal', label: 'Normal' },
           { value: 'High', label: 'High' },
         ],
       },
     ]
 
-    const result = parseEdenConfigFromIni(ini, fields)
+    const result = importEdenConfig(ini, fields)
 
     expect(result.values).toEqual([{ id: 'gpu_backend', value: 'Vulkan' }])
-    expect(result.missing).toEqual(['CPU Backend', 'CPU Accuracy'])
   })
 })

@@ -1,121 +1,33 @@
-/**
- * Eden Emulator Configuration Converter
- * Converts listing data with custom field values to Eden .ini format
- */
-
-import {
-  EDEN_DRIVER_FIELD,
-  EDEN_FIELD_MAPPINGS,
-  EDEN_RESOLUTION_FIELDS,
-} from '@/shared/emulator-config/eden/mapping'
+import { DRIVER_VERSION_FIELD_NAME } from '@/constants/customFields'
+import { findDriverFile } from '@/features/custom-fields/driver/shared/driver-version'
+import { EDEN_FIELD_MAPPINGS, EDEN_RESOLUTION_FIELDS } from '@/shared/emulator-config/eden/mapping'
 import {
   DEFAULT_RESOLUTION_SETUP,
   EDEN_RESOLUTION_SCALES,
   parseEdenResolutionMultiplier,
   type ResolutionSetup,
 } from '@/shared/emulator-config/eden/resolution'
-import { DEFAULT_CONFIG, isCommonDriverName, isNoDriverValue } from './eden.defaults'
+import { DEFAULT_CONFIG } from './eden.defaults'
+import type { CustomFieldAnswer } from '../answers'
 import type {
   EdenConfig,
   EdenConfigSection,
   EdenSettingValue,
 } from '@/shared/emulator-config/eden/types'
-import type { Prisma } from '@orm/client'
 
 const DEFAULT_PACKAGE_NAME = 'dev.eden.eden_emulator'
 
-function getEdenAndroidBasePath(packageName = DEFAULT_PACKAGE_NAME) {
-  return `/storage/emulated/0/Android/data/${packageName}/files/gpu_drivers`
-}
-
-function transformDriverValue(value: unknown, packageName?: string): string | undefined {
-  const driverString = String(value).trim()
-
-  const EDEN_ANDROID_BASE_PATH = getEdenAndroidBasePath(packageName)
-  if (isNoDriverValue(driverString)) return undefined
-
-  if (driverString.includes('|||')) {
-    const parts = driverString.split('|||')
-    const displayPart = parts[0]
-    const filenamePart = parts[1]
-
-    if (filenamePart && filenamePart.trim() !== '') {
-      let filename = filenamePart.trim()
-      if (filename.endsWith('.adpkg') && !filename.endsWith('.adpkg.zip')) {
-        filename = `${filename}.zip`
-      }
-      return `${EDEN_ANDROID_BASE_PATH}/${filename}`
-    }
-
-    const bracketMatch = displayPart.match(/\]\s*(.+\.adpkg)/i)
-    return bracketMatch && bracketMatch[1]
-      ? `${EDEN_ANDROID_BASE_PATH}/${bracketMatch[1]}.zip`
-      : `${EDEN_ANDROID_BASE_PATH}/${displayPart}.adpkg.zip`
-  }
-
-  try {
-    const parsed = JSON.parse(driverString)
-    if (typeof parsed === 'object' && parsed !== null) {
-      if (
-        'filename' in parsed &&
-        typeof parsed.filename === 'string' &&
-        parsed.filename.trim() !== ''
-      ) {
-        let filename = parsed.filename
-        if (filename.endsWith('.adpkg') && !filename.endsWith('.adpkg.zip')) {
-          filename = `${filename}.zip`
-        }
-        return `${EDEN_ANDROID_BASE_PATH}/${filename}`
-      }
-      if ('display' in parsed && typeof parsed.display === 'string') {
-        const displayName = parsed.display || driverString
-        const bracketMatch = displayName.match(/\]\s*(.+\.adpkg)/i)
-        if (bracketMatch && bracketMatch[1]) {
-          return `${EDEN_ANDROID_BASE_PATH}/${bracketMatch[1]}.zip`
-        }
-        return `${EDEN_ANDROID_BASE_PATH}/${displayName}.adpkg.zip`
-      }
-    }
-  } catch {
-    // Non-JSON input is expected for legacy driver values.
-  }
-
-  const bracketMatch = driverString.match(/\]\s*(.+\.adpkg)/i)
-  if (bracketMatch && bracketMatch[1]) {
-    return `${EDEN_ANDROID_BASE_PATH}/${bracketMatch[1]}.zip`
-  }
-
-  if (driverString.toLowerCase().endsWith('.adpkg')) {
-    const filename = driverString.split('/').pop() || driverString
-    return `${EDEN_ANDROID_BASE_PATH}/${filename}.zip`
-  }
-
-  if (driverString.startsWith('/') && driverString.includes('gpu_drivers')) {
-    return driverString
-  }
-
-  if (isCommonDriverName(driverString)) {
-    return `${EDEN_ANDROID_BASE_PATH}/${driverString}.adpkg.zip`
-  }
-
-  return undefined
-}
-
-export interface CustomFieldValue {
-  customFieldDefinition: {
-    name: string
-    label: string
-    type: string
-    options?: Prisma.JsonValue | null
-  }
-  value: Prisma.JsonValue
-}
-
 export interface EdenConfigInput {
-  listingId: string
   packageName?: string
-  gameId: string
-  customFieldValues: CustomFieldValue[]
+  customFieldValues: readonly CustomFieldAnswer[]
+}
+
+/** Returns undefined for labels without a file, so Eden keeps using the person's own driver. */
+function toDriverPath(answer: unknown, packageName = DEFAULT_PACKAGE_NAME): string | undefined {
+  const file = findDriverFile(String(answer))
+  if (!file) return undefined
+  const archive = file.endsWith('.adpkg') ? `${file}.zip` : file
+  return `/storage/emulated/0/Android/data/${packageName}/files/gpu_drivers/${archive}`
 }
 
 function toResolutionSetup(value: unknown): ResolutionSetup {
@@ -147,8 +59,8 @@ export function convertToEdenConfig(input: EdenConfigInput): EdenConfig {
   for (const { customFieldDefinition, value } of input.customFieldValues) {
     const fieldName = customFieldDefinition.name
 
-    if (fieldName === EDEN_DRIVER_FIELD) {
-      const driverPath = transformDriverValue(value, input.packageName)
+    if (fieldName === DRIVER_VERSION_FIELD_NAME) {
+      const driverPath = toDriverPath(value, input.packageName)
       applySetting(config, 'GpuDriver', 'driver_path', driverPath)
       continue
     }

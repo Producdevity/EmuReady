@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { parseEdenConfigFromIni } from '@/shared/emulator-config/eden/parser'
-import { CustomFieldType } from '@orm'
+import { importEdenConfig } from '@/shared/emulator-config/eden/importer'
 import { convertToEdenConfig, serializeEdenConfig } from './eden.converter'
 
 const resolutionField = {
   id: 'resolution',
   name: 'resolution',
   label: 'Resolution',
-  type: CustomFieldType.SELECT,
-  isRequired: true,
 }
 
 const upstreamResolutions = [
@@ -30,14 +27,12 @@ const upstreamResolutions = [
 describe('Eden resolution INI contract', () => {
   it.each(upstreamResolutions)('exports and imports $value at enum index $setup', (resolution) => {
     const config = convertToEdenConfig({
-      gameId: 'game',
-      listingId: 'report',
       customFieldValues: [{ customFieldDefinition: resolutionField, value: resolution.value }],
     })
     const ini = serializeEdenConfig(config)
     expect(config.Renderer?.resolution_setup?.value).toBe(resolution.setup)
     expect(ini).toMatch(new RegExp(`^resolution_setup=${resolution.setup}$`, 'm'))
-    expect(parseEdenConfigFromIni(ini, [resolutionField]).values).toEqual([
+    expect(importEdenConfig(ini, [resolutionField]).values).toEqual([
       { id: resolutionField.id, value: resolution.value },
     ])
   })
@@ -47,15 +42,13 @@ describe('Eden resolution INI contract', () => {
       [],
       [{ customFieldDefinition: resolutionField, value: '1920x1080' }],
     ]) {
-      const config = convertToEdenConfig({ gameId: 'game', listingId: 'report', customFieldValues })
+      const config = convertToEdenConfig({ customFieldValues })
       expect(config.Renderer?.resolution_setup?.value).toBe(3)
     }
   })
 
   it.each(upstreamResolutions)('accepts the raw numeric enum index $setup', (resolution) => {
     const config = convertToEdenConfig({
-      gameId: 'game',
-      listingId: 'report',
       customFieldValues: [{ customFieldDefinition: resolutionField, value: resolution.setup }],
     })
     expect(config.Renderer?.resolution_setup?.value).toBe(resolution.setup)
@@ -63,8 +56,6 @@ describe('Eden resolution INI contract', () => {
 
   it.each(['2', '2x'])('keeps the string %s as a multiplier', (value) => {
     const config = convertToEdenConfig({
-      gameId: 'game',
-      listingId: 'report',
       customFieldValues: [{ customFieldDefinition: resolutionField, value }],
     })
     expect(config.Renderer?.resolution_setup?.value).toBe(6)
@@ -72,8 +63,6 @@ describe('Eden resolution INI contract', () => {
 
   it('caps an overflowing multiplier at the largest supported scale', () => {
     const config = convertToEdenConfig({
-      gameId: 'game',
-      listingId: 'report',
       customFieldValues: [{ customFieldDefinition: resolutionField, value: `${'9'.repeat(310)}x` }],
     })
     expect(config.Renderer?.resolution_setup?.value).toBe(12)
