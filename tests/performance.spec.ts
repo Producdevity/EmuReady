@@ -1,3 +1,4 @@
+import { type Response } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { GamesPage } from './pages/GamesPage'
 import { HomePage } from './pages/HomePage'
@@ -72,21 +73,24 @@ test.describe('Performance Tests', () => {
   })
 
   test('should optimize bundle size and resources', async ({ page }) => {
-    let scriptBytes = 0
+    const scripts: Response[] = []
 
     page.on('response', (response) => {
-      const url = response.url()
-      const size = parseInt(response.headers()['content-length'] || '0')
-
-      if (url.match(/\.(js|mjs)$/)) {
-        scriptBytes += size
-      }
+      if (response.request().resourceType() === 'script') scripts.push(response)
     })
 
     const homePage = new HomePage(page)
     await homePage.goto()
-    await page.waitForLoadState('domcontentloaded')
+    await page.waitForLoadState('load')
 
+    const { origin } = new URL(page.url())
+    const ownScripts = scripts.filter((script) => new URL(script.url()).origin === origin)
+    const sizes = await Promise.all(
+      ownScripts.map(async (script) => (await script.body()).byteLength),
+    )
+    const scriptBytes = sizes.reduce((total, size) => total + size, 0)
+
+    expect(scriptBytes).toBeGreaterThan(0)
     expect(scriptBytes).toBeLessThan(3 * 1024 * 1024)
   })
 

@@ -213,31 +213,13 @@ test.describe('Accessibility Tests', () => {
     expect(htmlLang).toMatch(/^[a-z]{2}(-[A-Z]{2})?$/)
   })
 
-  test('should handle focus trap in modals', async () => {
-    test.skip(true, 'Focus trap verification depends on Clerk third-party modal behavior')
-  })
-
   test('should have proper table accessibility', async ({ page }) => {
     const listingsPage = new ListingsPage(page)
     await listingsPage.goto()
 
     const table = page.getByRole('table').first()
     await expect(table).toBeVisible()
-    const headers = table.locator('th')
-    await expect(headers.first()).toBeVisible()
-
-    const headerData = await headers.evaluateAll((elements) =>
-      elements.map((el) => ({
-        scope: el.getAttribute('scope'),
-        text: el.textContent,
-      })),
-    )
-
-    expect(headerData.length).toBeGreaterThan(0)
-
-    if (headerData[0].scope) {
-      expect(headerData[0].scope).toMatch(/^(col|row)$/)
-    }
+    await expect(table.getByRole('columnheader', { name: 'Game' })).toBeVisible()
   })
 })
 

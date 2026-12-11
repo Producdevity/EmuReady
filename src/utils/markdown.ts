@@ -134,10 +134,6 @@ function getServerRequire(): JSDOMRequire {
   return moduleBuiltin.createRequire(`${process.cwd()}/package.json`)
 }
 
-function sanitizeHtml(html: string, config: Config = PURIFY_CONFIG): string {
-  return getPurify().sanitize(html, config)
-}
-
 function escapeHtml(markdownText: string): string {
   return markdownText.replace(
     /[&<>"']/g,
@@ -146,7 +142,7 @@ function escapeHtml(markdownText: string): string {
 }
 
 function renderMarkdown(markdownText: string): string {
-  return sanitizeHtml(md.render(markdownText))
+  return getPurify().sanitize(md.render(markdownText), PURIFY_CONFIG)
 }
 
 export function parseMarkdown(markdownText: string): string {

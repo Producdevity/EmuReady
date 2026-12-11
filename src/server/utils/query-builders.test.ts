@@ -46,8 +46,7 @@ describe('query-builders', () => {
     })
 
     it('should return shadow ban filter for unauthenticated users', () => {
-      const filter = buildShadowBanFilter(null)
-      expect(filter).toBeDefined()
+      expect(buildShadowBanFilter(null)).toEqual(buildShadowBanFilter(Role.USER))
     })
   })
 
