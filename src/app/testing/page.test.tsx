@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
 import TestingPage from './page'
 
@@ -23,9 +23,11 @@ vi.mock('./testScenarios', () => ({
         },
       ],
     },
+    { id: 'admin', name: 'Admin', icon: () => null, color: '', categories: [] },
   ],
   testAccounts: {
     user: { role: 'User', email: 'tester@example.invalid', password: 'fixture-only' },
+    admin: { role: 'Admin', email: 'admin@example.invalid', password: 'fixture-only' },
   },
 }))
 vi.mock('@/lib/toast', () => ({ default: { warning: vi.fn(), error: vi.fn() } }))
@@ -92,5 +94,37 @@ describe('test checklist persistence', () => {
     expect(screen.getByPlaceholderText('Enter your name')).toHaveValue('')
     expect(screen.getByText('0 of 1 tests')).toBeInTheDocument()
     error.mockRestore()
+  })
+})
+
+describe('test accounts', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function openRole(hostname: string, role: string) {
+    vi.stubGlobal('location', { ...window.location, hostname })
+    render(<TestingPage />)
+    fireEvent.click(screen.getByRole('button', { name: role }))
+  }
+
+  it('offers every test account on a local setup', () => {
+    openRole('localhost', 'Admin')
+    expect(screen.getByText('admin@example.invalid')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quick Sign In as Admin' })).toBeInTheDocument()
+  })
+
+  it('offers only the normal test account on staging', () => {
+    openRole('staging.emuready.com', 'User')
+    expect(screen.getByText('tester@example.invalid')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Admin' }))
+    expect(screen.queryByText('admin@example.invalid')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Quick Sign In/ })).not.toBeInTheDocument()
+    expect(screen.getByText(/There is no shared test account/)).toBeInTheDocument()
+  })
+
+  it('stays closed on the live site', () => {
+    vi.stubGlobal('location', { ...window.location, hostname: 'www.emuready.com' })
+    render(<TestingPage />)
+    expect(screen.getByRole('heading', { name: 'Access Denied' })).toBeInTheDocument()
   })
 })
