@@ -2,12 +2,8 @@
 
 import { useUser } from '@clerk/nextjs'
 import { useState } from 'react'
-import {
-  GenericCommentThread,
-  GenericCommentForm,
-  type CommentThreadConfig,
-  type CommentFormConfig,
-} from '@/components/comments'
+import { GenericCommentForm, GenericCommentThread } from '@/components/comments'
+import { CHAR_LIMITS } from '@/data/constants'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import useVerifiedDeveloper from '@/hooks/useVerifiedDeveloper'
 import { trackEvent } from '@/lib/analytics'
@@ -15,16 +11,23 @@ import { api } from '@/lib/api'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
 
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'oldest', label: 'Oldest' },
+  { value: 'score', label: 'Popular' },
+] as const
+
+type SortBy = (typeof SORT_OPTIONS)[number]['value']
+
 interface Props {
   pcListingId: string
-  initialSortBy?: 'newest' | 'oldest' | 'score'
   pcListingOwnerId?: string
   emulatorId?: string
 }
 
 function PcCommentThread(props: Props) {
   const { user } = useUser()
-  const [sortBy, setSortBy] = useState(props.initialSortBy ?? 'newest')
+  const [sortBy, setSortBy] = useState<SortBy>('newest')
 
   const pcListingsQuery = api.pcListings.getComments.useQuery(
     { pcListingId: props.pcListingId, sortBy },
@@ -45,6 +48,10 @@ function PcCommentThread(props: Props) {
   })
 
   const updateComment = api.pcListings.updateComment.useMutation({
+    onSuccess: () => refreshComments(),
+  })
+
+  const voteComment = api.pcListings.voteComment.useMutation({
     onSuccess: () => refreshComments(),
   })
 
@@ -84,31 +91,6 @@ function PcCommentThread(props: Props) {
           props.emulatorId)),
   )
 
-  const threadConfig: CommentThreadConfig = {
-    entityIdField: 'pcListingId',
-    entityType: 'pcListing',
-    enableVoting: false,
-    sortOptions: [
-      { value: 'newest', label: 'Newest first' },
-      { value: 'oldest', label: 'Oldest first' },
-      { value: 'score', label: 'Top scored' },
-    ],
-    defaultSort: 'newest',
-    avatarStyle: undefined, // PC listings don't use avatars
-    replyIndentStyle: 'margin',
-  }
-
-  const formConfig: CommentFormConfig = {
-    entityType: 'pcListing',
-    placeholders: {
-      comment: 'Share your thoughts about this PC configuration...',
-      reply: 'Write your reply...',
-    },
-    maxLength: 2000,
-    showSignInPrompt: false,
-    buttonStyle: 'compact',
-  }
-
   const handleDelete = async (commentId: string) => {
     await deleteComment.mutateAsync({ commentId })
   }
@@ -136,8 +118,8 @@ function PcCommentThread(props: Props) {
 
   return (
     <GenericCommentThread
-      entityId={props.pcListingId}
-      config={threadConfig}
+      sortOptions={SORT_OPTIONS}
+      sortBy={sortBy}
       comments={pcListingsQuery.data?.comments ?? []}
       isLoading={pcListingsQuery.isLoading}
       userRole={userQuery.data?.role}
@@ -147,18 +129,19 @@ function PcCommentThread(props: Props) {
       onPin={canPinComments ? handlePinComment : undefined}
       onUnpin={canPinComments ? handleUnpinComment : undefined}
       onRefresh={refreshComments}
+      onVote={(commentId, isUpvote) => voteComment.mutate({ commentId, value: isUpvote })}
       onDelete={handleDelete}
       currentUserId={userQuery.data?.id}
       onBlockUser={(author) => {
         blockActions.block(author).catch(console.error)
       }}
-      onSortChange={(newSort) => setSortBy(newSort as typeof sortBy)}
+      onSortChange={setSortBy}
       renderForm={({ parentId, editingComment, onSuccess, onCancel }) => (
         <GenericCommentForm
-          entityId={props.pcListingId}
           parentId={parentId}
           editingComment={editingComment}
-          config={formConfig}
+          placeholder="Share your thoughts about this PC configuration..."
+          maxLength={CHAR_LIMITS.COMMENT}
           onSubmit={handleCreateComment}
           onUpdate={handleUpdateComment}
           onSuccess={onSuccess}

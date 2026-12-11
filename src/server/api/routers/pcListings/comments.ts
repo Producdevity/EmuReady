@@ -10,7 +10,7 @@ import {
   VotePcListingCommentSchema,
 } from '@/schemas/pcListing'
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
-import { buildCommentTree, findCommentWithParent } from '@/server/api/utils/commentTree'
+import { buildCommentThread } from '@/server/api/utils/comment-thread'
 import { canManageCommentPins } from '@/server/api/utils/pinPermissions'
 import { recordCommentVoted } from '@/server/notifications/events/comment-events'
 import { type VoteAction } from '@/server/notifications/events/vote-actions'
@@ -31,58 +31,13 @@ export const commentsRouter = createTRPCRouter({
 
     if (!pcListing) return ResourceError.pcListing.notFound()
 
-    const commentsWithVotes = await repository.listCommentThread(pcListingId, ctx.session?.user?.id)
-
-    let commentsTree = buildCommentTree(commentsWithVotes, { replySort: 'asc' })
-
-    commentsTree.sort((a, b) => {
-      switch (sortBy) {
-        case 'oldest':
-          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-        case 'score':
-          return (b.score ?? 0) - (a.score ?? 0)
-        case 'newest':
-        default:
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      }
+    const comments = await repository.listCommentThread(pcListingId, {
+      viewerRole: ctx.session?.user?.role,
+      viewerId: ctx.session?.user?.id,
     })
+    const thread = buildCommentThread(comments, { sortBy, pin: pcListing })
 
-    let pinnedCommentPayload: {
-      comment: (typeof commentsTree)[number]
-      parentId: string | null
-      isReply: boolean
-    } | null = null
-
-    if (pcListing.pinnedCommentId) {
-      const located = findCommentWithParent(commentsTree, pcListing.pinnedCommentId)
-
-      if (located) {
-        pinnedCommentPayload = {
-          comment: located.comment,
-          parentId: located.parent?.id ?? null,
-          isReply: Boolean(located.parent),
-        }
-
-        if (!located.parent) {
-          commentsTree = commentsTree.filter((comment) => comment.id !== located.comment.id)
-        }
-      }
-    }
-
-    const paginatedComments = commentsTree.slice(offset, offset + limit)
-
-    return {
-      comments: paginatedComments,
-      pinnedComment: pinnedCommentPayload
-        ? {
-            comment: pinnedCommentPayload.comment,
-            isReply: pinnedCommentPayload.isReply,
-            parentId: pinnedCommentPayload.parentId,
-            pinnedBy: pcListing.pinnedByUser,
-            pinnedAt: pcListing.pinnedAt,
-          }
-        : null,
-    }
+    return { ...thread, comments: thread.comments.slice(offset, offset + limit) }
   }),
 
   create: protectedProcedure
