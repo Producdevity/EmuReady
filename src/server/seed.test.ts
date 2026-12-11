@@ -40,3 +40,24 @@ describe('full seed run', () => {
     },
   )
 })
+
+it('rejects an unknown option before changing the database', async () => {
+  const exit = vi.fn()
+  vi.stubGlobal('process', {
+    ...process,
+    argv: ['node', 'prisma/seed.ts', '--xendroid-custom-fields-only'],
+    exit,
+  })
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+  await import('../../prisma/seed')
+  await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(1))
+
+  expect(error).toHaveBeenCalledWith(
+    expect.objectContaining({
+      message: expect.stringContaining('Unknown seed option: --xendroid-custom-fields-only'),
+    }),
+  )
+  expect(batchOperations).not.toHaveBeenCalled()
+  expect(permissionsSeeder).not.toHaveBeenCalled()
+})

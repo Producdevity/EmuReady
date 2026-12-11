@@ -1,10 +1,15 @@
 import { z } from 'zod'
-import {
-  CustomFieldConfigSchema,
-  type ConfigField,
-  type CustomFieldConfig,
-} from '@/features/emulators/custom-field-config/shared/config.schemas'
+import { type CustomFieldConfig } from '@/features/emulators/custom-field-config/shared/config.schemas'
 import { CustomFieldType } from '@orm'
+import { defineCustomFieldConfig, type CustomFieldSeed } from '../config'
+import {
+  AVERAGE_FPS_FIELD,
+  DRIVER_VERSION_FIELD,
+  EMULATOR_VERSION_FIELD,
+  GAME_VERSION_FIELD,
+  MEDIA_URL_FIELD,
+  YOUTUBE_FIELD,
+} from '../reportFields'
 import xendroidPlusUpstream from './xendroid-plus.upstream.json'
 import xendroidUpstream from './xendroid.upstream.json'
 
@@ -109,33 +114,14 @@ const EMPTY_DEFAULT_EQUIVALENTS: Record<string, string> = {
 
 const REPORT_CATEGORY = 'Report Details'
 
-// Review flags reports that copy this version, so it must not be a real release.
-const EMULATOR_VERSION_PLACEHOLDER = '0.1.4'
-
-type FieldInput = Pick<ConfigField, 'name' | 'label' | 'type'> &
-  Partial<Omit<ConfigField, 'category' | 'displayOrder' | 'categoryOrder'>>
-
-function buildReportFields(): FieldInput[] {
-  return [
-    {
-      name: 'emulator_version',
-      label: 'Emulator Version',
-      type: CustomFieldType.TEXT,
-      isRequired: true,
-      placeholder: EMULATOR_VERSION_PLACEHOLDER,
-    },
-    {
-      name: 'dynamic_driver_version',
-      label: 'Driver Version',
-      type: CustomFieldType.TEXT,
-      isRequired: true,
-    },
-    { name: 'game_version', label: 'Game Version', type: CustomFieldType.TEXT },
-    { name: 'average_fps', label: 'Average FPS', type: CustomFieldType.TEXT },
-    { name: 'media_url', label: 'Screenshots, Blog Post, etc', type: CustomFieldType.URL },
-    { name: 'youtube', label: 'YouTube', type: CustomFieldType.URL },
-  ]
-}
+const REPORT_FIELDS = [
+  EMULATOR_VERSION_FIELD,
+  DRIVER_VERSION_FIELD,
+  GAME_VERSION_FIELD,
+  AVERAGE_FPS_FIELD,
+  MEDIA_URL_FIELD,
+  YOUTUBE_FIELD,
+]
 
 // Field names must be lowercase. Only `use_50Hz_mode` differs from its native key; the snapshot
 // keeps the exact key and section.
@@ -152,7 +138,7 @@ function findOptionValue(setting: UpstreamSetting, options: [string, string][]) 
   return option[0]
 }
 
-function buildSettingField(setting: UpstreamSetting): FieldInput {
+function buildSettingField(setting: UpstreamSetting): CustomFieldSeed {
   const base = { name: toFieldName(setting), label: setting.label }
   const options = setting.options ?? []
 
@@ -199,20 +185,11 @@ function buildSettingField(setting: UpstreamSetting): FieldInput {
 
 export function buildCustomFieldConfig(snapshot: UpstreamSnapshot): CustomFieldConfig {
   const excluded = new Set(Object.values(XENDROID_EXCLUDED_SETTINGS).flat())
-  const groups = new Map([[REPORT_CATEGORY, buildReportFields()]])
+  const groups = new Map<string, CustomFieldSeed[]>([[REPORT_CATEGORY, REPORT_FIELDS]])
   for (const setting of snapshot.settings) {
     if (excluded.has(setting.key)) continue
     const fields = groups.get(setting.screen) ?? []
     groups.set(setting.screen, [...fields, buildSettingField(setting)])
   }
-
-  return CustomFieldConfigSchema.parse({
-    version: 1,
-    categories: [...groups.keys()].map((name, displayOrder) => ({ name, displayOrder })),
-    fields: [...groups]
-      .flatMap(([category, fields]) =>
-        fields.map((field, categoryOrder) => ({ ...field, category, categoryOrder })),
-      )
-      .map((field, displayOrder) => ({ ...field, displayOrder })),
-  })
+  return defineCustomFieldConfig([...groups])
 }
