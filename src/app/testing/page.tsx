@@ -1,6 +1,6 @@
 'use client'
 
-import { useAuth, useSignIn, useUser } from '@clerk/nextjs'
+import { useAuth, useUser } from '@clerk/nextjs'
 import {
   CheckCircle2,
   Circle,
@@ -8,26 +8,22 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronRight,
-  User,
-  Copy,
-  CheckCheck,
-  LogIn,
   Shield,
 } from 'lucide-react'
-import { useState } from 'react'
 import { type z } from 'zod'
 import { Button, Card, Input, LoadingSpinner, TextArea, useConfirmDialog } from '@/components/ui'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import useMounted from '@/hooks/useMounted'
-import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { TestingSessionSchema, type TestResultSchema } from '@/schemas/testing'
+import { TestAccountCard } from './components/TestAccountCard'
 import { testScenarios, testAccounts } from './testScenarios'
 
 type TestResult = z.infer<typeof TestResultSchema>
 type TestingSession = z.infer<typeof TestingSessionSchema>
 const initialSession = TestingSessionSchema.parse({})
-const allowedHosts = ['localhost', '127.0.0.1', 'staging.emuready.com', 'dev.emuready.com']
+const localHosts = ['localhost', '127.0.0.1']
+const allowedHosts = [...localHosts, 'staging.emuready.com', 'dev.emuready.com']
 
 export default function TestingPage() {
   const [session, setSession] = useLocalStorage(
@@ -37,14 +33,10 @@ export default function TestingPage() {
   )
   const { testerName, selectedRole, results: testResults } = session
   const expandedCategories = new Set(session.expandedCategories)
-  const [copiedEmail, setCopiedEmail] = useState(false)
-  const [copiedPassword, setCopiedPassword] = useState(false)
-  const [isSigningIn, setIsSigningIn] = useState(false)
   const isMounted = useMounted()
   const isAllowed = isMounted && allowedHosts.includes(window.location.hostname)
   const confirm = useConfirmDialog()
   const { signOut, isSignedIn } = useAuth()
-  const { signIn, setActive } = useSignIn()
   const { user } = useUser()
 
   function updateSession(
@@ -88,67 +80,6 @@ export default function TestingPage() {
         },
       },
     }))
-  }
-
-  const copyToClipboard = async (text: string, type: 'email' | 'password') => {
-    await navigator.clipboard.writeText(text)
-    if (type === 'email') {
-      setCopiedEmail(true)
-      setTimeout(() => setCopiedEmail(false), 2000)
-    } else {
-      setCopiedPassword(true)
-      setTimeout(() => setCopiedPassword(false), 2000)
-    }
-  }
-
-  const handleQuickSignIn = async (email: string, password: string) => {
-    if (!signIn) {
-      toast.error('Sign in not available')
-      return
-    }
-
-    setIsSigningIn(true)
-    try {
-      // First sign out if already signed in
-      if (isSignedIn) {
-        await signOut()
-        // Wait a bit for sign out to complete
-        await new Promise((resolve) => setTimeout(resolve, 500))
-      }
-
-      // Sign in with the test account
-      const result = await signIn.create({
-        identifier: email,
-        password: password,
-      })
-
-      if (result.status === 'complete') {
-        await setActive({ session: result.createdSessionId })
-        toast.success(`Signed in as ${email}!`)
-        // Stay on the testing page instead of redirecting
-        // The UI will update automatically when signed in
-      } else if (result.status === 'needs_first_factor') {
-        // Handle MFA if enabled (unlikely for test accounts)
-        toast.error('This account requires additional authentication')
-      } else {
-        toast.error('Sign in incomplete')
-      }
-    } catch (error) {
-      console.error('Sign in error:', error)
-      const err = error as {
-        errors?: { message: string }[]
-        message?: string
-      }
-      if (err?.errors?.[0]?.message) {
-        toast.error(err.errors[0].message)
-      } else if (err?.message) {
-        toast.error(err.message)
-      } else {
-        toast.error('Failed to sign in. Please use manual sign in.')
-      }
-    } finally {
-      setIsSigningIn(false)
-    }
   }
 
   const getProgress = () => {
@@ -266,7 +197,9 @@ export default function TestingPage() {
 
   const progress = getProgress()
   const currentRole = testScenarios.find((r) => r.id === selectedRole)
-  const currentAccount = testAccounts[selectedRole]
+  const hasTestAccount =
+    selectedRole === 'user' || (isMounted && localHosts.includes(window.location.hostname))
+  const currentAccount = hasTestAccount ? testAccounts[selectedRole] : undefined
 
   // Show loading while checking environment
   if (!isMounted) {
@@ -383,118 +316,19 @@ export default function TestingPage() {
       </div>
 
       {/* Current Role Content */}
-      {currentRole && currentAccount && (
+      {currentRole && (
         <div>
-          {/* Login Card */}
-          <Card className="p-6 mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold flex items-center gap-2">
-                <User className="w-5 h-5" />
-                {currentRole.name} Login Details
-              </h2>
-              <div
-                className={`px-3 py-1 rounded-full text-white text-sm font-medium ${currentRole.color}`}
-              >
-                {currentAccount.role} Role
-              </div>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2 text-gray-600 dark:text-gray-400">
-                  Email
-                </label>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 bg-white dark:bg-gray-800 px-4 py-2 rounded border border-gray-200 dark:border-gray-700 font-mono">
-                    {currentAccount.email}
-                  </code>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => copyToClipboard(currentAccount.email, 'email')}
-                  >
-                    {copiedEmail ? (
-                      <CheckCheck className="w-4 h-4" />
-                    ) : (
-                      <Copy className="w-4 h-4" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2 text-gray-600 dark:text-gray-400">
-                  Password
-                </label>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 bg-white dark:bg-gray-800 px-4 py-2 rounded border border-gray-200 dark:border-gray-700 font-mono">
-                    {currentAccount.password}
-                  </code>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => copyToClipboard(currentAccount.password, 'password')}
-                  >
-                    {copiedPassword ? (
-                      <CheckCheck className="w-4 h-4" />
-                    ) : (
-                      <Copy className="w-4 h-4" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center gap-4">
-                <Button
-                  variant="primary"
-                  onClick={() => handleQuickSignIn(currentAccount.email, currentAccount.password)}
-                  disabled={isSigningIn}
-                  className="flex-1"
-                >
-                  {isSigningIn ? (
-                    <>
-                      <LoadingSpinner size="sm" />
-                      Signing in...
-                    </>
-                  ) : (
-                    <>
-                      <LogIn className="w-4 h-4 mr-2" />
-                      Quick Sign In as {currentRole.name.split(' - ')[0]}
-                    </>
-                  )}
-                </Button>
-                {isSignedIn && (
-                  <Button variant="outline" onClick={() => signOut()} className="flex-1">
-                    Sign Out Current Session
-                  </Button>
-                )}
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                <strong>Manual Sign In:</strong>{' '}
-                <a
-                  href={`/sign-in`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline"
-                >
-                  Open Sign In Page →
-                </a>
+          {currentAccount ? (
+            <TestAccountCard key={currentRole.id} role={currentRole} account={currentAccount} />
+          ) : (
+            <Card className="p-4 mb-6 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+              <p className="text-sm flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                There is no shared test account for this role. Sign in with your own account and ask
+                an administrator for the role.
               </p>
-            </div>
-          </Card>
-
-          {/* Quick Sign In Info */}
-          <Card className="p-4 mb-4 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
-            <p className="text-sm flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
-              <span>
-                <strong>Quick Sign In:</strong> Click the &quot;Quick Sign In&quot; button above to
-                instantly switch to this test account. The page will stay open so you can continue
-                testing. Sign out when done to test another role.
-              </span>
-            </p>
-          </Card>
+            </Card>
+          )}
 
           {/* Role Note */}
           {currentRole.note && (
@@ -614,12 +448,12 @@ export default function TestingPage() {
               </a>
               <a href="/listings" target="_blank" rel="noopener noreferrer">
                 <Button variant="outline" size="sm">
-                  Handheld Listings
+                  Handheld Reports
                 </Button>
               </a>
               <a href="/pc-listings" target="_blank" rel="noopener noreferrer">
                 <Button variant="outline" size="sm">
-                  PC Listings
+                  PC Reports
                 </Button>
               </a>
               <a href="/profile" target="_blank" rel="noopener noreferrer">

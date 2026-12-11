@@ -8,7 +8,7 @@
 4. Seed local data with `pnpm db:seed`.
 5. Start the app with `pnpm dev`.
 
-The seed script reconciles Clerk users and database users. The canonical seeded account list and password live in `prisma/seeders/usersSeeder.ts`.
+The seed script reconciles Clerk users and database users. The canonical seeded account list and password live in `prisma/seeders/usersSeeder.ts`. The password is public, so the script refuses to create these accounts with a live Clerk key.
 
 ## Webhooks
 
