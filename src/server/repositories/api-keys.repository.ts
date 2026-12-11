@@ -45,7 +45,6 @@ export class ApiKeysRepository extends BaseRepository {
           email: true,
           name: true,
           role: true,
-          settings: { select: { showNsfw: true } },
         },
       },
     } satisfies Prisma.ApiKeyInclude,
