@@ -6,7 +6,6 @@ function createMockUtils() {
     listings: {
       byId: {
         invalidate: vi.fn().mockResolvedValue(undefined),
-        refetch: vi.fn().mockResolvedValue(undefined),
       },
       moderatorInfo: {
         invalidate: vi.fn().mockResolvedValue(undefined),
@@ -33,29 +32,6 @@ describe('refreshHandheldListingDetail', () => {
       id: LISTING_ID,
       type: 'handheld',
     })
-  })
-
-  it('refetches listings.byId after invalidation completes', async () => {
-    const utils = createMockUtils()
-    const refetchOrder: string[] = []
-    vi.mocked(utils.listings.byId.invalidate).mockImplementation(async () => {
-      refetchOrder.push('invalidate-byId')
-    })
-    vi.mocked(utils.listings.moderatorInfo.invalidate).mockImplementation(async () => {
-      refetchOrder.push('invalidate-moderatorInfo')
-    })
-    vi.mocked(utils.listings.byId.refetch).mockImplementation(async () => {
-      refetchOrder.push('refetch-byId')
-    })
-
-    await refreshHandheldListingDetail({ utils, listingId: LISTING_ID })
-
-    expect(refetchOrder.indexOf('refetch-byId')).toBeGreaterThan(
-      refetchOrder.indexOf('invalidate-byId'),
-    )
-    expect(refetchOrder.indexOf('refetch-byId')).toBeGreaterThan(
-      refetchOrder.indexOf('invalidate-moderatorInfo'),
-    )
   })
 
   it('does NOT touch the pcListings utils', async () => {
@@ -88,14 +64,5 @@ describe('refreshPcListingDetail', () => {
     await refreshPcListingDetail({ utils, pcListingId: PC_LISTING_ID })
 
     expect(utils.listings.byId.invalidate).not.toHaveBeenCalled()
-    expect(utils.listings.byId.refetch).not.toHaveBeenCalled()
-  })
-
-  it('does NOT call refetch', async () => {
-    const utils = createMockUtils()
-
-    await refreshPcListingDetail({ utils, pcListingId: PC_LISTING_ID })
-
-    expect(utils.listings.byId.refetch).not.toHaveBeenCalled()
   })
 })
