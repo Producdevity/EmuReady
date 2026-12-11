@@ -149,6 +149,11 @@ describe('generated nullable contracts', () => {
     expect(text).not.toMatch(/"type":\s*"null"/)
   })
 
+  it('lists a single allowed value as an enum, because OpenAPI 3.0 has no const', () => {
+    expect(text).not.toMatch(/"const":/)
+    expect(text).toMatch(/"enum":\s*\[\s*"DELETE"\s*\]/)
+  })
+
   it.each(['UpdateListingSchema', 'UpdatePcListingSchema'])(
     'documents that notes and answers can be null in %s',
     (name) => {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { coreRouter as handheldRouter } from '@/server/api/routers/listings/core'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
@@ -9,6 +9,7 @@ import { getBackendPid, waitUntilBlockedBy } from './locks'
 import {
   catalog,
   createHandheldReport,
+  createHardware,
   createPcReport,
   createUser,
   db,
@@ -18,6 +19,13 @@ import {
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 setupNotificationDatabase()
+
+afterEach(async () => {
+  await db.customFieldDefinition.updateMany({
+    where: { emulatorId: catalog().emulator.id },
+    data: { isRequired: false },
+  })
+})
 
 const HOUR = 60 * 60 * 1000
 
@@ -238,6 +246,22 @@ describe.each([
     expect(updated).toMatchObject({ customFieldValues: [{ value: null }] })
   })
 
+  it.each(Object.values(CustomFieldType))(
+    'refuses a required %s answer without a value',
+    async (type) => {
+      const { id, field, caller } = await createReportWithAnswer()
+      await db.customFieldDefinition.update({
+        where: { id: field.id },
+        data: { type, isRequired: true },
+      })
+      const answer = { customFieldDefinitionId: field.id }
+      for (const customFieldValues of [[answer], [{ ...answer, value: null }]]) {
+        await expect(caller.update({ id, customFieldValues })).rejects.toThrow('Driver')
+      }
+      expect(await caller.byId({ id })).toMatchObject({ customFieldValues: [{ value: 'Turnip' }] })
+    },
+  )
+
   it('refuses a request that changes what the report is about', async () => {
     const { id, caller } = await createReportWithAnswer()
     const request = { id, notes: 'Other hardware', [report.fixedField]: randomUUID() }
@@ -265,5 +289,36 @@ describe.each(endpoints)('a decision during an edit: $name', (endpoint) => {
       { status: 'rejected', reason: { message: expect.stringContaining('Rejected') } },
     ])
     expect((await endpoint.read(id)).notes).toBeNull()
+  })
+})
+
+describe('creating a PC report', () => {
+  it('asks for the required settings of the emulator', async () => {
+    const author = await createUser('author', Role.AUTHOR)
+    const { game } = await createHardware()
+    const field = await db.customFieldDefinition.create({
+      data: {
+        emulatorId: catalog().emulator.id,
+        name: randomUUID(),
+        label: 'Driver',
+        type: CustomFieldType.TEXT,
+        isRequired: true,
+      },
+    })
+    const create = (value?: string) =>
+      mobilePcListingsRouter.createCaller(mobileContext(author)).create({
+        gameId: game.id,
+        cpuId: catalog().cpu.id,
+        emulatorId: catalog().emulator.id,
+        performanceId: catalog().performance.id,
+        memorySize: 32,
+        os: PcOs.WINDOWS,
+        osVersion: '11',
+        customFieldValues: value ? [{ customFieldDefinitionId: field.id, value }] : [],
+      })
+
+    await expect(create()).rejects.toThrow('Driver')
+    expect(await db.pcListing.count({ where: { gameId: game.id } })).toBe(0)
+    await expect(create('Turnip')).resolves.toMatchObject({ gameId: game.id })
   })
 })

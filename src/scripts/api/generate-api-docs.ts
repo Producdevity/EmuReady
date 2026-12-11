@@ -503,6 +503,7 @@ function convertJsonSchemaToOpenApi30(schema: Record<string, unknown>): Record<s
 
   function processSchema(obj: Record<string, unknown>): void {
     foldNullBranch(obj)
+    replaceConst(obj)
 
     // Handle array type format (OpenAPI 3.1) to nullable format (OpenAPI 3.0)
     if (obj.type && Array.isArray(obj.type)) {
@@ -574,6 +575,13 @@ function foldNullBranch(schema: Record<string, unknown>): void {
   }
   delete schema.anyOf
   Object.assign(schema, { ...typed, ...schema })
+}
+
+// OpenAPI 3.0 has no const either: a single allowed value is an enum with one entry.
+function replaceConst(schema: Record<string, unknown>): void {
+  if (!('const' in schema)) return
+  schema.enum = [schema.const]
+  delete schema.const
 }
 
 function toJsonSchema(schema: z.ZodTypeAny, schemaName: string): Record<string, unknown> {

@@ -145,7 +145,9 @@
         "properties": {
           "confirmationText": {
             "type": "string",
-            "const": "DELETE"
+            "enum": [
+              "DELETE"
+            ]
           }
         },
         "required": [
@@ -823,7 +825,9 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "const": true
+            "enum": [
+              true
+            ]
           },
           "results": {
             "type": "array",
@@ -2471,7 +2475,9 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "const": true
+            "enum": [
+              true
+            ]
           }
         },
         "required": [

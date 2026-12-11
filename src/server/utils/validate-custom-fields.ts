@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AppError, ResourceError } from '@/lib/errors'
 import { validateData } from '@/server/utils/validation'
+import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import { CustomFieldType, type Prisma } from '@orm/client'
 
 type PrismaTransactionClient = Omit<
@@ -56,11 +57,11 @@ export async function validateCustomFields(
       (cfv) => cfv.customFieldDefinitionId === requiredField.id,
     )
 
-    if (!providedValue) return true // Field is missing
+    if (!providedValue || isCustomFieldValueEmpty(providedValue.value)) return true
 
     // Validate the value based on field type
     try {
-      validateFieldValue(requiredField, providedValue.value ?? null)
+      validateFieldValue(requiredField, providedValue.value)
       return false // Field is valid
     } catch {
       return true // Field is invalid
