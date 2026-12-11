@@ -68,6 +68,7 @@ const fields = [
   }),
 ]
 let definitions = fields.map((field) => ({ ...field, emulator, category: null }))
+let otherEmulator: { emulator: typeof emulator; definitions: typeof definitions } | null = null
 const values = [
   { customFieldDefinitionId: fieldId(10), value: '1.2.3' },
   { customFieldDefinitionId: fieldId(11), value: false },
@@ -100,11 +101,18 @@ function getAnswers(): ApiAnswers {
     'users.me': () => ({ id: userId }),
     'games.byId': () => game,
     'games.get': () => ({ games: [game], pagination }),
-    'emulators.get': () => ({ emulators: [emulator], pagination }),
+    'emulators.get': () => ({
+      emulators: otherEmulator ? [emulator, otherEmulator.emulator] : [emulator],
+      pagination,
+    }),
     'devices.options': () => ({ devices: [device], hasMore: false }),
     'cpus.options': () => ({ cpus: [cpu], hasMore: false }),
     'gpus.options': () => ({ gpus: [], hasMore: false }),
-    'customFieldDefinitions.getByEmulator': () => definitions,
+    'customFieldDefinitions.getByEmulator': (input) =>
+      (input as RouterInput['customFieldDefinitions']['getByEmulator']).emulatorId ===
+      otherEmulator?.emulator.id
+        ? otherEmulator.definitions
+        : definitions,
     'listings.performanceScales': () => performance,
     'performanceScales.get': () => performance,
     'pcListings.presets.get': () => [],
@@ -117,6 +125,7 @@ beforeEach(() => {
   storage.clear()
   vi.clearAllMocks()
   emulator.name = 'Test Emulator'
+  otherEmulator = null
   definitions = fields.map((field) => ({ ...field, emulator, category: null }))
   mocks.handheld
     .mockReset()
@@ -263,6 +272,37 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     await screen.findByLabelText('New field')
     expect(screen.getByLabelText('Emulator Version')).toHaveValue('Manual version')
     expect(screen.queryByRole('button', { name: 'Use last settings' })).not.toBeInTheDocument()
+  })
+
+  it('starts with clean settings after switching to an emulator that has more of them', async () => {
+    const other = { ...emulator, id: fieldId(20), name: 'Other Emulator' }
+    const otherFields = [21, 22, 23, 24].map((id) =>
+      customField(id, CustomFieldType.TEXT, { label: `Other setting ${id}` }),
+    )
+    otherEmulator = {
+      emulator: other,
+      definitions: otherFields.map((field) => ({ ...field, emulator: other, category: null })),
+    }
+    await prepareForm(kind)
+    fireEvent.change(screen.getByLabelText('Emulator Version'), { target: { value: '1.2.3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Change emulator' }))
+    await chooseOption('Emulator', other.name, /Other Emulator/)
+    expect(await screen.findByLabelText('Other setting 21')).toHaveValue('')
+    fireEvent.change(screen.getByLabelText('Other setting 24'), { target: { value: 'New' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create Compatibility Report' }))
+    const mutation = kind === 'handheld' ? mocks.handheld : mocks.pc
+    await waitFor(() => expect(mutation).toHaveBeenCalledOnce())
+    expect(mutation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        emulatorId: other.id,
+        customFieldValues: [
+          { customFieldDefinitionId: fieldId(21), value: null },
+          { customFieldDefinitionId: fieldId(22), value: null },
+          { customFieldDefinitionId: fieldId(23), value: null },
+          { customFieldDefinitionId: fieldId(24), value: 'New' },
+        ],
+      }),
+    )
   })
 
   it('saves the submitted snapshot only after a successful report', async () => {
