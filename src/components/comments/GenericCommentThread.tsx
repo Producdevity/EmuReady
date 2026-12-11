@@ -22,7 +22,9 @@ import {
   Select,
   type SelectChoice,
 } from '@/components/ui'
+import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import getErrorMessage from '@/utils/getErrorMessage'
 import { hasRolePermission, canEditComment, canDeleteComment } from '@/utils/permissions'
 import { Role } from '@orm'
 import { CommentVotes } from './CommentVotes'
@@ -77,7 +79,7 @@ interface Props<TSort extends string> {
 
   // Callbacks
   onRefresh: () => void
-  onVote: (commentId: string, isUpvote: boolean) => void
+  onVote: (commentId: string, isUpvote: boolean) => Promise<unknown>
   onDelete: (commentId: string) => Promise<void>
   onBlockUser?: (user: CommentUser) => void
 
@@ -107,8 +109,11 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
       confirmText: 'Delete',
     })
 
-    if (confirmed) {
+    if (!confirmed) return
+    try {
       await props.onDelete(commentId)
+    } catch (error) {
+      toast.error(`Failed to delete comment: ${getErrorMessage(error)}`)
     }
   }
 
@@ -172,7 +177,11 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
         })
 
         if (!confirmed) return
-        await props.onUnpin()
+        try {
+          await props.onUnpin()
+        } catch (error) {
+          toast.error(`Failed to unpin comment: ${getErrorMessage(error)}`)
+        }
         return
       }
 
@@ -190,10 +199,14 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
 
       if (!confirmed) return
 
-      await props.onPin({
-        commentId: comment.id,
-        replaceExisting: Boolean(hasDifferentPinned),
-      })
+      try {
+        await props.onPin({
+          commentId: comment.id,
+          replaceExisting: Boolean(hasDifferentPinned),
+        })
+      } catch (error) {
+        toast.error(`Failed to pin comment: ${getErrorMessage(error)}`)
+      }
     }
 
     return (
