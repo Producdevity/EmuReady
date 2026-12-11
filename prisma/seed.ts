@@ -22,6 +22,20 @@ import { batchOperations } from '../src/server/utils/transactions'
 
 const prisma = createPrismaClient()
 
+const SEED_OPTIONS = [
+  '--clear',
+  '--clear-test-data',
+  '--socs-only',
+  '--devices-only',
+  '--emulators-only',
+  '--custom-fields-only',
+  '--pc-listings-only',
+  '--cpus-only',
+  '--gpus-only',
+  '--custom-field-configs-only',
+  '--dry-run',
+]
+
 async function clearDb() {
   console.warn('🗑️ Clearing database...')
   console.warn('I hope you know what you are doing 😅')
@@ -62,6 +76,12 @@ async function clearDb() {
 
 async function main() {
   const args = process.argv.slice(2)
+  const unknownOptions = args.filter((arg) => !SEED_OPTIONS.includes(arg))
+  if (unknownOptions.length > 0) {
+    throw new Error(
+      `Unknown seed option: ${unknownOptions.join(', ')}. Supported options: ${SEED_OPTIONS.join(', ')}`,
+    )
+  }
   const clearDbArg = args.includes('--clear')
   const clearDbTestDataArg = args.includes('--clear-test-data')
   const seedSocsOnly = args.includes('--socs-only')

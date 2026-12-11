@@ -53,6 +53,7 @@ function toExisting(config: CustomFieldConfig): ExistingEmulator {
       id: field.name,
       category: category === null ? null : { name: category },
       options: options.length > 0 ? options : null,
+      _count: { listingValues: 0, pcListingValues: 0 },
     })),
   }
 }

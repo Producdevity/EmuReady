@@ -1,8 +1,10 @@
 import { isDeepStrictEqual } from 'node:util'
+import { toConfigField } from '@/features/emulators/custom-field-config/server/config.mapper'
 import {
   type ConfigField,
   type CustomFieldConfig,
 } from '@/features/emulators/custom-field-config/shared/config.schemas'
+import { findIncompatibleChange } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { Prisma, type PrismaClient } from '@orm/client'
 
 const MANAGED_ATTRIBUTES = [
@@ -41,6 +43,7 @@ const emulatorSelect = {
       isRequired: true,
       displayOrder: true,
       categoryOrder: true,
+      _count: { select: { listingValues: true, pcListingValues: true } },
     },
   },
 } satisfies Prisma.EmulatorSelect
@@ -72,15 +75,18 @@ export function planCustomFieldSync(existing: ExistingEmulator, config: CustomFi
   const fieldByName = new Map(existing.customFieldDefinitions.map((item) => [item.name, item]))
   const managedNames = new Set(config.fields.map((field) => field.name))
 
-  const typeConflicts = config.fields.flatMap((field) => {
+  const conflicts = config.fields.flatMap((field) => {
     const current = fieldByName.get(field.name)
-    return current && current.type !== field.type
-      ? [`${field.name} is ${current.type}, expected ${field.type}`]
-      : []
+    if (!current) return []
+    if (current.type !== field.type)
+      return [`${field.name} is ${current.type}, expected ${field.type}`]
+    if (current._count.listingValues + current._count.pcListingValues === 0) return []
+    const change = findIncompatibleChange(toConfigField(current), field)
+    return change ? [`cannot ${change} ${field.name} because reports use it`] : []
   })
-  if (typeConflicts.length > 0) {
+  if (conflicts.length > 0) {
     throw new Error(
-      `${existing.name}: refusing to change the type of existing custom fields: ${typeConflicts.join('; ')}`,
+      `${existing.name}: refusing to change custom fields that would break existing reports: ${conflicts.join('; ')}`,
     )
   }
 
@@ -199,8 +205,9 @@ export interface EmulatorCustomFieldConfig {
 }
 
 /**
- * Creates and updates the listed categories and fields. Fields an admin added are left alone, and
- * an existing field's type is never changed, because reports store values of that type.
+ * Creates and updates the listed categories and fields. Fields an admin added are left alone. An
+ * existing field's type never changes, and a field that reports use keeps every option and the
+ * whole range those reports may hold, matching the admin configuration editor.
  */
 export async function syncCustomFieldConfigs(
   prisma: PrismaClient,
