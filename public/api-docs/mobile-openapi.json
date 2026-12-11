@@ -328,7 +328,8 @@
               },
               "page": {
                 "type": "integer",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": true,
+                "minimum": 0
               },
               "offset": {
                 "type": "integer",
@@ -336,7 +337,8 @@
               },
               "limit": {
                 "type": "integer",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": true,
+                "minimum": 0
               },
               "hasNextPage": {
                 "type": "boolean"
@@ -1572,7 +1574,8 @@
               },
               "page": {
                 "type": "integer",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": true,
+                "minimum": 0
               },
               "offset": {
                 "type": "integer",
@@ -1580,7 +1583,8 @@
               },
               "limit": {
                 "type": "integer",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": true,
+                "minimum": 0
               },
               "hasNextPage": {
                 "type": "boolean"

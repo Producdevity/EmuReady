@@ -141,7 +141,7 @@ describe('generated mobile numeric input contracts', () => {
   )
 })
 
-describe('generated nullable contracts', () => {
+describe('OpenAPI 3.0 schema rules', () => {
   const file = resolve(import.meta.dirname, '../../../public/api-docs/mobile-openapi.json')
   const text = readFileSync(file, 'utf8')
 
@@ -152,6 +152,19 @@ describe('generated nullable contracts', () => {
   it('lists a single allowed value as an enum, because OpenAPI 3.0 has no const', () => {
     expect(text).not.toMatch(/"const":/)
     expect(text).toMatch(/"enum":\s*\[\s*"DELETE"\s*\]/)
+  })
+
+  it('writes exclusive bounds as flags, because OpenAPI 3.0 does not allow numbers there', () => {
+    expect(text).not.toMatch(/"exclusive(Minimum|Maximum)":\s*-?\d/)
+
+    const { schemas } = z
+      .object({ components: z.object({ schemas: z.record(z.unknown()) }) })
+      .parse(JSON.parse(text)).components
+    expect(schemas.MobileCpuListResponseSchema).toMatchObject({
+      properties: {
+        pagination: { properties: { page: { minimum: 0, exclusiveMinimum: true } } },
+      },
+    })
   })
 
   it.each(['UpdateListingSchema', 'UpdatePcListingSchema'])(
