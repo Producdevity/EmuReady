@@ -150,6 +150,7 @@ export function GameEditModal(props: Props) {
               Game Images
             </legend>
             <SegmentedControl
+              label="Image to edit"
               options={[
                 { value: 'imageUrl', label: imageLabels.imageUrl },
                 { value: 'boxartUrl', label: imageLabels.boxartUrl },

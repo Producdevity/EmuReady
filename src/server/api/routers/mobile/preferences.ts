@@ -64,7 +64,7 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
 
   profile: mobileProtectedProcedure.input(GetUserProfileSchema).query(async ({ ctx, input }) => {
     const access = await checkProfileAccess(ctx.prisma, input.userId, {
-      currentUserId: ctx.viewerId ?? undefined,
+      currentUserId: ctx.session.user.id,
       currentUserRole: ctx.session.user.role,
     })
 

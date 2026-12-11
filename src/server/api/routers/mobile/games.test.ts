@@ -30,21 +30,22 @@ vi.mock('@/server/db', () => ({ prisma: {} }))
 const { prisma } = await import('@/server/db')
 const { mobileGamesRouter } = await import('./games')
 
-const KEY_OWNER_ID = '00000000-0000-4000-a000-000000000001'
 const VIEWER_ID = '00000000-0000-4000-a000-000000000002'
 
 function createCaller(viewerId: string | null) {
   return mobileGamesRouter.createCaller({
-    session: {
-      user: {
-        id: viewerId ?? KEY_OWNER_ID,
-        email: 'user@example.com',
-        name: 'User',
-        role: Role.USER,
-        permissions: [],
-        showNsfw: false,
-      },
-    },
+    session: viewerId
+      ? {
+          user: {
+            id: viewerId,
+            email: 'user@example.com',
+            name: 'User',
+            role: Role.USER,
+            permissions: [],
+            showNsfw: false,
+          },
+        }
+      : null,
     viewerId,
     prisma,
     headers: new Headers(),
@@ -73,7 +74,7 @@ describe('mobile games.batchBySteamAppIds', () => {
     )
   })
 
-  it("does not apply the API key owner's blocks when no user is signed in", async () => {
+  it('applies no blocks when no user is signed in', async () => {
     await createCaller(null).batchBySteamAppIds({ steamAppIds: ['220'] })
 
     expect(mocks.lookupGamesBySteamAppIds).toHaveBeenCalledWith(

@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { RangeInput } from './RangeInput'
 
-function Resolution(props: { decimals?: number }) {
-  const [value, setValue] = useState(100)
+function Resolution(props: { decimals?: number; isRequired?: boolean; initial?: number | null }) {
+  const [value, setValue] = useState(props.initial === undefined ? 100 : props.initial)
   return (
     <>
       <label htmlFor="resolution">Resolution</label>
@@ -18,6 +18,7 @@ function Resolution(props: { decimals?: number }) {
         max={400}
         decimals={props.decimals ?? 0}
         unit="%"
+        aria-required={props.isRequired}
       />
       <output>{value}</output>
     </>
@@ -51,8 +52,61 @@ describe('RangeInput', () => {
     expect(screen.getByRole('status')).toHaveTextContent(expected)
   })
 
-  it('keeps the previous value when the field is left empty', async () => {
+  it('shows no number until one is set', async () => {
+    render(<Resolution initial={null} />)
+
+    expect(getNumberField()).toHaveValue(null)
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', 'Not set')
+
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '60' } })
+
+    expect(getNumberField()).toHaveValue(60)
+    expect(screen.getByRole('slider')).not.toHaveAttribute('aria-valuetext')
+  })
+
+  it('sets the minimum when the unset slider is clicked there', async () => {
+    render(<Resolution initial={null} />)
+
+    await userEvent.click(screen.getByRole('slider'))
+
+    expect(getNumberField()).toHaveValue(50)
+  })
+
+  it.each([
+    ['{ArrowDown}', 50],
+    ['{ArrowLeft}', 50],
+    ['{Shift}', null],
+  ])('answers %s on the unset slider with %s', async (key, expected) => {
+    render(<Resolution initial={null} />)
+
+    await userEvent.tab()
+    expect(screen.getByRole('slider')).toHaveFocus()
+    await userEvent.keyboard(key)
+
+    expect(getNumberField()).toHaveValue(expected)
+  })
+
+  it('does not set a number when an empty field is only visited', async () => {
+    render(<Resolution initial={null} />)
+
+    await userEvent.click(getNumberField())
+    await userEvent.tab()
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
+  it('removes the number when an optional field is left empty', async () => {
     render(<Resolution />)
+
+    await userEvent.clear(getNumberField())
+    await userEvent.tab()
+
+    expect(getNumberField()).toHaveValue(null)
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
+  it('keeps the previous number when a required field is left empty', async () => {
+    render(<Resolution isRequired />)
 
     await userEvent.clear(getNumberField())
     await userEvent.tab()

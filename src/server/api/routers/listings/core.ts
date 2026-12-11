@@ -33,7 +33,7 @@ import {
 import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
-import { normalizeCustomFieldValues } from '@/server/utils/custom-field-values'
+import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { withSavepoint } from '@/server/utils/transactions'
@@ -42,7 +42,7 @@ import { updateListingVoteCounts } from '@/server/utils/vote-counts'
 import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { ms } from '@/utils/time'
-import { ApprovalStatus, Prisma, Role, TrustAction, type Vote } from '@orm/client'
+import { ApprovalStatus, Role, TrustAction, type Vote } from '@orm/client'
 
 const EDIT_TIME_LIMIT_MINUTES = 60
 const EDIT_TIME_LIMIT = ms.minutes(EDIT_TIME_LIMIT_MINUTES)
@@ -180,7 +180,6 @@ export const coreRouter = createTRPCRouter({
       userRole: ctx.session.user.role,
       ...payload,
       notes: payload.notes ?? null,
-      customFieldValues: normalizeCustomFieldValues(payload.customFieldValues),
     })
 
     // Post-create side effects (trust, cache)
@@ -453,27 +452,20 @@ export const coreRouter = createTRPCRouter({
 
     // Update the listing using a transaction to handle custom fields
     return await ctx.prisma.$transaction(async (tx) => {
-      // Validate custom fields if provided
-      if (input.customFieldValues && input.customFieldValues.length > 0) {
+      if (input.customFieldValues) {
         await withSavepoint(tx, 'validate-custom-fields', async () => {
           await validateCustomFields(tx, listing.emulatorId, input.customFieldValues)
         })
       }
 
-      // Delete existing custom field values
       if (input.customFieldValues) {
         await tx.listingCustomFieldValue.deleteMany({ where: { listingId: input.id } })
-
-        // Create new custom field values
-        if (input.customFieldValues.length > 0) {
-          await tx.listingCustomFieldValue.createMany({
-            data: input.customFieldValues.map((cfv) => ({
-              listingId: input.id,
-              customFieldDefinitionId: cfv.customFieldDefinitionId,
-              value: cfv.value === null || cfv.value === undefined ? Prisma.JsonNull : cfv.value,
-            })),
-          })
-        }
+        await tx.listingCustomFieldValue.createMany({
+          data: toCustomFieldValueRows(input.customFieldValues).map((row) => ({
+            listingId: input.id,
+            ...row,
+          })),
+        })
       }
 
       // Update the listing

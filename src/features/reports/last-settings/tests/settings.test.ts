@@ -114,6 +114,21 @@ describe('saved emulator settings', () => {
     expect(hasCustomSettingsDraft([], fields)).toBe(false)
   })
 
+  it('does not mistake a field that was emptied again for a draft', () => {
+    const fields = [customField(10), customField(11, CustomFieldType.SELECT)]
+    const values = ['', null].map((value, index) => ({
+      customFieldDefinitionId: fieldId(index + 10),
+      value,
+    }))
+    expect(hasCustomSettingsDraft(values, fields)).toBe(false)
+  })
+
+  it('recognizes a cleared default as a draft', () => {
+    const fields = [customField(10, CustomFieldType.BOOLEAN, { defaultValue: true })]
+    const values = [{ customFieldDefinitionId: fieldId(10), value: null }]
+    expect(hasCustomSettingsDraft(values, fields)).toBe(true)
+  })
+
   it('returns an empty snapshot after a successful submission without custom values', () => {
     expect(createLastEmulatorSettings(undefined)).toEqual({ version: 1, values: [] })
   })

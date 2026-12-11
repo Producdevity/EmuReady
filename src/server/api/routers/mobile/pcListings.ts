@@ -26,6 +26,7 @@ import {
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { listingStatsCache } from '@/server/utils/cache'
 import { paginate } from '@/server/utils/pagination'
+import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { isModerator } from '@/utils/permissions'
 import { Prisma, ApprovalStatus, TrustAction } from '@orm/client'
@@ -183,9 +184,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       os: input.os,
       osVersion: input.osVersion,
       notes: input.notes ?? null,
-      customFieldValues: (input.customFieldValues
-        ? (input.customFieldValues as { customFieldDefinitionId: string; value: unknown }[])
-        : null) as { customFieldDefinitionId: string; value: unknown }[] | null,
+      customFieldValues: input.customFieldValues,
     })
 
     await applyTrustAction({
@@ -231,13 +230,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       data: {
         ...updateData,
         customFieldValues: customFieldValues
-          ? {
-              deleteMany: {},
-              create: customFieldValues.map((cfv) => ({
-                customFieldDefinitionId: cfv.customFieldDefinitionId,
-                value: cfv.value === null || cfv.value === undefined ? Prisma.JsonNull : cfv.value,
-              })),
-            }
+          ? { deleteMany: {}, create: toCustomFieldValueRows(customFieldValues) }
           : undefined,
       },
       include: {

@@ -6,12 +6,16 @@ import { type UpdatePcListingAdminSchema } from '@/schemas/pcListing'
 import { recordReportDecision } from '@/server/notifications/events/report-events'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
-import { toPrismaCustomFieldValue } from '@/server/utils/prisma-json'
+import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { ApprovalStatus, Prisma } from '@orm'
 import { type PrismaClient } from '@orm/client'
 import { ApprovalTrustRepository } from './approval-trust.repository'
-import { HANDHELD_APPROVAL_SELECT, PC_APPROVAL_SELECT } from './persistence/report-approval.prisma'
+import {
+  HANDHELD_APPROVAL_SELECT,
+  PC_APPROVAL_SELECT,
+  REQUIRED_ANSWER_SELECT,
+} from './persistence/report-approval.prisma'
 
 interface Target {
   reportId: string
@@ -99,6 +103,20 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
     return verification !== null
   }
 
+  /** The report's answers to settings that its emulator requires. */
+  requiredAnswers(target: Target, emulatorId: string) {
+    const customFieldDefinition = { emulatorId, isRequired: true }
+    return target.reportType === 'handheld'
+      ? this.prisma.listingCustomFieldValue.findMany({
+          where: { listingId: target.reportId, customFieldDefinition },
+          select: REQUIRED_ANSWER_SELECT,
+        })
+      : this.prisma.pcListingCustomFieldValue.findMany({
+          where: { pcListingId: target.reportId, customFieldDefinition },
+          select: REQUIRED_ANSWER_SELECT,
+        })
+  }
+
   setStatus(
     input: Target & {
       status: ApprovalStatus
@@ -163,15 +181,12 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
         })
         if (customFieldValues) {
           await this.prisma.listingCustomFieldValue.deleteMany({ where: { listingId: id } })
-          if (customFieldValues.length > 0) {
-            await this.prisma.listingCustomFieldValue.createMany({
-              data: customFieldValues.map((field) => ({
-                listingId: id,
-                customFieldDefinitionId: field.customFieldDefinitionId,
-                value: toPrismaCustomFieldValue(field.value),
-              })),
-            })
-          }
+          await this.prisma.listingCustomFieldValue.createMany({
+            data: toCustomFieldValueRows(customFieldValues).map((row) => ({
+              listingId: id,
+              ...row,
+            })),
+          })
         }
         return { ...updated, reportType: 'handheld' as const }
       },
@@ -197,17 +212,14 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
           },
           select: PC_APPROVAL_SELECT,
         })
-        if (customFieldValues !== undefined) {
+        if (customFieldValues) {
           await this.prisma.pcListingCustomFieldValue.deleteMany({ where: { pcListingId: id } })
-          if (customFieldValues.length > 0) {
-            await this.prisma.pcListingCustomFieldValue.createMany({
-              data: customFieldValues.map((field) => ({
-                pcListingId: id,
-                customFieldDefinitionId: field.customFieldDefinitionId,
-                value: toPrismaCustomFieldValue(field.value),
-              })),
-            })
-          }
+          await this.prisma.pcListingCustomFieldValue.createMany({
+            data: toCustomFieldValueRows(customFieldValues).map((row) => ({
+              pcListingId: id,
+              ...row,
+            })),
+          })
         }
         return { ...updated, reportType: 'pc' as const }
       },

@@ -91,23 +91,16 @@ async function fillEmptyTextInputs(page: Page) {
   }
 }
 
-async function checkRequiredBooleanFields(page: Page) {
-  const checkboxes = page.locator('form input[type="checkbox"]')
-  const checkboxCount = await checkboxes.count()
-
-  for (let i = 0; i < checkboxCount; i++) {
-    const checkbox = checkboxes.nth(i)
-    if (!(await checkbox.isVisible())) continue
-    if (await checkbox.isChecked()) continue
-    await checkbox.check()
-  }
+async function answerRequiredBooleanFields(page: Page) {
+  const fields = page.locator('form [role="radiogroup"][aria-required="true"]')
+  for (const field of await fields.all()) await field.locator('label').last().click()
 }
 
 async function fillAllRequiredCustomFields(page: Page) {
   await fillEmptySelects(page)
   await fillRequiredPickers(page)
   await fillEmptyTextInputs(page)
-  await checkRequiredBooleanFields(page)
+  await answerRequiredBooleanFields(page)
 }
 
 export async function createHandheldListing(page: Page): Promise<void> {

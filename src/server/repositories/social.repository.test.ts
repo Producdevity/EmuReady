@@ -579,7 +579,7 @@ describe('SocialRepository', () => {
       vi.mocked(prisma.listing.count).mockResolvedValueOnce(1)
       vi.mocked(prisma.pcListing.count).mockResolvedValueOnce(1)
 
-      const result = await repository.getActivityFeed('me', 'me', 1, 10)
+      const result = await repository.getActivityFeed('me', 1, 10)
 
       expect(result.items[0]).toEqual({ type: 'pcListing', data: pcListing })
       expect(result.items[1]).toEqual({ type: 'listing', data: listing })
@@ -589,7 +589,7 @@ describe('SocialRepository', () => {
     it('should return empty when scope: following and user follows nobody', async () => {
       vi.mocked(prisma.userFollow.findMany).mockResolvedValueOnce([])
 
-      const result = await repository.getActivityFeed('me', 'me', 1, 10, { scope: 'following' })
+      const result = await repository.getActivityFeed('me', 1, 10, { scope: 'following' })
 
       expect(result.items).toEqual([])
       expect(result.pagination.total).toBe(0)
@@ -608,7 +608,7 @@ describe('SocialRepository', () => {
       vi.mocked(prisma.listing.count).mockResolvedValueOnce(0)
       vi.mocked(prisma.pcListing.count).mockResolvedValueOnce(0)
 
-      await repository.getActivityFeed('me', 'me', 1, 10)
+      await repository.getActivityFeed('me', 1, 10)
 
       expect(prisma.listing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -620,33 +620,12 @@ describe('SocialRepository', () => {
       )
     })
 
-    it('applies no blocks without a viewer, while still scoping to the follows', async () => {
-      vi.mocked(prisma.userFollow.findMany).mockResolvedValueOnce([{ followingId: 'u1' }] as never)
-      vi.mocked(prisma.listing.findMany).mockResolvedValueOnce([])
-      vi.mocked(prisma.pcListing.findMany).mockResolvedValueOnce([])
-      vi.mocked(prisma.listing.count).mockResolvedValueOnce(0)
-      vi.mocked(prisma.pcListing.count).mockResolvedValueOnce(0)
-
-      await repository.getActivityFeed('key-owner', null, 1, 10)
-
-      expect(prisma.userFollow.findMany).toHaveBeenCalledWith({
-        where: { followerId: 'key-owner' },
-        select: { followingId: true },
-      })
-      expect(prisma.userBlock.findMany).not.toHaveBeenCalled()
-      expect(prisma.listing.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.not.objectContaining({ AND: expect.anything() }),
-        }),
-      )
-    })
-
     it('should filter by type: listing (no pcListings fetched)', async () => {
       vi.mocked(prisma.userFollow.findMany).mockResolvedValueOnce([{ followingId: 'u1' }] as never)
       vi.mocked(prisma.listing.findMany).mockResolvedValueOnce([])
       vi.mocked(prisma.listing.count).mockResolvedValueOnce(0)
 
-      const result = await repository.getActivityFeed('me', 'me', 1, 10, { type: 'listing' })
+      const result = await repository.getActivityFeed('me', 1, 10, { type: 'listing' })
 
       expect(prisma.pcListing.findMany).not.toHaveBeenCalled()
       expect(result.items).toEqual([])
@@ -657,7 +636,7 @@ describe('SocialRepository', () => {
       vi.mocked(prisma.pcListing.findMany).mockResolvedValueOnce([])
       vi.mocked(prisma.pcListing.count).mockResolvedValueOnce(0)
 
-      const result = await repository.getActivityFeed('me', 'me', 1, 10, { type: 'pcListing' })
+      const result = await repository.getActivityFeed('me', 1, 10, { type: 'pcListing' })
 
       expect(prisma.listing.findMany).not.toHaveBeenCalled()
       expect(result.items).toEqual([])
