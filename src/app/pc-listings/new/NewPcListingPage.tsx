@@ -87,6 +87,8 @@ function AddPcListingPage() {
     onGameChange: (gameId) => setCoreField('gameId', gameId),
     onEmulatorChange: (emulatorId) => {
       setCoreField('emulatorId', emulatorId)
+      // Leftover registrations would leave gaps in the answers of an emulator with more settings.
+      form.unregister('customFieldValues')
       form.setValue('customFieldValues', [])
     },
   })

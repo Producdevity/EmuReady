@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { logAudit } from '@/server/services/audit.service'
 import { restoreUserVotes } from '@/server/services/vote-nullification.service'
+import { PERMISSIONS } from '@/utils/permission-system'
 import { NotificationEventType, NotificationSubjectType, type Prisma, Role } from '@orm/client'
 import { userBansRouter } from './userBans'
 
@@ -53,7 +54,7 @@ const caller = userBansRouter.createCaller({
       name: 'Admin',
       email: 'admin@example.com',
       role: Role.ADMIN,
-      permissions: [],
+      permissions: [PERMISSIONS.MANAGE_USER_BANS],
       showNsfw: false,
     },
   },

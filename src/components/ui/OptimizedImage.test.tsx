@@ -17,11 +17,11 @@ describe('OptimizedImage', () => {
     while (cover().src !== PLACEHOLDER) fireEvent.error(cover())
   }
 
-  it('shows the spinner until the image has loaded', () => {
+  it('shows the spinner until the image has loaded', async () => {
     const view = render(<OptimizedImage src="https://example.com/first.png" alt="Cover" />)
     expect(cover()).toHaveClass('opacity-0')
     fireEvent.load(cover())
-    expect(cover()).toHaveClass('opacity-100')
+    await waitFor(() => expect(cover()).toHaveClass('opacity-100'))
 
     view.rerender(<OptimizedImage src="https://example.com/second.png" alt="Cover" />)
     expect(cover()).toHaveAttribute('src', 'https://example.com/second.png')

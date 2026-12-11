@@ -99,6 +99,8 @@ function AddListingPage() {
     onEmulatorChange: (emulatorId) => {
       latestImportRef.current += 1
       setCoreField('emulatorId', emulatorId)
+      // Leftover registrations would leave gaps in the answers of an emulator with more settings.
+      form.unregister('customFieldValues')
       form.setValue('customFieldValues', [])
       setImportFeedback(EMPTY_IMPORT_FEEDBACK)
     },
