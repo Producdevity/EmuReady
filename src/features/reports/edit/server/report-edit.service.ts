@@ -4,19 +4,14 @@ import { invalidateListingsSeo, invalidatePcListingsSeo } from '@/server/cache/i
 import { invalidateCatalogCompatibilityCacheForDevice } from '@/server/utils/cache/instances'
 import { ApprovalStatus } from '@orm'
 import { type PrismaClient } from '@orm/client'
+import { type ReportEditAccess } from '../shared/report-edit.schemas'
+import { type ReportEditRecord } from './persistence/report-edit.prisma'
 import { EDIT_WINDOW_MINUTES, getReportEditAccess, type EditActor } from './report-edit.policy'
 import {
   ReportEditRepository,
   type HandheldEditInput,
   type PcEditInput,
 } from './report-edit.repository'
-
-interface EditedReport {
-  authorId: string | null
-  status: ApprovalStatus
-  processedAt: Date | null
-  emulatorId: string
-}
 
 export class ReportEditService {
   constructor(private readonly repository: ReportEditRepository) {}
@@ -31,7 +26,7 @@ export class ReportEditService {
 
   async updateHandheld(input: HandheldEditInput, actor: EditActor): Promise<{ id: string }> {
     const report = await this.repository.transaction(async (repository) => {
-      const current = await repository.findHandheld(input.id)
+      const current = await repository.findHandheldForUpdate(input.id)
       if (!current) return ResourceError.listing.notFound()
       await this.assertCanSave(repository, 'handheld', current, input, actor)
       await repository.updateHandheld(input)
@@ -44,7 +39,7 @@ export class ReportEditService {
 
   async updatePc(input: PcEditInput, actor: EditActor): Promise<{ id: string }> {
     const report = await this.repository.transaction(async (repository) => {
-      const current = await repository.findPc(input.id)
+      const current = await repository.findPcForUpdate(input.id)
       if (!current) return ResourceError.pcListing.notFound()
       await this.assertCanSave(repository, 'pc', current, input, actor)
       await repository.updatePc(input)
@@ -54,21 +49,18 @@ export class ReportEditService {
     return { id: report.id }
   }
 
-  private access(reportType: ListingType, report: EditedReport | null, actor: EditActor) {
-    if (!report) return reportErrors(reportType).notFound()
-    const access = getReportEditAccess(report, actor)
-    return {
-      canEdit: access.canEdit,
-      isOwner: access.isOwner,
-      status: report.status,
-      remainingMinutes: access.canEdit ? access.remainingMinutes : null,
-    }
+  private access(
+    reportType: ListingType,
+    report: ReportEditRecord | null,
+    actor: EditActor,
+  ): ReportEditAccess {
+    return report ? getReportEditAccess(report, actor) : reportErrors(reportType).notFound()
   }
 
   private async assertCanSave(
     repository: ReportEditRepository,
     reportType: ListingType,
-    report: EditedReport,
+    report: ReportEditRecord,
     input: HandheldEditInput | PcEditInput,
     actor: EditActor,
   ): Promise<void> {

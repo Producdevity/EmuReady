@@ -286,7 +286,9 @@ export const GetUserListingsSchema = z.object({
 
 export const CreateListingSchema = CreateListingBaseSchema
 
-export const UpdateListingSchema = UpdateListingUserSchema.partial({ performanceId: true })
+export const UpdateListingSchema = UpdateListingUserSchema.partial({
+  performanceId: true,
+}).strict()
 
 export const DeleteListingSchema = z.object({
   id: z.string().uuid(),
@@ -548,7 +550,9 @@ export const CreatePcListingSchema = CreatePcListingBaseSchema
 export const UpdatePcListingSchema = UpdatePcListingUserSchema.extend({
   performanceId: CreatePcListingBaseSchema.shape.performanceId,
   memorySize: CreatePcListingBaseSchema.shape.memorySize,
-}).partial({ performanceId: true, memorySize: true, os: true, osVersion: true })
+})
+  .partial({ performanceId: true, memorySize: true, os: true, osVersion: true })
+  .strict()
 
 export const GetPcListingsSchema = z
   .object({

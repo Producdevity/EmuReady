@@ -237,7 +237,7 @@ export const UpdateListingUserSchema = z.object({
     .array(
       z.object({
         customFieldDefinitionId: z.string().uuid(),
-        value: JsonValueSchema,
+        value: JsonValueSchema.optional(),
       }),
     )
     .nullable()

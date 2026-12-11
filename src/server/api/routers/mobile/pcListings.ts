@@ -208,7 +208,9 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
   }),
 
   /**
-   * Update a PC listing
+   * Change the performance, memory, operating system, notes and custom fields of a PC report. The
+   * game, CPU, GPU and emulator are fixed once a report exists; a request that contains them is
+   * refused.
    */
   update: mobileProtectedProcedure.input(UpdatePcListingSchema).mutation(async ({ ctx, input }) => {
     const user = ctx.session.user
@@ -216,7 +218,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     const updated = await new PcListingsRepository(ctx.prisma).getByIdWithDetails(
       input.id,
       isModerator(user.role),
-      user.id,
+      ctx.viewerId ?? undefined,
     )
     return updated ?? ResourceError.pcListing.notFound()
   }),

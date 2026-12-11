@@ -20,7 +20,7 @@ describe('getReportEditAccess', () => {
   it('lets the author edit a pending report without a time limit', () => {
     expect(getReportEditAccess(report(ApprovalStatus.PENDING), author, NOW)).toEqual({
       canEdit: true,
-      isOwner: true,
+      grant: 'pending',
       remainingMinutes: null,
     })
   })
@@ -32,7 +32,7 @@ describe('getReportEditAccess', () => {
   ])('lets the author edit %s minutes after approval', (minutes, remainingMinutes) => {
     expect(getReportEditAccess(report(ApprovalStatus.APPROVED, minutes), author, NOW)).toEqual({
       canEdit: true,
-      isOwner: true,
+      grant: 'edit-window',
       remainingMinutes,
     })
   })
@@ -44,7 +44,6 @@ describe('getReportEditAccess', () => {
   ])('refuses the author %s', (_case, target, refusal) => {
     expect(getReportEditAccess(target, author, NOW)).toEqual({
       canEdit: false,
-      isOwner: true,
       refusal,
     })
   })
@@ -53,7 +52,6 @@ describe('getReportEditAccess', () => {
     const other = { id: 'other-1', role: Role.DEVELOPER }
     expect(getReportEditAccess(report(ApprovalStatus.PENDING), other, NOW)).toEqual({
       canEdit: false,
-      isOwner: false,
       refusal: 'not-owner',
     })
   })
@@ -66,8 +64,15 @@ describe('getReportEditAccess', () => {
     const moderator = { id: 'moderator-1', role: Role.MODERATOR }
     expect(getReportEditAccess(target, moderator, NOW)).toEqual({
       canEdit: true,
-      isOwner: false,
+      grant: 'moderator',
       remainingMinutes: null,
+    })
+  })
+
+  it('treats a moderator as a moderator on their own report', () => {
+    const moderator = { id: author.id, role: Role.MODERATOR }
+    expect(getReportEditAccess(report(ApprovalStatus.PENDING), moderator, NOW)).toMatchObject({
+      grant: 'moderator',
     })
   })
 })

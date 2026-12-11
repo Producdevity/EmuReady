@@ -5,6 +5,7 @@ import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
 import { coreRouter as pcRouter } from '@/server/api/routers/pcListings/core'
 import { ApprovalStatus, CustomFieldType, PcOs, Role, type User } from '@orm/client'
+import { getBackendPid, waitUntilBlockedBy } from './locks'
 import {
   catalog,
   createHandheldReport,
@@ -167,12 +168,102 @@ describe.each(endpoints)('editing a report: $name', (endpoint) => {
   })
 })
 
-it('returns the full report to the app after an edit', async () => {
-  const author = await createUser('author', Role.AUTHOR)
-  const id = await handheldReport(author)
-  const caller = mobileListingsRouter.createCaller(mobileContext(author))
+describe.each([
+  {
+    name: 'handheld',
+    create: handheldReport,
+    router: mobileListingsRouter,
+    vote: (userId: string, listingId: string) =>
+      db.vote.create({ data: { userId, listingId, value: true } }),
+    fixedField: 'deviceId',
+  },
+  {
+    name: 'PC',
+    create: pcReport,
+    router: mobilePcListingsRouter,
+    vote: (userId: string, pcListingId: string) =>
+      db.pcListingVote.create({ data: { userId, pcListingId, value: true } }),
+    fixedField: 'cpuId',
+  },
+])('the mobile update endpoint: $name', (report) => {
+  async function createReportWithAnswer() {
+    const author = await createUser('author', Role.AUTHOR)
+    const id = await report.create(author)
+    const field = await db.customFieldDefinition.create({
+      data: {
+        emulatorId: catalog().emulator.id,
+        name: randomUUID(),
+        label: 'Driver',
+        type: CustomFieldType.TEXT,
+      },
+    })
+    const caller = report.router.createCaller(mobileContext(author))
+    await caller.update({
+      id,
+      customFieldValues: [{ customFieldDefinitionId: field.id, value: 'Turnip' }],
+    })
+    return { author, id, field, caller }
+  }
 
-  const updated = await caller.update({ id, notes: 'Runs well' })
-  expect(updated).toMatchObject({ id, notes: 'Runs well' })
-  expect(updated).toEqual(await caller.byId({ id }))
+  it('returns the same report as the detail endpoint, with the answers and the own vote', async () => {
+    const { author, id, caller } = await createReportWithAnswer()
+    await report.vote(author.id, id)
+
+    const updated = await caller.update({ id, notes: 'Runs well' })
+    expect(updated).toMatchObject({
+      id,
+      notes: 'Runs well',
+      userVote: true,
+      customFieldValues: [{ value: 'Turnip' }],
+    })
+    expect(updated).toEqual(await caller.byId({ id }))
+  })
+
+  it('does not show the vote of the owner of an API key', async () => {
+    const { author, id } = await createReportWithAnswer()
+    await report.vote(author.id, id)
+
+    const keyCaller = report.router.createCaller({ ...mobileContext(author), viewerId: null })
+    await expect(keyCaller.update({ id, notes: 'By key' })).resolves.toMatchObject({
+      userVote: null,
+    })
+  })
+
+  it('saves an answer without a value as empty', async () => {
+    const { id, field, caller } = await createReportWithAnswer()
+    const updated = await caller.update({
+      id,
+      customFieldValues: [{ customFieldDefinitionId: field.id }],
+    })
+    expect(updated).toMatchObject({ customFieldValues: [{ value: null }] })
+  })
+
+  it('refuses a request that changes what the report is about', async () => {
+    const { id, caller } = await createReportWithAnswer()
+    const request = { id, notes: 'Other hardware', [report.fixedField]: randomUUID() }
+    await expect(caller.update(request)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    expect((await caller.byId({ id })).notes).toBeNull()
+  })
+})
+
+describe.each(endpoints)('a decision during an edit: $name', (endpoint) => {
+  it('refuses the edit when the report is rejected first', async () => {
+    const author = await createUser('author', Role.AUTHOR)
+    const id = await endpoint.create(author)
+    const decision = { status: ApprovalStatus.REJECTED, processedAt: new Date() }
+
+    let edit: Promise<PromiseSettledResult<unknown>[]> | undefined
+    await db.$transaction(async (tx) => {
+      const pid = await getBackendPid(tx)
+      await tx.listing.updateMany({ where: { id }, data: decision })
+      await tx.pcListing.updateMany({ where: { id }, data: decision })
+      edit = Promise.allSettled([endpoint.update(author, id, { notes: 'Too late' })])
+      await waitUntilBlockedBy(db, pid)
+    })
+
+    expect(await edit).toMatchObject([
+      { status: 'rejected', reason: { message: expect.stringContaining('Rejected') } },
+    ])
+    expect((await endpoint.read(id)).notes).toBeNull()
+  })
 })

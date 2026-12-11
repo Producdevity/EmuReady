@@ -191,14 +191,15 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   }),
 
   /**
-   * Update a listing
+   * Change the performance, notes and custom fields of a report. The game, device and emulator are
+   * fixed once a report exists; a request that contains them is refused.
    */
   update: mobileProtectedProcedure.input(UpdateListingSchema).mutation(async ({ ctx, input }) => {
     const user = ctx.session.user
     await createReportEditService(ctx.prisma).updateHandheld(input, user)
     return await new ListingsRepository(ctx.prisma).byIdWithAccess(
       input.id,
-      user.id,
+      ctx.viewerId ?? undefined,
       isModerator(user.role),
     )
   }),

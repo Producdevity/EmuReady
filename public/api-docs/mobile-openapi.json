@@ -595,17 +595,11 @@
                 "format": "uuid"
               },
               "page": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "default": 1
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991,
+                "default": 1,
+                "nullable": true
               },
               "limit": {
                 "type": "integer",
@@ -777,16 +771,10 @@
             "not": {}
           },
           {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {},
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false,
+            "nullable": true
           }
         ]
       },
@@ -848,190 +836,132 @@
                       "type": "string"
                     },
                     "game": {
-                      "anyOf": [
-                        {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "normalizedTitle": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "systemId": {
+                          "type": "string"
+                        },
+                        "imageUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "boxartUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bannerUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "tgdbGameId": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "metadata": {},
+                        "isErotic": {
+                          "type": "boolean"
+                        },
+                        "ageRating": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "system": {
                           "type": "object",
                           "properties": {
                             "id": {
                               "type": "string"
                             },
-                            "title": {
+                            "name": {
                               "type": "string"
                             },
-                            "normalizedTitle": {
+                            "key": {
                               "type": "string",
                               "nullable": true
-                            },
-                            "systemId": {
-                              "type": "string"
-                            },
-                            "imageUrl": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "boxartUrl": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "bannerUrl": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "tgdbGameId": {
-                              "type": "number",
-                              "nullable": true
-                            },
-                            "metadata": {},
-                            "isErotic": {
-                              "type": "boolean"
-                            },
-                            "ageRating": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "status": {
-                              "type": "string"
-                            },
-                            "createdAt": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "system": {
-                              "type": "object",
-                              "properties": {
-                                "id": {
-                                  "type": "string"
-                                },
-                                "name": {
-                                  "type": "string"
-                                },
-                                "key": {
-                                  "type": "string",
-                                  "nullable": true
-                                }
-                              },
-                              "required": [
-                                "id",
-                                "name",
-                                "key"
-                              ],
-                              "additionalProperties": true
-                            },
-                            "_count": {
-                              "type": "object",
-                              "properties": {
-                                "listings": {
-                                  "type": "number"
-                                }
-                              },
-                              "required": [
-                                "listings"
-                              ],
-                              "additionalProperties": true
-                            },
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "key"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "_count": {
+                          "type": "object",
+                          "properties": {
                             "listings": {
-                              "type": "array",
-                              "items": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "listings"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "listings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "notes": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "upvoteCount": {
+                                "type": "number"
+                              },
+                              "downvoteCount": {
+                                "type": "number"
+                              },
+                              "voteCount": {
+                                "type": "number"
+                              },
+                              "successRate": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "deviceId": {
+                                "type": "string"
+                              },
+                              "gameId": {
+                                "type": "string"
+                              },
+                              "emulatorId": {
+                                "type": "string"
+                              },
+                              "performanceId": {
+                                "type": "number"
+                              },
+                              "device": {
                                 "type": "object",
                                 "properties": {
                                   "id": {
                                     "type": "string"
                                   },
-                                  "notes": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "upvoteCount": {
-                                    "type": "number"
-                                  },
-                                  "downvoteCount": {
-                                    "type": "number"
-                                  },
-                                  "voteCount": {
-                                    "type": "number"
-                                  },
-                                  "successRate": {
-                                    "type": "number",
-                                    "nullable": true
-                                  },
-                                  "deviceId": {
+                                  "modelName": {
                                     "type": "string"
                                   },
-                                  "gameId": {
-                                    "type": "string"
-                                  },
-                                  "emulatorId": {
-                                    "type": "string"
-                                  },
-                                  "performanceId": {
-                                    "type": "number"
-                                  },
-                                  "device": {
-                                    "type": "object",
-                                    "properties": {
-                                      "id": {
-                                        "type": "string"
-                                      },
-                                      "modelName": {
-                                        "type": "string"
-                                      },
-                                      "soc": {
-                                        "anyOf": [
-                                          {
-                                            "type": "object",
-                                            "properties": {
-                                              "id": {
-                                                "type": "string"
-                                              },
-                                              "name": {
-                                                "type": "string"
-                                              },
-                                              "manufacturer": {
-                                                "type": "string",
-                                                "nullable": true
-                                              },
-                                              "architecture": {
-                                                "type": "string",
-                                                "nullable": true
-                                              },
-                                              "processNode": {
-                                                "type": "string",
-                                                "nullable": true
-                                              },
-                                              "cpuCores": {
-                                                "type": "number",
-                                                "nullable": true
-                                              },
-                                              "gpuModel": {
-                                                "type": "string",
-                                                "nullable": true
-                                              }
-                                            },
-                                            "required": [
-                                              "id",
-                                              "name",
-                                              "manufacturer",
-                                              "architecture",
-                                              "processNode",
-                                              "cpuCores",
-                                              "gpuModel"
-                                            ],
-                                            "additionalProperties": true
-                                          },
-                                          {
-                                            "type": "null"
-                                          }
-                                        ]
-                                      }
-                                    },
-                                    "required": [
-                                      "id",
-                                      "modelName",
-                                      "soc"
-                                    ],
-                                    "additionalProperties": true
-                                  },
-                                  "emulator": {
+                                  "soc": {
                                     "type": "object",
                                     "properties": {
                                       "id": {
@@ -1040,7 +970,23 @@
                                       "name": {
                                         "type": "string"
                                       },
-                                      "logo": {
+                                      "manufacturer": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "architecture": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "processNode": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "cpuCores": {
+                                        "type": "number",
+                                        "nullable": true
+                                      },
+                                      "gpuModel": {
                                         "type": "string",
                                         "nullable": true
                                       }
@@ -1048,196 +994,220 @@
                                     "required": [
                                       "id",
                                       "name",
-                                      "logo"
+                                      "manufacturer",
+                                      "architecture",
+                                      "processNode",
+                                      "cpuCores",
+                                      "gpuModel"
                                     ],
-                                    "additionalProperties": true
+                                    "additionalProperties": true,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "modelName",
+                                  "soc"
+                                ],
+                                "additionalProperties": true
+                              },
+                              "emulator": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
                                   },
-                                  "performance": {
-                                    "type": "object",
-                                    "properties": {
-                                      "id": {
-                                        "type": "number"
-                                      },
-                                      "label": {
-                                        "type": "string"
-                                      },
-                                      "rank": {
-                                        "type": "number"
-                                      },
-                                      "description": {
-                                        "type": "string",
-                                        "nullable": true
-                                      }
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "logo": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "logo"
+                                ],
+                                "additionalProperties": true
+                              },
+                              "performance": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "number"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "rank": {
+                                    "type": "number"
+                                  },
+                                  "description": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "label",
+                                  "rank",
+                                  "description"
+                                ],
+                                "additionalProperties": true
+                              },
+                              "customFieldValues": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
                                     },
-                                    "required": [
-                                      "id",
-                                      "label",
-                                      "rank",
-                                      "description"
-                                    ],
-                                    "additionalProperties": true
-                                  },
-                                  "customFieldValues": {
-                                    "type": "array",
-                                    "items": {
+                                    "listingId": {
+                                      "type": "string"
+                                    },
+                                    "customFieldDefinitionId": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "boolean"
+                                        },
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "nullable": true
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "boolean"
+                                              },
+                                              {
+                                                "type": "array",
+                                                "items": {}
+                                              },
+                                              {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "additionalProperties": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "nullable": true
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "boolean"
+                                              },
+                                              {
+                                                "type": "array",
+                                                "items": {}
+                                              },
+                                              {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "customFieldDefinition": {
                                       "type": "object",
                                       "properties": {
                                         "id": {
                                           "type": "string"
                                         },
-                                        "listingId": {
+                                        "type": {
                                           "type": "string"
                                         },
-                                        "customFieldDefinitionId": {
+                                        "label": {
                                           "type": "string"
                                         },
-                                        "value": {
-                                          "anyOf": [
-                                            {
-                                              "type": "string"
-                                            },
-                                            {
-                                              "type": "number"
-                                            },
-                                            {
-                                              "type": "boolean"
-                                            },
-                                            {
-                                              "type": "null"
-                                            },
-                                            {
-                                              "type": "array",
-                                              "items": {
-                                                "anyOf": [
-                                                  {
-                                                    "type": "string"
-                                                  },
-                                                  {
-                                                    "type": "number"
-                                                  },
-                                                  {
-                                                    "type": "boolean"
-                                                  },
-                                                  {
-                                                    "type": "null"
-                                                  },
-                                                  {
-                                                    "type": "array",
-                                                    "items": {}
-                                                  },
-                                                  {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                  }
-                                                ]
-                                              }
-                                            },
-                                            {
-                                              "type": "object",
-                                              "additionalProperties": {
-                                                "anyOf": [
-                                                  {
-                                                    "type": "string"
-                                                  },
-                                                  {
-                                                    "type": "number"
-                                                  },
-                                                  {
-                                                    "type": "boolean"
-                                                  },
-                                                  {
-                                                    "type": "null"
-                                                  },
-                                                  {
-                                                    "type": "array",
-                                                    "items": {}
-                                                  },
-                                                  {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                  }
-                                                ]
-                                              }
-                                            }
-                                          ]
-                                        },
-                                        "customFieldDefinition": {
-                                          "type": "object",
-                                          "properties": {
-                                            "id": {
-                                              "type": "string"
-                                            },
-                                            "type": {
-                                              "type": "string"
-                                            },
-                                            "label": {
-                                              "type": "string"
-                                            },
-                                            "name": {
-                                              "type": "string"
-                                            }
-                                          },
-                                          "required": [
-                                            "id",
-                                            "type",
-                                            "label",
-                                            "name"
-                                          ],
-                                          "additionalProperties": true
+                                        "name": {
+                                          "type": "string"
                                         }
                                       },
                                       "required": [
                                         "id",
-                                        "listingId",
-                                        "customFieldDefinitionId",
-                                        "value",
-                                        "customFieldDefinition"
+                                        "type",
+                                        "label",
+                                        "name"
                                       ],
                                       "additionalProperties": true
                                     }
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "notes",
-                                  "upvoteCount",
-                                  "downvoteCount",
-                                  "voteCount",
-                                  "successRate",
-                                  "deviceId",
-                                  "gameId",
-                                  "emulatorId",
-                                  "performanceId",
-                                  "device",
-                                  "emulator",
-                                  "performance",
-                                  "customFieldValues"
-                                ],
-                                "additionalProperties": true
+                                  },
+                                  "required": [
+                                    "id",
+                                    "listingId",
+                                    "customFieldDefinitionId",
+                                    "value",
+                                    "customFieldDefinition"
+                                  ],
+                                  "additionalProperties": true
+                                }
                               }
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "title",
-                            "systemId",
-                            "imageUrl",
-                            "boxartUrl",
-                            "bannerUrl",
-                            "tgdbGameId",
-                            "isErotic",
-                            "status",
-                            "createdAt",
-                            "system",
-                            "_count",
-                            "listings"
-                          ],
-                          "additionalProperties": true
-                        },
-                        {
-                          "type": "null"
+                            },
+                            "required": [
+                              "id",
+                              "notes",
+                              "upvoteCount",
+                              "downvoteCount",
+                              "voteCount",
+                              "successRate",
+                              "deviceId",
+                              "gameId",
+                              "emulatorId",
+                              "performanceId",
+                              "device",
+                              "emulator",
+                              "performance",
+                              "customFieldValues"
+                            ],
+                            "additionalProperties": true
+                          }
                         }
-                      ]
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "systemId",
+                        "imageUrl",
+                        "boxartUrl",
+                        "bannerUrl",
+                        "tgdbGameId",
+                        "isErotic",
+                        "status",
+                        "createdAt",
+                        "system",
+                        "_count",
+                        "listings"
+                      ],
+                      "additionalProperties": true,
+                      "nullable": true
                     },
                     "matchStrategy": {
                       "type": "string",
@@ -1271,40 +1241,63 @@
                       "nullable": true
                     },
                     "performance": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "number"
-                            },
-                            "label": {
-                              "type": "string"
-                            },
-                            "rank": {
-                              "type": "number"
-                            },
-                            "description": {
-                              "type": "string",
-                              "nullable": true
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "label",
-                            "rank",
-                            "description"
-                          ],
-                          "additionalProperties": true
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "number"
                         },
-                        {
-                          "type": "null"
+                        "label": {
+                          "type": "string"
+                        },
+                        "rank": {
+                          "type": "number"
+                        },
+                        "description": {
+                          "type": "string",
+                          "nullable": true
                         }
-                      ]
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "rank",
+                        "description"
+                      ],
+                      "additionalProperties": true,
+                      "nullable": true
                     },
                     "emulator": {
-                      "anyOf": [
-                        {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "logo": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "logo"
+                      ],
+                      "additionalProperties": true,
+                      "nullable": true
+                    },
+                    "device": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "modelName": {
+                          "type": "string"
+                        },
+                        "soc": {
                           "type": "object",
                           "properties": {
                             "id": {
@@ -1313,7 +1306,23 @@
                             "name": {
                               "type": "string"
                             },
-                            "logo": {
+                            "manufacturer": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "architecture": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "processNode": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "cpuCores": {
+                              "type": "number",
+                              "nullable": true
+                            },
+                            "gpuModel": {
                               "type": "string",
                               "nullable": true
                             }
@@ -1321,128 +1330,59 @@
                           "required": [
                             "id",
                             "name",
-                            "logo"
+                            "manufacturer",
+                            "architecture",
+                            "processNode",
+                            "cpuCores",
+                            "gpuModel"
                           ],
-                          "additionalProperties": true
-                        },
-                        {
-                          "type": "null"
+                          "additionalProperties": true,
+                          "nullable": true
                         }
-                      ]
-                    },
-                    "device": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string"
-                            },
-                            "modelName": {
-                              "type": "string"
-                            },
-                            "soc": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string"
-                                    },
-                                    "name": {
-                                      "type": "string"
-                                    },
-                                    "manufacturer": {
-                                      "type": "string",
-                                      "nullable": true
-                                    },
-                                    "architecture": {
-                                      "type": "string",
-                                      "nullable": true
-                                    },
-                                    "processNode": {
-                                      "type": "string",
-                                      "nullable": true
-                                    },
-                                    "cpuCores": {
-                                      "type": "number",
-                                      "nullable": true
-                                    },
-                                    "gpuModel": {
-                                      "type": "string",
-                                      "nullable": true
-                                    }
-                                  },
-                                  "required": [
-                                    "id",
-                                    "name",
-                                    "manufacturer",
-                                    "architecture",
-                                    "processNode",
-                                    "cpuCores",
-                                    "gpuModel"
-                                  ],
-                                  "additionalProperties": true
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "modelName",
-                            "soc"
-                          ],
-                          "additionalProperties": true
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      },
+                      "required": [
+                        "id",
+                        "modelName",
+                        "soc"
+                      ],
+                      "additionalProperties": true,
+                      "nullable": true
                     },
                     "listing": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "notes": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "upvoteCount": {
-                              "type": "number"
-                            },
-                            "downvoteCount": {
-                              "type": "number"
-                            },
-                            "voteCount": {
-                              "type": "number"
-                            },
-                            "successRate": {
-                              "type": "number",
-                              "nullable": true
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "notes",
-                            "upvoteCount",
-                            "downvoteCount",
-                            "voteCount",
-                            "successRate"
-                          ],
-                          "additionalProperties": true
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "nullable": true
                         },
-                        {
-                          "type": "null"
+                        "notes": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "upvoteCount": {
+                          "type": "number"
+                        },
+                        "downvoteCount": {
+                          "type": "number"
+                        },
+                        "voteCount": {
+                          "type": "number"
+                        },
+                        "successRate": {
+                          "type": "number",
+                          "nullable": true
                         }
-                      ]
+                      },
+                      "required": [
+                        "id",
+                        "notes",
+                        "upvoteCount",
+                        "downvoteCount",
+                        "voteCount",
+                        "successRate"
+                      ],
+                      "additionalProperties": true,
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -1779,18 +1719,12 @@
             "type": "object",
             "properties": {
               "page": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "default": 1
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Page number for pagination"
+                "description": "Page number for pagination",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991,
+                "default": 1,
+                "nullable": true
               },
               "limit": {
                 "type": "integer",
@@ -2071,109 +2005,91 @@
             "maximum": 2147483647
           },
           "notes": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 5000
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
           },
           "customFieldValues": {
-            "anyOf": [
-              {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "customFieldDefinitionId": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "customFieldDefinitionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "value": {
+                  "anyOf": [
+                    {
                       "type": "string",
-                      "format": "uuid"
+                      "nullable": true
                     },
-                    "value": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "array",
-                          "items": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "number"
-                              },
-                              {
-                                "type": "boolean"
-                              },
-                              {
-                                "type": "null"
-                              },
-                              {
-                                "type": "array",
-                                "items": {}
-                              },
-                              {
-                                "type": "object",
-                                "additionalProperties": {}
-                              }
-                            ]
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "array",
+                            "items": {}
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": {}
                           }
-                        },
-                        {
-                          "type": "object",
-                          "additionalProperties": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "number"
-                              },
-                              {
-                                "type": "boolean"
-                              },
-                              {
-                                "type": "null"
-                              },
-                              {
-                                "type": "array",
-                                "items": {}
-                              },
-                              {
-                                "type": "object",
-                                "additionalProperties": {}
-                              }
-                            ]
+                        ]
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "array",
+                            "items": {}
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": {}
                           }
-                        }
-                      ]
+                        ]
+                      }
                     }
-                  },
-                  "required": [
-                    "customFieldDefinitionId",
-                    "value"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               },
-              {
-                "type": "null"
-              }
-            ]
+              "required": [
+                "customFieldDefinitionId",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "nullable": true
           }
         },
         "required": [
@@ -2197,109 +2113,90 @@
             "maximum": 2147483647
           },
           "notes": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 5000
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
           },
           "customFieldValues": {
-            "anyOf": [
-              {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "customFieldDefinitionId": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "customFieldDefinitionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "value": {
+                  "anyOf": [
+                    {
                       "type": "string",
-                      "format": "uuid"
+                      "nullable": true
                     },
-                    "value": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "array",
-                          "items": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "number"
-                              },
-                              {
-                                "type": "boolean"
-                              },
-                              {
-                                "type": "null"
-                              },
-                              {
-                                "type": "array",
-                                "items": {}
-                              },
-                              {
-                                "type": "object",
-                                "additionalProperties": {}
-                              }
-                            ]
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "array",
+                            "items": {}
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": {}
                           }
-                        },
-                        {
-                          "type": "object",
-                          "additionalProperties": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "number"
-                              },
-                              {
-                                "type": "boolean"
-                              },
-                              {
-                                "type": "null"
-                              },
-                              {
-                                "type": "array",
-                                "items": {}
-                              },
-                              {
-                                "type": "object",
-                                "additionalProperties": {}
-                              }
-                            ]
+                        ]
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "array",
+                            "items": {}
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": {}
                           }
-                        }
-                      ]
+                        ]
+                      }
                     }
-                  },
-                  "required": [
-                    "customFieldDefinitionId",
-                    "value"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               },
-              {
-                "type": "null"
-              }
-            ]
+              "required": [
+                "customFieldDefinitionId"
+              ],
+              "additionalProperties": false
+            },
+            "nullable": true
           }
         },
         "required": [
@@ -2375,15 +2272,9 @@
             "minLength": 1
           },
           "parentId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "required": [
@@ -2527,18 +2418,12 @@
             "type": "object",
             "properties": {
               "page": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "default": 1
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Page number for pagination"
+                "description": "Page number for pagination",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991,
+                "default": 1,
+                "nullable": true
               },
               "limit": {
                 "type": "integer",
@@ -2598,17 +2483,11 @@
         "type": "object",
         "properties": {
           "page": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991,
-                "default": 1
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "default": 1,
+            "nullable": true
           },
           "limit": {
             "type": "integer",
@@ -2722,7 +2601,8 @@
                 "value": {
                   "anyOf": [
                     {
-                      "type": "string"
+                      "type": "string",
+                      "nullable": true
                     },
                     {
                       "type": "number"
@@ -2731,23 +2611,18 @@
                       "type": "boolean"
                     },
                     {
-                      "type": "null"
-                    },
-                    {
                       "type": "array",
                       "items": {
                         "anyOf": [
                           {
-                            "type": "string"
+                            "type": "string",
+                            "nullable": true
                           },
                           {
                             "type": "number"
                           },
                           {
                             "type": "boolean"
-                          },
-                          {
-                            "type": "null"
                           },
                           {
                             "type": "array",
@@ -2765,16 +2640,14 @@
                       "additionalProperties": {
                         "anyOf": [
                           {
-                            "type": "string"
+                            "type": "string",
+                            "nullable": true
                           },
                           {
                             "type": "number"
                           },
                           {
                             "type": "boolean"
-                          },
-                          {
-                            "type": "null"
                           },
                           {
                             "type": "array",
@@ -2840,15 +2713,9 @@
             "minLength": 1
           },
           "notes": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 5000
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
           },
           "customFieldValues": {
             "type": "array",
@@ -2862,7 +2729,8 @@
                 "value": {
                   "anyOf": [
                     {
-                      "type": "string"
+                      "type": "string",
+                      "nullable": true
                     },
                     {
                       "type": "number"
@@ -2871,23 +2739,18 @@
                       "type": "boolean"
                     },
                     {
-                      "type": "null"
-                    },
-                    {
                       "type": "array",
                       "items": {
                         "anyOf": [
                           {
-                            "type": "string"
+                            "type": "string",
+                            "nullable": true
                           },
                           {
                             "type": "number"
                           },
                           {
                             "type": "boolean"
-                          },
-                          {
-                            "type": "null"
                           },
                           {
                             "type": "array",
@@ -2905,16 +2768,14 @@
                       "additionalProperties": {
                         "anyOf": [
                           {
-                            "type": "string"
+                            "type": "string",
+                            "nullable": true
                           },
                           {
                             "type": "number"
                           },
                           {
                             "type": "boolean"
-                          },
-                          {
-                            "type": "null"
                           },
                           {
                             "type": "array",
@@ -10471,8 +10332,8 @@
     },
     "/listings.update": {
       "post": {
-        "summary": "Update a listing",
-        "description": "Update a listing",
+        "summary": "Change the performance, notes and custom fields of a report. The game, device and emulator are fixed once a report exists; a request that contains them is refused.",
+        "description": "Change the performance, notes and custom fields of a report. The game, device and emulator are fixed once a report exists; a request that contains them is refused.",
         "tags": [
           "listings"
         ],
@@ -13242,8 +13103,8 @@
     },
     "/pcListings.update": {
       "post": {
-        "summary": "Update a PC listing",
-        "description": "Update a PC listing",
+        "summary": "Change the performance, memory, operating system, notes and custom fields of a PC report. The game, CPU, GPU and emulator are fixed once a report exists; a request that contains them is refused.",
+        "description": "Change the performance, memory, operating system, notes and custom fields of a PC report. The game, CPU, GPU and emulator are fixed once a report exists; a request that contains them is refused.",
         "tags": [
           "pcListings"
         ],
