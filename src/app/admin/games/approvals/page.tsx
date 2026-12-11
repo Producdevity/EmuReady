@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { isEmpty } from 'remeda'
-import ImagePreviewModal from '@/app/admin/components/ImagePreviewModal'
+import { ImagePreviewModal } from '@/app/admin/games/components/ImagePreviewModal'
 import {
   AdminPageLayout,
   AdminTableContainer,

@@ -10,7 +10,7 @@ export const GameMetadataSchema = z.object({
 export type GameMetadata = z.infer<typeof GameMetadataSchema>
 
 // Helper to validate and parse metadata
-export function parseGameMetadata(metadata: unknown): GameMetadata | null {
+function parseGameMetadata(metadata: unknown): GameMetadata | null {
   try {
     if (!metadata) return null
     return GameMetadataSchema.parse(metadata)
