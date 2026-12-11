@@ -34,20 +34,15 @@ async function fetchRetroCatalogDevice(
   const encodedModel = encodeURIComponent(modelName)
   const apiUrl = `/api/retrocatalog/${encodedBrand}/${encodedModel}`
 
-  try {
-    const res = await http.get<RetroCatalogDevice[]>(apiUrl)
+  const response = await http.get<RetroCatalogDevice[] | null>(apiUrl)
+  if (!response.data) throw new Error('RetroCatalog did not answer the device lookup')
 
-    if (Array.isArray(res.data) && res.data.length > 0) return res.data[0]
-
-    return null
-  } catch {
-    return null
-  }
+  return response.data[0] ?? null
 }
 
 /**
  * Hook to check if a device exists on RetroCatalog
- * Caches results for 24 hours since device catalog rarely changes
+ * Caches answers for 24 hours since the device catalog rarely changes. Failed lookups are not cached.
  */
 export function useRetroCatalogDevice(
   options: UseRetroCatalogDeviceOptions,
