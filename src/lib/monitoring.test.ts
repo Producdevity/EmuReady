@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readStoredCookiePreferences } from '@/lib/consent'
 import {
+  isThirdPartyError,
   monitoringIntegrations,
   stripDataQueries,
   stripEventQueries,
@@ -129,5 +130,37 @@ describe('updatePerformanceMonitoringConsent', () => {
     updatePerformanceMonitoringConsent(true)
 
     expect(sentry.addIntegration).not.toHaveBeenCalled()
+  })
+})
+
+describe('isThirdPartyError', () => {
+  function errorFrom(...filenames: string[]) {
+    return {
+      exception: {
+        values: [{ stacktrace: { frames: filenames.map((filename) => ({ filename })) } }],
+      },
+    }
+  }
+
+  it('flags errors thrown only by injected scripts', () => {
+    expect(isThirdPartyError(errorFrom('app:///executors/200.js'))).toBe(true)
+    expect(isThirdPartyError(errorFrom('app:///scripts/inpage.js', 'app:///listings'))).toBe(true)
+    expect(isThirdPartyError(errorFrom('chrome-extension://abc/content.js'))).toBe(true)
+  })
+
+  it('keeps errors that pass through our own bundle', () => {
+    expect(
+      isThirdPartyError(errorFrom('app:///executors/101.js', 'app:///_next/static/chunks/a.js')),
+    ).toBe(false)
+    expect(
+      isThirdPartyError(
+        errorFrom('https://www.emuready.com/_next/static/chunks/a.js', '<anonymous>'),
+      ),
+    ).toBe(false)
+  })
+
+  it('keeps errors without a stack, such as messages', () => {
+    expect(isThirdPartyError({ message: 'Error fallback UI displayed' })).toBe(false)
+    expect(isThirdPartyError({ exception: { values: [{ value: 'Failed' }] } })).toBe(false)
   })
 })
