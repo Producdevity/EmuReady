@@ -2,6 +2,9 @@ import { type ComponentProps, useState } from 'react'
 import { Input } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
+// An unset slider already rests on its minimum, so choosing that number fires no change event.
+const KEYS_TOWARDS_MINIMUM = new Set(['Home', 'PageDown', 'ArrowDown', 'ArrowLeft'])
+
 interface Props
   extends Pick<
     ComponentProps<'input'>,
@@ -66,6 +69,12 @@ export function RangeInput({
           step={step}
           value={value ?? min}
           onChange={(event) => onChange(parseFloat(event.target.value))}
+          onClick={() => {
+            if (value === null) onChange(min)
+          }}
+          onKeyDown={(event) => {
+            if (value === null && KEYS_TOWARDS_MINIMUM.has(event.key)) onChange(min)
+          }}
           className={cn(
             'block h-6 w-full cursor-pointer accent-blue-600 pointer-coarse:h-11 dark:accent-blue-500',
             value === null && 'opacity-50',

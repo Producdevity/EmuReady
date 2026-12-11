@@ -11,7 +11,11 @@ import { withRetryTransaction } from '@/server/utils/transactions'
 import { ApprovalStatus, Prisma } from '@orm'
 import { type PrismaClient } from '@orm/client'
 import { ApprovalTrustRepository } from './approval-trust.repository'
-import { HANDHELD_APPROVAL_SELECT, PC_APPROVAL_SELECT } from './persistence/report-approval.prisma'
+import {
+  HANDHELD_APPROVAL_SELECT,
+  PC_APPROVAL_SELECT,
+  REQUIRED_ANSWER_SELECT,
+} from './persistence/report-approval.prisma'
 
 interface Target {
   reportId: string
@@ -97,6 +101,20 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
       select: { id: true },
     })
     return verification !== null
+  }
+
+  /** The report's answers to settings that its emulator requires. */
+  requiredAnswers(target: Target, emulatorId: string) {
+    const customFieldDefinition = { emulatorId, isRequired: true }
+    return target.reportType === 'handheld'
+      ? this.prisma.listingCustomFieldValue.findMany({
+          where: { listingId: target.reportId, customFieldDefinition },
+          select: REQUIRED_ANSWER_SELECT,
+        })
+      : this.prisma.pcListingCustomFieldValue.findMany({
+          where: { pcListingId: target.reportId, customFieldDefinition },
+          select: REQUIRED_ANSWER_SELECT,
+        })
   }
 
   setStatus(
@@ -194,7 +212,7 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
           },
           select: PC_APPROVAL_SELECT,
         })
-        if (customFieldValues !== undefined) {
+        if (customFieldValues) {
           await this.prisma.pcListingCustomFieldValue.deleteMany({ where: { pcListingId: id } })
           await this.prisma.pcListingCustomFieldValue.createMany({
             data: toCustomFieldValueRows(customFieldValues).map((row) => ({

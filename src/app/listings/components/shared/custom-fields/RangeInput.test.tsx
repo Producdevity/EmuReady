@@ -64,6 +64,28 @@ describe('RangeInput', () => {
     expect(screen.getByRole('slider')).not.toHaveAttribute('aria-valuetext')
   })
 
+  it('sets the minimum when the unset slider is clicked there', async () => {
+    render(<Resolution initial={null} />)
+
+    await userEvent.click(screen.getByRole('slider'))
+
+    expect(getNumberField()).toHaveValue(50)
+  })
+
+  it.each([
+    ['{ArrowDown}', 50],
+    ['{ArrowLeft}', 50],
+    ['{Shift}', null],
+  ])('answers %s on the unset slider with %s', async (key, expected) => {
+    render(<Resolution initial={null} />)
+
+    await userEvent.tab()
+    expect(screen.getByRole('slider')).toHaveFocus()
+    await userEvent.keyboard(key)
+
+    expect(getNumberField()).toHaveValue(expected)
+  })
+
   it('does not set a number when an empty field is only visited', async () => {
     render(<Resolution initial={null} />)
 

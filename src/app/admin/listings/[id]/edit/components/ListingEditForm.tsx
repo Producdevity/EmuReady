@@ -26,7 +26,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { UpdateListingAdminSchema } from '@/schemas/listing'
 import { type RouterOutput } from '@/types/trpc'
-import { getSavedCustomFieldFormValues } from '@/utils/custom-fields'
+import { getCustomFieldFormValues } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { ApprovalStatus } from '@orm'
 
@@ -104,7 +104,9 @@ function ListingEditForm(props: Props) {
       currentIds.length === incomingIds.length && currentIds.every((id, i) => id === incomingIds[i])
     if (sameIds) return
 
-    setValue('customFieldValues', getSavedCustomFieldFormValues(customFields, current))
+    // Saving a moderator's correction must not answer a setting on behalf of the report's author.
+    const fieldsWithoutDefaults = customFields.map((field) => ({ id: field.id, isRequired: false }))
+    setValue('customFieldValues', getCustomFieldFormValues(fieldsWithoutDefaults, current))
   }, [customFields, setValue, getValues])
 
   const onSubmit = (data: UpdateListingFormData) => {

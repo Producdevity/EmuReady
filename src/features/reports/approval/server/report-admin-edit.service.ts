@@ -7,6 +7,7 @@ import {
   invalidateCatalogCompatibilityCacheForDevice,
   listingStatsCache,
 } from '@/server/utils/cache/instances'
+import { getAnsweredCustomFields } from '@/utils/custom-fields'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role } from '@orm'
@@ -38,6 +39,29 @@ async function invalidateEditedReport(
   }
 }
 
+type EditedReport = Parameters<ReportApprovalRepository['find']>[0] &
+  Pick<z.output<typeof UpdateListingAdminSchema>, 'status' | 'emulatorId' | 'customFieldValues'>
+
+/**
+ * Reports can be older than a required setting. Asking for every required answer would make a
+ * moderator invent one to correct something else.
+ */
+async function refuseRemovedRequiredAnswers(
+  repository: ReportApprovalRepository,
+  report: EditedReport,
+) {
+  if (!report.customFieldValues) return
+
+  const answeredIds = new Set(
+    getAnsweredCustomFields(report.customFieldValues).map((item) => item.customFieldDefinitionId),
+  )
+  const saved = await repository.requiredAnswers(report, report.emulatorId)
+  const removed = getAnsweredCustomFields(saved).find(
+    (answer) => !answeredIds.has(answer.customFieldDefinitionId),
+  )
+  if (removed) return AppError.missingRequiredField(removed.customFieldDefinition.label)
+}
+
 export class ReportAdminEditService {
   constructor(private readonly repository: ReportApprovalRepository) {}
 
@@ -45,7 +69,7 @@ export class ReportAdminEditService {
     if (!hasRolePermission(actor.role, Role.MODERATOR))
       return ResourceError.listing.requiresModeratorToUpdate()
     return this.updateReport(
-      { reportId: input.id, reportType: 'handheld', status: input.status },
+      { ...input, reportId: input.id, reportType: 'handheld' },
       actor,
       (repository, previous) => repository.updateHandheld(input, actor.id, previous.status),
     )
@@ -55,14 +79,14 @@ export class ReportAdminEditService {
     if (!hasPermission(actor.permissions, PERMISSIONS.APPROVE_LISTINGS))
       return AppError.insufficientPermissions([PERMISSIONS.APPROVE_LISTINGS])
     return this.updateReport(
-      { reportId: input.id, reportType: 'pc', status: input.status },
+      { ...input, reportId: input.id, reportType: 'pc' },
       actor,
       (repository, previous) => repository.updatePc(input, actor.id, previous.status),
     )
   }
 
   private async updateReport(
-    target: Parameters<ReportApprovalRepository['find']>[0] & { status: ApprovalStatus },
+    target: EditedReport,
     actor: ApprovalActor,
     persist: (
       repository: ReportApprovalRepository,
@@ -83,6 +107,7 @@ export class ReportAdminEditService {
         )
         if (ban) return errors.cannotApproveBannedUser(ban.reason)
       }
+      await refuseRemovedRequiredAnswers(repository, target)
       const updated = await persist(repository, previous)
       await new ApprovalTrustService(trust).reconcile({
         reportId: target.reportId,
