@@ -1,9 +1,11 @@
 import { z } from 'zod'
 import { NotificationIdSchema } from '@/features/notifications/shared/notifications.schemas'
 import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
+import { UpdateListingUserSchema } from '@/schemas/listing'
 import { CreateListingBaseSchema, CreatePcListingBaseSchema } from '@/schemas/listingCreate'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
-import { ReportReason, ReportStatus, PcOs, CustomFieldType, NotificationType } from '@orm'
+import { UpdatePcListingUserSchema } from '@/schemas/pcListing'
+import { ReportReason, ReportStatus, PcOs, NotificationType } from '@orm'
 
 const MOBILE_SEARCH_QUERY_MAX_LENGTH = 100
 const MOBILE_GAME_NAME_MAX_LENGTH = 120
@@ -12,46 +14,6 @@ const MOBILE_DEVICE_MODEL_MAX_LENGTH = 120
 const MOBILE_DEVICE_BRAND_MAX_LENGTH = 80
 const MOBILE_SYSTEM_FILTER_LIMIT = 100
 const CATALOG_MIN_LISTING_COUNT_MAX = 100
-
-// Type-safe custom field value schema using discriminated union
-const CustomFieldValueSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal(CustomFieldType.TEXT),
-    customFieldDefinitionId: z.string().uuid(),
-    value: z.string(),
-  }),
-  z.object({
-    type: z.literal(CustomFieldType.TEXTAREA),
-    customFieldDefinitionId: z.string().uuid(),
-    value: z.string(),
-  }),
-  z.object({
-    type: z.literal(CustomFieldType.URL),
-    customFieldDefinitionId: z.string().uuid(),
-    value: z.string().url(),
-  }),
-  z.object({
-    type: z.literal(CustomFieldType.BOOLEAN),
-    customFieldDefinitionId: z.string().uuid(),
-    value: z.boolean(),
-  }),
-  z.object({
-    type: z.literal(CustomFieldType.SELECT),
-    customFieldDefinitionId: z.string().uuid(),
-    value: z.string(),
-  }),
-  z.object({
-    type: z.literal(CustomFieldType.RANGE),
-    customFieldDefinitionId: z.string().uuid(),
-    value: z.number(),
-  }),
-])
-
-// For backwards compatibility, also support simple format
-const SimplifiedCustomFieldValueSchema = z.object({
-  customFieldDefinitionId: z.string().uuid(),
-  value: JsonValueSchema.optional(),
-})
 
 export const GetGameByIdSchema = z.object({
   id: z.string().uuid(),
@@ -324,17 +286,9 @@ export const GetUserListingsSchema = z.object({
 
 export const CreateListingSchema = CreateListingBaseSchema
 
-export const UpdateListingSchema = z.object({
-  id: z.string().uuid(),
-  gameId: z.string().uuid().optional(),
-  deviceId: z.string().uuid().optional(),
-  emulatorId: z.string().uuid().optional(),
-  performanceId: CreateListingBaseSchema.shape.performanceId.optional(),
-  notes: z.string().optional(),
-  customFieldValues: z
-    .array(z.union([CustomFieldValueSchema, SimplifiedCustomFieldValueSchema]))
-    .optional(),
-})
+export const UpdateListingSchema = UpdateListingUserSchema.partial({
+  performanceId: true,
+}).strict()
 
 export const DeleteListingSchema = z.object({
   id: z.string().uuid(),
@@ -593,21 +547,12 @@ export const GetMyVerificationsSchema = z
 // PC Listings schemas
 export const CreatePcListingSchema = CreatePcListingBaseSchema
 
-export const UpdatePcListingSchema = z.object({
-  id: z.string().uuid(),
-  gameId: z.string().uuid().optional(),
-  cpuId: z.string().uuid().optional(),
-  gpuId: z.string().uuid().optional(),
-  emulatorId: z.string().uuid().optional(),
-  performanceId: CreatePcListingBaseSchema.shape.performanceId.optional(),
-  memorySize: CreatePcListingBaseSchema.shape.memorySize.optional(),
-  os: z.nativeEnum(PcOs).optional(),
-  osVersion: z.string().min(1).optional(),
-  notes: z.string().optional(),
-  customFieldValues: z
-    .array(z.union([CustomFieldValueSchema, SimplifiedCustomFieldValueSchema]))
-    .optional(),
+export const UpdatePcListingSchema = UpdatePcListingUserSchema.extend({
+  performanceId: CreatePcListingBaseSchema.shape.performanceId,
+  memorySize: CreatePcListingBaseSchema.shape.memorySize,
 })
+  .partial({ performanceId: true, memorySize: true, os: true, osVersion: true })
+  .strict()
 
 export const GetPcListingsSchema = z
   .object({

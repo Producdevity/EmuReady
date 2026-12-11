@@ -4,6 +4,11 @@ import {
   PcDeveloperVerificationSchema,
   RemovedPcDeveloperVerificationSchema,
 } from '@/features/reports/developer-verification/shared/developer-verification.schemas'
+import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
+import {
+  ReportEditAccessSchema,
+  UpdatedReportSchema,
+} from '@/features/reports/edit/shared/report-edit.schemas'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { AppError, ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
@@ -32,21 +37,17 @@ import {
   publicProcedure,
 } from '@/server/api/trpc'
 import { pcListingDetailInclude } from '@/server/api/utils/pcListingHelpers'
-import {
-  invalidatePcListingSeo,
-  invalidatePcListingSeoForUpdate,
-} from '@/server/cache/invalidation'
+import { invalidatePcListingSeo } from '@/server/cache/invalidation'
 import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
-import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { updatePcListingVoteCounts } from '@/server/utils/vote-counts'
 import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { roleIncludesRole } from '@/utils/permission-system'
-import { hasRolePermission, isModerator } from '@/utils/permissions'
+import { isModerator } from '@/utils/permissions'
 import { ApprovalStatus, Role, TrustAction, type PcListingVote } from '@orm'
 import { invalidatePcListingStatsCache } from './utils'
 
@@ -91,93 +92,12 @@ export const coreRouter = createTRPCRouter({
     })
   }),
 
-  canEdit: protectedProcedure.input(GetPcListingForUserEditSchema).query(async ({ ctx, input }) => {
-    const EDIT_TIME_LIMIT_MINUTES = 60
-
-    const pcListing = await ctx.prisma.pcListing.findUnique({
-      where: { id: input.id },
-      select: { authorId: true, status: true, processedAt: true },
-    })
-
-    if (!pcListing) {
-      return {
-        canEdit: false,
-        isOwner: false,
-        reason: 'PC report not found',
-      }
-    }
-
-    const isOwner = pcListing.authorId === ctx.session.user.id
-
-    if (hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
-      return {
-        canEdit: true,
-        isOwner,
-        reason: 'Moderator can edit any PC report',
-      }
-    }
-
-    if (!isOwner) {
-      return { canEdit: false, isOwner: false, reason: 'Not your PC report' }
-    }
-
-    if (pcListing.status === ApprovalStatus.PENDING) {
-      return {
-        canEdit: true,
-        isOwner: true,
-        reason: 'Pending PC reports can always be edited',
-        isPending: true,
-      }
-    }
-
-    if (pcListing.status === ApprovalStatus.REJECTED) {
-      return {
-        canEdit: false,
-        isOwner: true,
-        reason: 'Rejected PC reports cannot be edited. Please create a new report.',
-      }
-    }
-
-    if (pcListing.status === ApprovalStatus.APPROVED) {
-      if (!pcListing.processedAt) {
-        return {
-          canEdit: false,
-          isOwner: true,
-          reason: 'No approval time found',
-        }
-      }
-
-      const now = new Date()
-      const timeSinceApproval = now.getTime() - pcListing.processedAt.getTime()
-      const timeLimit = EDIT_TIME_LIMIT_MINUTES * 60 * 1000
-
-      const remainingTime = timeLimit - timeSinceApproval
-      const remainingMinutes = Math.floor(remainingTime / (60 * 1000))
-
-      if (timeSinceApproval > timeLimit) {
-        return {
-          canEdit: false,
-          isOwner: true,
-          reason: `Edit time expired (${EDIT_TIME_LIMIT_MINUTES} minutes after approval)`,
-          timeExpired: true,
-        }
-      }
-
-      return {
-        canEdit: true,
-        isOwner: true,
-        remainingMinutes: Math.max(0, remainingMinutes),
-        remainingTime: Math.max(0, remainingTime),
-        isApproved: true,
-      }
-    }
-
-    return {
-      canEdit: false,
-      isOwner: true,
-      reason: 'Invalid PC report status',
-    }
-  }),
+  canEdit: protectedProcedure
+    .input(GetPcListingForUserEditSchema)
+    .output(ReportEditAccessSchema)
+    .query(({ ctx, input }) =>
+      createReportEditService(ctx.prisma).pcAccess(input.id, ctx.session.user),
+    ),
 
   getForUserEdit: protectedProcedure
     .input(GetPcListingForUserEditSchema)
@@ -282,109 +202,12 @@ export const coreRouter = createTRPCRouter({
     return deletedListing
   }),
 
-  update: protectedProcedure.input(UpdatePcListingUserSchema).mutation(async ({ ctx, input }) => {
-    const EDIT_TIME_LIMIT_MINUTES = 60
-
-    const pcListing = await ctx.prisma.pcListing.findUnique({
-      where: { id: input.id },
-      select: {
-        authorId: true,
-        status: true,
-        processedAt: true,
-        gameId: true,
-        cpuId: true,
-        gpuId: true,
-      },
-    })
-
-    if (!pcListing) return ResourceError.pcListing.notFound()
-
-    if (
-      pcListing.authorId !== ctx.session.user.id &&
-      !hasRolePermission(ctx.session.user.role, Role.MODERATOR)
-    ) {
-      return ResourceError.pcListing.canOnlyEditOwn()
-    }
-
-    switch (pcListing.status) {
-      case ApprovalStatus.REJECTED:
-        if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
-          return ResourceError.pcListing.cannotEditRejected()
-        }
-        break
-
-      case ApprovalStatus.APPROVED: {
-        if (hasRolePermission(ctx.session.user.role, Role.MODERATOR)) break
-
-        if (!pcListing.processedAt) return ResourceError.pcListing.approvalTimeNotFound()
-
-        const now = new Date()
-        const timeSinceApproval = now.getTime() - pcListing.processedAt.getTime()
-        const timeLimit = EDIT_TIME_LIMIT_MINUTES * 60 * 1000
-
-        if (timeSinceApproval > timeLimit) {
-          return ResourceError.pcListing.editTimeExpired(EDIT_TIME_LIMIT_MINUTES)
-        }
-        break
-      }
-
-      case ApprovalStatus.PENDING:
-        break
-
-      default:
-        return AppError.badRequest('Invalid PC report status')
-    }
-
-    const [performance] = await Promise.all([
-      ctx.prisma.performanceScale.findUnique({ where: { id: input.performanceId } }),
-    ])
-
-    if (!performance) return ResourceError.performanceScale.notFound()
-
-    const { id, customFieldValues, ...updateData } = input
-
-    const updatedPcListing = await ctx.prisma.pcListing.update({
-      where: { id },
-      data: { ...updateData, updatedAt: new Date() },
-      include: {
-        game: { include: { system: true } },
-        cpu: { include: { brand: true } },
-        gpu: { include: { brand: true } },
-        emulator: true,
-        performance: true,
-        author: true,
-        customFieldValues: {
-          include: { customFieldDefinition: { include: { category: true } } },
-        },
-      },
-    })
-
-    if (customFieldValues) {
-      await ctx.prisma.pcListingCustomFieldValue.deleteMany({ where: { pcListingId: id } })
-      await ctx.prisma.pcListingCustomFieldValue.createMany({
-        data: toCustomFieldValueRows(customFieldValues).map((row) => ({ pcListingId: id, ...row })),
-      })
-    }
-
-    if (pcListing.status === ApprovalStatus.APPROVED) {
-      await invalidatePcListingSeoForUpdate(
-        {
-          id,
-          gameId: pcListing.gameId,
-          cpuId: pcListing.cpuId,
-          gpuId: pcListing.gpuId,
-        },
-        {
-          id,
-          gameId: updatedPcListing.gameId,
-          cpuId: updatedPcListing.cpuId,
-          gpuId: updatedPcListing.gpuId,
-        },
-      )
-    }
-
-    return updatedPcListing
-  }),
+  update: protectedProcedure
+    .input(UpdatePcListingUserSchema)
+    .output(UpdatedReportSchema)
+    .mutation(({ ctx, input }) =>
+      createReportEditService(ctx.prisma).updatePc(input, ctx.session.user),
+    ),
 
   vote: protectedProcedure.input(VotePcListingSchema).mutation(async ({ ctx, input }) => {
     const { pcListingId, value } = input

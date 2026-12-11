@@ -14,6 +14,7 @@ import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
+import { validateCustomFields } from '@/server/utils/validate-custom-fields'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { Prisma, ApprovalStatus, type PcOs, Role } from '@orm/client'
@@ -821,6 +822,8 @@ export class PcListingsRepository extends BaseRepository {
       return AppError.badRequest("The selected emulator does not support this game's system")
 
     const created = await this.prisma.$transaction(async (tx) => {
+      await validateCustomFields(tx, emulatorId, customFieldValues)
+
       const canAutoApprove = await canUserAutoApprove(authorId, tx)
       const isAuthorOrHigher = roleIncludesRole(userRole, Role.AUTHOR)
       const status: ApprovalStatus =

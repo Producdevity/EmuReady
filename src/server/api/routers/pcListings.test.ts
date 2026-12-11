@@ -62,7 +62,6 @@ vi.mock('@/server/utils/cache', () => ({
 
 vi.mock('@/server/cache/invalidation', () => ({
   invalidatePcListingSeo: vi.fn().mockResolvedValue(undefined),
-  invalidatePcListingSeoForUpdate: vi.fn().mockResolvedValue(undefined),
   invalidatePcListingsSeo: vi.fn().mockResolvedValue(undefined),
 }))
 

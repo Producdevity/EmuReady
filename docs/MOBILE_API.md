@@ -1,6 +1,6 @@
 # EmuReady Public Integration API (mobile-compatible tRPC)
 
-*Auto-generated on: 2026-12-10T17:13:41.505Z*
+*Auto-generated on: 2026-12-11T03:19:16.170Z*
 
 ## Summary
 - **Total Endpoints**: 115
@@ -558,7 +558,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 8. **update**
 - **Method**: POST
 - **Path**: `/listings.update`
-- **Description**: Update a listing
+- **Description**: Change the performance, notes and custom fields of a report. The game, device and emulator are fixed once a report exists; a request that contains them is refused.
 - **Tags**: listings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json
@@ -688,7 +688,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 23. **update**
 - **Method**: POST
 - **Path**: `/pcListings.update`
-- **Description**: Update a PC listing
+- **Description**: Change the performance, memory, operating system, notes and custom fields of a PC report. The game, CPU, GPU and emulator are fixed once a report exists; a request that contains them is refused.
 - **Tags**: pcListings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json

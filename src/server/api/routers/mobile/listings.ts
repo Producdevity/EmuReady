@@ -1,5 +1,6 @@
 import { getDriverVersions } from '@/features/custom-fields/driver/server/driver-catalog'
 import { DriverVersionsSchema } from '@/features/custom-fields/driver/shared/driver-version.schemas'
+import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import { createGameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import {
   GameReportsPageSchema,
@@ -39,7 +40,6 @@ import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { ReportCommentService } from '@/server/services/report-comment.service'
 import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
-import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { updateListingVoteCounts } from '@/server/utils/vote-counts'
 import {
@@ -184,38 +184,17 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   }),
 
   /**
-   * Update a listing
+   * Change the performance, notes and custom fields of a report. The game, device and emulator are
+   * fixed once a report exists; a request that contains them is refused.
    */
   update: mobileProtectedProcedure.input(UpdateListingSchema).mutation(async ({ ctx, input }) => {
-    const { id, customFieldValues, ...updateData } = input
-
-    // Check if user owns the listing
-    const existing = await ctx.prisma.listing.findUnique({
-      where: { id },
-      select: { authorId: true },
-    })
-
-    if (!existing) return ResourceError.listing.notFound()
-
-    if (existing.authorId !== ctx.session.user.id) return ResourceError.listing.canOnlyEditOwn()
-
-    return await ctx.prisma.listing.update({
-      where: { id },
-      data: {
-        ...updateData,
-        customFieldValues: customFieldValues
-          ? { deleteMany: {}, create: toCustomFieldValueRows(customFieldValues) }
-          : undefined,
-      },
-      include: {
-        game: { include: { system: { select: { id: true, name: true, key: true } } } },
-        device: { include: { brand: { select: { id: true, name: true } } } },
-        emulator: { select: { id: true, name: true, logo: true } },
-        performance: { select: { id: true, label: true, rank: true } },
-        author: { select: { id: true, name: true } },
-        _count: { select: { votes: true, comments: true } },
-      },
-    })
+    const user = ctx.session.user
+    await createReportEditService(ctx.prisma).updateHandheld(input, user)
+    return await new ListingsRepository(ctx.prisma).byIdWithAccess(
+      input.id,
+      user.id,
+      isModerator(user.role),
+    )
   }),
 
   /**
