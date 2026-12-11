@@ -93,6 +93,23 @@ describe('GenericCommentThread', () => {
     expect(screen.queryByRole('button', { name: 'Edit comment' })).not.toBeInTheDocument()
   })
 
+  it('can show the replies of a deleted comment that start out hidden', async () => {
+    renderThread(
+      [
+        comment('gone', 'someone-else', {
+          deletedAt: new Date('2026-12-02'),
+          replies: ['one', 'two', 'three', 'four'].map((id) => comment(id, 'someone-else')),
+        }),
+      ],
+      { id: DATABASE_ID, role: Role.USER },
+    )
+
+    expect(screen.queryByText('Text of four')).not.toBeInTheDocument()
+    expect(card('gone').queryByRole('button', { name: 'Reply' })).not.toBeInTheDocument()
+    await userEvent.click(card('gone').getByRole('button', { name: 'Show 4 replies' }))
+    expect(screen.getByText('Text of four')).toBeInTheDocument()
+  })
+
   it('keeps the replies of a deleted comment visible', () => {
     renderThread(
       [
