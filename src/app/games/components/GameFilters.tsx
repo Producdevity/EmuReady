@@ -31,11 +31,7 @@ function GameFilters(props: Props) {
   const userQuery = api.users.me.useQuery()
   const isModerator = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
 
-  const listingFilterOptions: [
-    SegmentedControlOption<ListingFilterValue>,
-    SegmentedControlOption<ListingFilterValue>,
-    SegmentedControlOption<ListingFilterValue>,
-  ] = [
+  const listingFilterOptions: SegmentedControlOption<ListingFilterValue>[] = [
     { value: 'all', label: 'All', icon: <List className="w-4 h-4" /> },
     {
       value: 'withListings',
@@ -78,6 +74,7 @@ function GameFilters(props: Props) {
 
       {isModerator && props.onListingFilterChange ? (
         <SegmentedControl
+          label="Games to show"
           options={listingFilterOptions}
           value={currentFilter}
           onChange={props.onListingFilterChange}

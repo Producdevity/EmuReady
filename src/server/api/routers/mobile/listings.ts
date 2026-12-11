@@ -39,6 +39,7 @@ import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { ReportCommentService } from '@/server/services/report-comment.service'
 import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
+import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { updateListingVoteCounts } from '@/server/utils/vote-counts'
 import {
@@ -47,7 +48,7 @@ import {
 } from '@/server/utils/vote-trust-effects'
 import { EMULATOR_CONFIG_FORMATS, findEmulatorConfigType } from '@/shared/emulator-config/formats'
 import { isModerator } from '@/utils/permissions'
-import { ApprovalStatus, Prisma, type PrismaClient, type Role } from '@orm/client'
+import { ApprovalStatus, type PrismaClient, type Role } from '@orm/client'
 
 // Helper for getting listings using the repository
 async function getListingsHelper(
@@ -179,9 +180,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       userRole: ctx.session.user.role,
       ...input,
       notes: input.notes ?? null,
-      customFieldValues: (input.customFieldValues
-        ? (input.customFieldValues as { customFieldDefinitionId: string; value: unknown }[])
-        : null) as { customFieldDefinitionId: string; value: unknown }[] | null,
     })
   }),
 
@@ -206,13 +204,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       data: {
         ...updateData,
         customFieldValues: customFieldValues
-          ? {
-              deleteMany: {},
-              create: customFieldValues.map((cfv) => ({
-                customFieldDefinitionId: cfv.customFieldDefinitionId,
-                value: cfv.value === null || cfv.value === undefined ? Prisma.JsonNull : cfv.value,
-              })),
-            }
+          ? { deleteMany: {}, create: toCustomFieldValueRows(customFieldValues) }
           : undefined,
       },
       include: {

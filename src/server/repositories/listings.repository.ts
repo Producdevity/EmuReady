@@ -7,6 +7,7 @@ import { recordReportPublished } from '@/server/notifications/events/report-even
 import { pruneHiddenCommentSubtrees } from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import {
   buildNsfwFilter,
   buildArrayFilter,
@@ -847,7 +848,7 @@ export class ListingsRepository extends BaseRepository {
     emulatorId: string
     performanceId: number
     notes?: string | null
-    customFieldValues?: { customFieldDefinitionId: string; value: unknown }[] | null
+    customFieldValues?: { customFieldDefinitionId: string; value?: unknown }[] | null
   }) {
     const {
       authorId,
@@ -909,16 +910,12 @@ export class ListingsRepository extends BaseRepository {
         },
       })
 
-      // Create custom field values
-      if (customFieldValues && customFieldValues.length > 0) {
-        await tx.listingCustomFieldValue.createMany({
-          data: customFieldValues.map((cfv) => ({
-            listingId: newListing.id,
-            customFieldDefinitionId: cfv.customFieldDefinitionId,
-            value: cfv.value === null || cfv.value === undefined ? Prisma.JsonNull : cfv.value,
-          })),
-        })
-      }
+      await tx.listingCustomFieldValue.createMany({
+        data: toCustomFieldValueRows(customFieldValues).map((row) => ({
+          listingId: newListing.id,
+          ...row,
+        })),
+      })
 
       if (status === ApprovalStatus.APPROVED) {
         await recordReportPublished(tx, {

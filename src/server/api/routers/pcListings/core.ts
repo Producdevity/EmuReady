@@ -40,8 +40,7 @@ import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
-import { normalizeCustomFieldValues } from '@/server/utils/custom-field-values'
-import { toPrismaCustomFieldValue } from '@/server/utils/prisma-json'
+import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { updatePcListingVoteCounts } from '@/server/utils/vote-counts'
@@ -236,7 +235,7 @@ export const coreRouter = createTRPCRouter({
       os: payload.os,
       osVersion: payload.osVersion,
       notes: payload.notes ?? null,
-      customFieldValues: normalizeCustomFieldValues(payload.customFieldValues),
+      customFieldValues: payload.customFieldValues,
     })
 
     await applyTrustAction({
@@ -362,16 +361,9 @@ export const coreRouter = createTRPCRouter({
 
     if (customFieldValues) {
       await ctx.prisma.pcListingCustomFieldValue.deleteMany({ where: { pcListingId: id } })
-
-      if (customFieldValues.length > 0) {
-        await ctx.prisma.pcListingCustomFieldValue.createMany({
-          data: customFieldValues.map((cfv) => ({
-            pcListingId: id,
-            customFieldDefinitionId: cfv.customFieldDefinitionId,
-            value: toPrismaCustomFieldValue(cfv.value),
-          })),
-        })
-      }
+      await ctx.prisma.pcListingCustomFieldValue.createMany({
+        data: toCustomFieldValueRows(customFieldValues).map((row) => ({ pcListingId: id, ...row })),
+      })
     }
 
     if (pcListing.status === ApprovalStatus.APPROVED) {

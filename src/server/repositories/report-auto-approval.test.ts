@@ -10,6 +10,8 @@ const database = vi.hoisted(() => {
   const models = () => ({
     notificationEvent: { create: vi.fn() },
     customFieldDefinition: { findMany: vi.fn() },
+    listingCustomFieldValue: { createMany: vi.fn() },
+    pcListingCustomFieldValue: { createMany: vi.fn() },
     game: { findUnique: vi.fn() },
     cpu: { findUnique: vi.fn() },
     emulator: { findUnique: vi.fn() },

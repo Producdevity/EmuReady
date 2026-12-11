@@ -1,4 +1,5 @@
 import { AppError } from '@/lib/errors'
+import { getAnsweredCustomFields } from '@/utils/custom-fields'
 import { Prisma } from '@orm/client'
 
 function isJsonRecord(value: unknown): value is Record<string, unknown> {
@@ -37,4 +38,12 @@ export function toPrismaCustomFieldValue(
   if (normalizedValue === null) return Prisma.JsonNull
 
   return normalizedValue
+}
+
+/** The rows to save with a report: one for each setting that has an answer. */
+export function toCustomFieldValueRows(answers: Parameters<typeof getAnsweredCustomFields>[0]) {
+  return getAnsweredCustomFields(answers).map((answer) => ({
+    customFieldDefinitionId: answer.customFieldDefinitionId,
+    value: toPrismaCustomFieldValue(answer.value),
+  }))
 }

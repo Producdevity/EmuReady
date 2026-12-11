@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
-import { ApprovalStatus, PcOs, Prisma } from '@orm'
+import { ApprovalStatus, PcOs, type Prisma } from '@orm'
 import { HANDHELD_APPROVAL_SELECT, PC_APPROVAL_SELECT } from './persistence/report-approval.prisma'
 import { ReportApprovalRepository } from './report-approval.repository'
 
@@ -175,7 +175,7 @@ describe('report decision persistence', () => {
     )
   })
 
-  it('replaces PC custom fields and normalizes absent JSON values', async () => {
+  it('replaces PC custom fields and leaves out settings without an answer', async () => {
     const transaction = createTransaction()
     await repository.transaction((bound) =>
       bound.updatePc(
@@ -185,7 +185,11 @@ describe('report decision persistence', () => {
           os: PcOs.WINDOWS,
           osVersion: '11',
           memorySize: 16,
-          customFieldValues: [{ customFieldDefinitionId: 'field-1' }],
+          customFieldValues: [
+            { customFieldDefinitionId: 'field-1', value: false },
+            { customFieldDefinitionId: 'field-2' },
+            { customFieldDefinitionId: 'field-3', value: '' },
+          ],
         },
         'reviewer-1',
         ApprovalStatus.APPROVED,
@@ -199,9 +203,7 @@ describe('report decision persistence', () => {
       where: { pcListingId: 'report-1' },
     })
     expect(transaction.pcListingCustomFieldValue.createMany).toHaveBeenCalledWith({
-      data: [
-        { pcListingId: 'report-1', customFieldDefinitionId: 'field-1', value: Prisma.JsonNull },
-      ],
+      data: [{ pcListingId: 'report-1', customFieldDefinitionId: 'field-1', value: false }],
     })
     expect(transaction.pcListing.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -252,6 +254,6 @@ describe('report decision persistence', () => {
     expect(database.listingCustomFieldValue.deleteMany).not.toHaveBeenCalled()
     expect(database.pcListingCustomFieldValue.deleteMany).not.toHaveBeenCalled()
     expect(transaction.pcListingCustomFieldValue.deleteMany).toHaveBeenCalledOnce()
-    expect(transaction.pcListingCustomFieldValue.createMany).not.toHaveBeenCalled()
+    expect(transaction.pcListingCustomFieldValue.createMany).toHaveBeenCalledWith({ data: [] })
   })
 })

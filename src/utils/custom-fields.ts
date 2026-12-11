@@ -27,39 +27,49 @@ export function parseCustomFieldOptions(field: {
   }, [])
 }
 
-/**
- * Gets the default value for a custom field based on its type and options
- */
-export function getCustomFieldDefaultValue(
-  field: {
-    type: CustomFieldType
-    defaultValue?: string | number | boolean | null | undefined
-    rangeMin?: number | null
-  },
-  parsedOptions?: CustomFieldOptionUI[],
-): string | boolean | number | null | undefined {
-  // Use the actual default value from the field definition if available
-  if (field.defaultValue !== null && field.defaultValue !== undefined) return field.defaultValue
+interface FieldWithDefault {
+  id: string
+  isRequired: boolean
+  defaultValue?: unknown
+}
 
-  // Fall back to type-specific defaults
-  switch (field.type) {
-    case CustomFieldType.BOOLEAN:
-      // Return undefined - let checkbox start unchecked
-      return undefined
-    case CustomFieldType.SELECT:
-      // Return first option value, or undefined if no options
-      return parsedOptions?.[0]?.value
-    case CustomFieldType.RANGE:
-      // Return min value or 0 for range fields
-      return field.rangeMin ?? 0
-    case CustomFieldType.TEXT:
-    case CustomFieldType.TEXTAREA:
-    case CustomFieldType.URL:
-      // Return empty string for text fields to prevent display issues
-      return ''
-    default:
-      return undefined
-  }
+interface CustomFieldAnswer {
+  customFieldDefinitionId: string
+  value?: unknown
+}
+
+type CustomFieldAnswers = readonly CustomFieldAnswer[] | null | undefined
+
+/** Form values for a new report, one per field: its answer, else its default, else `null`. */
+export function getCustomFieldFormValues(
+  fields: readonly FieldWithDefault[],
+  answers: CustomFieldAnswers,
+) {
+  const values = new Map(answers?.map((answer) => [answer.customFieldDefinitionId, answer.value]))
+  return fields.map((field) => ({
+    customFieldDefinitionId: field.id,
+    value: (values.has(field.id) ? values.get(field.id) : field.defaultValue) ?? null,
+  }))
+}
+
+/**
+ * Form values for a saved report. Its author didn't choose the defaults of unanswered fields, so
+ * only fields that need an answer get them.
+ */
+export function getSavedCustomFieldFormValues(
+  fields: readonly FieldWithDefault[],
+  answers: CustomFieldAnswers,
+) {
+  return getCustomFieldFormValues(
+    fields.map((field) => (field.isRequired ? field : { ...field, defaultValue: null })),
+    getAnsweredCustomFields(answers),
+  )
+}
+
+export function getAnsweredCustomFields<TAnswer extends CustomFieldAnswer>(
+  answers: readonly TAnswer[] | null | undefined,
+): TAnswer[] {
+  return (answers ?? []).filter((answer) => !isCustomFieldValueEmpty(answer.value))
 }
 
 export function isCustomFieldValueEmpty(value: unknown): boolean {
