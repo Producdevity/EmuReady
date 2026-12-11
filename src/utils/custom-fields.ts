@@ -72,6 +72,12 @@ export function getAnsweredCustomFields<TAnswer extends CustomFieldAnswer>(
   return (answers ?? []).filter((answer) => !isCustomFieldValueEmpty(answer.value))
 }
 
+/** Older reports can hold a number as text with its unit, such as "85%". */
+export function parseRangeAnswer(value: unknown): number | null {
+  const parsed = parseFloat(String(value))
+  return Number.isNaN(parsed) ? null : parsed
+}
+
 export function isCustomFieldValueEmpty(value: unknown): boolean {
   if (value === null || value === undefined) return true
   if (typeof value === 'boolean') return false

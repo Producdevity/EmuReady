@@ -12,14 +12,12 @@ function button(access: ReportEditAccess | undefined, isError = false) {
   return (
     <ReportEditButton
       accessQuery={{ data: access, isError }}
-      renderDialog={(dialog) =>
-        dialog.isOpen && (
-          <div role="dialog">
-            <ReportEditNotice access={dialog.access} />
-            <button onClick={dialog.onClose}>Close</button>
-          </div>
-        )
-      }
+      renderDialog={(dialog) => (
+        <div role="dialog">
+          <ReportEditNotice access={dialog.access} />
+          <button onClick={dialog.onClose}>Close</button>
+        </div>
+      )}
     />
   )
 }

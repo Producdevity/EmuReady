@@ -7,11 +7,7 @@ import { type ReportEditAccess } from '../shared/report-edit.schemas'
 
 interface Props {
   accessQuery: { data: ReportEditAccess | undefined; isError: boolean }
-  renderDialog: (dialog: {
-    isOpen: boolean
-    access: ReportEditAccess
-    onClose: () => void
-  }) => ReactNode
+  renderDialog: (dialog: { access: ReportEditAccess; onClose: () => void }) => ReactNode
 }
 
 export function ReportEditButton(props: Props) {
@@ -36,7 +32,7 @@ export function ReportEditButton(props: Props) {
           <span className="hidden sm:inline">Edit</span>
         </Button>
       )}
-      {props.renderDialog({ isOpen, access, onClose: () => setIsOpen(false) })}
+      {isOpen && props.renderDialog({ access, onClose: () => setIsOpen(false) })}
     </>
   )
 }
