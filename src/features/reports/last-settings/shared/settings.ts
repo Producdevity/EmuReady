@@ -5,7 +5,7 @@ import {
   type CustomFieldDefinitionWithOptions,
 } from '@/utils/custom-field-validation'
 import {
-  getCustomFieldDefaultValue,
+  getCustomFieldFormValues,
   isCustomFieldValueEmpty,
   parseCustomFieldOptions,
 } from '@/utils/custom-fields'
@@ -45,11 +45,12 @@ export function hasCustomSettingsDraft(
   values: SubmittedSettings,
   fields: readonly CustomFieldDefinitionWithOptions[],
 ) {
-  const current = new Map(values?.map((entry) => [entry.customFieldDefinitionId, entry.value]))
-  return fields.some(
-    (field) =>
-      current.has(field.id) &&
-      current.get(field.id) !== getCustomFieldDefaultValue(field, field.parsedOptions),
+  const current = getCustomFieldFormValues(fields, values)
+  const untouched = getCustomFieldFormValues(fields, [])
+  return current.some(
+    ({ value }, index) =>
+      value !== untouched[index].value &&
+      !(isCustomFieldValueEmpty(value) && isCustomFieldValueEmpty(untouched[index].value)),
   )
 }
 
@@ -58,14 +59,5 @@ export function applyReusableEmulatorSettings(
   reusable: z.output<typeof SavedEmulatorSettingSchema>[],
   fields: readonly CustomFieldDefinitionWithOptions[],
 ) {
-  const saved = new Map(reusable.map((entry) => [entry.customFieldDefinitionId, entry.value]))
-  const current = new Map(values?.map((entry) => [entry.customFieldDefinitionId, entry.value]))
-  return fields.map((field) => ({
-    customFieldDefinitionId: field.id,
-    value: saved.has(field.id)
-      ? saved.get(field.id)
-      : current.has(field.id)
-        ? current.get(field.id)
-        : getCustomFieldDefaultValue(field, field.parsedOptions),
-  }))
+  return getCustomFieldFormValues(fields, [...(values ?? []), ...reusable])
 }

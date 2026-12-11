@@ -31,7 +31,7 @@ import {
 } from '@/shared/emulator-config/formats'
 import { type EmulatorConfigImportResult } from '@/shared/emulator-config/import-fields'
 import { type RouterInput } from '@/types/trpc'
-import { getCustomFieldDefaultValue, isCustomFieldValueEmpty } from '@/utils/custom-fields'
+import { getCustomFieldFormValues, isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { formatCountLabel } from '@/utils/text'
 import {
@@ -124,7 +124,7 @@ function AddListingPage() {
     )?.id
     const importedValues = await Promise.all(
       result.values.map(async ({ id, value }) => ({
-        id,
+        customFieldDefinitionId: id,
         value:
           id === driverFieldId && typeof value === 'string'
             ? await getListedDriverValue(value)
@@ -135,28 +135,17 @@ function AddListingPage() {
     if (importId !== latestImportRef.current) return
 
     const currentValues = form.getValues('customFieldValues') ?? []
-    const valueMap = new Map(importedValues.map((entry) => [entry.id, entry.value]))
-
-    const nextValues = parsedCustomFields.map((field) => {
-      const explicitValue = valueMap.has(field.id) ? valueMap.get(field.id) : undefined
-      const existingValue = currentValues.find(
-        (cv) => cv.customFieldDefinitionId === field.id,
-      )?.value
-      const fallbackValue =
-        explicitValue ?? existingValue ?? getCustomFieldDefaultValue(field, field.parsedOptions)
-
-      return {
-        customFieldDefinitionId: field.id,
-        value: fallbackValue,
-      }
-    })
+    const nextValues = getCustomFieldFormValues(parsedCustomFields, [
+      ...currentValues,
+      ...importedValues,
+    ])
 
     form.setValue('customFieldValues', nextValues, { shouldDirty: true, shouldValidate: true })
     void form.trigger('customFieldValues')
 
     const changedCount = importedValues.reduce((count, entry) => {
       const previousValue = currentValues.find(
-        (cv) => cv.customFieldDefinitionId === entry.id,
+        (cv) => cv.customFieldDefinitionId === entry.customFieldDefinitionId,
       )?.value
       return previousValue === entry.value ? count : count + 1
     }, 0)
@@ -262,21 +251,10 @@ function AddListingPage() {
     const currentValues = form.getValues()
     form.reset(currentValues)
 
-    const currentCustomValues = form.getValues('customFieldValues') ?? []
-    const newCustomValues = parsedCustomFields.map((field) => {
-      const existingValueObj = currentCustomValues.find(
-        (cv) => cv.customFieldDefinitionId === field.id,
-      )
-      if (existingValueObj) return existingValueObj
-
-      const defaultValue = getCustomFieldDefaultValue(field, field.parsedOptions)
-
-      return {
-        customFieldDefinitionId: field.id,
-        value: defaultValue,
-      }
-    })
-    form.setValue('customFieldValues', newCustomValues)
+    form.setValue(
+      'customFieldValues',
+      getCustomFieldFormValues(parsedCustomFields, form.getValues('customFieldValues')),
+    )
   }, [customFieldIdsKey, form, parsedCustomFields])
 
   const createListingMutation = api.listings.create.useMutation()

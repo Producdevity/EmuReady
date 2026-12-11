@@ -6,7 +6,7 @@ import { type UpdatePcListingAdminSchema } from '@/schemas/pcListing'
 import { recordReportDecision } from '@/server/notifications/events/report-events'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
-import { toPrismaCustomFieldValue } from '@/server/utils/prisma-json'
+import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { ApprovalStatus, Prisma } from '@orm'
 import { type PrismaClient } from '@orm/client'
@@ -163,15 +163,12 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
         })
         if (customFieldValues) {
           await this.prisma.listingCustomFieldValue.deleteMany({ where: { listingId: id } })
-          if (customFieldValues.length > 0) {
-            await this.prisma.listingCustomFieldValue.createMany({
-              data: customFieldValues.map((field) => ({
-                listingId: id,
-                customFieldDefinitionId: field.customFieldDefinitionId,
-                value: toPrismaCustomFieldValue(field.value),
-              })),
-            })
-          }
+          await this.prisma.listingCustomFieldValue.createMany({
+            data: toCustomFieldValueRows(customFieldValues).map((row) => ({
+              listingId: id,
+              ...row,
+            })),
+          })
         }
         return { ...updated, reportType: 'handheld' as const }
       },
@@ -199,15 +196,12 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
         })
         if (customFieldValues !== undefined) {
           await this.prisma.pcListingCustomFieldValue.deleteMany({ where: { pcListingId: id } })
-          if (customFieldValues.length > 0) {
-            await this.prisma.pcListingCustomFieldValue.createMany({
-              data: customFieldValues.map((field) => ({
-                pcListingId: id,
-                customFieldDefinitionId: field.customFieldDefinitionId,
-                value: toPrismaCustomFieldValue(field.value),
-              })),
-            })
-          }
+          await this.prisma.pcListingCustomFieldValue.createMany({
+            data: toCustomFieldValueRows(customFieldValues).map((row) => ({
+              pcListingId: id,
+              ...row,
+            })),
+          })
         }
         return { ...updated, reportType: 'pc' as const }
       },

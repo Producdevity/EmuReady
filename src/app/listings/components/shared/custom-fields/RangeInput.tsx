@@ -1,5 +1,6 @@
 import { type ComponentProps, useState } from 'react'
 import { Input } from '@/components/ui'
+import { cn } from '@/lib/utils'
 
 interface Props
   extends Pick<
@@ -7,8 +8,9 @@ interface Props
     'ref' | 'id' | 'onBlur' | 'aria-required' | 'aria-invalid' | 'aria-describedby'
   > {
   label: string
-  value: number
-  onChange: (value: number) => void
+  /** `null` while no number is set. */
+  value: number | null
+  onChange: (value: number | null) => void
   min: number
   max: number
   decimals: number
@@ -45,8 +47,10 @@ export function RangeInput({
   }
 
   function handleLeave() {
-    const typed = parseFloat(draft ?? '')
+    if (draft === null) return
+    const typed = parseFloat(draft)
     if (!Number.isNaN(typed)) onChange(toNearestStep(typed))
+    else if (!inputProps['aria-required']) onChange(null)
     setDraft(null)
   }
 
@@ -56,12 +60,16 @@ export function RangeInput({
         <input
           type="range"
           aria-label={`${label} slider`}
+          aria-valuetext={value === null ? 'Not set' : undefined}
           min={min}
           max={max}
           step={step}
-          value={value}
+          value={value ?? min}
           onChange={(event) => onChange(parseFloat(event.target.value))}
-          className="block h-6 w-full cursor-pointer accent-blue-600 pointer-coarse:h-11 dark:accent-blue-500"
+          className={cn(
+            'block h-6 w-full cursor-pointer accent-blue-600 pointer-coarse:h-11 dark:accent-blue-500',
+            value === null && 'opacity-50',
+          )}
         />
         <div
           aria-hidden="true"
@@ -79,7 +87,8 @@ export function RangeInput({
           min={min}
           max={max}
           step={step}
-          value={draft ?? value}
+          value={draft ?? value ?? ''}
+          placeholder="Not set"
           onChange={(event) => handleType(event.target.value)}
           onBlur={(event) => {
             handleLeave()

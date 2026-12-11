@@ -131,7 +131,7 @@ test.describe('Handheld report custom-field validation', () => {
 
   test('names missing custom fields in the validation summary', async ({ page }) => {
     const requests = await prepareForm(page)
-    await expect(page.getByRole('combobox', { name: 'Graphics Setting' })).toHaveValue('low')
+    await expect(page.getByRole('combobox', { name: 'Graphics Setting' })).toHaveValue('')
     await page.getByRole('button', { name: 'Create Compatibility Report', exact: true }).click()
 
     await expect(
@@ -140,7 +140,11 @@ test.describe('Handheld report custom-field validation', () => {
     await expect(
       page.getByRole('listitem').filter({ hasText: 'Driver Version: Driver Version is required' }),
     ).toBeVisible()
-    await expect(page.getByRole('listitem').filter({ hasText: 'Graphics Setting' })).toHaveCount(0)
+    await expect(
+      page
+        .getByRole('listitem')
+        .filter({ hasText: 'Graphics Setting: Graphics Setting is required' }),
+    ).toBeVisible()
     expect(requests).toHaveLength(0)
   })
 

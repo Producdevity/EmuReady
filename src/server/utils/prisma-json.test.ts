@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toPrismaCustomFieldValue } from './prisma-json'
+import { toCustomFieldValueRows, toPrismaCustomFieldValue } from './prisma-json'
 
 describe('Prisma JSON values', () => {
   it('preserves JSON-compatible custom field values', () => {
@@ -18,5 +18,20 @@ describe('Prisma JSON values', () => {
     expect(() => toPrismaCustomFieldValue(new Date('2026-01-01T00:00:00.000Z'))).toThrow(
       'Invalid input for field: customFieldValues',
     )
+  })
+
+  it('makes a row only for settings that have an answer', () => {
+    expect(
+      toCustomFieldValueRows([
+        { customFieldDefinitionId: 'off', value: false },
+        { customFieldDefinitionId: 'zero', value: 0 },
+        { customFieldDefinitionId: 'blank', value: '' },
+        { customFieldDefinitionId: 'unset', value: null },
+        { customFieldDefinitionId: 'missing' },
+      ]),
+    ).toEqual([
+      { customFieldDefinitionId: 'off', value: false },
+      { customFieldDefinitionId: 'zero', value: 0 },
+    ])
   })
 })

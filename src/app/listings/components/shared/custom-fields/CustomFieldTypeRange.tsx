@@ -1,4 +1,4 @@
-import { Controller, type FieldPath, type FieldPathValue, type FieldValues } from 'react-hook-form'
+import { Controller, type FieldValues } from 'react-hook-form'
 import {
   CustomFieldLayout,
   type CustomFieldTypeProps,
@@ -9,8 +9,6 @@ import { RangeInput } from './RangeInput'
 export function CustomFieldTypeRange<TFieldValues extends FieldValues>(
   props: CustomFieldTypeProps<TFieldValues>,
 ) {
-  const min = props.fieldDef.rangeMin ?? 0
-
   return (
     <CustomFieldLayout
       fieldDef={props.fieldDef}
@@ -20,17 +18,16 @@ export function CustomFieldTypeRange<TFieldValues extends FieldValues>(
       <Controller
         name={props.fieldName}
         control={props.control}
-        defaultValue={min as FieldPathValue<TFieldValues, FieldPath<TFieldValues>>}
         rules={props.rules}
         render={({ field }) => (
           <RangeInput
             {...getCustomFieldControlProps(props)}
             ref={field.ref}
             label={props.fieldDef.label}
-            value={parseRangeValue(field.value) ?? min}
+            value={parseRangeValue(field.value)}
             onChange={field.onChange}
             onBlur={field.onBlur}
-            min={min}
+            min={props.fieldDef.rangeMin ?? 0}
             max={props.fieldDef.rangeMax ?? 100}
             decimals={props.fieldDef.rangeDecimals ?? 0}
             unit={props.fieldDef.rangeUnit ?? ''}
