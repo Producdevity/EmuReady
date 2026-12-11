@@ -1,6 +1,6 @@
 import { auth } from '@clerk/nextjs/server'
 import { NextResponse, type NextRequest } from 'next/server'
-import { handleFileUpload } from '@/lib/upload'
+import { uploadProfileImage } from '@/lib/upload'
 import getErrorMessage from '@/utils/getErrorMessage'
 
 export async function POST(request: NextRequest) {
@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData()
 
-    const result = await handleFileUpload(formData, userId, 'profiles')
+    const result = await uploadProfileImage(formData, userId)
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: result.status })
