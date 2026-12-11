@@ -164,7 +164,7 @@ export function hasMarkdownSyntax(text: string): boolean {
     /\*.*?\*/,
     /`.*?`/,
     /^#{1,6}\s/m,
-    /^\s*[\-*+]\s/m,
+    /^\s*[-*+]\s/m,
     /^\s*\d+\.\s/m,
     /\[.*?]\(.*?\)/,
     /^>\s/m,

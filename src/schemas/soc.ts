@@ -28,13 +28,15 @@ export const GetSoCByIdSchema = z.object({
   id: z.string().uuid(),
 })
 
+export const SoCArchitectureSchema = z.enum(['ARM64', 'x86_64'])
+
 export const CreateSoCSchema = z.object({
   name: z.string().min(1).max(255),
   manufacturer: z.string().min(1).max(255),
-  architecture: z.enum(['ARM64', 'x86_64']).optional(),
-  processNode: z.string().max(10).optional(),
-  cpuCores: z.number().int().positive().max(64).optional(),
-  gpuModel: z.string().max(255).optional(),
+  architecture: SoCArchitectureSchema.nullish(),
+  processNode: z.string().max(10).nullish(),
+  cpuCores: z.number().int().positive().max(64).nullish(),
+  gpuModel: z.string().max(255).nullish(),
 })
 
 export const UpdateSoCSchema = CreateSoCSchema.extend({ id: z.string().uuid() })

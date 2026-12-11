@@ -74,7 +74,7 @@ function VerifiedDeveloperForm(props: FormProps) {
       await updateVerifiedDeveloperMutation.mutateAsync({
         id: props.verifiedDeveloper.id,
         emulatorId,
-        notes: notes || undefined,
+        notes: notes || null,
       })
 
       toast.success('Verified developer updated successfully!')
