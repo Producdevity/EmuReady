@@ -1,3 +1,4 @@
+import { AppError } from '@/lib/errors'
 import {
   type EmulatorConfigType,
   EMULATOR_CONFIG_FORMATS,
@@ -31,7 +32,7 @@ function getEmulatorConfigType(emulatorName: string): EmulatorConfigType {
   if (type) return type
 
   const supported = Object.values(EMULATOR_CONFIG_FORMATS).map((format) => format.emulatorName)
-  throw new Error(
+  return AppError.badRequest(
     `Config generation not supported for emulator: ${emulatorName}. Supported emulators: ${supported.join(', ')}`,
   )
 }

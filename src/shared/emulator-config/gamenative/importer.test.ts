@@ -84,6 +84,7 @@ describe('importGameNativeConfig', () => {
     ['startup_selection', { startupSelection: 0 }, 'Normal (Load all services)'],
     ['startup_selection', { startupSelection: 2 }, 'Aggressive (Stop services on startup)'],
     ['graphics_driver', { graphicsDriver: 'virgl' }, 'VirGL (Universal)'],
+    ['graphics_driver', { graphicsDriver: 'wrapper-v2' }, 'Wrapper-v2'],
     ['direct_input_mapper_type', { dinputMapperType: 2 }, 'xinput_mapper'],
     ['wine_version', { wineVersion: 'proton-11.0-1-arm64ec-1' }, 'proton-11.0.-1-arm64ec-1'],
     ['fex_core_version', { fexcoreVersion: 2603 }, '2603'],
@@ -99,6 +100,7 @@ describe('importGameNativeConfig', () => {
     [{ wineVersion: 'proton-9.0-arm64ec', emulator: 'Box64' }, 'box', 'fex'],
     [{ wineVersion: 'proton-9.0-x86_64', emulator: 'FEXCore' }, 'box', 'box'],
     [{ containerVariant: 'glibc', emulator: 'FEXCore' }, 'box', 'box'],
+    [{ wineVersion: 'wine-9.2-custom', emulator: 'FEXCore' }, 'box', 'box'],
   ])('reads both emulators from %j', (config, emulator32, emulator64) => {
     expect(importAnswer(config, '32_bit_emulator')).toBe(emulator32)
     expect(importAnswer(config, '64_bit_emulator')).toBe(emulator64)
@@ -117,16 +119,22 @@ describe('importGameNativeConfig', () => {
     expect(importAnswer(config, 'dynamic_driver_version')).toBe(answer)
   })
 
+  it('recognizes a glibc container by its Wine build', () => {
+    const config = { wineVersion: 'wine-9.2-x86_64', graphicsDriverVersion: '25.2.0' }
+    expect(importAnswer(config, 'dynamic_driver_version')).toBe('25.2.0')
+  })
+
   it('reads the container settings of an HTML5 game', () => {
     const config = { wine: { screenSize: '1280x720' }, html5: {} }
     expect(importAnswer(config, 'resolution')).toBe('1280x720')
   })
 
   it('warns about a value the form does not offer', () => {
-    const result = importAnswers({ graphicsDriver: 'Wrapper' }, ['graphics_driver'])
+    const config = { graphicsDriver: 'wrapper' }
+    const result = importAnswers(config, ['graphics_driver'], ['Turnip (Adreno)'])
     expect(result).toEqual({
       values: [],
-      warnings: ['graphics_driver: the form has no choice for "Wrapper" from this file.'],
+      warnings: ['graphics_driver: the form has no choice for "wrapper" from this file.'],
     })
   })
 

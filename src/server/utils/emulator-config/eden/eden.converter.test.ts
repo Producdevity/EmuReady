@@ -16,6 +16,7 @@ describe('Eden Converter', () => {
     it.each([
       ['[MrPurple666/purple-turnip] turnip_T19.adpkg', 'turnip_T19.adpkg.zip'],
       ['turnip_v24.3.0_R9v2.adpkg', 'turnip_v24.3.0_R9v2.adpkg.zip'],
+      ['TURNIP_V24.ADPKG', 'TURNIP_V24.ADPKG.zip'],
       ['[KIMCHI Turnip] Qualcomm v762.10|||turnip_v762.10.adpkg', 'turnip_v762.10.adpkg.zip'],
       ['[KIMCHI Turnip] Qualcomm v762.10|||turnip_v762.10.adpkg.zip', 'turnip_v762.10.adpkg.zip'],
       ['[StevenMXZ] Turnip v26.2.0 R4|||Turnio_v26.2.0_R4.zip', 'Turnio_v26.2.0_R4.zip'],
@@ -70,7 +71,6 @@ describe('Eden Converter', () => {
           expected: 3,
           description: 'Invalid defaults to native',
         },
-        { input: '', expected: 3, description: 'Empty defaults to native' },
         {
           input: '100x',
           expected: 12,
@@ -93,6 +93,13 @@ describe('Eden Converter', () => {
         expect(config.Renderer!.resolution_setup!.value).toBe(expected)
         expect(config.Renderer!.resolution_setup!.use_global).toBe(false)
       })
+    })
+
+    it.each(['', null])('leaves the resolution to Eden when the answer is %j', (value) => {
+      const config = convertToEdenConfig({
+        customFieldValues: [{ customFieldDefinition: { name: 'resolution' }, value }],
+      })
+      expect(config.Renderer.resolution_setup).not.toHaveProperty('use_global', false)
     })
   })
 
