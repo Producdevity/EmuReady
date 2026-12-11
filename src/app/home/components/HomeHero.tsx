@@ -3,20 +3,17 @@ import { HomeActionButtons } from '@/app/home/components/HomeActionButtons'
 export function HomeHero() {
   return (
     <section className="relative pt-10 mb-20 overflow-visible">
-      {/* Background Elements */}
       <div className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute inset-0 overflow-hidden">
           <div className="h-full w-full bg-hero-glow animate-pulse-slow" />
         </div>
       </div>
 
-      {/* Grid Pattern */}
       <div className="absolute inset-0 -z-20 opacity-30">
         <div className="h-full w-full bg-[linear-gradient(to_right,#8882_1px,transparent_1px),linear-gradient(to_bottom,#8882_1px,transparent_1px)] bg-[size:14px_24px]" />
       </div>
 
       <div className="text-center relative z-10 max-w-6xl mx-auto">
-        {/* Main Heading */}
         <h1 className="text-6xl md:text-8xl font-black text-gray-900 dark:text-white mb-6 tracking-tight leading-tight">
           <span className="inline-block animate-pulse">Know</span>{' '}
           <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-blue-800 dark:from-blue-400 dark:via-purple-400 dark:to-blue-600 bg-clip-text text-transparent inline-block transform hover:scale-105 transition-transform duration-300">
@@ -28,7 +25,6 @@ export function HomeHero() {
           </span>
         </h1>
 
-        {/* Subtitle */}
         <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-300 mb-12 max-w-4xl mx-auto font-medium leading-relaxed">
           The largest{' '}
           <span className="text-blue-600 dark:text-blue-400 font-semibold">community-driven</span>{' '}

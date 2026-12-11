@@ -5,9 +5,6 @@ interface ValidationOptions {
   customMessage?: string
 }
 
-/**
- * Enhanced validation with detailed error messages
- */
 export function validateData<T>(
   schema: ZodSchema<T>,
   data: unknown,
@@ -24,9 +21,6 @@ export function validateData<T>(
   }
 }
 
-/**
- * Format Zod errors into user-friendly messages
- */
 export function formatZodError(error: z.ZodError): string {
   const messages = error.errors.map((err) => {
     const path = err.path.join('.')

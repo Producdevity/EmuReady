@@ -3,9 +3,6 @@
  */
 const UNCATEGORIZED_SORT_ORDER = Number.MAX_SAFE_INTEGER
 
-/**
- * Grouped fields by category with metadata
- */
 export interface GroupedCustomFields<T> {
   categoryId: string
   categoryName: string
@@ -13,9 +10,6 @@ export interface GroupedCustomFields<T> {
   fields: T[]
 }
 
-/**
- * Minimal interface for custom field values that can be sorted
- */
 interface SortableCustomField {
   id: string
   customFieldDefinition: {

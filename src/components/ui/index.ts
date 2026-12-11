@@ -40,7 +40,6 @@ export * from './TrustLevelBadge'
 export * from './UserBadgeItem'
 export * from './VerifiedDeveloperBadge'
 
-// Collection of components
 export * from './charts'
 export * from './form'
 export * from './image-selectors'

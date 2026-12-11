@@ -1,7 +1,3 @@
-/**
- * Initialize Nintendo 3DS game services on server startup
- */
-
 import { logger } from '@/lib/logger'
 import { threeDsGameRefreshService } from './threeDsGameRefreshService'
 

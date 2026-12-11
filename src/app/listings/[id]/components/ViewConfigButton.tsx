@@ -50,8 +50,8 @@ function ViewConfigButton(props: Props) {
   const fetchConfigQuery = api.listings.getListingConfig.useQuery(
     { id: props.listingId },
     {
-      enabled: false, // Only fetch when explicitly called
-      staleTime: 0, // Always fetch fresh data
+      enabled: false,
+      staleTime: 0,
     },
   )
 

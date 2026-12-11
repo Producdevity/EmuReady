@@ -9,7 +9,6 @@ export function HomeJoinTheCommunity() {
 
   return (
     <section className="relative overflow-visible mb-20">
-      {/* Background Elements */}
       <div className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute inset-0 overflow-hidden">
           <div className="h-full w-full bg-cta-glow animate-pulse-slow" />

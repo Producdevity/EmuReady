@@ -73,14 +73,6 @@ export interface ListingRiskCandidate {
   }[]
 }
 
-/**
- * Repository for Listing data access operations.
- * Manages game compatibility reports with:
- * - Vote count tracking and Wilson score sorting
- * - Shadow ban filtering for content moderation
- * - Advanced search and filtering capabilities
- * - Mobile and web-optimized query methods
- */
 export class ListingsRepository extends BaseRepository {
   protected readonly sortOrder: Prisma.SortOrder = Prisma.SortOrder.desc
   private readonly userBlocks = createUserBlockService(this.prisma)
@@ -202,11 +194,6 @@ export class ListingsRepository extends BaseRepository {
     } satisfies Prisma.ListingInclude,
   } as const
 
-  /**
-   * Build the where clause for listing queries
-   * @param filters - Listing filter options including search, IDs, and user context
-   * @returns Prisma where clause object
-   */
   static buildListWhere(
     filters: ListingFilters,
     hiddenUserIds: readonly string[] = [],
@@ -330,9 +317,6 @@ export class ListingsRepository extends BaseRepository {
     return andWhere(where, hiddenAuthorsWhere(hiddenUserIds))
   }
 
-  /**
-   * Get paginated listings with all related data
-   */
   async list(filters: ListingFilters) {
     const limit = filters.limit || 20
     const offset = calculateOffset({ page: filters.page, offset: filters.offset }, limit)
@@ -410,9 +394,6 @@ export class ListingsRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Get a single listing by ID with full details
-   */
   async byId(id: string, userId?: string) {
     const listing = await this.prisma.listing.findUnique({
       where: { id },
@@ -681,9 +662,6 @@ export class ListingsRepository extends BaseRepository {
     } satisfies Prisma.ListingSelect
   }
 
-  /**
-   * Build order by clause based on sort field
-   */
   private buildOrderBy(
     sortField?: string,
     sortDirection?: 'asc' | 'desc',
@@ -713,9 +691,6 @@ export class ListingsRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Get featured listings (high success rate)
-   */
   async listFeatured(limit: number = 10, viewerId?: string) {
     const hiddenUserIds = await this.userBlocks.hiddenUserIds(viewerId)
     const listings = await this.prisma.listing.findMany({
@@ -728,7 +703,7 @@ export class ListingsRepository extends BaseRepository {
             },
             // Filter by success rate using materialized column
             successRate: { gte: 0.7 },
-            voteCount: { gte: 1 }, // Ensure at least one vote
+            voteCount: { gte: 1 },
           },
           buildReportAuthorVisibilityFilter(null, viewerId),
         ),
@@ -817,16 +792,10 @@ export class ListingsRepository extends BaseRepository {
     }))
   }
 
-  /**
-   * Get recent listings
-   */
   async listRecent(limit: number = PAGINATION.DEFAULT_LIMIT) {
     return this.list({ limit, sortField: 'createdAt', sortDirection: 'desc' })
   }
 
-  /**
-   * Get listings by game
-   */
   async listByGameId(gameId: string, userId?: string) {
     return this.list({ gameId, userId, limit: 100 })
   }
@@ -836,10 +805,6 @@ export class ListingsRepository extends BaseRepository {
     return this.list({ ...viewer, authorId, approvalStatus: ApprovalStatus.APPROVED })
   }
 
-  /**
-   * Create a new listing with validation and auto-approval logic.
-   * Returns the created listing row.
-   */
   async create(input: {
     authorId: string
     userRole: Role

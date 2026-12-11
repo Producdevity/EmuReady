@@ -75,10 +75,8 @@ export function CriticalActions(props: Props) {
         props.className,
       )}
     >
-      {/* Decorative gradient overlay */}
       <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-amber-100/10 to-orange-100/10 dark:via-amber-900/10 dark:to-orange-900/10 pointer-events-none" />
 
-      {/* Header with pulse animation for urgency */}
       <div className="relative px-6 py-4 border-b border-gradient-to-r from-amber-200/50 via-orange-200/50 to-red-200/50 dark:from-amber-800/50 dark:via-orange-800/50 dark:to-red-800/50">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -114,7 +112,6 @@ export function CriticalActions(props: Props) {
         </div>
       </div>
 
-      {/* Content with modern card design */}
       <div className="relative p-6 space-y-4">
         {Object.entries(groupedActions).map(([type, items]) => {
           const oldestItem = items.reduce((oldest, current) =>

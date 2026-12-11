@@ -66,7 +66,6 @@ export function DonutChart(props: Props) {
   return (
     <div className={cn('relative', props.className)}>
       <svg width={size} height={size} className="transform -rotate-90">
-        {/* Background circle */}
         <circle
           cx={center}
           cy={center}
@@ -77,7 +76,6 @@ export function DonutChart(props: Props) {
           className="opacity-10"
         />
 
-        {/* Segments */}
         {segments.map((segment, index) => (
           <circle
             key={index}
@@ -97,7 +95,6 @@ export function DonutChart(props: Props) {
         ))}
       </svg>
 
-      {/* Center text */}
       {(props.centerText || props.centerSubtext) && (
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
           {props.centerText && (
@@ -109,7 +106,6 @@ export function DonutChart(props: Props) {
         </div>
       )}
 
-      {/* Legend */}
       {showLabels && props.data.length > 0 && (
         <div className="mt-4 space-y-2">
           {segments.map((segment, index) => (

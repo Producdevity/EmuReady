@@ -132,7 +132,6 @@ export function BarChart(props: Props) {
   return (
     <div className={cn('relative', props.className)}>
       <svg width={width} height={height} className="overflow-visible">
-        {/* Grid lines */}
         {showGrid && (
           <g className="opacity-20">
             {gridLines.map((line, i) => (
@@ -149,7 +148,6 @@ export function BarChart(props: Props) {
           </g>
         )}
 
-        {/* Bars */}
         {bars.map((bar, index) => (
           <g key={index}>
             <rect
@@ -164,7 +162,6 @@ export function BarChart(props: Props) {
               <title>{`${bar.label}: ${bar.value}`}</title>
             </rect>
 
-            {/* Value labels */}
             {showValues && (
               <text
                 x={bar.valueX}
@@ -179,7 +176,6 @@ export function BarChart(props: Props) {
           </g>
         ))}
 
-        {/* Axis labels */}
         {bars.map((bar, index) => (
           <text
             key={`label-${index}`}
@@ -193,7 +189,6 @@ export function BarChart(props: Props) {
           </text>
         ))}
 
-        {/* Axes */}
         <g className="opacity-60">
           {horizontal ? (
             <line

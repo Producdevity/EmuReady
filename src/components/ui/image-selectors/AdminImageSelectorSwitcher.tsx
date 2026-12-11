@@ -94,7 +94,6 @@ export function AdminImageSelectorSwitcher(props: Props) {
         </label>
       )}
 
-      {/* Service Selector */}
       <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -208,7 +207,6 @@ export function AdminImageSelectorSwitcher(props: Props) {
         </div>
       </div>
 
-      {/* Animated Content */}
       <div className="relative overflow-hidden">
         <AnimatePresence
           mode="wait"

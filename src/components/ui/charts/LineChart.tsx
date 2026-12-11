@@ -103,7 +103,6 @@ export function LineChart(props: Props) {
   return (
     <div className={cn('relative', props.className)}>
       <svg width={width} height={height} className="overflow-visible">
-        {/* Grid lines */}
         {showGrid && (
           <g className="opacity-20">
             {gridLines.x.map((x, i) => (
@@ -131,7 +130,6 @@ export function LineChart(props: Props) {
           </g>
         )}
 
-        {/* Line */}
         <path
           d={pathData}
           fill="none"
@@ -141,7 +139,6 @@ export function LineChart(props: Props) {
           strokeLinejoin="round"
         />
 
-        {/* Data points */}
         {showDots &&
           props.data.map((point, index) => (
             <circle
@@ -156,9 +153,7 @@ export function LineChart(props: Props) {
             </circle>
           ))}
 
-        {/* Axes */}
         <g className="text-xs fill-current opacity-60">
-          {/* Y-axis */}
           <line
             x1={padding}
             y1={padding}
@@ -168,7 +163,6 @@ export function LineChart(props: Props) {
             strokeWidth={1}
           />
 
-          {/* X-axis */}
           <line
             x1={padding}
             y1={height - padding}
@@ -178,7 +172,6 @@ export function LineChart(props: Props) {
             strokeWidth={1}
           />
 
-          {/* Axis labels */}
           {props.yAxisLabel && (
             <text
               x={15}

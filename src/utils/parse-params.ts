@@ -1,8 +1,3 @@
-/**
- * Parses a URL parameter that can be either a JSON array or a single string value
- * @param param - The URL parameter value (string or null)
- * @returns Array of strings
- */
 function parseArrayParam(param: string | null): string[] {
   if (!param) return []
   try {
@@ -24,11 +19,6 @@ function parseArrayParam(param: string | null): string[] {
   }
 }
 
-/**
- * Parses a URL parameter that can be either a JSON array of numbers or a single number value
- * @param param - The URL parameter value (string or null)
- * @returns Array of numbers (filtered to remove falsy values like 0, NaN, null, undefined)
- */
 function parseNumberArrayParam(param: string | null): number[] {
   if (!param) return []
   try {

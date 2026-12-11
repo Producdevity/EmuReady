@@ -312,7 +312,6 @@ function AdminEmulatorsPage() {
                       {columnVisibility.isColumnVisible('actions') && (
                         <td className="px-6 py-4 text-right">
                           <div className="flex items-center justify-end gap-2">
-                            {/* Manage Custom Fields (permission + verified for developers) */}
                             {canManageCustomFields(emulator) && (
                               <SettingsButton
                                 href={`/admin/emulators/${emulator.id}/custom-fields`}
@@ -321,7 +320,6 @@ function AdminEmulatorsPage() {
                               />
                             )}
 
-                            {/* Edit and Quick Edit based on MANAGE_EMULATORS + verified for developers */}
                             {canEditEmulator() && (
                               <EditButton
                                 href={`/admin/emulators/${emulator.id}`}
@@ -337,7 +335,6 @@ function AdminEmulatorsPage() {
                               />
                             )}
 
-                            {/* Delete (Admin + Super Admin) */}
                             {canDeleteEmulators && (
                               <DeleteButton
                                 onClick={() => handleDelete(emulator.id)}
@@ -388,7 +385,6 @@ function AdminEmulatorsPage() {
 
 export default AdminEmulatorsPage
 
-// Reusable URL indicator cell with tooltip + copy-on-click
 function UrlIndicator(props: { url?: string | null; label: string }) {
   const isPresent = Boolean(props.url)
   const title = isPresent ? (props.url as string) : 'No URL'

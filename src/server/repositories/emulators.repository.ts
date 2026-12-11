@@ -40,9 +40,6 @@ type MinimalEmulatorDetail = Prisma.EmulatorGetPayload<{
   include: typeof EmulatorsRepository.includes.minimal
 }>
 
-/**
- * Repository for Emulator data access
- */
 export class EmulatorsRepository extends BaseRepository {
   private static readonly SYSTEM_SELECTION = {
     select: { id: true, name: true, key: true },
@@ -373,9 +370,6 @@ export class EmulatorsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get trending emulators based on approved listing count
-   */
   async getTrending(limit: number = 8) {
     const emulators = await this.prisma.emulator.findMany({
       select: EmulatorsRepository.selects.trending,

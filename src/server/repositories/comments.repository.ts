@@ -77,9 +77,6 @@ export class CommentsRepository extends BaseRepository {
     } satisfies Prisma.CommentInclude,
   } as const
 
-  /**
-   * Get comments with pagination
-   */
   async list(filters: CommentFilters = {}): Promise<{
     comments: Prisma.CommentGetPayload<{ include: typeof CommentsRepository.includes.default }>[]
     pagination: PaginationResult
@@ -110,9 +107,6 @@ export class CommentsRepository extends BaseRepository {
     return { comments, pagination }
   }
 
-  /**
-   * Get comments for a listing
-   */
   async listByListing(
     listingId: string,
     userRole?: Role,
@@ -221,9 +215,6 @@ export class CommentsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get comment by ID
-   */
   async byId(id: string): Promise<Prisma.CommentGetPayload<{
     include: typeof CommentsRepository.includes.withListing
   }> | null> {
@@ -288,9 +279,6 @@ export class CommentsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get comment count for a listing
-   */
   async countForListing(listingId: string, userRole?: Role): Promise<number> {
     const canSeeBannedUsers = roleIncludesRole(userRole, Role.MODERATOR)
 
@@ -312,9 +300,6 @@ export class CommentsRepository extends BaseRepository {
     return this.prisma.comment.count({ where })
   }
 
-  /**
-   * Get recent comments
-   */
   async listRecent(
     limit = 10,
     userRole?: Role,
@@ -342,9 +327,6 @@ export class CommentsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Build where clause for comment queries
-   */
   private buildWhereClause(filters: CommentFilters): Prisma.CommentWhereInput {
     const { listingId, authorId, userRole } = filters
 
@@ -370,9 +352,6 @@ export class CommentsRepository extends BaseRepository {
     return where
   }
 
-  /**
-   * Build orderBy clause for comment queries
-   */
   private buildOrderBy(
     sortField?: string | null,
     sortDirection?: Prisma.SortOrder | null,

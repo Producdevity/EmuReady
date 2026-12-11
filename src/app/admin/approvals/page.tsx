@@ -386,7 +386,6 @@ function AdminApprovalsPage() {
         />
       )}
 
-      {/* Bulk Actions */}
       {listings.length > 0 && (
         <BulkActions
           selectedIds={selectedListingIds}
@@ -412,7 +411,6 @@ function AdminApprovalsPage() {
         />
       )}
 
-      {/* Listings Table */}
       <AdminTableContainer>
         {pendingListingsQuery.isPending ? (
           <LoadingSpinner text="Loading pending reports..." />

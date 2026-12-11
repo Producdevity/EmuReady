@@ -448,12 +448,10 @@ function AdminUsersPage() {
         )}
       </AdminTableContainer>
 
-      {/* Role Modal */}
       {selectedUserForRole && (
         <UserRoleModal user={selectedUserForRole} onClose={() => setSelectedUserForRole(null)} />
       )}
 
-      {/* Badge Modal */}
       <UserBadgeModal
         isOpen={!!selectedUserForBadge}
         onClose={() => setSelectedUserForBadge(null)}
@@ -464,7 +462,6 @@ function AdminUsersPage() {
         }}
       />
 
-      {/* User Details Modal */}
       <UserDetailsModal
         key={userIdFromUrl}
         userId={userIdFromUrl}

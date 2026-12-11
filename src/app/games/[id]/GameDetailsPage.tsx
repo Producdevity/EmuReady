@@ -77,7 +77,6 @@ function GameDetailsPage() {
           </div>
         </div>
 
-        {/* Add Report Buttons */}
         <div className="mb-8 flex flex-col sm:flex-row gap-3 sm:gap-4">
           <Link href={`/listings/new?gameId=${gameQuery.data.id}`} className="flex-1">
             <Button variant="fancy" size="lg" className="w-full group">

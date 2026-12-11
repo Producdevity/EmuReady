@@ -36,7 +36,7 @@ serviceStatus.threeDsGame ??= { initialized: false, lastAttempt: null, failureCo
 if (process.env.NODE_ENV !== 'production') globalForServices.serviceStatus = serviceStatus
 
 const MAX_RETRY_ATTEMPTS = 3
-const RETRY_DELAY_MS = ms.seconds(5) // 5 seconds between retries
+const RETRY_DELAY_MS = ms.seconds(5)
 
 let notificationWorkerRunning = false
 
@@ -49,9 +49,6 @@ function startNotifications(): void {
   )
 }
 
-/**
- * Initialize switch game service with retry logic
- */
 async function initSwitchGameServiceWithRetry(): Promise<boolean> {
   const status = serviceStatus.switchGame
 
@@ -89,9 +86,6 @@ async function initSwitchGameServiceWithRetry(): Promise<boolean> {
   }
 }
 
-/**
- * Initialize 3DS game service with retry logic
- */
 async function initThreeDsGameServiceWithRetry(): Promise<boolean> {
   const status = serviceStatus.threeDsGame
 
@@ -125,9 +119,6 @@ async function initThreeDsGameServiceWithRetry(): Promise<boolean> {
   }
 }
 
-/**
- * Main initialization function that handles all services
- */
 export async function initializeServer(): Promise<void> {
   logger.info('[init] Initializing server services')
 
@@ -147,9 +138,6 @@ export async function initializeServer(): Promise<void> {
     .catch((error: unknown) => logger.error('[init] Failed to initialize catalog services', error))
 }
 
-/**
- * Ensure all services are initialized, retrying if necessary
- */
 export async function ensureServicesInitialized(): Promise<void> {
   const promises: Promise<boolean>[] = []
 
@@ -160,9 +148,6 @@ export async function ensureServicesInitialized(): Promise<void> {
   if (promises.length > 0) await Promise.all(promises)
 }
 
-/**
- * Get current status of all services
- */
 export function getServiceStatus() {
   return {
     notificationWorker: { running: notificationWorkerRunning },

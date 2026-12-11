@@ -90,9 +90,6 @@ export type TableButtonWrapperProps =
       disabled?: boolean
     }
 
-/**
- * TableButton is a reusable button component designed for the action buttons in tables.
- */
 export function TableButton(props: Props) {
   const colorClass = colorClassMap[props.color]
 

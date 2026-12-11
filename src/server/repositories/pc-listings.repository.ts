@@ -1,8 +1,3 @@
-/**
- * Repository for PC Listing data access
- * Handles all database operations for PC listings with optimized vote count queries
- */
-
 import { PAGINATION } from '@/data/constants'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { AppError, ResourceError } from '@/lib/errors'
@@ -322,9 +317,6 @@ export class PcListingsRepository extends BaseRepository {
     } satisfies Prisma.PcListingInclude,
   } as const
 
-  /**
-   * Get PC listings with filters and optimized vote count sorting
-   */
   async list(filters: PcListingFilters): Promise<{
     pcListings: Prisma.PcListingGetPayload<{
       include: typeof PcListingsRepository.includes.forList
@@ -425,9 +417,6 @@ export class PcListingsRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Get a single PC listing by ID with all relations
-   */
   async getById(id: string): Promise<Prisma.PcListingGetPayload<{
     include: typeof PcListingsRepository.includes.forGetById
   }> | null> {
@@ -437,9 +426,6 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get PC listing by ID with details including vote counts and user vote
-   */
   async getByIdWithDetails(
     id: string,
     canSeeBannedUsers: boolean = false,
@@ -616,9 +602,6 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get top PC listings by success rate with minimum vote threshold
-   */
   async getTopBySuccessRate(
     minVotes: number = 3,
     limit: number = 10,
@@ -636,9 +619,6 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get PC listings for a specific game
-   */
   async getByGameId(
     gameId: string,
     limit: number = PAGINATION.DEFAULT_LIMIT,
@@ -654,9 +634,6 @@ export class PcListingsRepository extends BaseRepository {
     return result.pcListings
   }
 
-  /**
-   * Get PC listings for a specific CPU
-   */
   async getByCpuId(
     cpuId: string,
     limit: number = PAGINATION.DEFAULT_LIMIT,
@@ -671,9 +648,6 @@ export class PcListingsRepository extends BaseRepository {
     }).then((result) => result.pcListings)
   }
 
-  /**
-   * Get PC listings for a specific GPU
-   */
   async getByGpuId(
     gpuId: string,
     limit: number = PAGINATION.DEFAULT_LIMIT,
@@ -688,9 +662,6 @@ export class PcListingsRepository extends BaseRepository {
     }).then((result) => result.pcListings)
   }
 
-  /**
-   * Get featured PC listings (most recent with high success rate)
-   */
   async getFeatured(
     limit: number = 3,
   ): Promise<
@@ -721,9 +692,6 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Update vote counts atomically
-   */
   async updateVoteCounts(
     pcListingId: string,
     upvoteChange: number,
@@ -753,9 +721,6 @@ export class PcListingsRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Create a PC listing
-   */
   async create(input: {
     authorId: string
     userRole: Role
@@ -880,9 +845,6 @@ export class PcListingsRepository extends BaseRepository {
     return result
   }
 
-  /**
-   * Update a PC listing
-   */
   async update(
     id: string,
     data: Prisma.PcListingUpdateInput,
@@ -896,18 +858,12 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Delete a PC listing
-   */
   async delete(id: string): Promise<void> {
     await this.prisma.pcListing.delete({
       where: { id },
     })
   }
 
-  /**
-   * Get statistics for PC listings
-   */
   async stats(): Promise<{
     total: number
     pending: number
@@ -928,9 +884,6 @@ export class PcListingsRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Get user's vote for a PC listing
-   */
   async getUserVote(userId: string, pcListingId: string): Promise<boolean | null> {
     const vote = await this.prisma.pcListingVote.findUnique({
       where: {
@@ -943,9 +896,6 @@ export class PcListingsRepository extends BaseRepository {
     return vote ? vote.value : null
   }
 
-  /**
-   * Check if user has existing vote
-   */
   async getExistingVote(userId: string, pcListingId: string): Promise<{ value: boolean } | null> {
     return this.prisma.pcListingVote.findUnique({
       where: {
@@ -957,9 +907,6 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get pending PC listings with optional filtering
-   */
   async getPendingListings(filters: PendingPcListingsFilters = {}): Promise<{
     pcListings: Prisma.PcListingGetPayload<{
       include: typeof PcListingsRepository.includes.forList
@@ -1056,9 +1003,6 @@ export class PcListingsRepository extends BaseRepository {
     } satisfies Prisma.PcListingSelect
   }
 
-  /**
-   * Get emulator IDs for a verified developer
-   */
   async getVerifiedEmulatorIds(userId: string): Promise<string[]> {
     const verifiedEmulators = await this.prisma.verifiedDeveloper.findMany({
       where: { userId },
@@ -1067,9 +1011,6 @@ export class PcListingsRepository extends BaseRepository {
     return verifiedEmulators.map((ve) => ve.emulatorId)
   }
 
-  /**
-   * Build orderBy clause for PC listings
-   */
   private buildOrderBy(
     sortField?: string,
     sortDirection: 'asc' | 'desc' = 'desc',

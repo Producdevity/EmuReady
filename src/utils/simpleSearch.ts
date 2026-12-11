@@ -1,6 +1,3 @@
-/**
- * Simple search utility that matches all search terms
- */
 export function searchItems<T>(
   items: T[],
   searchQuery: string,
@@ -16,9 +13,6 @@ export function searchItems<T>(
   })
 }
 
-/**
- * Creates searchable text for a device
- */
 export function getDeviceSearchText(device: {
   modelName: string
   brand: { name: string }
