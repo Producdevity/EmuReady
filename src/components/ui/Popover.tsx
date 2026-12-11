@@ -33,7 +33,3 @@ export function PopoverContent({
     </PopoverPrimitive.Portal>
   )
 }
-
-export function PopoverAnchor({ ...props }: ComponentProps<typeof PopoverPrimitive.Anchor>) {
-  return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />
-}

@@ -76,7 +76,7 @@ export const UserSessionOutputSchema = z
 
 export const OwnUserProfileOutputSchema = profileIdentity.extend({
   email: z.string(),
-  _count: z.object({ listings: z.number() }),
+  contributionCount: z.number(),
 })
 
 export const UpdateUserOutputSchema = MutationSuccessSchema.extend({

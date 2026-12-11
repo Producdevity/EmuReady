@@ -19,13 +19,6 @@ export interface SubmissionBalance {
   reportsNeeded: number
 }
 
-/**
- * Gets the submission balance for a user.
- *
- * @param prisma - Prisma client instance
- * @param userId - The ID of the user to check
- * @returns Object containing counts and whether user can submit more games
- */
 export async function getSubmissionBalance(
   prisma: PrismaClient,
   userId: string,

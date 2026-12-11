@@ -725,12 +725,12 @@ function TemplateForm(props: FormProps) {
                         updateField(fieldIndex, {
                           name: newName,
                           label: words.join(' '),
-                          userEditedName: true, // Mark name as user-edited
+                          userEditedName: true,
                         })
                       } else {
                         updateField(fieldIndex, {
                           name: newName,
-                          userEditedName: true, // Mark name as user-edited
+                          userEditedName: true,
                         })
                       }
                     }}
@@ -767,12 +767,12 @@ function TemplateForm(props: FormProps) {
                         updateField(fieldIndex, {
                           label: newLabel,
                           name: toSnakeCase(newLabel),
-                          userEditedLabel: true, // Mark label as user-edited
+                          userEditedLabel: true,
                         })
                       } else {
                         updateField(fieldIndex, {
                           label: newLabel,
-                          userEditedLabel: true, // Mark label as user-edited
+                          userEditedLabel: true,
                         })
                       }
                     }}
@@ -839,7 +839,6 @@ function TemplateForm(props: FormProps) {
                 </div>
               </div>
 
-              {/* Placeholder for TEXT, TEXTAREA, and URL fields */}
               {(field.type === CustomFieldType.TEXT ||
                 field.type === CustomFieldType.TEXTAREA ||
                 field.type === CustomFieldType.URL) && (
@@ -879,7 +878,6 @@ function TemplateForm(props: FormProps) {
                 </div>
               )}
 
-              {/* Default Value Section */}
               {(field.type === CustomFieldType.TEXT ||
                 field.type === CustomFieldType.BOOLEAN ||
                 field.type === CustomFieldType.SELECT) && (
@@ -938,7 +936,6 @@ function TemplateForm(props: FormProps) {
                 </div>
               )}
 
-              {/* Enhanced Range Configuration */}
               {field.type === CustomFieldType.RANGE && (
                 <div className="space-y-4 p-4 border rounded-md dark:border-gray-700 bg-gray-50 dark:bg-gray-700">
                   <h3 className="text-md font-medium text-gray-700 dark:text-gray-300">
@@ -1110,7 +1107,6 @@ function TemplateForm(props: FormProps) {
                     </div>
                   </div>
 
-                  {/* Range Preview */}
                   <div className="mt-4 p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600">
                     <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Preview

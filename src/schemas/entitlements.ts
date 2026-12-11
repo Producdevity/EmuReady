@@ -29,9 +29,3 @@ export const AdminGrantEntitlementSchema = z.object({
 export const AdminRevokeEntitlementSchema = z.object({
   entitlementId: z.string().uuid(),
 })
-
-export type ClaimPlayOrderInput = z.infer<typeof ClaimPlayOrderSchema>
-export type LinkPatreonStartInput = z.infer<typeof LinkPatreonStartSchema>
-export type LinkPatreonCallbackInput = z.infer<typeof LinkPatreonCallbackSchema>
-export type AdminGrantEntitlementInput = z.infer<typeof AdminGrantEntitlementSchema>
-export type AdminRevokeEntitlementInput = z.infer<typeof AdminRevokeEntitlementSchema>

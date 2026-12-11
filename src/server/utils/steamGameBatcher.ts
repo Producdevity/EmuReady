@@ -90,19 +90,6 @@ export async function matchSteamAppIdsToNames(steamAppIds: string[]): Promise<Ga
   return results
 }
 
-export function createNormalizedTitleMap(gameMatches: GameMatchResult[]): Map<string, string> {
-  const normalizedMap = new Map<string, string>()
-
-  for (const match of gameMatches) {
-    if (match.gameName) {
-      const normalized = normalizeGameTitle(match.gameName)
-      normalizedMap.set(normalized, match.steamAppId)
-    }
-  }
-
-  return normalizedMap
-}
-
 export function validateSteamAppIds(steamAppIds: string[]): {
   valid: boolean
   errors: string[]

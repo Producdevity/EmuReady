@@ -223,7 +223,6 @@ function NotificationsPage() {
         animate={{ opacity: 1, y: 0 }}
         className="space-y-8"
       >
-        {/* Header */}
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Notifications</h1>
@@ -250,7 +249,6 @@ function NotificationsPage() {
           </div>
         </div>
 
-        {/* Stats Cards */}
         {stats && (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {CATEGORIES.map((category) => (
@@ -273,7 +271,6 @@ function NotificationsPage() {
           </div>
         )}
 
-        {/* Filters and Actions */}
         <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
           <div className="flex flex-col sm:flex-row gap-4 flex-1">
             <Input
@@ -299,7 +296,6 @@ function NotificationsPage() {
             />
           </div>
 
-          {/* Bulk Actions */}
           <div className="flex items-center gap-2">
             {selectedNotifications.length > 0 && (
               <>
@@ -332,7 +328,6 @@ function NotificationsPage() {
           </div>
         </div>
 
-        {/* Notifications List */}
         <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
           {notificationsQuery.isPending ? (
             <div className="flex items-center justify-center py-12">
@@ -354,7 +349,6 @@ function NotificationsPage() {
             </div>
           ) : (
             <>
-              {/* Select All Header */}
               <div className="p-4 border-b border-gray-200 dark:border-gray-700">
                 <Checkbox
                   label={`Select all (${filteredNotifications.length})`}
@@ -363,7 +357,6 @@ function NotificationsPage() {
                 />
               </div>
 
-              {/* Notifications */}
               <div className="divide-y divide-gray-200 dark:divide-gray-700">
                 {filteredNotifications.map((notification) => (
                   <motion.div
@@ -449,7 +442,6 @@ function NotificationsPage() {
           )}
         </div>
 
-        {/* Pagination */}
         {pagination && pagination.pages > 1 && (
           <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
             <Pagination

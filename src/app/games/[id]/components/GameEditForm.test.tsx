@@ -131,6 +131,18 @@ it('forgets cancelled changes', async () => {
   expect(screen.getByLabelText('Title')).toHaveValue('Bayonetta')
 })
 
+it('keeps special characters in the title', async () => {
+  loadGame.mockReturnValue({ ...storedGame, title: 'Fate/stay night [Deluxe] + Picross+' })
+  await openForm()
+  save()
+
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Fate/stay night [Deluxe] + Picross+' }),
+    ),
+  )
+})
+
 it('rejects a title without any text', async () => {
   await openForm()
   const title = screen.getByLabelText('Title')

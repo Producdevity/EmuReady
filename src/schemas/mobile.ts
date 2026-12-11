@@ -267,7 +267,7 @@ export const GetListingCommentsSchema = z.object({
 
 export const CreateCommentSchema = z.object({
   listingId: z.string().uuid(),
-  content: z.string().min(1),
+  content: z.string().min(1).max(1000),
   parentId: z.string().uuid().nullable().optional(),
 })
 
@@ -296,7 +296,7 @@ export const DeleteListingSchema = z.object({
 
 export const UpdateCommentSchema = z.object({
   commentId: z.string().uuid(),
-  content: z.string().min(1),
+  content: z.string().min(1).max(1000),
 })
 
 export const DeleteCommentSchema = z.object({
@@ -389,8 +389,6 @@ export const GetGamesSchema = z
   .superRefine(refinePaginationOffset)
   .optional()
 
-export type GetGamesInput = z.infer<typeof GetGamesSchema>
-
 export const GameMobileSchema = z.object({
   id: z.string().uuid(),
   title: z.string(),
@@ -477,8 +475,6 @@ export const MarkNotificationReadSchema = z.object({
   notificationId: NotificationIdSchema,
 })
 
-// Mobile notification preference schemas
-
 export const UpdateNotificationPreferenceMobileSchema = z.object({
   type: z.nativeEnum(NotificationType),
   inAppEnabled: z.boolean().optional(),
@@ -517,13 +513,11 @@ export const BulkUpdateSocPreferencesSchema = z.object({
   socIds: z.array(z.string().uuid()),
 })
 
-// New schemas for verified developers
 export const IsVerifiedDeveloperSchema = z.object({
   userId: z.string().uuid(),
   emulatorId: z.string().uuid(),
 })
 
-// New schemas for listing verifications
 export const VerifyListingSchema = z.object({
   listingId: z.string().uuid(),
   notes: z.string().optional(),
@@ -544,7 +538,6 @@ export const GetMyVerificationsSchema = z
   })
   .superRefine(refinePaginationOffset)
 
-// PC Listings schemas
 export const CreatePcListingSchema = CreatePcListingBaseSchema
 
 export const UpdatePcListingSchema = UpdatePcListingUserSchema.extend({
@@ -603,8 +596,6 @@ export const UpdatePcPresetSchema = z.object({
 export const DeletePcPresetSchema = z.object({
   id: z.string().uuid(),
 })
-
-// ===== Mobile Admin Schemas =====
 
 export const MobileAdminGetStatsSchema = z.object({}).optional()
 
@@ -708,8 +699,6 @@ export const MobileAdminUpdateUserBanSchema = z.object({
   expiresAt: z.string().datetime().optional(),
 })
 
-// ===== Catalog Integration Schemas (RetroCatalog) =====
-
 export const GetDeviceCompatibilitySchema = z
   .object({
     deviceId: z.string().uuid().optional().describe('Device UUID to fetch compatibility data for'),
@@ -743,8 +732,6 @@ export const GetDeviceCompatibilitySchema = z
     message: 'Either deviceId or both deviceModelName and deviceBrandName must be provided',
   })
   .describe('Fetch device compatibility scores aggregated by system')
-
-export type GetDeviceCompatibilityInput = z.infer<typeof GetDeviceCompatibilitySchema>
 
 export const EmulatorCompatibilitySchema = z.object({
   id: z.string().uuid().describe('Emulator UUID'),

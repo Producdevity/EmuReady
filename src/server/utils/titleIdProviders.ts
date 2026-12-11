@@ -1,5 +1,4 @@
 import {
-  TITLE_ID_PLATFORM_IDS,
   type TitleIdPlatformId,
   type TitleIdProviderInfo,
   type TitleIdSearchResult,
@@ -150,12 +149,6 @@ export function getTitleIdProviders(): TitleIdProviderInfo[] {
 
 export function getTitleIdProvider(id: TitleIdPlatformId): TitleIdProvider | null {
   return providers.find((provider) => provider.id === id) ?? null
-}
-
-export function assertTitleIdPlatform(id: string): asserts id is TitleIdPlatformId {
-  if (!TITLE_ID_PLATFORM_IDS.includes(id as TitleIdPlatformId)) {
-    throw new Error(`Unsupported title ID provider: ${id}`)
-  }
 }
 
 export async function searchTitleIds(

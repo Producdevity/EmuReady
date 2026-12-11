@@ -47,7 +47,6 @@ function ProfileListingCard(props: Props) {
       style={{ animationDelay: `${props.index * 50}ms` }}
     >
       <div className="relative flex flex-col gap-3">
-        {/* System icon */}
         <div className="flex items-start gap-4">
           <div className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-gray-100 ring-1 ring-gray-200/80 dark:bg-gray-900/80 dark:ring-white/10">
             {props.report.game?.system?.key ? (
@@ -70,7 +69,6 @@ function ProfileListingCard(props: Props) {
             )}
           </div>
 
-          {/* Title + subtitle */}
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -100,7 +98,6 @@ function ProfileListingCard(props: Props) {
           </div>
         </div>
 
-        {/* Badges row */}
         <div className="flex flex-wrap items-center gap-2">
           {props.report.emulator?.name ? (
             <Badge
@@ -133,7 +130,6 @@ function ProfileListingCard(props: Props) {
           ) : null}
         </div>
 
-        {/* Footer: time + success rate */}
         <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
           <LocalizedDate date={props.report.createdAt} format="timeAgo" />
           {props.report._count.votes > 0 && (

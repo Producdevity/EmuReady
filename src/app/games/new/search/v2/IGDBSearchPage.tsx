@@ -25,7 +25,6 @@ import { useGameSearch } from '../hooks/useGameSearch'
 import { handleGameCreationError } from '../utils/gameCreationErrors'
 import IGDBGamePreviewModal from './components/IGDBGamePreviewModal'
 
-// Extended IGDB game result that extends BaseGameResult
 interface IGDBGameResult extends BaseGameResult {
   id: number
   summary?: string | null

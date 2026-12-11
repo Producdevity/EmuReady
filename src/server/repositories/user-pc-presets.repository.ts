@@ -3,9 +3,6 @@ import { roleIncludesRole } from '@/utils/permission-system'
 import { type Prisma, Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
-/**
- * Repository for User PC Preset data access
- */
 export class UserPcPresetsRepository extends BaseRepository {
   // Static query shapes for this repository
   static readonly includes = {
@@ -21,9 +18,6 @@ export class UserPcPresetsRepository extends BaseRepository {
     } satisfies Prisma.UserPcPresetInclude,
   } as const
 
-  /**
-   * Get preset by ID with optional limited includes
-   */
   async byId(
     id: string,
     options: { limited?: boolean } = {},
@@ -40,9 +34,6 @@ export class UserPcPresetsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Check if preset exists for user with given name
-   */
   async existsByName(userId: string, name: string, excludeId?: string): Promise<boolean> {
     const preset = await this.prisma.userPcPreset.findFirst({
       where: {
@@ -54,9 +45,6 @@ export class UserPcPresetsRepository extends BaseRepository {
     return !!preset
   }
 
-  /**
-   * Get all presets for a user with optional permission checking
-   */
   async listByUserId(
     userId: string,
     options: {
@@ -92,9 +80,6 @@ export class UserPcPresetsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Validate ownership and permissions for preset operations
-   */
   private async validateOwnershipAndPermissions(
     id: string,
     requestingUserId: string,
@@ -123,9 +108,6 @@ export class UserPcPresetsRepository extends BaseRepository {
     return preset
   }
 
-  /**
-   * Create a new preset
-   */
   async create(
     data: Omit<Prisma.UserPcPresetUncheckedCreateInput, 'id' | 'createdAt' | 'updatedAt'>,
     options: { limited?: boolean } = {},
@@ -161,9 +143,6 @@ export class UserPcPresetsRepository extends BaseRepository {
     )
   }
 
-  /**
-   * Update a preset (supports both full and partial updates)
-   */
   async update(
     id: string,
     requestingUserId: string,
@@ -219,9 +198,6 @@ export class UserPcPresetsRepository extends BaseRepository {
     )
   }
 
-  /**
-   * Delete a preset
-   */
   async delete(
     id: string,
     requestingUserId: string,
@@ -240,9 +216,6 @@ export class UserPcPresetsRepository extends BaseRepository {
     )
   }
 
-  /**
-   * Get count of presets for a user
-   */
   async count(userId: string): Promise<number> {
     return this.prisma.userPcPreset.count({ where: { userId } })
   }

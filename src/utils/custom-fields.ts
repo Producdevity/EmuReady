@@ -5,10 +5,6 @@ export interface CustomFieldOptionUI {
   label: string
 }
 
-/**
- * Parses custom field options from raw database format to UI-friendly format
- * This utility prevents code duplication between listings and pc-listings forms
- */
 export function parseCustomFieldOptions(field: {
   type: CustomFieldType
   options?: unknown

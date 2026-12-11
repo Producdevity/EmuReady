@@ -305,7 +305,6 @@ export function TGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
                         quality={75}
                       />
 
-                      {/* Preview Button - Shows on hover */}
                       <button
                         type="button"
                         onClick={(ev) => handlePreviewImage(ev, image)}
@@ -369,7 +368,6 @@ export function TGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
         </>
       )}
 
-      {/* Image Preview Modal */}
       {previewImage && (
         <Modal
           isOpen={true}

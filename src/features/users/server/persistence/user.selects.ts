@@ -19,7 +19,6 @@ export const USER_OWN_PROFILE_SELECT = {
   role: true,
   trustScore: true,
   createdAt: true,
-  _count: { select: { listings: true } },
 } satisfies Prisma.UserSelect
 
 export const USER_LIMITED_PROFILE_SELECT = {

@@ -6,17 +6,11 @@ import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm/client'
 
 export const activityRouter = createTRPCRouter({
-  /**
-   * Get recent users (MODERATOR+)
-   */
   recentUsers: moderatorProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
     const service = new ActivityService(ctx.prisma)
     return service.getRecentUsers(input.timeRange, input.limit, ctx.session.user.role)
   }),
 
-  /**
-   * Get recent listings - accessible to all logged in users, filtered by role
-   */
   recentListings: protectedProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
     const service = new ActivityService(ctx.prisma)
     return service.getRecentListings(
@@ -27,9 +21,6 @@ export const activityRouter = createTRPCRouter({
     )
   }),
 
-  /**
-   * Get recent comments - accessible to all logged in users, filtered by role
-   */
   recentComments: protectedProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
     const service = new ActivityService(ctx.prisma)
     return service.getRecentComments(
@@ -40,40 +31,25 @@ export const activityRouter = createTRPCRouter({
     )
   }),
 
-  /**
-   * Get recent reports (MODERATOR+)
-   */
   recentReports: moderatorProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
     const service = new ActivityService(ctx.prisma)
     return service.getRecentReports(input.timeRange, input.limit, ctx.session.user.role)
   }),
 
-  /**
-   * Get service initialization status (MODERATOR+)
-   */
   serviceStatus: moderatorProcedure.query(async () => {
     return getServiceStatus()
   }),
 
-  /**
-   * Get recent bans (MODERATOR+)
-   */
   recentBans: moderatorProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
     const service = new ActivityService(ctx.prisma)
     return service.getRecentBans(input.timeRange, input.limit, ctx.session.user.role)
   }),
 
-  /**
-   * Get critical actions - accessible to all logged in users, filtered by role
-   */
   criticalActions: protectedProcedure.query(async ({ ctx }) => {
     const service = new ActivityService(ctx.prisma)
     return service.getCriticalActions(ctx.session.user.role, ctx.session.user.id)
   }),
 
-  /**
-   * Get platform statistics - accessible to all logged in users
-   */
   platformStats: protectedProcedure
     .input(ActivityQuerySchema.pick({ timeRange: true }))
     .query(async ({ ctx, input }) => {
@@ -81,9 +57,6 @@ export const activityRouter = createTRPCRouter({
       return service.getPlatformStats(input.timeRange)
     }),
 
-  /**
-   * Get all activity data for dashboard - accessible to all logged in users, data filtered by role
-   */
   dashboard: protectedProcedure.input(DashboardQuerySchema).query(async ({ ctx, input }) => {
     const service = new ActivityService(ctx.prisma)
     const { user } = ctx.session

@@ -16,9 +16,6 @@ interface PcFilterState {
   maxMemory: number | null
 }
 
-/**
- * Builds an array of active filter items for PC listings based on the provided filter state.
- */
 export function buildPcActiveFilterItems(filters: PcFilterState): ActiveFilterItem[] {
   const items: ActiveFilterItem[] = []
 

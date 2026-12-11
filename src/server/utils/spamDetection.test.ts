@@ -514,7 +514,7 @@ describe('SpamDetectionService', () => {
         entityType: 'listing',
       })
 
-      expect(result).toBeDefined()
+      expect(result.isSpam).toBe(false)
     })
   })
 

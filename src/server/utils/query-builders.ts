@@ -31,10 +31,6 @@ export function buildReportAuthorVisibilityFilter(userRole?: Role | null, userId
   return { OR: [{ authorId: null, status: ApprovalStatus.APPROVED }, { author: authorFilter }] }
 }
 
-/**
- * Build where clause for approval status filtering
- * Handles visibility rules for different user roles
- */
 type ApprovalStatusFilterObject =
   | { status: ApprovalStatus; [key: string]: unknown }
   | { status: ApprovalStatus }
@@ -79,10 +75,6 @@ export function buildApprovalStatusFilter<_T extends { status: ApprovalStatus }>
 
 type SearchCondition = Record<string, unknown>
 
-/**
- * Build search conditions across multiple fields
- * Supports both simple and multi-word searches
- */
 export function buildSearchFilter(
   searchTerm: string | null | undefined,
   fields: string[],
@@ -132,9 +124,6 @@ function createNestedContains(field: string, value: string): SearchCondition {
   return condition
 }
 
-/**
- * Build filter for NSFW content based on user preferences
- */
 export function buildNsfwFilter(
   showNsfw: boolean | null = false,
   fieldName = 'isErotic',
@@ -142,72 +131,11 @@ export function buildNsfwFilter(
   return showNsfw === true ? undefined : { [fieldName]: false }
 }
 
-/**
- * Combine multiple where conditions with proper AND/OR logic
- */
-export function combineWhereConditions(
-  conditions: (Record<string, unknown> | undefined)[],
-  logic: 'AND' | 'OR' = 'AND',
-): Record<string, unknown> {
-  const validConditions = conditions.filter(
-    (condition): condition is Record<string, unknown> =>
-      condition !== undefined && condition !== null,
-  )
-
-  if (validConditions.length === 0) return {}
-  if (validConditions.length === 1) return validConditions[0]
-
-  return { [logic]: validConditions }
-}
-
-/**
- * Build date range filter
- */
-export function buildDateRangeFilter(
-  startDate?: Date | string | null,
-  endDate?: Date | string | null,
-  fieldName = 'createdAt',
-): Record<string, unknown> | undefined {
-  if (!startDate && !endDate) return undefined
-
-  const filter: Record<string, Date> = {}
-
-  if (startDate) filter.gte = new Date(startDate)
-
-  if (endDate) filter.lte = new Date(endDate)
-
-  return { [fieldName]: filter }
-}
-
-/**
- * Build filter for array fields (e.g., IDs)
- */
 export function buildArrayFilter<T>(
   values: T[] | undefined | null,
   fieldName: string,
 ): Record<string, { in: T[] }> | undefined {
   return !values || values.length === 0 ? undefined : { [fieldName]: { in: values } }
-}
-
-/**
- * Build nested filters for related entities
- */
-export function buildRelationFilter(
-  relationName: string,
-  conditions: Record<string, unknown>,
-  type: 'some' | 'none' | 'every' = 'some',
-): Record<string, unknown> {
-  return { [relationName]: { [type]: conditions } }
-}
-
-/**
- * Build filter for checking existence of relations
- */
-export function buildExistenceFilter(
-  relationName: string,
-  exists: boolean,
-): Record<string, unknown> {
-  return { [relationName]: exists ? { some: {} } : { none: {} } }
 }
 
 /**

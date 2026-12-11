@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toggleVote } from './vote'
+import { toggleScoreVote, toggleVote } from './vote'
 
 describe('toggleVote', () => {
   it.each([
@@ -14,6 +14,22 @@ describe('toggleVote', () => {
       vote: change.vote,
       upVotes: change.upVotes,
       totalVotes: change.totalVotes,
+    })
+  })
+})
+
+describe('toggleScoreVote', () => {
+  it.each([
+    { from: null, value: true, vote: true, score: 4 },
+    { from: null, value: false, vote: false, score: 2 },
+    { from: true, value: true, vote: null, score: 2 },
+    { from: false, value: false, vote: null, score: 4 },
+    { from: true, value: false, vote: false, score: 1 },
+    { from: false, value: true, vote: true, score: 5 },
+  ])('turns $from into $vote when $value is chosen', (change) => {
+    expect(toggleScoreVote({ vote: change.from, score: 3 }, change.value)).toEqual({
+      vote: change.vote,
+      score: change.score,
     })
   })
 })

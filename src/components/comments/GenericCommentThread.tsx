@@ -8,7 +8,6 @@ import {
   Pencil,
   Trash2,
   ChevronDown,
-  ChevronUp,
   ChevronRight,
   Pin,
   PinOff,
@@ -21,9 +20,14 @@ import {
   TranslatableMarkdown,
   LocalizedDate,
   Select,
+  type SelectChoice,
 } from '@/components/ui'
+import toast from '@/lib/toast'
+import { cn } from '@/lib/utils'
+import getErrorMessage from '@/utils/getErrorMessage'
 import { hasRolePermission, canEditComment, canDeleteComment } from '@/utils/permissions'
 import { Role } from '@orm'
+import { CommentVotes } from './CommentVotes'
 
 export interface CommentUser {
   id: string
@@ -59,29 +63,10 @@ export interface PinnedCommentData {
   pinnedAt?: Date | null
 }
 
-export interface CommentThreadConfig {
-  // API configuration
-  entityIdField: 'listingId' | 'pcListingId'
-  entityType: 'listing' | 'pcListing'
-
-  // Feature flags
-  enableVoting: boolean
-
-  // Sort options
-  sortOptions: {
-    value: string
-    label: string
-  }[]
-  defaultSort: string
-
-  // Styling
-  avatarStyle?: 'initials' | 'image'
-  replyIndentStyle?: 'line' | 'margin'
-}
-
-interface GenericCommentThreadProps {
-  entityId: string
-  config: CommentThreadConfig
+interface Props<TSort extends string> {
+  sortOptions: readonly SelectChoice<TSort>[]
+  sortBy: TSort
+  onSortChange: (sortBy: TSort) => void
   comments: CommentWithReplies[]
   isLoading: boolean
   userRole?: Role
@@ -94,10 +79,9 @@ interface GenericCommentThreadProps {
 
   // Callbacks
   onRefresh: () => void
-  onVote?: (commentId: string, isUpvote: boolean) => void
+  onVote: (commentId: string, isUpvote: boolean) => Promise<unknown>
   onDelete: (commentId: string) => Promise<void>
   onBlockUser?: (user: CommentUser) => void
-  onSortChange: (sortBy: string) => void
 
   // Form component
   renderForm: (props: {
@@ -108,12 +92,13 @@ interface GenericCommentThreadProps {
   }) => ReactNode
 }
 
-export function GenericCommentThread(props: GenericCommentThreadProps) {
+const REPLY_INDENT = 'ml-4 border-l-2 border-gray-200 dark:border-gray-700 pl-4'
+
+export function GenericCommentThread<TSort extends string>(props: Props<TSort>) {
   const { user } = useUser()
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({})
-  const [sortBy, setSortBy] = useState(props.config.defaultSort)
 
   const confirm = useConfirmDialog()
 
@@ -124,8 +109,11 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
       confirmText: 'Delete',
     })
 
-    if (confirmed) {
+    if (!confirmed) return
+    try {
       await props.onDelete(commentId)
+    } catch (error) {
+      toast.error(`Failed to delete comment: ${getErrorMessage(error)}`)
     }
   }
 
@@ -145,11 +133,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
     return true
   }
 
-  const handleSortChange = (newSort: string) => {
-    setSortBy(newSort)
-    props.onSortChange(newSort)
-  }
-
   const viewerCanSeePinnedMeta = hasRolePermission(props.userRole, Role.MODERATOR)
   const totalTopLevelCount =
     props.comments.length + (props.pinnedComment && !props.pinnedComment.isReply ? 1 : 0)
@@ -166,9 +149,9 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
     const isReplying = replyingTo === comment.id
     const expanded = isCommentExpanded(comment.id, comment)
 
-    const canEdit = canEditComment(props.userRole, comment.user.id, user?.id)
+    const canEdit = canEditComment(props.userRole, comment.user.id, props.currentUserId)
 
-    const canDelete = canDeleteComment(props.userRole, comment.user.id, user?.id)
+    const canDelete = canDeleteComment(props.userRole, comment.user.id, props.currentUserId)
 
     const canBlockAuthor = Boolean(
       props.onBlockUser && props.currentUserId && comment.user.id !== props.currentUserId,
@@ -177,15 +160,8 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
     const isPinned = props.pinnedComment?.comment.id === comment.id
     const showPinControl = props.canPin && (isPinned ? props.onUnpin : props.onPin)
 
-    const leftMargin = level > 0 ? `ml-${Math.min(level * 4, 12)}` : ''
-    const borderStyle =
-      level > 0 && props.config.replyIndentStyle === 'line'
-        ? 'border-l-2 border-gray-200 dark:border-gray-700 pl-4'
-        : ''
-
     const hasReplies = 'replies' in comment && comment.replies && comment.replies.length > 0
 
-    const containerMargin = options.context === 'pinned' ? '' : 'mb-4'
     const commentDomId =
       options.context === 'pinned' ? `pinned-comment-${comment.id}` : `comment-${comment.id}`
 
@@ -201,7 +177,11 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
         })
 
         if (!confirmed) return
-        await props.onUnpin()
+        try {
+          await props.onUnpin()
+        } catch (error) {
+          toast.error(`Failed to unpin comment: ${getErrorMessage(error)}`)
+        }
         return
       }
 
@@ -219,10 +199,14 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
 
       if (!confirmed) return
 
-      await props.onPin({
-        commentId: comment.id,
-        replaceExisting: Boolean(hasDifferentPinned),
-      })
+      try {
+        await props.onPin({
+          commentId: comment.id,
+          replaceExisting: Boolean(hasDifferentPinned),
+        })
+      } catch (error) {
+        toast.error(`Failed to pin comment: ${getErrorMessage(error)}`)
+      }
     }
 
     return (
@@ -231,7 +215,7 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className={`${containerMargin} ${leftMargin} ${borderStyle}`.trim()}
+        className={cn(options.context !== 'pinned' && 'mb-4', level > 0 && REPLY_INDENT)}
       >
         {isEditing ? (
           props.renderForm({
@@ -249,16 +233,18 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
               isPinned ? 'ring-2 ring-amber-200 dark:ring-amber-400/50' : ''
             }`}
           >
-            {/* Comment header */}
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                {props.config.avatarStyle === 'initials' && (
-                  <Link href={`/users/${comment.user?.id ?? ''}`} className="shrink-0">
-                    <div className="w-8 h-8 rounded-full bg-indigo-300 dark:bg-indigo-700 flex items-center justify-center text-lg font-bold text-white">
-                      {comment.user?.name?.[0] ?? '?'}
-                    </div>
-                  </Link>
-                )}
+                <Link
+                  href={`/users/${comment.user?.id ?? ''}`}
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  className="shrink-0"
+                >
+                  <div className="w-8 h-8 rounded-full bg-indigo-300 dark:bg-indigo-700 flex items-center justify-center text-lg font-bold text-white">
+                    {comment.user?.name?.[0] ?? '?'}
+                  </div>
+                </Link>
                 <div>
                   <div className="flex items-center gap-2">
                     <Link
@@ -268,7 +254,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
                       {comment.user?.name ?? 'Anonymous'}
                     </Link>
 
-                    {/* Show OP badge if comment author is the listing/PC listing owner */}
                     {props.entityOwnerId && comment.user?.id === props.entityOwnerId && (
                       <span className="px-1.5 py-0.5 text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded">
                         OP
@@ -300,6 +285,8 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
                       type="button"
                       onClick={() => setEditingCommentId(comment.id)}
                       className="text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400"
+                      aria-label="Edit comment"
+                      title="Edit comment"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
@@ -309,6 +296,8 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
                       type="button"
                       onClick={() => handleDeleteComment(comment.id)}
                       className="text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
+                      aria-label="Delete comment"
+                      title="Delete comment"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -340,7 +329,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
               )}
             </div>
 
-            {/* Comment content */}
             <div className="mb-3">
               {isDeleted ? (
                 <em className="text-gray-500 dark:text-gray-400">This comment has been deleted.</em>
@@ -353,59 +341,19 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
               )}
             </div>
 
-            {/* Comment actions */}
-            {!isDeleted && (
+            {(!isDeleted || hasReplies) && (
               <div className="flex items-center justify-between text-sm">
-                {/* Vote controls */}
-                {props.config.enableVoting && props.onVote && (
-                  <div className="flex items-center space-x-1">
-                    <button
-                      type="button"
-                      onClick={() => props.onVote!(comment.id, true)}
-                      className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                        comment.userVote === true
-                          ? 'text-blue-500'
-                          : 'text-gray-500 dark:text-gray-400'
-                      }`}
-                    >
-                      <ChevronUp className="h-4 w-4" />
-                    </button>
-
-                    <span
-                      className={`font-medium ${
-                        (comment.score ?? 0) > 0
-                          ? 'text-blue-500'
-                          : (comment.score ?? 0) < 0
-                            ? 'text-red-500'
-                            : 'text-gray-500 dark:text-gray-400'
-                      }`}
-                    >
-                      {comment.score ?? 0}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={() => props.onVote!(comment.id, false)}
-                      className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                        comment.userVote === false
-                          ? 'text-red-500'
-                          : 'text-gray-500 dark:text-gray-400'
-                      }`}
-                    >
-                      <ChevronDown className="h-4 w-4" />
-                    </button>
-                  </div>
+                {!isDeleted && (
+                  <CommentVotes
+                    score={comment.score ?? 0}
+                    userVote={comment.userVote ?? null}
+                    isSignedIn={Boolean(user)}
+                    onVote={(isUpvote) => props.onVote(comment.id, isUpvote)}
+                  />
                 )}
 
-                {/* For PC listings without voting, show score */}
-                {!props.config.enableVoting && comment.score !== undefined && (
-                  <span className="text-gray-500 dark:text-gray-400">{comment.score} points</span>
-                )}
-
-                {/* Reply and expand/collapse */}
-                <div className="flex items-center space-x-2">
-                  {/* Reply button - allow replies at any level */}
-                  {user && (
+                <div className="ml-auto flex items-center space-x-2">
+                  {user && !isDeleted && (
                     <button
                       type="button"
                       onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}
@@ -416,7 +364,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
                     </button>
                   )}
 
-                  {/* Expand/collapse replies */}
                   {hasReplies && (
                     <button
                       type="button"
@@ -440,7 +387,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
           </div>
         )}
 
-        {/* Reply form */}
         <AnimatePresence>
           {isReplying && (
             <motion.div
@@ -462,8 +408,7 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
           )}
         </AnimatePresence>
 
-        {/* Replies */}
-        {!isDeleted && hasReplies && (
+        {hasReplies && (
           <AnimatePresence>
             {expanded && (
               <motion.div
@@ -494,27 +439,24 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
 
   return (
     <div className="space-y-6">
-      {/* Comments Header */}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
           Comments ({totalTopLevelCount})
         </h3>
 
-        {/* Sort Options */}
         {totalTopLevelCount > 0 && (
           <Select
             label="Sort comments"
             hideLabel
             size="sm"
-            options={props.config.sortOptions}
-            value={sortBy}
-            onChange={handleSortChange}
+            options={props.sortOptions}
+            value={props.sortBy}
+            onChange={props.onSortChange}
             className="w-40"
           />
         )}
       </div>
 
-      {/* Add Comment Form — rendered for all users; the form itself shows a sign-in prompt when unauthenticated */}
       {props.renderForm({ onSuccess: props.onRefresh })}
 
       {props.pinnedComment && (
@@ -552,7 +494,6 @@ export function GenericCommentThread(props: GenericCommentThreadProps) {
         </div>
       )}
 
-      {/* Comments List */}
       <div className="space-y-4">
         {props.comments.length > 0 ? (
           props.comments.map((comment) => renderComment(comment))

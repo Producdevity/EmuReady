@@ -109,7 +109,7 @@ export const GetProcessedSchema = z
 
 export const OverrideApprovalStatusSchema = z.object({
   listingId: z.string().uuid(),
-  newStatus: z.nativeEnum(ApprovalStatus), // PENDING, APPROVED, or REJECTED
+  newStatus: z.nativeEnum(ApprovalStatus),
   overrideNotes: z.string().nullable().optional(),
 })
 
@@ -138,8 +138,6 @@ export const GetSortedCommentsSchema = z.object({
   listingId: z.string().uuid(),
   sortBy: z.enum(['newest', 'oldest', 'popular']).default('newest'),
 })
-
-export const GetCommentsSchema = z.object({ listingId: z.string().uuid() })
 
 export const DeleteCommentSchema = z.object({ commentId: z.string().uuid() })
 
@@ -180,7 +178,6 @@ export const UnverifyListingSchema = z.object({
   notes: z.string().nullable().optional(),
 })
 
-// Admin schemas for listing management
 export const GetAllListingsAdminSchema = z
   .object({
     page: z.number().int().safe().positive().default(1),

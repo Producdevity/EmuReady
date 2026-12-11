@@ -1,7 +1,3 @@
-/**
- * Centralized admin route configuration
- */
-
 export const ADMIN_ROUTES = {
   // Dashboard
   DASHBOARD: '/admin',
@@ -56,18 +52,12 @@ export const ADMIN_ROUTES = {
 
 export type AdminRoute = (typeof ADMIN_ROUTES)[keyof typeof ADMIN_ROUTES]
 
-/**
- * Maps approval types to their routes
- */
 export const APPROVAL_TYPE_ROUTES = {
   game: ADMIN_ROUTES.GAME_APPROVALS,
   listing: ADMIN_ROUTES.LISTING_APPROVALS,
   pcListing: ADMIN_ROUTES.PC_LISTING_APPROVALS,
 } as const
 
-/**
- * Get the approval route for a given type
- */
 export function getApprovalRoute(type: keyof typeof APPROVAL_TYPE_ROUTES): string {
   return APPROVAL_TYPE_ROUTES[type] || ADMIN_ROUTES.DASHBOARD
 }

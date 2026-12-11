@@ -1,15 +1,3 @@
-// IGDB API Response Types
-
-export interface IGDBImage {
-  id: number
-  game?: number
-  height: number
-  width: number
-  image_id: string
-  url: string
-  checksum?: string
-}
-
 export interface IGDBCover {
   id: number
   game?: number
@@ -141,7 +129,6 @@ export interface IGDBSearchResponse {
   count: number
 }
 
-// Helper type for image selection
 export interface GameImageOption {
   url: string
   type: 'cover' | 'artwork' | 'screenshot' | 'banner'
@@ -149,7 +136,6 @@ export interface GameImageOption {
   height?: number
 }
 
-// Category enums (for game categorization)
 export enum IGDBGameCategory {
   MAIN_GAME = 0,
   DLC_ADDON = 1,
@@ -171,7 +157,6 @@ export enum IGDBGameCategory {
 // Theme IDs that indicate adult/NSFW content
 export const IGDB_ADULT_THEME_IDS = [42] // 42 is the "Erotic" theme in IGDB
 
-// Platform category enums
 export enum IGDBPlatformCategory {
   CONSOLE = 1,
   ARCADE = 2,

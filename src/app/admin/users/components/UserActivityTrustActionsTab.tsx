@@ -17,12 +17,10 @@ interface Props {
 function UserActivityTrustActionsTab(props: Props) {
   return (
     <div className={cn('space-y-3', props.isFetching && 'opacity-60 transition-opacity')}>
-      {/* Count */}
       <div className="text-xs text-gray-500 dark:text-gray-400">
         {props.trustActionLogs.pagination.total} trust actions
       </div>
 
-      {/* Trust Action Rows */}
       {props.trustActionLogs.items.length > 0 ? (
         <div className="space-y-1">
           {props.trustActionLogs.items.map((log) => (
@@ -63,7 +61,6 @@ function UserActivityTrustActionsTab(props: Props) {
         </p>
       )}
 
-      {/* Pagination */}
       {props.trustActionLogs.pagination.pages > 1 && (
         <Pagination
           page={props.page}

@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { logger } from '@/lib/logger'
+import { ms } from '@/utils/time'
 
 const RETROCATALOG_API_BASE = 'https://retrocatalog.com/api/catalog/retro-handhelds' as const
+const LOOKUP_TIMEOUT_MS = ms.seconds(5)
 const MAX_CATALOG_SEGMENT_LENGTH = 120
 const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F]/u
 const CATALOG_CACHE_HEADERS = {
@@ -19,6 +21,11 @@ function isCatalogSegment(value: string) {
 
 function emptyCatalogResponse() {
   return NextResponse.json([], { headers: { 'Cache-Control': 'no-store' } })
+}
+
+// Tells the client to try again later, while an empty list means RetroCatalog has no match.
+function failedLookupResponse() {
+  return NextResponse.json(null, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 function catalogUrl(brandName: string, modelName: string) {
@@ -39,6 +46,7 @@ export async function GET(
     const response = await fetch(catalogUrl(brandName, modelName), {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
+      signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
     })
 
     if (!response.ok) {
@@ -48,7 +56,7 @@ export async function GET(
         modelName,
       })
 
-      return emptyCatalogResponse()
+      return failedLookupResponse()
     }
 
     const data: unknown = await response.json()
@@ -62,6 +70,6 @@ export async function GET(
       modelName,
     })
 
-    return emptyCatalogResponse()
+    return failedLookupResponse()
   }
 }

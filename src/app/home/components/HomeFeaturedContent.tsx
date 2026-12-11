@@ -114,7 +114,6 @@ export function HomeFeaturedContent() {
                     </Link>
                   </span>
                 </div>
-                {/* Success Rate Bar and Stats */}
                 <div className="flex flex-col gap-1 mt-4">
                   <SuccessRateBar
                     rate={listing.successRate * 100}

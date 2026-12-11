@@ -33,6 +33,7 @@ import {
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
+import { flatCommentThread } from '@/server/api/utils/comment-thread'
 import { recordCommentVoted } from '@/server/notifications/events/comment-events'
 import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { type VoteAction } from '@/server/notifications/events/vote-actions'
@@ -50,7 +51,6 @@ import { EMULATOR_CONFIG_FORMATS, findEmulatorConfigType } from '@/shared/emulat
 import { isModerator } from '@/utils/permissions'
 import { ApprovalStatus, type PrismaClient, type Role } from '@orm/client'
 
-// Helper for getting listings using the repository
 async function getListingsHelper(
   ctx: {
     prisma: PrismaClient
@@ -92,7 +92,7 @@ async function getListingsHelper(
   // Transform pagination to mobile format
   return {
     listings: result.listings,
-    pagination: result.pagination, // Already has all fields including hasNextPage/hasPreviousPage
+    pagination: result.pagination,
   }
 }
 
@@ -314,10 +314,14 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   comments: mobilePublicProcedure.input(GetListingCommentsSchema).query(async ({ ctx, input }) => {
     const repository = new CommentsRepository(ctx.prisma)
-    const [comments, listing] = await Promise.all([
-      repository.listByListing(input.listingId, ctx.session?.user?.role, ctx.viewerId ?? undefined),
+    const [thread, listing] = await Promise.all([
+      repository.listThread(input.listingId, {
+        viewerRole: ctx.session?.user?.role,
+        viewerId: ctx.viewerId ?? undefined,
+      }),
       repository.threadPinContext(input.listingId),
     ])
+    const comments = flatCommentThread(thread)
 
     let pinnedComment: {
       comment: (typeof comments)[number]
@@ -372,22 +376,9 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   updateComment: mobileProtectedProcedure
     .input(UpdateCommentSchema)
     .mutation(async ({ ctx, input }) => {
-      // Check if user owns the comment
-      const existing = await ctx.prisma.comment.findUnique({
-        where: { id: input.commentId },
-        select: { userId: true },
-      })
-
-      if (!existing) return ResourceError.comment.notFound()
-
-      if (existing.userId !== ctx.session.user.id) {
-        return ResourceError.comment.noPermission('edit')
-      }
-
-      return await ctx.prisma.comment.update({
-        where: { id: input.commentId },
-        data: { content: input.content },
-        include: { user: { select: { id: true, name: true } } },
+      return new ReportCommentService(ctx.prisma).editHandheld({
+        ...input,
+        actor: ctx.session.user,
       })
     }),
 
@@ -397,17 +388,10 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   deleteComment: mobileProtectedProcedure
     .input(DeleteCommentSchema)
     .mutation(async ({ ctx, input }) => {
-      // Check if user owns the comment
-      const existing = await ctx.prisma.comment.findUnique({
-        where: { id: input.commentId },
-        select: { userId: true },
+      return new ReportCommentService(ctx.prisma).deleteHandheld({
+        ...input,
+        actor: ctx.session.user,
       })
-
-      if (!existing) return ResourceError.comment.notFound()
-
-      return existing.userId !== ctx.session.user.id
-        ? ResourceError.comment.noPermission('delete')
-        : await ctx.prisma.comment.delete({ where: { id: input.commentId } })
     }),
 
   /**

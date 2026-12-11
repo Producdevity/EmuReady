@@ -71,7 +71,6 @@ import {
 import { roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, Role, type Prisma } from '@orm/client'
 
-// Helper function to validate game conflicts
 async function validateGameConflicts(
   prisma: Prisma.TransactionClient,
   id: string,
@@ -113,7 +112,6 @@ async function validateGameConflicts(
   }
 }
 
-// Helper function to perform the game update
 async function performGameUpdate(
   prisma: Prisma.TransactionClient,
   id: string,
@@ -372,7 +370,6 @@ export const gamesRouter = createTRPCRouter({
         },
       })
 
-      // Invalidate cache when new game is created
       gameStatsCache.delete(GAME_STATS_CACHE_KEY)
 
       // Queue SEO cache invalidation (non-blocking)
@@ -477,7 +474,7 @@ export const gamesRouter = createTRPCRouter({
         where: { id: input.id },
       })
 
-      gameStatsCache.delete(GAME_STATS_CACHE_KEY) // Invalidate cache when game is deleted
+      gameStatsCache.delete(GAME_STATS_CACHE_KEY)
 
       return result
     } catch (error) {

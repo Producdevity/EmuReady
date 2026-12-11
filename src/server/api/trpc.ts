@@ -157,14 +157,8 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
 
 export const createTRPCRouter = t.router
 
-/**
- * Public (unauthed) procedure
- */
 export const publicProcedure = t.procedure
 
-/**
- * Middleware to check if a user is signed in
- */
 export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) return AppError.unauthorized()
 
@@ -173,9 +167,6 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   })
 })
 
-/**
- * Middleware to check if a user has at least Author role
- */
 export const authorProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) return AppError.unauthorized()
 
@@ -189,9 +180,6 @@ export const authorProcedure = t.procedure.use(({ ctx, next }) => {
   })
 })
 
-/**
- * Middleware to check if a user has Moderator role
- */
 export const moderatorProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
@@ -202,9 +190,6 @@ export const moderatorProcedure = t.procedure.use(({ ctx, next }) => {
   return next({ ctx: { session: { ...ctx.session, user: ctx.session.user } } })
 })
 
-/**
- * Middleware to check if a user has Developer role
- */
 export const developerProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
@@ -215,9 +200,6 @@ export const developerProcedure = t.procedure.use(({ ctx, next }) => {
   return next({ ctx: { session: { ...ctx.session, user: ctx.session.user } } })
 })
 
-/**
- * Middleware to check if a user has Admin role
- */
 export const adminProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
@@ -228,9 +210,6 @@ export const adminProcedure = t.procedure.use(({ ctx, next }) => {
   return next({ ctx: { session: { ...ctx.session, user: ctx.session.user } } })
 })
 
-/**
- * Middleware to check if a user has SUPER_ADMIN role
- */
 export const superAdminProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) return AppError.unauthorized()
 
@@ -241,12 +220,6 @@ export const superAdminProcedure = t.procedure.use(({ ctx, next }) => {
   return next({ ctx: { session: { ...ctx.session, user: ctx.session.user } } })
 })
 
-// ===== Permission-Based Procedures =====
-
-/**
- * Generic permission-based procedure
- * @param requiredPermission The permission key required to access this procedure
- */
 export function permissionProcedure(requiredPermission: string) {
   return protectedProcedure.use(({ ctx, next }) => {
     return hasPermissionInContext(ctx, requiredPermission)
@@ -255,9 +228,7 @@ export function permissionProcedure(requiredPermission: string) {
   })
 }
 
-// Common permission-based procedures for convenience
 export const createListingProcedure = permissionProcedure(PERMISSIONS.CREATE_LISTING)
-export const approveListingsProcedure = permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)
 
 export const manageUsersProcedure = permissionProcedure(PERMISSIONS.MANAGE_USERS)
 export const viewUserBansProcedure = permissionProcedure(PERMISSIONS.VIEW_USER_BANS)

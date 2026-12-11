@@ -76,7 +76,6 @@ export default function DownloadsSection() {
         </div>
 
         <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Stats */}
           <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-4">
               <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
@@ -116,7 +115,6 @@ export default function DownloadsSection() {
             </div>
           </div>
 
-          {/* Action */}
           <div className="flex flex-col items-start gap-3 md:items-end">
             {eligible ? (
               latest?.id ? (

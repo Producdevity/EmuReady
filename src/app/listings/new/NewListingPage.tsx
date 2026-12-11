@@ -99,6 +99,8 @@ function AddListingPage() {
     onEmulatorChange: (emulatorId) => {
       latestImportRef.current += 1
       setCoreField('emulatorId', emulatorId)
+      // Leftover registrations would leave gaps in the answers of an emulator with more settings.
+      form.unregister('customFieldValues')
       form.setValue('customFieldValues', [])
       setImportFeedback(EMPTY_IMPORT_FEEDBACK)
     },
@@ -306,9 +308,7 @@ function AddListingPage() {
           onKeyDown={handleKeyDown}
           className="grid grid-cols-1 lg:grid-cols-2 gap-8"
         >
-          {/* Left Column - Core Fields */}
           <div className="space-y-6 bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl">
-            {/* Game Selection */}
             <div>
               <Controller
                 name="gameId"
@@ -335,7 +335,6 @@ function AddListingPage() {
               )}
             </div>
 
-            {/* Device Selection */}
             <Controller
               name="deviceId"
               control={form.control}
@@ -352,7 +351,6 @@ function AddListingPage() {
               )}
             />
 
-            {/* Emulator Selection */}
             <Controller
               name="emulatorId"
               control={form.control}
@@ -367,7 +365,6 @@ function AddListingPage() {
               )}
             />
 
-            {/* Performance Selection */}
             <div>
               <PerformanceSelector<ListingFormValues>
                 control={form.control}
@@ -377,7 +374,6 @@ function AddListingPage() {
               />
             </div>
 
-            {/* Notes */}
             <div>
               <Controller
                 name="notes"
@@ -396,7 +392,6 @@ function AddListingPage() {
               />
             </div>
 
-            {/* Emulator Config Import */}
             {configFileExtension && (
               <div>
                 <label
@@ -446,7 +441,6 @@ function AddListingPage() {
             )}
           </div>
 
-          {/* Right Column - Custom Fields */}
           <div className="space-y-6">
             {customFields.isLoading && (
               <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl">
@@ -500,9 +494,7 @@ function AddListingPage() {
             )}
           </div>
 
-          {/* Bottom - Full Width */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Form Validation Summary */}
             <FormValidationSummary
               errors={form.formState.errors}
               customFieldDefinitions={parsedCustomFields}

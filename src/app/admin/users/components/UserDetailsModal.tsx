@@ -288,11 +288,9 @@ function UserDetailsModal(props: Props) {
 
       {userQuery.data && (
         <div className="relative">
-          {/* Header with Gradient Background */}
           <div className="relative h-32 bg-gradient-to-br from-purple-500 via-blue-600 to-indigo-500 rounded-t-lg overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
-            {/* User Avatar and Basic Info */}
             <div className="absolute bottom-4 left-6 right-6 flex items-end gap-4">
               <div className="relative">
                 {userQuery.data.profileImage ? (
@@ -331,9 +329,7 @@ function UserDetailsModal(props: Props) {
             </div>
           </div>
 
-          {/* Content */}
           <div className="p-6 space-y-6">
-            {/* Statistics Cards */}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
@@ -410,7 +406,6 @@ function UserDetailsModal(props: Props) {
               </button>
             </div>
 
-            {/* User Information */}
             <div className="space-y-3">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <User className="w-5 h-5" />
@@ -418,7 +413,6 @@ function UserDetailsModal(props: Props) {
               </h3>
 
               <div className="grid md:grid-cols-2 gap-3">
-                {/* User ID */}
                 <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -441,7 +435,6 @@ function UserDetailsModal(props: Props) {
                   </div>
                 </div>
 
-                {/* Role */}
                 <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -456,7 +449,6 @@ function UserDetailsModal(props: Props) {
                   </div>
                 </div>
 
-                {/* Join Date */}
                 <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1">
                     Member Since
@@ -469,7 +461,6 @@ function UserDetailsModal(props: Props) {
                   </p>
                 </div>
 
-                {/* Ban Status */}
                 <div
                   className={cn(
                     'p-3 rounded-lg',
@@ -536,9 +527,7 @@ function UserDetailsModal(props: Props) {
               </div>
             </div>
 
-            {/* Activity Tabs */}
             <div className="space-y-4">
-              {/* Tab Bar */}
               <UnderlineTabBar
                 tabs={TABS}
                 activeTab={activeTab}
@@ -546,7 +535,6 @@ function UserDetailsModal(props: Props) {
                 size="md"
               />
 
-              {/* Tab Content */}
               <div className="min-h-[200px]">
                 {activeTab === 'listings' && (
                   <UserActivityListingsTab
@@ -618,7 +606,6 @@ function UserDetailsModal(props: Props) {
               </div>
             </div>
 
-            {/* Trust Score Adjustment - SUPER_ADMIN Only */}
             {isSuperAdmin && (
               <div className="p-4 bg-gradient-to-br from-purple-50/50 to-blue-50/50 dark:from-purple-900/10 dark:to-blue-900/10 rounded-lg border border-purple-200/30 dark:border-purple-800/30">
                 <div className="flex items-center gap-2 mb-3">
@@ -632,7 +619,6 @@ function UserDetailsModal(props: Props) {
                 </div>
 
                 <div className="space-y-3">
-                  {/* Quick adjustment buttons */}
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-gray-600 dark:text-gray-400 font-medium min-w-0 flex-shrink-0">
                       Quick:
@@ -663,7 +649,6 @@ function UserDetailsModal(props: Props) {
                     </div>
                   </div>
 
-                  {/* Custom adjustment */}
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-gray-600 dark:text-gray-400 font-medium min-w-0 flex-shrink-0">
                       Custom:
@@ -698,7 +683,6 @@ function UserDetailsModal(props: Props) {
                     </Button>
                   </div>
 
-                  {/* Reason input */}
                   <div>
                     <Input
                       placeholder="Reason for adjustment (required)"
@@ -721,10 +705,8 @@ function UserDetailsModal(props: Props) {
               </div>
             )}
 
-            {/* Entitlements */}
             {props.userId && <UserEntitlementsPanel userId={props.userId} />}
 
-            {/* User Badges */}
             {userQuery.data.userBadges && userQuery.data.userBadges.length > 0 && (
               <div className="p-4 bg-gradient-to-br from-purple-50/50 to-blue-50/50 dark:from-purple-900/10 dark:to-blue-900/10 rounded-lg border border-purple-200/30 dark:border-purple-800/30">
                 <div className="flex items-center justify-between mb-3">
@@ -751,7 +733,6 @@ function UserDetailsModal(props: Props) {
               </div>
             )}
 
-            {/* Action Buttons */}
             <div className="flex items-center gap-2 pt-4 border-t border-gray-200 dark:border-gray-700">
               <Button size="sm" variant="ghost" asChild icon={ExternalLink}>
                 <Link href={`/users/${userQuery.data.id}`}>View Profile</Link>

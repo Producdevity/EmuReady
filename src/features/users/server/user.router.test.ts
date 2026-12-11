@@ -235,7 +235,7 @@ describe('user profile transport', () => {
       email: 'owner@example.com',
     })
     const result = await caller().getProfile()
-    expect(result._count).toEqual({ listings: 1 })
+    expect(result).not.toHaveProperty('_count')
     expect(result).not.toHaveProperty('userBadges')
     expect(database.user.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -247,6 +247,25 @@ describe('user profile transport', () => {
         }),
       }),
     )
+  })
+
+  it('counts handheld and PC reports as contributions', async () => {
+    database.user.findUnique.mockResolvedValue({
+      ...profile,
+      id: userId,
+      email: 'owner@example.com',
+    })
+    const at = new Date('2026-11-01T12:00:00Z')
+    database.listing.groupBy.mockResolvedValue([
+      { authorId: userId, _count: { _all: 2 }, _max: { createdAt: at } },
+    ])
+    database.pcListing.groupBy.mockResolvedValue([
+      { authorId: userId, _count: { _all: 3 }, _max: { createdAt: at } },
+    ])
+
+    const result = await caller().getProfile()
+
+    expect(result.contributionCount).toBe(5)
   })
 
   it('returns a limited private profile without querying activity', async () => {

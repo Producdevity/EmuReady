@@ -80,13 +80,13 @@ function PerformanceScaleForm(props: FormProps) {
         await updatePerformanceScale.mutateAsync({
           id: props.editId,
           label,
-          description: description.trim() || undefined,
+          description: description.trim() || null,
           rank: rankNumber,
         } satisfies RouterInput['performanceScales']['update'])
       } else {
         await createPerformanceScale.mutateAsync({
           label,
-          description: description.trim() || undefined,
+          description: description.trim() || null,
           rank: rankNumber,
         } satisfies RouterInput['performanceScales']['create'])
       }

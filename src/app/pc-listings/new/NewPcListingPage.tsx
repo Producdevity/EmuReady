@@ -87,6 +87,8 @@ function AddPcListingPage() {
     onGameChange: (gameId) => setCoreField('gameId', gameId),
     onEmulatorChange: (emulatorId) => {
       setCoreField('emulatorId', emulatorId)
+      // Leftover registrations would leave gaps in the answers of an emulator with more settings.
+      form.unregister('customFieldValues')
       form.setValue('customFieldValues', [])
     },
   })
@@ -159,7 +161,7 @@ function AddPcListingPage() {
   const handlePresetSelect = (preset: PcPresetOption) => {
     setSelectedPreset(preset)
     form.setValue('cpuId', preset.cpuId)
-    form.setValue('gpuId', preset.gpuId || undefined) // Handle optional GPU
+    form.setValue('gpuId', preset.gpuId || undefined)
     form.setValue('memorySize', preset.memorySize)
     form.setValue('os', preset.os)
     form.setValue('osVersion', preset.osVersion)
@@ -168,7 +170,7 @@ function AddPcListingPage() {
   const handleClearPreset = () => {
     setSelectedPreset(null)
     form.setValue('cpuId', '')
-    form.setValue('gpuId', undefined) // Set to undefined for optional field
+    form.setValue('gpuId', undefined)
     form.setValue('memorySize', 16)
     form.setValue('os', PcOs.WINDOWS)
     form.setValue('osVersion', '')
@@ -189,9 +191,7 @@ function AddPcListingPage() {
           onKeyDown={handleKeyDown}
           className="grid grid-cols-1 lg:grid-cols-2 gap-8"
         >
-          {/* Left Column - Core Fields */}
           <div className="space-y-6 bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl">
-            {/* PC Preset Selection */}
             {presetsQuery.data && presetsQuery.data.length > 0 && (
               <div className="mb-6 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
                 <div className="flex items-center justify-between mb-4">
@@ -293,7 +293,6 @@ function AddPcListingPage() {
               </div>
             )}
 
-            {/* Game Selection */}
             <div>
               <Controller
                 name="gameId"
@@ -319,14 +318,12 @@ function AddPcListingPage() {
               </div>
             </div>
 
-            {/* PC Specifications - Only show if no preset selected */}
             {!selectedPreset && (
               <div className="space-y-6 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
                 <h3 className="text-lg font-medium text-gray-900 dark:text-white">
                   PC Specifications
                 </h3>
 
-                {/* CPU Selection */}
                 <div>
                   <Controller
                     control={form.control}
@@ -356,7 +353,6 @@ function AddPcListingPage() {
                   )}
                 </div>
 
-                {/* GPU Selection */}
                 <div>
                   <Controller
                     control={form.control}
@@ -385,7 +381,6 @@ function AddPcListingPage() {
                   )}
                 </div>
 
-                {/* Memory Size */}
                 <div>
                   <label
                     htmlFor="pc-memory"
@@ -415,7 +410,6 @@ function AddPcListingPage() {
                   )}
                 </div>
 
-                {/* Operating System */}
                 <div>
                   <label
                     htmlFor="pc-os"
@@ -442,7 +436,6 @@ function AddPcListingPage() {
                   )}
                 </div>
 
-                {/* OS Version */}
                 <div>
                   <label
                     htmlFor="pc-os-version"
@@ -471,7 +464,6 @@ function AddPcListingPage() {
               </div>
             )}
 
-            {/* Helpful message when preset is selected */}
             {selectedPreset && (
               <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
                 <p className="text-sm text-green-800 dark:text-green-200">
@@ -485,7 +477,6 @@ function AddPcListingPage() {
               </div>
             )}
 
-            {/* Emulator Selection */}
             <Controller
               name="emulatorId"
               control={form.control}
@@ -500,7 +491,6 @@ function AddPcListingPage() {
               )}
             />
 
-            {/* Performance */}
             <PerformanceSelector
               control={form.control}
               name="performanceId"
@@ -508,7 +498,6 @@ function AddPcListingPage() {
               errorMessage={form.formState.errors.performanceId?.message}
             />
 
-            {/* Notes */}
             <div>
               <Controller
                 name="notes"
@@ -528,7 +517,6 @@ function AddPcListingPage() {
             </div>
           </div>
 
-          {/* Right Column - Custom Fields */}
           <div className="space-y-6">
             {customFields.isLoading && (
               <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl">
@@ -581,7 +569,6 @@ function AddPcListingPage() {
             )}
           </div>
 
-          {/* Bottom - Full Width */}
           <div className="lg:col-span-2 space-y-6">
             <FormValidationSummary
               errors={form.formState.errors}

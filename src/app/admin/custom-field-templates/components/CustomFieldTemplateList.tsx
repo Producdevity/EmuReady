@@ -37,7 +37,7 @@ function CustomFieldTemplateList(props: Props) {
   const duplicateTemplateMutation = api.customFieldTemplates.duplicate.useMutation({
     onSuccess: () => {
       toast.success('Template duplicated successfully')
-      props.onDeleteSuccess() // Refresh the list
+      props.onDeleteSuccess()
     },
     onError: (error) => {
       console.error('Failed to duplicate template:', error)

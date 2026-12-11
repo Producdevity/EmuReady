@@ -66,12 +66,8 @@ export const GetApiKeyUsageSchema = z.object({
 })
 
 export type CreateApiKeyInput = z.infer<typeof CreateApiKeySchema>
-export type DeveloperCreateApiKeyInput = z.infer<typeof DeveloperCreateApiKeySchema>
 export type AdminCreateApiKeyInput = z.infer<typeof AdminCreateApiKeySchema>
-export type RotateApiKeyInput = z.infer<typeof RotateApiKeySchema>
-export type RevokeApiKeyInput = z.infer<typeof RevokeApiKeySchema>
 export type UpdateApiKeyQuotaInput = z.infer<typeof UpdateApiKeyQuotaSchema>
 export type ListApiKeysInput = z.infer<typeof ListApiKeysSchema>
-export type DeveloperListApiKeysInput = z.infer<typeof DeveloperListApiKeysSchema>
 export type GetApiKeyUsageInput = z.infer<typeof GetApiKeyUsageSchema>
 export type ApiKeySortField = z.infer<typeof ApiKeySortFieldSchema>

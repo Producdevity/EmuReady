@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { refinePaginationOffset } from '@/schemas/pagination'
 
-// TailwindColor enum values for validation
 const TAILWIND_COLORS = [
   'yellow',
   'lime',
@@ -70,7 +69,6 @@ export const GetBadgesSchema = z
   })
   .superRefine(refinePaginationOffset)
 
-// User badge assignment schemas
 export const AssignBadgeToUserSchema = z.object({
   userId: z.string().uuid('Invalid user ID'),
   badgeId: z.string().uuid('Invalid badge ID'),
@@ -85,11 +83,6 @@ export const RemoveBadgeFromUserSchema = z.object({
 
 export const GetUserBadgesSchema = z.object({
   userId: z.string().uuid('Invalid user ID'),
-})
-
-export const RemoveBadgeByIdSchema = z.object({
-  userId: z.string().uuid('Invalid user ID'),
-  badgeId: z.string().uuid('Invalid badge ID'),
 })
 
 export const BulkAssignBadgesSchema = z.object({

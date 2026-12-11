@@ -137,7 +137,6 @@ function AddGamePage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4">
       <div className="max-w-5xl mx-auto">
-        {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Add New Game</h1>
           <p className="text-lg text-gray-600 dark:text-gray-300">
@@ -145,7 +144,6 @@ function AddGamePage() {
           </p>
         </div>
 
-        {/* Method Selection Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           {searchMethods.map((method) => {
             const Icon = method.icon
@@ -166,7 +164,6 @@ function AddGamePage() {
                       : 'border border-gray-200 dark:border-gray-700 shadow-md hover:shadow-xl hover:border-gray-300 dark:hover:border-gray-600',
                   )}
                 >
-                  {/* Badge */}
                   <div className="absolute -top-3 right-4">
                     <span
                       className={cn(
@@ -178,7 +175,6 @@ function AddGamePage() {
                     </span>
                   </div>
 
-                  {/* Icon and Title */}
                   <div className="flex items-center gap-3 mb-4">
                     <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-gray-100 dark:bg-slate-900">
                       <Icon className={cn('h-6 w-6', method.iconColor)} />
@@ -188,12 +184,10 @@ function AddGamePage() {
                     </h3>
                   </div>
 
-                  {/* Description */}
                   <p className="text-sm text-gray-600 dark:text-gray-400 mb-6 flex-grow leading-relaxed">
                     {method.description}
                   </p>
 
-                  {/* Action */}
                   {method.href ? (
                     <Link href={method.href} className="block">
                       <Button variant="outline" size="sm" className="w-full">
@@ -214,7 +208,6 @@ function AddGamePage() {
           })}
         </div>
 
-        {/* Manual Entry Form */}
         <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-8">
           <div className="mb-6">
             <div className="flex items-center gap-3 mb-2">
@@ -298,7 +291,6 @@ function AddGamePage() {
           </form>
         </div>
 
-        {/* Info Box */}
         <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 rounded-lg">
           <p className="text-sm text-blue-800 dark:text-blue-300">
             <strong>Note:</strong> Manual entry is restricted to authors and administrators to

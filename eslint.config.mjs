@@ -175,9 +175,6 @@ const eslintConfig = [
     },
     rules: {
       'prefer-template': 'error',
-      'no-useless-escape': 'off',
-      'no-case-declarations': 'off',
-      'no-prototype-builtins': 'off',
       'no-redeclare': 'off',
       'react-hooks/purity': 'error',
       'react-hooks/static-components': 'error',
@@ -324,7 +321,6 @@ const eslintConfig = [
       },
     },
     rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
       '@next/next/no-img-element': 'off',
       'import/no-cycle': 'off',
     },

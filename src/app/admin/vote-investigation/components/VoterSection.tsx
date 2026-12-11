@@ -189,7 +189,6 @@ function VoterSection() {
         )}
       </div>
 
-      {/* Pattern Analysis */}
       {selectedUser && patternsQuery.isLoading && (
         <div className="flex justify-center py-8">
           <LoadingSpinner />
@@ -198,7 +197,6 @@ function VoterSection() {
 
       {selectedUser && patternsQuery.data && (
         <div className="space-y-4">
-          {/* Flags */}
           {patternsQuery.data.flags.length > 0 && (
             <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
               <div className="flex items-start gap-2 mb-2">
@@ -217,7 +215,6 @@ function VoterSection() {
             </div>
           )}
 
-          {/* Summary Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <VoteStatCard label="Total Votes" value={patternsQuery.data.summary.totalVotes} />
             <VoteStatCard
@@ -243,7 +240,6 @@ function VoterSection() {
             <VoteStatCard label="Avg/Day" value={patternsQuery.data.summary.averageVotesPerDay} />
           </div>
 
-          {/* Targeted Authors */}
           {patternsQuery.data.targetedAuthors.length > 0 && (
             <div>
               <h3 className="font-medium text-gray-900 dark:text-white mb-2">Targeted Authors</h3>
@@ -299,7 +295,6 @@ function VoterSection() {
             </div>
           )}
 
-          {/* Action Buttons */}
           <div className="flex gap-3">
             {patternsQuery.data.summary.totalVotes > 0 && (
               <Button
@@ -325,7 +320,6 @@ function VoterSection() {
         </div>
       )}
 
-      {/* Vote Table */}
       {selectedUser && votesQuery.data && (
         <div>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-3">

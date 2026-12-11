@@ -124,7 +124,11 @@ describe('SocialRepository', () => {
       } as never)
       vi.mocked(prisma.userFollow.upsert).mockResolvedValueOnce({ id: 'f1' } as never)
 
-      await expect(repository.follow('me', 'target')).resolves.toBeDefined()
+      await repository.follow('me', 'target')
+
+      expect(prisma.userFollow.upsert).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ create: { followerId: 'me', followingId: 'target' } }),
+      )
     })
   })
 

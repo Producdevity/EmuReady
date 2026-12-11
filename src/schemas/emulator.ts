@@ -36,11 +36,11 @@ export const CreateEmulatorSchema = z.object({
 export const UpdateEmulatorSchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(1),
-  logo: z.string().optional(),
-  description: z.string().optional(),
-  repositoryUrl: z.string().url().optional(),
-  officialUrl: z.string().url().optional(),
-  androidGithubRepoUrl: z.string().url().optional(),
+  logo: z.string().nullish(),
+  description: z.string().nullish(),
+  repositoryUrl: z.string().url().nullish(),
+  officialUrl: z.string().url().nullish(),
+  androidGithubRepoUrl: z.string().url().nullish(),
 })
 
 export const DeleteEmulatorSchema = z.object({ id: z.string().uuid() })
@@ -49,8 +49,3 @@ export const UpdateSupportedSystemsSchema = z.object({
   emulatorId: z.string().uuid(),
   systemIds: z.array(z.string().uuid()),
 })
-
-export type GetEmulatorsInput = z.input<typeof GetEmulatorsSchema>
-export type CreateEmulatorInput = z.infer<typeof CreateEmulatorSchema>
-export type UpdateEmulatorInput = z.infer<typeof UpdateEmulatorSchema>
-export type UpdateSupportedSystemsInput = z.infer<typeof UpdateSupportedSystemsSchema>

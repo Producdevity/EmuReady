@@ -93,7 +93,6 @@ export default function IGDBGamePreviewModal(props: Props) {
         </DialogHeader>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-          {/* Image Section */}
           <div>
             <div className="aspect-[3/4] relative bg-slate-100 dark:bg-slate-900 rounded-lg overflow-hidden">
               {currentImage.url ? (
@@ -135,9 +134,7 @@ export default function IGDBGamePreviewModal(props: Props) {
             )}
           </div>
 
-          {/* Details Section */}
           <div className="space-y-4">
-            {/* Metadata */}
             <div className="flex flex-wrap gap-3 text-sm">
               {releaseYear && (
                 <div className="flex items-center gap-1 text-slate-600 dark:text-slate-400">
@@ -153,7 +150,6 @@ export default function IGDBGamePreviewModal(props: Props) {
               )}
             </div>
 
-            {/* Genres */}
             {game.genres && game.genres.length > 0 && (
               <div>
                 <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -169,7 +165,6 @@ export default function IGDBGamePreviewModal(props: Props) {
               </div>
             )}
 
-            {/* Summary */}
             {(game.summary || game.storyline) && (
               <div>
                 <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -181,7 +176,6 @@ export default function IGDBGamePreviewModal(props: Props) {
               </div>
             )}
 
-            {/* System Selection - Only show if not already selected */}
             {!currentSystemId && (
               <div>
                 <Autocomplete
@@ -196,7 +190,6 @@ export default function IGDBGamePreviewModal(props: Props) {
               </div>
             )}
 
-            {/* Show selected system if already chosen */}
             {currentSystemId && (
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
@@ -210,7 +203,6 @@ export default function IGDBGamePreviewModal(props: Props) {
               </div>
             )}
 
-            {/* NSFW Warning */}
             {game.isErotic && (
               <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
                 <div className="flex items-start gap-2">
@@ -223,7 +215,6 @@ export default function IGDBGamePreviewModal(props: Props) {
               </div>
             )}
 
-            {/* Action Buttons */}
             <div className="flex flex-col-reverse sm:flex-row gap-3 pt-4">
               <Button
                 variant="outline"

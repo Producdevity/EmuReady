@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { isEmpty, isNullish } from 'remeda'
 import ImageIndicators from '@/app/admin/components/ImageIndicators'
-import ImagePreviewModal from '@/app/admin/components/ImagePreviewModal'
+import { ImagePreviewModal } from '@/app/admin/games/components/ImagePreviewModal'
 import {
   AdminPageLayout,
   AdminStatsDisplay,

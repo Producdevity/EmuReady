@@ -4,14 +4,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button, Input, Modal, ModalCommonButton } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
-import { CreateSoCSchema } from '@/schemas/soc'
+import { SoCArchitectureSchema } from '@/schemas/soc'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 
-// Common values for quick selection
 const commonNames = ['Snapdragon', 'Exynos', 'Dimensity', 'Helio']
 const commonManufacturers = ['Qualcomm', 'MediaTek', 'Samsung', 'Apple', 'AMD', 'NVIDIA']
-const commonArchitectures = CreateSoCSchema.shape.architecture.unwrap().options
+const commonArchitectures = SoCArchitectureSchema.options
 const commonProcessNodes = ['3nm', '4nm', '5nm', '6nm', '7nm', '10nm', '12nm', '14nm']
 const commonGpuModels = ['Adreno', 'Mali']
 
@@ -82,9 +81,7 @@ function SocForm(props: FormProps) {
     ev.preventDefault()
     if (createSoC.isPending || updateSoC.isPending) return
     setError('')
-    const parsedArchitecture = CreateSoCSchema.shape.architecture.safeParse(
-      architecture || undefined,
-    )
+    const parsedArchitecture = SoCArchitectureSchema.nullable().safeParse(architecture || null)
     if (!parsedArchitecture.success) {
       setError(`Architecture must be one of: ${commonArchitectures.join(', ')}.`)
       return
@@ -94,9 +91,9 @@ function SocForm(props: FormProps) {
         name,
         manufacturer,
         architecture: parsedArchitecture.data,
-        processNode: processNode || undefined,
-        cpuCores: cpuCores ? parseInt(cpuCores, 10) : undefined,
-        gpuModel: gpuModel || undefined,
+        processNode: processNode || null,
+        cpuCores: cpuCores ? parseInt(cpuCores, 10) : null,
+        gpuModel: gpuModel || null,
       }
 
       if (props.editId) {

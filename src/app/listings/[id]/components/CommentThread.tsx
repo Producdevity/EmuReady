@@ -2,12 +2,7 @@
 
 import { useUser } from '@clerk/nextjs'
 import { useState } from 'react'
-import {
-  GenericCommentThread,
-  GenericCommentForm,
-  type CommentThreadConfig,
-  type CommentFormConfig,
-} from '@/components/comments'
+import { GenericCommentForm, GenericCommentThread } from '@/components/comments'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import useVerifiedDeveloper from '@/hooks/useVerifiedDeveloper'
 import { trackEvent } from '@/lib/analytics'
@@ -16,16 +11,25 @@ import { type RouterInput } from '@/types/trpc'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
 
+const MAX_COMMENT_LENGTH = 1000
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'oldest', label: 'Oldest' },
+  { value: 'popular', label: 'Popular' },
+] as const
+
+type SortBy = (typeof SORT_OPTIONS)[number]['value']
+
 interface Props {
   listingId: string
-  initialSortBy?: 'newest' | 'oldest' | 'popular'
   listingOwnerId?: string
   emulatorId?: string
 }
 
 function CommentThread(props: Props) {
   const { user } = useUser()
-  const [sortBy, setSortBy] = useState(props.initialSortBy ?? 'newest')
+  const [sortBy, setSortBy] = useState<SortBy>('newest')
 
   const listingsQuery = api.listings.getSortedComments.useQuery(
     { listingId: props.listingId, sortBy },
@@ -54,11 +58,7 @@ function CommentThread(props: Props) {
   })
 
   const voteComment = api.listings.voteComment.useMutation({
-    onSuccess: () => {
-      utils.listings.getSortedComments
-        .invalidate({ listingId: props.listingId })
-        .catch(console.error)
-    },
+    onSuccess: () => utils.listings.getSortedComments.invalidate({ listingId: props.listingId }),
   })
 
   const deleteComment = api.listings.deleteComment.useMutation({
@@ -103,38 +103,6 @@ function CommentThread(props: Props) {
           props.emulatorId)),
   )
 
-  const threadConfig: CommentThreadConfig = {
-    entityIdField: 'listingId',
-    entityType: 'listing',
-    enableVoting: true,
-    sortOptions: [
-      { value: 'newest', label: 'Newest' },
-      { value: 'oldest', label: 'Oldest' },
-      { value: 'popular', label: 'Popular' },
-    ],
-    defaultSort: 'newest',
-    avatarStyle: 'initials',
-    replyIndentStyle: 'line',
-  }
-
-  const formConfig: CommentFormConfig = {
-    entityType: 'listing',
-    placeholders: {
-      comment: 'Write your comment...',
-      reply: 'Write your reply...',
-    },
-    maxLength: 1000,
-    showSignInPrompt: true,
-    buttonStyle: 'default',
-  }
-
-  const handleVote = (commentId: string, isUpvote: boolean) => {
-    voteComment.mutate({
-      commentId,
-      value: isUpvote,
-    } satisfies RouterInput['listings']['voteComment'])
-  }
-
   const handleDelete = async (commentId: string) => {
     await deleteComment.mutateAsync({
       commentId,
@@ -165,8 +133,8 @@ function CommentThread(props: Props) {
   return (
     <div className="mt-6">
       <GenericCommentThread
-        entityId={props.listingId}
-        config={threadConfig}
+        sortOptions={SORT_OPTIONS}
+        sortBy={sortBy}
         comments={listingsQuery.data?.comments ?? []}
         isLoading={listingsQuery.isPending}
         userRole={userQuery.data?.role}
@@ -176,19 +144,19 @@ function CommentThread(props: Props) {
         onPin={canPinComments ? handlePinComment : undefined}
         onUnpin={canPinComments ? handleUnpinComment : undefined}
         onRefresh={refreshData}
-        onVote={handleVote}
+        onVote={(commentId, isUpvote) => voteComment.mutateAsync({ commentId, value: isUpvote })}
         onDelete={handleDelete}
         currentUserId={userQuery.data?.id}
         onBlockUser={(author) => {
           blockActions.block(author).catch(console.error)
         }}
-        onSortChange={(newSort) => setSortBy(newSort as typeof sortBy)}
+        onSortChange={setSortBy}
         renderForm={({ parentId, editingComment, onSuccess, onCancel }) => (
           <GenericCommentForm
-            entityId={props.listingId}
             parentId={parentId}
             editingComment={editingComment}
-            config={formConfig}
+            placeholder="Write your comment..."
+            maxLength={MAX_COMMENT_LENGTH}
             onSubmit={handleCreateComment}
             onUpdate={handleEditComment}
             onSuccess={onSuccess}

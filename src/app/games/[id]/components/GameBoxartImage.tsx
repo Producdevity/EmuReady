@@ -140,7 +140,6 @@ function GameBoxartContent(props: Props) {
       className={cn('w-full md:w-1/4 md:min-w-[300px] md:flex-none flex-shrink-0', props.className)}
     >
       <div className="space-y-4">
-        {/* Image Type Selector */}
         {canEdit && (
           <div className="flex flex-wrap gap-2">
             {availableImageTypes.map((type) => {
@@ -171,7 +170,6 @@ function GameBoxartContent(props: Props) {
           </div>
         )}
 
-        {/* Main Image Display */}
         <div className="relative group">
           <OptimizedImage
             src={getCurrentImageUrl()}
@@ -200,7 +198,6 @@ function GameBoxartContent(props: Props) {
           )}
         </div>
 
-        {/* Current Image Info */}
         <div className="text-center">
           <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
             {getFieldLabel(activeImageType)}
@@ -217,7 +214,6 @@ function GameBoxartContent(props: Props) {
         </div>
       </div>
 
-      {/* Image Update Modal */}
       <Modal
         isOpen={showModal}
         onClose={() => {
@@ -228,7 +224,6 @@ function GameBoxartContent(props: Props) {
         size="3xl"
       >
         <div className="space-y-6">
-          {/* Quick Actions Bar */}
           <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
             <h3 className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-3">
               Quick Actions
@@ -272,7 +267,6 @@ function GameBoxartContent(props: Props) {
             </div>
           </div>
 
-          {/* Image Type Tabs */}
           <div className="border-b border-gray-200 dark:border-gray-700">
             <nav className="-mb-px flex space-x-8">
               {availableImageTypes.map((type) => {
@@ -301,7 +295,6 @@ function GameBoxartContent(props: Props) {
             </nav>
           </div>
 
-          {/* Current Image Preview */}
           {(selectedUrl || getFieldValue(activeImageType)) && (
             <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -340,7 +333,6 @@ function GameBoxartContent(props: Props) {
             </div>
           )}
 
-          {/* Image Selector */}
           <AdminImageSelectorSwitcher
             gameTitle={props.game.title}
             systemName={props.game.system?.name}

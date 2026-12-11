@@ -234,7 +234,6 @@ export default function TestingPage() {
           </div>
         </div>
 
-        {/* Current User Info */}
         {isSignedIn && user && (
           <Card className="p-4 mb-4 bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
             <div className="flex items-center justify-between">
@@ -251,7 +250,6 @@ export default function TestingPage() {
           </Card>
         )}
 
-        {/* Header Info */}
         <Card className="p-6 mb-6">
           <div className="grid md:grid-cols-3 gap-4">
             <div>
@@ -285,7 +283,6 @@ export default function TestingPage() {
           </div>
         </Card>
 
-        {/* Role Tabs */}
         <div className="border-b border-gray-200 dark:border-gray-700">
           <nav className="-mb-px flex space-x-8" aria-label="Tabs">
             {testScenarios.map((role) => {
@@ -315,7 +312,6 @@ export default function TestingPage() {
         </div>
       </div>
 
-      {/* Current Role Content */}
       {currentRole && (
         <div>
           {currentAccount ? (
@@ -330,7 +326,6 @@ export default function TestingPage() {
             </Card>
           )}
 
-          {/* Role Note */}
           {currentRole.note && (
             <Card className="p-4 mb-6 bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800">
               <p className="text-sm flex items-start gap-2">
@@ -340,7 +335,6 @@ export default function TestingPage() {
             </Card>
           )}
 
-          {/* Test Categories */}
           <div className="space-y-4">
             {currentRole.categories.map((category) => (
               <Card key={category.id} className="overflow-hidden">
@@ -430,7 +424,6 @@ export default function TestingPage() {
             ))}
           </div>
 
-          {/* Quick Links */}
           <Card className="p-6 mt-8">
             <h3 className="font-bold mb-3">
               Quick Links for {currentRole.name.split(' - ')[0]} Testing

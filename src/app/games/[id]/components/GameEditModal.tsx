@@ -12,7 +12,6 @@ import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import getImageUrl from '@/utils/getImageUrl'
 import { hasRolePermission } from '@/utils/permissions'
-import { sanitizeString } from '@/utils/validation'
 import { Role } from '@orm'
 
 type ImageField = 'imageUrl' | 'boxartUrl' | 'bannerUrl'
@@ -90,12 +89,12 @@ export function GameEditModal(props: Props) {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    const sanitizedTitle = sanitizeString(title)
-    if (!sanitizedTitle) return setTitleError('Title cannot be empty')
+    const trimmedTitle = title.trim()
+    if (!trimmedTitle) return setTitleError('Title cannot be empty')
 
     mutation.mutate({
       id: props.game.id,
-      title: sanitizedTitle,
+      title: trimmedTitle,
       systemId: props.game.systemId,
       imageUrl: images.imageUrl || null,
       boxartUrl: images.boxartUrl || null,

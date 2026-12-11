@@ -414,7 +414,6 @@ function AdminUserBansPage() {
         />
       )}
 
-      {/* Modals */}
       <BanDetailsModal
         isOpen={banDetailsModal.isOpen}
         onClose={() => setBanDetailsModal({ isOpen: false })}

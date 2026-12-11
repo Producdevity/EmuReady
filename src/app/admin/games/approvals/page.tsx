@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { isEmpty } from 'remeda'
-import ImagePreviewModal from '@/app/admin/components/ImagePreviewModal'
+import { ImagePreviewModal } from '@/app/admin/games/components/ImagePreviewModal'
 import {
   AdminPageLayout,
   AdminTableContainer,
@@ -302,7 +302,6 @@ function GameApprovalsPage() {
         searchPlaceholder="Search games, systems, or submitters..."
       />
 
-      {/* Bulk Actions */}
       {filteredGames.length > 0 && (
         <BulkActions
           selectedIds={selectedGameIds}
@@ -322,7 +321,6 @@ function GameApprovalsPage() {
         />
       )}
 
-      {/* Games Table */}
       <AdminTableContainer>
         {pendingGamesQuery.isPending ? (
           <LoadingSpinner text="Loading pending games..." />
@@ -428,7 +426,6 @@ function GameApprovalsPage() {
                                     unoptimized
                                   />
                                 </div>
-                                {/* Image type indicators */}
                                 <div className="absolute -bottom-1 -right-1 flex gap-0.5">
                                   {game.boxartUrl && (
                                     <div
@@ -595,7 +592,6 @@ function GameApprovalsPage() {
         )}
       </AdminTableContainer>
 
-      {/* Game Details Modal */}
       <GameDetailsModal
         isOpen={isModalOpen}
         onClose={() => {
@@ -608,7 +604,6 @@ function GameApprovalsPage() {
         processingAction={processingAction}
       />
 
-      {/* Confirmation Modal */}
       <ConfirmationModal
         isOpen={confirmationModal.isOpen}
         onClose={() =>
@@ -625,7 +620,6 @@ function GameApprovalsPage() {
         isProcessing={approveGameMutation.isPending}
       />
 
-      {/* Image Preview Modal */}
       <ImagePreviewModal
         isOpen={isImagePreviewOpen}
         onClose={() => {

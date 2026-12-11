@@ -185,7 +185,6 @@ export default function AdminBadgesPage() {
         </>
       }
     >
-      {/* Stats */}
       {stats && (
         <AdminStatsDisplay
           stats={[
@@ -229,7 +228,6 @@ export default function AdminBadgesPage() {
         />
       </AdminSearchFilters>
 
-      {/* Bulk Actions */}
       {badges.length > 0 && (
         <BulkActions
           selectedIds={selectedBadgeIds}
@@ -245,7 +243,6 @@ export default function AdminBadgesPage() {
         />
       )}
 
-      {/* Table */}
       <AdminTableContainer>
         {badgesQuery.isPending ? (
           <LoadingSpinner text="Loading badges…" />
@@ -428,7 +425,6 @@ export default function AdminBadgesPage() {
               </table>
             </div>
 
-            {/* Pagination */}
             {pagination && pagination.pages > 1 && (
               <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
                 <Pagination
@@ -444,7 +440,6 @@ export default function AdminBadgesPage() {
         )}
       </AdminTableContainer>
 
-      {/* Modals */}
       {canManageBadges && (
         <BadgeModal
           isOpen={isCreateModalOpen}

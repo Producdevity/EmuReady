@@ -204,19 +204,19 @@ export function useAdminTable<TSortField extends string>(
 
   const setSearch = (newSearch: string) => {
     setSearchState(newSearch)
-    setPageState(1) // Reset to first page when searching
+    setPageState(1)
   }
 
   const setPage = (newPage: number) => setPageState(newPage)
 
   const setSortField = (field: TSortField | null) => {
     setSortFieldState(field)
-    setPageState(1) // Reset to first page when sorting
+    setPageState(1)
   }
 
   const setSortDirection = (direction: SortDirection) => {
     setSortDirectionState(direction)
-    setPageState(1) // Reset to first page when sorting
+    setPageState(1)
   }
 
   const setAdditionalParam = (key: string, value: string) => {
@@ -232,7 +232,7 @@ export function useAdminTable<TSortField extends string>(
 
       return newParams
     })
-    setPageState(1) // Reset to first page when changing filters
+    setPageState(1)
   }
 
   const handleSearchChange = (ev: ChangeEvent<HTMLInputElement>) => {

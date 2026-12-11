@@ -14,9 +14,6 @@ import type {
 type SoCFilters = NonNullable<GetSoCsInput>
 type SoCOptionFilters = NonNullable<GetSoCOptionsInput>
 
-/**
- * Repository for SoC (System on Chip) data access
- */
 export class SoCsRepository extends BaseRepository {
   // Static query shapes for this repository
   static readonly includes = {
@@ -96,9 +93,6 @@ export class SoCsRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Get SoCs by a list of IDs (basic fields)
-   */
   async listByIds(ids: string[]) {
     if (ids.length === 0) return []
     return this.prisma.soC.findMany({
@@ -116,19 +110,7 @@ export class SoCsRepository extends BaseRepository {
     const exists = await this.existsByName(data.name)
     if (exists) throw ResourceError.soc.alreadyExists(data.name)
 
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.soC.create({
-          data: {
-            ...data,
-            architecture: data.architecture ?? null,
-            processNode: data.processNode ?? null,
-            cpuCores: data.cpuCores ?? null,
-            gpuModel: data.gpuModel ?? null,
-          },
-        }),
-      'SoC',
-    )
+    return this.handleDatabaseOperation(() => this.prisma.soC.create({ data }), 'SoC')
   }
 
   async update(id: string, data: Partial<UpdateSoCInput>): Promise<SoC> {
@@ -143,17 +125,7 @@ export class SoCsRepository extends BaseRepository {
     }
 
     return this.handleDatabaseOperation(
-      () =>
-        this.prisma.soC.update({
-          where: { id },
-          data: {
-            ...data,
-            architecture: data.architecture ?? undefined,
-            processNode: data.processNode ?? undefined,
-            cpuCores: data.cpuCores ?? undefined,
-            gpuModel: data.gpuModel ?? undefined,
-          },
-        }),
+      () => this.prisma.soC.update({ where: { id }, data }),
       'SoC',
     )
   }
@@ -171,9 +143,6 @@ export class SoCsRepository extends BaseRepository {
     await this.handleDatabaseOperation(() => this.prisma.soC.delete({ where: { id } }), 'SoC')
   }
 
-  /**
-   * Get total count with filters
-   */
   async count(filters: SoCFilters = {}): Promise<number> {
     return this.prisma.soC.count({ where: this.buildWhere(filters) })
   }
@@ -191,9 +160,6 @@ export class SoCsRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Check if SoC name exists
-   */
   async existsByName(name: string, excludeId?: string): Promise<boolean> {
     const soc = await this.prisma.soC.findFirst({
       where: {
@@ -204,9 +170,6 @@ export class SoCsRepository extends BaseRepository {
     return !!soc
   }
 
-  /**
-   * Get SoCs with device counts
-   */
   async listWithCounts(): Promise<
     Prisma.SoCGetPayload<{ include: typeof SoCsRepository.includes.withCounts }>[]
   > {
@@ -216,9 +179,6 @@ export class SoCsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get SoCs by manufacturer
-   */
   async listByManufacturer(manufacturer: string): Promise<SoC[]> {
     return this.prisma.soC.findMany({
       where: { manufacturer: { equals: manufacturer, mode: this.mode } },
@@ -226,9 +186,6 @@ export class SoCsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get SoCs with their devices
-   */
   async byIdWithDevices(
     socId: string,
   ): Promise<Prisma.SoCGetPayload<{ include: typeof SoCsRepository.includes.withDevices }> | null> {
@@ -238,9 +195,6 @@ export class SoCsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get unique manufacturers
-   */
   async listManufacturers(): Promise<string[]> {
     const manufacturers = await this.prisma.soC.findMany({
       select: { manufacturer: true },
@@ -250,9 +204,6 @@ export class SoCsRepository extends BaseRepository {
     return manufacturers.map((m: { manufacturer: string }) => m.manufacturer)
   }
 
-  /**
-   * Get all SoCs for mobile (simple list sorted by manufacturer and name)
-   */
   async listForMobile(): Promise<{ id: string; name: string; manufacturer: string }[]> {
     return this.prisma.soC.findMany({
       select: { id: true, name: true, manufacturer: true },

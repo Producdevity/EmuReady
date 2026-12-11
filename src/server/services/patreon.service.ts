@@ -188,16 +188,8 @@ function extractMembers(identity: unknown): MemberLite[] {
   return out
 }
 
-export function hasPaidOnce(identity: unknown): boolean {
-  return extractMembers(identity).some((m) => m.lifetimeCents > 0)
-}
-
 export function hasPaidOnceForCampaign(identity: unknown, campaignId: string): boolean {
   return extractMembers(identity).some((m) => m.campaignId === campaignId && m.lifetimeCents > 0)
-}
-
-export function hasActivePledge(identity: unknown): boolean {
-  return extractMembers(identity).some((m) => m.patronStatus === 'active_patron')
 }
 
 export function hasActivePledgeForCampaign(identity: unknown, campaignId: string): boolean {

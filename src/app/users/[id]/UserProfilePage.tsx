@@ -294,10 +294,8 @@ function UserDetailsPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">
-          {/* Profile Header */}
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 mb-8 border border-gray-100 dark:border-gray-700 transform transition-all duration-300 hover:shadow-2xl">
             <div className="grid gap-8 lg:grid-cols-3">
-              {/* Profile Image & Basic Info */}
               <div className="flex flex-col items-center lg:col-span-1 lg:items-start">
                 <div className="relative group">
                   <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full blur-lg opacity-25 group-hover:opacity-40 transition duration-1000" />
@@ -415,7 +413,6 @@ function UserDetailsPage() {
                       />
                     </div>
                   )}
-                  {/* User Badges */}
                   {userQuery.data.userBadges && userQuery.data.userBadges.length > 0 && (
                     <div className="flex flex-wrap gap-2 justify-center lg:justify-start mt-3">
                       {userQuery.data.userBadges.map((userBadge) => (
@@ -451,7 +448,6 @@ function UserDetailsPage() {
                 </div>
               </div>
 
-              {/* Contribution Overview */}
               <div className="flex w-full flex-col space-y-4 lg:col-span-2">
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                   {contributionStats.map((stat) => (
@@ -521,7 +517,6 @@ function UserDetailsPage() {
             </div>
           </div>
 
-          {/* Activity Section */}
           {blockedByViewer ? (
             <div className="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-xl dark:border-gray-700 dark:bg-gray-800">
               <p className="font-semibold text-gray-900 dark:text-white">
@@ -534,7 +529,6 @@ function UserDetailsPage() {
             </div>
           ) : (
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700">
-              {/* Tabs and Controls */}
               <div className="p-6 border-b border-gray-200 dark:border-gray-700">
                 <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                   <SegmentedTabs
@@ -609,7 +603,6 @@ function UserDetailsPage() {
                 </div>
               </div>
 
-              {/* Content */}
               <div className="p-6">
                 {activeTab === 'listings' && (
                   <>

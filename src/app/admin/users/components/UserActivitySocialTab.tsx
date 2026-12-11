@@ -89,7 +89,6 @@ function UserActivitySocialTab(props: Props) {
 
   return (
     <div className={cn('space-y-4', props.isFetching && 'opacity-60 transition-opacity')}>
-      {/* Counts Overview */}
       <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
         <UserActivityMiniStat
           label="Followers"
@@ -118,7 +117,6 @@ function UserActivitySocialTab(props: Props) {
         />
       </div>
 
-      {/* Pending Friend Requests */}
       {(props.data.counts.pendingFriendRequestsSent > 0 ||
         props.data.counts.pendingFriendRequestsReceived > 0) && (
         <div className="flex gap-3 text-xs">
@@ -135,7 +133,6 @@ function UserActivitySocialTab(props: Props) {
         </div>
       )}
 
-      {/* Rate Indicators */}
       <div className="space-y-2">
         <h4 className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5" />
@@ -156,14 +153,12 @@ function UserActivitySocialTab(props: Props) {
         </div>
       </div>
 
-      {/* Section Tabs */}
       <UnderlineTabBar
         tabs={sections}
         activeTab={activeSection}
         onTabChange={(id) => handleSectionChange(id as ListSection)}
       />
 
-      {/* Search */}
       <Input
         type="search"
         size="sm"
@@ -174,7 +169,6 @@ function UserActivitySocialTab(props: Props) {
         leftIcon={<Search className="size-4" />}
       />
 
-      {/* List Content */}
       <div className={cn('min-h-[100px]', listQuery.isFetching && 'opacity-60 transition-opacity')}>
         {listQuery.isPending ? (
           <div className="flex items-center justify-center py-6">

@@ -14,10 +14,6 @@ interface FilterState {
   performanceIds: number[]
 }
 
-/**
- * Builds an array of active filter items based on the provided filter state.
- * @param filters
- */
 export function buildActiveFilterItems(filters: FilterState): ActiveFilterItem[] {
   const items: ActiveFilterItem[] = []
 

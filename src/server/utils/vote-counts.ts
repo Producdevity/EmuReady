@@ -118,9 +118,6 @@ async function updateVoteCounts(
   })
 }
 
-/**
- * Updates vote counts on a listing when a vote is created, updated, or deleted
- */
 export async function updateListingVoteCounts(
   tx: Prisma.TransactionClient,
   listingId: string,
@@ -131,9 +128,6 @@ export async function updateListingVoteCounts(
   return updateVoteCounts(tx, 'handheld', listingId, operation, newValue, oldValue)
 }
 
-/**
- * Updates vote counts on a PC listing when a vote is created, updated, or deleted
- */
 export async function updatePcListingVoteCounts(
   tx: Prisma.TransactionClient,
   pcListingId: string,

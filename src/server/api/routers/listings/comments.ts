@@ -4,14 +4,13 @@ import {
   CreateCommentSchema,
   EditCommentSchema,
   DeleteCommentSchema,
-  GetCommentsSchema,
   GetSortedCommentsSchema,
   CreateVoteComment,
   PinCommentSchema,
   UnpinCommentSchema,
 } from '@/schemas/listing'
 import { createTRPCRouter, publicProcedure, protectedProcedure } from '@/server/api/trpc'
-import { buildCommentTree, findCommentWithParent } from '@/server/api/utils/commentTree'
+import { buildCommentThread } from '@/server/api/utils/comment-thread'
 import { canManageCommentPins } from '@/server/api/utils/pinPermissions'
 import { recordCommentVoted } from '@/server/notifications/events/comment-events'
 import { type VoteAction } from '@/server/notifications/events/vote-actions'
@@ -20,9 +19,7 @@ import { logAudit } from '@/server/services/audit.service'
 import { ReportCommentService } from '@/server/services/report-comment.service'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { handleCommentVoteTrustEffects } from '@/server/utils/vote-trust-effects'
-import { roleIncludesRole } from '@/utils/permission-system'
-import { canDeleteComment, canEditComment } from '@/utils/permissions'
-import { AuditAction, AuditEntityType, Role } from '@orm/client'
+import { AuditAction, AuditEntityType } from '@orm/client'
 
 export const commentsRouter = createTRPCRouter({
   create: protectedProcedure.input(CreateCommentSchema).mutation(async ({ ctx, input }) => {
@@ -37,136 +34,29 @@ export const commentsRouter = createTRPCRouter({
     })
   }),
 
-  get: publicProcedure.input(GetCommentsSchema).query(async ({ ctx, input }) => {
-    const { listingId } = input
-    const repository = new CommentsRepository(ctx.prisma)
-    const comments = await repository.listByListing(
-      listingId,
-      ctx.session?.user?.role,
-      ctx.session?.user?.id,
-    )
-    return { comments }
-  }),
-
   getSorted: publicProcedure.input(GetSortedCommentsSchema).query(async ({ ctx, input }) => {
     const repository = new CommentsRepository(ctx.prisma)
     const listing = await repository.threadPinContext(input.listingId)
 
     if (!listing) return ResourceError.listing.notFound()
 
-    const commentsWithVotes = await repository.listThread(input.listingId, {
-      canSeeBannedUsers: roleIncludesRole(ctx.session?.user?.role, Role.MODERATOR),
+    const comments = await repository.listThread(input.listingId, {
+      viewerRole: ctx.session?.user?.role,
       viewerId: ctx.session?.user?.id,
     })
 
-    let commentsTree = buildCommentTree(commentsWithVotes, { replySort: 'asc' })
-
-    commentsTree.sort((a, b) => {
-      switch (input.sortBy) {
-        case 'oldest':
-          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-        case 'popular':
-          return (b.score ?? 0) - (a.score ?? 0)
-        case 'newest':
-        default:
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      }
-    })
-
-    let pinnedCommentPayload: {
-      comment: (typeof commentsTree)[number]
-      parentId: string | null
-      isReply: boolean
-    } | null = null
-
-    if (listing.pinnedCommentId) {
-      const located = findCommentWithParent(commentsTree, listing.pinnedCommentId)
-
-      if (located) {
-        pinnedCommentPayload = {
-          comment: located.comment,
-          parentId: located.parent?.id ?? null,
-          isReply: Boolean(located.parent),
-        }
-
-        if (!located.parent) {
-          commentsTree = commentsTree.filter((comment) => comment.id !== located.comment.id)
-        }
-      }
-    }
-
-    return {
-      comments: commentsTree,
-      pinnedComment: pinnedCommentPayload
-        ? {
-            comment: pinnedCommentPayload.comment,
-            isReply: pinnedCommentPayload.isReply,
-            parentId: pinnedCommentPayload.parentId,
-            pinnedBy: listing.pinnedByUser,
-            pinnedAt: listing.pinnedAt,
-          }
-        : null,
-    }
+    return buildCommentThread(comments, { sortBy: input.sortBy, pin: listing })
   }),
 
   edit: protectedProcedure.input(EditCommentSchema).mutation(async ({ ctx, input }) => {
-    const repository = new CommentsRepository(ctx.prisma)
-    const comment = await repository.byId(input.commentId)
-
-    if (!comment) return ResourceError.comment.notFound()
-
-    if (comment.deletedAt) return ResourceError.comment.cannotEditDeleted()
-
-    const canEdit = canEditComment(ctx.session.user.role, comment.user.id, ctx.session.user.id)
-
-    if (!canEdit) return ResourceError.comment.noPermission('edit')
-
-    return repository.update(input.commentId, {
-      content: input.content,
-      isEdited: true,
-      updatedAt: new Date(),
-    })
+    return new ReportCommentService(ctx.prisma).editHandheld({ ...input, actor: ctx.session.user })
   }),
 
   delete: protectedProcedure.input(DeleteCommentSchema).mutation(async ({ ctx, input }) => {
-    const repository = new CommentsRepository(ctx.prisma)
-    const comment = await repository.byId(input.commentId)
-
-    if (!comment) return ResourceError.comment.notFound()
-
-    if (comment.deletedAt) return ResourceError.comment.alreadyDeleted()
-
-    const canDelete = canDeleteComment(ctx.session.user.role, comment.user.id, ctx.session.user.id)
-
-    if (!canDelete) return ResourceError.comment.noPermission('delete')
-
-    const wasPinned = comment.listing?.pinnedCommentId === comment.id
-
-    await repository.delete(input.commentId)
-
-    if (wasPinned && comment.listing) {
-      await ctx.prisma.listing.update({
-        where: { id: comment.listing.id },
-        data: {
-          pinnedCommentId: null,
-          pinnedByUserId: null,
-          pinnedAt: null,
-        },
-      })
-
-      void logAudit(ctx.prisma, {
-        actorId: ctx.session.user.id,
-        action: AuditAction.UNPIN,
-        entityType: AuditEntityType.COMMENT,
-        entityId: comment.id,
-        metadata: {
-          listingId: comment.listing.id,
-          reason: 'comment_deleted',
-        },
-      })
-    }
-
-    return comment
+    return new ReportCommentService(ctx.prisma).deleteHandheld({
+      ...input,
+      actor: ctx.session.user,
+    })
   }),
 
   vote: protectedProcedure.input(CreateVoteComment).mutation(async ({ ctx, input }) => {

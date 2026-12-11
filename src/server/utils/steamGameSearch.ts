@@ -251,18 +251,6 @@ export async function getBestSteamAppIdMatch(gameName: string): Promise<string |
   return results.length > 0 && results[0].score >= 50 ? results[0].appId : null
 }
 
-export async function refreshSteamGamesData(): Promise<void> {
-  try {
-    steamGamesDataCache.clear()
-    steamGamesFuseCache.clear()
-    await getSteamGamesData()
-    await getFuseInstance()
-  } catch (error) {
-    console.error('Error refreshing Steam games data:', error)
-    throw error
-  }
-}
-
 export async function getSteamGamesStats(): Promise<{
   totalGames: number
   cacheStatus: 'hit' | 'miss' | 'empty'

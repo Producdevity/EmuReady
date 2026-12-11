@@ -112,23 +112,8 @@ export const emulatorsRouter = createTRPCRouter({
     }
 
     const repository = new EmulatorsRepository(ctx.prisma)
-
-    const emulator = await repository.byId(input.id)
-    if (!emulator) return ResourceError.emulator.notFound()
-
-    if (input.name !== emulator.name) {
-      const exists = await repository.existsByName(input.name, input.id)
-      if (exists) return ResourceError.emulator.alreadyExists(input.name)
-    }
-
-    return repository.update(input.id, {
-      name: input.name,
-      logo: input.logo || null,
-      description: input.description || null,
-      repositoryUrl: input.repositoryUrl || null,
-      officialUrl: input.officialUrl || null,
-      androidGithubRepoUrl: input.androidGithubRepoUrl || null,
-    })
+    const { id, ...data } = input
+    return repository.update(id, data)
   }),
 
   delete: manageEmulatorsProcedure.input(DeleteEmulatorSchema).mutation(async ({ ctx, input }) => {

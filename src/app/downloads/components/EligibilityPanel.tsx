@@ -35,7 +35,6 @@ export default function EligibilityPanel(_: Props) {
             at least one month, you have lifetime access to downloads.
           </p>
 
-          {/* Status chips */}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {play ? (
               <Badge variant="success" pill className="inline-flex items-center gap-1.5">
@@ -65,7 +64,6 @@ export default function EligibilityPanel(_: Props) {
             )}
           </div>
 
-          {/* Small meta line */}
           <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">
             {play && (
               <span className="mr-4">

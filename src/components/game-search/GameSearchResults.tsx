@@ -65,7 +65,6 @@ export function GameSearchResults<T extends BaseGameResult>(props: GameSearchRes
                   : 'border-slate-200 dark:border-slate-700',
               )}
             >
-              {/* Image */}
               <div className="aspect-[3/4] relative bg-slate-100 dark:bg-slate-900">
                 {game.imageUrl || game.boxartUrl ? (
                   <GameSearchResultImage
@@ -78,7 +77,6 @@ export function GameSearchResults<T extends BaseGameResult>(props: GameSearchRes
                   </div>
                 )}
 
-                {/* Status Badge */}
                 {isExisting && (
                   <div className="absolute top-2 right-2">
                     <Badge variant="success" size="sm" className="flex items-center gap-1">
@@ -88,7 +86,6 @@ export function GameSearchResults<T extends BaseGameResult>(props: GameSearchRes
                   </div>
                 )}
 
-                {/* NSFW Badge */}
                 {game.isErotic && (
                   <div className="absolute top-2 left-2">
                     <Badge variant="danger" size="sm">
@@ -98,19 +95,16 @@ export function GameSearchResults<T extends BaseGameResult>(props: GameSearchRes
                 )}
               </div>
 
-              {/* Content */}
               <div className="p-4">
                 <h3 className="font-medium text-slate-900 dark:text-white line-clamp-2 mb-2">
                   {game.name}
                 </h3>
 
-                {/* Meta Info */}
                 <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2">
                   <Calendar className="h-3 w-3" />
                   <span>{formatReleaseYear(game.releaseDate)}</span>
                 </div>
 
-                {/* Genres */}
                 {game.genres && game.genres.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {game.genres.slice(0, 2).map((genre, idx) => (
@@ -126,7 +120,6 @@ export function GameSearchResults<T extends BaseGameResult>(props: GameSearchRes
                   </div>
                 )}
 
-                {/* Platforms */}
                 {game.platforms && game.platforms.length > 0 && (
                   <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 break-words">
                     {formatPlatforms(game.platforms)}

@@ -1,8 +1,3 @@
-/**
- * Periodic refresh service for Nintendo Switch game data
- * Automatically updates cached game data on a schedule
- */
-
 import { ms } from '@/utils/time'
 import { refreshSwitchGamesData, getSwitchGamesStats } from './switchGameSearch'
 
@@ -36,9 +31,6 @@ export class SwitchGameRefreshService {
     }
   }
 
-  /**
-   * Initialize the service - should only be called once per process
-   */
   async initialize(): Promise<void> {
     if (this.isInitialized) {
       return // Already initialized, skip
@@ -120,17 +112,11 @@ export class SwitchGameRefreshService {
     }
   }
 
-  /**
-   * Manually trigger a refresh of Switch game data
-   */
   async manualRefresh(): Promise<boolean> {
     console.log('Manual Switch game data refresh triggered')
     return this.performRefresh()
   }
 
-  /**
-   * Enable or disable auto-refresh
-   */
   setAutoRefresh(enabled: boolean): void {
     if (enabled === this.config.autoRefreshEnabled) {
       return // No change
@@ -147,21 +133,15 @@ export class SwitchGameRefreshService {
     }
   }
 
-  /**
-   * Update the refresh interval
-   */
   setRefreshInterval(intervalMs: number): void {
     this.config.refreshIntervalMs = intervalMs
 
     if (this.config.autoRefreshEnabled) {
-      this.startRefreshTimer() // Restart with new interval
+      this.startRefreshTimer()
       console.log(`Switch game refresh interval updated to ${intervalMs / 1000 / 60} minutes`)
     }
   }
 
-  /**
-   * Get current refresh status
-   */
   async getStatus(): Promise<RefreshStatus> {
     const stats = await getSwitchGamesStats().catch(() => ({ totalGames: 0 }))
 
@@ -186,9 +166,6 @@ export class SwitchGameRefreshService {
     }
   }
 
-  /**
-   * Cleanup and stop the service
-   */
   destroy(): void {
     this.stopRefreshTimer()
     console.log('Switch game refresh service stopped')

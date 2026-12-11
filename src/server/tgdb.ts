@@ -115,23 +115,6 @@ export async function searchGames(
   return response
 }
 
-export function getBoxartUrlFromGame(
-  gameId: number,
-  searchResponse: TGDBGamesByNameResponse,
-): string | undefined {
-  const gameIdStr = gameId.toString()
-  const boxartData = searchResponse.include?.boxart?.data[gameIdStr]
-
-  if (!boxartData?.length) return undefined
-  if (!searchResponse.include?.boxart?.base_url) return undefined
-
-  const firstBoxart = boxartData[0]
-  if (!firstBoxart?.filename) return undefined
-
-  const imageUrl = `${searchResponse.include.boxart.base_url.original}${firstBoxart.filename}`
-  return isValidImageUrl(imageUrl) ? imageUrl : undefined
-}
-
 export async function getGameImages(gameIds: number[]): Promise<TGDBGamesImagesResponse> {
   if (gameIds.length === 0) {
     throw new TGDBError('At least one game ID is required')

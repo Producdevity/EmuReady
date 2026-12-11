@@ -1,8 +1,3 @@
-/**
- * Initialize Switch game services
- * This should only be called once during app startup
- */
-
 import { switchGameRefreshService } from './switchGameRefreshService'
 
 let initPromise: Promise<void> | null = null

@@ -1,34 +1,12 @@
-import { PAGINATION } from '@/data/constants'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { hiddenCommentSubtreeIds, threadAuthorIds } from '@/server/utils/comment-visibility'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
-import { roleIncludesRole } from '@/utils/permission-system'
-import { type Prisma, Role } from '@orm/client'
+import {
+  hiddenCommentSubtreeIds,
+  threadAuthorIds,
+  withoutDeletedText,
+} from '@/server/utils/comment-visibility'
+import { buildShadowBanFilter } from '@/server/utils/query-builders'
+import { type Prisma, type Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
-import type { PaginationResult } from '@/schemas/pagination'
-
-export interface CommentFilters {
-  listingId?: string
-  authorId?: string
-  limit?: number
-  offset?: number
-  page?: number
-  sortField?: string | null
-  sortDirection?: Prisma.SortOrder | null
-  userRole?: Role
-  userId?: string
-}
-
-const activeBanFreeUser = (): Prisma.CommentWhereInput => ({
-  user: {
-    userBans: {
-      none: {
-        isActive: true,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-      },
-    },
-  },
-})
 
 export class CommentsRepository extends BaseRepository {
   private readonly userBlocks = createUserBlockService(this.prisma)
@@ -48,12 +26,6 @@ export class CommentsRepository extends BaseRepository {
       user: { select: { id: true, name: true, profileImage: true, role: true } },
     } satisfies Prisma.CommentInclude,
 
-    default: {
-      user: { select: { id: true, name: true, profileImage: true } },
-      votes: { select: { id: true, value: true, userId: true } },
-      _count: { select: { votes: true } },
-    } satisfies Prisma.CommentInclude,
-
     minimal: {
       user: { select: { id: true, name: true, profileImage: true } },
     } satisfies Prisma.CommentInclude,
@@ -70,81 +42,7 @@ export class CommentsRepository extends BaseRepository {
         },
       },
     } satisfies Prisma.CommentInclude,
-
-    recent: {
-      user: { select: { id: true, name: true, profileImage: true } },
-      listing: { select: { id: true, game: { select: { id: true, title: true } } } },
-    } satisfies Prisma.CommentInclude,
   } as const
-
-  /**
-   * Get comments with pagination
-   */
-  async list(filters: CommentFilters = {}): Promise<{
-    comments: Prisma.CommentGetPayload<{ include: typeof CommentsRepository.includes.default }>[]
-    pagination: PaginationResult
-  }> {
-    const { limit = PAGINATION.DEFAULT_LIMIT, offset = 0, page, sortField, sortDirection } = filters
-
-    const where = this.buildWhereClause(filters)
-    const orderBy = this.buildOrderBy(sortField, sortDirection)
-    const actualOffset = calculateOffset({ page, offset }, limit)
-
-    const [total, comments] = await Promise.all([
-      this.prisma.comment.count({ where }),
-      this.prisma.comment.findMany({
-        where,
-        include: CommentsRepository.includes.default,
-        orderBy,
-        skip: actualOffset,
-        take: limit,
-      }),
-    ])
-
-    const pagination = paginate({
-      total,
-      page: page ?? Math.floor(actualOffset / limit) + 1,
-      limit,
-    })
-
-    return { comments, pagination }
-  }
-
-  /**
-   * Get comments for a listing
-   */
-  async listByListing(
-    listingId: string,
-    userRole?: Role,
-    viewerId?: string,
-  ): Promise<Prisma.CommentGetPayload<{ include: typeof CommentsRepository.includes.default }>[]> {
-    const canSeeBannedUsers = roleIncludesRole(userRole, Role.MODERATOR)
-
-    const where: Prisma.CommentWhereInput = {
-      listingId,
-      ...(!canSeeBannedUsers && activeBanFreeUser()),
-    }
-
-    const [comments, hiddenUserIds] = await Promise.all([
-      this.prisma.comment.findMany({
-        where,
-        include: CommentsRepository.includes.default,
-        orderBy: { createdAt: this.sortOrder },
-      }),
-      this.userBlocks.hiddenUserIds(viewerId),
-      this.assertThreadVisible(listingId, viewerId),
-    ])
-    if (hiddenUserIds.length === 0) return comments
-
-    const hiddenCommentIds = await this.hiddenThreadCommentIds(listingId, hiddenUserIds)
-    const hiddenUsers = new Set(hiddenUserIds)
-    return comments
-      .filter((comment) => !hiddenCommentIds.has(comment.id))
-      .map((comment) => ({
-        ...comment,
-        votes: comment.votes.filter((vote) => !hiddenUsers.has(vote.userId)),
-      }))
-  }
 
   async threadPinContext(listingId: string) {
     return this.prisma.listing.findUnique({
@@ -153,10 +51,10 @@ export class CommentsRepository extends BaseRepository {
     })
   }
 
-  async listThread(listingId: string, options: { canSeeBannedUsers: boolean; viewerId?: string }) {
+  async listThread(listingId: string, options: { viewerRole?: Role; viewerId?: string }) {
     const [comments, hiddenUserIds, votes] = await Promise.all([
       this.prisma.comment.findMany({
-        where: { listingId, ...(!options.canSeeBannedUsers && activeBanFreeUser()) },
+        where: { listingId, user: buildShadowBanFilter(options.viewerRole) },
         include: CommentsRepository.includes.thread,
       }),
       this.userBlocks.hiddenUserIds(options.viewerId),
@@ -174,7 +72,7 @@ export class CommentsRepository extends BaseRepository {
     return comments
       .filter((comment) => !hiddenCommentIds.has(comment.id))
       .map((comment) => ({
-        ...comment,
+        ...withoutDeletedText(comment),
         userVote: votesByComment.get(comment.id) ?? null,
       }))
   }
@@ -221,9 +119,6 @@ export class CommentsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get comment by ID
-   */
   async byId(id: string): Promise<Prisma.CommentGetPayload<{
     include: typeof CommentsRepository.includes.withListing
   }> | null> {
@@ -267,126 +162,23 @@ export class CommentsRepository extends BaseRepository {
     })
   }
 
-  async update(
-    id: string,
-    data: Prisma.CommentUpdateInput,
-  ): Promise<Prisma.CommentGetPayload<{ include: typeof CommentsRepository.includes.minimal }>> {
+  /** Fails when the comment is deleted. */
+  async updateContent(id: string, content: string): Promise<MinimalComment> {
     return this.prisma.comment.update({
-      where: { id },
-      data,
+      where: { id, deletedAt: null },
+      data: { content, isEdited: true },
       include: CommentsRepository.includes.minimal,
     })
   }
 
-  /**
-   * Soft delete a comment
-   */
-  async delete(id: string): Promise<void> {
-    await this.prisma.comment.update({
-      where: { id },
-      data: { deletedAt: new Date() },
+  // The row stays as a placeholder for its replies. Returns whether the comment was pinned.
+  async deleteAndUnpin(id: string): Promise<boolean> {
+    await this.prisma.comment.update({ where: { id }, data: { deletedAt: new Date() } })
+    const unpinned = await this.prisma.listing.updateMany({
+      where: { pinnedCommentId: id },
+      data: { pinnedCommentId: null, pinnedByUserId: null, pinnedAt: null },
     })
-  }
-
-  /**
-   * Get comment count for a listing
-   */
-  async countForListing(listingId: string, userRole?: Role): Promise<number> {
-    const canSeeBannedUsers = roleIncludesRole(userRole, Role.MODERATOR)
-
-    const where: Prisma.CommentWhereInput = {
-      listingId,
-      // Shadow ban filter
-      ...(!canSeeBannedUsers && {
-        user: {
-          userBans: {
-            none: {
-              isActive: true,
-              OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-            },
-          },
-        },
-      }),
-    }
-
-    return this.prisma.comment.count({ where })
-  }
-
-  /**
-   * Get recent comments
-   */
-  async listRecent(
-    limit = 10,
-    userRole?: Role,
-  ): Promise<Prisma.CommentGetPayload<{ include: typeof CommentsRepository.includes.recent }>[]> {
-    const canSeeBannedUsers = roleIncludesRole(userRole, Role.MODERATOR)
-
-    const where: Prisma.CommentWhereInput = !canSeeBannedUsers
-      ? {
-          user: {
-            userBans: {
-              none: {
-                isActive: true,
-                OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-              },
-            },
-          },
-        }
-      : {}
-
-    return this.prisma.comment.findMany({
-      where,
-      include: CommentsRepository.includes.recent,
-      orderBy: { createdAt: this.sortOrder },
-      take: limit,
-    })
-  }
-
-  /**
-   * Build where clause for comment queries
-   */
-  private buildWhereClause(filters: CommentFilters): Prisma.CommentWhereInput {
-    const { listingId, authorId, userRole } = filters
-
-    const canSeeBannedUsers = roleIncludesRole(userRole, Role.MODERATOR)
-
-    const where: Prisma.CommentWhereInput = {}
-
-    if (listingId) where.listingId = listingId
-    if (authorId) where.userId = authorId
-
-    // Shadow ban filter
-    if (!canSeeBannedUsers) {
-      where.user = {
-        userBans: {
-          none: {
-            isActive: true,
-            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-          },
-        },
-      }
-    }
-
-    return where
-  }
-
-  /**
-   * Build orderBy clause for comment queries
-   */
-  private buildOrderBy(
-    sortField?: string | null,
-    sortDirection?: Prisma.SortOrder | null,
-  ): Prisma.CommentOrderByWithRelationInput {
-    const direction = sortDirection || this.sortOrder
-
-    switch (sortField) {
-      case 'createdAt':
-        return { createdAt: direction }
-      case 'votes':
-        return { votes: { _count: direction } }
-      default:
-        return { createdAt: this.sortOrder }
-    }
+    return unpinned.count > 0
   }
 }
 

@@ -27,9 +27,6 @@ export const PRISMA_ERROR_CODES = {
 
 export type PrismaErrorCode = (typeof PRISMA_ERROR_CODES)[keyof typeof PRISMA_ERROR_CODES]
 
-/**
- * Helper function to check if an error is a specific Prisma error
- */
 export function isPrismaError(error: unknown, code: PrismaErrorCode): boolean {
   return error instanceof Error && 'code' in error && error.code === code
 }
@@ -58,16 +55,4 @@ export function isRetryableTransactionError(error: unknown): boolean {
 
   // Prisma's raw-query path preserves PostgreSQL conflicts inside P2010, rather than P2034.
   return cause.originalCode === '40001' || cause.originalCode === '40P01'
-}
-
-/**
- * Helper function to extract the constraining field from a unique constraint violation
- */
-export function getConstraintField(error: unknown): string | null {
-  if (isPrismaError(error, PRISMA_ERROR_CODES.UNIQUE_CONSTRAINT_VIOLATION)) {
-    // P2002 errors include metadata about the constraint
-    const prismaError = error as { meta?: { target?: string[] } }
-    return prismaError.meta?.target?.[0] ?? null
-  }
-  return null
 }

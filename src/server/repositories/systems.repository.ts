@@ -3,9 +3,6 @@ import { Prisma, type System } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { GetSystemsInput, CreateSystemInput, UpdateSystemInput } from '@/schemas/system'
 
-/**
- * Repository for System data access
- */
 export class SystemsRepository extends BaseRepository {
   // Static query shapes for this repository
   static readonly includes = {
@@ -105,9 +102,6 @@ export class SystemsRepository extends BaseRepository {
     await this.handleDatabaseOperation(() => this.prisma.system.delete({ where: { id } }), 'System')
   }
 
-  /**
-   * Get total count with filters
-   */
   async count(filters: GetSystemsInput = {}): Promise<number> {
     const { search } = filters
 
@@ -123,16 +117,10 @@ export class SystemsRepository extends BaseRepository {
     return this.prisma.system.count({ where })
   }
 
-  /**
-   * Get system by key
-   */
   async byKey(key: string): Promise<System | null> {
     return this.prisma.system.findFirst({ where: { key } })
   }
 
-  /**
-   * Check if system name exists
-   */
   async existsByName(name: string, excludeId?: string): Promise<boolean> {
     const system = await this.prisma.system.findFirst({
       where: {
@@ -143,9 +131,6 @@ export class SystemsRepository extends BaseRepository {
     return !!system
   }
 
-  /**
-   * Get systems with game counts
-   */
   async listWithCounts(): Promise<
     Prisma.SystemGetPayload<{ include: typeof SystemsRepository.includes.withCounts }>[]
   > {
@@ -155,9 +140,6 @@ export class SystemsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get systems with emulator compatibility
-   */
   async listWithEmulators(): Promise<
     Prisma.SystemGetPayload<{ include: typeof SystemsRepository.includes.withEmulators }>[]
   > {
@@ -167,9 +149,6 @@ export class SystemsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get statistics about systems
-   */
   async stats(): Promise<{
     total: number
     withGames: number

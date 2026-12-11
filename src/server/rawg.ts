@@ -71,7 +71,7 @@ export async function searchGames(
   }
 
   // Fetch more results from RAWG to have more data to sort
-  const fetchSize = Math.max(pageSize * 3, 20) // Fetch 3x the requested amount or minimum 20
+  const fetchSize = Math.max(pageSize * 3, 20)
 
   const rawResponse = await makeRequest<RawgGameResponse>('/games', {
     search: query.trim(),

@@ -140,7 +140,6 @@ export const GetPendingGamesSchema = z
   .superRefine(refinePaginationOffset)
   .optional()
 
-// Nintendo Switch Title ID lookup schemas
 export const FindSwitchTitleIdSchema = z.object({
   gameName: z.string().min(2, 'Game name must be at least 2 characters'),
   maxResults: z.number().min(1).max(20).default(5),
@@ -152,7 +151,6 @@ export const GetBestSwitchTitleIdSchema = z.object({
 
 export const GetSwitchGamesStatsSchema = z.object({}).optional()
 
-// Nintendo 3DS Title ID lookup schemas
 export const FindThreeDsTitleIdSchema = z.object({
   gameName: z.string().min(2, 'Game name must be at least 2 characters'),
   maxResults: z.number().min(1).max(20).default(5),
@@ -163,11 +161,4 @@ export const GetBestThreeDsTitleIdSchema = z.object({
 })
 
 export const GetThreeDsGamesStatsSchema = z.object({}).optional()
-
-export type GetGamesInput = z.input<typeof GetGamesSchema>
-export type CreateGameInput = z.infer<typeof CreateGameSchema>
-export type UpdateGameInput = z.infer<typeof UpdateGameSchema>
-export type GetPendingGamesInput = z.input<typeof GetPendingGamesSchema>
 export type ApproveGameInput = z.infer<typeof ApproveGameSchema>
-export type BulkApproveGamesInput = z.infer<typeof BulkApproveGamesSchema>
-export type BulkRejectGamesInput = z.infer<typeof BulkRejectGamesSchema>

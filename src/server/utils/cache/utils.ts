@@ -1,13 +1,3 @@
-/**
- * Cache utility functions
- */
-
-/**
- * Creates a consistent cache key from multiple parameters
- * Handles various data types and creates a deterministic string
- * @param namespace - The namespace for the cache key
- * @param params - The parameters to include in the key
- */
 export function createCacheKey(namespace: string, ...params: unknown[]): string {
   const parts = [namespace]
 

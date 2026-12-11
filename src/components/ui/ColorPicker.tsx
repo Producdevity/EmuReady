@@ -26,7 +26,6 @@ const TAILWIND_COLORS: TailwindColor[] = [
   TailwindColor.stone,
 ] as const
 
-// Color to CSS class mapping for visual representation
 const COLOR_CLASSES: Record<TailwindColor, string> = {
   yellow: 'bg-yellow-500',
   lime: 'bg-lime-500',

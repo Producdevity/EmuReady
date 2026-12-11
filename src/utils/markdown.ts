@@ -95,11 +95,6 @@ const PURIFY_CONFIG: Config = {
   FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover'],
 }
 
-const TEXT_ONLY_CONFIG: Config = {
-  ALLOWED_TAGS: [],
-  ALLOWED_ATTR: [],
-}
-
 let purify: DOMPurify | null = null
 
 function getPurify(): DOMPurify {
@@ -139,10 +134,6 @@ function getServerRequire(): JSDOMRequire {
   return moduleBuiltin.createRequire(`${process.cwd()}/package.json`)
 }
 
-function sanitizeHtml(html: string, config: Config = PURIFY_CONFIG): string {
-  return getPurify().sanitize(html, config)
-}
-
 function escapeHtml(markdownText: string): string {
   return markdownText.replace(
     /[&<>"']/g,
@@ -150,12 +141,8 @@ function escapeHtml(markdownText: string): string {
   )
 }
 
-function escapePlainText(markdownText: string): string {
-  return escapeHtml(markdownText).replace(/\s+/g, ' ').trim()
-}
-
 function renderMarkdown(markdownText: string): string {
-  return sanitizeHtml(md.render(markdownText))
+  return getPurify().sanitize(md.render(markdownText), PURIFY_CONFIG)
 }
 
 export function parseMarkdown(markdownText: string): string {
@@ -177,7 +164,7 @@ export function hasMarkdownSyntax(text: string): boolean {
     /\*.*?\*/,
     /`.*?`/,
     /^#{1,6}\s/m,
-    /^\s*[\-*+]\s/m,
+    /^\s*[-*+]\s/m,
     /^\s*\d+\.\s/m,
     /\[.*?]\(.*?\)/,
     /^>\s/m,
@@ -185,20 +172,6 @@ export function hasMarkdownSyntax(text: string): boolean {
   ]
 
   return markdownPatterns.some((pattern) => pattern.test(text))
-}
-
-export function stripMarkdown(markdownText: string): string {
-  if (!markdownText) return ''
-
-  try {
-    const html = md.render(markdownText)
-    const textOnly = sanitizeHtml(html, TEXT_ONLY_CONFIG)
-
-    return textOnly.replace(/\s+/g, ' ').trim()
-  } catch (error) {
-    console.warn('Stripping markdown failed:', error)
-    return escapePlainText(markdownText)
-  }
 }
 
 export function validateMarkdown(markdownText: string): {

@@ -51,7 +51,6 @@ export default function RecentReleasesCard() {
                   key={r.id}
                   className="border rounded-lg p-4 hover:shadow-md transition-shadow bg-white dark:bg-gray-800"
                 >
-                  {/* Header Row */}
                   <div className="flex items-start justify-between gap-4 mb-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-2">
@@ -64,7 +63,6 @@ export default function RecentReleasesCard() {
                         </span>
                       </div>
 
-                      {/* Meta Info */}
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
                         <div className="flex items-center gap-1.5">
                           <HardDrive className="w-3.5 h-3.5" />
@@ -77,7 +75,6 @@ export default function RecentReleasesCard() {
                       </div>
                     </div>
 
-                    {/* Primary Actions */}
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
@@ -132,10 +129,8 @@ export default function RecentReleasesCard() {
                     </div>
                   </div>
 
-                  {/* Expandable Details */}
                   {isExpanded && (
                     <div className="mt-4 pt-4 border-t space-y-3">
-                      {/* File Key */}
                       <div>
                         <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
                           File Key
@@ -153,7 +148,6 @@ export default function RecentReleasesCard() {
                         </div>
                       </div>
 
-                      {/* SHA-256 */}
                       <div>
                         <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
                           SHA-256
@@ -171,7 +165,6 @@ export default function RecentReleasesCard() {
                         </div>
                       </div>
 
-                      {/* CDN URL */}
                       <div>
                         <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
                           CDN URL

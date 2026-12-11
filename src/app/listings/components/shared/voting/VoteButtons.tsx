@@ -51,7 +51,6 @@ export function VoteButtons(props: Props) {
   return (
     <>
       <div className="flex flex-col items-center gap-2">
-        {/* Header with title and help */}
         <div className="flex items-center gap-2 mb-1">
           <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
             Community Verification

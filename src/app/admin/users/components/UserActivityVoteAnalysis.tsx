@@ -94,7 +94,6 @@ function UserActivityVoteAnalysis(props: Props) {
 
   return (
     <div className="space-y-2">
-      {/* Suspicious Flags */}
       {flags.length > 0 && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
           <div className="flex items-start gap-2 mb-2">
@@ -113,7 +112,6 @@ function UserActivityVoteAnalysis(props: Props) {
         </div>
       )}
 
-      {/* Compact Stats + Actions Row */}
       <div className="flex items-center justify-between gap-3 bg-gray-50 dark:bg-gray-800 rounded-md px-3 py-2">
         <div className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300">
           <span className="flex items-center gap-1">
@@ -163,7 +161,6 @@ function UserActivityVoteAnalysis(props: Props) {
         </div>
       </div>
 
-      {/* Targeted Authors — collapsible, default open when suspicious flags present */}
       {targetedAuthors.length > 0 && (
         <details open={flags.length > 0 || undefined}>
           <summary className="text-xs font-medium text-gray-700 dark:text-gray-300 cursor-pointer select-none hover:text-gray-900 dark:hover:text-white py-1">
