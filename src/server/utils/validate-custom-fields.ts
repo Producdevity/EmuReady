@@ -84,8 +84,7 @@ export async function validateCustomFields(
           )
         }
 
-        // Validate non-required fields if they have values
-        if (!fieldDef.isRequired && cfv.value) {
+        if (!fieldDef.isRequired && !isCustomFieldValueEmpty(cfv.value)) {
           validateFieldValue(fieldDef, cfv.value)
         }
       }),

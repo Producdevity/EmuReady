@@ -1,7 +1,8 @@
-import { getSavedCustomFieldFormValues } from '@/utils/custom-fields'
+import { getSavedCustomFieldFormValues, parseRangeAnswer } from '@/utils/custom-fields'
+import { CustomFieldType } from '@orm'
 
 interface SavedValue {
-  customFieldDefinition: { id: string }
+  customFieldDefinition: { id: string; type: CustomFieldType }
   value: unknown
 }
 
@@ -14,7 +15,10 @@ export function initializeCustomFieldValues(
     fields,
     savedValues.map((saved) => ({
       customFieldDefinitionId: saved.customFieldDefinition.id,
-      value: saved.value,
+      value:
+        saved.customFieldDefinition.type === CustomFieldType.RANGE
+          ? parseRangeAnswer(saved.value)
+          : saved.value,
     })),
   )
 }

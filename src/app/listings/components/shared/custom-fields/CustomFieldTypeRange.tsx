@@ -1,4 +1,5 @@
 import { Controller, type FieldValues } from 'react-hook-form'
+import { parseRangeAnswer } from '@/utils/custom-fields'
 import {
   CustomFieldLayout,
   type CustomFieldTypeProps,
@@ -24,7 +25,7 @@ export function CustomFieldTypeRange<TFieldValues extends FieldValues>(
             {...getCustomFieldControlProps(props)}
             ref={field.ref}
             label={props.fieldDef.label}
-            value={parseRangeValue(field.value)}
+            value={parseRangeAnswer(field.value)}
             onChange={field.onChange}
             onBlur={field.onBlur}
             min={props.fieldDef.rangeMin ?? 0}
@@ -36,10 +37,4 @@ export function CustomFieldTypeRange<TFieldValues extends FieldValues>(
       />
     </CustomFieldLayout>
   )
-}
-
-/** Older reports can hold the value as text with its unit, such as "85%". */
-function parseRangeValue(value: unknown) {
-  const parsed = parseFloat(String(value))
-  return Number.isNaN(parsed) ? null : parsed
 }

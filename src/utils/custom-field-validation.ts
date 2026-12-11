@@ -13,6 +13,11 @@ export interface CustomFieldDefinitionWithOptions
   defaultValue?: string | number | boolean | null
 }
 
+type ValidatedField = Pick<
+  CustomFieldDefinitionWithOptions,
+  'id' | 'label' | 'type' | 'isRequired' | 'options' | 'parsedOptions' | 'rangeMin' | 'rangeMax'
+>
+
 const CustomFieldValueSchema = z.object({
   customFieldDefinitionId: z.string().uuid(),
   value: JsonValueSchema.optional(),
@@ -34,14 +39,14 @@ function getFieldErrorPath(
   return valueIndex >= 0 ? [valueIndex, 'value'] : [fallbackIndex, 'value']
 }
 
-function isSelectValueValid(field: CustomFieldDefinitionWithOptions, value: unknown): boolean {
+function isSelectValueValid(field: ValidatedField, value: unknown): boolean {
   if (typeof value !== 'string') return false
   const options = field.parsedOptions ?? parseCustomFieldOptions(field) ?? []
   if (options.length === 0) return true
   return options.some((option) => option.value === value)
 }
 
-function isRangeValueValid(field: CustomFieldDefinitionWithOptions, value: unknown): boolean {
+function isRangeValueValid(field: ValidatedField, value: unknown): boolean {
   if (typeof value !== 'number' || !Number.isFinite(value)) return false
   if (field.rangeMin !== null && field.rangeMin !== undefined && value < field.rangeMin)
     return false
@@ -54,10 +59,7 @@ function isUrlValueValid(value: unknown): boolean {
   return z.string().url().safeParse(value).success
 }
 
-export function isCustomFieldValueValid(
-  field: CustomFieldDefinitionWithOptions,
-  value: unknown,
-): boolean {
+export function isCustomFieldValueValid(field: ValidatedField, value: unknown): boolean {
   switch (field.type) {
     case CustomFieldType.BOOLEAN:
       return typeof value === 'boolean'
@@ -73,9 +75,7 @@ export function isCustomFieldValueValid(
   }
 }
 
-export function createCustomFieldValuesSchema(
-  customFields: readonly CustomFieldDefinitionWithOptions[],
-) {
+export function createCustomFieldValuesSchema(customFields: readonly ValidatedField[]) {
   return z
     .array(CustomFieldValueSchema)
     .optional()

@@ -94,13 +94,6 @@ export async function invalidateListingSeo(listing: ListingSeoTarget) {
   await invalidateListingSeoTargets([listing.id], [listing])
 }
 
-export async function invalidatePcListingSeoForUpdate(
-  previous: PcListingSeoTarget,
-  next: PcListingSeoTarget,
-) {
-  await invalidatePcListingSeoTargets([previous.id], [previous, next])
-}
-
 export async function invalidatePcListingsSeo(listings: PcListingSeoTarget[]) {
   await invalidatePcListingSeoTargets(
     listings.map((listing) => listing.id),

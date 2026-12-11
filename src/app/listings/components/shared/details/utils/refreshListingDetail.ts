@@ -5,7 +5,7 @@ type Utils = ReturnType<typeof api.useUtils>
 interface RefreshHandheldParams {
   utils: {
     listings: {
-      byId: Pick<Utils['listings']['byId'], 'invalidate' | 'refetch'>
+      byId: Pick<Utils['listings']['byId'], 'invalidate'>
       moderatorInfo: Pick<Utils['listings']['moderatorInfo'], 'invalidate'>
     }
   }
@@ -17,7 +17,6 @@ export async function refreshHandheldListingDetail(params: RefreshHandheldParams
     params.utils.listings.byId.invalidate({ id: params.listingId }),
     params.utils.listings.moderatorInfo.invalidate({ id: params.listingId, type: 'handheld' }),
   ])
-  await params.utils.listings.byId.refetch({ id: params.listingId })
 }
 
 interface RefreshPcParams {

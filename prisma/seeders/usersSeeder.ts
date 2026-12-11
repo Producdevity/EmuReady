@@ -157,7 +157,17 @@ async function assignDeveloperEmulators(prisma: PrismaClient) {
   console.info(`✅ Assigned ${emulators.length} emulator(s) to the developer seed user`)
 }
 
+export function refuseLiveClerkKey() {
+  if (process.env.CLERK_SECRET_KEY?.startsWith('sk_live_')) {
+    throw new Error(
+      'The test accounts have a public password and cannot be seeded with a live key.',
+    )
+  }
+}
+
 async function usersSeeder(prisma: PrismaClient, shouldCleanup = false) {
+  refuseLiveClerkKey()
+
   if (shouldCleanup) {
     await cleanupExistingUsers(prisma)
   }
@@ -235,8 +245,6 @@ async function usersSeeder(prisma: PrismaClient, shouldCleanup = false) {
 
   console.info('✅ Users seeding completed')
   console.info('📝 You can now log in with any of these accounts using the default password.')
-  console.warn('⚠️  Note: Make sure your webhooks are configured for production environments.')
-  console.info('   See DEVELOPMENT_SETUP.md for webhook configuration instructions.')
 }
 
 export default usersSeeder

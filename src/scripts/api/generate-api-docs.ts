@@ -502,6 +502,11 @@ function convertJsonSchemaToOpenApi30(schema: Record<string, unknown>): Record<s
   delete converted.definitions
 
   function processSchema(obj: Record<string, unknown>): void {
+    foldNullBranch(obj)
+    replaceConst(obj)
+    convertExclusiveBound(obj, 'minimum', 'exclusiveMinimum')
+    convertExclusiveBound(obj, 'maximum', 'exclusiveMaximum')
+
     // Handle array type format (OpenAPI 3.1) to nullable format (OpenAPI 3.0)
     if (obj.type && Array.isArray(obj.type)) {
       const types = obj.type as string[]
@@ -552,6 +557,49 @@ function convertJsonSchemaToOpenApi30(schema: Record<string, unknown>): Record<s
 
   processSchema(converted)
   return converted
+}
+
+// OpenAPI 3.0 has no null type: a union allows null through `nullable` on one of its typed branches.
+function foldNullBranch(schema: Record<string, unknown>): void {
+  if (!Array.isArray(schema.anyOf)) return
+
+  const isNull = (branch: unknown) => isRecord(branch) && branch.type === 'null'
+  const branches = schema.anyOf.filter((branch) => !isNull(branch))
+  if (branches.length === schema.anyOf.length) return
+
+  const typed = branches.find((branch) => isRecord(branch) && typeof branch.type === 'string')
+  if (!isRecord(typed)) throw new Error('A nullable union needs a branch with a type')
+  typed.nullable = true
+
+  if (branches.length > 1) {
+    schema.anyOf = branches
+    return
+  }
+  delete schema.anyOf
+  Object.assign(schema, { ...typed, ...schema })
+}
+
+// OpenAPI 3.0 has no const either: a single allowed value is an enum with one entry.
+function replaceConst(schema: Record<string, unknown>): void {
+  if (!('const' in schema)) return
+  schema.enum = [schema.const]
+  delete schema.const
+}
+
+// In OpenAPI 3.0 an exclusive bound is a flag on `minimum` or `maximum`, not a number of its own.
+function convertExclusiveBound(
+  schema: Record<string, unknown>,
+  inclusiveKey: 'minimum' | 'maximum',
+  exclusiveKey: 'exclusiveMinimum' | 'exclusiveMaximum',
+): void {
+  const exclusive = schema[exclusiveKey]
+  if (typeof exclusive !== 'number') return
+  if (inclusiveKey in schema) {
+    throw new Error(`A number needs either ${inclusiveKey} or ${exclusiveKey}`)
+  }
+
+  schema[inclusiveKey] = exclusive
+  schema[exclusiveKey] = true
 }
 
 function toJsonSchema(schema: z.ZodTypeAny, schemaName: string): Record<string, unknown> {

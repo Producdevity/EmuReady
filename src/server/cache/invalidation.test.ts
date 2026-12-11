@@ -7,12 +7,8 @@ const nextCacheMocks = vi.hoisted(() => ({
 
 vi.mock('next/cache', () => nextCacheMocks)
 
-const {
-  invalidateListingSeo,
-  invalidatePcListing,
-  invalidatePcListingSeoForUpdate,
-  revalidateByTag,
-} = await import('./invalidation')
+const { invalidateListingSeo, invalidatePcListing, invalidatePcListingsSeo, revalidateByTag } =
+  await import('./invalidation')
 
 describe('cache invalidation', () => {
   beforeEach(() => {
@@ -33,10 +29,10 @@ describe('cache invalidation', () => {
   })
 
   it('deduplicates related PC listing SEO tags for updates', async () => {
-    await invalidatePcListingSeoForUpdate(
+    await invalidatePcListingsSeo([
       { id: 'pc-listing-1', gameId: 'old-game', cpuId: 'old-cpu', gpuId: 'gpu-1' },
       { id: 'pc-listing-1', gameId: 'new-game', cpuId: 'new-cpu', gpuId: 'gpu-1' },
-    )
+    ])
 
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/pc-listings/pc-listing-1')
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/pc-listings')

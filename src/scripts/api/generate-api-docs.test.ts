@@ -60,10 +60,11 @@ describe('generated mobile numeric input contracts', () => {
   ])('documents nullable integer pages and bounded integer limits for $name', (schema) => {
     const properties = {
       page: {
-        anyOf: [
-          { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER, default: 1 },
-          { type: 'null' },
-        ],
+        type: 'integer',
+        minimum: 1,
+        maximum: Number.MAX_SAFE_INTEGER,
+        default: 1,
+        nullable: true,
       },
       limit: { ...limit, maximum: schema.maxLimit },
     }
@@ -135,6 +136,55 @@ describe('generated mobile numeric input contracts', () => {
     (name) => {
       expect(schemas[name]).toMatchObject({
         properties: { limit: { type: 'integer', minimum: 1, maximum: 100, default: 50 } },
+      })
+    },
+  )
+})
+
+describe('OpenAPI 3.0 schema rules', () => {
+  const file = resolve(import.meta.dirname, '../../../public/api-docs/mobile-openapi.json')
+  const text = readFileSync(file, 'utf8')
+
+  it('never uses the null type, which OpenAPI 3.0 does not have', () => {
+    expect(text).not.toMatch(/"type":\s*"null"/)
+  })
+
+  it('lists a single allowed value as an enum, because OpenAPI 3.0 has no const', () => {
+    expect(text).not.toMatch(/"const":/)
+    expect(text).toMatch(/"enum":\s*\[\s*"DELETE"\s*\]/)
+  })
+
+  it('writes exclusive bounds as flags, because OpenAPI 3.0 does not allow numbers there', () => {
+    expect(text).not.toMatch(/"exclusive(Minimum|Maximum)":\s*-?\d/)
+
+    const { schemas } = z
+      .object({ components: z.object({ schemas: z.record(z.unknown()) }) })
+      .parse(JSON.parse(text)).components
+    expect(schemas.MobileCpuListResponseSchema).toMatchObject({
+      properties: {
+        pagination: { properties: { page: { minimum: 0, exclusiveMinimum: true } } },
+      },
+    })
+  })
+
+  it.each(['UpdateListingSchema', 'UpdatePcListingSchema'])(
+    'documents that notes and answers can be null in %s',
+    (name) => {
+      const { schemas } = z
+        .object({ components: z.object({ schemas: z.record(z.unknown()) }) })
+        .parse(JSON.parse(text)).components
+      expect(schemas[name]).toMatchObject({
+        properties: {
+          notes: { type: 'string', maxLength: 5000, nullable: true },
+          customFieldValues: {
+            items: {
+              properties: {
+                value: { anyOf: expect.arrayContaining([{ type: 'string', nullable: true }]) },
+              },
+            },
+          },
+        },
+        additionalProperties: false,
       })
     },
   )
