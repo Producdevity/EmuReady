@@ -2,6 +2,7 @@ import { createPrismaClient } from '@/server/prisma-client'
 import azaharCustomFieldsSeeder from './seeders/azaharCustomFieldsSeeder'
 import clearTestDataSeeder from './seeders/clearTestDataSeeder'
 import cpuSeeder from './seeders/cpuSeeder'
+import customFieldConfigsSeeder from './seeders/customFieldConfigsSeeder'
 import customFieldTemplatesSeeder from './seeders/customFieldTemplatesSeeder'
 import devicesSeeder from './seeders/devicesSeeder'
 import edenCustomFieldsSeeder from './seeders/edenCustomFieldsSeeder'
@@ -17,7 +18,6 @@ import socSeeder from './seeders/socSeeder'
 import systemsSeeder from './seeders/systemsSeeder'
 import userModerationFixturesSeeder from './seeders/userModerationFixturesSeeder'
 import usersSeeder, { refuseLiveClerkKey } from './seeders/usersSeeder'
-import xendroidCustomFieldsSeeder from './seeders/xendroidCustomFieldsSeeder'
 import { batchOperations } from '../src/server/utils/transactions'
 
 const prisma = createPrismaClient()
@@ -71,17 +71,17 @@ async function main() {
   const seedPcListingsOnly = args.includes('--pc-listings-only')
   const seedCpusOnly = args.includes('--cpus-only')
   const seedGpusOnly = args.includes('--gpus-only')
-  const seedXendroidCustomFieldsOnly = args.includes('--xendroid-custom-fields-only')
+  const seedCustomFieldConfigsOnly = args.includes('--custom-field-configs-only')
   const dryRun = args.includes('--dry-run')
 
-  if (dryRun && !seedXendroidCustomFieldsOnly) {
-    throw new Error('--dry-run is only supported with --xendroid-custom-fields-only')
+  if (dryRun && !seedCustomFieldConfigsOnly) {
+    throw new Error('--dry-run is only supported with --custom-field-configs-only')
   }
 
-  if (seedXendroidCustomFieldsOnly) {
+  if (seedCustomFieldConfigsOnly) {
     const { host, pathname } = new URL(process.env.DATABASE_URL ?? '')
-    console.info(`Syncing XenDroid and Xendroid+ custom fields on ${host}${pathname}`)
-    await xendroidCustomFieldsSeeder(prisma, { dryRun })
+    console.info(`Syncing emulator custom field configurations on ${host}${pathname}`)
+    await customFieldConfigsSeeder(prisma, { dryRun })
     return
   }
 
@@ -148,7 +148,7 @@ async function main() {
       await azaharCustomFieldsSeeder(prisma)
       await edenCustomFieldsSeeder(prisma)
       await gamenativeCustomFieldsSeeder(prisma)
-      await xendroidCustomFieldsSeeder(prisma)
+      await customFieldConfigsSeeder(prisma)
       console.info('✅ Custom fields seeded successfully!')
     } catch (error) {
       console.error('❌ Error seeding custom fields:', error)
@@ -224,7 +224,7 @@ async function main() {
     await azaharCustomFieldsSeeder(prisma)
     await edenCustomFieldsSeeder(prisma)
     await gamenativeCustomFieldsSeeder(prisma)
-    await xendroidCustomFieldsSeeder(prisma)
+    await customFieldConfigsSeeder(prisma)
     await customFieldTemplatesSeeder(prisma)
     await socSeeder(prisma)
     await cpuSeeder(prisma)

@@ -2,18 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { type CustomFieldConfig } from '@/features/emulators/custom-field-config/shared/config.schemas'
 import { isPlaceholderLikeEmulatorVersion } from '@/server/services/submission-risk.service'
 import { CustomFieldType } from '@orm'
-import { emulators } from '../../prisma/seeders/emulatorsSeeder'
+import { planCustomFieldSync, type ExistingEmulator } from '../../prisma/seeders/custom-fields/sync'
 import {
   buildCustomFieldConfig,
   toFieldName,
   XENDROID_EXCLUDED_SETTINGS,
   XENDROID_UPSTREAM_SNAPSHOTS,
   type UpstreamSetting,
-} from '../../prisma/seeders/xendroid/definitions'
-import {
-  planCustomFieldSync,
-  type ExistingEmulator,
-} from '../../prisma/seeders/xendroidCustomFieldsSeeder'
+} from '../../prisma/seeders/custom-fields/xendroid/definitions'
+import { emulators } from '../../prisma/seeders/emulatorsSeeder'
 
 const REPORT_FIELD_NAMES = [
   'emulator_version',

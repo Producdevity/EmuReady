@@ -4,7 +4,6 @@ import {
   type CustomFieldConfig,
 } from '@/features/emulators/custom-field-config/shared/config.schemas'
 import { Prisma, type PrismaClient } from '@orm/client'
-import { buildCustomFieldConfig, XENDROID_UPSTREAM_SNAPSHOTS } from './xendroid/definitions'
 
 const MANAGED_ATTRIBUTES = [
   'label',
@@ -194,20 +193,30 @@ async function applyPlan(tx: Prisma.TransactionClient, plan: CustomFieldSyncPlan
   }
 }
 
-export default async function xendroidCustomFieldsSeeder(
+export interface EmulatorCustomFieldConfig {
+  emulator: string
+  config: CustomFieldConfig
+}
+
+/**
+ * Creates and updates the listed categories and fields. Fields an admin added are left alone, and
+ * an existing field's type is never changed, because reports store values of that type.
+ */
+export async function syncCustomFieldConfigs(
   prisma: PrismaClient,
+  configs: readonly EmulatorCustomFieldConfig[],
   options: { dryRun?: boolean } = {},
 ) {
   await prisma.$transaction(
     async (tx) => {
       const plans: CustomFieldSyncPlan[] = []
-      for (const snapshot of XENDROID_UPSTREAM_SNAPSHOTS) {
+      for (const item of configs) {
         const existing = await tx.emulator.findUnique({
-          where: { name: snapshot.emulator },
+          where: { name: item.emulator },
           select: emulatorSelect,
         })
-        if (!existing) throw new Error(`Emulator "${snapshot.emulator}" not found`)
-        plans.push(planCustomFieldSync(existing, buildCustomFieldConfig(snapshot)))
+        if (!existing) throw new Error(`Emulator "${item.emulator}" not found`)
+        plans.push(planCustomFieldSync(existing, item.config))
       }
 
       for (const plan of plans) {
@@ -217,7 +226,5 @@ export default async function xendroidCustomFieldsSeeder(
     },
     { timeout: 60_000 },
   )
-  console.info(
-    options.dryRun ? 'Dry run: nothing was written' : 'XenDroid custom fields are in sync',
-  )
+  console.info(options.dryRun ? 'Dry run: nothing was written' : 'Custom fields are in sync')
 }
