@@ -18,6 +18,7 @@ const database = vi.hoisted(() => {
     cpu: { findUnique: vi.fn() },
     emulator: { findUnique: vi.fn() },
     performanceScale: { findUnique: vi.fn() },
+    customFieldDefinition: { findMany: vi.fn().mockResolvedValue([]) },
   }
   return client
 })
