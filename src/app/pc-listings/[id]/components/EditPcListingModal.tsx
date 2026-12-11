@@ -14,6 +14,8 @@ interface Props {
 }
 
 function EditPcListingModal(props: Props) {
+  const utils = api.useUtils()
+
   // Every opening starts from the saved report, so nothing is cached between two edits.
   const pcListingQuery = api.pcListings.getForUserEdit.useQuery(
     { id: props.pcListingId },
@@ -26,7 +28,10 @@ function EditPcListingModal(props: Props) {
       props.onClose()
       props.onSuccess?.()
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => {
+      toast.error(error.message)
+      void utils.pcListings.canEdit.invalidate({ id: props.pcListingId })
+    },
   })
 
   return (

@@ -1,13 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import EditPcListingButton from '@/app/pc-listings/[id]/components/EditPcListingButton'
 import EditPcListingModal from '@/app/pc-listings/[id]/components/EditPcListingModal'
 import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
 import { customField, emulatorId, fieldId } from '@/features/reports/last-settings/tests/fixtures'
 import { createApiWrapper } from '@/test/api'
 import { CustomFieldType, PcOs } from '@orm'
+import EditListingButton from './EditListingButton'
 import EditListingModal from './EditListingModal'
 
+vi.mock('@clerk/nextjs', () => ({ useUser: () => ({ user: { id: 'user' } }) }))
 vi.mock('@/lib/dynamic-imports', async () => ({
   MarkdownEditor: (await import('@/components/ui/form/MarkdownEditor')).MarkdownEditor,
 }))
@@ -45,21 +48,25 @@ describe.each([
     kind: 'Handheld Report',
     router: 'listings',
     dialog: <EditListingModal listingId={report.id} access={access} onClose={onClose} />,
+    button: <EditListingButton listingId={report.id} />,
     hardware: {},
   },
   {
     kind: 'PC Report',
     router: 'pcListings',
     dialog: <EditPcListingModal pcListingId={report.id} access={access} onClose={onClose} />,
+    button: <EditPcListingButton pcListingId={report.id} />,
     hardware: { memorySize: 16, os: PcOs.WINDOWS, osVersion: '11' },
   },
-])('Edit $kind', ({ kind, router, dialog, hardware }) => {
+])('Edit $kind', ({ kind, router, dialog, button, hardware }) => {
   const load = vi.fn()
+  const canEdit = vi.fn()
 
-  function open() {
-    return render(dialog, {
+  function open(content = dialog) {
+    return render(content, {
       wrapper: createApiWrapper({
         [`${router}.getForUserEdit`]: load,
+        [`${router}.canEdit`]: canEdit,
         [`${router}.update`]: update,
         'performanceScales.get': () => performance,
         'listings.performanceScales': () => performance,
@@ -70,6 +77,7 @@ describe.each([
   beforeEach(() => {
     vi.clearAllMocks()
     load.mockReturnValue(report)
+    canEdit.mockReturnValue(access)
     update.mockReturnValue({ id: report.id })
   })
 
@@ -133,6 +141,29 @@ describe.each([
     await waitFor(() => expect(notes).toBeEnabled())
     expect(notes).toHaveValue('Runs well now')
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('says that the report can no longer be edited once saving is refused', async () => {
+    const user = userEvent.setup()
+    load.mockReturnValue({
+      ...report,
+      emulator: { ...report.emulator, customFieldDefinitions: [scale] },
+    })
+    update.mockImplementation(() => {
+      canEdit.mockReturnValue({ canEdit: false, refusal: 'rejected' })
+      throw new Error('Rejected reports cannot be edited')
+    })
+    open(button)
+    await user.click(await screen.findByRole('button', { name: 'Edit report' }))
+    const notes = await screen.findByDisplayValue('Runs well')
+    await user.type(notes, ' now')
+    expect(screen.getByRole('status')).toHaveTextContent('until a moderator has reviewed it')
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('A moderator has rejected this report'),
+    )
+    expect(notes).toHaveValue('Runs well now')
   })
 
   it('says why a report could not be loaded', async () => {
