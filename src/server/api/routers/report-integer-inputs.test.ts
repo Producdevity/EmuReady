@@ -21,6 +21,7 @@ vi.unmock('@/server/api/root')
 const transaction = vi.hoisted(() =>
   vi.fn<(run: (client: Prisma.TransactionClient) => Promise<unknown>) => Promise<unknown>>(),
 )
+const queryRaw = vi.hoisted(() => vi.fn())
 const models = vi.hoisted(() => ({
   listing: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
   pcListing: {
@@ -41,7 +42,9 @@ const models = vi.hoisted(() => ({
   userBlock: { findMany: vi.fn() },
   verifiedDeveloper: { findFirst: vi.fn() },
 }))
-vi.mock('@/server/db', () => ({ prisma: { ...models, $transaction: transaction } }))
+vi.mock('@/server/db', () => ({
+  prisma: { ...models, $transaction: transaction, $queryRaw: queryRaw },
+}))
 vi.mock('@/server/utils/spam-check', () => ({ checkSpamContent: vi.fn() }))
 
 const ownerId = '00000000-0000-4000-8000-000000000001'
@@ -209,6 +212,7 @@ beforeEach(() => {
 
 function expectNoDatabaseCalls() {
   expect(transaction).not.toHaveBeenCalled()
+  expect(queryRaw).not.toHaveBeenCalled()
   for (const model of Object.values(models)) {
     for (const operation of Object.values(model)) expect(operation).not.toHaveBeenCalled()
   }
