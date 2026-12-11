@@ -6,6 +6,10 @@ import {
   stripDataQueries,
   stripEventQueries,
 } from '@/lib/monitoring'
+import { deleteOutdatedPageCaches } from '@/lib/outdated-page-cache'
+
+// Browsers that block site data reject this, and then there is no old cache either.
+deleteOutdatedPageCaches().catch(() => {})
 
 if (env.ENABLE_SENTRY) {
   Sentry.init({
