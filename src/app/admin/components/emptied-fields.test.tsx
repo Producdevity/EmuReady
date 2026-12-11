@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { createApiWrapper } from '@/test/api'
 import PerformanceScaleModal from '../performance/components/PerformanceScaleModal'
 import SocModal from '../socs/components/SocModal'
+import EditVerifiedDeveloperModal from '../verified-developers/components/EditVerifiedDeveloperModal'
 
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
 
@@ -67,6 +68,35 @@ it('saves an emptied performance scale description as empty', async () => {
       label: 'Perfect',
       rank: 1,
       description: null,
+    }),
+  )
+})
+
+it('saves emptied verified developer notes as empty', async () => {
+  const update = vi.fn<(input: unknown) => unknown>(() => ({}))
+  render(
+    <EditVerifiedDeveloperModal
+      isOpen
+      onClose={vi.fn()}
+      onSuccess={vi.fn()}
+      verifiedDeveloper={{
+        id: 'developer-1',
+        emulatorId: 'emulator-1',
+        notes: 'Confirmed on Discord',
+        emulator: { id: 'emulator-1', name: 'Azahar' },
+        user: { name: 'Sam', email: 'sam@example.com' },
+      }}
+    />,
+    { wrapper: createApiWrapper({ 'verifiedDevelopers.updateVerifiedDeveloper': update }) },
+  )
+  fireEvent.change(screen.getByLabelText(/notes/i), { target: { value: '' } })
+  fireEvent.submit(screen.getByLabelText(/notes/i))
+
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      id: 'developer-1',
+      emulatorId: 'emulator-1',
+      notes: null,
     }),
   )
 })
