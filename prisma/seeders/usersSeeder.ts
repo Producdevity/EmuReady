@@ -157,12 +157,16 @@ async function assignDeveloperEmulators(prisma: PrismaClient) {
   console.info(`✅ Assigned ${emulators.length} emulator(s) to the developer seed user`)
 }
 
-async function usersSeeder(prisma: PrismaClient, shouldCleanup = false) {
+export function refuseLiveClerkKey() {
   if (process.env.CLERK_SECRET_KEY?.startsWith('sk_live_')) {
     throw new Error(
       'The test accounts have a public password and cannot be seeded with a live key.',
     )
   }
+}
+
+async function usersSeeder(prisma: PrismaClient, shouldCleanup = false) {
+  refuseLiveClerkKey()
 
   if (shouldCleanup) {
     await cleanupExistingUsers(prisma)

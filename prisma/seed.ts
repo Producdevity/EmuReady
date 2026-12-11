@@ -16,7 +16,7 @@ import permissionsSeeder from './seeders/permissionsSeeder'
 import socSeeder from './seeders/socSeeder'
 import systemsSeeder from './seeders/systemsSeeder'
 import userModerationFixturesSeeder from './seeders/userModerationFixturesSeeder'
-import usersSeeder from './seeders/usersSeeder'
+import usersSeeder, { refuseLiveClerkKey } from './seeders/usersSeeder'
 import xendroidCustomFieldsSeeder from './seeders/xendroidCustomFieldsSeeder'
 import { batchOperations } from '../src/server/utils/transactions'
 
@@ -200,6 +200,8 @@ async function main() {
     }
     return
   }
+
+  refuseLiveClerkKey()
 
   if (clearDbArg) {
     console.warn('🗑️ Clearing database...')
