@@ -113,7 +113,7 @@ export function VoteButtons(props: Props) {
 
         <div
           role="progressbar"
-          aria-label={`$Community Verification success rate`}
+          aria-label="Community Verification success rate"
           aria-valuenow={successRate}
           aria-valuemin={0}
           aria-valuemax={100}

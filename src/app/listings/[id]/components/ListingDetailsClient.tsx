@@ -212,6 +212,7 @@ function ListingDetailsClient(props: Props) {
         listingId={props.listing.id}
         currentVote={props.listing.userVote ?? null}
         onVote={(value) => voteMutation.mutate({ listingId: props.listing.id, value })}
+        isLoading={voteMutation.isPending}
       />
     </div>
   )

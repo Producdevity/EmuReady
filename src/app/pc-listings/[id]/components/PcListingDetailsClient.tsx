@@ -277,6 +277,7 @@ function PcListingDetailsClient(props: Props) {
         listingId={props.pcListing.id}
         currentVote={props.pcListing.userVote ?? null}
         onVote={(value) => voteMutation.mutate({ pcListingId: props.pcListing.id, value })}
+        isLoading={voteMutation.isPending}
       />
     </div>
   )

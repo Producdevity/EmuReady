@@ -42,6 +42,7 @@ describe('VoteReminderBanner timing', () => {
       listingId: 'report-1',
       currentVote: null,
       onVote: vi.fn(),
+      isLoading: false,
     }
     const view = render(<VoteReminderBanner {...props} />)
     act(() => vi.advanceTimersByTime(30_000))
@@ -52,7 +53,7 @@ describe('VoteReminderBanner timing', () => {
   })
 
   it('starts a new delay when an external vote is removed', () => {
-    const props = { listingId: 'report-1', onVote: vi.fn() }
+    const props = { listingId: 'report-1', onVote: vi.fn(), isLoading: false }
     const view = render(<VoteReminderBanner {...props} currentVote={null} />)
     act(() => vi.advanceTimersByTime(60_000))
     view.rerender(<VoteReminderBanner {...props} currentVote={true} />)
@@ -77,7 +78,14 @@ describe('VoteReminderBanner answers', () => {
 
   it('passes the vote of a signed-in person on', () => {
     const onVote = vi.fn()
-    render(<VoteReminderBanner listingId="report-1" currentVote={null} onVote={onVote} />)
+    render(
+      <VoteReminderBanner
+        listingId="report-1"
+        currentVote={null}
+        onVote={onVote}
+        isLoading={false}
+      />,
+    )
     act(() => vi.advanceTimersByTime(60_000))
     fireEvent.click(screen.getByRole('button', { name: 'Broken' }))
 
@@ -88,12 +96,29 @@ describe('VoteReminderBanner answers', () => {
   it('opens the sign-in dialog for a signed-out visitor and keeps the question open', () => {
     clerk.user = null
     const onVote = vi.fn()
-    render(<VoteReminderBanner listingId="report-1" currentVote={null} onVote={onVote} />)
+    render(
+      <VoteReminderBanner
+        listingId="report-1"
+        currentVote={null}
+        onVote={onVote}
+        isLoading={false}
+      />,
+    )
     act(() => vi.advanceTimersByTime(60_000))
     fireEvent.click(screen.getByRole('button', { name: 'Works!' }))
 
     expect(clerk.openSignIn).toHaveBeenCalledOnce()
     expect(onVote).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Works!' })).toBeInTheDocument()
+  })
+
+  it('takes no second vote while one is being saved', () => {
+    const onVote = vi.fn()
+    render(<VoteReminderBanner listingId="report-1" currentVote={null} onVote={onVote} isLoading />)
+    act(() => vi.advanceTimersByTime(60_000))
+    fireEvent.click(screen.getByRole('button', { name: 'Works!' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Broken' }))
+
+    expect(onVote).not.toHaveBeenCalled()
   })
 })
