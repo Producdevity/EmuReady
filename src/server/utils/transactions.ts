@@ -2,7 +2,6 @@ import { AppError } from '@/lib/errors'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import type { Prisma, PrismaClient } from '@orm/client'
 
-// Types
 interface TransactionOptions {
   maxRetries?: number
   retryDelay?: number

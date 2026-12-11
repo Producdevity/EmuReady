@@ -10,7 +10,6 @@ import { Prisma, ApprovalStatus, Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
 
-// Type guard for game metadata with Steam App ID
 function hasSteamAppId(metadata: unknown): metadata is { steamAppId: string } {
   return (
     typeof metadata === 'object' &&

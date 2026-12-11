@@ -36,7 +36,7 @@ serviceStatus.threeDsGame ??= { initialized: false, lastAttempt: null, failureCo
 if (process.env.NODE_ENV !== 'production') globalForServices.serviceStatus = serviceStatus
 
 const MAX_RETRY_ATTEMPTS = 3
-const RETRY_DELAY_MS = ms.seconds(5) // 5 seconds between retries
+const RETRY_DELAY_MS = ms.seconds(5)
 
 let notificationWorkerRunning = false
 

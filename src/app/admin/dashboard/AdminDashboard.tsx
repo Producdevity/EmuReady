@@ -63,7 +63,6 @@ export function AdminDashboard(props: Props) {
 
   return (
     <div className="space-y-6">
-      {/* Quick Navigation - Collapsible */}
       <ErrorBoundary>
         <AdminQuickNavigation
           items={props.navItems}
@@ -72,7 +71,6 @@ export function AdminDashboard(props: Props) {
         />
       </ErrorBoundary>
 
-      {/* Show error banner if API call failed */}
       {hasError && (
         <div className="rounded-lg bg-red-50 dark:bg-red-900/20 p-4 border border-red-200 dark:border-red-700">
           <h3 className="text-sm font-medium text-red-800 dark:text-red-300 mb-2">
@@ -90,7 +88,6 @@ export function AdminDashboard(props: Props) {
         </div>
       )}
 
-      {/* Critical Actions - Only show if there are pending items */}
       {!hasError &&
         dashboardQuery.data?.criticalActions &&
         dashboardQuery.data.criticalActions.length > 0 && (
@@ -99,10 +96,8 @@ export function AdminDashboard(props: Props) {
           </ErrorBoundary>
         )}
 
-      {/* Activity Grid - Only show if no error */}
       {!hasError && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Recent Users - MODERATOR+ */}
           {showUsers && (
             <ActivityCard
               title="Recent Users"
@@ -128,7 +123,6 @@ export function AdminDashboard(props: Props) {
             </ActivityCard>
           )}
 
-          {/* Recent Listings */}
           <ActivityCard
             title="Recent Compatibility Reports"
             icon={<FileText className="h-5 w-5 text-green-500" />}
@@ -152,7 +146,6 @@ export function AdminDashboard(props: Props) {
             </div>
           </ActivityCard>
 
-          {/* Recent Comments */}
           <ActivityCard
             title="Recent Comments"
             icon={<MessageSquare className="h-5 w-5 text-purple-500" />}
@@ -175,7 +168,6 @@ export function AdminDashboard(props: Props) {
             </div>
           </ActivityCard>
 
-          {/* Platform Stats */}
           {dashboardQuery.data && (
             <PlatformStats
               stats={dashboardQuery.data.platformStats}
@@ -186,7 +178,6 @@ export function AdminDashboard(props: Props) {
             />
           )}
 
-          {/* Recent Reports - MODERATOR+ */}
           {showReports && (
             <ActivityCard
               title="Recent Reports"
@@ -212,7 +203,6 @@ export function AdminDashboard(props: Props) {
             </ActivityCard>
           )}
 
-          {/* Recent Bans - MODERATOR+ */}
           {showBans && (
             <ActivityCard
               title="Recent Bans"

@@ -200,7 +200,6 @@ function PcListingsPage() {
   return (
     <main className="bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       <div className="lg:flex">
-        {/* Desktop Sidebar */}
         <div className="hidden lg:block">
           <PcFiltersSidebar
             isCollapsed={isFiltersCollapsed}
@@ -228,7 +227,6 @@ function PcListingsPage() {
           />
         </div>
 
-        {/* Mobile Sidebar Overlay */}
         {isMobileSidebarOpen && (
           <MobileFilterSheet title="PC Filters" onClose={() => setIsMobileSidebarOpen(false)}>
             <PcFiltersContent
@@ -257,9 +255,7 @@ function PcListingsPage() {
           </MobileFilterSheet>
         )}
 
-        {/* Main Content - Listings */}
         <section className="flex-1 overflow-x-auto py-4 px-2 md:px-4 lg:py-6 lg:pl-8">
-          {/* Desktop Header */}
           <div className="hidden lg:flex lg:justify-between lg:items-center mb-6 lg:mb-8">
             <h1 className="text-2xl lg:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
               PC Reports
@@ -303,11 +299,9 @@ function PcListingsPage() {
             </div>
           </div>
 
-          {/* Mobile Header - Compact */}
           <div className="flex lg:hidden items-center justify-between mb-4">
             <h1 className="text-xl font-bold text-gray-900 dark:text-white">PC Reports</h1>
 
-            {/* Mobile Action Menu */}
             <div className="flex items-center gap-2">
               {userQuery.data && (
                 <Button
@@ -325,7 +319,6 @@ function PcListingsPage() {
                 <Link href="/pc-listings/new">Add</Link>
               </Button>
 
-              {/* Compact View Options */}
               <div className="flex items-center">
                 <button
                   type="button"
@@ -689,7 +682,6 @@ function PcListingsPage() {
         </section>
       </div>
 
-      {/* Floating Action Button for Filters - Mobile Only */}
       <MobileFiltersFab
         ariaLabel="Open PC Filters"
         onClick={() => setIsMobileSidebarOpen(true)}

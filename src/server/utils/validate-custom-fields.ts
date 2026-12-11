@@ -22,7 +22,6 @@ interface CustomFieldValue {
   value?: unknown
 }
 
-// Zod schemas for custom field validation
 const CustomFieldValueSchema = z.object({
   customFieldDefinitionId: z.string(),
   value: z.unknown().optional(),
@@ -92,7 +91,6 @@ export async function validateCustomFields(
   }
 }
 
-// Validation schemas for different field types
 const TextFieldSchema = z.string().min(1, 'Field cannot be empty')
 const OptionalTextFieldSchema = z.string().optional()
 const UrlFieldSchema = z.string().url('Must be a valid URL')
@@ -101,7 +99,6 @@ const SelectFieldSchema = z.string().min(1, 'Must select a value')
 const RangeFieldSchema = z.number()
 const BooleanFieldSchema = z.boolean()
 
-// Schema for SELECT field options
 const SelectOptionSchema = z.object({
   value: z.string(),
   label: z.string(),

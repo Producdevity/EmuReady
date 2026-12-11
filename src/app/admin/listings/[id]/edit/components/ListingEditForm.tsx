@@ -128,7 +128,6 @@ function ListingEditForm(props: Props) {
   return (
     <div className="max-w-4xl">
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        {/* Header Info */}
         <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
           <div className="flex items-center justify-between">
             <div>
@@ -152,7 +151,6 @@ function ListingEditForm(props: Props) {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <input type="hidden" {...register('id')} />
 
-          {/* Game Selection */}
           <div>
             <Controller
               name="gameId"
@@ -182,7 +180,6 @@ function ListingEditForm(props: Props) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Device Selection */}
             <div>
               <Controller
                 name="deviceId"
@@ -211,7 +208,6 @@ function ListingEditForm(props: Props) {
               )}
             </div>
 
-            {/* Emulator Selection */}
             <div>
               <Controller
                 name="emulatorId"
@@ -245,7 +241,6 @@ function ListingEditForm(props: Props) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Performance Scale Selection */}
             <div>
               <Controller
                 name="performanceId"
@@ -276,7 +271,6 @@ function ListingEditForm(props: Props) {
               )}
             </div>
 
-            {/* Status Selection */}
             <div>
               <Controller
                 name="status"
@@ -301,7 +295,6 @@ function ListingEditForm(props: Props) {
             </div>
           </div>
 
-          {/* Notes */}
           <div>
             <label
               htmlFor="notes"
@@ -324,7 +317,6 @@ function ListingEditForm(props: Props) {
             )}
           </div>
 
-          {/* Custom Fields */}
           {customFields.length > 0 && (
             <div>
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
@@ -349,7 +341,6 @@ function ListingEditForm(props: Props) {
             fieldLabels={fieldLabels}
           />
 
-          {/* Form Actions */}
           <div className="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
             <Button
               type="button"

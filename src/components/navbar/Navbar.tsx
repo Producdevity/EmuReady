@@ -85,7 +85,6 @@ function Navbar() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-18 items-center justify-between">
-          {/* Logo Section */}
           <div className="flex items-center space-x-4">
             <Link href="/" className="flex items-center space-x-3 group">
               <div className="relative">
@@ -103,7 +102,6 @@ function Navbar() {
             </Link>
           </div>
 
-          {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-4">
             <div className="flex items-center space-x-1 bg-gray-50/50 dark:bg-gray-800/50 rounded-2xl p-1.5 backdrop-blur-sm">
               {navbarItems.map((item) => (
@@ -120,7 +118,6 @@ function Navbar() {
             </div>
           </div>
 
-          {/* Right Section */}
           <div className="hidden md:flex items-center space-x-4">
             <ThemeToggle />
             {authReady && user && <NotificationCenter />}
@@ -183,7 +180,6 @@ function Navbar() {
             )}
           </div>
 
-          {/* Mobile menu button */}
           <div className="md:hidden flex items-center space-x-3">
             <ThemeToggle />
             {authReady && user && <NotificationCenter />}
@@ -216,7 +212,6 @@ function Navbar() {
         </div>
       </div>
 
-      {/* Mobile menu */}
       <div
         className={`md:hidden overflow-hidden transition-all duration-500 ease-out ${
           mobileMenuOpen

@@ -45,7 +45,6 @@ function AccountSettings() {
 
   return (
     <div className="space-y-8">
-      {/* Email & Password */}
       <SettingsSection
         title="Email & Password"
         description="Manage your login credentials"
@@ -78,7 +77,6 @@ function AccountSettings() {
         </div>
       </SettingsSection>
 
-      {/* Connected Accounts */}
       <SettingsSection
         title="Connected Accounts"
         description="Manage your linked social accounts"
@@ -121,7 +119,6 @@ function AccountSettings() {
         </div>
       </SettingsSection>
 
-      {/* Active Sessions */}
       <SettingsSection
         title="Active Sessions"
         description="Devices where you are currently signed in"
@@ -193,7 +190,6 @@ function AccountSettings() {
         </div>
       </SettingsSection>
 
-      {/* Data & Privacy */}
       <SettingsSection
         title="Data & Privacy"
         description="Manage your data and account"

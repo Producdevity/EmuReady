@@ -88,7 +88,6 @@ function getClientSecret(): string {
   return clientSecret
 }
 
-// Token management for IGDB OAuth
 let accessToken: string | null = null
 let tokenExpiry: number | null = null
 
@@ -159,7 +158,6 @@ async function makeRequest<T>(endpoint: string, body: string): Promise<T> {
   }
 }
 
-// Build IGDB image URL with specified size
 export function buildImageUrl(
   imageId: string,
   size:
@@ -243,7 +241,6 @@ export function extractGameImages(game: IGDBGame): {
   return result
 }
 
-// Search games with platform filter
 export async function searchGames(
   query: string,
   platformId?: number | null,
@@ -331,7 +328,6 @@ export async function getGameImages(gameId: number): Promise<GameImageOption[]> 
   return images
 }
 
-// Platform interface with category for categorization
 export interface IGDBPlatform {
   id: number
   name: string

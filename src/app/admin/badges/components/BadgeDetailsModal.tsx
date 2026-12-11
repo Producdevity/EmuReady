@@ -98,7 +98,6 @@ export default function BadgeDetailsModal(props: Props) {
           </div>
         ) : badge ? (
           <div className="space-y-6">
-            {/* Badge Info */}
             <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
               <div className="flex items-center gap-4 mb-4">
                 <div
@@ -163,7 +162,6 @@ export default function BadgeDetailsModal(props: Props) {
               </div>
             </div>
 
-            {/* User Assignments */}
             <div>
               <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
                 <Users className="w-5 h-5" />

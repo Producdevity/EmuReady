@@ -56,7 +56,6 @@ const SUPPORTED_LANGUAGES: Record<string, { code: string; name: string }> = {
   lit: { code: 'lt', name: 'Lithuanian' },
 }
 
-// Set of supported ISO 639-1 language codes for quick lookup
 const SUPPORTED_LANGUAGE_CODES = new Set(Object.values(SUPPORTED_LANGUAGES).map(({ code }) => code))
 const LINE_SPLIT_REGEX = /(\r?\n+)/
 const URL_REGEX = /(https?:\/\/|www\.)[^\s)]+/gi

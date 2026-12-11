@@ -109,7 +109,7 @@ export const GetProcessedPcSchema = z
 
 export const OverridePcApprovalStatusSchema = z.object({
   pcListingId: z.string().uuid(),
-  newStatus: z.nativeEnum(ApprovalStatus), // PENDING, APPROVED, or REJECTED
+  newStatus: z.nativeEnum(ApprovalStatus),
   overrideNotes: z.string().nullable().optional(),
 })
 
@@ -139,7 +139,6 @@ export const VerifyPcListingAdminSchema = z.object({
   notes: z.string().optional(),
 })
 
-// Admin schemas for PC listing management
 export const GetAllPcListingsAdminSchema = z
   .object({
     page: z.number().int().safe().positive().default(1),
@@ -210,7 +209,6 @@ export const UpdatePcListingUserSchema = z.object({
     .optional(),
 })
 
-// PC Preset schemas
 export const CreatePcPresetSchema = z.object({
   name: z.string().min(1).max(50),
   cpuId: z.string().uuid(),
@@ -236,7 +234,6 @@ export const GetPcPresetsSchema = z.object({
   userId: z.string().uuid().optional(), // For admin access
 })
 
-// PC Listing Vote schemas
 export const VotePcListingSchema = z.object({
   pcListingId: z.string().uuid(),
   value: z.boolean(), // true = upvote, false = downvote
@@ -246,7 +243,6 @@ export const GetPcListingUserVoteSchema = z.object({
   pcListingId: z.string().uuid(),
 })
 
-// PC Listing Comment schemas
 export const GetPcListingCommentsSchema = z.object({
   pcListingId: z.string().uuid(),
   sortBy: z.enum(['newest', 'oldest', 'score']).default('newest'),
@@ -285,7 +281,6 @@ export const UnpinPcListingCommentSchema = z.object({
   pcListingId: z.string().uuid(),
 })
 
-// PC Listing Report schemas
 export const PcListingReportSortField = z.enum(['createdAt', 'updatedAt', 'status', 'reason'])
 
 export const CreatePcListingReportSchema = z.object({
@@ -313,7 +308,6 @@ export const GetPcListingReportsSchema = z
   .superRefine(refinePaginationOffset)
   .optional()
 
-// PC Listing Verification schemas
 export const VerifyPcListingSchema = z.object({
   pcListingId: z.string().uuid(),
   notes: z.string().max(500).optional(),
@@ -327,13 +321,10 @@ export const GetPcListingVerificationsSchema = z.object({
   pcListingId: z.string().uuid(),
 })
 
-// User permissions and editing
-
 export const GetPcListingForUserEditSchema = z.object({
   id: z.string().uuid(),
 })
 
-// Type exports
 export type CreatePcListingInput = z.infer<typeof CreatePcListingSchema>
 export type GetPcListingsInput = z.infer<typeof GetPcListingsSchema>
 export type UpdatePcListingInput = z.infer<typeof UpdatePcListingUserSchema>

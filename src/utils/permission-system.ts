@@ -83,7 +83,6 @@ export function hasAllPermissionsInContext(
   return hasAllPermissions(ctx.session?.user?.permissions, requiredPermissions)
 }
 
-// Permission constants for better type safety and IDE support
 export const PERMISSIONS = {
   // Content Management
   CREATE_LISTING: 'create_listing',
@@ -139,7 +138,6 @@ export const PERMISSIONS = {
   MANAGE_PERFORMANCE_SCALES: 'manage_performance_scales',
 } as const
 
-// Type for permission keys
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]
 
 export const ROLE_HIERARCHY: Role[] = [

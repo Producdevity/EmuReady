@@ -366,7 +366,6 @@ function AdminPermissionLogsPage() {
         )}
       </AdminTableContainer>
 
-      {/* Pagination */}
       {pagination && pagination.pages > 1 && (
         <Pagination
           page={table.page}

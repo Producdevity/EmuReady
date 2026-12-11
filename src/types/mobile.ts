@@ -1,6 +1,5 @@
 import type { ApprovalStatus, CustomFieldType } from '@orm'
 
-// Base mobile types
 export interface MobileUser {
   id: string
   name: string | null
@@ -142,7 +141,6 @@ export interface MobileUserProfile {
   }[]
 }
 
-// API Response types
 export interface MobileApiResponse<T> {
   data: T
   success: boolean
@@ -155,7 +153,6 @@ export interface MobileApiError {
   details?: unknown
 }
 
-// Filter types
 export interface MobileListingFilters {
   page?: number
   limit?: number
@@ -184,7 +181,6 @@ export interface MobileEmulatorFilters {
   limit?: number
 }
 
-// Vote types
 export interface MobileVoteRequest {
   listingId: string
   value: boolean
@@ -194,7 +190,6 @@ export interface MobileVoteResponse {
   success: boolean
 }
 
-// Pagination helper
 export interface MobilePagination {
   total: number
   pages: number
@@ -204,7 +199,6 @@ export interface MobilePagination {
   hasPreviousPage: boolean
 }
 
-// Auth types
 export interface MobileAuthResponse {
   user: MobileUser
 }
@@ -213,7 +207,6 @@ export interface MobileAuthError {
   error: string
 }
 
-// Search types
 export interface MobileSearchSuggestion {
   id: string
   title: string
@@ -221,7 +214,6 @@ export interface MobileSearchSuggestion {
   subtitle?: string
 }
 
-// Statistics types
 export interface MobileStats {
   totalListings: number
   totalGames: number
@@ -230,7 +222,6 @@ export interface MobileStats {
   totalUsers: number
 }
 
-// Notification types (for future use)
 export interface MobileNotification {
   id: string
   title: string
@@ -240,14 +231,12 @@ export interface MobileNotification {
   createdAt: Date
 }
 
-// Deep linking types
 export interface MobileDeepLink {
   type: 'listing' | 'game' | 'user' | 'system'
   id: string
   params?: Record<string, string>
 }
 
-// Cache types
 export interface MobileCacheConfig {
   staleTime: number
   cacheTime: number
@@ -255,7 +244,6 @@ export interface MobileCacheConfig {
   refetchOnReconnect: boolean
 }
 
-// Error boundary types
 export interface MobileErrorInfo {
   componentStack: string
   errorBoundary?: string
@@ -267,7 +255,6 @@ export interface MobileErrorFallbackProps {
   resetError: () => void
 }
 
-// Comment types
 export interface MobileComment {
   id: string
   content: string
@@ -294,7 +281,6 @@ export interface MobileCommentsResponse {
   } | null
 }
 
-// PC Listing specific types
 export interface MobileCpu {
   id: string
   name: string
@@ -363,7 +349,6 @@ export interface MobilePcPreset {
   gpu: MobileGpu
 }
 
-// Developer verification types
 export interface MobileEmulatorVerification {
   id: string
   emulator: MobileEmulator
@@ -386,7 +371,6 @@ export interface MobileListingVerificationsResponse {
   }
 }
 
-// Trust level types
 export interface MobileTrustLevel {
   id: string
   name: string

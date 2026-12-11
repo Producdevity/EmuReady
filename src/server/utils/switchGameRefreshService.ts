@@ -154,7 +154,7 @@ export class SwitchGameRefreshService {
     this.config.refreshIntervalMs = intervalMs
 
     if (this.config.autoRefreshEnabled) {
-      this.startRefreshTimer() // Restart with new interval
+      this.startRefreshTimer()
       console.log(`Switch game refresh interval updated to ${intervalMs / 1000 / 60} minutes`)
     }
   }

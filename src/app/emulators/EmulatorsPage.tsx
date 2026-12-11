@@ -122,7 +122,6 @@ function EmulatorsPage() {
 
   return (
     <div className="container mx-auto px-2 sm:px-4 pt-4">
-      {/* Header */}
       <div className="mb-4 md:mb-6">
         <Button variant="outline" size="sm" icon={ArrowLeft} onClick={() => router.back()}>
           Back
@@ -137,7 +136,6 @@ function EmulatorsPage() {
         </p>
       </div>
 
-      {/* Controls */}
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
         <Input
           type="search"
@@ -165,7 +163,6 @@ function EmulatorsPage() {
         </div>
       </div>
 
-      {/* Table */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-200 dark:border-gray-700">
         {emulatorsQuery.isPending ? (
           <div className="flex justify-center items-center py-16">
@@ -287,7 +284,6 @@ function EmulatorsPage() {
         )}
       </div>
 
-      {/* Pagination */}
       {pagination && pagination.pages > 1 && (
         <div className="mt-6">
           <Pagination
@@ -301,7 +297,6 @@ function EmulatorsPage() {
         </div>
       )}
 
-      {/* Emulator Modal */}
       <EmulatorViewModal isOpen={modalOpen} onClose={closeModal} emulatorData={selectedEmulator} />
     </div>
   )

@@ -32,7 +32,6 @@ export function ActivityCard(props: Props) {
         props.className,
       )}
     >
-      {/* Header */}
       <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -40,7 +39,6 @@ export function ActivityCard(props: Props) {
             <h3 className="font-semibold text-gray-900 dark:text-white">{props.title}</h3>
           </div>
           <div className="flex items-center gap-2">
-            {/* Time Range Selector */}
             <div className="flex rounded-md shadow-sm" role="group">
               {timeRanges.map((range) => (
                 <button
@@ -60,7 +58,6 @@ export function ActivityCard(props: Props) {
                 </button>
               ))}
             </div>
-            {/* Refresh Button */}
             <button
               onClick={props.onRefresh}
               disabled={props.isLoading || props.isRefreshing}
@@ -78,7 +75,6 @@ export function ActivityCard(props: Props) {
         </div>
       </div>
 
-      {/* Content */}
       <div
         className={cn(
           'flex-1 p-4 transition-opacity',
@@ -99,7 +95,6 @@ export function ActivityCard(props: Props) {
         )}
       </div>
 
-      {/* Footer */}
       {props.viewAllHref && (
         <div className="px-4 py-3 border-t border-gray-200 dark:border-gray-700">
           <Link

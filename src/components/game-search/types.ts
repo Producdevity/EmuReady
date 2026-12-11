@@ -1,5 +1,3 @@
-// Common types for game search functionality across all providers (IGDB, TGDB, RAWG)
-
 import type { System } from '@orm'
 
 export type GameProvider = 'igdb' | 'tgdb' | 'rawg'

@@ -728,7 +728,7 @@ export class ListingsRepository extends BaseRepository {
             },
             // Filter by success rate using materialized column
             successRate: { gte: 0.7 },
-            voteCount: { gte: 1 }, // Ensure at least one vote
+            voteCount: { gte: 1 },
           },
           buildReportAuthorVisibilityFilter(null, viewerId),
         ),

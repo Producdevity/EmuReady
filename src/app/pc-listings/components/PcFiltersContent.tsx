@@ -66,13 +66,11 @@ export default function PcFiltersContent(props: Props) {
 
   return (
     <div className="space-y-6">
-      {/* Search */}
       <div>
         <label className="block mb-2 font-medium text-gray-700 dark:text-gray-300">Search</label>
         <ListingsSearchBar value={props.searchTerm} onChange={props.onSearchChange} />
       </div>
 
-      {/* Systems */}
       <MultiSelect
         label="Systems"
         leftIcon={<MonitorSpeaker className="w-5 h-5" />}
@@ -83,7 +81,6 @@ export default function PcFiltersContent(props: Props) {
         maxDisplayed={2}
       />
 
-      {/* CPUs */}
       <CpuMultiSelect
         label="CPUs"
         leftIcon={<Cpu className="w-5 h-5" />}
@@ -93,7 +90,6 @@ export default function PcFiltersContent(props: Props) {
         maxDisplayed={2}
       />
 
-      {/* GPUs */}
       <GpuMultiSelect
         label="GPUs"
         leftIcon={<HardDrive className="w-5 h-5" />}
@@ -103,7 +99,6 @@ export default function PcFiltersContent(props: Props) {
         maxDisplayed={2}
       />
 
-      {/* Emulators */}
       <MultiSelect
         label="Emulators"
         leftIcon={<Gamepad2 className="w-5 h-5" />}
@@ -114,7 +109,6 @@ export default function PcFiltersContent(props: Props) {
         maxDisplayed={2}
       />
 
-      {/* Memory Range */}
       <div>
         <label className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
           Memory (GB)
@@ -141,7 +135,6 @@ export default function PcFiltersContent(props: Props) {
         </div>
       </div>
 
-      {/* Performance */}
       <MultiSelect
         label="Performance"
         leftIcon={<Rocket className="w-5 h-5" />}
@@ -152,7 +145,6 @@ export default function PcFiltersContent(props: Props) {
         maxDisplayed={2}
       />
 
-      {/* Active Filters */}
       {props.showActiveFilters && props.onClearAll && (
         <AnimatePresence>
           {hasActiveFilters && (

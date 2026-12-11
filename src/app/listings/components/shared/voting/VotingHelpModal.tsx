@@ -12,7 +12,6 @@ function VotingHelpModal(props: Props) {
   return (
     <Modal isOpen={props.isOpen} onClose={props.onClose} title="How Verification Works" size="lg">
       <div className="space-y-6">
-        {/* Introduction */}
         <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
           <div className="flex items-start gap-3">
             <Info className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
@@ -29,9 +28,7 @@ function VotingHelpModal(props: Props) {
           </div>
         </div>
 
-        {/* Verification Guidelines */}
         <div className="grid md:grid-cols-2 gap-4">
-          {/* Confirm (Verify) */}
           <div className="border border-green-200 dark:border-green-800 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-3">
               <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400" />
@@ -46,7 +43,6 @@ function VotingHelpModal(props: Props) {
             </ul>
           </div>
 
-          {/* Inaccurate */}
           <div className="border border-red-200 dark:border-red-800 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-3">
               <XCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
@@ -65,11 +61,9 @@ function VotingHelpModal(props: Props) {
           </div>
         </div>
 
-        {/* Examples */}
         <div>
           <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">Examples</h4>
           <div className="space-y-3">
-            {/* Good Example */}
             <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg">
               <div className="flex items-start gap-2">
                 <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400 mt-0.5 flex-shrink-0" />
@@ -85,7 +79,6 @@ function VotingHelpModal(props: Props) {
               </div>
             </div>
 
-            {/* Inaccurate Example */}
             <div className="bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
               <div className="flex items-start gap-2">
                 <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0" />
@@ -102,7 +95,6 @@ function VotingHelpModal(props: Props) {
               </div>
             </div>
 
-            {/* Edge Case Example */}
             <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
               <div className="flex items-start gap-2">
                 <Info className="w-4 h-4 text-gray-600 dark:text-gray-400 mt-0.5 flex-shrink-0" />
@@ -120,7 +112,6 @@ function VotingHelpModal(props: Props) {
           </div>
         </div>
 
-        {/* Key Point */}
         <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg">
           <p className="text-amber-900 dark:text-amber-100 text-sm font-medium">
             Remember: Vote based on accuracy and effort, not personal preferences or what you think
@@ -128,7 +119,6 @@ function VotingHelpModal(props: Props) {
           </p>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
           <Button onClick={props.onClose}>Got it, thanks!</Button>
         </div>

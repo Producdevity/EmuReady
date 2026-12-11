@@ -5,7 +5,6 @@ import { buildReportAuthorVisibilityFilter } from '@/server/utils/query-builders
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role, ReportStatus, ApprovalStatus, type PrismaClient, type Prisma } from '@orm/client'
 
-// Dashboard-specific constants
 const PREVIEW_ITEMS_COUNT = 3
 const HALF_LIMIT_DIVIDER = 2
 const CONTENT_PREVIEW_LENGTH = 100
@@ -13,7 +12,6 @@ const PERCENTAGE_MULTIPLIER = 100
 const FULL_PERCENTAGE = 100
 const ZERO_PERCENTAGE = 0
 
-// Activity result types - these are specific to the dashboard view
 export namespace ActivityTypes {
   export type RecentUser = {
     id: string

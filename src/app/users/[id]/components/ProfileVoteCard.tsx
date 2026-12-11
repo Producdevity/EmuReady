@@ -33,7 +33,6 @@ function ProfileVoteCard(props: Props) {
     >
       <div className="relative flex flex-col gap-3">
         <div className="flex items-start gap-3.5">
-          {/* System icon */}
           <div className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-gray-100 ring-1 ring-gray-200/80 dark:bg-gray-900/80 dark:ring-white/10">
             {props.vote.listing.game?.system?.key ? (
               <SystemIcon
@@ -48,7 +47,6 @@ function ProfileVoteCard(props: Props) {
             )}
           </div>
 
-          {/* Title + subtitle */}
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -72,7 +70,6 @@ function ProfileVoteCard(props: Props) {
           </div>
         </div>
 
-        {/* Badges row */}
         <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant={props.vote.value ? 'success' : 'danger'}
@@ -108,7 +105,6 @@ function ProfileVoteCard(props: Props) {
           ) : null}
         </div>
 
-        {/* Footer: time */}
         <div className="text-xs text-gray-500 dark:text-gray-400">
           <LocalizedDate date={props.vote.createdAt} format="timeAgo" />
         </div>

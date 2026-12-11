@@ -38,7 +38,6 @@ function UserActivityListingsTab(props: Props) {
 
   return (
     <div className={cn('space-y-3', props.isFetching && 'opacity-60 transition-opacity')}>
-      {/* Search and Filters */}
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="flex-1">
           <Input
@@ -71,7 +70,6 @@ function UserActivityListingsTab(props: Props) {
         />
       </div>
 
-      {/* Count */}
       <div className="text-xs text-gray-500 dark:text-gray-400">
         {hasFilters ? (
           <span>
@@ -82,7 +80,6 @@ function UserActivityListingsTab(props: Props) {
         )}
       </div>
 
-      {/* Listing Rows */}
       {props.listings.items.length > 0 ? (
         <div className="space-y-1">
           {props.listings.items.map((listing) => (
@@ -110,7 +107,6 @@ function UserActivityListingsTab(props: Props) {
         </p>
       )}
 
-      {/* Pagination */}
       {props.listings.pagination.pages > 1 && (
         <Pagination
           page={props.page}

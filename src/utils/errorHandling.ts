@@ -1,10 +1,6 @@
-// Centralized error handling utilities
-// Consolidates toast notification patterns and error formatting
-
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 
-// Define proper entity types based on the codebase
 export type EntityType =
   | 'deviceBrand'
   | 'device'

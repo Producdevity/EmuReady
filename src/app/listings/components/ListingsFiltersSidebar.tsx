@@ -185,7 +185,6 @@ function ListingsFiltersSidebar(props: FiltersProps) {
           onSearchChange={props.onSearchChange}
         />
 
-        {/* User Device Filter Indicator */}
         {props.shouldUseUserDeviceFilter && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
@@ -221,7 +220,6 @@ function ListingsFiltersSidebar(props: FiltersProps) {
           </motion.div>
         )}
 
-        {/* User Device Preferences Available but Disabled */}
         {!props.shouldUseUserDeviceFilter &&
           props.userPreferences?.defaultToUserDevices &&
           props.userDeviceIds.length > 0 &&
@@ -258,7 +256,6 @@ function ListingsFiltersSidebar(props: FiltersProps) {
             </motion.div>
           )}
 
-        {/* User SoC Filter Indicator */}
         {props.shouldUseUserSocFilter && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
@@ -294,7 +291,6 @@ function ListingsFiltersSidebar(props: FiltersProps) {
           </motion.div>
         )}
 
-        {/* User SoC Preferences Available but Disabled */}
         {!props.shouldUseUserSocFilter &&
           props.userPreferences?.defaultToUserSocs &&
           props.userSocIds.length > 0 &&
@@ -328,8 +324,6 @@ function ListingsFiltersSidebar(props: FiltersProps) {
               </Button>
             </motion.div>
           )}
-
-        {/* Fields rendered above in ListingsFiltersContent */}
       </motion.div>
 
       {hasActiveFilters && (

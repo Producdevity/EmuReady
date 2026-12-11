@@ -50,7 +50,6 @@ import { EMULATOR_CONFIG_FORMATS, findEmulatorConfigType } from '@/shared/emulat
 import { isModerator } from '@/utils/permissions'
 import { ApprovalStatus, type PrismaClient, type Role } from '@orm/client'
 
-// Helper for getting listings using the repository
 async function getListingsHelper(
   ctx: {
     prisma: PrismaClient
@@ -92,7 +91,7 @@ async function getListingsHelper(
   // Transform pagination to mobile format
   return {
     listings: result.listings,
-    pagination: result.pagination, // Already has all fields including hasNextPage/hasPreviousPage
+    pagination: result.pagination,
   }
 }
 

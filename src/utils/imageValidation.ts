@@ -1,11 +1,6 @@
-// Centralized image validation utilities
-// Consolidates validation logic from rawg-utils, tgdb-utils, AdminImageSelectorSwitcher, and schemas
-
-// Image extension constants - shared across the application
 export const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'] as const
 export type ImageExtension = (typeof IMAGE_EXTENSIONS)[number]
 
-// Regex patterns for validation
 export const IMAGE_EXTENSION_REGEX = /\.(jpg|jpeg|png|gif|webp)$/i
 export const IMAGE_FILENAME_REGEX = /^[a-zA-Z0-9._-]+\.(png|jpg|jpeg|gif|webp)$/i
 

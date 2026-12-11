@@ -187,7 +187,6 @@ function EmulatorEditForm(props: Props) {
       transition={{ duration: 0.3 }}
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Name Field */}
         <div className="space-y-2">
           <label
             htmlFor="name"
@@ -207,7 +206,6 @@ function EmulatorEditForm(props: Props) {
           )}
         </div>
 
-        {/* Logo Preview */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
             Logo Preview
@@ -240,7 +238,6 @@ function EmulatorEditForm(props: Props) {
         </div>
       </div>
 
-      {/* Logo Selection */}
       <div className="space-y-2">
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
           Available Logos
@@ -310,9 +307,7 @@ function EmulatorEditForm(props: Props) {
         error={formState.errors.description?.message}
       />
 
-      {/* URL Fields */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Repository URL */}
         <div className="space-y-2">
           <label
             htmlFor="repositoryUrl"
@@ -337,7 +332,6 @@ function EmulatorEditForm(props: Props) {
           )}
         </div>
 
-        {/* Official URL */}
         <div className="space-y-2">
           <label
             htmlFor="officialUrl"
@@ -362,7 +356,6 @@ function EmulatorEditForm(props: Props) {
           )}
         </div>
 
-        {/* Android GitHub Repo URL */}
         <div className="space-y-2 md:col-span-2">
           <label
             htmlFor="androidGithubRepoUrl"
@@ -388,7 +381,6 @@ function EmulatorEditForm(props: Props) {
         </div>
       </div>
 
-      {/* Submit Button */}
       <div className="flex justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
         <Button
           type="submit"

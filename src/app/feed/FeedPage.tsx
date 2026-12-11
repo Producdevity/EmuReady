@@ -107,7 +107,6 @@ function FeedPageContent() {
           </p>
         </div>
 
-        {/* Scope Tabs */}
         <div className="flex items-center gap-2 mb-4">
           <div className="flex h-11 items-center gap-1 rounded-xl border border-gray-200 bg-gray-100/70 p-1 shadow-sm dark:border-gray-700 dark:bg-gray-900/60">
             <button
@@ -143,7 +142,6 @@ function FeedPageContent() {
           </div>
         </div>
 
-        {/* Type Filter Chips */}
         <div className="flex items-center gap-2 mb-6">
           <TypeChip active={type === 'all'} onClick={() => handleTypeChange('all')} label="All" />
           <TypeChip
@@ -160,7 +158,6 @@ function FeedPageContent() {
           />
         </div>
 
-        {/* Feed Content */}
         {feedQuery.isPending ? (
           <div className="flex items-center justify-center py-20">
             <LoadingSpinner size="lg" />

@@ -23,7 +23,6 @@ export function FilterSidebarShell(props: Props) {
 
   return (
     <motion.div className="relative" initial={false} style={{ zIndex: 10 }}>
-      {/* Collapse toggle */}
       {props.showToggle !== false && (
         <motion.button
           onClick={props.onToggleCollapse}
@@ -58,7 +57,6 @@ export function FilterSidebarShell(props: Props) {
             )}
           </AnimatePresence>
 
-          {/* Active Filter Count Badge */}
           <AnimatePresence>
             {totalActive > 0 && (
               <motion.div
@@ -75,7 +73,6 @@ export function FilterSidebarShell(props: Props) {
         </motion.button>
       )}
 
-      {/* Sidebar container */}
       <motion.aside
         className="bg-white dark:bg-gray-800 border-b md:border-b-0 md:border-r border-gray-200 dark:border-gray-700 flex-shrink-0 shadow-xl relative mr-8 md:mr-0"
         initial={false}

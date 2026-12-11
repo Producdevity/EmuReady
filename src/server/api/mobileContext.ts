@@ -17,8 +17,6 @@ import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm/client'
 import type { ApiKeyWithUser } from '@/server/repositories/api-keys.repository'
 
-// ===== Mobile Permission Procedure Shortcuts =====
-
 type User = {
   id: string
   email: string | null

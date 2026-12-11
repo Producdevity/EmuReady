@@ -60,7 +60,6 @@ function UserActivityReportsTab(props: Props) {
 
   return (
     <div className={cn('space-y-3', props.isFetching && 'opacity-60 transition-opacity')}>
-      {/* Status Filter */}
       <div className="flex items-center gap-2">
         <Select
           label="Status"
@@ -73,12 +72,10 @@ function UserActivityReportsTab(props: Props) {
         />
       </div>
 
-      {/* Count */}
       <div className="text-xs text-gray-500 dark:text-gray-400">
         {formatCountLabel('flag', pagination.total)}
       </div>
 
-      {/* Report Rows */}
       {reports.length > 0 ? (
         <div className="space-y-2">
           {reports.map((report: UnifiedReport) => (

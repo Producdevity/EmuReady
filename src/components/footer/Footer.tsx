@@ -31,9 +31,7 @@ function Footer() {
 
       <div className="relative bg-gradient-to-b from-white/60 via-gray-50/80 to-white/60 dark:from-gray-900/60 dark:via-gray-800/80 dark:to-gray-900/60 backdrop-blur-xl border-t border-gray-200/50 dark:border-gray-700/50">
         <div className="container mx-auto px-4 py-16">
-          {/* Main Footer Content */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
-            {/* Brand Section */}
             <div className="md:col-span-2">
               <div className="mb-6">
                 <h3 className="text-3xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-blue-800 dark:from-blue-400 dark:via-purple-400 dark:to-blue-600 bg-clip-text text-transparent mb-3">
@@ -75,7 +73,6 @@ function Footer() {
               </div>
             </div>
 
-            {/* About Section */}
             <div className="group">
               <h4 className="font-bold text-gray-900 dark:text-white mb-6 text-lg flex items-center gap-2">
                 <span className="w-2 h-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full" />
@@ -117,7 +114,6 @@ function Footer() {
               </ul>
             </div>
 
-            {/* Community Section */}
             <div className="group">
               <h4 className="font-bold text-gray-900 dark:text-white mb-6 text-lg flex items-center gap-2">
                 <span className="w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-600 rounded-full" />
@@ -151,7 +147,6 @@ function Footer() {
             </div>
           </div>
 
-          {/* Bottom Section */}
           <div className="relative pt-8 border-t border-gray-200/50 dark:border-gray-700/50">
             <div className="text-center">
               <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">

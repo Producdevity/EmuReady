@@ -241,8 +241,6 @@ export const superAdminProcedure = t.procedure.use(({ ctx, next }) => {
   return next({ ctx: { session: { ...ctx.session, user: ctx.session.user } } })
 })
 
-// ===== Permission-Based Procedures =====
-
 /**
  * Generic permission-based procedure
  * @param requiredPermission The permission key required to access this procedure
@@ -255,7 +253,6 @@ export function permissionProcedure(requiredPermission: string) {
   })
 }
 
-// Common permission-based procedures for convenience
 export const createListingProcedure = permissionProcedure(PERMISSIONS.CREATE_LISTING)
 export const approveListingsProcedure = permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)
 

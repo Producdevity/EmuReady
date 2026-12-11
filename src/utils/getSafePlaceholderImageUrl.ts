@@ -8,7 +8,7 @@ function getSafePlaceholderImageUrl(title?: string | null): string {
     .replace(/[^ -~]/g, '') // remove non-printable ASCII
     .replace(/[%<>(){}[\]\\/=+]/g, '') // remove potentially dangerous characters
     .trim()
-    .substring(0, 15) // limit length
+    .substring(0, 15)
     .trimEnd() // ensure we do not end with a space after truncation
 
   return `https://placehold.co/400x300/9ca3af/1e293b/webp?text=${encodeURIComponent(safeTitle)}`
