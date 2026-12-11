@@ -5,7 +5,7 @@ import { GenericCommentForm } from './GenericCommentForm'
 import type { ReactNode } from 'react'
 
 const testMocks = vi.hoisted(() => ({
-  useUser: vi.fn(() => ({ user: { id: 'user-1' } })),
+  useUser: vi.fn<() => { user: { id: string } | null }>(() => ({ user: { id: 'user-1' } })),
   submitWithHumanVerification: vi.fn(
     async (callback: (humanVerificationToken: string) => Promise<void>) => {
       await callback('verification-token')
@@ -53,8 +53,8 @@ describe('GenericCommentForm', () => {
 
     render(
       <GenericCommentForm
-        entityId="listing-1"
-        config={{ entityType: 'listing' }}
+        placeholder="Write your comment..."
+        maxLength={1000}
         onSubmit={onSubmit}
       />,
     )
@@ -80,8 +80,8 @@ describe('GenericCommentForm', () => {
 
     render(
       <GenericCommentForm
-        entityId="listing-1"
-        config={{ entityType: 'listing' }}
+        placeholder="Write your comment..."
+        maxLength={1000}
         onSubmit={onSubmit}
       />,
     )
@@ -99,8 +99,8 @@ describe('GenericCommentForm', () => {
 
     render(
       <GenericCommentForm
-        entityId="listing-1"
-        config={{ entityType: 'listing' }}
+        placeholder="Write your comment..."
+        maxLength={1000}
         onSubmit={onSubmit}
       />,
     )
@@ -111,5 +111,20 @@ describe('GenericCommentForm', () => {
       expect(testMocks.toastError).toHaveBeenCalledWith('Please enter a comment')
     })
     expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('offers signed-out visitors a way to sign in instead of the form', () => {
+    testMocks.useUser.mockReturnValueOnce({ user: null })
+
+    render(
+      <GenericCommentForm
+        placeholder="Write your comment..."
+        maxLength={1000}
+        onSubmit={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'sign in' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 })

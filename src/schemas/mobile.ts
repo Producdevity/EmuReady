@@ -267,7 +267,7 @@ export const GetListingCommentsSchema = z.object({
 
 export const CreateCommentSchema = z.object({
   listingId: z.string().uuid(),
-  content: z.string().min(1),
+  content: z.string().min(1).max(1000),
   parentId: z.string().uuid().nullable().optional(),
 })
 
@@ -296,7 +296,7 @@ export const DeleteListingSchema = z.object({
 
 export const UpdateCommentSchema = z.object({
   commentId: z.string().uuid(),
-  content: z.string().min(1),
+  content: z.string().min(1).max(1000),
 })
 
 export const DeleteCommentSchema = z.object({

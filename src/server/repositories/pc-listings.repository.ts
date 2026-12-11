@@ -4,21 +4,26 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import { recordReportPublished } from '@/server/notifications/events/report-events'
-import { hiddenCommentSubtreeIds, threadAuthorIds } from '@/server/utils/comment-visibility'
+import {
+  hiddenCommentSubtreeIds,
+  threadAuthorIds,
+  withoutDeletedText,
+} from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
+import {
+  buildShadowBanFilter,
+  buildApprovalStatusFilter,
+  buildNsfwFilter,
+  buildReportAuthorVisibilityFilter,
+} from '@/server/utils/query-builders'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { validateCustomFields } from '@/server/utils/validate-custom-fields'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { Prisma, ApprovalStatus, type PcOs, Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
-import {
-  buildApprovalStatusFilter,
-  buildNsfwFilter,
-  buildReportAuthorVisibilityFilter,
-} from '../utils/query-builders'
 
 export interface PcListingFilters {
   gameId?: string
@@ -515,10 +520,14 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
-  async listCommentThread(pcListingId: string, viewerId?: string) {
+  async listCommentThread(
+    pcListingId: string,
+    options: { viewerRole?: Role; viewerId?: string } = {},
+  ) {
+    const viewerId = options.viewerId
     const [comments, hiddenUserIds, votes] = await Promise.all([
       this.prisma.pcListingComment.findMany({
-        where: { pcListingId, deletedAt: null },
+        where: { pcListingId, user: buildShadowBanFilter(options.viewerRole) },
         include: { user: { select: { id: true, name: true, profileImage: true, role: true } } },
       }),
       this.userBlocks.hiddenUserIds(viewerId),
@@ -539,7 +548,7 @@ export class PcListingsRepository extends BaseRepository {
     return comments
       .filter((comment) => !hiddenCommentIds.has(comment.id))
       .map((comment) => ({
-        ...comment,
+        ...withoutDeletedText(comment),
         userVote: votesByComment.get(comment.id) ?? null,
       }))
   }
@@ -594,7 +603,7 @@ export class PcListingsRepository extends BaseRepository {
     return threadAuthorIds(await this.commentThreadSkeleton(pcListingId), commentId)
   }
 
-  // Includes deleted comments, so replies under a hidden user's deleted comment are found too.
+  // The whole thread: list queries drop banned authors' comments.
   private commentThreadSkeleton(pcListingId: string) {
     return this.prisma.pcListingComment.findMany({
       where: { pcListingId },

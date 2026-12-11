@@ -9,7 +9,6 @@ export const listingsRouter = createTRPCRouter({
 
   // Comment operations
   createComment: commentsRouter.create,
-  getComments: commentsRouter.get,
   getSortedComments: commentsRouter.getSorted,
   editComment: commentsRouter.edit,
   deleteComment: commentsRouter.delete,
