@@ -23,6 +23,11 @@ function emptyCatalogResponse() {
   return NextResponse.json([], { headers: { 'Cache-Control': 'no-store' } })
 }
 
+// Tells the client to try again later, while an empty list means RetroCatalog has no match.
+function failedLookupResponse() {
+  return NextResponse.json(null, { headers: { 'Cache-Control': 'no-store' } })
+}
+
 function catalogUrl(brandName: string, modelName: string) {
   return `${RETROCATALOG_API_BASE}/${encodeURIComponent(brandName.trim())}/${encodeURIComponent(modelName.trim())}`
 }
@@ -51,7 +56,7 @@ export async function GET(
         modelName,
       })
 
-      return emptyCatalogResponse()
+      return failedLookupResponse()
     }
 
     const data: unknown = await response.json()
@@ -65,6 +70,6 @@ export async function GET(
       modelName,
     })
 
-    return emptyCatalogResponse()
+    return failedLookupResponse()
   }
 }

@@ -22,14 +22,14 @@ describe('/api/retrocatalog/[brandName]/[modelName]', () => {
     vi.restoreAllMocks()
   })
 
-  it('returns an empty result when RetroCatalog rejects the lookup', async () => {
+  it('reports a failed lookup when RetroCatalog rejects it', async () => {
     vi.stubGlobal('fetch', async () => new Response('Forbidden', { status: 403 }))
 
     const response = await GET(request, contextFor('Retroid', 'Pocket 5'))
 
     expect(response.status).toBe(200)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
-    expect(await response.json()).toEqual([])
+    expect(await response.json()).toBeNull()
   })
 
   it('returns RetroCatalog matches when the lookup succeeds', async () => {
@@ -84,7 +84,7 @@ describe('/api/retrocatalog/[brandName]/[modelName]', () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
-    expect(await response.json()).toEqual([])
+    expect(await response.json()).toBeNull()
   })
 
   it('does not cache empty RetroCatalog matches', async () => {
