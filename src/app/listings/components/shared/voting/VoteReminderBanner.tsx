@@ -1,5 +1,6 @@
 'use client'
 
+import { useClerk, useUser } from '@clerk/nextjs'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, HelpCircle } from 'lucide-react'
 import { useState, useEffect } from 'react'
@@ -8,17 +9,18 @@ import { useLocalStorage } from '@/hooks'
 import { trackEvent } from '@/lib/analytics'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
 import { ms } from '@/utils/time'
-import VotingHelpModal from '../VotingHelpModal'
 import voteReminderMessages from './voteReminderMessages'
+import VotingHelpModal from './VotingHelpModal'
 
 interface Props {
   listingId: string
-  onVoteClick: () => void
   currentVote: boolean | null
-  onVote: (value: boolean | null) => void
+  onVote: (value: boolean) => void
 }
 
 export function VoteReminderBanner(props: Props) {
+  const clerk = useClerk()
+  const isAuthenticated = !!useUser().user
   const [isVisible, setIsVisible] = useState(false)
   const [hasBeenDismissed, setHasBeenDismissed] = useLocalStorage(
     storageKeys.popups.voteReminderDismissed,
@@ -59,10 +61,15 @@ export function VoteReminderBanner(props: Props) {
     setHasBeenDismissed(true)
   }
 
-  const handleVote = (voteValue: boolean | null) => {
+  const handleVote = (value: boolean) => {
     trackEvent('vote_reminder_click', {})
 
-    props.onVote(voteValue)
+    if (!isAuthenticated) {
+      clerk.openSignIn()
+      return
+    }
+
+    props.onVote(value)
     setIsVisible(false)
   }
 

@@ -3,118 +3,59 @@
 import { useUser, SignInButton } from '@clerk/nextjs'
 import { motion } from 'framer-motion'
 import { CheckCircle, XCircle, HelpCircle } from 'lucide-react'
-import { useState, type ComponentType } from 'react'
+import { startTransition, useOptimistic, useState } from 'react'
 import { type ReportType, trackEvent } from '@/lib/analytics'
-import toast from '@/lib/toast'
 import { getSuccessRateBarColor } from '@/utils/badge-colors'
-import { getBarWidth } from '@/utils/vote'
+import { getBarWidth, toggleVote, type VoteState } from '@/utils/vote'
 import { wilsonPercent } from '@/utils/wilson-score'
+import VotingHelpModal from './VotingHelpModal'
 
-interface VoteButtonsProps {
-  listingId: string
+interface Props {
   currentVote: boolean | null
   upVoteCount: number
   totalVotes: number
-  onVote: (value: boolean) => Promise<void>
-  onVoteSuccess?: () => void
-  isLoading?: boolean
+  /** Resolves when the report shows the saved vote. The page reports failures. */
+  onVote: (value: boolean) => Promise<unknown>
+  isLoading: boolean
   reportType: ReportType
-  VotingHelpModal: ComponentType<{
-    isOpen: boolean
-    onClose: () => void
-  }>
-  labels?: {
-    title?: string
-    confirmButton?: string
-    inaccurateButton?: string
-    signInMessage?: string
-    verifiedByText?: string
-  }
 }
 
-export function VoteButtons(props: VoteButtonsProps) {
-  const { user } = useUser()
-  const isAuthenticated = !!user
-
-  const [optimisticVote, setOptimisticVote] = useState<boolean | null>(props.currentVote)
-  const [optimisticUpVotes, setOptimisticUpVotes] = useState(props.upVoteCount)
-  const [optimisticTotalVotes, setOptimisticTotalVotes] = useState(props.totalVotes)
+export function VoteButtons(props: Props) {
+  const isAuthenticated = !!useUser().user
   const [showHelpModal, setShowHelpModal] = useState(false)
+  const [votes, showVotes] = useOptimistic<VoteState>({
+    vote: props.currentVote,
+    upVotes: props.upVoteCount,
+    totalVotes: props.totalVotes,
+  })
 
-  const labels = {
-    title: 'Community Verification',
-    confirmButton: 'Confirm',
-    inaccurateButton: 'Inaccurate',
-    signInMessage: 'Please sign in to verify this report',
-    verifiedByText: 'verified by',
-    ...props.labels,
-  }
+  const handleVote = (value: boolean) => {
+    const voteDirection = votes.vote === value ? 'remove' : value ? 'up' : 'down'
 
-  const handleVote = async (value: boolean) => {
-    if (!isAuthenticated) {
-      toast.info(labels.signInMessage)
-      return
-    }
-
-    const voteDirection = optimisticVote === value ? 'remove' : value ? 'up' : 'down'
-
-    // Apply optimistic update
-    let newTotalVotes = optimisticTotalVotes
-    let newUpVotes = optimisticUpVotes
-
-    // Handling previous vote state
-    if (optimisticVote !== null) {
-      // If the same vote clicked, we're removing the vote (toggle behavior)
-      if (optimisticVote === value) {
-        // If upvote is being removed
-        if (value) {
-          newUpVotes -= 1
-        }
-        newTotalVotes -= 1
-        setOptimisticVote(null)
-      } else {
-        newUpVotes = optimisticVote ? newUpVotes - 1 : newUpVotes + 1
-        setOptimisticVote(value)
+    startTransition(async () => {
+      showVotes(toggleVote(votes, value))
+      try {
+        await props.onVote(value)
+      } catch {
+        return
       }
-    } else {
-      // No previous vote, adding a new vote
-      if (value) {
-        newUpVotes += 1
-      }
-      newTotalVotes += 1
-      setOptimisticVote(value)
-    }
-
-    setOptimisticUpVotes(newUpVotes)
-    setOptimisticTotalVotes(newTotalVotes)
-
-    try {
-      await props.onVote(value)
       trackEvent('report_vote', { report_type: props.reportType, vote_direction: voteDirection })
-      props.onVoteSuccess?.()
-    } catch (error) {
-      // Revert optimistic updates on error
-      setOptimisticVote(props.currentVote)
-      setOptimisticUpVotes(props.upVoteCount)
-      setOptimisticTotalVotes(props.totalVotes)
-      throw error
-    }
+    })
   }
 
-  const successRate = wilsonPercent(
-    optimisticUpVotes,
-    Math.max(0, optimisticTotalVotes - optimisticUpVotes),
-  )
+  const successRate = wilsonPercent(votes.upVotes, Math.max(0, votes.totalVotes - votes.upVotes))
 
   const barColor = getSuccessRateBarColor(successRate)
-  const barWidth = getBarWidth(successRate, optimisticTotalVotes)
+  const barWidth = getBarWidth(successRate, votes.totalVotes)
 
   return (
     <>
       <div className="flex flex-col items-center gap-2">
         {/* Header with title and help */}
         <div className="flex items-center gap-2 mb-1">
-          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{labels.title}</h3>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            Community Verification
+          </h3>
           <button
             type="button"
             onClick={() => setShowHelpModal(true)}
@@ -130,16 +71,16 @@ export function VoteButtons(props: VoteButtonsProps) {
             type="button"
             onClick={() => handleVote(true)}
             disabled={!isAuthenticated || props.isLoading}
-            aria-pressed={optimisticVote === true}
+            aria-pressed={votes.vote === true}
             className={`flex flex-col items-center p-3 rounded-lg transition-colors border-2 ${
-              optimisticVote === true
+              votes.vote === true
                 ? 'bg-green-50 border-green-200 text-green-700 dark:bg-green-900/20 dark:border-green-700 dark:text-green-400'
                 : 'border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 hover:border-green-300 dark:hover:border-green-600'
             }`}
             title={isAuthenticated ? 'Confirm - This matches my experience' : 'Login to verify'}
           >
             <CheckCircle className="w-6 h-6 mb-1" />
-            <span className="text-xs font-medium">{labels.confirmButton}</span>
+            <span className="text-xs font-medium">Confirm</span>
           </button>
 
           <div className="text-center px-4">
@@ -147,7 +88,7 @@ export function VoteButtons(props: VoteButtonsProps) {
               {successRate}%
             </div>
             <div className="text-xs text-gray-500 dark:text-gray-400">
-              {labels.verifiedByText} {optimisticTotalVotes} users
+              verified by {votes.totalVotes} users
             </div>
           </div>
 
@@ -155,9 +96,9 @@ export function VoteButtons(props: VoteButtonsProps) {
             type="button"
             onClick={() => handleVote(false)}
             disabled={!isAuthenticated || props.isLoading}
-            aria-pressed={optimisticVote === false}
+            aria-pressed={votes.vote === false}
             className={`flex flex-col items-center p-3 rounded-lg transition-colors border-2 ${
-              optimisticVote === false
+              votes.vote === false
                 ? 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-700 dark:text-red-400'
                 : 'border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 hover:border-red-300 dark:hover:border-red-600'
             }`}
@@ -166,13 +107,13 @@ export function VoteButtons(props: VoteButtonsProps) {
             }
           >
             <XCircle className="w-6 h-6 mb-1" />
-            <span className="text-xs font-medium">{labels.inaccurateButton}</span>
+            <span className="text-xs font-medium">Inaccurate</span>
           </button>
         </div>
 
         <div
           role="progressbar"
-          aria-label={`${labels.title} success rate`}
+          aria-label={`$Community Verification success rate`}
           aria-valuenow={successRate}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -198,7 +139,7 @@ export function VoteButtons(props: VoteButtonsProps) {
         )}
       </div>
 
-      <props.VotingHelpModal isOpen={showHelpModal} onClose={() => setShowHelpModal(false)} />
+      <VotingHelpModal isOpen={showHelpModal} onClose={() => setShowHelpModal(false)} />
     </>
   )
 }

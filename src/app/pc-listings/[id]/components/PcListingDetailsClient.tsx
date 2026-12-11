@@ -3,8 +3,7 @@
 import { motion } from 'framer-motion'
 import { ArrowLeft, Monitor, Cpu, HardDrive, Globe2, Hash } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef } from 'react'
-import { VoteReminderBanner } from '@/app/listings/[id]/components/vote-reminder/VoteReminderBanner'
+import { useEffect } from 'react'
 import { CustomFieldsSection } from '@/app/listings/components/shared/CustomFieldsSection'
 import { ActionButtonsStack } from '@/app/listings/components/shared/details/ActionButtonsStack'
 import { AuthorPanel } from '@/app/listings/components/shared/details/AuthorPanel'
@@ -16,6 +15,8 @@ import { logPcVoteError } from '@/app/listings/components/shared/details/utils/l
 import { refreshPcListingDetail } from '@/app/listings/components/shared/details/utils/refreshListingDetail'
 import { VotingSection } from '@/app/listings/components/shared/details/VotingSection'
 import { NotesSection } from '@/app/listings/components/shared/NotesSection'
+import { VoteButtons } from '@/app/listings/components/shared/voting/VoteButtons'
+import { VoteReminderBanner } from '@/app/listings/components/shared/voting/VoteReminderBanner'
 import { GameImage } from '@/app/listings/shared/components'
 import CommunitySupportBanner from '@/components/banners/CommunitySupportBanner'
 import { CompatibilityReportApprovalActions } from '@/components/compatibility/review'
@@ -30,7 +31,6 @@ import { roleIncludesRole } from '@/utils/permission-system'
 import { type PcOs, Role } from '@orm'
 import EditPcListingButton from './EditPcListingButton'
 import PcCommentThread from './PcCommentThread'
-import PcVoteButtons from './PcVoteButtons'
 import VerifyPcListingButton from './VerifyPcListingButton'
 
 export type PcListing = NonNullable<RouterOutput['pcListings']['byId']>
@@ -47,7 +47,6 @@ const osLabels: Record<PcOs | 'UNKNOWN', string> = {
 function PcListingDetailsClient(props: Props) {
   const router = useRouter()
   const utils = api.useUtils()
-  const voteSectionRef = useRef<HTMLDivElement>(null)
 
   // Get current user to check if they can see banned user indicators
   const currentUserQuery = api.users.me.useQuery()
@@ -107,28 +106,10 @@ function PcListingDetailsClient(props: Props) {
 
   const refreshData = () => refreshPcListingDetail({ utils, pcListingId: props.pcListing.id })
 
-  const scrollToVoteSection = () => {
-    voteSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }
-
   const voteMutation = api.pcListings.vote.useMutation({
     onSuccess: refreshData,
     onError: (error) => logPcVoteError({ error, pcListingId: props.pcListing.id }),
   })
-
-  const handleVote = async (value: boolean | null) => {
-    if (value !== null) {
-      // Normal vote - send the value directly, API handles toggle logic
-      await voteMutation.mutateAsync({ pcListingId: props.pcListing.id, value })
-    } else if (props.pcListing.userVote !== null) {
-      // For vote removal, we need to know what the current vote is and send that same value
-      // The API handles toggle logic - if same value is sent, it removes the vote
-      await voteMutation.mutateAsync({
-        pcListingId: props.pcListing.id,
-        value: props.pcListing.userVote, // Send current vote value to toggle it off
-      })
-    }
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 dark:from-gray-900 dark:to-indigo-950 py-4 lg:py-10 px-4 overflow-x-hidden">
@@ -263,13 +244,16 @@ function PcListingDetailsClient(props: Props) {
           </div>
 
           {/* Voting Section */}
-          <VotingSection id="vote-section" ref={voteSectionRef}>
-            <PcVoteButtons
-              pcListingId={props.pcListing.id}
+          <VotingSection id="vote-section">
+            <VoteButtons
+              reportType="pc"
               currentVote={props.pcListing.userVote ?? null}
               upVoteCount={props.pcListing.upvotes ?? 0}
               totalVotes={(props.pcListing.upvotes ?? 0) + (props.pcListing.downvotes ?? 0)}
-              onVoteSuccess={refreshData}
+              onVote={(value) =>
+                voteMutation.mutateAsync({ pcListingId: props.pcListing.id, value })
+              }
+              isLoading={voteMutation.isPending}
             />
           </VotingSection>
 
@@ -291,9 +275,8 @@ function PcListingDetailsClient(props: Props) {
       {/* Vote Reminder Banner */}
       <VoteReminderBanner
         listingId={props.pcListing.id}
-        onVoteClick={scrollToVoteSection}
         currentVote={props.pcListing.userVote ?? null}
-        onVote={handleVote}
+        onVote={(value) => voteMutation.mutate({ pcListingId: props.pcListing.id, value })}
       />
     </div>
   )
