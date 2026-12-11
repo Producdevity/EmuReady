@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCommentThread } from './comment-thread'
+import { buildCommentThread, flatCommentThread } from './comment-thread'
 
 const NO_PIN = { pinnedCommentId: null, pinnedAt: null, pinnedByUser: null }
 
@@ -102,5 +102,18 @@ describe('buildCommentThread', () => {
 
     expect(thread.pinnedComment).toBeNull()
     expect(ids(thread.comments)).toEqual(['a'])
+  })
+})
+
+describe('flatCommentThread', () => {
+  it('lists comments oldest first, with a deleted one only while it has replies to show', () => {
+    const comments = flatCommentThread([
+      comment('reply', 5, { parentId: 'deleted' }),
+      comment('gone', 4, { deleted: true }),
+      comment('root', 3),
+      comment('deleted', 1, { deleted: true }),
+    ])
+
+    expect(ids(comments)).toEqual(['deleted', 'root', 'reply'])
   })
 })
