@@ -99,3 +99,18 @@ describe('seed target', () => {
     expect(devicesSeeder).not.toHaveBeenCalled()
   })
 })
+
+it('rejects an unknown option before changing the database', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+  const exit = await runSeed(['--xendroid-custom-fields-only'])
+  await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(1))
+
+  expect(error).toHaveBeenCalledWith(
+    expect.objectContaining({
+      message: expect.stringContaining('Unknown seed option: --xendroid-custom-fields-only'),
+    }),
+  )
+  expect(batchOperations).not.toHaveBeenCalled()
+  expect(permissionsSeeder).not.toHaveBeenCalled()
+})

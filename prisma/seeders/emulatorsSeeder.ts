@@ -4,6 +4,10 @@ type EmulatorData = {
   name: string
   supportedSystemNames?: string[]
   logo: string
+  description?: string
+  officialUrl?: string
+  repositoryUrl?: string
+  androidGithubRepoUrl?: string
 }
 
 export const emulators: EmulatorData[] = [
@@ -126,9 +130,12 @@ export const emulators: EmulatorData[] = [
     logo: 'horizon.webp',
   },
   {
-    name: 'HakuX',
+    name: 'hakuX',
     supportedSystemNames: ['Microsoft Xbox'],
     logo: 'hakux.webp',
+    description: 'Original Xbox emulator for Android (ARM64), tuned for Adreno GPUs.',
+    repositoryUrl: 'https://github.com/rfandango/hakuX',
+    androidGithubRepoUrl: 'https://github.com/rfandango/hakuX',
   },
   {
     name: 'JoiPlay',
@@ -349,7 +356,7 @@ async function emulatorsSeeder(prisma: PrismaClient) {
   console.info('🌱 Seeding emulators...')
 
   for (const emuData of emulators) {
-    const { name, supportedSystemNames } = emuData
+    const { name, supportedSystemNames, ...details } = emuData
     let connectSystems = {}
 
     if (supportedSystemNames && supportedSystemNames.length > 0) {
@@ -369,15 +376,8 @@ async function emulatorsSeeder(prisma: PrismaClient) {
 
     await prisma.emulator.upsert({
       where: { name },
-      update: {
-        logo: emuData.logo,
-        ...connectSystems,
-      },
-      create: {
-        name,
-        logo: emuData.logo,
-        ...connectSystems,
-      },
+      update: { ...details, ...connectSystems },
+      create: { name, ...details, ...connectSystems },
     })
   }
 

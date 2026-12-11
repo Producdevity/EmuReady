@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { createPrismaClient } from '@/server/prisma-client'
-import { XENDROID_UPSTREAM_SNAPSHOTS } from '../../prisma/seeders/xendroid/definitions'
-import xendroidCustomFieldsSeeder from '../../prisma/seeders/xendroidCustomFieldsSeeder'
+import customFieldConfigsSeeder, {
+  CUSTOM_FIELD_CONFIGS,
+} from '../../prisma/seeders/customFieldConfigsSeeder'
 
 const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
 if (
@@ -24,8 +25,8 @@ async function readCustomFields() {
 
 beforeAll(async () => {
   vi.spyOn(console, 'info').mockImplementation(() => undefined)
-  for (const snapshot of XENDROID_UPSTREAM_SNAPSHOTS) {
-    const emulator = await db.emulator.create({ data: { name: snapshot.emulator } })
+  for (const item of CUSTOM_FIELD_CONFIGS) {
+    const emulator = await db.emulator.create({ data: { name: item.emulator } })
     emulatorIds.push(emulator.id)
   }
 })
@@ -40,21 +41,39 @@ afterAll(async () => {
 })
 
 it('writes nothing in a dry run, before and after a real run', async () => {
-  await xendroidCustomFieldsSeeder(db, { dryRun: true })
+  await customFieldConfigsSeeder(db, { dryRun: true })
   expect(await readCustomFields()).toEqual({ categories: [], fields: [] })
 
-  await xendroidCustomFieldsSeeder(db)
+  await customFieldConfigsSeeder(db)
   const field = await db.customFieldDefinition.findFirstOrThrow({
     where: { emulatorId: { in: emulatorIds } },
   })
   await db.customFieldDefinition.update({ where: { id: field.id }, data: { label: 'Edited' } })
   const edited = await readCustomFields()
 
-  await xendroidCustomFieldsSeeder(db, { dryRun: true })
+  await customFieldConfigsSeeder(db, { dryRun: true })
   expect(await readCustomFields()).toEqual(edited)
 
-  await xendroidCustomFieldsSeeder(db)
+  await customFieldConfigsSeeder(db)
   expect(
     await db.customFieldDefinition.findUniqueOrThrow({ where: { id: field.id } }),
   ).toMatchObject({ label: field.label })
+})
+
+it('creates every configured field', async () => {
+  await customFieldConfigsSeeder(db)
+  const fields = await db.customFieldDefinition.findMany({
+    where: { emulatorId: { in: emulatorIds } },
+    select: {
+      emulator: { select: { name: true } },
+      name: true,
+      category: { select: { name: true } },
+    },
+  })
+  for (const item of CUSTOM_FIELD_CONFIGS) {
+    const saved = fields.filter((field) => field.emulator.name === item.emulator)
+    expect(saved.map((field) => [field.name, field.category?.name]).sort()).toEqual(
+      item.config.fields.map((field) => [field.name, field.category]).sort(),
+    )
+  }
 })

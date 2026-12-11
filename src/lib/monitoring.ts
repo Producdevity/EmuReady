@@ -57,6 +57,21 @@ export function stripEventQueries<E extends Sentry.Event>(event: E): E {
   return event
 }
 
+const UNKNOWN_FILENAMES = new Set(['', '<anonymous>', '[native code]'])
+
+/**
+ * Every script of ours is served from `/_next/`. An error whose stack names files but none of them
+ * there was thrown by a browser extension, a web proxy or another injected script. Frames without
+ * a file name say nothing about where the error came from.
+ */
+export function isThirdPartyError(event: Sentry.Event): boolean {
+  const filenames = (event.exception?.values ?? [])
+    .flatMap((exception) => exception.stacktrace?.frames ?? [])
+    .map((frame) => frame.filename?.trim() ?? '')
+    .filter((filename) => !UNKNOWN_FILENAMES.has(filename))
+  return filenames.length > 0 && !filenames.some((filename) => filename.includes('/_next/'))
+}
+
 export function stripDataQueries<T extends { data?: Record<string, unknown> }>(item: T): T {
   stripUrlQueries(item.data)
   return item
