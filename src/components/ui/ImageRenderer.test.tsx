@@ -1,11 +1,18 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { type ComponentProps } from 'react'
+import { type ImageProps } from 'next/image'
 import { describe, expect, it, vi } from 'vitest'
 import { ImageRenderer } from './ImageRenderer'
 
 vi.mock('next/image', () => ({
-  default: (props: ComponentProps<'img'>) => (
-    <img src={props.src} alt={props.alt} onLoad={props.onLoad} onError={props.onError} />
+  default: (props: ImageProps) => (
+    <img
+      src={String(props.src)}
+      alt={props.alt}
+      referrerPolicy={props.referrerPolicy}
+      data-unoptimized={props.unoptimized}
+      onLoad={props.onLoad}
+      onError={props.onError}
+    />
   ),
 }))
 
@@ -40,6 +47,18 @@ describe('ImageRenderer', () => {
 
     fireEvent.error(cover())
     expect(cover()).toHaveAttribute('src', PLACEHOLDER)
+  })
+
+  it('loads images from other sites directly and without a referrer', () => {
+    const view = render(
+      <ImageRenderer src="https://example.com/cover.jpg" alt="Mario" width={10} height={10} />,
+    )
+    expect(cover()).toHaveAttribute('data-unoptimized', 'true')
+    expect(cover()).toHaveAttribute('referrerpolicy', 'no-referrer')
+
+    view.rerender(<ImageRenderer src={RAWG_COVER} alt="Mario" width={10} height={10} />)
+    expect(cover()).not.toHaveAttribute('data-unoptimized', 'true')
+    expect(cover()).not.toHaveAttribute('referrerpolicy')
   })
 
   it('starts again when another image is chosen', () => {
