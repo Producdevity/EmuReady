@@ -112,6 +112,16 @@ describe('instrumentation-client', () => {
     expect(
       options.beforeSend({}, { originalException: new Error('ResizeObserver loop limit') }),
     ).toBeNull()
+    expect(
+      options.beforeSend(
+        {
+          exception: {
+            values: [{ stacktrace: { frames: [{ filename: 'app:///uv/uv.handler.js' }] } }],
+          },
+        },
+        {},
+      ),
+    ).toBeNull()
     expect(options.beforeBreadcrumb({ data: { to: '/games?search=secret' } })).toEqual({
       data: { to: '/games' },
     })
