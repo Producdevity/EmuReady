@@ -18,6 +18,7 @@ import systemsSeeder from './seeders/systemsSeeder'
 import userModerationFixturesSeeder from './seeders/userModerationFixturesSeeder'
 import usersSeeder, { refuseLiveClerkKey } from './seeders/usersSeeder'
 import xendroidCustomFieldsSeeder from './seeders/xendroidCustomFieldsSeeder'
+import { assertSeedableDatabase } from './seedTarget'
 import { batchOperations } from '../src/server/utils/transactions'
 
 const prisma = createPrismaClient()
@@ -61,6 +62,8 @@ async function clearDb() {
 }
 
 async function main() {
+  assertSeedableDatabase(process.env.DATABASE_URL, process.env.SEED_REMOTE_DATABASE)
+
   const args = process.argv.slice(2)
   const clearDbArg = args.includes('--clear')
   const clearDbTestDataArg = args.includes('--clear-test-data')
