@@ -29,8 +29,7 @@ export const PC_APPROVAL_SELECT = {
   gpuId: true,
 } satisfies Prisma.PcListingSelect
 
-export const REQUIRED_ANSWER_SELECT = {
+export const SAVED_ANSWER_SELECT = {
   customFieldDefinitionId: true,
   value: true,
-  customFieldDefinition: { select: { label: true } },
 } satisfies Prisma.ListingCustomFieldValueSelect & Prisma.PcListingCustomFieldValueSelect
