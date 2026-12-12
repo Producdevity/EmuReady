@@ -68,7 +68,8 @@ function PrivacyPolicyPage() {
               <li>
                 <strong>Analytics:</strong> Which pages and features are used and what people search
                 for, so we can improve the site. This is collected only after you accept analytics
-                cookies in the cookie banner.
+                cookies in the cookie banner. Cloudflare Web Analytics, described under Third-Party
+                Services, is separate: it counts page visits for every visitor without cookies.
               </li>
             </ul>
 
