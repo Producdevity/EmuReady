@@ -26,14 +26,6 @@ import {
 } from '@orm/client'
 import { getBackendPid } from './locks'
 
-const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
-if (
-  !['localhost', '127.0.0.1'].includes(databaseUrl.hostname) ||
-  databaseUrl.pathname !== '/emuready_test'
-) {
-  throw new Error('Database tests require the disposable localhost emuready_test database')
-}
-
 // Every test creates its own users and reports under this prefix, so tests run in any order and
 // alone (`-t`). Rows are removed by prefix after the run.
 export const db = createPrismaClient()

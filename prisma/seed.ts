@@ -136,6 +136,8 @@ async function main() {
   if (seedDevicesOnly) {
     console.info('🌱 Seeding devices only...')
     try {
+      // Devices reference SoCs by name, so a fresh database needs the SoCs first.
+      await seedSocs(prisma)
       await seedDevices(prisma)
       console.info('✅ Devices seeded successfully!')
     } catch (error) {

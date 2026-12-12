@@ -532,7 +532,7 @@
     "manufacturer": "MediaTek",
     "architecture": "ARM64",
     "processNode": "7nm",
-    "cpuCores": 6,
+    "cpuCores": 8,
     "gpuModel": "Mali-G57"
   },
   {
@@ -1332,7 +1332,7 @@
     "manufacturer": "AMD",
     "architecture": "x86_64",
     "processNode": "4nm",
-    "cpuCores": 8,
+    "cpuCores": 6,
     "gpuModel": "AMD Radeon 760M (8 RDNA 3)"
   },
   {
@@ -1508,8 +1508,8 @@
     "manufacturer": "AMD",
     "architecture": "x86_64",
     "processNode": "6nm",
-    "cpuCores": 8,
-    "gpuModel": "RDNA 3"
+    "cpuCores": 4,
+    "gpuModel": "RDNA 2"
   },
   {
     "name": "Scorpio Engine (Xbox One X)",
@@ -2196,7 +2196,7 @@
     "manufacturer": "Unisoc",
     "architecture": "ARM64",
     "processNode": "12nm",
-    "cpuCores": 8,
+    "cpuCores": 4,
     "gpuModel": "PowerVR GE8300"
   },
   {

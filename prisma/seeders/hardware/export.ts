@@ -8,6 +8,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { format, resolveConfig } from 'prettier'
 import { createPrismaClient } from '@/server/prisma-client'
+import { Prisma } from '@orm'
 import { HardwareCatalogSchema, type HardwareCatalog } from './schema'
 
 const byText = (a: string, b: string) => a.localeCompare(b, 'en')
@@ -15,49 +16,54 @@ const byText = (a: string, b: string) => a.localeCompare(b, 'en')
 async function readCatalog(): Promise<HardwareCatalog> {
   const prisma = createPrismaClient()
   try {
-    return await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SET TRANSACTION READ ONLY`
-      const [socs, devices, cpus, gpus] = await Promise.all([
-        tx.soC.findMany({
-          select: {
-            name: true,
-            manufacturer: true,
-            architecture: true,
-            processNode: true,
-            cpuCores: true,
-            gpuModel: true,
-          },
-        }),
-        tx.device.findMany({
-          select: {
-            modelName: true,
-            brand: { select: { name: true } },
-            soc: { select: { name: true } },
-          },
-        }),
-        tx.cpu.findMany({ select: { modelName: true, brand: { select: { name: true } } } }),
-        tx.gpu.findMany({ select: { modelName: true, brand: { select: { name: true } } } }),
-      ])
-      const toPart = (part: (typeof cpus)[number]) => ({
-        brand: part.brand.name,
-        model: part.modelName,
-      })
-      const byPart = (a: { brand: string; model: string }, b: { brand: string; model: string }) =>
-        byText(a.brand, b.brand) || byText(a.model, b.model)
+    // Repeatable read gives all four queries one snapshot, so devices never name a SoC the
+    // export does not contain.
+    return await prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`
+        const [socs, devices, cpus, gpus] = await Promise.all([
+          tx.soC.findMany({
+            select: {
+              name: true,
+              manufacturer: true,
+              architecture: true,
+              processNode: true,
+              cpuCores: true,
+              gpuModel: true,
+            },
+          }),
+          tx.device.findMany({
+            select: {
+              modelName: true,
+              brand: { select: { name: true } },
+              soc: { select: { name: true } },
+            },
+          }),
+          tx.cpu.findMany({ select: { modelName: true, brand: { select: { name: true } } } }),
+          tx.gpu.findMany({ select: { modelName: true, brand: { select: { name: true } } } }),
+        ])
+        const toPart = (part: (typeof cpus)[number]) => ({
+          brand: part.brand.name,
+          model: part.modelName,
+        })
+        const byPart = (a: { brand: string; model: string }, b: { brand: string; model: string }) =>
+          byText(a.brand, b.brand) || byText(a.model, b.model)
 
-      return HardwareCatalogSchema.parse({
-        socs: socs.sort((a, b) => byText(a.name, b.name)),
-        devices: devices
-          .map((device) => ({
-            brand: device.brand.name,
-            model: device.modelName,
-            soc: device.soc?.name ?? null,
-          }))
-          .sort(byPart),
-        cpus: cpus.map(toPart).sort(byPart),
-        gpus: gpus.map(toPart).sort(byPart),
-      })
-    })
+        return HardwareCatalogSchema.parse({
+          socs: socs.sort((a, b) => byText(a.name, b.name)),
+          devices: devices
+            .map((device) => ({
+              brand: device.brand.name,
+              model: device.modelName,
+              soc: device.soc?.name ?? null,
+            }))
+            .sort(byPart),
+          cpus: cpus.map(toPart).sort(byPart),
+          gpus: gpus.map(toPart).sort(byPart),
+        })
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    )
   } finally {
     await prisma.$disconnect()
   }
