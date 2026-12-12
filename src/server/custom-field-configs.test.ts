@@ -45,3 +45,36 @@ describe('hakuX custom field configuration', () => {
     })
   })
 })
+
+describe('DroidDeck custom field configuration', () => {
+  const config = CUSTOM_FIELD_CONFIGS.find((item) => item.emulator === 'DroidDeck')?.config
+
+  it('keeps the store choices existing reports use', () => {
+    expect(config?.fields.find((field) => field.name === 'store')).toMatchObject({
+      type: CustomFieldType.SELECT,
+      isRequired: true,
+      defaultValue: 'Steam',
+      options: ['Steam', 'Epic', 'GOG', 'Amazon Luna', 'Windows', 'Other'].map((value) => ({
+        value,
+        label: value,
+      })),
+    })
+  })
+
+  it('uses the app defaults of a fresh install', () => {
+    const defaults = Object.fromEntries(
+      config?.fields.map((field) => [field.name, field.defaultValue]) ?? [],
+    )
+    expect(defaults).toMatchObject({
+      fex_preset: 'PERFORMANCE_TSO',
+      wine_sync: 'ntsync',
+      droiddeck_upscale_mode: 'off',
+      droiddeck_upscale_engine: 'fsr4_1_lite_gpu',
+      display_resolution: '720p',
+      upscaler: '2',
+      steam_client_arch: 'arm64',
+      gpu_driver_mode: 'auto',
+      frame_gen_engine: 'off',
+    })
+  })
+})
