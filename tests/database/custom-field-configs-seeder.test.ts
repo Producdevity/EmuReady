@@ -63,7 +63,7 @@ it('creates every configured field', async () => {
   })
   for (const item of CUSTOM_FIELD_CONFIGS) {
     const saved = fields.filter((field) => field.emulator.name === item.emulator)
-    expect(saved.map((field) => [field.name, field.category?.name]).sort()).toEqual(
+    expect(saved.map((field) => [field.name, field.category?.name ?? null]).sort()).toEqual(
       item.config.fields.map((field) => [field.name, field.category]).sort(),
     )
   }

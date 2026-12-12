@@ -55,7 +55,9 @@ describe('assertAnswersFit', () => {
 
   it('holds a range stored without bounds to the 0 to 100 the forms offer', () => {
     expect(check([{ customFieldDefinitionId: 'opacity', value: 100 }])).not.toThrow()
-    expect(check([{ customFieldDefinitionId: 'opacity', value: 101 }])).toThrow('Opacity')
+    expect(check([{ customFieldDefinitionId: 'opacity', value: 101 }])).toThrow(
+      "Custom field 'Opacity' must be a number from 0 to 100",
+    )
   })
 
   it('refuses a setting of another emulator and a setting answered twice', () => {

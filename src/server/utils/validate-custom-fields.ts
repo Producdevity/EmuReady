@@ -1,9 +1,11 @@
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
+import { RANGE_FALLBACK } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { validateData } from '@/server/utils/validation'
 import { isCustomFieldValueValid } from '@/utils/custom-field-validation'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
+import { CustomFieldType } from '@orm'
 import { type Prisma } from '@orm/client'
 
 type PrismaTransactionClient = Omit<
@@ -64,8 +66,24 @@ export function assertAnswersFit(
     const previous = saved.find((item) => item.customFieldDefinitionId === definition.id)
     if (previous && isDeepStrictEqual(previous.value, answer.value)) continue
     if (!isCustomFieldValueValid(definition, answer.value)) {
-      return AppError.badRequest(`Invalid value for custom field '${definition.label}'`)
+      return AppError.badRequest(invalidAnswerMessage(definition))
     }
+  }
+}
+
+function invalidAnswerMessage(definition: AnswerDefinition): string {
+  const field = `Custom field '${definition.label}'`
+  switch (definition.type) {
+    case CustomFieldType.URL:
+      return `${field} must be a valid URL`
+    case CustomFieldType.SELECT:
+      return `${field} must be one of its options`
+    case CustomFieldType.RANGE:
+      return `${field} must be a number from ${definition.rangeMin ?? RANGE_FALLBACK.min} to ${definition.rangeMax ?? RANGE_FALLBACK.max}`
+    case CustomFieldType.BOOLEAN:
+      return `${field} must be yes or no`
+    default:
+      return `${field} has an invalid value`
   }
 }
 
