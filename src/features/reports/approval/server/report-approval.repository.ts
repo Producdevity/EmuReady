@@ -8,13 +8,14 @@ import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { withRetryTransaction } from '@/server/utils/transactions'
+import { ANSWER_DEFINITION_SELECT } from '@/server/utils/validate-custom-fields'
 import { ApprovalStatus, Prisma } from '@orm'
 import { type PrismaClient } from '@orm/client'
 import { ApprovalTrustRepository } from './approval-trust.repository'
 import {
   HANDHELD_APPROVAL_SELECT,
   PC_APPROVAL_SELECT,
-  REQUIRED_ANSWER_SELECT,
+  SAVED_ANSWER_SELECT,
 } from './persistence/report-approval.prisma'
 
 interface Target {
@@ -104,16 +105,22 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
   }
 
   /** The report's answers to settings that its emulator requires. */
-  requiredAnswers(target: Target, emulatorId: string) {
-    const customFieldDefinition = { emulatorId, isRequired: true }
+  answerDefinitions(emulatorId: string) {
+    return this.prisma.customFieldDefinition.findMany({
+      where: { emulatorId },
+      select: ANSWER_DEFINITION_SELECT,
+    })
+  }
+
+  savedAnswers(target: Target) {
     return target.reportType === 'handheld'
       ? this.prisma.listingCustomFieldValue.findMany({
-          where: { listingId: target.reportId, customFieldDefinition },
-          select: REQUIRED_ANSWER_SELECT,
+          where: { listingId: target.reportId },
+          select: SAVED_ANSWER_SELECT,
         })
       : this.prisma.pcListingCustomFieldValue.findMany({
-          where: { pcListingId: target.reportId, customFieldDefinition },
-          select: REQUIRED_ANSWER_SELECT,
+          where: { pcListingId: target.reportId },
+          select: SAVED_ANSWER_SELECT,
         })
   }
 

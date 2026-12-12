@@ -1,11 +1,14 @@
 import { isDeepStrictEqual } from 'node:util'
-import { toConfigField } from '@/features/emulators/custom-field-config/server/config.mapper'
+import { toConfigFieldInput } from '@/features/emulators/custom-field-config/server/config.mapper'
+import { CONFIG_EMULATOR_SELECT } from '@/features/emulators/custom-field-config/server/persistence/config.prisma'
 import {
   type ConfigField,
   type CustomFieldConfig,
 } from '@/features/emulators/custom-field-config/shared/config.schemas'
 import { findIncompatibleChange } from '@/features/emulators/shared/custom-field-attributes.schemas'
+import { parseCustomFieldOptions } from '@/utils/custom-fields'
 import { Prisma, type PrismaClient } from '@orm/client'
+import { groupFields } from './config'
 
 const MANAGED_ATTRIBUTES = [
   'label',
@@ -22,30 +25,13 @@ const MANAGED_ATTRIBUTES = [
   'categoryOrder',
 ] as const
 
+const ORDER_ATTRIBUTES = new Set<string>(['displayOrder', 'categoryOrder'])
+
 const emulatorSelect = {
   id: true,
   name: true,
   customFieldCategories: { select: { id: true, name: true, displayOrder: true } },
-  customFieldDefinitions: {
-    select: {
-      id: true,
-      name: true,
-      label: true,
-      type: true,
-      category: { select: { name: true } },
-      options: true,
-      defaultValue: true,
-      placeholder: true,
-      rangeMin: true,
-      rangeMax: true,
-      rangeUnit: true,
-      rangeDecimals: true,
-      isRequired: true,
-      displayOrder: true,
-      categoryOrder: true,
-      _count: { select: { listingValues: true, pcListingValues: true } },
-    },
-  },
+  customFieldDefinitions: CONFIG_EMULATOR_SELECT.customFieldDefinitions,
 } satisfies Prisma.EmulatorSelect
 
 export type ExistingEmulator = Prisma.EmulatorGetPayload<{ select: typeof emulatorSelect }>
@@ -56,23 +42,47 @@ interface Change {
   to: unknown
 }
 
+type ExistingField = ExistingEmulator['customFieldDefinitions'][number]
+
+/** The stored field as the config editor reads it, without rejecting older invalid settings. */
+function toComparableField(field: ExistingField) {
+  return { ...toConfigFieldInput(field), options: parseCustomFieldOptions(field) ?? [] }
+}
+
 function listFieldChanges(
-  existing: ExistingEmulator['customFieldDefinitions'][number],
+  current: ReturnType<typeof toComparableField>,
   field: ConfigField,
 ): Change[] {
-  const current = {
-    ...existing,
-    category: existing.category?.name ?? null,
-    options: existing.options ?? [],
-  }
   return MANAGED_ATTRIBUTES.filter(
     (attribute) => !isDeepStrictEqual(current[attribute], field[attribute]),
   ).map((attribute) => ({ attribute, from: current[attribute], to: field[attribute] }))
 }
 
+function toVisibleOrder(
+  categories: readonly { name: string; displayOrder: number }[],
+  fields: readonly Parameters<typeof groupFields>[1][number][],
+  shared: { categories: ReadonlySet<string>; fields: ReadonlySet<string> },
+) {
+  const groups = groupFields(categories, fields)
+  return {
+    categories: groups.flatMap(([category]) =>
+      category !== null && shared.categories.has(category) ? [category] : [],
+    ),
+    fields: groups.flatMap(([, items]) =>
+      items.map((item) => item.name).filter((name) => shared.fields.has(name)),
+    ),
+  }
+}
+
 export function planCustomFieldSync(existing: ExistingEmulator, config: CustomFieldConfig) {
   const categoryByName = new Map(existing.customFieldCategories.map((item) => [item.name, item]))
-  const fieldByName = new Map(existing.customFieldDefinitions.map((item) => [item.name, item]))
+  const currentFields = existing.customFieldDefinitions.map(toComparableField)
+  const fieldByName = new Map(currentFields.map((item) => [item.name, item]))
+  const usedFields = new Set(
+    existing.customFieldDefinitions
+      .filter((field) => field._count.listingValues + field._count.pcListingValues > 0)
+      .map((field) => field.name),
+  )
   const managedNames = new Set(config.fields.map((field) => field.name))
 
   const conflicts = config.fields.flatMap((field) => {
@@ -80,8 +90,8 @@ export function planCustomFieldSync(existing: ExistingEmulator, config: CustomFi
     if (!current) return []
     if (current.type !== field.type)
       return [`${field.name} is ${current.type}, expected ${field.type}`]
-    if (current._count.listingValues + current._count.pcListingValues === 0) return []
-    const change = findIncompatibleChange(toConfigField(current), field)
+    if (!usedFields.has(field.name)) return []
+    const change = findIncompatibleChange(current, field)
     return change ? [`cannot ${change} ${field.name} because reports use it`] : []
   })
   if (conflicts.length > 0) {
@@ -90,15 +100,25 @@ export function planCustomFieldSync(existing: ExistingEmulator, config: CustomFi
     )
   }
 
+  const shared = {
+    categories: new Set(
+      config.categories.map((item) => item.name).filter((name) => categoryByName.has(name)),
+    ),
+    fields: new Set([...managedNames].filter((name) => fieldByName.has(name))),
+  }
+  const orderChanged = !isDeepStrictEqual(
+    toVisibleOrder(existing.customFieldCategories, currentFields, shared),
+    toVisibleOrder(config.categories, config.fields, shared),
+  )
+
   return {
     emulatorId: existing.id,
     emulatorName: existing.name,
+    orderChanged,
     categoriesToCreate: config.categories.filter((item) => !categoryByName.has(item.name)),
     categoriesToUpdate: config.categories.flatMap((item) => {
       const current = categoryByName.get(item.name)
-      return current && current.displayOrder !== item.displayOrder
-        ? [{ id: current.id, item, from: current.displayOrder }]
-        : []
+      return current && current.displayOrder !== item.displayOrder ? [{ id: current.id, item }] : []
     }),
     fieldsToCreate: config.fields.filter((field) => !fieldByName.has(field.name)),
     fieldsToUpdate: config.fields.flatMap((field) => {
@@ -106,7 +126,7 @@ export function planCustomFieldSync(existing: ExistingEmulator, config: CustomFi
       const changes = current ? listFieldChanges(current, field) : []
       return current && changes.length > 0 ? [{ id: current.id, field, changes }] : []
     }),
-    untouchedFields: existing.customFieldDefinitions
+    untouchedFields: currentFields
       .filter((field) => !managedNames.has(field.name))
       .map((field) => field.name),
   }
@@ -115,29 +135,35 @@ export function planCustomFieldSync(existing: ExistingEmulator, config: CustomFi
 type CustomFieldSyncPlan = ReturnType<typeof planCustomFieldSync>
 
 function printPlan(plan: CustomFieldSyncPlan) {
-  console.info(
-    `${plan.emulatorName}: ${plan.categoriesToCreate.length} categories to create, ` +
-      `${plan.categoriesToUpdate.length} to update; ${plan.fieldsToCreate.length} fields to create, ` +
-      `${plan.fieldsToUpdate.length} to update`,
+  const changes = plan.fieldsToUpdate.flatMap(({ field, changes }) =>
+    changes
+      .filter((change) => !ORDER_ATTRIBUTES.has(change.attribute))
+      .map((change) => ({ name: field.name, ...change })),
   )
+  const changedFields = new Set(changes.map((change) => change.name)).size
+  const summary = [
+    plan.categoriesToCreate.length > 0
+      ? `${plan.categoriesToCreate.length} categories to create`
+      : null,
+    plan.fieldsToCreate.length > 0 ? `${plan.fieldsToCreate.length} fields to create` : null,
+    changedFields > 0 ? `${changedFields} fields to change` : null,
+    plan.orderChanged ? 'order changes' : null,
+  ].filter((part) => part !== null)
+  console.info(`${plan.emulatorName}: ${summary.length > 0 ? summary.join(', ') : 'in sync'}`)
+
   for (const category of plan.categoriesToCreate) console.info(`  + category ${category.name}`)
-  for (const { item, from } of plan.categoriesToUpdate) {
-    console.info(`  ~ category ${item.name}: displayOrder ${from} -> ${item.displayOrder}`)
-  }
   for (const field of plan.fieldsToCreate) {
     console.info(
-      `  + ${field.category} / ${field.name} (${field.type}) default ${JSON.stringify(field.defaultValue)}`,
+      `  + ${field.category ?? 'Uncategorized'} / ${field.name} (${field.type}) default ${JSON.stringify(field.defaultValue)}`,
     )
   }
-  for (const { field, changes } of plan.fieldsToUpdate) {
-    for (const change of changes) {
-      console.info(
-        `  ~ ${field.name}.${change.attribute}: ${JSON.stringify(change.from)} -> ${JSON.stringify(change.to)}`,
-      )
-    }
+  for (const change of changes) {
+    console.info(
+      `  ~ ${change.name}.${change.attribute}: ${JSON.stringify(change.from)} -> ${JSON.stringify(change.to)}`,
+    )
   }
   if (plan.untouchedFields.length > 0) {
-    console.info(`  = left alone: ${plan.untouchedFields.join(', ')}`)
+    console.info(`  = not in code, left alone: ${plan.untouchedFields.join(', ')}`)
   }
 }
 
@@ -205,9 +231,10 @@ export interface EmulatorCustomFieldConfig {
 }
 
 /**
- * Creates and updates the listed categories and fields. Fields an admin added are left alone. An
- * existing field's type never changes, and a field that reports use keeps every option and the
- * whole range those reports may hold, matching the admin configuration editor.
+ * Creates and updates the listed categories and fields of the emulators this database has. Fields
+ * an admin added are left alone. An existing field's type never changes, and a field that reports
+ * use keeps every option and the whole range those reports may hold, matching the admin
+ * configuration editor. An emulator whose change would break its reports is skipped.
  */
 export async function syncCustomFieldConfigs(
   prisma: PrismaClient,
@@ -216,15 +243,27 @@ export async function syncCustomFieldConfigs(
 ) {
   await prisma.$transaction(
     async (tx) => {
+      if (options.dryRun) await tx.$executeRaw`SET TRANSACTION READ ONLY`
       const plans: CustomFieldSyncPlan[] = []
+      const missing: string[] = []
+      const refused: string[] = []
       for (const item of configs) {
         const existing = await tx.emulator.findUnique({
           where: { name: item.emulator },
           select: emulatorSelect,
         })
-        if (!existing) throw new Error(`Emulator "${item.emulator}" not found`)
-        plans.push(planCustomFieldSync(existing, item.config))
+        if (!existing) {
+          missing.push(item.emulator)
+          continue
+        }
+        try {
+          plans.push(planCustomFieldSync(existing, item.config))
+        } catch (error) {
+          refused.push(error instanceof Error ? error.message : String(error))
+        }
       }
+      if (missing.length > 0) console.warn(`Skipped, not in this database: ${missing.join(', ')}`)
+      for (const message of refused) console.error(`Skipped. ${message}`)
 
       for (const plan of plans) {
         printPlan(plan)
