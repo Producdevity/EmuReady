@@ -121,10 +121,15 @@ test.describe('Custom field template attributes', () => {
         include: { category: true },
         orderBy: { displayOrder: 'asc' },
       })
+      // A new emulator has no fields yet, so each category's fields are numbered from 0 in template order.
       expect(applied).toMatchObject(
         updatedFields.map((field) => {
           const { categoryName, ...attributes } = field
-          return { ...attributes, category: { name: categoryName } }
+          const categoryOrder = updatedFields.filter(
+            (other) =>
+              other.categoryName === categoryName && other.categoryOrder < field.categoryOrder,
+          ).length
+          return { ...attributes, categoryOrder, category: { name: categoryName } }
         }),
       )
       await expect(prisma.customFieldCategory.count({ where: { emulatorId } })).resolves.toBe(2)

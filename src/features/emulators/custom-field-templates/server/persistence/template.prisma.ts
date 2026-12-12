@@ -32,7 +32,9 @@ export const TEMPLATE_SELECT = {
 export const TEMPLATE_TARGET_SELECT = {
   id: true,
   customFieldCategories: { select: { id: true, name: true, displayOrder: true } },
-  customFieldDefinitions: { select: { name: true, displayOrder: true } },
+  customFieldDefinitions: {
+    select: { name: true, displayOrder: true, categoryId: true, categoryOrder: true },
+  },
 } satisfies Prisma.EmulatorSelect
 
 export type TemplateRecord = Prisma.CustomFieldTemplateGetPayload<{
@@ -41,3 +43,4 @@ export type TemplateRecord = Prisma.CustomFieldTemplateGetPayload<{
 export type TemplateFieldRecord = Prisma.CustomFieldTemplateFieldGetPayload<{
   select: typeof TEMPLATE_FIELD_SELECT
 }>
+export type TemplateTarget = Prisma.EmulatorGetPayload<{ select: typeof TEMPLATE_TARGET_SELECT }>

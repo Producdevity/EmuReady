@@ -8,6 +8,7 @@ import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { Prisma } from '@orm/client'
 import { toCustomFieldData } from './definition.mapper'
 import {
+  CUSTOM_FIELD_FORM_ORDER,
   CUSTOM_FIELD_LAYOUT_SELECT,
   CUSTOM_FIELD_SELECT,
   MANAGED_CUSTOM_FIELD_SELECT,
@@ -28,12 +29,7 @@ export class CustomFieldDefinitionRepository extends PrismaWriteRepository<Write
     return this.prisma.customFieldDefinition.findMany({
       where: { emulatorId },
       select: CUSTOM_FIELD_SELECT,
-      orderBy: [
-        { category: { displayOrder: 'asc' } },
-        { category: { name: 'asc' } },
-        { categoryOrder: 'asc' },
-        { displayOrder: 'asc' },
-      ],
+      orderBy: CUSTOM_FIELD_FORM_ORDER,
     })
   }
 

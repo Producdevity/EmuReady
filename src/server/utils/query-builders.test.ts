@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { ApprovalStatus, Role } from '@orm/client'
 import {
   buildShadowBanFilter,
@@ -46,7 +46,12 @@ describe('query-builders', () => {
     })
 
     it('should return shadow ban filter for unauthenticated users', () => {
-      expect(buildShadowBanFilter(null)).toEqual(buildShadowBanFilter(Role.USER))
+      vi.useFakeTimers({ now: new Date('2026-01-01T00:00:00Z') })
+      try {
+        expect(buildShadowBanFilter(null)).toEqual(buildShadowBanFilter(Role.USER))
+      } finally {
+        vi.useRealTimers()
+      }
     })
   })
 

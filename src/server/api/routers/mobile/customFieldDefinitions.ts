@@ -1,3 +1,4 @@
+import { CUSTOM_FIELD_FORM_ORDER } from '@/features/emulators/custom-field-definitions/server/persistence/definition.prisma'
 import { GetCustomFieldDefinitionsByEmulatorSchema } from '@/schemas/customFieldDefinition'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 
@@ -10,7 +11,7 @@ export const mobileCustomFieldDefinitionsRouter = createMobileTRPCRouter({
     .query(async ({ ctx, input }) => {
       return ctx.prisma.customFieldDefinition.findMany({
         where: { emulatorId: input.emulatorId },
-        orderBy: [{ categoryId: 'asc' }, { categoryOrder: 'asc' }, { displayOrder: 'asc' }],
+        orderBy: CUSTOM_FIELD_FORM_ORDER,
         include: {
           emulator: {
             select: { id: true, name: true },

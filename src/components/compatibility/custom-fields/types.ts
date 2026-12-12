@@ -13,6 +13,8 @@ export interface CompatibilityCustomFieldValue {
     rangeDecimals?: number | null
     rangeUnit?: string | null
     categoryId?: string | null
-    category?: { id: string; name: string } | null
+    categoryOrder?: number
+    displayOrder?: number
+    category?: { id: string; name: string; displayOrder?: number } | null
   }
 }

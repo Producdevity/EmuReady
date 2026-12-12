@@ -1,3 +1,4 @@
+import { CUSTOM_FIELD_FORM_ORDER } from '@/features/emulators/custom-field-definitions/server/persistence/definition.prisma'
 import { toHandheldVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
 import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
 import {
@@ -366,7 +367,7 @@ export const coreRouter = createTRPCRouter({
               id: true,
               name: true,
               customFieldDefinitions: {
-                orderBy: [{ categoryId: 'asc' }, { categoryOrder: 'asc' }, { displayOrder: 'asc' }],
+                orderBy: CUSTOM_FIELD_FORM_ORDER,
               },
             },
           },
