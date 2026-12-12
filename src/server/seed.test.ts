@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { batchOperations } from '@/server/utils/transactions'
-import devicesSeeder from '../../prisma/seeders/devicesSeeder'
+import { seedDevices } from '../../prisma/seeders/hardware/seed'
 import permissionsSeeder from '../../prisma/seeders/permissionsSeeder'
 
 vi.mock('@clerk/nextjs/server', () => ({ clerkClient: vi.fn() }))
@@ -9,7 +9,12 @@ vi.mock('@/server/prisma-client', () => ({
 }))
 vi.mock('@/server/utils/transactions', () => ({ batchOperations: vi.fn() }))
 vi.mock('../../prisma/seeders/permissionsSeeder', () => ({ default: vi.fn() }))
-vi.mock('../../prisma/seeders/devicesSeeder', () => ({ default: vi.fn() }))
+vi.mock('../../prisma/seeders/hardware/seed', () => ({
+  seedSocs: vi.fn(),
+  seedDevices: vi.fn(),
+  seedCpus: vi.fn(),
+  seedGpus: vi.fn(),
+}))
 
 const REMOTE_DATABASE_URL = 'postgresql://postgres.project:secret@pooler.example.com:5432/postgres'
 
@@ -73,7 +78,7 @@ describe('seed target', () => {
       expect(error).not.toHaveBeenCalledWith(
         expect.objectContaining({ message: expect.stringContaining('secret') }),
       )
-      expect(devicesSeeder).not.toHaveBeenCalled()
+      expect(seedDevices).not.toHaveBeenCalled()
       expect(batchOperations).not.toHaveBeenCalled()
     },
   )
@@ -85,7 +90,7 @@ describe('seed target', () => {
 
     await runSeed(['--devices-only'])
 
-    await vi.waitFor(() => expect(devicesSeeder).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(seedDevices).toHaveBeenCalledOnce())
   })
 
   it('refuses when SEED_REMOTE_DATABASE names another project on the same host', async () => {
@@ -96,7 +101,7 @@ describe('seed target', () => {
     const exit = await runSeed(['--devices-only'])
 
     await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(1))
-    expect(devicesSeeder).not.toHaveBeenCalled()
+    expect(seedDevices).not.toHaveBeenCalled()
   })
 })
 
