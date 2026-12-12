@@ -1,20 +1,17 @@
 import { createPrismaClient } from '@/server/prisma-client'
 import azaharCustomFieldsSeeder from './seeders/azaharCustomFieldsSeeder'
 import clearTestDataSeeder from './seeders/clearTestDataSeeder'
-import cpuSeeder from './seeders/cpuSeeder'
 import customFieldConfigsSeeder from './seeders/customFieldConfigsSeeder'
 import customFieldTemplatesSeeder from './seeders/customFieldTemplatesSeeder'
-import devicesSeeder from './seeders/devicesSeeder'
 import edenCustomFieldsSeeder from './seeders/edenCustomFieldsSeeder'
 import emulatorsSeeder from './seeders/emulatorsSeeder'
 import gamenativeCustomFieldsSeeder from './seeders/gamenativeCustomFieldsSeeder'
 import gamesSeeder from './seeders/gamesSeeder'
-import gpuSeeder from './seeders/gpuSeeder'
+import { seedCpus, seedDevices, seedGpus, seedSocs } from './seeders/hardware/seed'
 import listingsSeeder from './seeders/listingsSeeder'
 import pcListingsSeeder from './seeders/pcListingsSeeder'
 import performanceScalesSeeder from './seeders/performanceScalesSeeder'
 import permissionsSeeder from './seeders/permissionsSeeder'
-import socSeeder from './seeders/socSeeder'
 import systemsSeeder from './seeders/systemsSeeder'
 import userModerationFixturesSeeder from './seeders/userModerationFixturesSeeder'
 import usersSeeder, { refuseLiveClerkKey } from './seeders/usersSeeder'
@@ -125,7 +122,7 @@ async function main() {
   if (seedSocsOnly) {
     console.info('🌱 Seeding SoCs only...')
     try {
-      await socSeeder(prisma)
+      await seedSocs(prisma)
       console.info('✅ SoCs seeded successfully!')
     } catch (error) {
       console.error('❌ Error seeding SoCs:', error)
@@ -139,7 +136,9 @@ async function main() {
   if (seedDevicesOnly) {
     console.info('🌱 Seeding devices only...')
     try {
-      await devicesSeeder(prisma)
+      // Devices reference SoCs by name, so a fresh database needs the SoCs first.
+      await seedSocs(prisma)
+      await seedDevices(prisma)
       console.info('✅ Devices seeded successfully!')
     } catch (error) {
       console.error('❌ Error seeding devices:', error)
@@ -185,7 +184,7 @@ async function main() {
   if (seedCpusOnly) {
     console.info('🌱 Seeding CPUs only...')
     try {
-      await cpuSeeder(prisma)
+      await seedCpus(prisma)
       console.info('✅ CPUs seeded successfully!')
     } catch (error) {
       console.error('❌ Error seeding CPUs:', error)
@@ -213,7 +212,7 @@ async function main() {
   if (seedGpusOnly) {
     console.info('🌱 Seeding GPUs only...')
     try {
-      await gpuSeeder(prisma)
+      await seedGpus(prisma)
       console.info('✅ GPUs seeded successfully!')
     } catch (error) {
       console.error('❌ Error seeding GPUs:', error)
@@ -249,10 +248,10 @@ async function main() {
     await gamenativeCustomFieldsSeeder(prisma)
     await customFieldConfigsSeeder(prisma)
     await customFieldTemplatesSeeder(prisma)
-    await socSeeder(prisma)
-    await cpuSeeder(prisma)
-    await gpuSeeder(prisma)
-    await devicesSeeder(prisma)
+    await seedSocs(prisma)
+    await seedCpus(prisma)
+    await seedGpus(prisma)
+    await seedDevices(prisma)
     await gamesSeeder(prisma)
     await listingsSeeder(prisma)
     await pcListingsSeeder(prisma)
