@@ -3,7 +3,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Filter, FilterX, Sparkles } from 'lucide-react'
 import { useState } from 'react'
-import { isNullish } from 'remeda'
 import { DetailFieldRow } from '@/app/listings/components/shared/details/DetailFieldRow'
 import { isDefaultValue } from '@/app/listings/components/shared/utils/isDefaultValue'
 import {
@@ -15,6 +14,7 @@ import storageKeys from '@/data/storageKeys'
 import { useLocalStorage } from '@/hooks'
 import { cn } from '@/lib/utils'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
+import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import { sortCustomFieldsByCategory } from '@/utils/sortCustomFields'
 import { formatCountLabel } from '@/utils/text'
 
@@ -38,7 +38,7 @@ export function CustomFieldsSection(props: Props) {
 
   if (!hasFields) return null
 
-  const nonNullFields = props.fieldValues.filter((fv) => !isNullish(fv.value) && fv.value !== '')
+  const nonNullFields = props.fieldValues.filter((fv) => !isCustomFieldValueEmpty(fv.value))
   const customizedFields = nonNullFields.filter((fv) => !isDefaultValue(fv))
   const defaultFields = nonNullFields.filter((fv) => isDefaultValue(fv))
 

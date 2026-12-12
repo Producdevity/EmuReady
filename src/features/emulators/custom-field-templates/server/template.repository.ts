@@ -116,16 +116,13 @@ export class CustomFieldTemplateRepository extends PrismaWriteRepository<WriteCo
   createField(
     emulatorId: string,
     field: z.output<typeof TemplateFieldSchema>,
-    categoryId: string | null,
-    displayOrder: number,
+    placement: { categoryId: string | null; categoryOrder: number; displayOrder: number },
   ) {
     return this.prisma.customFieldDefinition.create({
       data: {
         ...toFieldAttributes(field),
         emulatorId,
-        categoryId,
-        categoryOrder: field.categoryOrder,
-        displayOrder,
+        ...placement,
       },
       select: { id: true },
     })

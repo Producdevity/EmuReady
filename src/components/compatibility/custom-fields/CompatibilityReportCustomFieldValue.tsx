@@ -44,6 +44,13 @@ function formatDriverVersion(value: string): string {
   }
 }
 
+/** Older reports store some range answers as text: "85" formats like 85, "1280x960" stays as written. */
+function toRangeNumber(value: unknown): number | null {
+  if (isNumber(value)) return value
+  if (typeof value !== 'string' || !/^-?\d+(\.\d+)?$/.test(value.trim())) return null
+  return Number(value)
+}
+
 export function CompatibilityReportCustomFieldValue(props: Props) {
   switch (props.fieldValue.customFieldDefinition.type) {
     case CustomFieldType.BOOLEAN:
@@ -61,13 +68,11 @@ export function CompatibilityReportCustomFieldValue(props: Props) {
     }
 
     case CustomFieldType.RANGE: {
-      if (isNumber(props.fieldValue.value)) {
+      const value = toRangeNumber(props.fieldValue.value)
+      if (value !== null) {
         const decimals = props.fieldValue.customFieldDefinition.rangeDecimals ?? 0
         const unit = props.fieldValue.customFieldDefinition.rangeUnit ?? ''
-        const formatted =
-          decimals > 0
-            ? props.fieldValue.value.toFixed(decimals)
-            : Math.round(props.fieldValue.value).toString()
+        const formatted = decimals > 0 ? value.toFixed(decimals) : Math.round(value).toString()
         return (
           <Badge>
             {formatted}
