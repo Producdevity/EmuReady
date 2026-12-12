@@ -1,4 +1,5 @@
 import { Controller, type FieldValues } from 'react-hook-form'
+import { RANGE_FALLBACK } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { parseRangeAnswer } from '@/utils/custom-fields'
 import {
   CustomFieldLayout,
@@ -28,8 +29,8 @@ export function CustomFieldTypeRange<TFieldValues extends FieldValues>(
             value={parseRangeAnswer(field.value)}
             onChange={field.onChange}
             onBlur={field.onBlur}
-            min={props.fieldDef.rangeMin ?? 0}
-            max={props.fieldDef.rangeMax ?? 100}
+            min={props.fieldDef.rangeMin ?? RANGE_FALLBACK.min}
+            max={props.fieldDef.rangeMax ?? RANGE_FALLBACK.max}
             decimals={props.fieldDef.rangeDecimals ?? 0}
             unit={props.fieldDef.rangeUnit ?? ''}
           />

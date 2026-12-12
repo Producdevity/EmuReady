@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import { type CustomFieldConfig } from '@/features/emulators/custom-field-config/shared/config.schemas'
 import { CustomFieldType } from '@orm'
-import { defineCustomFieldConfig, type CustomFieldSeed } from '../config'
+import xendroidPlusUpstream from './xendroid-plus.upstream.json'
+import xendroidUpstream from './xendroid.upstream.json'
+import { defineCustomFieldConfig, type CustomFieldSeed } from '../../config'
 import {
   AVERAGE_FPS_FIELD,
   DRIVER_VERSION_FIELD,
@@ -9,9 +11,7 @@ import {
   GAME_VERSION_FIELD,
   MEDIA_URL_FIELD,
   YOUTUBE_FIELD,
-} from '../reportFields'
-import xendroidPlusUpstream from './xendroid-plus.upstream.json'
-import xendroidUpstream from './xendroid.upstream.json'
+} from '../../reportFields'
 
 // Every setting in the emulator's settings screens, in screen order, at the recorded commit.
 // `default` is what a fresh install uses: the bundled default_config.toml value, or the native

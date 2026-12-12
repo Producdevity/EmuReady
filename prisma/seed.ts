@@ -1,11 +1,8 @@
 import { createPrismaClient } from '@/server/prisma-client'
-import azaharCustomFieldsSeeder from './seeders/azaharCustomFieldsSeeder'
 import clearTestDataSeeder from './seeders/clearTestDataSeeder'
 import customFieldConfigsSeeder from './seeders/customFieldConfigsSeeder'
 import customFieldTemplatesSeeder from './seeders/customFieldTemplatesSeeder'
-import edenCustomFieldsSeeder from './seeders/edenCustomFieldsSeeder'
 import emulatorsSeeder from './seeders/emulatorsSeeder'
-import gamenativeCustomFieldsSeeder from './seeders/gamenativeCustomFieldsSeeder'
 import gamesSeeder from './seeders/gamesSeeder'
 import { seedCpus, seedDevices, seedGpus, seedSocs } from './seeders/hardware/seed'
 import listingsSeeder from './seeders/listingsSeeder'
@@ -167,9 +164,6 @@ async function main() {
     console.info('🌱 Seeding custom fields only...')
     try {
       await customFieldTemplatesSeeder(prisma)
-      await azaharCustomFieldsSeeder(prisma)
-      await edenCustomFieldsSeeder(prisma)
-      await gamenativeCustomFieldsSeeder(prisma)
       await customFieldConfigsSeeder(prisma)
       console.info('✅ Custom fields seeded successfully!')
     } catch (error) {
@@ -243,9 +237,6 @@ async function main() {
     await emulatorsSeeder(prisma)
     await usersSeeder(prisma)
     await userModerationFixturesSeeder(prisma)
-    await azaharCustomFieldsSeeder(prisma)
-    await edenCustomFieldsSeeder(prisma)
-    await gamenativeCustomFieldsSeeder(prisma)
     await customFieldConfigsSeeder(prisma)
     await customFieldTemplatesSeeder(prisma)
     await seedSocs(prisma)

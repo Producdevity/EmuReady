@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { createPrismaClient } from '@/server/prisma-client'
-import customFieldConfigsSeeder, {
-  CUSTOM_FIELD_CONFIGS,
-} from '../../prisma/seeders/customFieldConfigsSeeder'
+import { CUSTOM_FIELD_CONFIGS } from '../../prisma/seeders/custom-fields/emulators'
+import customFieldConfigsSeeder from '../../prisma/seeders/customFieldConfigsSeeder'
 
 const db = createPrismaClient()
 const emulatorIds: string[] = []

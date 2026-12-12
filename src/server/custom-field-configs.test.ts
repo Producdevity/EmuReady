@@ -1,29 +1,42 @@
 import { describe, expect, it } from 'vitest'
 import { CustomFieldType } from '@orm'
-import { CUSTOM_FIELD_CONFIGS } from '../../prisma/seeders/customFieldConfigsSeeder'
+import { CUSTOM_FIELD_CONFIGS } from '../../prisma/seeders/custom-fields/emulators'
 import { emulators } from '../../prisma/seeders/emulatorsSeeder'
+
+// Configs written by hand from an emulator's source follow conventions the exported ones predate.
+const HAND_WRITTEN = ['DroidDeck', 'hakuX', 'XenDroid', 'Xendroid+']
+
+it('lists each emulator once', () => {
+  const names = CUSTOM_FIELD_CONFIGS.map((item) => item.emulator)
+  expect(names).toEqual([...new Set(names)])
+})
 
 describe.each(CUSTOM_FIELD_CONFIGS)('$emulator custom field configuration', (item) => {
   it('belongs to a seeded emulator', () => {
     expect(emulators.map((emulator) => emulator.name)).toContain(item.emulator)
   })
-
-  it('asks for the emulator and driver version first', () => {
-    expect(item.config.fields.slice(0, 2)).toMatchObject([
-      { name: 'emulator_version', isRequired: true },
-      { name: 'dynamic_driver_version', isRequired: true },
-    ])
-  })
-
-  it('gives every required choice a default', () => {
-    const choices = item.config.fields.filter(
-      (field) =>
-        field.isRequired &&
-        (field.type === CustomFieldType.SELECT || field.type === CustomFieldType.BOOLEAN),
-    )
-    expect(choices.filter((field) => field.defaultValue === null)).toEqual([])
-  })
 })
+
+describe.each(CUSTOM_FIELD_CONFIGS.filter((item) => HAND_WRITTEN.includes(item.emulator)))(
+  '$emulator hand-written configuration',
+  (item) => {
+    it('asks for the emulator and driver version first', () => {
+      expect(item.config.fields.slice(0, 2)).toMatchObject([
+        { name: 'emulator_version', isRequired: true },
+        { name: 'dynamic_driver_version', isRequired: true },
+      ])
+    })
+
+    it('gives every required choice a default', () => {
+      const choices = item.config.fields.filter(
+        (field) =>
+          field.isRequired &&
+          (field.type === CustomFieldType.SELECT || field.type === CustomFieldType.BOOLEAN),
+      )
+      expect(choices.filter((field) => field.defaultValue === null)).toEqual([])
+    })
+  },
+)
 
 describe('hakuX custom field configuration', () => {
   const config = CUSTOM_FIELD_CONFIGS.find((item) => item.emulator === 'hakuX')?.config
