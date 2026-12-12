@@ -1,10 +1,11 @@
 import { isDeepStrictEqual } from 'node:util'
+import { toConfigField } from '@/features/emulators/custom-field-config/server/config.mapper'
 import {
   type ConfigField,
   type CustomFieldConfig,
 } from '@/features/emulators/custom-field-config/shared/config.schemas'
+import { findIncompatibleChange } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { Prisma, type PrismaClient } from '@orm/client'
-import { buildCustomFieldConfig, XENDROID_UPSTREAM_SNAPSHOTS } from './xendroid/definitions'
 
 const MANAGED_ATTRIBUTES = [
   'label',
@@ -42,6 +43,7 @@ const emulatorSelect = {
       isRequired: true,
       displayOrder: true,
       categoryOrder: true,
+      _count: { select: { listingValues: true, pcListingValues: true } },
     },
   },
 } satisfies Prisma.EmulatorSelect
@@ -73,15 +75,18 @@ export function planCustomFieldSync(existing: ExistingEmulator, config: CustomFi
   const fieldByName = new Map(existing.customFieldDefinitions.map((item) => [item.name, item]))
   const managedNames = new Set(config.fields.map((field) => field.name))
 
-  const typeConflicts = config.fields.flatMap((field) => {
+  const conflicts = config.fields.flatMap((field) => {
     const current = fieldByName.get(field.name)
-    return current && current.type !== field.type
-      ? [`${field.name} is ${current.type}, expected ${field.type}`]
-      : []
+    if (!current) return []
+    if (current.type !== field.type)
+      return [`${field.name} is ${current.type}, expected ${field.type}`]
+    if (current._count.listingValues + current._count.pcListingValues === 0) return []
+    const change = findIncompatibleChange(toConfigField(current), field)
+    return change ? [`cannot ${change} ${field.name} because reports use it`] : []
   })
-  if (typeConflicts.length > 0) {
+  if (conflicts.length > 0) {
     throw new Error(
-      `${existing.name}: refusing to change the type of existing custom fields: ${typeConflicts.join('; ')}`,
+      `${existing.name}: refusing to change custom fields that would break existing reports: ${conflicts.join('; ')}`,
     )
   }
 
@@ -194,20 +199,31 @@ async function applyPlan(tx: Prisma.TransactionClient, plan: CustomFieldSyncPlan
   }
 }
 
-export default async function xendroidCustomFieldsSeeder(
+export interface EmulatorCustomFieldConfig {
+  emulator: string
+  config: CustomFieldConfig
+}
+
+/**
+ * Creates and updates the listed categories and fields. Fields an admin added are left alone. An
+ * existing field's type never changes, and a field that reports use keeps every option and the
+ * whole range those reports may hold, matching the admin configuration editor.
+ */
+export async function syncCustomFieldConfigs(
   prisma: PrismaClient,
+  configs: readonly EmulatorCustomFieldConfig[],
   options: { dryRun?: boolean } = {},
 ) {
   await prisma.$transaction(
     async (tx) => {
       const plans: CustomFieldSyncPlan[] = []
-      for (const snapshot of XENDROID_UPSTREAM_SNAPSHOTS) {
+      for (const item of configs) {
         const existing = await tx.emulator.findUnique({
-          where: { name: snapshot.emulator },
+          where: { name: item.emulator },
           select: emulatorSelect,
         })
-        if (!existing) throw new Error(`Emulator "${snapshot.emulator}" not found`)
-        plans.push(planCustomFieldSync(existing, buildCustomFieldConfig(snapshot)))
+        if (!existing) throw new Error(`Emulator "${item.emulator}" not found`)
+        plans.push(planCustomFieldSync(existing, item.config))
       }
 
       for (const plan of plans) {
@@ -217,7 +233,5 @@ export default async function xendroidCustomFieldsSeeder(
     },
     { timeout: 60_000 },
   )
-  console.info(
-    options.dryRun ? 'Dry run: nothing was written' : 'XenDroid custom fields are in sync',
-  )
+  console.info(options.dryRun ? 'Dry run: nothing was written' : 'Custom fields are in sync')
 }
