@@ -24,6 +24,7 @@ export const analyticsEvents = {
       'soc',
       'cpu',
       'gpu',
+      'os',
       'emulator',
       'performance',
       'my_reports',

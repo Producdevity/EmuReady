@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PcOs } from '@orm'
 
 export const GAME_REPORTS_PAGE_SIZE = { default: 20, max: 50 } as const
 
@@ -54,5 +55,32 @@ export type GameReportsCursor = Pick<z.output<typeof GameReportSchema>, 'created
 
 export const GameReportsPageSchema = z.object({
   items: z.array(GameReportSchema),
+  nextCursor: z.string().nullable(),
+})
+
+const HardwareNameSchema = z.object({
+  modelName: z.string(),
+  brand: z.object({ name: z.string() }),
+})
+
+export const PcGameReportSchema = z.object({
+  id: z.string().uuid(),
+  cpuId: z.string().uuid(),
+  gpuId: z.string().uuid().nullable(),
+  emulatorId: z.string().uuid(),
+  os: z.nativeEnum(PcOs),
+  notes: z.string().nullable(),
+  createdAt: z.date(),
+  upVotes: z.number().int().min(0),
+  downVotes: z.number().int().min(0),
+  successRate: z.number().min(0).max(1),
+  cpu: HardwareNameSchema,
+  gpu: HardwareNameSchema.nullable(),
+  emulator: z.object({ name: z.string() }),
+  performance: z.object({ label: z.string(), rank: z.number().int() }),
+})
+
+export const PcGameReportsPageSchema = z.object({
+  items: z.array(PcGameReportSchema),
   nextCursor: z.string().nullable(),
 })

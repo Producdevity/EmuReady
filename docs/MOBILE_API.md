@@ -1,11 +1,11 @@
 # EmuReady Public Integration API (mobile-compatible tRPC)
 
-*Auto-generated on: 2026-12-11T03:19:16.170Z*
+*Auto-generated on: 2026-12-13T15:08:18.181Z*
 
 ## Summary
-- **Total Endpoints**: 115
-- **Public Endpoints**: 67
-- **Protected Endpoints**: 48
+- **Total Endpoints**: 123
+- **Public Endpoints**: 69
+- **Protected Endpoints**: 54
 - **OpenAPI Version**: 3.0.0
 
 ## Base URL
@@ -348,144 +348,158 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 47. **get**
 - **Method**: GET
 - **Path**: `/pcListings.get`
-- **Description**: Get PC listings with pagination and filtering
+- **Description**: Get approved PC reports, newest first, with optional filters.
 - **Tags**: pcListings
 
 
-#### 48. **cpus**
+#### 48. **byGamePaged**
+- **Method**: GET
+- **Path**: `/pcListings.byGamePaged`
+- **Description**: Get a page of a game's PC reports, newest first. Pass the returned nextCursor to read the next page.
+- **Tags**: pcListings
+
+
+#### 49. **comments**
+- **Method**: GET
+- **Path**: `/pcListings.comments`
+- **Description**: Get every visible comment of a PC report, oldest first, with parentId for nesting replies.
+- **Tags**: pcListings
+
+
+#### 50. **cpus**
 - **Method**: GET
 - **Path**: `/pcListings.cpus`
 - **Description**: Get CPUs for PC compatibility report filters.
 - **Tags**: pcListings
 
 
-#### 49. **gpus**
+#### 51. **gpus**
 - **Method**: GET
 - **Path**: `/pcListings.gpus`
 - **Description**: Get GPUs for PC compatibility report filters.
 - **Tags**: pcListings
 
 
-#### 50. **searchGameImages**
+#### 52. **searchGameImages**
 - **Method**: GET
 - **Path**: `/rawg.searchGameImages`
 - **Description**: Search for game images in RAWG database
 - **Tags**: rawg
 
 
-#### 51. **searchGames**
+#### 53. **searchGames**
 - **Method**: GET
 - **Path**: `/rawg.searchGames`
 - **Description**: Search for games in RAWG database
 - **Tags**: rawg
 
 
-#### 52. **getGameImages**
+#### 54. **getGameImages**
 - **Method**: GET
 - **Path**: `/rawg.getGameImages`
 - **Description**: Get game images by ID
 - **Tags**: rawg
 
 
-#### 53. **getFollowers**
+#### 55. **getFollowers**
 - **Method**: GET
 - **Path**: `/social.getFollowers`
 - **Description**: getFollowers - social
 - **Tags**: social
 
 
-#### 54. **getFollowing**
+#### 56. **getFollowing**
 - **Method**: GET
 - **Path**: `/social.getFollowing`
 - **Description**: getFollowing - social
 - **Tags**: social
 
 
-#### 55. **isFollowing**
+#### 57. **isFollowing**
 - **Method**: GET
 - **Path**: `/social.isFollowing`
 - **Description**: isFollowing - social
 - **Tags**: social
 
 
-#### 56. **getFollowCounts**
+#### 58. **getFollowCounts**
 - **Method**: GET
 - **Path**: `/social.getFollowCounts`
 - **Description**: getFollowCounts - social
 - **Tags**: social
 
 
-#### 57. **getBulkFollowStatuses**
+#### 59. **getBulkFollowStatuses**
 - **Method**: GET
 - **Path**: `/social.getBulkFollowStatuses`
 - **Description**: getBulkFollowStatuses - social
 - **Tags**: social
 
 
-#### 58. **getRelationshipStatus**
+#### 60. **getRelationshipStatus**
 - **Method**: GET
 - **Path**: `/social.getRelationshipStatus`
 - **Description**: getRelationshipStatus - social
 - **Tags**: social
 
 
-#### 59. **get**
+#### 61. **get**
 - **Method**: GET
 - **Path**: `/socs.get`
 - **Description**: Get SoCs with search, filtering, and pagination
 - **Tags**: socs
 
 
-#### 60. **getById**
+#### 62. **getById**
 - **Method**: GET
 - **Path**: `/socs.getById`
 - **Description**: Get SoC by ID
 - **Tags**: socs
 
 
-#### 61. **searchGameImages**
+#### 63. **searchGameImages**
 - **Method**: GET
 - **Path**: `/tgdb.searchGameImages`
 - **Description**: Search for game images in TGDB database
 - **Tags**: tgdb
 
 
-#### 62. **searchGames**
+#### 64. **searchGames**
 - **Method**: GET
 - **Path**: `/tgdb.searchGames`
 - **Description**: Search for games in TGDB database
 - **Tags**: tgdb
 
 
-#### 63. **getGameImageUrls**
+#### 65. **getGameImageUrls**
 - **Method**: GET
 - **Path**: `/tgdb.getGameImageUrls`
 - **Description**: Get game image URLs for a specific game
 - **Tags**: tgdb
 
 
-#### 64. **getGameImages**
+#### 66. **getGameImages**
 - **Method**: GET
 - **Path**: `/tgdb.getGameImages`
 - **Description**: Get game images by game IDs
 - **Tags**: tgdb
 
 
-#### 65. **getPlatforms**
+#### 67. **getPlatforms**
 - **Method**: GET
 - **Path**: `/tgdb.getPlatforms`
 - **Description**: Get available platforms from TGDB
 - **Tags**: tgdb
 
 
-#### 66. **userInfo**
+#### 68. **userInfo**
 - **Method**: GET
 - **Path**: `/trust.userInfo`
 - **Description**: Get trust info for a specific user (public)
 - **Tags**: trust
 
 
-#### 67. **byId**
+#### 69. **byId**
 - **Method**: GET
 - **Path**: `/users.byId`
 - **Description**: Get user profile by ID (public user profiles)
@@ -678,6 +692,60 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 #### 22. **create**
 - **Method**: POST
+- **Path**: `/pcListingReports.create`
+- **Description**: create - pcListingReports
+- **Tags**: pcListingReports
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
+- **Authentication**: Bearer token required
+
+#### 23. **vote**
+- **Method**: POST
+- **Path**: `/pcListings.vote`
+- **Description**: Vote on a PC report. Repeating the current vote removes it.
+- **Tags**: pcListings
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
+- **Authentication**: Bearer token required
+
+#### 24. **createComment**
+- **Method**: POST
+- **Path**: `/pcListings.createComment`
+- **Description**: createComment - pcListings
+- **Tags**: pcListings
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
+- **Authentication**: Bearer token required
+
+#### 25. **updateComment**
+- **Method**: POST
+- **Path**: `/pcListings.updateComment`
+- **Description**: updateComment - pcListings
+- **Tags**: pcListings
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
+- **Authentication**: Bearer token required
+
+#### 26. **deleteComment**
+- **Method**: POST
+- **Path**: `/pcListings.deleteComment`
+- **Description**: deleteComment - pcListings
+- **Tags**: pcListings
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
+- **Authentication**: Bearer token required
+
+#### 27. **voteComment**
+- **Method**: POST
+- **Path**: `/pcListings.voteComment`
+- **Description**: Vote on a PC report comment. Repeating the current vote, or voting null, removes it.
+- **Tags**: pcListings
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
+- **Authentication**: Bearer token required
+
+#### 28. **create**
+- **Method**: POST
 - **Path**: `/pcListings.create`
 - **Description**: Create a new PC listing
 - **Tags**: pcListings
@@ -685,7 +753,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 23. **update**
+#### 29. **update**
 - **Method**: POST
 - **Path**: `/pcListings.update`
 - **Description**: Change the performance, memory, operating system, notes and custom fields of a PC report. The game, CPU, GPU and emulator are fixed once a report exists; a request that contains them is refused.
@@ -694,7 +762,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 24. **get**
+#### 30. **get**
 - **Method**: GET
 - **Path**: `/pcPresets.get`
 - **Description**: Get current user's PC presets
@@ -702,7 +770,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 25. **create**
+#### 31. **create**
 - **Method**: POST
 - **Path**: `/pcPresets.create`
 - **Description**: Create a new PC preset
@@ -711,7 +779,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 26. **update**
+#### 32. **update**
 - **Method**: POST
 - **Path**: `/pcPresets.update`
 - **Description**: Update an existing PC preset
@@ -720,7 +788,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 27. **delete**
+#### 33. **delete**
 - **Method**: POST
 - **Path**: `/pcPresets.delete`
 - **Description**: Delete a PC preset
@@ -729,7 +797,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 28. **get**
+#### 34. **get**
 - **Method**: GET
 - **Path**: `/preferences.get`
 - **Description**: get - preferences
@@ -737,7 +805,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 29. **update**
+#### 35. **update**
 - **Method**: POST
 - **Path**: `/preferences.update`
 - **Description**: update - preferences
@@ -746,7 +814,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 30. **addDevice**
+#### 36. **addDevice**
 - **Method**: POST
 - **Path**: `/preferences.addDevice`
 - **Description**: addDevice - preferences
@@ -755,7 +823,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 31. **removeDevice**
+#### 37. **removeDevice**
 - **Method**: POST
 - **Path**: `/preferences.removeDevice`
 - **Description**: removeDevice - preferences
@@ -764,7 +832,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 32. **bulkUpdateDevices**
+#### 38. **bulkUpdateDevices**
 - **Method**: POST
 - **Path**: `/preferences.bulkUpdateDevices`
 - **Description**: bulkUpdateDevices - preferences
@@ -773,7 +841,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 33. **bulkUpdateSocs**
+#### 39. **bulkUpdateSocs**
 - **Method**: POST
 - **Path**: `/preferences.bulkUpdateSocs`
 - **Description**: bulkUpdateSocs - preferences
@@ -782,7 +850,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 34. **currentProfile**
+#### 40. **currentProfile**
 - **Method**: GET
 - **Path**: `/preferences.currentProfile`
 - **Description**: currentProfile - preferences
@@ -790,7 +858,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 35. **profile**
+#### 41. **profile**
 - **Method**: GET
 - **Path**: `/preferences.profile`
 - **Description**: profile - preferences
@@ -798,7 +866,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 36. **updateProfile**
+#### 42. **updateProfile**
 - **Method**: POST
 - **Path**: `/preferences.updateProfile`
 - **Description**: updateProfile - preferences
@@ -807,7 +875,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 37. **follow**
+#### 43. **follow**
 - **Method**: POST
 - **Path**: `/social.follow`
 - **Description**: follow - social
@@ -815,7 +883,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 38. **unfollow**
+#### 44. **unfollow**
 - **Method**: POST
 - **Path**: `/social.unfollow`
 - **Description**: unfollow - social
@@ -823,7 +891,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 39. **removeFollower**
+#### 45. **removeFollower**
 - **Method**: POST
 - **Path**: `/social.removeFollower`
 - **Description**: removeFollower - social
@@ -831,7 +899,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 40. **sendFriendRequest**
+#### 46. **sendFriendRequest**
 - **Method**: POST
 - **Path**: `/social.sendFriendRequest`
 - **Description**: sendFriendRequest - social
@@ -839,7 +907,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 41. **respondFriendRequest**
+#### 47. **respondFriendRequest**
 - **Method**: POST
 - **Path**: `/social.respondFriendRequest`
 - **Description**: respondFriendRequest - social
@@ -847,7 +915,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 42. **getFriendRequests**
+#### 48. **getFriendRequests**
 - **Method**: GET
 - **Path**: `/social.getFriendRequests`
 - **Description**: getFriendRequests - social
@@ -855,7 +923,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 43. **getFriends**
+#### 49. **getFriends**
 - **Method**: GET
 - **Path**: `/social.getFriends`
 - **Description**: getFriends - social
@@ -863,7 +931,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 44. **blockUser**
+#### 50. **blockUser**
 - **Method**: POST
 - **Path**: `/social.blockUser`
 - **Description**: blockUser - social
@@ -871,7 +939,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 45. **unblockUser**
+#### 51. **unblockUser**
 - **Method**: POST
 - **Path**: `/social.unblockUser`
 - **Description**: unblockUser - social
@@ -879,7 +947,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 46. **getBlockedUsers**
+#### 52. **getBlockedUsers**
 - **Method**: GET
 - **Path**: `/social.getBlockedUsers`
 - **Description**: getBlockedUsers - social
@@ -887,7 +955,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 47. **getActivityFeed**
+#### 53. **getActivityFeed**
 - **Method**: GET
 - **Path**: `/social.getActivityFeed`
 - **Description**: getActivityFeed - social
@@ -895,7 +963,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 48. **myInfo**
+#### 54. **myInfo**
 - **Method**: GET
 - **Path**: `/trust.myInfo`
 - **Description**: Get current user's trust score and level

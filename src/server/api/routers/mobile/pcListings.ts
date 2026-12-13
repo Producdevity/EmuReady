@@ -9,153 +9,148 @@ import {
   MobilePcListingGpusSchema,
 } from '@/features/hardware/gpu/shared/gpu.schemas'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
+import { createGameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
+import {
+  GetGameReportsPageSchema,
+  PcGameReportsPageSchema,
+} from '@/features/reports/game-reports/shared/game-reports.schemas'
+import { createPcReportVotesService } from '@/features/reports/pc-reports/server/pc-report-votes.service'
+import { createPcReportsService } from '@/features/reports/pc-reports/server/pc-reports.service'
+import {
+  CreateMobilePcReportCommentSchema,
+  GetMobilePcReportCommentsSchema,
+  GetMobilePcReportsSchema,
+  MobilePcReportCommentThreadSchema,
+  MobilePcReportDetailSchema,
+  MobilePcReportsPageSchema,
+  MobilePcReportVoteResultSchema,
+  PcReportCommentVoteResultSchema,
+} from '@/features/reports/pc-reports/shared/pc-reports.schemas'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
-import { CreatePcListingSchema, GetPcListingsSchema, UpdatePcListingSchema } from '@/schemas/mobile'
-import { GetPcListingByIdSchema } from '@/schemas/pcListing'
+import {
+  CreatePcListingSchema,
+  DeleteCommentSchema,
+  UpdateCommentSchema,
+  UpdatePcListingSchema,
+  VoteCommentSchema,
+} from '@/schemas/mobile'
+import { GetPcListingByIdSchema, VotePcListingSchema } from '@/schemas/pcListing'
 import {
   createMobileTRPCRouter,
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
-import { pcListingInclude, buildPcListingWhere } from '@/server/api/utils/pcListingHelpers'
 import { invalidatePcListingSeo } from '@/server/cache/invalidation'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
+import { ReportCommentService } from '@/server/services/report-comment.service'
 import { listingStatsCache } from '@/server/utils/cache'
-import { paginate } from '@/server/utils/pagination'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { isModerator } from '@/utils/permissions'
-import { Prisma, ApprovalStatus, TrustAction } from '@orm/client'
+import { ApprovalStatus, TrustAction } from '@orm/client'
 
 export const mobilePcListingsRouter = createMobileTRPCRouter({
   /**
    * Get a single PC listing by ID (mobile)
    * Matches web visibility rules and returns materialized stats + userVote
    */
-  byId: mobilePublicProcedure.input(GetPcListingByIdSchema).query(async ({ ctx, input }) => {
-    const canSeeBannedUsers = ctx.session?.user ? isModerator(ctx.session.user.role) : false
-
-    const repository = new PcListingsRepository(ctx.prisma)
-    const pcListing = await repository.getByIdWithDetails(
-      input.id,
-      canSeeBannedUsers,
-      ctx.viewerId ?? undefined,
-    )
-
-    if (!pcListing) return ResourceError.pcListing.notFound()
-
-    // Return as-is; forDetails include already provides _count with votes/comments and successRate.
-    // We expose userVote from repository computation, no raw votes array here.
-    return pcListing
-  }),
-  /**
-   * Get PC listings with pagination and filtering
-   */
-  get: mobilePublicProcedure.input(GetPcListingsSchema).query(async ({ ctx, input }) => {
-    const {
-      page,
-      limit,
-      gameId,
-      systemId,
-      cpuId,
-      gpuId,
-      emulatorId,
-      os,
-      search,
-      minMemory,
-      maxMemory,
-    } = input
-    const actualOffset = (page - 1) * limit
-    const mode = Prisma.QueryMode.insensitive
-
-    const canSeeBannedUsers = ctx.session?.user ? isModerator(ctx.session.user.role) : false
-
-    // Build where clause with proper search filtering
-    const baseWhere: Record<string, unknown> = {
-      status: ApprovalStatus.APPROVED,
-      game: {
-        status: ApprovalStatus.APPROVED,
-        // Filter NSFW content based on user preferences
-        ...(ctx.session?.user?.showNsfw ? {} : { isErotic: false }),
-      },
-    }
-
-    if (gameId) baseWhere.gameId = gameId
-    if (cpuId) baseWhere.cpuId = cpuId
-    if (gpuId) baseWhere.gpuId = gpuId
-    if (emulatorId) baseWhere.emulatorId = emulatorId
-    if (os) baseWhere.os = os
-    if (systemId) {
-      baseWhere.game = {
-        ...(baseWhere.game || {}),
-        systemId,
-      }
-    }
-
-    // Add memory filtering
-    if (minMemory !== undefined || maxMemory !== undefined) {
-      baseWhere.memorySize = {
-        ...(minMemory !== undefined ? { gte: minMemory } : {}),
-        ...(maxMemory !== undefined ? { lte: maxMemory } : {}),
-      }
-    }
-
-    // Add search filtering at database level
-    if (search) {
-      baseWhere.OR = [
-        { game: { title: { contains: search, mode } } },
-        { notes: { contains: search, mode } },
-      ]
-    }
-
-    // Apply banned user filtering
-    const where = buildPcListingWhere(
-      baseWhere,
-      canSeeBannedUsers,
-      ctx.session?.user?.role,
-      ctx.viewerId ?? undefined,
-      await createUserBlockService(ctx.prisma).hiddenUserIds(ctx.viewerId),
-    )
-
-    const [pcListings, total] = await Promise.all([
-      ctx.prisma.pcListing.findMany({
-        where,
-        skip: actualOffset,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        include: pcListingInclude,
+  byId: mobilePublicProcedure
+    .input(GetPcListingByIdSchema)
+    .output(MobilePcReportDetailSchema)
+    .query(({ ctx, input }) =>
+      createPcReportsService(ctx.prisma).detail(input.id, {
+        id: ctx.viewerId,
+        role: ctx.session?.user?.role,
       }),
-      ctx.prisma.pcListing.count({ where }),
-    ])
+    ),
+  /**
+   * Get approved PC reports, newest first, with optional filters.
+   */
+  get: mobilePublicProcedure
+    .input(GetMobilePcReportsSchema)
+    .output(MobilePcReportsPageSchema)
+    .query(({ ctx, input }) =>
+      createPcReportsService(ctx.prisma).page(input, {
+        id: ctx.viewerId,
+        role: ctx.session?.user?.role,
+        showNsfw: ctx.session?.user?.showNsfw,
+      }),
+    ),
 
-    // Compute verified developer flags
-    const verifiedPairs = pcListings.length
-      ? await ctx.prisma.verifiedDeveloper.findMany({
-          where: {
-            OR: pcListings.flatMap((l) =>
-              l.authorId ? [{ userId: l.authorId, emulatorId: l.emulatorId }] : [],
-            ),
-          },
-          select: { userId: true, emulatorId: true },
-        })
-      : []
-    const verifiedSet = new Set(verifiedPairs.map((v) => `${v.userId}_${v.emulatorId}`))
+  /**
+   * Get a page of a game's PC reports, newest first. Pass the returned nextCursor to read the next
+   * page.
+   */
+  byGamePaged: mobilePublicProcedure
+    .input(GetGameReportsPageSchema)
+    .output(PcGameReportsPageSchema)
+    .query(({ ctx, input }) => createGameReportsService(ctx.prisma).pcPage(input, ctx.viewerId)),
 
-    // PC listings don't have votes array in mobile; add derived fields
-    const listingsWithStats = pcListings.map((listing) => ({
-      ...listing,
-      verificationCount: 0,
-      reportCount: listing._count.reports,
-      isVerifiedDeveloper: verifiedSet.has(`${listing.authorId}_${listing.emulatorId}`),
-      upVotes: listing.upvoteCount,
-      downVotes: listing.downvoteCount,
-    }))
-    return {
-      listings: listingsWithStats,
-      pagination: paginate({ total: total, page, limit: limit }),
-    }
-  }),
+  /**
+   * Vote on a PC report. Repeating the current vote removes it.
+   */
+  vote: mobileProtectedProcedure
+    .input(VotePcListingSchema)
+    .output(MobilePcReportVoteResultSchema)
+    .mutation(async ({ ctx, input }) => {
+      const outcome = await createPcReportVotesService(
+        ctx.prisma,
+        createUserBlockService(ctx.prisma),
+      ).voteOnReport(input, ctx.session.user.id)
+      return { userVote: outcome.userVote }
+    }),
+
+  /**
+   * Get every visible comment of a PC report, oldest first, with parentId for nesting replies.
+   */
+  comments: mobilePublicProcedure
+    .input(GetMobilePcReportCommentsSchema)
+    .output(MobilePcReportCommentThreadSchema)
+    .query(({ ctx, input }) =>
+      createPcReportsService(ctx.prisma).commentThread(input.pcListingId, {
+        id: ctx.viewerId,
+        role: ctx.session?.user?.role,
+      }),
+    ),
+
+  createComment: mobileProtectedProcedure
+    .input(CreateMobilePcReportCommentSchema)
+    .mutation(({ ctx, input }) =>
+      new ReportCommentService(ctx.prisma).createPc({
+        reportId: input.pcListingId,
+        content: input.content,
+        userId: ctx.session.user.id,
+        parentId: input.parentId,
+        challengeMode: 'block',
+        headers: ctx.headers,
+      }),
+    ),
+
+  updateComment: mobileProtectedProcedure
+    .input(UpdateCommentSchema)
+    .mutation(({ ctx, input }) =>
+      new ReportCommentService(ctx.prisma).editPc({ ...input, actor: ctx.session.user }),
+    ),
+
+  deleteComment: mobileProtectedProcedure
+    .input(DeleteCommentSchema)
+    .mutation(({ ctx, input }) =>
+      new ReportCommentService(ctx.prisma).deletePc({ ...input, actor: ctx.session.user }),
+    ),
+
+  /**
+   * Vote on a PC report comment. Repeating the current vote, or voting null, removes it.
+   */
+  voteComment: mobileProtectedProcedure
+    .input(VoteCommentSchema)
+    .output(PcReportCommentVoteResultSchema)
+    .mutation(({ ctx, input }) =>
+      createPcReportVotesService(ctx.prisma, createUserBlockService(ctx.prisma)).voteOnComment(
+        input,
+        ctx.session.user.id,
+      ),
+    ),
 
   /**
    * Create a new PC listing
