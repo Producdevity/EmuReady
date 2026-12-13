@@ -65,6 +65,7 @@ export function pcReportsWhere(
       userRole: viewer.role ?? undefined,
       showNsfw: viewer.showNsfw,
       canSeeBannedUsers: canSeeBannedAuthors(viewer),
+      includeWindowsGames: true,
     },
     Prisma.QueryMode.insensitive,
     viewer.hiddenUserIds,

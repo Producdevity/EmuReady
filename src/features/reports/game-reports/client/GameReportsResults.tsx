@@ -2,7 +2,7 @@
 
 import { ArrowUpDown, CircleX, Plus, SearchX } from 'lucide-react'
 import Link from 'next/link'
-import { type ReactNode } from 'react'
+import { type ReactNode, useEffect, useEffectEvent } from 'react'
 import { Button, LoadingSpinner, Pagination, Select } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { formatCountLabel } from '@/utils/text'
@@ -41,11 +41,20 @@ interface Props {
   query: PageQuery
   page: number
   onPageChange: (page: number) => void
+  /** Called when the address asks for a page past the last one, such as an old shared link. */
+  onPageOutOfRange: (lastPage: number) => void
   children: ReactNode
 }
 
 /** Filters, sort, result count, states and pagination around one type's report table. */
 export function GameReportsResults(props: Props) {
+  const lastPage = props.query.data?.pagination.pages ?? 0
+  const page = props.page
+  const showLastPage = useEffectEvent(() => props.onPageOutOfRange(lastPage))
+  useEffect(() => {
+    if (lastPage > 0 && page > lastPage) showLastPage()
+  }, [lastPage, page])
+
   if (props.total === 0) {
     return (
       <div className="py-10 text-center">

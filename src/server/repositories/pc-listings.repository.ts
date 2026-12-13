@@ -46,6 +46,8 @@ export interface PcListingFilters {
   memoryMin?: number
   memoryMax?: number
   canSeeBannedUsers?: boolean
+  /** Lists leave Windows games out; a game's own page shows all of its reports. */
+  includeWindowsGames?: boolean
 }
 
 export interface PcListingRiskCandidate {
@@ -112,13 +114,14 @@ export function buildPcListingListWhere(
     memoryMin,
     memoryMax,
     canSeeBannedUsers = false,
+    includeWindowsGames = false,
   } = filters
 
   const where: Prisma.PcListingWhereInput = {
     ...(gameId ? { gameId } : {}),
     ...(myListings && userId ? { authorId: userId } : {}),
     game: {
-      system: NOT_WINDOWS_SYSTEM,
+      ...(includeWindowsGames ? {} : { system: NOT_WINDOWS_SYSTEM }),
       ...buildNsfwFilter(showNsfw),
       ...(systemIds?.length ? { systemId: { in: systemIds } } : {}),
     },

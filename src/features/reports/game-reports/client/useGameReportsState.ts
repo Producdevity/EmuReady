@@ -82,6 +82,11 @@ export function useGameReportsState() {
     [update],
   )
 
+  const showLastPage = useCallback(
+    (lastPage: number) => update({ page: lastPage > 1 ? lastPage : null }),
+    [update],
+  )
+
   return {
     type: ReportTypeParamSchema.parse(params.get('reports')),
     page: Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam : 1,
@@ -97,6 +102,7 @@ export function useGameReportsState() {
     clearFilters,
     setSort,
     setPage,
+    showLastPage,
   }
 }
 
