@@ -15,7 +15,7 @@ function PrivacyPolicyPage() {
         <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-8">Privacy Policy</h1>
 
         <p className="text-gray-600 dark:text-gray-400 mb-8">
-          <strong>Last updated:</strong> December 12, 2026
+          <strong>Last updated:</strong> December 13, 2026
         </p>
 
         <div className="space-y-8">
@@ -78,7 +78,8 @@ function PrivacyPolicyPage() {
             </h3>
             <ul className="list-disc pl-6 space-y-2 text-gray-700 dark:text-gray-300">
               <li>
-                <strong>Device Identifiers:</strong> For analytics and crash reporting
+                <strong>App Instance ID:</strong> A random ID created by Google Analytics, only if
+                you allow usage analytics
               </li>
               <li>
                 <strong>App Information:</strong> App version, build number, and performance data
@@ -193,7 +194,13 @@ function PrivacyPolicyPage() {
                 receives the words you type in our search boxes, except searches that look like they
                 contain an email address or a long number such as a phone number. It uses a random
                 browser identifier that is not linked to your account. Withdrawing consent stops it
-                and deletes its cookies.
+                and deletes its cookies. In the EmuReady app, Google Analytics for Firebase runs
+                only after you choose Allow when the app asks. You can turn it off anytime in
+                Settings &gt; Usage Analytics. It records the screens you open, your searches
+                (filtered the same way as on the website), the reports you view, filter, vote on,
+                flag or submit, and whether you are signed in. It uses a random ID for the app
+                install that is not linked to your account, and it does not use your advertising ID.
+                Turning it off stops collection and deletes that ID.
               </li>
               <li>
                 <strong>Sentry:</strong> Error reports with technical details of what failed. We do

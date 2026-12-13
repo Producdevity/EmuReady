@@ -55,7 +55,7 @@ describe('generated mobile numeric input contracts', () => {
   it.each([
     { name: 'GetGamesSchema', optional: true, maxLimit: 50 },
     { name: 'GetListingsSchema', optional: true, maxLimit: 50 },
-    { name: 'GetPcListingsSchema', optional: false, maxLimit: 50 },
+    { name: 'GetMobilePcReportsSchema', optional: false, maxLimit: 50 },
     { name: 'GetNotificationsSchema', optional: true, maxLimit: 50 },
   ])('documents nullable integer pages and bounded integer limits for $name', (schema) => {
     const properties = {

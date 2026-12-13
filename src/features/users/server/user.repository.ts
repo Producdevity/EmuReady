@@ -21,11 +21,17 @@ import {
   adminUserQuery,
   profileActivityWhere,
   userSearchWhere,
+  type ProfileActivityFilters,
   type ProfileVisibility,
 } from './persistence/user.query'
 import * as selects from './persistence/user.selects'
 
 type WriteContext = 'update' | 'changeRole'
+type ProfileQuery = z.output<typeof GetUserByIdSchema>
+type ProfileReportsQuery = ProfileActivityFilters &
+  Pick<ProfileQuery, 'listingsPage' | 'listingsLimit'>
+type ProfilePcReportsQuery = ProfileActivityFilters &
+  Pick<ProfileQuery, 'pcListingsPage' | 'pcListingsLimit'>
 
 const ROLE_PUBLISH_TIMEOUT_MS = 15_000
 
@@ -103,6 +109,13 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     })
   }
 
+  profileIdentity(userId: string) {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      select: selects.USER_PROFILE_IDENTITY_SELECT,
+    })
+  }
+
   profileAccessRecord(userId: string) {
     return this.prisma.user.findUnique({
       where: { id: userId },
@@ -110,7 +123,7 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     })
   }
 
-  async profileReports(input: z.output<typeof GetUserByIdSchema>, visibility: ProfileVisibility) {
+  async profileReports(input: ProfileReportsQuery, visibility: ProfileVisibility) {
     const where = profileActivityWhere(input, visibility).listings
     const [items, total] = await Promise.all([
       this.prisma.listing.findMany({
@@ -125,7 +138,7 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     return paginatedResponse({ items, total, page: input.listingsPage, limit: input.listingsLimit })
   }
 
-  async profilePcReports(input: z.output<typeof GetUserByIdSchema>, visibility: ProfileVisibility) {
+  async profilePcReports(input: ProfilePcReportsQuery, visibility: ProfileVisibility) {
     const where = profileActivityWhere(input, visibility).pcListings
     const [items, total] = await Promise.all([
       this.prisma.pcListing.findMany({

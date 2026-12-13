@@ -3,11 +3,14 @@ import {
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
+import { buildPcListingListWhere } from '@/server/repositories/pc-listings.repository'
 import { andWhere } from '@/server/utils/user-block-filters'
 import { Prisma } from '@orm/client'
 import {
   GAME_REPORT_PAGE_SELECT,
+  PC_GAME_REPORT_PAGE_SELECT,
   type GameReportPageRecord,
+  type PcGameReportPageRecord,
 } from './persistence/game-reports.prisma'
 import type { GameReportsCursor } from '../shared/game-reports.schemas'
 
@@ -19,7 +22,9 @@ interface PageByGameInput {
   take: number
 }
 
-function afterCursorWhere(cursor: GameReportsCursor): Prisma.ListingWhereInput {
+function afterCursorWhere(
+  cursor: GameReportsCursor,
+): Prisma.ListingWhereInput & Prisma.PcListingWhereInput {
   return {
     OR: [
       { createdAt: { lt: cursor.createdAt } },
@@ -45,6 +50,22 @@ export class GameReportsRepository extends PrismaRepository {
       orderBy: [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }],
       take: input.take,
       select: GAME_REPORT_PAGE_SELECT,
+    })
+  }
+
+  async pcPageByGame(input: PageByGameInput): Promise<PcGameReportPageRecord[]> {
+    // Same visibility as the website's PC report list for this game.
+    const visible = buildPcListingListWhere(
+      { gameId: input.gameId, userId: input.viewerId ?? undefined },
+      Prisma.QueryMode.insensitive,
+      input.hiddenUserIds,
+    )
+
+    return this.prisma.pcListing.findMany({
+      where: andWhere(visible, input.after ? afterCursorWhere(input.after) : undefined),
+      orderBy: [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }],
+      take: input.take,
+      select: PC_GAME_REPORT_PAGE_SELECT,
     })
   }
 }

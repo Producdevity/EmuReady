@@ -65,6 +65,23 @@ export const GetUserByIdSchema = z
     )
   })
 
+export const GetUserReportsProfileSchema = GetUserByIdSchema.innerType()
+  .pick({
+    userId: true,
+    listingsPage: true,
+    listingsLimit: true,
+    pcListingsPage: true,
+    pcListingsLimit: true,
+  })
+  .superRefine((input, context) => {
+    refinePaginationOffset({ page: input.listingsPage, limit: input.listingsLimit }, context, [
+      'listingsPage',
+    ])
+    refinePaginationOffset({ page: input.pcListingsPage, limit: input.pcListingsLimit }, context, [
+      'pcListingsPage',
+    ])
+  })
+
 export const UpdateUserSchema = z.object({
   name: z.string().min(1).optional(),
   email: z.string().email().optional(),

@@ -232,8 +232,18 @@ describe.each(writes)('$name performance input', (write) => {
 function mockUpdatedReports() {
   const relations = { author: null, comments: [] }
   models.userBlock.findMany.mockResolvedValue([])
+  models.pcListingVote.count.mockResolvedValue(0)
   models.listing.findFirst.mockResolvedValue({ ...report, ...relations })
-  models.pcListing.findFirst.mockResolvedValue({ ...pcReport, ...relations })
+  models.pcListing.findFirst.mockResolvedValue({
+    ...pcReport,
+    ...relations,
+    game: { id: gameId, title: 'Game', imageUrl: null, system: { id: gameId, name: 'System' } },
+    cpu: { id: cpuId, modelName: 'CPU', brand: { name: 'Brand' } },
+    gpu: null,
+    emulator: { id: emulatorId, name: 'Emulator', logo: null },
+    performance: { id: 2, label: 'Playable', rank: 2 },
+    customFieldValues: [],
+  })
 }
 
 describe('valid report persistence', () => {

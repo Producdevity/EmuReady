@@ -2277,7 +2277,8 @@
           },
           "content": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 1000
           },
           "parentId": {
             "type": "string",
@@ -2300,7 +2301,8 @@
           },
           "content": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 1000
           }
         },
         "required": [
@@ -2489,7 +2491,457 @@
         ],
         "additionalProperties": false
       },
-      "GetPcListingsSchema": {
+      "CreatePcListingReportSchema": {
+        "type": "object",
+        "properties": {
+          "pcListingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "INAPPROPRIATE_CONTENT",
+              "SPAM",
+              "MISLEADING_INFORMATION",
+              "FAKE_LISTING",
+              "COPYRIGHT_VIOLATION",
+              "OTHER"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "pcListingId",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "GetPcListingByIdSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "MobilePcReportDetailSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gameId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cpuId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gpuId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "emulatorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "os": {
+            "type": "string",
+            "enum": [
+              "WINDOWS",
+              "LINUX",
+              "MACOS",
+              "FREEBSD",
+              "OTHER"
+            ]
+          },
+          "osVersion": {
+            "type": "string"
+          },
+          "memorySize": {
+            "type": "integer"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "upVotes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "downVotes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "game": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              },
+              "imageUrl": {
+                "type": "string",
+                "nullable": true
+              },
+              "system": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "imageUrl",
+              "system"
+            ],
+            "additionalProperties": false
+          },
+          "cpu": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "modelName": {
+                "type": "string"
+              },
+              "brand": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "modelName",
+              "brand"
+            ],
+            "additionalProperties": false
+          },
+          "gpu": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "modelName": {
+                "type": "string"
+              },
+              "brand": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "modelName",
+              "brand"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "emulator": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "logo": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "logo"
+            ],
+            "additionalProperties": false
+          },
+          "performance": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "label": {
+                "type": "string"
+              },
+              "rank": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "rank"
+            ],
+            "additionalProperties": false
+          },
+          "author": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "profileImage": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "profileImage"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "userVote": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "customFieldValues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "array",
+                            "items": {}
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": {}
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "array",
+                            "items": {}
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": {}
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "customFieldDefinition": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "TEXT",
+                        "TEXTAREA",
+                        "URL",
+                        "BOOLEAN",
+                        "SELECT",
+                        "RANGE"
+                      ]
+                    },
+                    "options": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {}
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": {}
+                        }
+                      ]
+                    },
+                    "rangeUnit": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "displayOrder": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "label",
+                    "type",
+                    "options",
+                    "rangeUnit",
+                    "displayOrder"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "value",
+                "customFieldDefinition"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "gameId",
+          "cpuId",
+          "gpuId",
+          "emulatorId",
+          "os",
+          "osVersion",
+          "memorySize",
+          "notes",
+          "createdAt",
+          "upVotes",
+          "downVotes",
+          "game",
+          "cpu",
+          "gpu",
+          "emulator",
+          "performance",
+          "author",
+          "status",
+          "userVote",
+          "customFieldValues"
+        ],
+        "additionalProperties": false
+      },
+      "GetMobilePcReportsSchema": {
         "type": "object",
         "properties": {
           "page": {
@@ -2509,47 +2961,882 @@
             "type": "string",
             "format": "uuid"
           },
-          "systemId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "cpuId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "gpuId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "emulatorId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "os": {
-            "type": "string",
-            "enum": [
-              "WINDOWS",
-              "LINUX",
-              "MACOS",
-              "FREEBSD",
-              "OTHER"
-            ]
-          },
           "search": {
             "type": "string",
             "maxLength": 100
           },
-          "minMemory": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 256
+          "systemIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 100
           },
-          "maxMemory": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 256
+          "cpuIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 100
+          },
+          "gpuIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 100
+          },
+          "emulatorIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 100
+          },
+          "performanceIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": true,
+              "minimum": 0
+            },
+            "maxItems": 100
+          },
+          "osList": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "WINDOWS",
+                "LINUX",
+                "MACOS",
+                "FREEBSD",
+                "OTHER"
+              ]
+            },
+            "maxItems": 100
           }
         },
+        "additionalProperties": false
+      },
+      "MobilePcReportsPageSchema": {
+        "type": "object",
+        "properties": {
+          "listings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "gameId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "cpuId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "gpuId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                },
+                "emulatorId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "os": {
+                  "type": "string",
+                  "enum": [
+                    "WINDOWS",
+                    "LINUX",
+                    "MACOS",
+                    "FREEBSD",
+                    "OTHER"
+                  ]
+                },
+                "osVersion": {
+                  "type": "string"
+                },
+                "memorySize": {
+                  "type": "integer"
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "upVotes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "downVotes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "commentCount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "game": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "imageUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "system": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "imageUrl",
+                    "system"
+                  ],
+                  "additionalProperties": false
+                },
+                "cpu": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "modelName": {
+                      "type": "string"
+                    },
+                    "brand": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "modelName",
+                    "brand"
+                  ],
+                  "additionalProperties": false
+                },
+                "gpu": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "modelName": {
+                      "type": "string"
+                    },
+                    "brand": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "modelName",
+                    "brand"
+                  ],
+                  "additionalProperties": false,
+                  "nullable": true
+                },
+                "emulator": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "logo": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "logo"
+                  ],
+                  "additionalProperties": false
+                },
+                "performance": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "rank": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "rank"
+                  ],
+                  "additionalProperties": false
+                },
+                "author": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "profileImage": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "profileImage"
+                  ],
+                  "additionalProperties": false,
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "gameId",
+                "cpuId",
+                "gpuId",
+                "emulatorId",
+                "os",
+                "osVersion",
+                "memorySize",
+                "notes",
+                "createdAt",
+                "upVotes",
+                "downVotes",
+                "commentCount",
+                "game",
+                "cpu",
+                "gpu",
+                "emulator",
+                "performance",
+                "author"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pages": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "page": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "minimum": 0
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "limit": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "minimum": 0
+              },
+              "hasNextPage": {
+                "type": "boolean"
+              },
+              "hasPreviousPage": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "total",
+              "pages",
+              "page",
+              "offset",
+              "limit",
+              "hasNextPage",
+              "hasPreviousPage"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "listings",
+          "pagination"
+        ],
+        "additionalProperties": false
+      },
+      "PcGameReportsPageSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "cpuId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "gpuId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                },
+                "emulatorId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "os": {
+                  "type": "string",
+                  "enum": [
+                    "WINDOWS",
+                    "LINUX",
+                    "MACOS",
+                    "FREEBSD",
+                    "OTHER"
+                  ]
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "upVotes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "downVotes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "successRate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "cpu": {
+                  "type": "object",
+                  "properties": {
+                    "modelName": {
+                      "type": "string"
+                    },
+                    "brand": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "modelName",
+                    "brand"
+                  ],
+                  "additionalProperties": false
+                },
+                "gpu": {
+                  "type": "object",
+                  "properties": {
+                    "modelName": {
+                      "type": "string"
+                    },
+                    "brand": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "modelName",
+                    "brand"
+                  ],
+                  "additionalProperties": false,
+                  "nullable": true
+                },
+                "emulator": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "performance": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "rank": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "rank"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "cpuId",
+                "gpuId",
+                "emulatorId",
+                "os",
+                "notes",
+                "createdAt",
+                "upVotes",
+                "downVotes",
+                "successRate",
+                "cpu",
+                "gpu",
+                "emulator",
+                "performance"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "VotePcListingSchema": {
+        "type": "object",
+        "properties": {
+          "pcListingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "value": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pcListingId",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "MobilePcReportVoteResultSchema": {
+        "type": "object",
+        "properties": {
+          "userVote": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userVote"
+        ],
+        "additionalProperties": false
+      },
+      "GetMobilePcReportCommentsSchema": {
+        "type": "object",
+        "properties": {
+          "pcListingId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "pcListingId"
+        ],
+        "additionalProperties": false
+      },
+      "MobilePcReportCommentThreadSchema": {
+        "type": "object",
+        "properties": {
+          "comments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "pcListingId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "parentId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                },
+                "isEdited": {
+                  "type": "boolean"
+                },
+                "score": {
+                  "type": "integer"
+                },
+                "userVote": {
+                  "type": "boolean",
+                  "nullable": true
+                },
+                "user": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "profileImage": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "USER",
+                        "AUTHOR",
+                        "DEVELOPER",
+                        "MODERATOR",
+                        "ADMIN",
+                        "SUPER_ADMIN"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "profileImage",
+                    "role"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "content",
+                "pcListingId",
+                "parentId",
+                "createdAt",
+                "updatedAt",
+                "deletedAt",
+                "isEdited",
+                "score",
+                "userVote",
+                "user"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "_count": {
+            "type": "object",
+            "properties": {
+              "comments": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "comments"
+            ],
+            "additionalProperties": false
+          },
+          "pinnedComment": {
+            "type": "object",
+            "properties": {
+              "comment": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "content": {
+                    "type": "string"
+                  },
+                  "pcListingId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "parentId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "nullable": true
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "deletedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true
+                  },
+                  "isEdited": {
+                    "type": "boolean"
+                  },
+                  "score": {
+                    "type": "integer"
+                  },
+                  "userVote": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "user": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "profileImage": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "USER",
+                          "AUTHOR",
+                          "DEVELOPER",
+                          "MODERATOR",
+                          "ADMIN",
+                          "SUPER_ADMIN"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "profileImage",
+                      "role"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "content",
+                  "pcListingId",
+                  "parentId",
+                  "createdAt",
+                  "updatedAt",
+                  "deletedAt",
+                  "isEdited",
+                  "score",
+                  "userVote",
+                  "user"
+                ],
+                "additionalProperties": false
+              },
+              "isReply": {
+                "type": "boolean"
+              },
+              "parentId": {
+                "type": "string",
+                "format": "uuid",
+                "nullable": true
+              },
+              "pinnedBy": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "nullable": true
+              },
+              "pinnedAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              }
+            },
+            "required": [
+              "comment",
+              "isReply",
+              "parentId",
+              "pinnedBy",
+              "pinnedAt"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          }
+        },
+        "required": [
+          "comments",
+          "_count",
+          "pinnedComment"
+        ],
+        "additionalProperties": false
+      },
+      "CreateMobilePcReportCommentSchema": {
+        "type": "object",
+        "properties": {
+          "pcListingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pcListingId",
+          "content"
+        ],
+        "additionalProperties": false
+      },
+      "PcReportCommentVoteResultSchema": {
+        "type": "object",
+        "properties": {
+          "userVote": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "score": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "userVote",
+          "score"
+        ],
         "additionalProperties": false
       },
       "CreatePcListingSchema": {
@@ -3244,6 +4531,10 @@
     {
       "name": "notifications",
       "description": "Notifications related endpoints"
+    },
+    {
+      "name": "pcListingReports",
+      "description": "PcListingReports related endpoints"
     },
     {
       "name": "pcListings",
@@ -12691,14 +13982,28 @@
         ]
       }
     },
-    "/pcListings.byId": {
-      "get": {
-        "summary": "Get a single PC listing by ID (mobile) Matches web visibility rules and returns materialized stats + userVote",
-        "description": "Get a single PC listing by ID (mobile) Matches web visibility rules and returns materialized stats + userVote",
+    "/pcListingReports.create": {
+      "post": {
+        "summary": "create - pcListingReports",
         "tags": [
-          "pcListings"
+          "pcListingReports"
         ],
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePcListingReportSchema"
+              },
+              "example": {
+                "pcListingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                "reason": "example"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -12713,7 +14018,7 @@
                       "properties": {
                         "data": {
                           "type": "object",
-                          "description": "Response data from pcListings.byId"
+                          "description": "Response data from pcListingReports.create"
                         }
                       }
                     }
@@ -12728,11 +14033,216 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from pcListings.byId",
+                          "message": "Response from pcListingReports.create",
                           "data": {
                             "id": "uuid-generic",
                             "name": "Generic Item"
                           }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "pcListingReports.create",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ClerkAuth": []
+          }
+        ]
+      }
+    },
+    "/pcListings.byId": {
+      "get": {
+        "summary": "Get a single PC listing by ID (mobile) Matches web visibility rules and returns materialized stats + userVote",
+        "description": "Get a single PC listing by ID (mobile) Matches web visibility rules and returns materialized stats + userVote",
+        "tags": [
+          "pcListings"
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetPcListingByIdSchema schema. See components/schemas/GetPcListingByIdSchema for structure.",
+            "example": "{\"json\":{\"id\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/MobilePcReportDetailSchema"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "gameId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "cpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "gpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "emulatorId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "os": "example",
+                          "osVersion": "example",
+                          "memorySize": 1,
+                          "notes": null,
+                          "createdAt": "example",
+                          "upVotes": 1,
+                          "downVotes": 1,
+                          "game": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "title": "example",
+                            "imageUrl": null,
+                            "system": {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "name": "example"
+                            }
+                          },
+                          "cpu": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "modelName": "example",
+                            "brand": {
+                              "name": "example"
+                            }
+                          },
+                          "gpu": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "modelName": "example",
+                            "brand": {
+                              "name": "example"
+                            }
+                          },
+                          "emulator": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": "example",
+                            "logo": null
+                          },
+                          "performance": {
+                            "id": 1,
+                            "label": "example",
+                            "rank": 1
+                          },
+                          "author": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": null,
+                            "profileImage": null
+                          },
+                          "status": "example",
+                          "userVote": null,
+                          "customFieldValues": [
+                            {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "value": "example",
+                              "customFieldDefinition": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "name": "example",
+                                "label": "example",
+                                "type": "example",
+                                "options": "example",
+                                "rangeUnit": null,
+                                "displayOrder": 1
+                              }
+                            }
+                          ]
                         }
                       }
                     }
@@ -12821,8 +14331,8 @@
     },
     "/pcListings.get": {
       "get": {
-        "summary": "Get PC listings with pagination and filtering",
-        "description": "Get PC listings with pagination and filtering",
+        "summary": "Get approved PC reports, newest first, with optional filters.",
+        "description": "Get approved PC reports, newest first, with optional filters.",
         "tags": [
           "pcListings"
         ],
@@ -12835,7 +14345,7 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching GetPcListingsSchema schema. See components/schemas/GetPcListingsSchema for structure.",
+            "description": "SuperJSON wrapped input matching GetMobilePcReportsSchema schema. See components/schemas/GetMobilePcReportsSchema for structure.",
             "example": "{\"json\":{\"limit\":10,\"search\":\"mario\"}}"
           }
         ],
@@ -12852,8 +14362,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from pcListings.get"
+                          "$ref": "#/components/schemas/MobilePcReportsPageSchema"
                         }
                       }
                     }
@@ -12868,10 +14377,69 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from pcListings.get",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                          "listings": [
+                            {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "gameId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "cpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "gpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "emulatorId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "os": "example",
+                              "osVersion": "example",
+                              "memorySize": 1,
+                              "notes": null,
+                              "createdAt": "example",
+                              "upVotes": 1,
+                              "downVotes": 1,
+                              "commentCount": 1,
+                              "game": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "title": "example",
+                                "imageUrl": null,
+                                "system": {
+                                  "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                  "name": "example"
+                                }
+                              },
+                              "cpu": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "modelName": "example",
+                                "brand": {
+                                  "name": "example"
+                                }
+                              },
+                              "gpu": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "modelName": "example",
+                                "brand": {
+                                  "name": "example"
+                                }
+                              },
+                              "emulator": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "name": "example",
+                                "logo": null
+                              },
+                              "performance": {
+                                "id": 1,
+                                "label": "example",
+                                "rank": 1
+                              },
+                              "author": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "name": null,
+                                "profileImage": null
+                              }
+                            }
+                          ],
+                          "pagination": {
+                            "total": 1,
+                            "pages": 1,
+                            "page": 1,
+                            "offset": 1,
+                            "limit": 10,
+                            "hasNextPage": false,
+                            "hasPreviousPage": false
                           }
                         }
                       }
@@ -12957,6 +14525,1080 @@
           }
         },
         "security": []
+      }
+    },
+    "/pcListings.byGamePaged": {
+      "get": {
+        "summary": "Get a page of a game's PC reports, newest first. Pass the returned nextCursor to read the next page.",
+        "description": "Get a page of a game's PC reports, newest first. Pass the returned nextCursor to read the next page.",
+        "tags": [
+          "pcListings"
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetGameReportsPageSchema schema. See components/schemas/GetGameReportsPageSchema for structure.",
+            "example": "{\"json\":{\"gameId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\",\"limit\":10}}"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PcGameReportsPageSchema"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "items": [
+                            {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "cpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "gpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "emulatorId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "os": "example",
+                              "notes": null,
+                              "createdAt": "example",
+                              "upVotes": 1,
+                              "downVotes": 1,
+                              "successRate": 1,
+                              "cpu": {
+                                "modelName": "example",
+                                "brand": {
+                                  "name": "example"
+                                }
+                              },
+                              "gpu": {
+                                "modelName": "example",
+                                "brand": {
+                                  "name": "example"
+                                }
+                              },
+                              "emulator": {
+                                "name": "example"
+                              },
+                              "performance": {
+                                "label": "example",
+                                "rank": 1
+                              }
+                            }
+                          ],
+                          "nextCursor": null
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "pcListings.byGamePaged",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/pcListings.vote": {
+      "post": {
+        "summary": "Vote on a PC report. Repeating the current vote removes it.",
+        "description": "Vote on a PC report. Repeating the current vote removes it.",
+        "tags": [
+          "pcListings"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VotePcListingSchema"
+              },
+              "example": {
+                "pcListingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                "value": false
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/MobilePcReportVoteResultSchema"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "userVote": null
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "pcListings.vote",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ClerkAuth": []
+          }
+        ]
+      }
+    },
+    "/pcListings.comments": {
+      "get": {
+        "summary": "Get every visible comment of a PC report, oldest first, with parentId for nesting replies.",
+        "description": "Get every visible comment of a PC report, oldest first, with parentId for nesting replies.",
+        "tags": [
+          "pcListings"
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetMobilePcReportCommentsSchema schema. See components/schemas/GetMobilePcReportCommentsSchema for structure.",
+            "example": "{\"json\":{\"pcListingId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/MobilePcReportCommentThreadSchema"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "comments": [
+                            {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "content": "example",
+                              "pcListingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "parentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "createdAt": "example",
+                              "updatedAt": "example",
+                              "deletedAt": "example",
+                              "isEdited": false,
+                              "score": 1,
+                              "userVote": null,
+                              "user": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "name": null,
+                                "profileImage": null,
+                                "role": "example"
+                              }
+                            }
+                          ],
+                          "_count": {
+                            "comments": 1
+                          },
+                          "pinnedComment": {
+                            "comment": {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "content": "example",
+                              "pcListingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "parentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "createdAt": "example",
+                              "updatedAt": "example",
+                              "deletedAt": "example",
+                              "isEdited": false,
+                              "score": 1,
+                              "userVote": null,
+                              "user": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "name": null,
+                                "profileImage": null,
+                                "role": "example"
+                              }
+                            },
+                            "isReply": false,
+                            "parentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "pinnedBy": {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "name": null
+                            },
+                            "pinnedAt": "example"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "pcListings.comments",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/pcListings.createComment": {
+      "post": {
+        "summary": "createComment - pcListings",
+        "tags": [
+          "pcListings"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMobilePcReportCommentSchema"
+              },
+              "example": {
+                "pcListingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                "content": "example"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "description": "Response data from pcListings.createComment"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "message": "Response from pcListings.createComment",
+                          "data": {
+                            "id": "uuid-generic",
+                            "name": "Generic Item"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "pcListings.createComment",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ClerkAuth": []
+          }
+        ]
+      }
+    },
+    "/pcListings.updateComment": {
+      "post": {
+        "summary": "updateComment - pcListings",
+        "tags": [
+          "pcListings"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCommentSchema"
+              },
+              "example": {
+                "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                "content": "example"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "description": "Response data from pcListings.updateComment"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "message": "Response from pcListings.updateComment",
+                          "data": {
+                            "id": "uuid-generic",
+                            "name": "Generic Item"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "pcListings.updateComment",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ClerkAuth": []
+          }
+        ]
+      }
+    },
+    "/pcListings.deleteComment": {
+      "post": {
+        "summary": "deleteComment - pcListings",
+        "tags": [
+          "pcListings"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteCommentSchema"
+              },
+              "example": {
+                "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "description": "Response data from pcListings.deleteComment"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "message": "Response from pcListings.deleteComment",
+                          "data": {
+                            "id": "uuid-generic",
+                            "name": "Generic Item"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "pcListings.deleteComment",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ClerkAuth": []
+          }
+        ]
+      }
+    },
+    "/pcListings.voteComment": {
+      "post": {
+        "summary": "Vote on a PC report comment. Repeating the current vote, or voting null, removes it.",
+        "description": "Vote on a PC report comment. Repeating the current vote, or voting null, removes it.",
+        "tags": [
+          "pcListings"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoteCommentSchema"
+              },
+              "example": {
+                "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                "value": null
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PcReportCommentVoteResultSchema"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "userVote": null,
+                          "score": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "pcListings.voteComment",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ClerkAuth": []
+          }
+        ]
       }
     },
     "/pcListings.create": {

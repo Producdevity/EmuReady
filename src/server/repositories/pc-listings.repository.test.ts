@@ -106,7 +106,10 @@ describe('PC listing repository query builders', () => {
     })
 
     it('filters out NSFW games unless explicitly enabled', () => {
-      expect(buildPcListingListWhere({}).game).toMatchObject({ isErotic: false })
+      expect(buildPcListingListWhere({}).game).toMatchObject({
+        isErotic: false,
+        status: ApprovalStatus.APPROVED,
+      })
       expect(buildPcListingListWhere({ showNsfw: false }).game).toMatchObject({
         isErotic: false,
       })

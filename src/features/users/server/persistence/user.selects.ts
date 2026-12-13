@@ -21,6 +21,16 @@ export const USER_OWN_PROFILE_SELECT = {
   createdAt: true,
 } satisfies Prisma.UserSelect
 
+export const USER_PROFILE_IDENTITY_SELECT = {
+  id: true,
+  name: true,
+  bio: true,
+  profileImage: true,
+  role: true,
+  trustScore: true,
+  createdAt: true,
+} satisfies Prisma.UserSelect
+
 export const USER_LIMITED_PROFILE_SELECT = {
   id: true,
   name: true,

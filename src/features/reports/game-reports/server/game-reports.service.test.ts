@@ -2,10 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { calculateWilsonScore } from '@/utils/wilson-score'
+import { PcOs } from '@orm/client'
 import { GameReportsRepository } from './game-reports.repository'
 import { GameReportsService } from './game-reports.service'
-import { type GameReportPageRecord } from './persistence/game-reports.prisma'
-import { GetGameReportsPageSchema } from '../shared/game-reports.schemas'
+import {
+  type GameReportPageRecord,
+  type PcGameReportPageRecord,
+} from './persistence/game-reports.prisma'
+import { encodeGameReportsCursor, GetGameReportsPageSchema } from '../shared/game-reports.schemas'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 
@@ -149,5 +153,65 @@ describe('GameReportsService.page', () => {
       emulator: { name: 'Eden' },
       performance: { label: 'Perfect', rank: 1 },
     })
+  })
+})
+
+describe('GameReportsService.pcPage', () => {
+  const pcRecord: PcGameReportPageRecord = {
+    id: reportId(8),
+    cpuId: '00000000-0000-4000-b000-000000000002',
+    gpuId: null,
+    emulatorId: '00000000-0000-4000-c000-000000000001',
+    os: PcOs.LINUX,
+    notes: null,
+    createdAt: new Date(tied),
+    upvoteCount: 4,
+    downvoteCount: 0,
+    cpu: { modelName: 'Ryzen 5 5600', brand: { name: 'AMD' } },
+    gpu: null,
+    emulator: { name: 'Eden' },
+    performance: { label: 'Great', rank: 2 },
+  }
+
+  it('pages PC reports with the same cursor and maps their hardware', async () => {
+    const repository = new GameReportsRepository(prisma)
+    const userBlocks = new UserBlockRepository(prisma)
+    vi.spyOn(userBlocks, 'hiddenUserIds').mockResolvedValue(hiddenUserIds)
+    const pcPageByGame = vi
+      .spyOn(repository, 'pcPageByGame')
+      .mockResolvedValue([pcRecord, { ...pcRecord, id: reportId(9) }])
+    const service = new GameReportsService(repository, userBlocks)
+
+    const page = await service.pcPage(
+      GetGameReportsPageSchema.parse({ gameId, limit: 1 }),
+      viewerId,
+    )
+
+    expect(pcPageByGame).toHaveBeenCalledWith({
+      gameId,
+      viewerId,
+      hiddenUserIds,
+      after: undefined,
+      take: 2,
+    })
+    expect(page.items).toEqual([
+      {
+        id: reportId(8),
+        cpuId: '00000000-0000-4000-b000-000000000002',
+        gpuId: null,
+        emulatorId: '00000000-0000-4000-c000-000000000001',
+        os: PcOs.LINUX,
+        notes: null,
+        createdAt: new Date(tied),
+        upVotes: 4,
+        downVotes: 0,
+        successRate: calculateWilsonScore(4, 0),
+        cpu: { modelName: 'Ryzen 5 5600', brand: { name: 'AMD' } },
+        gpu: null,
+        emulator: { name: 'Eden' },
+        performance: { label: 'Great', rank: 2 },
+      },
+    ])
+    expect(page.nextCursor).toBe(encodeGameReportsCursor(pcRecord))
   })
 })
