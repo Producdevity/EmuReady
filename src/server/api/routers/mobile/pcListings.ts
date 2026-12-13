@@ -27,7 +27,6 @@ import {
   PcReportCommentVoteResultSchema,
 } from '@/features/reports/pc-reports/shared/pc-reports.schemas'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
 import {
   CreatePcListingSchema,
@@ -47,7 +46,6 @@ import { PcListingsRepository } from '@/server/repositories/pc-listings.reposito
 import { ReportCommentService } from '@/server/services/report-comment.service'
 import { listingStatsCache } from '@/server/utils/cache'
 import { checkSpamContent } from '@/server/utils/spam-check'
-import { isModerator } from '@/utils/permissions'
 import { ApprovalStatus, TrustAction } from '@orm/client'
 
 export const mobilePcListingsRouter = createMobileTRPCRouter({
@@ -205,16 +203,14 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
    * game, CPU, GPU and emulator are fixed once a report exists; a request that contains them is
    * refused.
    */
-  update: mobileProtectedProcedure.input(UpdatePcListingSchema).mutation(async ({ ctx, input }) => {
-    const user = ctx.session.user
-    await createReportEditService(ctx.prisma).updatePc(input, user)
-    const updated = await new PcListingsRepository(ctx.prisma).getByIdWithDetails(
-      input.id,
-      isModerator(user.role),
-      user.id,
-    )
-    return updated ?? ResourceError.pcListing.notFound()
-  }),
+  update: mobileProtectedProcedure
+    .input(UpdatePcListingSchema)
+    .output(MobilePcReportDetailSchema)
+    .mutation(async ({ ctx, input }) => {
+      const user = ctx.session.user
+      await createReportEditService(ctx.prisma).updatePc(input, user)
+      return createPcReportsService(ctx.prisma).detail(input.id, { id: user.id, role: user.role })
+    }),
 
   /**
    * Get CPUs for PC compatibility report filters.
