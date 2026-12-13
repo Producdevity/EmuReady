@@ -117,6 +117,7 @@ export function HandheldGameReports(props: Props) {
       query={query}
       page={state.page}
       onPageChange={props.onPageChange}
+      onPageOutOfRange={state.showLastPage}
       filters={
         <>
           <MultiSelect

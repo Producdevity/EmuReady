@@ -189,6 +189,18 @@ describe('GameReportListRepository', () => {
       expect(database.pcListing.count).toHaveBeenCalledWith({ where: findArgs.where })
     })
 
+    it('keeps reports of Windows games, which the PC list pages leave out', async () => {
+      await repository.pcPage({
+        filters: noPcFilters,
+        viewer: anonymous,
+        sort: 'newest',
+        skip: 0,
+        take: 20,
+      })
+
+      expect(firstWhere(database.pcListing.findMany)).not.toContain('microsoft_windows')
+    })
+
     it('shows banned authors to moderators', async () => {
       await repository.pcPage({
         filters: noPcFilters,

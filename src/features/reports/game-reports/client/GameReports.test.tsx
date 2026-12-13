@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApiWrapper } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
 import { GameReports } from './GameReports'
-import type { GameReportFacets } from '../shared/game-report-list.schemas'
+import {
+  GetGameHandheldReportsSchema,
+  type GameReportFacets,
+} from '../shared/game-report-list.schemas'
 import type * as Clerk from '@clerk/nextjs'
 
 const user = vi.hoisted(() => ({ isLoaded: true, isSignedIn: false }))
@@ -57,8 +60,8 @@ const emptyPage = {
   },
 }
 
-function renderGameReports(answers: Parameters<typeof createApiWrapper>[0]) {
-  window.history.replaceState(null, '', `/games/${gameId}`)
+function renderGameReports(answers: Parameters<typeof createApiWrapper>[0], search = '') {
+  window.history.replaceState(null, '', `/games/${gameId}${search}`)
   const ApiWrapper = createApiWrapper(answers)
   return render(<GameReports gameId={gameId} canEdit={false} />, {
     wrapper: (props: PropsWithChildren) => (
@@ -119,6 +122,27 @@ describe('GameReports', () => {
     await waitFor(() =>
       expect(handheld).toHaveBeenLastCalledWith(expect.objectContaining({ deviceIds: [odinId] })),
     )
+  })
+
+  it('moves an address past the last page to the last page', async () => {
+    const handheld = vi.fn((input: unknown) => ({
+      items: [],
+      pagination: {
+        ...emptyPage.pagination,
+        total: 25,
+        pages: 2,
+        page: GetGameHandheldReportsSchema.parse(input).page,
+      },
+    }))
+    renderGameReports(
+      { 'gameReports.facets': () => facets(25, 0), 'gameReports.handheld': handheld },
+      '?page=5',
+    )
+
+    await waitFor(() =>
+      expect(handheld).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })),
+    )
+    expect(window.location.search).toBe('?page=2')
   })
 
   it('asks for a first report when none of the saved devices has one', async () => {
