@@ -607,9 +607,25 @@ describe('mobile listings trust integration', () => {
   })
 })
 
+function commentRecord(content: string) {
+  return {
+    id: COMMENT_ID,
+    content,
+    userId: USER_ID,
+    listingId: LISTING_ID,
+    parentId: null,
+    createdAt: new Date('2026-01-01T00:00:00Z'),
+    updatedAt: new Date('2026-01-01T00:00:00Z'),
+    deletedAt: null,
+    isEdited: false,
+    score: 0,
+    user: { id: USER_ID, name: 'Test User', profileImage: null },
+  }
+}
+
 describe('mobile comment creation', () => {
   it('creates a Handheld Report comment through the shared service without a challenge', async () => {
-    const comment = { id: COMMENT_ID }
+    const comment = commentRecord('Runs well with these settings')
     mockCreateHandheldComment.mockResolvedValue(comment)
     const { caller } = createCaller()
 
@@ -626,7 +642,8 @@ describe('mobile comment creation', () => {
       challengeMode: 'block',
       headers: expect.any(Headers),
     })
-    expect(result).toEqual(comment)
+    const { userId: _userId, ...response } = comment
+    expect(result).toEqual(response)
   })
 })
 
@@ -635,15 +652,23 @@ describe('mobile comment changes', () => {
 
   it('edits and deletes through the service the website uses', async () => {
     const { caller } = createCaller()
+    mockEditHandheldComment.mockResolvedValue({
+      ...commentRecord('Runs at 60 FPS'),
+      isEdited: true,
+    })
+    mockDeleteHandheldComment.mockResolvedValue({ id: COMMENT_ID })
 
-    await caller.updateComment({ commentId: COMMENT_ID, content: 'Runs at 60 FPS' })
+    const edited = await caller.updateComment({ commentId: COMMENT_ID, content: 'Runs at 60 FPS' })
+    expect(edited).toMatchObject({ id: COMMENT_ID, content: 'Runs at 60 FPS', isEdited: true })
     expect(mockEditHandheldComment).toHaveBeenCalledExactlyOnceWith({
       commentId: COMMENT_ID,
       content: 'Runs at 60 FPS',
       actor,
     })
 
-    await caller.deleteComment({ commentId: COMMENT_ID })
+    await expect(caller.deleteComment({ commentId: COMMENT_ID })).resolves.toEqual({
+      id: COMMENT_ID,
+    })
     expect(mockDeleteHandheldComment).toHaveBeenCalledExactlyOnceWith({
       commentId: COMMENT_ID,
       actor,

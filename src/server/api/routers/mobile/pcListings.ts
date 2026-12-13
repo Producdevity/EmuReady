@@ -20,6 +20,7 @@ import {
   CreateMobilePcReportCommentSchema,
   GetMobilePcReportCommentsSchema,
   GetMobilePcReportsSchema,
+  MobilePcReportCommentChangeSchema,
   MobilePcReportCommentThreadSchema,
   MobilePcReportDetailSchema,
   MobilePcReportsPageSchema,
@@ -31,6 +32,7 @@ import { applyTrustAction } from '@/lib/trust/service'
 import {
   CreatePcListingSchema,
   DeleteCommentSchema,
+  MobileDeletedCommentSchema,
   UpdateCommentSchema,
   UpdatePcListingSchema,
   VoteCommentSchema,
@@ -114,6 +116,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
 
   createComment: mobileProtectedProcedure
     .input(CreateMobilePcReportCommentSchema)
+    .output(MobilePcReportCommentChangeSchema)
     .mutation(({ ctx, input }) =>
       new ReportCommentService(ctx.prisma).createPc({
         reportId: input.pcListingId,
@@ -127,12 +130,14 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
 
   updateComment: mobileProtectedProcedure
     .input(UpdateCommentSchema)
+    .output(MobilePcReportCommentChangeSchema)
     .mutation(({ ctx, input }) =>
       new ReportCommentService(ctx.prisma).editPc({ ...input, actor: ctx.session.user }),
     ),
 
   deleteComment: mobileProtectedProcedure
     .input(DeleteCommentSchema)
+    .output(MobileDeletedCommentSchema)
     .mutation(({ ctx, input }) =>
       new ReportCommentService(ctx.prisma).deletePc({ ...input, actor: ctx.session.user }),
     ),

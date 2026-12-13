@@ -22,6 +22,8 @@ import {
   GetUserListingsSchema,
   GetUserVoteSchema,
   GetUserVotesSchema,
+  MobileDeletedCommentSchema,
+  MobileListingCommentSchema,
   ReportCommentSchema,
   UpdateCommentSchema,
   UpdateListingSchema,
@@ -362,6 +364,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   createComment: mobileProtectedProcedure
     .input(CreateCommentSchema)
+    .output(MobileListingCommentSchema)
     .mutation(async ({ ctx, input }) => {
       return new ReportCommentService(ctx.prisma).createHandheld({
         reportId: input.listingId,
@@ -378,6 +381,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   updateComment: mobileProtectedProcedure
     .input(UpdateCommentSchema)
+    .output(MobileListingCommentSchema)
     .mutation(async ({ ctx, input }) => {
       return new ReportCommentService(ctx.prisma).editHandheld({
         ...input,
@@ -390,6 +394,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   deleteComment: mobileProtectedProcedure
     .input(DeleteCommentSchema)
+    .output(MobileDeletedCommentSchema)
     .mutation(async ({ ctx, input }) => {
       return new ReportCommentService(ctx.prisma).deleteHandheld({
         ...input,
