@@ -1,7 +1,5 @@
 import { PAGINATION } from '@/data/constants'
-import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
-import { buildReportAuthorVisibilityFilter } from '@/server/utils/query-builders'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { hasRolePermission } from '@/utils/permissions'
@@ -46,38 +44,7 @@ export class GamesRepository extends BaseRepository {
 
     full: {
       system: { include: { emulators: true } },
-      submitter: true,
-      listings: {
-        where: { status: ApprovalStatus.APPROVED },
-        include: {
-          device: { include: { brand: true, soc: true } },
-          emulator: true,
-          performance: true,
-          author: { select: { id: true, name: true, profileImage: true } },
-          _count: { select: { votes: true, comments: true } },
-        },
-        orderBy: { createdAt: 'desc' as const },
-        take: 10,
-      },
-      pcListings: {
-        where: { status: ApprovalStatus.APPROVED },
-        include: {
-          cpu: { include: { brand: true } },
-          gpu: { include: { brand: true } },
-          emulator: true,
-          performance: true,
-          author: { select: { id: true, name: true, profileImage: true } },
-          _count: { select: { votes: true, comments: true } },
-        },
-        orderBy: { createdAt: 'desc' as const },
-        take: 10,
-      },
-      _count: {
-        select: {
-          listings: { where: { status: ApprovalStatus.APPROVED } },
-          pcListings: { where: { status: ApprovalStatus.APPROVED } },
-        },
-      },
+      submitter: { select: { id: true, name: true } },
     } satisfies Prisma.GameInclude,
   } as const
 
@@ -330,34 +297,8 @@ export class GamesRepository extends BaseRepository {
 
   async byId(
     id: string,
-    canSeeBannedUsers = false,
-    viewerId?: string,
   ): Promise<Prisma.GameGetPayload<{ include: typeof GamesRepository.includes.full }> | null> {
-    // Build shadow ban filter once
-    const authorVisibility = canSeeBannedUsers ? undefined : buildReportAuthorVisibilityFilter(null)
-    const hiddenUserIds = await createUserBlockService(this.prisma).hiddenUserIds(viewerId)
-
-    const listingsWhere = andWhere<Prisma.ListingWhereInput>(
-      andWhere<Prisma.ListingWhereInput>({ status: ApprovalStatus.APPROVED }, authorVisibility),
-      hiddenAuthorsWhere(hiddenUserIds),
-    )
-
-    const pcListingsWhere = andWhere<Prisma.PcListingWhereInput>(
-      andWhere<Prisma.PcListingWhereInput>({ status: ApprovalStatus.APPROVED }, authorVisibility),
-      hiddenAuthorsWhere(hiddenUserIds),
-    )
-
-    // Build the include based on the static full include shape
-    const fullInclude = {
-      ...GamesRepository.includes.full,
-      listings: { ...GamesRepository.includes.full.listings, where: listingsWhere },
-      pcListings: { ...GamesRepository.includes.full.pcListings, where: pcListingsWhere },
-    }
-
-    return this.prisma.game.findUnique({
-      where: { id },
-      include: fullInclude,
-    })
+    return this.prisma.game.findUnique({ where: { id }, include: GamesRepository.includes.full })
   }
 
   async exists(title: string, systemId: string): Promise<boolean> {

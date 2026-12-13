@@ -77,6 +77,12 @@ function getActiveUserBanWhere(): Prisma.UserBanWhereInput {
   }
 }
 
+// PC Reports are about emulation, so Windows games are left out. A system without a key is
+// not Windows, and `not` alone would drop it because SQL never matches NULL.
+const NOT_WINDOWS_SYSTEM = {
+  OR: [{ key: null }, { key: { not: 'microsoft_windows' } }],
+} satisfies Prisma.SystemWhereInput
+
 function appendAndCondition(
   where: Prisma.PcListingWhereInput,
   condition: Prisma.PcListingWhereInput,
@@ -112,7 +118,7 @@ export function buildPcListingListWhere(
     ...(gameId ? { gameId } : {}),
     ...(myListings && userId ? { authorId: userId } : {}),
     game: {
-      system: { key: { not: 'microsoft_windows' } },
+      system: NOT_WINDOWS_SYSTEM,
       ...buildNsfwFilter(showNsfw),
       ...(systemIds?.length ? { systemId: { in: systemIds } } : {}),
     },
@@ -129,7 +135,7 @@ export function buildPcListingListWhere(
             {
               game: {
                 title: { contains: searchTerm, mode },
-                system: { key: { not: 'microsoft_windows' } },
+                system: NOT_WINDOWS_SYSTEM,
               },
             },
             { cpu: { modelName: { contains: searchTerm, mode } } },
