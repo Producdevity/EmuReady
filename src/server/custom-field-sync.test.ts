@@ -39,6 +39,23 @@ describe('custom field sync', () => {
     ).toThrow(`cannot remove options from ${field.name} because reports use it`)
   })
 
+  it('refuses to drop an option a report chose', () => {
+    const answered = new Map([[field.name, new Set([extraOption.value])]])
+    expect(() =>
+      planCustomFieldSync(existingWith([...field.options, extraOption], 1), config, answered),
+    ).toThrow(`cannot remove options from ${field.name} because reports use it`)
+  })
+
+  it('drops an option no report chose from a field that reports use', () => {
+    const answered = new Map([[field.name, new Set([field.options[0]?.value ?? ''])]])
+    const plan = planCustomFieldSync(
+      existingWith([...field.options, extraOption], 1),
+      config,
+      answered,
+    )
+    expect(plan.fieldsToUpdate).toMatchObject([{ changes: [{ attribute: 'options' }] }])
+  })
+
   it('drops options of a field no report uses', () => {
     const plan = planCustomFieldSync(existingWith([...field.options, extraOption], 0), config)
     expect(plan.fieldsToUpdate).toMatchObject([{ changes: [{ attribute: 'options' }] }])
