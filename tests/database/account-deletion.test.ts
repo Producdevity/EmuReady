@@ -12,14 +12,6 @@ import { calculateWilsonScore } from '@/utils/wilson-score'
 import { ApprovalStatus, PcOs, Role, TrustAction } from '@orm/client'
 import { getBackendPid, waitUntilBlockedBy } from './locks'
 
-const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
-if (
-  !['localhost', '127.0.0.1'].includes(databaseUrl.hostname) ||
-  databaseUrl.pathname !== '/emuready_test'
-) {
-  throw new Error('Database tests require the disposable localhost emuready_test database')
-}
-
 const db = createPrismaClient()
 const accounts = new AccountDeletionRepository(db)
 const listings = new ListingsRepository(db)

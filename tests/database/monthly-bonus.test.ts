@@ -11,14 +11,6 @@ vi.mock('@clerk/nextjs/server', () => ({
   clerkClient: async () => ({ users: { getUserList } }),
 }))
 
-const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
-if (
-  !['localhost', '127.0.0.1'].includes(databaseUrl.hostname) ||
-  databaseUrl.pathname !== '/emuready_test'
-) {
-  throw new Error('Database tests require the disposable localhost emuready_test database')
-}
-
 const db = createPrismaClient()
 const prefix = `monthly-bonus-${randomUUID()}`
 

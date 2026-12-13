@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { RANGE_FALLBACK } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { JsonValueSchema } from '@/schemas/common'
 import {
   isCustomFieldValueEmpty,
@@ -48,11 +49,10 @@ function isSelectValueValid(field: ValidatedField, value: unknown): boolean {
 
 function isRangeValueValid(field: ValidatedField, value: unknown): boolean {
   if (typeof value !== 'number' || !Number.isFinite(value)) return false
-  if (field.rangeMin !== null && field.rangeMin !== undefined && value < field.rangeMin)
-    return false
-  if (field.rangeMax !== null && field.rangeMax !== undefined && value > field.rangeMax)
-    return false
-  return true
+  return (
+    value >= (field.rangeMin ?? RANGE_FALLBACK.min) &&
+    value <= (field.rangeMax ?? RANGE_FALLBACK.max)
+  )
 }
 
 function isUrlValueValid(value: unknown): boolean {

@@ -2,6 +2,7 @@ import { type z } from 'zod'
 import { AppError, ResourceError } from '@/lib/errors'
 import { createMutationSuccess, SignedInt32Schema } from '@/schemas/common'
 import { type Actor } from '@/server/auth/actor'
+import { type TemplateTarget } from './persistence/template.prisma'
 import { parseStoredTemplateField } from './template.mapper'
 import { assertCanReadTemplates, assertCanWriteTemplates } from './template.policy'
 import { type CustomFieldTemplateRepository } from './template.repository'
@@ -112,6 +113,13 @@ export class CustomFieldTemplateService {
         return AppError.badRequest(
           'Category ordering has no remaining space. Reorder existing categories before applying templates.',
         )
+      const categoryOrders = placeAfterExistingFields(target, fields)
+      if (
+        ![...categoryOrders.values()].every((order) => SignedInt32Schema.safeParse(order).success)
+      )
+        return AppError.badRequest(
+          'Field ordering within a category has no remaining space. Reorder existing fields before applying templates.',
+        )
       for (const field of fields) {
         if (field.categoryName && !categories.has(field.categoryName)) {
           const category = await repository.createCategory(
@@ -121,12 +129,11 @@ export class CustomFieldTemplateService {
           )
           categories.set(field.categoryName, category.id)
         }
-        await repository.createField(
-          input.emulatorId,
-          field,
-          field.categoryName ? (categories.get(field.categoryName) ?? null) : null,
-          displayOrder++,
-        )
+        await repository.createField(input.emulatorId, field, {
+          categoryId: field.categoryName ? (categories.get(field.categoryName) ?? null) : null,
+          categoryOrder: categoryOrders.get(field) ?? 0,
+          displayOrder: displayOrder++,
+        })
       }
       return {
         createdFields: fields.length,
@@ -135,4 +142,27 @@ export class CustomFieldTemplateService {
       }
     }, 'apply')
   }
+}
+
+/** Keeps each template's order within a category and puts its fields after the emulator's own. */
+function placeAfterExistingFields<T extends { categoryName: string | null; categoryOrder: number }>(
+  target: TemplateTarget,
+  fields: readonly T[],
+): Map<T, number> {
+  const categoryNames = new Map(
+    target.customFieldCategories.map((category) => [category.id, category.name]),
+  )
+  const nextOrder = new Map<string | null, number>()
+  for (const existing of target.customFieldDefinitions) {
+    const category = existing.categoryId ? (categoryNames.get(existing.categoryId) ?? null) : null
+    nextOrder.set(category, Math.max(nextOrder.get(category) ?? 0, existing.categoryOrder + 1))
+  }
+  const orders = new Map<T, number>()
+  for (const field of [...fields].sort((a, b) => a.categoryOrder - b.categoryOrder)) {
+    const category = field.categoryName || null
+    const order = nextOrder.get(category) ?? 0
+    nextOrder.set(category, order + 1)
+    orders.set(field, order)
+  }
+  return orders
 }

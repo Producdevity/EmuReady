@@ -1,26 +1,35 @@
 import { createPrismaClient } from '@/server/prisma-client'
-import azaharCustomFieldsSeeder from './seeders/azaharCustomFieldsSeeder'
 import clearTestDataSeeder from './seeders/clearTestDataSeeder'
-import cpuSeeder from './seeders/cpuSeeder'
+import customFieldConfigsSeeder from './seeders/customFieldConfigsSeeder'
 import customFieldTemplatesSeeder from './seeders/customFieldTemplatesSeeder'
-import devicesSeeder from './seeders/devicesSeeder'
-import edenCustomFieldsSeeder from './seeders/edenCustomFieldsSeeder'
 import emulatorsSeeder from './seeders/emulatorsSeeder'
-import gamenativeCustomFieldsSeeder from './seeders/gamenativeCustomFieldsSeeder'
 import gamesSeeder from './seeders/gamesSeeder'
-import gpuSeeder from './seeders/gpuSeeder'
+import { seedCpus, seedDevices, seedGpus, seedSocs } from './seeders/hardware/seed'
 import listingsSeeder from './seeders/listingsSeeder'
 import pcListingsSeeder from './seeders/pcListingsSeeder'
 import performanceScalesSeeder from './seeders/performanceScalesSeeder'
 import permissionsSeeder from './seeders/permissionsSeeder'
-import socSeeder from './seeders/socSeeder'
 import systemsSeeder from './seeders/systemsSeeder'
 import userModerationFixturesSeeder from './seeders/userModerationFixturesSeeder'
 import usersSeeder, { refuseLiveClerkKey } from './seeders/usersSeeder'
-import xendroidCustomFieldsSeeder from './seeders/xendroidCustomFieldsSeeder'
+import { assertSeedableDatabase } from './seedTarget'
 import { batchOperations } from '../src/server/utils/transactions'
 
 const prisma = createPrismaClient()
+
+const SEED_OPTIONS = [
+  '--clear',
+  '--clear-test-data',
+  '--socs-only',
+  '--devices-only',
+  '--emulators-only',
+  '--custom-fields-only',
+  '--pc-listings-only',
+  '--cpus-only',
+  '--gpus-only',
+  '--custom-field-configs-only',
+  '--dry-run',
+]
 
 async function clearDb() {
   console.warn('🗑️ Clearing database...')
@@ -61,7 +70,15 @@ async function clearDb() {
 }
 
 async function main() {
+  assertSeedableDatabase(process.env.DATABASE_URL, process.env.SEED_REMOTE_DATABASE)
+
   const args = process.argv.slice(2)
+  const unknownOptions = args.filter((arg) => !SEED_OPTIONS.includes(arg))
+  if (unknownOptions.length > 0) {
+    throw new Error(
+      `Unknown seed option: ${unknownOptions.join(', ')}. Supported options: ${SEED_OPTIONS.join(', ')}`,
+    )
+  }
   const clearDbArg = args.includes('--clear')
   const clearDbTestDataArg = args.includes('--clear-test-data')
   const seedSocsOnly = args.includes('--socs-only')
@@ -71,17 +88,17 @@ async function main() {
   const seedPcListingsOnly = args.includes('--pc-listings-only')
   const seedCpusOnly = args.includes('--cpus-only')
   const seedGpusOnly = args.includes('--gpus-only')
-  const seedXendroidCustomFieldsOnly = args.includes('--xendroid-custom-fields-only')
+  const seedCustomFieldConfigsOnly = args.includes('--custom-field-configs-only')
   const dryRun = args.includes('--dry-run')
 
-  if (dryRun && !seedXendroidCustomFieldsOnly) {
-    throw new Error('--dry-run is only supported with --xendroid-custom-fields-only')
+  if (dryRun && !seedCustomFieldConfigsOnly) {
+    throw new Error('--dry-run is only supported with --custom-field-configs-only')
   }
 
-  if (seedXendroidCustomFieldsOnly) {
+  if (seedCustomFieldConfigsOnly) {
     const { host, pathname } = new URL(process.env.DATABASE_URL ?? '')
-    console.info(`Syncing XenDroid and Xendroid+ custom fields on ${host}${pathname}`)
-    await xendroidCustomFieldsSeeder(prisma, { dryRun })
+    console.info(`Syncing emulator custom field configurations on ${host}${pathname}`)
+    await customFieldConfigsSeeder(prisma, { dryRun })
     return
   }
 
@@ -102,7 +119,7 @@ async function main() {
   if (seedSocsOnly) {
     console.info('🌱 Seeding SoCs only...')
     try {
-      await socSeeder(prisma)
+      await seedSocs(prisma)
       console.info('✅ SoCs seeded successfully!')
     } catch (error) {
       console.error('❌ Error seeding SoCs:', error)
@@ -116,7 +133,9 @@ async function main() {
   if (seedDevicesOnly) {
     console.info('🌱 Seeding devices only...')
     try {
-      await devicesSeeder(prisma)
+      // Devices reference SoCs by name, so a fresh database needs the SoCs first.
+      await seedSocs(prisma)
+      await seedDevices(prisma)
       console.info('✅ Devices seeded successfully!')
     } catch (error) {
       console.error('❌ Error seeding devices:', error)
@@ -145,10 +164,7 @@ async function main() {
     console.info('🌱 Seeding custom fields only...')
     try {
       await customFieldTemplatesSeeder(prisma)
-      await azaharCustomFieldsSeeder(prisma)
-      await edenCustomFieldsSeeder(prisma)
-      await gamenativeCustomFieldsSeeder(prisma)
-      await xendroidCustomFieldsSeeder(prisma)
+      await customFieldConfigsSeeder(prisma)
       console.info('✅ Custom fields seeded successfully!')
     } catch (error) {
       console.error('❌ Error seeding custom fields:', error)
@@ -162,7 +178,7 @@ async function main() {
   if (seedCpusOnly) {
     console.info('🌱 Seeding CPUs only...')
     try {
-      await cpuSeeder(prisma)
+      await seedCpus(prisma)
       console.info('✅ CPUs seeded successfully!')
     } catch (error) {
       console.error('❌ Error seeding CPUs:', error)
@@ -190,7 +206,7 @@ async function main() {
   if (seedGpusOnly) {
     console.info('🌱 Seeding GPUs only...')
     try {
-      await gpuSeeder(prisma)
+      await seedGpus(prisma)
       console.info('✅ GPUs seeded successfully!')
     } catch (error) {
       console.error('❌ Error seeding GPUs:', error)
@@ -221,15 +237,12 @@ async function main() {
     await emulatorsSeeder(prisma)
     await usersSeeder(prisma)
     await userModerationFixturesSeeder(prisma)
-    await azaharCustomFieldsSeeder(prisma)
-    await edenCustomFieldsSeeder(prisma)
-    await gamenativeCustomFieldsSeeder(prisma)
-    await xendroidCustomFieldsSeeder(prisma)
+    await customFieldConfigsSeeder(prisma)
     await customFieldTemplatesSeeder(prisma)
-    await socSeeder(prisma)
-    await cpuSeeder(prisma)
-    await gpuSeeder(prisma)
-    await devicesSeeder(prisma)
+    await seedSocs(prisma)
+    await seedCpus(prisma)
+    await seedGpus(prisma)
+    await seedDevices(prisma)
     await gamesSeeder(prisma)
     await listingsSeeder(prisma)
     await pcListingsSeeder(prisma)

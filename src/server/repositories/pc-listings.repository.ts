@@ -239,6 +239,7 @@ export class PcListingsRepository extends BaseRepository {
               rangeUnit: true,
               categoryId: true,
               categoryOrder: true,
+              displayOrder: true,
               category: { select: { id: true, name: true, displayOrder: true } },
             },
           },
@@ -281,6 +282,7 @@ export class PcListingsRepository extends BaseRepository {
               rangeUnit: true,
               categoryId: true,
               categoryOrder: true,
+              displayOrder: true,
               category: {
                 select: {
                   id: true,

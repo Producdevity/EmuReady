@@ -11,7 +11,6 @@ export interface GroupedCustomFields<T> {
 }
 
 interface SortableCustomField {
-  id: string
   customFieldDefinition: {
     categoryId?: string | null
     categoryOrder?: number

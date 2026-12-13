@@ -1,0 +1,2282 @@
+[
+  {
+    "name": "A10 Fusion",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "16nm",
+    "cpuCores": 4,
+    "gpuModel": "PowerVR Series7XT Plus GPU"
+  },
+  {
+    "name": "A10X Fusion",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "10nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU (12-core)"
+  },
+  {
+    "name": "A11 Bionic",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "10nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU (3-core)"
+  },
+  {
+    "name": "A12 Bionic",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU (4-core)"
+  },
+  {
+    "name": "A12X Bionic",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Apple GPU (7-core)"
+  },
+  {
+    "name": "A12Z Bionic",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Apple GPU (8-core)"
+  },
+  {
+    "name": "A13 Bionic",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU (4-core)"
+  },
+  {
+    "name": "A133",
+    "manufacturer": "Allwinner",
+    "architecture": "ARM64",
+    "processNode": "22nm",
+    "cpuCores": 4,
+    "gpuModel": "PowerVR GE8300"
+  },
+  {
+    "name": "A133P",
+    "manufacturer": "Allwinner",
+    "architecture": "ARM64",
+    "processNode": "28nm",
+    "cpuCores": 4,
+    "gpuModel": "PowerVR GE8300"
+  },
+  {
+    "name": "A14 Bionic",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU (4-core)"
+  },
+  {
+    "name": "A15 Bionic",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU"
+  },
+  {
+    "name": "A16 Bionic",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU"
+  },
+  {
+    "name": "A18",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU (5-core)"
+  },
+  {
+    "name": "A18 Pro",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 6,
+    "gpuModel": null
+  },
+  {
+    "name": "A19",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU"
+  },
+  {
+    "name": "A19 Pro",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU"
+  },
+  {
+    "name": "A20",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU"
+  },
+  {
+    "name": "A20 Pro",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 8,
+    "gpuModel": "Apple GPU"
+  },
+  {
+    "name": "A523",
+    "manufacturer": "Allwinner",
+    "architecture": "ARM64",
+    "processNode": "22nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57 MP1"
+  },
+  {
+    "name": "A527",
+    "manufacturer": "Allwinner",
+    "architecture": "ARM64",
+    "processNode": "28nm",
+    "cpuCores": 8,
+    "gpuModel": "ARM Mali-G57"
+  },
+  {
+    "name": "Apple A17 Pro",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 6,
+    "gpuModel": "Apple GPU"
+  },
+  {
+    "name": "Apple A8",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "20nm",
+    "cpuCores": 2,
+    "gpuModel": "PowerVR GX6450"
+  },
+  {
+    "name": "Apple A8X",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "20nm",
+    "cpuCores": 3,
+    "gpuModel": "PowerVR GX6650"
+  },
+  {
+    "name": "Apple A9",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "14nm/16nm",
+    "cpuCores": 2,
+    "gpuModel": "PowerVR GT7600"
+  },
+  {
+    "name": "Apple A9X",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "16nm",
+    "cpuCores": 2,
+    "gpuModel": "PowerVR Series7XT (12-core)"
+  },
+  {
+    "name": "Apple M1",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Apple GPU (8-core)"
+  },
+  {
+    "name": "Apple M2",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Apple GPU (10-core)"
+  },
+  {
+    "name": "Apple M3",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 8,
+    "gpuModel": "Apple GPU (10-core)"
+  },
+  {
+    "name": "Apple M4",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 10,
+    "gpuModel": "Apple GPU (10-core)"
+  },
+  {
+    "name": "Apple M5",
+    "manufacturer": "Apple",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 10,
+    "gpuModel": "Apple GPU (10-core)"
+  },
+  {
+    "name": "Athlon Silver 3020e",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "14nm",
+    "cpuCores": 2,
+    "gpuModel": "AMD Radeon Vega 3"
+  },
+  {
+    "name": "Athlon Silver 3050e",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "14nm",
+    "cpuCores": 2,
+    "gpuModel": "AMD Radeon Vega 3"
+  },
+  {
+    "name": "Cell Broadband Engine",
+    "manufacturer": "Sony",
+    "architecture": "PowerPC",
+    "processNode": "90nm / 65nm / 45nm",
+    "cpuCores": 8,
+    "gpuModel": "RSX Reality Synthesizer"
+  },
+  {
+    "name": "Core i5-1135G7",
+    "manufacturer": "Intel",
+    "architecture": "x86_64",
+    "processNode": "10nm",
+    "cpuCores": 4,
+    "gpuModel": "Intel Iris Xe"
+  },
+  {
+    "name": "Core i7-1165G7",
+    "manufacturer": "Intel",
+    "architecture": "x86_64",
+    "processNode": "10nm",
+    "cpuCores": 4,
+    "gpuModel": "Intel Iris Xe"
+  },
+  {
+    "name": "Core i7-1260P",
+    "manufacturer": "Intel",
+    "architecture": "x86_64",
+    "processNode": "10nm",
+    "cpuCores": 12,
+    "gpuModel": "Intel Iris Xe"
+  },
+  {
+    "name": "Core i7-1360P",
+    "manufacturer": "Intel",
+    "architecture": "x86_64",
+    "processNode": "10nm",
+    "cpuCores": 12,
+    "gpuModel": "Intel Iris Xe"
+  },
+  {
+    "name": "Core Ultra 5 125H",
+    "manufacturer": "Intel",
+    "architecture": "x86_64",
+    "processNode": "7nm",
+    "cpuCores": 14,
+    "gpuModel": "Intel Arc"
+  },
+  {
+    "name": "Core Ultra 5 135H",
+    "manufacturer": "Intel",
+    "architecture": "x86_64",
+    "processNode": "7nm",
+    "cpuCores": 14,
+    "gpuModel": "Intel Arc Graphics (Arc iGPU - 8 Xe units)"
+  },
+  {
+    "name": "Core Ultra 7 155H",
+    "manufacturer": "Intel",
+    "architecture": "x86_64",
+    "processNode": "7nm",
+    "cpuCores": 16,
+    "gpuModel": "Intel Arc Graphics, Xe LPG - 8 Xe cores"
+  },
+  {
+    "name": "Core Ultra 7 258V",
+    "manufacturer": "Intel",
+    "architecture": "x86_64",
+    "processNode": "3nm",
+    "cpuCores": 8,
+    "gpuModel": "Intel Arc Graphics 140V (8 Xe cores)"
+  },
+  {
+    "name": "Custom APU (Aerith)",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "7nm",
+    "cpuCores": 4,
+    "gpuModel": "RDNA 2"
+  },
+  {
+    "name": "Custom APU (Sephiroth)",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "6nm",
+    "cpuCores": 4,
+    "gpuModel": "RDNA 2"
+  },
+  {
+    "name": "Dimensity 1000",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G77"
+  },
+  {
+    "name": "Dimensity 1000+",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G77"
+  },
+  {
+    "name": "Dimensity 1080",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G68"
+  },
+  {
+    "name": "Dimensity 1100",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G77 MC9"
+  },
+  {
+    "name": "Dimensity 1200",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G77"
+  },
+  {
+    "name": "Dimensity 1300",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G77"
+  },
+  {
+    "name": "Dimensity 6020",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "Dimensity 6100+",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57 MC2"
+  },
+  {
+    "name": "Dimensity 6300",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "Dimensity 700",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57 MC2"
+  },
+  {
+    "name": "Dimensity 7020",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G68"
+  },
+  {
+    "name": "Dimensity 7030",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G610"
+  },
+  {
+    "name": "Dimensity 7050",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G68 MC4"
+  },
+  {
+    "name": "Dimensity 7200",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G610 MC4"
+  },
+  {
+    "name": "Dimensity 7300",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G615"
+  },
+  {
+    "name": "Dimensity 7300 Elite",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G615 MC2"
+  },
+  {
+    "name": "Dimensity 7300 Pro",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali G615"
+  },
+  {
+    "name": "Dimensity 7300 Ultimate",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G615 MP2"
+  },
+  {
+    "name": "Dimensity 7400",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": null
+  },
+  {
+    "name": "Dimensity 7400 Elite",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G615 MC2"
+  },
+  {
+    "name": "Dimensity 7400 Ultra",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": null
+  },
+  {
+    "name": "Dimensity 7500 Turbo",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G625 MC2"
+  },
+  {
+    "name": "Dimensity 8000",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G610 MC6"
+  },
+  {
+    "name": "Dimensity 800U",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "Dimensity 8020",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G77 MC9"
+  },
+  {
+    "name": "Dimensity 8050",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G77"
+  },
+  {
+    "name": "Dimensity 810",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57 MC2"
+  },
+  {
+    "name": "Dimensity 8100",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G610"
+  },
+  {
+    "name": "Dimensity 8200",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G610 MC6"
+  },
+  {
+    "name": "Dimensity 8250",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G610"
+  },
+  {
+    "name": "Dimensity 8300",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G615"
+  },
+  {
+    "name": "Dimensity 8300 Ultra",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G615"
+  },
+  {
+    "name": "Dimensity 8350",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G615"
+  },
+  {
+    "name": "Dimensity 8350 Ultimate",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G615 MC6"
+  },
+  {
+    "name": "Dimensity 8400",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G720"
+  },
+  {
+    "name": "Dimensity 8400 Ultra",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G720 MP7"
+  },
+  {
+    "name": "Dimensity 8500 Ultra",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G720"
+  },
+  {
+    "name": "Dimensity 900",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G68 MC4"
+  },
+  {
+    "name": "Dimensity 9000",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G710"
+  },
+  {
+    "name": "Dimensity 9100",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G710"
+  },
+  {
+    "name": "Dimensity 920",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G68 MC4"
+  },
+  {
+    "name": "Dimensity 9200",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G715"
+  },
+  {
+    "name": "Dimensity 9200+",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G715"
+  },
+  {
+    "name": "Dimensity 9300",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G720"
+  },
+  {
+    "name": "Dimensity 9300+",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G720"
+  },
+  {
+    "name": "Dimensity 9400",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G925"
+  },
+  {
+    "name": "Dimensity 9400+",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 8,
+    "gpuModel": "Immortalis-G925 MC12"
+  },
+  {
+    "name": "Dimensity 9500",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G1 Ultra MP12"
+  },
+  {
+    "name": "Dragonwing Q-7790",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 722"
+  },
+  {
+    "name": "Dragonwing Q8",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 830"
+  },
+  {
+    "name": "Dragonwing QCM6490",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 643"
+  },
+  {
+    "name": "Dragonwing QCS6125",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "11nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 610"
+  },
+  {
+    "name": "Dragonwing QCS8550",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 740"
+  },
+  {
+    "name": "Durango (Xbox One)",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "28nm",
+    "cpuCores": 8,
+    "gpuModel": "GCN-based GPU (~1.31 TFLOPS)"
+  },
+  {
+    "name": "Edmonton (Xbox One S)",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "16nm",
+    "cpuCores": 8,
+    "gpuModel": "GCN-based GPU (~1.4 TFLOPS)"
+  },
+  {
+    "name": "Exynos 1280",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G68"
+  },
+  {
+    "name": "Exynos 1330",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G68"
+  },
+  {
+    "name": "Exynos 1380",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G68"
+  },
+  {
+    "name": "Exynos 1480",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Xclipse 530"
+  },
+  {
+    "name": "Exynos 1580",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Xclipse 540"
+  },
+  {
+    "name": "Exynos 2100",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G78"
+  },
+  {
+    "name": "Exynos 2200",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Xclipse 920"
+  },
+  {
+    "name": "Exynos 2400",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 10,
+    "gpuModel": "Xclipse 940"
+  },
+  {
+    "name": "Exynos 2500",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 10,
+    "gpuModel": "Xclipse 950"
+  },
+  {
+    "name": "Exynos 2600",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "2nm",
+    "cpuCores": 10,
+    "gpuModel": "Samsung Xclipse 960"
+  },
+  {
+    "name": "Exynos 7870",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "14nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-T830 MP1"
+  },
+  {
+    "name": "Exynos 7884",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "14nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G71 MP2"
+  },
+  {
+    "name": "Exynos 850",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52"
+  },
+  {
+    "name": "Exynos 8895",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "10nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G71"
+  },
+  {
+    "name": "Exynos 9810",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "10nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G72"
+  },
+  {
+    "name": "Exynos 9820",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G76"
+  },
+  {
+    "name": "Exynos 9825",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G76"
+  },
+  {
+    "name": "Exynos 990",
+    "manufacturer": "Samsung",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G77"
+  },
+  {
+    "name": "Genio 510",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 6,
+    "gpuModel": "Mali-G57 MC2, 950 MHz"
+  },
+  {
+    "name": "H700",
+    "manufacturer": "Allwinner",
+    "architecture": "ARM64",
+    "processNode": "22nm",
+    "cpuCores": 4,
+    "gpuModel": "Mali-G31"
+  },
+  {
+    "name": "Helio A22",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 4,
+    "gpuModel": "PowerVR GE8320"
+  },
+  {
+    "name": "Helio G100",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "ARM Mali-G57 MC2"
+  },
+  {
+    "name": "Helio G100 Ultimate",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "Helio G200 Ultimate",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57 MC2"
+  },
+  {
+    "name": "Helio G25",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "PowerVR GE8320"
+  },
+  {
+    "name": "Helio G35",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "PowerVR GE8320"
+  },
+  {
+    "name": "Helio G37",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "PowerVR GE8320"
+  },
+  {
+    "name": "Helio G70",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52"
+  },
+  {
+    "name": "Helio G80",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52"
+  },
+  {
+    "name": "Helio G81",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52"
+  },
+  {
+    "name": "Helio G81 Ultra",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52"
+  },
+  {
+    "name": "Helio G85",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52"
+  },
+  {
+    "name": "Helio G88",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52 MC2"
+  },
+  {
+    "name": "Helio G90T",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G76 MC4"
+  },
+  {
+    "name": "Helio G92 Max",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52"
+  },
+  {
+    "name": "Helio G95",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G76 MC4"
+  },
+  {
+    "name": "Helio G96",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "Helio G99",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "Helio G99 Ultra",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "Helio P22",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "PowerVR GE8320"
+  },
+  {
+    "name": "Helio P22T",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": null,
+    "cpuCores": null,
+    "gpuModel": null
+  },
+  {
+    "name": "Helio P35",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "PowerVR GE8320"
+  },
+  {
+    "name": "Helio P60",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G72 MP3"
+  },
+  {
+    "name": "Helio P90",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "PowerVR GM9446"
+  },
+  {
+    "name": "Helio P95",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "PowerVR GM9446"
+  },
+  {
+    "name": "Jaguar",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "28nm",
+    "cpuCores": 8,
+    "gpuModel": "Radeon GCN (1.84 TFLOPS)"
+  },
+  {
+    "name": "Kirin 9000",
+    "manufacturer": "HiSilicon",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G78"
+  },
+  {
+    "name": "Kirin 9000E",
+    "manufacturer": "HiSilicon",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G78"
+  },
+  {
+    "name": "Kirin 9000S",
+    "manufacturer": "HiSilicon",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G78"
+  },
+  {
+    "name": "Kirin 950",
+    "manufacturer": "HiSilicon",
+    "architecture": "ARM64",
+    "processNode": "16nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-T880"
+  },
+  {
+    "name": "Kirin 960",
+    "manufacturer": "HiSilicon",
+    "architecture": "ARM64",
+    "processNode": "16nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G71"
+  },
+  {
+    "name": "Kirin 970",
+    "manufacturer": "HiSilicon",
+    "architecture": "ARM64",
+    "processNode": "10nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G72"
+  },
+  {
+    "name": "Kirin 980",
+    "manufacturer": "HiSilicon",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G76"
+  },
+  {
+    "name": "Kirin 985",
+    "manufacturer": "HiSilicon",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G77"
+  },
+  {
+    "name": "Kirin 990",
+    "manufacturer": "HiSilicon",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G76"
+  },
+  {
+    "name": "Kirin 990 5G",
+    "manufacturer": "HiSilicon",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G76"
+  },
+  {
+    "name": "MT6580A",
+    "manufacturer": "MediaTek",
+    "architecture": "ARM32",
+    "processNode": "28nm",
+    "cpuCores": 4,
+    "gpuModel": "Mali-400 MP2"
+  },
+  {
+    "name": "RK3326",
+    "manufacturer": "Rockchip",
+    "architecture": "ARM64",
+    "processNode": "28nm",
+    "cpuCores": 4,
+    "gpuModel": "Mali-G31 MP2"
+  },
+  {
+    "name": "RK3399",
+    "manufacturer": "Rockchip",
+    "architecture": "ARM64",
+    "processNode": "28nm",
+    "cpuCores": 6,
+    "gpuModel": "Mali-T864"
+  },
+  {
+    "name": "RK3566",
+    "manufacturer": "Rockchip",
+    "architecture": "ARM64",
+    "processNode": "22nm",
+    "cpuCores": 4,
+    "gpuModel": "Mali-G52"
+  },
+  {
+    "name": "RK3568",
+    "manufacturer": "Rockchip",
+    "architecture": "ARM64",
+    "processNode": "22nm",
+    "cpuCores": 4,
+    "gpuModel": "Mali-G52"
+  },
+  {
+    "name": "RK3576",
+    "manufacturer": "Rockchip",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52 MC3"
+  },
+  {
+    "name": "RK3588",
+    "manufacturer": "Rockchip",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G610"
+  },
+  {
+    "name": "RK3588S",
+    "manufacturer": "Rockchip",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G610"
+  },
+  {
+    "name": "Ryzen 5 5500U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "7nm",
+    "cpuCores": 6,
+    "gpuModel": "Radeon Vega 7"
+  },
+  {
+    "name": "Ryzen 5 5560U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "7nm",
+    "cpuCores": 6,
+    "gpuModel": "Radeon Vega 7"
+  },
+  {
+    "name": "Ryzen 5 6600U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "6nm",
+    "cpuCores": 6,
+    "gpuModel": "Radeon 660M"
+  },
+  {
+    "name": "Ryzen 5 7530U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "6nm",
+    "cpuCores": 6,
+    "gpuModel": "Radeon Vega 7"
+  },
+  {
+    "name": "Ryzen 5 7640U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 6,
+    "gpuModel": "AMD Radeon 760M (8 RDNA 3)"
+  },
+  {
+    "name": "Ryzen 5 8540U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 6,
+    "gpuModel": "Radeon 740M"
+  },
+  {
+    "name": "Ryzen 7 5700U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Radeon Vega 8"
+  },
+  {
+    "name": "Ryzen 7 5800U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Radeon Vega 8"
+  },
+  {
+    "name": "Ryzen 7 5825U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Radeon Vega 8"
+  },
+  {
+    "name": "Ryzen 7 6700S",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Radeon 660M"
+  },
+  {
+    "name": "Ryzen 7 6800U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Radeon 680M"
+  },
+  {
+    "name": "Ryzen 7 7730U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Radeon Vega 8"
+  },
+  {
+    "name": "Ryzen 7 7840U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Radeon 780M"
+  },
+  {
+    "name": "Ryzen 7 8745HS",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "AMD Radeon 780M RDNA 3"
+  },
+  {
+    "name": "Ryzen 7 8840U",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Radeon 780M"
+  },
+  {
+    "name": "Ryzen AI 9 365",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 10,
+    "gpuModel": "AMD Radeon 880M"
+  },
+  {
+    "name": "Ryzen AI 9 HX 370",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 12,
+    "gpuModel": "Radeon 890M 16 RDNA 3+"
+  },
+  {
+    "name": "Ryzen AI Max+ 388",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "AMD Radeon 8060S"
+  },
+  {
+    "name": "Ryzen AI Max+ 392",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 12,
+    "gpuModel": "AMD Radeon 8060S"
+  },
+  {
+    "name": "Ryzen AI Max+ 395",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 16,
+    "gpuModel": "AMD Radeon 8060S"
+  },
+  {
+    "name": "Ryzen AI Z2 Extreme",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "AMD Radeon 890M - 16 RDNA 3.5"
+  },
+  {
+    "name": "Ryzen Z1",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 6,
+    "gpuModel": "RDNA 3"
+  },
+  {
+    "name": "Ryzen Z1 Extreme",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "RDNA 3"
+  },
+  {
+    "name": "Ryzen Z2",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "RDNA 3"
+  },
+  {
+    "name": "Ryzen Z2 A",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "6nm",
+    "cpuCores": 4,
+    "gpuModel": "AMD Radeon Graphics - 8 RDNA 2"
+  },
+  {
+    "name": "Ryzen Z2 Extreme",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "AMD Radeon 890M - 16 RDNA 3.5"
+  },
+  {
+    "name": "Ryzen Z2 Go",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "6nm",
+    "cpuCores": 4,
+    "gpuModel": "RDNA 2"
+  },
+  {
+    "name": "Scorpio Engine (Xbox One X)",
+    "manufacturer": "AMD",
+    "architecture": "x86_64",
+    "processNode": "16nm",
+    "cpuCores": 8,
+    "gpuModel": "Custom GCN GPU (~6.0 TFLOPS, 40 CUs)"
+  },
+  {
+    "name": "Snapdragon 4 Gen 1",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 619"
+  },
+  {
+    "name": "Snapdragon 4 Gen 2",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 613"
+  },
+  {
+    "name": "Snapdragon 439",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 505"
+  },
+  {
+    "name": "Snapdragon 460",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "11nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 610"
+  },
+  {
+    "name": "Snapdragon 480",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 619"
+  },
+  {
+    "name": "Snapdragon 480+",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 619"
+  },
+  {
+    "name": "Snapdragon 6 Gen 1",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 710"
+  },
+  {
+    "name": "Snapdragon 6 Gen 3",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Qualcomm Adreno 710"
+  },
+  {
+    "name": "Snapdragon 6 Gen 4",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 810"
+  },
+  {
+    "name": "Snapdragon 6 Gen 5",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 812"
+  },
+  {
+    "name": "Snapdragon 636",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "14nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 509"
+  },
+  {
+    "name": "Snapdragon 660",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "14nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 512"
+  },
+  {
+    "name": "Snapdragon 662",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "11nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 610"
+  },
+  {
+    "name": "Snapdragon 665",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "11nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 610"
+  },
+  {
+    "name": "Snapdragon 670",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "10nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 615"
+  },
+  {
+    "name": "Snapdragon 675",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "11nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 612"
+  },
+  {
+    "name": "Snapdragon 680",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 610"
+  },
+  {
+    "name": "Snapdragon 685",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 610"
+  },
+  {
+    "name": "Snapdragon 690",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 619L"
+  },
+  {
+    "name": "Snapdragon 695",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 619"
+  },
+  {
+    "name": "Snapdragon 6s Gen 3",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 619"
+  },
+  {
+    "name": "Snapdragon 6s Gen 4",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 710"
+  },
+  {
+    "name": "Snapdragon 7 Gen 1",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 662"
+  },
+  {
+    "name": "Snapdragon 7 Gen 3",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 720"
+  },
+  {
+    "name": "Snapdragon 7 Gen 4",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 722"
+  },
+  {
+    "name": "Snapdragon 7+ Gen 2",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 725"
+  },
+  {
+    "name": "Snapdragon 7+ Gen 3",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 720"
+  },
+  {
+    "name": "Snapdragon 710",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "10nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 616"
+  },
+  {
+    "name": "Snapdragon 720G",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 618"
+  },
+  {
+    "name": "Snapdragon 730",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 618"
+  },
+  {
+    "name": "Snapdragon 730G",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 618"
+  },
+  {
+    "name": "Snapdragon 732G",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 618"
+  },
+  {
+    "name": "Snapdragon 750G",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "8nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 619"
+  },
+  {
+    "name": "Snapdragon 756G",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 620"
+  },
+  {
+    "name": "Snapdragon 765G",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 620"
+  },
+  {
+    "name": "Snapdragon 768G",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 620"
+  },
+  {
+    "name": "Snapdragon 778G",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 642L"
+  },
+  {
+    "name": "Snapdragon 778G+",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 642L"
+  },
+  {
+    "name": "Snapdragon 780G",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 642"
+  },
+  {
+    "name": "Snapdragon 782G",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 642"
+  },
+  {
+    "name": "Snapdragon 7s Gen 2",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 710"
+  },
+  {
+    "name": "Snapdragon 7s Gen 3",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 810"
+  },
+  {
+    "name": "Snapdragon 7s Gen 4",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 722"
+  },
+  {
+    "name": "Snapdragon 8 Elite",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 830"
+  },
+  {
+    "name": "Snapdragon 8 Elite Extreme Gen 6",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "2nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 850"
+  },
+  {
+    "name": "Snapdragon 8 Elite Gen 5",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 840"
+  },
+  {
+    "name": "Snapdragon 8 Elite Gen 6",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "2nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 845"
+  },
+  {
+    "name": "Snapdragon 8 Gen 1",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 730"
+  },
+  {
+    "name": "Snapdragon 8 Gen 2",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 740"
+  },
+  {
+    "name": "Snapdragon 8 Gen 3",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 750"
+  },
+  {
+    "name": "Snapdragon 8 Gen 5",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 840"
+  },
+  {
+    "name": "Snapdragon 8+ Gen 1",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 730"
+  },
+  {
+    "name": "Snapdragon 820",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "14nm",
+    "cpuCores": 4,
+    "gpuModel": "Adreno 530"
+  },
+  {
+    "name": "Snapdragon 821",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "14nm",
+    "cpuCores": 4,
+    "gpuModel": "Adreno 530"
+  },
+  {
+    "name": "Snapdragon 835",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "10nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 540"
+  },
+  {
+    "name": "Snapdragon 845",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "10nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 630"
+  },
+  {
+    "name": "Snapdragon 855",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 640"
+  },
+  {
+    "name": "Snapdragon 855+",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 640"
+  },
+  {
+    "name": "Snapdragon 860",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 640"
+  },
+  {
+    "name": "Snapdragon 865",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 650"
+  },
+  {
+    "name": "Snapdragon 865+",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 650"
+  },
+  {
+    "name": "Snapdragon 870",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 650"
+  },
+  {
+    "name": "Snapdragon 888",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 660"
+  },
+  {
+    "name": "Snapdragon 888+",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 660"
+  },
+  {
+    "name": "Snapdragon 8s Gen 3",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 735"
+  },
+  {
+    "name": "Snapdragon 8s Gen 4",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 825"
+  },
+  {
+    "name": "Snapdragon G1 Gen 2",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno A12"
+  },
+  {
+    "name": "Snapdragon G2 Gen 1",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno A21"
+  },
+  {
+    "name": "Snapdragon G2 Gen 2",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno A22"
+  },
+  {
+    "name": "Snapdragon G3 Gen 3",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno A32"
+  },
+  {
+    "name": "Snapdragon G3x Gen 1",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 660"
+  },
+  {
+    "name": "Snapdragon G3x Gen 2",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno A32"
+  },
+  {
+    "name": "Snapdragon G3x Gen 3",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno A33"
+  },
+  {
+    "name": "Snapdragon XR2",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 650"
+  },
+  {
+    "name": "Snapdragon XR2 Gen 1",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 650"
+  },
+  {
+    "name": "Snapdragon XR2 Gen 2",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 740"
+  },
+  {
+    "name": "Snapdragon XR2+ Gen 1",
+    "manufacturer": "Qualcomm",
+    "architecture": "ARM64",
+    "processNode": "7nm",
+    "cpuCores": 8,
+    "gpuModel": "Adreno 650"
+  },
+  {
+    "name": "Tegra X1",
+    "manufacturer": "NVIDIA",
+    "architecture": "ARM64",
+    "processNode": "20nm",
+    "cpuCores": 4,
+    "gpuModel": "GM20B (256-core Maxwell)"
+  },
+  {
+    "name": "Tensor G1",
+    "manufacturer": "Google",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G78"
+  },
+  {
+    "name": "Tensor G2",
+    "manufacturer": "Google",
+    "architecture": "ARM64",
+    "processNode": "5nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G710"
+  },
+  {
+    "name": "Tensor G3",
+    "manufacturer": "Google",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 9,
+    "gpuModel": "Mali-G715"
+  },
+  {
+    "name": "Tensor G4",
+    "manufacturer": "Google",
+    "architecture": "ARM64",
+    "processNode": "4nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G715"
+  },
+  {
+    "name": "Tensor G5",
+    "manufacturer": "Google",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 8,
+    "gpuModel": "PowerVR DXT-48-1536"
+  },
+  {
+    "name": "Tensor G6",
+    "manufacturer": "Google",
+    "architecture": "ARM64",
+    "processNode": null,
+    "cpuCores": 7,
+    "gpuModel": "PowerVR CXTP-48-1536"
+  },
+  {
+    "name": "Tiger T310",
+    "manufacturer": "Unisoc",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 4,
+    "gpuModel": "PowerVR GE8300"
+  },
+  {
+    "name": "Tiger T603",
+    "manufacturer": "Unisoc",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "Tiger T606",
+    "manufacturer": "Unisoc",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "Tiger T610",
+    "manufacturer": "Unisoc",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52 MP2"
+  },
+  {
+    "name": "Tiger T618",
+    "manufacturer": "Unisoc",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52"
+  },
+  {
+    "name": "Tiger T700",
+    "manufacturer": "Unisoc",
+    "architecture": "ARM64",
+    "processNode": "12nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G52 MP2"
+  },
+  {
+    "name": "Tiger T750",
+    "manufacturer": "Unisoc",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "Tiger T760",
+    "manufacturer": "Unisoc",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "Tiger T820",
+    "manufacturer": "Unisoc",
+    "architecture": "ARM64",
+    "processNode": "6nm",
+    "cpuCores": 8,
+    "gpuModel": "Mali-G57"
+  },
+  {
+    "name": "VT569B",
+    "manufacturer": "V.R. Technology",
+    "architecture": "ARM64",
+    "processNode": "28nm",
+    "cpuCores": 4,
+    "gpuModel": "Vivante 3D"
+  },
+  {
+    "name": "XRING O3",
+    "manufacturer": "Xiaomi",
+    "architecture": "ARM64",
+    "processNode": "3nm",
+    "cpuCores": 10,
+    "gpuModel": "Mali-G2-Ultra NX"
+  }
+]

@@ -30,6 +30,20 @@ interface Answer {
   value: string | boolean | null
 }
 
+type SavedAnswer = Answer & { value: string }
+
+function createSelectField(name: string) {
+  return db.customFieldDefinition.create({
+    data: {
+      emulatorId: catalog().emulator.id,
+      name,
+      label: name,
+      type: CustomFieldType.SELECT,
+      options: [{ value: 'vulkan', label: 'Vulkan' }],
+    },
+  })
+}
+
 function createRequiredField(name: string) {
   return db.customFieldDefinition.create({
     data: {
@@ -65,6 +79,8 @@ const reportTypes = [
     },
     read: (id: string) =>
       db.listing.findUniqueOrThrow({ where: { id }, include: { customFieldValues: true } }),
+    saveAnswer: (id: string, answer: SavedAnswer) =>
+      db.listingCustomFieldValue.create({ data: { listingId: id, ...answer } }),
   },
   {
     name: 'PC',
@@ -90,6 +106,8 @@ const reportTypes = [
     },
     read: (id: string) =>
       db.pcListing.findUniqueOrThrow({ where: { id }, include: { customFieldValues: true } }),
+    saveAnswer: (id: string, answer: SavedAnswer) =>
+      db.pcListingCustomFieldValue.create({ data: { pcListingId: id, ...answer } }),
   },
 ]
 
@@ -124,5 +142,48 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
     await reportType.edit(report.id, moderator)
 
     expect((await reportType.read(report.id)).customFieldValues).toMatchObject([answer])
+  })
+
+  it('refuses an answer that is not one of the options', async () => {
+    const author = await createUser('author', Role.AUTHOR)
+    const moderator = await createUser('moderator', Role.MODERATOR)
+    const report = await reportType.create(author)
+    const field = await createSelectField('Renderer')
+
+    await expect(
+      reportType.edit(report.id, moderator, [
+        { customFieldDefinitionId: field.id, value: 'OpenGL' },
+      ]),
+    ).rejects.toThrow('Renderer')
+
+    expect((await reportType.read(report.id)).customFieldValues).toEqual([])
+  })
+
+  it('keeps an older answer that the options no longer include', async () => {
+    const author = await createUser('author', Role.AUTHOR)
+    const moderator = await createUser('moderator', Role.MODERATOR)
+    const report = await reportType.create(author)
+    const field = await createSelectField('Renderer')
+    const answer = { customFieldDefinitionId: field.id, value: 'OpenGL' }
+    await reportType.saveAnswer(report.id, answer)
+
+    await reportType.edit(report.id, moderator, [answer])
+
+    expect(await reportType.read(report.id)).toMatchObject({
+      notes: 'Corrected',
+      customFieldValues: [answer],
+    })
+  })
+
+  it('refuses an answer to a setting of another emulator', async () => {
+    const author = await createUser('author', Role.AUTHOR)
+    const moderator = await createUser('moderator', Role.MODERATOR)
+    const report = await reportType.create(author)
+
+    await expect(
+      reportType.edit(report.id, moderator, [
+        { customFieldDefinitionId: '00000000-0000-4000-a000-0000000000ff', value: true },
+      ]),
+    ).rejects.toThrow('Invalid custom field definition ID')
   })
 })

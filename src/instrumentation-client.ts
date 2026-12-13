@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/nextjs'
 import { env } from '@/lib/env'
 import {
+  isThirdPartyError,
   monitoringIntegrations,
   sampleTraces,
   stripDataQueries,
@@ -48,7 +49,7 @@ if (env.ENABLE_SENTRY) {
           errorUrl.toLowerCase().includes(pattern.toLowerCase()),
       )
 
-      return shouldIgnore ? null : stripEventQueries(event)
+      return shouldIgnore || isThirdPartyError(event) ? null : stripEventQueries(event)
     },
   })
 }

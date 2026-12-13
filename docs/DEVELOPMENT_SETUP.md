@@ -10,6 +10,8 @@
 
 The seed script reconciles Clerk users and database users. The canonical seeded account list and password live in `prisma/seeders/usersSeeder.ts`. The password is public, so the script refuses to create these accounts with a live Clerk key.
 
+The seed script only runs on a local database (`localhost`, `127.0.0.1`, `[::1]` or the Docker host `postgres`). To seed a hosted development database, set `SEED_REMOTE_DATABASE` to the `user@host:port/database` that the refusal message prints. Never seed production.
+
 ## Webhooks
 
 Webhook setup is only needed when working on Clerk webhook behavior. Local development with seeded users does not require webhooks.

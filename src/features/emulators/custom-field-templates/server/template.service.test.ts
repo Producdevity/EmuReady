@@ -185,7 +185,7 @@ describe('template attribute persistence', () => {
           rangeUnit: 'x',
           rangeDecimals: 2,
           categoryId: CATEGORY_ID,
-          categoryOrder: 3,
+          categoryOrder: 0,
         }),
       }),
     )
@@ -195,7 +195,7 @@ describe('template attribute persistence', () => {
         data: expect.objectContaining({
           placeholder: 'Enter a driver',
           categoryId: CATEGORY_ID,
-          categoryOrder: 3,
+          categoryOrder: 1,
         }),
       }),
     )
@@ -205,7 +205,9 @@ describe('template attribute persistence', () => {
     transaction.emulator.findUnique.mockResolvedValue({
       id: EMULATOR_ID,
       customFieldCategories: [{ id: CATEGORY_ID, name: 'Graphics', displayOrder: 4 }],
-      customFieldDefinitions: [{ name: 'resolution', displayOrder: 9 }],
+      customFieldDefinitions: [
+        { name: 'resolution', displayOrder: 9, categoryId: CATEGORY_ID, categoryOrder: 2 },
+      ],
     })
     await expect(service().apply(actor, applyInput)).resolves.toMatchObject({
       createdFields: 1,
@@ -214,9 +216,50 @@ describe('template attribute persistence', () => {
     expect(transaction.customFieldCategory.create).not.toHaveBeenCalled()
     expect(transaction.customFieldDefinition.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ name: 'driver', displayOrder: 10 }),
+        data: expect.objectContaining({ name: 'driver', displayOrder: 10, categoryOrder: 3 }),
       }),
     )
+  })
+
+  it("keeps the template's order inside a category, after the emulator's own fields", async () => {
+    transaction.customFieldTemplate.findMany.mockResolvedValue([
+      template([
+        { ...rangeField, categoryOrder: 5 },
+        { ...textField, categoryOrder: 1 },
+      ]),
+    ])
+    transaction.emulator.findUnique.mockResolvedValue({
+      id: EMULATOR_ID,
+      customFieldCategories: [{ id: CATEGORY_ID, name: 'Graphics', displayOrder: 0 }],
+      customFieldDefinitions: [
+        { name: 'api', displayOrder: 0, categoryId: CATEGORY_ID, categoryOrder: 0 },
+        { name: 'shaders', displayOrder: 1, categoryId: CATEGORY_ID, categoryOrder: 1 },
+        { name: 'audio', displayOrder: 2, categoryId: null, categoryOrder: 7 },
+      ],
+    })
+    await service().apply(actor, applyInput)
+    expect(transaction.customFieldDefinition.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ name: 'driver', categoryOrder: 2 }),
+      }),
+    )
+    expect(transaction.customFieldDefinition.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ name: 'resolution', categoryOrder: 3 }),
+      }),
+    )
+  })
+
+  it('rejects category ordering overflow before any writes', async () => {
+    transaction.emulator.findUnique.mockResolvedValue({
+      id: EMULATOR_ID,
+      customFieldCategories: [{ id: CATEGORY_ID, name: 'Graphics', displayOrder: 0 }],
+      customFieldDefinitions: [
+        { name: 'api', displayOrder: 0, categoryId: CATEGORY_ID, categoryOrder: 2_147_483_646 },
+      ],
+    })
+    await expect(service().apply(actor, applyInput)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    expect(transaction.customFieldDefinition.create).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -230,7 +273,14 @@ describe('template attribute persistence', () => {
       customFieldCategories: [
         { id: CATEGORY_ID, name: 'Existing category', displayOrder: testCase.categoryOrder },
       ],
-      customFieldDefinitions: [{ name: 'existing_field', displayOrder: testCase.fieldOrder }],
+      customFieldDefinitions: [
+        {
+          name: 'existing_field',
+          displayOrder: testCase.fieldOrder,
+          categoryId: null,
+          categoryOrder: 0,
+        },
+      ],
     })
     if (testCase.distinctCategories) {
       transaction.customFieldTemplate.findMany.mockResolvedValue([
@@ -248,7 +298,9 @@ describe('template attribute persistence', () => {
     transaction.emulator.findUnique.mockResolvedValue({
       id: EMULATOR_ID,
       customFieldCategories: [{ id: CATEGORY_ID, name: 'Graphics', displayOrder: 2_147_483_647 }],
-      customFieldDefinitions: [{ name: 'existing_field', displayOrder: 2_147_483_646 }],
+      customFieldDefinitions: [
+        { name: 'existing_field', displayOrder: 2_147_483_646, categoryId: null, categoryOrder: 0 },
+      ],
     })
 
     await expect(service().apply(actor, applyInput)).resolves.toMatchObject({ createdFields: 1 })

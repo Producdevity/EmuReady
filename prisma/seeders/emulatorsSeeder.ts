@@ -2,8 +2,14 @@ import { type PrismaClient } from '@orm/client'
 
 type EmulatorData = {
   name: string
+  /** Names this emulator was seeded under before, renamed instead of seeded twice. */
+  formerNames?: string[]
   supportedSystemNames?: string[]
   logo: string
+  description?: string
+  officialUrl?: string
+  repositoryUrl?: string
+  androidGithubRepoUrl?: string
 }
 
 export const emulators: EmulatorData[] = [
@@ -13,9 +19,12 @@ export const emulators: EmulatorData[] = [
     logo: 'aethersx2.webp',
   },
   {
-    name: 'APS3E',
+    name: 'aPS3e',
+    formerNames: ['APS3E'],
     supportedSystemNames: ['Sony PlayStation 3'],
     logo: 'aps3e.webp',
+    officialUrl: 'https://aps3e.org/',
+    repositoryUrl: 'https://github.com/aenu1/aps3e',
   },
   {
     name: 'ARMSX2',
@@ -126,9 +135,12 @@ export const emulators: EmulatorData[] = [
     logo: 'horizon.webp',
   },
   {
-    name: 'HakuX',
+    name: 'hakuX',
     supportedSystemNames: ['Microsoft Xbox'],
     logo: 'hakux.webp',
+    description: 'Original Xbox emulator for Android (ARM64), tuned for Adreno GPUs.',
+    repositoryUrl: 'https://github.com/rfandango/hakuX',
+    androidGithubRepoUrl: 'https://github.com/rfandango/hakuX',
   },
   {
     name: 'JoiPlay',
@@ -222,7 +234,8 @@ export const emulators: EmulatorData[] = [
     logo: 'retroarch.webp',
   },
   {
-    name: 'Ryujinx',
+    name: 'Ryujinx/Ryubing',
+    formerNames: ['Ryujinx'],
     supportedSystemNames: ['Nintendo Switch'],
     logo: 'ryujinx.webp',
   },
@@ -343,13 +356,39 @@ export const emulators: EmulatorData[] = [
     supportedSystemNames: ['Nintendo 3DS'],
     logo: 'lime3ds.webp',
   },
+  {
+    name: 'Cemu',
+    supportedSystemNames: ['Nintendo Wii U'],
+    logo: 'cemu.webp',
+  },
+  {
+    name: 'Citra',
+    supportedSystemNames: ['Nintendo 3DS'],
+    logo: 'citra.webp',
+  },
+  {
+    name: 'Xemu',
+    supportedSystemNames: ['Microsoft Xbox'],
+    logo: 'xemu.webp',
+  },
+  {
+    name: 'Yuzu',
+    supportedSystemNames: ['Nintendo Switch'],
+    logo: 'yuzu.webp',
+  },
 ]
 
 async function emulatorsSeeder(prisma: PrismaClient) {
   console.info('🌱 Seeding emulators...')
 
   for (const emuData of emulators) {
-    const { name, supportedSystemNames } = emuData
+    const { name, formerNames, supportedSystemNames, ...details } = emuData
+    if (
+      formerNames &&
+      !(await prisma.emulator.findUnique({ where: { name }, select: { id: true } }))
+    ) {
+      await prisma.emulator.updateMany({ where: { name: { in: formerNames } }, data: { name } })
+    }
     let connectSystems = {}
 
     if (supportedSystemNames && supportedSystemNames.length > 0) {
@@ -369,15 +408,8 @@ async function emulatorsSeeder(prisma: PrismaClient) {
 
     await prisma.emulator.upsert({
       where: { name },
-      update: {
-        logo: emuData.logo,
-        ...connectSystems,
-      },
-      create: {
-        name,
-        logo: emuData.logo,
-        ...connectSystems,
-      },
+      update: { ...details, ...connectSystems },
+      create: { name, ...details, ...connectSystems },
     })
   }
 

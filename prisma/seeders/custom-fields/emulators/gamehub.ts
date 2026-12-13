@@ -1,0 +1,290 @@
+// Exported with `pnpm custom-fields export`. A new export replaces this file.
+import { CustomFieldType } from '@orm'
+import { defineCustomFieldConfig } from '../config'
+import {
+  AVERAGE_FPS_FIELD,
+  GAME_VERSION_FIELD,
+  MEDIA_URL_FIELD,
+  YOUTUBE_FIELD,
+} from '../reportFields'
+import { type EmulatorCustomFieldConfig } from '../sync'
+
+export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
+  {
+    emulator: 'GameHub',
+    config: defineCustomFieldConfig([
+      [
+        'General',
+        [
+          {
+            name: 'emulator_version',
+            label: 'Emulator Version',
+            type: CustomFieldType.TEXT,
+            isRequired: true,
+            placeholder: 'v0.1.4',
+          },
+          {
+            name: 'using_gamehub_lite',
+            label: 'Using GameHub Lite',
+            type: CustomFieldType.BOOLEAN,
+            isRequired: true,
+            defaultValue: false,
+          },
+          {
+            name: 'native_rendering_plus',
+            label: 'Native Rendering+',
+            type: CustomFieldType.SELECT,
+            options: [
+              { value: 'Auto', label: 'Auto' },
+              { value: 'Disabled', label: 'Disabled' },
+              { value: 'Force Enabled', label: 'Force Enabled' },
+            ],
+            defaultValue: 'Disabled',
+          },
+          {
+            name: 'game_resolution',
+            label: 'Game Resolution',
+            type: CustomFieldType.TEXT,
+            isRequired: true,
+            defaultValue: '1280 x 720',
+            placeholder: '1280 x 720',
+          },
+          { name: 'env_variables', label: 'Environment Variables', type: CustomFieldType.TEXTAREA },
+          {
+            name: 'command_line',
+            label: 'Command Line',
+            type: CustomFieldType.TEXT,
+            placeholder: '-dx11',
+          },
+          {
+            name: 'disable_graphics_enhancement_plugin',
+            label: 'Disable Graphics Enhancement Plugin',
+            type: CustomFieldType.BOOLEAN,
+            isRequired: true,
+            defaultValue: false,
+          },
+        ],
+      ],
+      [
+        'Compatibility',
+        [
+          {
+            name: 'compatibility_layer',
+            label: 'Compatibility Layer',
+            type: CustomFieldType.SELECT,
+            isRequired: true,
+            options: [
+              { value: 'wine10.0-x64-2', label: 'wine10.0-x64-2' },
+              { value: 'wine10.6-arm64x-2', label: 'wine10.6-arm64x-2' },
+              { value: 'wine9.13-x64-2', label: 'wine9.13-x64-2' },
+              { value: 'wine9.16-x64-2', label: 'wine9.16-x64-2' },
+              { value: 'wine9.5-x64-2', label: 'wine9.5-x64-2' },
+              { value: 'proton10.0-arm64x-2', label: 'proton10.0-arm64x-2' },
+              { value: 'proton9.0-arm64x-3', label: 'proton9.0-arm64x-3' },
+              { value: 'proton10.0-x64x-1', label: 'proton10.0-x64x-1' },
+              { value: 'proton9.0-x64-3', label: 'proton9.0-x64-3' },
+              { value: 'proton11.0-arm64x', label: 'proton11.0-arm64x' },
+            ],
+            defaultValue: 'proton10.0-x64x-1',
+          },
+          {
+            name: 'translation_parameters',
+            label: 'Translation Parameters',
+            type: CustomFieldType.SELECT,
+            isRequired: true,
+            options: [
+              { value: 'Stability', label: 'Stability' },
+              { value: 'Compatibility', label: 'Compatibility' },
+              { value: 'Intermediate', label: 'Intermediate' },
+              { value: 'Performance', label: 'Performance' },
+              { value: 'Extreme', label: 'Extreme' },
+              { value: 'Other/Custom', label: 'Other/Custom' },
+              { value: 'Game Preset', label: 'Game Preset' },
+            ],
+            defaultValue: 'Game Preset',
+          },
+          {
+            name: 'd_input_library',
+            label: 'DInput Library',
+            type: CustomFieldType.SELECT,
+            options: [
+              { value: 'Prefer Native', label: 'Prefer Native' },
+              { value: 'Prefer Builtin', label: 'Prefer Builtin' },
+              { value: 'Disabled', label: 'Disabled' },
+            ],
+          },
+          {
+            name: 'skip_audio_video_decode',
+            label: 'Skip Audio/Video Decode',
+            type: CustomFieldType.BOOLEAN,
+            isRequired: true,
+            defaultValue: false,
+          },
+          {
+            name: 'gpu_driver',
+            label: 'GPU Driver',
+            type: CustomFieldType.TEXT,
+            isRequired: true,
+            placeholder: 'turnip_v25.0.0_R1',
+          },
+          {
+            name: 'surface_format',
+            label: 'Surface Format',
+            type: CustomFieldType.SELECT,
+            isRequired: true,
+            options: [
+              { value: 'RGBA8', label: 'RGBA8' },
+              { value: 'BGRA8', label: 'BGRA8' },
+            ],
+            defaultValue: 'RGBA8',
+          },
+          {
+            name: 'audio_driver',
+            label: 'Audio Driver',
+            type: CustomFieldType.SELECT,
+            isRequired: true,
+            options: [
+              { value: 'ALSA', label: 'ALSA' },
+              { value: 'Pulse', label: 'Pulse' },
+              { value: 'Other', label: 'Other' },
+            ],
+            defaultValue: 'Pulse',
+          },
+          {
+            name: 'vkd3d_version',
+            label: 'VKD3D Version',
+            type: CustomFieldType.TEXT,
+            defaultValue: 'vkd3d-2.12',
+            placeholder: 'vkd3d-2.12',
+          },
+          {
+            name: 'dxvk_version',
+            label: 'DXVK Version',
+            type: CustomFieldType.TEXT,
+            isRequired: true,
+            defaultValue: 'dxvk-2.3.1',
+            placeholder: 'dxvk-2.3.1',
+          },
+          {
+            name: 'cpu_translator',
+            label: 'CPU Translator',
+            type: CustomFieldType.TEXT,
+            isRequired: true,
+            placeholder: 'Box64-xx OR Fex_xxxx',
+          },
+          {
+            name: 'cpu_core_limit',
+            label: 'CPU Core Limit',
+            type: CustomFieldType.SELECT,
+            isRequired: true,
+            options: [
+              { value: 'No Limit', label: 'No Limit' },
+              { value: '7 Core', label: '7 Core' },
+              { value: '6 Core', label: '6 Core' },
+              { value: '5 Core', label: '5 Core' },
+              { value: '4 Core', label: '4 Core' },
+              { value: '3 Core', label: '3 Core' },
+              { value: '2 Core', label: '2 Core' },
+              { value: '1 Core', label: '1 Core' },
+            ],
+            defaultValue: 'No Limit',
+          },
+          {
+            name: 'vram_limit',
+            label: 'VRam Limit',
+            type: CustomFieldType.SELECT,
+            isRequired: true,
+            options: [
+              { value: 'No Limit', label: 'No Limit' },
+              { value: '512 MB', label: '512 MB' },
+              { value: '1 GB', label: '1 GB' },
+              { value: '2 GB', label: '2 GB' },
+              { value: '3 GB', label: '3 GB' },
+              { value: '4 GB', label: '4 GB' },
+            ],
+            defaultValue: 'No Limit',
+          },
+          {
+            name: 'dx_wrapper',
+            label: 'DX Wrapper',
+            type: CustomFieldType.SELECT,
+            options: [
+              { value: 'WineD3D', label: 'WineD3D' },
+              { value: 'DXVK', label: 'DXVK' },
+              { value: 'VKD3D', label: 'VKD3D' },
+              { value: 'CNC DDraw', label: 'CNC DDraw' },
+              { value: 'Other', label: 'Other' },
+            ],
+            defaultValue: 'DXVK',
+          },
+        ],
+      ],
+      [
+        'Steam',
+        [
+          {
+            name: 'steam_client_version',
+            label: 'Steam Client Version',
+            type: CustomFieldType.SELECT,
+            options: [
+              { value: 'Lightweight Mode', label: 'Lightweight Mode' },
+              { value: 'steam_9866232', label: 'steam_9866232' },
+              { value: 'steam_9866233', label: 'steam_9866233' },
+            ],
+            defaultValue: 'steam_9866233',
+          },
+          {
+            name: 'offline_mode',
+            label: 'Offline Mode',
+            type: CustomFieldType.BOOLEAN,
+            defaultValue: false,
+          },
+          {
+            name: 'auto_sync_cloud_saves',
+            label: 'Auto Sync Cloud Saves',
+            type: CustomFieldType.BOOLEAN,
+            defaultValue: true,
+          },
+          {
+            name: 'steam_input',
+            label: 'Steam Input',
+            type: CustomFieldType.BOOLEAN,
+            defaultValue: false,
+          },
+        ],
+      ],
+      [
+        'Component',
+        [
+          {
+            name: 'components',
+            label: 'Components',
+            type: CustomFieldType.TEXTAREA,
+            placeholder: 'mono, gecko, vcredist2019',
+          },
+        ],
+      ],
+      [
+        'Game',
+        [
+          GAME_VERSION_FIELD,
+          { name: 'game_size', label: 'Game Size', type: CustomFieldType.TEXT, placeholder: '4GB' },
+          AVERAGE_FPS_FIELD,
+          {
+            name: 'game_source',
+            label: 'Game Source',
+            type: CustomFieldType.SELECT,
+            isRequired: true,
+            options: [
+              { value: 'Steam', label: 'Steam' },
+              { value: 'GOG', label: 'GOG' },
+              { value: 'Other', label: 'Other' },
+            ],
+            defaultValue: 'Steam',
+          },
+        ],
+      ],
+      ['Media', [YOUTUBE_FIELD, MEDIA_URL_FIELD]],
+    ]),
+  },
+]

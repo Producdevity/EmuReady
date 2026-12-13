@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { CustomFieldDefinitionRepository } from '@/features/emulators/custom-field-definitions/server/definition.repository'
 import { CustomFieldDefinitionService } from '@/features/emulators/custom-field-definitions/server/definition.service'
 import { type UserActor } from '@/server/auth/actor'
@@ -7,15 +7,6 @@ import { createPrismaClient } from '@/server/prisma-client'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { CustomFieldType, Role } from '@orm/client'
 import { getBackendPid, waitUntilBlockedBy } from './locks'
-import { removeUnusedCustomFields } from '../../prisma/seeders/customFieldCategoryUtils'
-
-const databaseUrl = new URL(process.env.DATABASE_URL ?? '')
-if (
-  !['localhost', '127.0.0.1'].includes(databaseUrl.hostname) ||
-  databaseUrl.pathname !== '/emuready_test'
-) {
-  throw new Error('Database tests require the disposable localhost emuready_test database')
-}
 
 const db = createPrismaClient()
 const service = new CustomFieldDefinitionService(new CustomFieldDefinitionRepository(db))
@@ -167,43 +158,4 @@ it('keeps a field when a report saves a value while it is being deleted', async 
   expect(
     await db.listingCustomFieldValue.count({ where: { listingId: fixtures.listing.id } }),
   ).toBe(1)
-})
-
-it('lets a seeder remove only the fields that no report uses', async () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-  for (const name of ['seeded', 'unused', 'used']) await createField(name)
-  await db.listingCustomFieldValue.create({
-    data: {
-      listingId: fixtures.listing.id,
-      customFieldDefinitionId: await getFieldId('used'),
-      value: 'Turnip',
-    },
-  })
-
-  expect(await removeUnusedCustomFields(db, fixtures.emulator.id, ['seeded'])).toBe(1)
-
-  expect((await listFields()).map((field) => field.name).sort()).toEqual(['seeded', 'used'])
-  expect(warn).toHaveBeenCalledWith('Kept custom fields that reports still use: used')
-  warn.mockRestore()
-})
-
-it('keeps a field when a report saves a value while a seeder removes unused ones', async () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-  await createField('driver')
-  const customFieldDefinitionId = await getFieldId('driver')
-  let removal: Promise<number> | undefined
-
-  await db.$transaction(async (tx) => {
-    await tx.listingCustomFieldValue.create({
-      data: { listingId: fixtures.listing.id, customFieldDefinitionId, value: 'Turnip' },
-    })
-    removal = removeUnusedCustomFields(db, fixtures.emulator.id, [])
-    await waitUntilBlockedBy(db, await getBackendPid(tx))
-  })
-
-  expect(await removal).toBe(0)
-  expect(
-    await db.listingCustomFieldValue.count({ where: { listingId: fixtures.listing.id } }),
-  ).toBe(1)
-  warn.mockRestore()
 })

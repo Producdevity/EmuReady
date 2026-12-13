@@ -61,6 +61,9 @@ export function parseStoredDefault(
   return type === CustomFieldType.RANGE ? normalizeRangeDefault(value) : value
 }
 
+/** The bounds the report form gives a range field stored without them. */
+export const RANGE_FALLBACK = { min: 0, max: 100 } as const
+
 export function findIncompatibleChange(
   previous: CustomFieldAttributes,
   next: CustomFieldAttributes,
@@ -75,8 +78,8 @@ export function findIncompatibleChange(
   if (next.type !== CustomFieldType.RANGE) return null
   if ((previous.rangeUnit ?? '') !== (next.rangeUnit ?? '')) return 'change the unit of'
   const isNarrower =
-    (next.rangeMin ?? 0) > (previous.rangeMin ?? 0) ||
-    (next.rangeMax ?? 0) < (previous.rangeMax ?? 0) ||
+    (next.rangeMin ?? RANGE_FALLBACK.min) > (previous.rangeMin ?? RANGE_FALLBACK.min) ||
+    (next.rangeMax ?? RANGE_FALLBACK.max) < (previous.rangeMax ?? RANGE_FALLBACK.max) ||
     (next.rangeDecimals ?? 0) < (previous.rangeDecimals ?? 0)
   return isNarrower ? 'narrow the range of' : null
 }

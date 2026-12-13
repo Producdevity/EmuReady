@@ -13,8 +13,11 @@ import {
   type CustomFieldConfigSnapshot,
 } from '../shared/config.schemas'
 
-export function toConfigField(field: ConfigEmulatorRecord['customFieldDefinitions'][number]) {
-  const result = ConfigFieldSchema.safeParse({
+type ConfigFieldRecord = ConfigEmulatorRecord['customFieldDefinitions'][number]
+
+/** The stored field in config shape, keeping only the attributes its type uses. Not validated. */
+export function toConfigFieldInput(field: ConfigFieldRecord) {
+  return {
     id: field.id,
     name: field.name,
     label: field.label,
@@ -30,7 +33,11 @@ export function toConfigField(field: ConfigEmulatorRecord['customFieldDefinition
     isRequired: field.isRequired,
     displayOrder: field.displayOrder,
     categoryOrder: field.categoryOrder,
-  })
+  }
+}
+
+export function toConfigField(field: ConfigFieldRecord) {
+  const result = ConfigFieldSchema.safeParse(toConfigFieldInput(field))
   if (!result.success)
     return AppError.badRequest(
       `Field "${field.name}" has invalid settings. Correct it in the field editor before editing its JSON configuration.`,

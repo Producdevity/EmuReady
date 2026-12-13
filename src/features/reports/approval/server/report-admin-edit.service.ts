@@ -7,6 +7,7 @@ import {
   invalidateCatalogCompatibilityCacheForDevice,
   listingStatsCache,
 } from '@/server/utils/cache/instances'
+import { assertAnswersFit } from '@/server/utils/validate-custom-fields'
 import { getAnsweredCustomFields } from '@/utils/custom-fields'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
@@ -43,23 +44,29 @@ type EditedReport = Parameters<ReportApprovalRepository['find']>[0] &
   Pick<z.output<typeof UpdateListingAdminSchema>, 'status' | 'emulatorId' | 'customFieldValues'>
 
 /**
- * Reports can be older than a required setting. Asking for every required answer would make a
- * moderator invent one to correct something else.
+ * Reports can be older than a setting. Asking for every required answer, or for answers that
+ * match today's options, would make a moderator invent one to correct something else.
  */
-async function refuseRemovedRequiredAnswers(
-  repository: ReportApprovalRepository,
-  report: EditedReport,
-) {
+async function refuseInvalidAnswers(repository: ReportApprovalRepository, report: EditedReport) {
   if (!report.customFieldValues) return
+
+  const [definitions, saved] = await Promise.all([
+    repository.answerDefinitions(report.emulatorId),
+    repository.savedAnswers(report),
+  ])
+  assertAnswersFit(definitions, report.emulatorId, report.customFieldValues, saved)
 
   const answeredIds = new Set(
     getAnsweredCustomFields(report.customFieldValues).map((item) => item.customFieldDefinitionId),
   )
-  const saved = await repository.requiredAnswers(report, report.emulatorId)
-  const removed = getAnsweredCustomFields(saved).find(
-    (answer) => !answeredIds.has(answer.customFieldDefinitionId),
+  const savedIds = new Set(
+    getAnsweredCustomFields(saved).map((item) => item.customFieldDefinitionId),
   )
-  if (removed) return AppError.missingRequiredField(removed.customFieldDefinition.label)
+  const removed = definitions.find(
+    (definition) =>
+      definition.isRequired && savedIds.has(definition.id) && !answeredIds.has(definition.id),
+  )
+  if (removed) return AppError.missingRequiredField(removed.label)
 }
 
 export class ReportAdminEditService {
@@ -107,7 +114,7 @@ export class ReportAdminEditService {
         )
         if (ban) return errors.cannotApproveBannedUser(ban.reason)
       }
-      await refuseRemovedRequiredAnswers(repository, target)
+      await refuseInvalidAnswers(repository, target)
       const updated = await persist(repository, previous)
       await new ApprovalTrustService(trust).reconcile({
         reportId: target.reportId,

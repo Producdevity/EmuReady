@@ -1,3 +1,4 @@
+import { CUSTOM_FIELD_FORM_ORDER } from '@/features/emulators/custom-field-definitions/server/persistence/definition.prisma'
 import { ReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
 import { ReportApprovalRepository } from '@/features/reports/approval/server/report-approval.repository'
 import { ReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
@@ -453,7 +454,7 @@ export const adminRouter = createTRPCRouter({
         emulator: {
           include: {
             customFieldDefinitions: {
-              orderBy: [{ categoryId: 'asc' }, { categoryOrder: 'asc' }, { displayOrder: 'asc' }],
+              orderBy: CUSTOM_FIELD_FORM_ORDER,
             },
           },
         },

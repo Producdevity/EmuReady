@@ -17,7 +17,9 @@ import {
   TextArea,
 } from '@/components/ui'
 import { useEmulatorLogos } from '@/hooks'
+import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import getImageUrl from '@/utils/getImageUrl'
+import { sortCustomFieldsByCategory } from '@/utils/sortCustomFields'
 import { formatCountLabel } from '@/utils/text'
 import {
   type CompatibilityReportReviewAuthor,
@@ -239,12 +241,9 @@ function CustomFieldsApprovalSection(props: {
 
   if (!props.fieldValues || props.fieldValues.length === 0) return null
 
-  const nonEmpty = props.fieldValues.filter((fieldValue) => {
-    if (fieldValue.value === null || fieldValue.value === undefined || fieldValue.value === '') {
-      return false
-    }
-    return !(typeof fieldValue.value === 'string' && fieldValue.value.trim() === '')
-  })
+  const nonEmpty = sortCustomFieldsByCategory(
+    props.fieldValues.filter((fieldValue) => !isCustomFieldValueEmpty(fieldValue.value)),
+  ).flatMap((group) => group.fields)
 
   const firstField = nonEmpty[0]
   const remainingFields = nonEmpty.slice(1)

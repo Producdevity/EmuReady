@@ -218,6 +218,71 @@ describe('CompatibilityReportReviewModal', () => {
     consoleError.mockRestore()
   })
 
+  it('lists settings in the order of their categories and fields', () => {
+    const graphics = { id: 'graphics', name: 'Graphics', displayOrder: 0 }
+    const audio = { id: 'audio', name: 'Audio', displayOrder: 1 }
+    renderReviewModal({
+      customFieldValues: [
+        {
+          value: 'uncategorized',
+          customFieldDefinition: { type: CustomFieldType.TEXT, label: 'Notes', categoryOrder: 0 },
+        },
+        {
+          value: 'alsa',
+          customFieldDefinition: {
+            type: CustomFieldType.TEXT,
+            label: 'Audio Driver',
+            categoryId: audio.id,
+            category: audio,
+            categoryOrder: 0,
+          },
+        },
+        {
+          value: 'vulkan',
+          customFieldDefinition: {
+            type: CustomFieldType.TEXT,
+            label: 'Graphics API',
+            categoryId: graphics.id,
+            category: graphics,
+            categoryOrder: 0,
+            displayOrder: 1,
+          },
+        },
+        {
+          value: '2x',
+          customFieldDefinition: {
+            type: CustomFieldType.TEXT,
+            label: 'Resolution',
+            categoryId: graphics.id,
+            category: graphics,
+            categoryOrder: 0,
+            displayOrder: 0,
+          },
+        },
+      ],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show 3 more settings' }))
+
+    const labels = screen.getAllByRole('term').map((term) => term.textContent)
+    expect(labels).toEqual(['Resolution', 'Graphics API', 'Audio Driver', 'Notes'])
+  })
+
+  it('formats range answers stored as text and keeps other text as written', () => {
+    const range = { type: CustomFieldType.RANGE, rangeUnit: 'x', rangeDecimals: 1 }
+    renderReviewModal({
+      customFieldValues: [
+        { value: '2', customFieldDefinition: { ...range, label: 'Scale' } },
+        { value: '1280x960', customFieldDefinition: { ...range, label: 'Size' } },
+      ],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 more setting' }))
+
+    expect(screen.getByText('2.0x')).toBeInTheDocument()
+    expect(screen.getByText('1280x960')).toBeInTheDocument()
+  })
+
   it('maps device report sources before rendering the shared decision modal', () => {
     render(
       <CompatibilityReportReviewModalAdapter
