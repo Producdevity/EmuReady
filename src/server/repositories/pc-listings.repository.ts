@@ -112,6 +112,7 @@ export function buildPcListingListWhere(
     ...(gameId ? { gameId } : {}),
     ...(myListings && userId ? { authorId: userId } : {}),
     game: {
+      status: ApprovalStatus.APPROVED,
       system: { key: { not: 'microsoft_windows' } },
       ...buildNsfwFilter(showNsfw),
       ...(systemIds?.length ? { systemId: { in: systemIds } } : {}),
@@ -453,6 +454,7 @@ export class PcListingsRepository extends BaseRepository {
       : buildReportAuthorVisibilityFilter(null, userId)
     const where: Prisma.PcListingWhereInput = {
       id,
+      ...(canSeeBannedUsers ? {} : { NOT: { status: ApprovalStatus.REJECTED } }),
       ...(authorVisibility && { AND: [authorVisibility] }),
     }
 
