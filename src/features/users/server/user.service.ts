@@ -3,12 +3,14 @@ import { type z } from 'zod'
 import { type UserRepository } from '@/features/users/server/user.repository'
 import {
   type GetUserByIdSchema,
+  type GetUserReportsProfileSchema,
   type GetAllUsersSchema,
   type SearchUsersSchema,
   type UpdateUserRoleSchema,
   type UpdateUserSchema,
 } from '@/features/users/shared/user.schemas'
 import { ResourceError } from '@/lib/errors'
+import { getTrustLevel } from '@/lib/trust/config'
 import { type MutationSuccess } from '@/schemas/common'
 import { requireActorPermission, requireUserActor, type Actor } from '@/server/auth/actor'
 import { invalidateUser } from '@/server/cache/invalidation'
@@ -33,6 +35,7 @@ import {
 import {
   type PublicUserProfileOutputSchema,
   type UpdateUserOutputSchema,
+  type UserReportsProfileOutputSchema,
 } from '../shared/user-output.schemas'
 
 export class UserService {
@@ -80,25 +83,8 @@ export class UserService {
     actor: Actor,
     input: z.output<typeof GetUserByIdSchema>,
   ): Promise<z.output<typeof PublicUserProfileOutputSchema>> {
-    const viewer = actor.type === 'user' ? actor : undefined
-    const [accessRecord, blocks] = await Promise.all([
-      this.repository.profileAccessRecord(input.userId),
-      loadProfileBlockContext(this.userBlocks, viewer?.userId, input.userId),
-    ])
-    const access = evaluateProfileAccess(accessRecord, input.userId, {
-      currentUserId: viewer?.userId,
-      currentUserRole: viewer?.role,
-      showNsfw: viewer?.showNsfw,
-      blocks,
-    })
+    const access = await this.profileAccess(actor, input.userId)
     if (!access.accessible) {
-      if (access.reason === PROFILE_ACCESS_REASONS.NOT_FOUND) return ResourceError.user.notFound()
-      if (
-        access.reason === PROFILE_ACCESS_REASONS.BANNED ||
-        access.reason === PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER
-      ) {
-        return ResourceError.user.profileNotAccessible()
-      }
       const user = await this.repository.limitedProfile(input.userId)
       if (!user) return ResourceError.user.notFound()
       return {
@@ -177,6 +163,70 @@ export class UserService {
       contributionSummary,
       voteSummary,
     }
+  }
+
+  async getReportsProfile(
+    actor: Actor,
+    input: z.output<typeof GetUserReportsProfileSchema>,
+  ): Promise<z.output<typeof UserReportsProfileOutputSchema>> {
+    const access = await this.profileAccess(actor, input.userId)
+    if (!access.accessible) {
+      const user = await this.repository.profileIdentity(input.userId)
+      if (!user) return ResourceError.user.notFound()
+      return {
+        ...user,
+        bio: null,
+        trustLevel: getTrustLevel(user.trustScore).name,
+        listings: paginatedResponse({ items: [], total: 0, page: 1, limit: input.listingsLimit }),
+        pcListings: paginatedResponse({
+          items: [],
+          total: 0,
+          page: 1,
+          limit: input.pcListingsLimit,
+        }),
+        limitedProfile: true,
+        blockedByViewer: access.reason === PROFILE_ACCESS_REASONS.BLOCKED,
+      }
+    }
+
+    const [user, listings, pcListings] = await Promise.all([
+      this.repository.profileIdentity(input.userId),
+      this.repository.profileReports(input, access),
+      this.repository.profilePcReports(input, access),
+    ])
+    if (!user) return ResourceError.user.notFound()
+    return {
+      ...user,
+      trustLevel: getTrustLevel(user.trustScore).name,
+      listings,
+      pcListings,
+      limitedProfile: false,
+      blockedByViewer: false,
+    }
+  }
+
+  // Private and viewer-blocked profiles stay readable in limited form; the other refusals throw.
+  private async profileAccess(actor: Actor, userId: string) {
+    const viewer = actor.type === 'user' ? actor : undefined
+    const [accessRecord, blocks] = await Promise.all([
+      this.repository.profileAccessRecord(userId),
+      loadProfileBlockContext(this.userBlocks, viewer?.userId, userId),
+    ])
+    const access = evaluateProfileAccess(accessRecord, userId, {
+      currentUserId: viewer?.userId,
+      currentUserRole: viewer?.role,
+      showNsfw: viewer?.showNsfw,
+      blocks,
+    })
+    if (access.accessible) return access
+    if (access.reason === PROFILE_ACCESS_REASONS.NOT_FOUND) return ResourceError.user.notFound()
+    if (
+      access.reason === PROFILE_ACCESS_REASONS.BANNED ||
+      access.reason === PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER
+    ) {
+      return ResourceError.user.profileNotAccessible()
+    }
+    return access
   }
 
   async update(

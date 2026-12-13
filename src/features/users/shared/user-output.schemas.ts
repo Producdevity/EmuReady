@@ -162,6 +162,22 @@ export const PublicUserProfileOutputSchema = profileIdentity
       .nullable(),
   })
 
+export const UserReportsProfileOutputSchema = PublicUserProfileOutputSchema.pick({
+  id: true,
+  name: true,
+  profileImage: true,
+  role: true,
+  trustScore: true,
+  createdAt: true,
+  bio: true,
+  listings: true,
+  pcListings: true,
+}).extend({
+  trustLevel: z.string(),
+  limitedProfile: z.boolean(),
+  blockedByViewer: z.boolean(),
+})
+
 export const TopContributorsOutputSchema = z.object({
   allTime: z.array(contributor),
   thisMonth: z.array(contributor),
