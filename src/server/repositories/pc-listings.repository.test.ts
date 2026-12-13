@@ -71,7 +71,7 @@ describe('PC listing repository query builders', () => {
               {
                 game: {
                   title: { contains: 'zelda', mode: Prisma.QueryMode.insensitive },
-                  system: { key: { not: 'microsoft_windows' } },
+                  system: { OR: [{ key: null }, { key: { not: 'microsoft_windows' } }] },
                 },
               },
             ]),
@@ -114,6 +114,18 @@ describe('PC listing repository query builders', () => {
         isErotic: false,
       })
       expect(buildPcListingListWhere({ showNsfw: true }).game).not.toHaveProperty('isErotic')
+    })
+
+    it('leaves Windows games out, but keeps systems without a key', () => {
+      expect(buildPcListingListWhere({}).game).toMatchObject({
+        system: { OR: [{ key: null }, { key: { not: 'microsoft_windows' } }] },
+      })
+    })
+
+    it('keeps Windows games when asked to', () => {
+      expect(buildPcListingListWhere({ includeWindowsGames: true }).game).not.toHaveProperty(
+        'system',
+      )
     })
   })
 

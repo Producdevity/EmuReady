@@ -7,6 +7,7 @@ import { customFieldDefinitionRouter } from '@/features/emulators/custom-field-d
 import { customFieldTemplateRouter } from '@/features/emulators/custom-field-templates/server/template.router'
 import { cpuRouter } from '@/features/hardware/cpu/server/cpu.router'
 import { gpuRouter } from '@/features/hardware/gpu/server/gpu.router'
+import { gameReportsRouter } from '@/features/reports/game-reports/server/game-reports.router'
 import { reportHistoryRouter } from '@/features/reports/history/server/history.router'
 import { UserRepository } from '@/features/users/server/user.repository'
 import { createUsersRouter } from '@/features/users/server/user.router'
@@ -52,6 +53,7 @@ import { voteInvestigationRouter } from './routers/voteInvestigation'
 
 export const appRouter = createTRPCRouter({
   reportHistory: reportHistoryRouter,
+  gameReports: gameReportsRouter,
   account: accountRouter,
   activity: activityRouter,
   listings: listingsRouter,

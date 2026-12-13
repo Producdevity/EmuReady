@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
+import { createGameReportListService } from '@/features/reports/game-reports/server/game-report-list.service'
+import {
+  GetGameHandheldReportsSchema,
+  GetGamePcReportsSchema,
+} from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { createPrismaClient } from '@/server/prisma-client'
-import { GamesRepository } from '@/server/repositories/games.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { ActivityService } from '@/server/services/activity.service'
@@ -16,7 +20,22 @@ const db = createPrismaClient()
 const accounts = new AccountDeletionRepository(db)
 const listings = new ListingsRepository(db)
 const pcListings = new PcListingsRepository(db)
-const games = new GamesRepository(db)
+const gameReports = createGameReportListService(db)
+const anonymousViewer = { userId: null, role: null, showNsfw: false }
+
+async function gameReportIds(gameId: string) {
+  const [handheld, pc] = await Promise.all([
+    gameReports.handheld(
+      GetGameHandheldReportsSchema.parse({ gameId, limit: 50 }),
+      anonymousViewer,
+    ),
+    gameReports.pc(GetGamePcReportsSchema.parse({ gameId, limit: 50 }), anonymousViewer),
+  ])
+  return {
+    handheld: handheld.items.map((report) => report.id),
+    pc: pc.items.map((report) => report.id),
+  }
+}
 const activity = new ActivityService(db)
 const prefix = `account-deletion-${randomUUID()}`
 const previousUpdate = new Date('2000-01-01T00:00:00Z')
@@ -218,13 +237,9 @@ describe('account deletion against PostgreSQL', () => {
     })
     expect(reportWithoutVotes).toMatchObject({ authorId: null, voteCount: 0 })
     expect(reportWithoutVotes.updatedAt.getTime()).toBeGreaterThan(previousUpdate.getTime())
-    const game = await games.byId(fixtures.game.id)
-    expect(game?.listings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: fixtures.report.id })]),
-    )
-    expect(game?.pcListings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: fixtures.pcReport.id })]),
-    )
+    const reportsOnGamePage = await gameReportIds(fixtures.game.id)
+    expect(reportsOnGamePage.handheld).toContain(fixtures.report.id)
+    expect(reportsOnGamePage.pc).toContain(fixtures.pcReport.id)
     expect(await activity.getRecentListings('24h', 100, Role.USER)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: fixtures.report.id, authorId: null }),
@@ -341,13 +356,9 @@ describe('account deletion against PostgreSQL', () => {
     })
     await expect(listings.byIdWithAccess(report.id)).rejects.toMatchObject({ code: 'FORBIDDEN' })
     expect(await pcListings.getByIdWithDetails(pcReport.id)).toBeNull()
-    const game = await games.byId(fixtures.game.id)
-    expect(game?.listings).not.toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: report.id })]),
-    )
-    expect(game?.pcListings).not.toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: pcReport.id })]),
-    )
+    const reportsOnGamePage = await gameReportIds(fixtures.game.id)
+    expect(reportsOnGamePage.handheld).not.toContain(report.id)
+    expect(reportsOnGamePage.pc).not.toContain(pcReport.id)
     const recentReports = await activity.getRecentListings('24h', 100, Role.USER)
     expect(recentReports).not.toEqual(
       expect.arrayContaining([expect.objectContaining({ id: report.id })]),

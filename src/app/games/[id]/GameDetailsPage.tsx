@@ -6,14 +6,14 @@ import Link from 'next/link'
 import { notFound, useParams, useRouter } from 'next/navigation'
 import { GameDetailsPageSkeleton } from '@/app/games/[id]/components/GameDetailsPageSkeleton'
 import { Badge, Button } from '@/components/ui'
+import { GameReports } from '@/features/reports/game-reports/client/GameReports'
 import { api } from '@/lib/api'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role } from '@orm'
 import FollowGameButton from './components/FollowGameButton'
 import { GameBoxartImage } from './components/GameBoxartImage'
 import { GameEditForm } from './components/GameEditForm'
-import { GameListingsSection } from './components/GameListingsSection'
-import { GamePcListingsSection } from './components/GamePcListingsSection'
 
 function GameDetailsPage() {
   const params = useParams()
@@ -92,21 +92,10 @@ function GameDetailsPage() {
           </Link>
         </div>
 
-        <GameListingsSection
+        <GameReports
           gameId={gameQuery.data.id}
-          listings={gameQuery.data?.listings}
-          hasPermission={hasRolePermission(userQuery.data?.role, Role.ADMIN)}
-          userRole={userQuery.data?.role}
+          canEdit={hasPermission(userQuery.data?.permissions, PERMISSIONS.EDIT_ANY_LISTING)}
         />
-
-        <div className="mt-8">
-          <GamePcListingsSection
-            gameId={gameQuery.data.id}
-            pcListings={gameQuery.data?.pcListings}
-            hasPermission={hasRolePermission(userQuery.data?.role, Role.ADMIN)}
-            userRole={userQuery.data?.role}
-          />
-        </div>
       </div>
     </main>
   )
