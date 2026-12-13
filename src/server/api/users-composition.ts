@@ -1,0 +1,15 @@
+import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
+import { AccountDeletionService } from '@/features/accounts/server/account-deletion.service'
+import { UserRepository } from '@/features/users/server/user.repository'
+import { UserService } from '@/features/users/server/user.service'
+import { UserBlockRepository } from '@/server/repositories/user-block.repository'
+import { type PrismaClient } from '@orm/client'
+
+export function createUserService(prisma: PrismaClient): UserService {
+  return new UserService(
+    new UserRepository(prisma),
+    (userId) =>
+      new AccountDeletionService(new AccountDeletionRepository(prisma)).deleteAccount(userId),
+    new UserBlockRepository(prisma),
+  )
+}

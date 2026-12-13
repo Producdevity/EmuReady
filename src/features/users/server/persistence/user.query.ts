@@ -13,10 +13,17 @@ import { ApprovalStatus, Prisma } from '@orm'
 
 export type ProfileVisibility = Extract<ProfileAccessResult, { accessible: true }>
 
-export function profileActivityWhere(
-  input: z.output<typeof GetUserByIdSchema>,
-  visibility: ProfileVisibility,
-) {
+export type ProfileActivityFilters = Pick<
+  z.output<typeof GetUserByIdSchema>,
+  | 'userId'
+  | 'listingsSearch'
+  | 'listingsDevice'
+  | 'listingsEmulator'
+  | 'pcListingsSearch'
+  | 'votesSearch'
+>
+
+export function profileActivityWhere(input: ProfileActivityFilters, visibility: ProfileVisibility) {
   const status = visibility.canViewBannedUsers
     ? undefined
     : visibility.isOwner
