@@ -46,3 +46,18 @@ export function choice<Section extends string>(
 export function flag<Section extends string>(section: Section, key: string): IniMapping<Section> {
   return { section, key, toConfig: parseFlag, fromConfig: parseFlag }
 }
+
+/** A whole number setting. Values outside the form's range have no answer. */
+export function wholeNumber<Section extends string>(
+  section: Section,
+  key: string,
+  range: { min: number; max: number },
+): IniMapping<Section> {
+  function parse(value: unknown): number | undefined {
+    const text = String(value).trim()
+    if (!/^-?\d+$/.test(text)) return undefined
+    const number = Number(text)
+    return number >= range.min && number <= range.max ? number : undefined
+  }
+  return { section, key, toConfig: parse, fromConfig: parse }
+}
