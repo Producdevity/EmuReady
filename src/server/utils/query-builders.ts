@@ -142,7 +142,10 @@ export function buildArrayFilter<T>(
  * Checks if a user has an active ban (shadow or explicit).
  * Used to block banned users from performing actions like voting.
  */
-export async function isUserBanned(prisma: PrismaClient, userId: string): Promise<boolean> {
+export async function isUserBanned(
+  prisma: PrismaClient | Prisma.TransactionClient,
+  userId: string,
+): Promise<boolean> {
   const activeBan = await prisma.userBan.findFirst({
     where: {
       userId,

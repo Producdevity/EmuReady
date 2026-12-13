@@ -10,8 +10,9 @@ import {
   ReportEditAccessSchema,
   UpdatedReportSchema,
 } from '@/features/reports/edit/shared/report-edit.schemas'
+import { createPcReportVotesService } from '@/features/reports/pc-reports/server/pc-report-votes.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { AppError, ResourceError } from '@/lib/errors'
+import { ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
 import {
   CreatePcListingSchema,
@@ -39,17 +40,13 @@ import {
 } from '@/server/api/trpc'
 import { pcListingDetailInclude } from '@/server/api/utils/pcListingHelpers'
 import { invalidatePcListingSeo } from '@/server/cache/invalidation'
-import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
-import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
-import { updatePcListingVoteCounts } from '@/server/utils/vote-counts'
-import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { isModerator } from '@/utils/permissions'
-import { ApprovalStatus, Role, TrustAction, type PcListingVote } from '@orm'
+import { ApprovalStatus, Role, TrustAction } from '@orm'
 import { invalidatePcListingStatsCache } from './utils'
 
 export const coreRouter = createTRPCRouter({
@@ -211,77 +208,11 @@ export const coreRouter = createTRPCRouter({
     ),
 
   vote: protectedProcedure.input(VotePcListingSchema).mutation(async ({ ctx, input }) => {
-    const { pcListingId, value } = input
-    const userId = ctx.session.user.id
-
-    if (await isUserBanned(ctx.prisma, userId)) {
-      return AppError.shadowBanned()
-    }
-
-    const pcListing = await ctx.prisma.pcListing.findUnique({
-      where: { id: pcListingId },
-    })
-
-    if (!pcListing) return ResourceError.pcListing.notFound()
-
-    const voteResult = await ctx.prisma.$transaction(async (tx) => {
-      const existingVote = await tx.pcListingVote.findUnique({
-        where: { userId_pcListingId: { userId, pcListingId } },
-      })
-      await createUserBlockService(tx).assertCanVote(userId, [pcListing.authorId], {
-        existing: existingVote?.value ?? null,
-        next: value,
-      })
-
-      let result: {
-        vote: Pick<PcListingVote, 'id' | 'userId' | 'pcListingId' | 'value'> | null
-        action: 'created' | 'updated' | 'deleted'
-        previousValue: boolean | null
-      }
-
-      if (!existingVote) {
-        const vote = await tx.pcListingVote.create({
-          data: { userId, pcListingId, value },
-        })
-        await updatePcListingVoteCounts(tx, pcListingId, 'create', value)
-        result = { vote, action: 'created', previousValue: null }
-      } else if (existingVote.value === value) {
-        await tx.pcListingVote.delete({
-          where: { userId_pcListingId: { userId, pcListingId } },
-        })
-        await updatePcListingVoteCounts(tx, pcListingId, 'delete', undefined, existingVote.value)
-        result = { vote: null, action: 'deleted', previousValue: existingVote.value }
-      } else {
-        const vote = await tx.pcListingVote.update({
-          where: { userId_pcListingId: { userId, pcListingId } },
-          data: { value },
-        })
-        await updatePcListingVoteCounts(tx, pcListingId, 'update', value, existingVote.value)
-        result = { vote, action: 'updated', previousValue: existingVote.value }
-      }
-
-      await handleListingVoteTrustEffects({
-        tx,
-        action: result.action,
-        currentValue: value,
-        previousValue: result.previousValue,
-        userId,
-        listingId: pcListingId,
-        listingType: 'pc',
-        authorId: pcListing.authorId,
-      })
-      await recordReportVoted(tx, {
-        listingId: pcListingId,
-        listingType: 'pc',
-        userId,
-        action: result.action,
-        value: value,
-      })
-
-      return result
-    })
-
-    return voteResult.vote
+    const outcome = await createPcReportVotesService(
+      ctx.prisma,
+      createUserBlockService(ctx.prisma),
+    ).voteOnReport(input, ctx.session.user.id)
+    return { userVote: outcome.userVote }
   }),
 
   getUserVote: protectedProcedure

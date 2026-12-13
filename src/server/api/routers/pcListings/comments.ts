@@ -1,3 +1,4 @@
+import { createPcReportVotesService } from '@/features/reports/pc-reports/server/pc-report-votes.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
@@ -12,13 +13,9 @@ import {
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
 import { buildCommentThread } from '@/server/api/utils/comment-thread'
 import { canManageCommentPins } from '@/server/api/utils/pinPermissions'
-import { recordCommentVoted } from '@/server/notifications/events/comment-events'
-import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { logAudit } from '@/server/services/audit.service'
 import { ReportCommentService } from '@/server/services/report-comment.service'
-import { isUserBanned } from '@/server/utils/query-builders'
-import { handleCommentVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { AuditAction, AuditEntityType } from '@orm'
 
 export const commentsRouter = createTRPCRouter({
@@ -63,103 +60,14 @@ export const commentsRouter = createTRPCRouter({
       return new ReportCommentService(ctx.prisma).deletePc({ ...input, actor: ctx.session.user })
     }),
 
-  vote: protectedProcedure.input(VotePcListingCommentSchema).mutation(async ({ ctx, input }) => {
-    const { commentId, value } = input
-    const userId = ctx.session.user.id
-
-    if (await isUserBanned(ctx.prisma, userId)) {
-      return AppError.shadowBanned()
-    }
-
-    const comment = await ctx.prisma.pcListingComment.findUnique({
-      where: { id: commentId },
-      include: { pcListing: { select: { authorId: true } } },
-    })
-
-    if (!comment) {
-      return ResourceError.comment.notFound()
-    }
-
-    const replyChainAuthorIds = await new PcListingsRepository(ctx.prisma).replyChainAuthorIds(
-      comment.pcListingId,
-      comment.id,
-    )
-
-    const result = await ctx.prisma.$transaction(async (tx) => {
-      const existingVote = await tx.pcListingCommentVote.findUnique({
-        where: { userId_commentId: { userId, commentId } },
-      })
-      await createUserBlockService(tx).assertCanVote(
-        userId,
-        [comment.pcListing.authorId, ...replyChainAuthorIds],
-        { existing: existingVote?.value ?? null, next: value },
-      )
-
-      let voteResult
-      let scoreChange: number
-      let trustAction: 'upvote' | 'downvote' | 'change' | 'remove' | null
-      let voteAction: VoteAction
-
-      if (existingVote) {
-        if (existingVote.value === value) {
-          await tx.pcListingCommentVote.delete({
-            where: { userId_commentId: { userId, commentId } },
-          })
-          scoreChange = existingVote.value ? -1 : 1
-          voteResult = { message: 'Vote removed' }
-          trustAction = 'remove'
-          voteAction = 'deleted'
-        } else {
-          voteResult = await tx.pcListingCommentVote.update({
-            where: { userId_commentId: { userId, commentId } },
-            data: { value },
-          })
-          scoreChange = value ? 2 : -2
-          trustAction = 'change'
-          voteAction = 'updated'
-        }
-      } else {
-        voteResult = await tx.pcListingCommentVote.create({
-          data: { userId, commentId, value },
-        })
-        scoreChange = value ? 1 : -1
-        trustAction = value ? 'upvote' : 'downvote'
-        voteAction = 'created'
-      }
-
-      const updatedComment = await tx.pcListingComment.update({
-        where: { id: commentId },
-        data: { score: { increment: scoreChange } },
-      })
-
-      if (trustAction) {
-        await handleCommentVoteTrustEffects({
-          tx,
-          trustAction,
-          newValue: value,
-          previousValue: existingVote?.value ?? null,
-          commentAuthorId: comment.userId,
-          voterId: userId,
-          commentId,
-          parentEntityId: comment.pcListingId,
-          listingType: 'pc',
-          updatedScore: updatedComment.score,
-          scoreChange,
-        })
-      }
-
-      await recordCommentVoted(tx, {
-        listingType: 'pc',
-        commentId,
-        userId,
-        action: voteAction,
-        value,
-      })
-
-      return voteResult
-    })
-    return result
-  }),
+  vote: protectedProcedure
+    .input(VotePcListingCommentSchema)
+    .mutation(({ ctx, input }) =>
+      createPcReportVotesService(ctx.prisma, createUserBlockService(ctx.prisma)).voteOnComment(
+        input,
+        ctx.session.user.id,
+      ),
+    ),
 
   pinComment: protectedProcedure
     .input(PinPcListingCommentSchema)

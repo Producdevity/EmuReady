@@ -334,3 +334,22 @@ describe('creating a PC report', () => {
     expect(answers).toMatchObject([{ customFieldDefinitionId: field.id, value: 'Turnip' }])
   })
 })
+
+describe('the mobile PC detail endpoint', () => {
+  it('hides a rejected report from everyone but moderators', async () => {
+    const author = await createUser('author', Role.AUTHOR)
+    const viewer = await createUser('viewer', Role.USER)
+    const moderator = await createUser('moderator', Role.MODERATOR)
+    const id = await pcReport(author)
+    await db.pcListing.update({ where: { id }, data: { status: ApprovalStatus.REJECTED } })
+
+    for (const user of [author, viewer]) {
+      await expect(
+        mobilePcListingsRouter.createCaller(mobileContext(user)).byId({ id }),
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    }
+    await expect(
+      mobilePcListingsRouter.createCaller(mobileContext(moderator)).byId({ id }),
+    ).resolves.toMatchObject({ id })
+  })
+})

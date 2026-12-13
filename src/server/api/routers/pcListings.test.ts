@@ -407,7 +407,11 @@ describe('pcListings trust integration', () => {
 
       expect(prisma.pcListingVote.findUnique).toHaveBeenCalledWith({
         where: { userId_pcListingId: { userId: USER_ID, pcListingId: LISTING_ID } },
+        select: { value: true },
       })
+      expect(prisma.$transaction.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.pcListingVote.findUnique.mock.invocationCallOrder[0],
+      )
       expect(mockRepositoryGetExistingVote).not.toHaveBeenCalled()
     })
 
@@ -464,9 +468,21 @@ describe('pcListings trust integration', () => {
       const { caller, prisma } = createCaller()
       prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
 
-      await caller.vote({ pcListingId: LISTING_ID, value: true })
-
+      await expect(caller.vote({ pcListingId: LISTING_ID, value: true })).resolves.toEqual({
+        userVote: true,
+      })
       expect(prisma.pcListingVote.create).toHaveBeenCalled()
+    })
+
+    it('returns no vote after repeating the current vote', async () => {
+      const { caller, prisma } = createCaller()
+      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
+      prisma.pcListingVote.findUnique.mockResolvedValue({ value: false })
+
+      await expect(caller.vote({ pcListingId: LISTING_ID, value: false })).resolves.toEqual({
+        userVote: null,
+      })
+      expect(prisma.pcListingVote.delete).toHaveBeenCalled()
     })
   })
 

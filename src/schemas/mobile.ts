@@ -547,29 +547,6 @@ export const UpdatePcListingSchema = UpdatePcListingUserSchema.extend({
   .partial({ performanceId: true, memorySize: true, os: true, osVersion: true })
   .strict()
 
-export const GetPcListingsSchema = z
-  .object({
-    page: z
-      .number()
-      .int()
-      .safe()
-      .min(1)
-      .default(1)
-      .nullable()
-      .transform((val) => val ?? 1),
-    limit: z.number().int().min(1).max(50).default(20),
-    gameId: z.string().uuid().optional(),
-    systemId: z.string().uuid().optional(),
-    cpuId: z.string().uuid().optional(),
-    gpuId: z.string().uuid().optional(),
-    emulatorId: z.string().uuid().optional(),
-    os: z.nativeEnum(PcOs).optional(),
-    search: z.string().max(MOBILE_SEARCH_QUERY_MAX_LENGTH).optional(),
-    minMemory: z.number().min(1).max(256).optional(),
-    maxMemory: z.number().min(1).max(256).optional(),
-  })
-  .superRefine(refinePaginationOffset)
-
 export const GetPcPresetsSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20),
 })

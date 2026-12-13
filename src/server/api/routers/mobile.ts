@@ -15,6 +15,7 @@ import { mobileGpusRouter } from './mobile/gpus'
 import { mobileListingReportsRouter } from './mobile/listingReports'
 import { mobileListingsRouter } from './mobile/listings'
 import { mobileNotificationsRouter } from './mobile/notifications'
+import { mobilePcListingReportsRouter } from './mobile/pcListingReports'
 import { mobilePcListingsRouter } from './mobile/pcListings'
 import { mobilePcPresetsRouter } from './mobile/pcPresets'
 import { mobilePreferencesRouter } from './mobile/preferences'
@@ -40,6 +41,7 @@ export const mobileRouter = createMobileTRPCRouter({
   developers: mobileDevelopersRouter,
   general: mobileGeneralRouter,
   listingReports: mobileListingReportsRouter,
+  pcListingReports: mobilePcListingReportsRouter,
   trust: mobileTrustRouter,
   customFieldDefinitions: mobileCustomFieldDefinitionsRouter,
   cpus: mobileCpusRouter,
