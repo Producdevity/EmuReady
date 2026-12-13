@@ -177,13 +177,8 @@ export const gamesRouter = createTRPCRouter({
   }),
 
   byId: publicProcedure.input(GetGameByIdSchema).query(async ({ ctx, input }) => {
-    // Shadow ban logic: Hide listings from banned users for non-moderators
-    const userRole = ctx.session?.user?.role
-    const canSeeBannedUsers = roleIncludesRole(userRole, Role.MODERATOR)
-
-    // Use repository to get game with built-in filtering
     const repository = new GamesRepository(ctx.prisma)
-    const game = await repository.byId(input.id, canSeeBannedUsers, ctx.session?.user?.id)
+    const game = await repository.byId(input.id)
 
     if (!game) return ResourceError.game.notFound()
 

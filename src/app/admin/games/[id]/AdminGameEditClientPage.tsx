@@ -4,10 +4,11 @@ import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { AdminErrorState } from '@/components/admin/AdminErrorState'
 import { Button, PageSkeletonLoading } from '@/components/ui'
+import { GameReports } from '@/features/reports/game-reports/client/GameReports'
 import { api } from '@/lib/api'
 import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { GameEditForm } from './components/GameEditForm'
-import { GameRelatedData } from './components/GameRelatedData'
 
 interface Props {
   gameId: string
@@ -15,6 +16,7 @@ interface Props {
 
 export default function AdminGameEditClientPage(props: Props) {
   const gameQuery = api.games.byId.useQuery({ id: props.gameId })
+  const userQuery = api.users.me.useQuery()
 
   if (gameQuery.isPending) return <PageSkeletonLoading />
 
@@ -66,7 +68,10 @@ export default function AdminGameEditClientPage(props: Props) {
             <GameEditForm game={gameQuery.data} />
           </div>
 
-          <GameRelatedData game={gameQuery.data} />
+          <GameReports
+            gameId={gameQuery.data.id}
+            canEdit={hasPermission(userQuery.data?.permissions, PERMISSIONS.EDIT_ANY_LISTING)}
+          />
         </div>
 
         <div className="space-y-6">

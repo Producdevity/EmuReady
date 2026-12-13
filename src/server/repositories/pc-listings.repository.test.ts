@@ -71,7 +71,7 @@ describe('PC listing repository query builders', () => {
               {
                 game: {
                   title: { contains: 'zelda', mode: Prisma.QueryMode.insensitive },
-                  system: { key: { not: 'microsoft_windows' } },
+                  system: { OR: [{ key: null }, { key: { not: 'microsoft_windows' } }] },
                 },
               },
             ]),
