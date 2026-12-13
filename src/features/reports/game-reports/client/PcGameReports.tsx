@@ -19,7 +19,7 @@ import {
 import { GameReportsResults } from './GameReportsResults'
 import { GameReportsTable } from './GameReportsTable'
 import { type GameReportsState } from './useGameReportsState'
-import { brandedName } from '../shared/game-report-hardware'
+import { brandedName, osName } from '../shared/game-report-hardware'
 import type { GameReportFacets } from '../shared/game-report-list.schemas'
 
 interface Props {
@@ -185,7 +185,7 @@ export function PcGameReports(props: Props) {
           details: [
             report.gpu ? brandedName(report.gpu) : 'Integrated Graphics',
             `${report.memorySize} GB RAM`,
-            [PC_OS_LABELS[report.os], report.osVersion].filter(Boolean).join(' '),
+            osName(PC_OS_LABELS[report.os], report.osVersion),
           ].join(' · '),
         })}
         detailHref={(id) => `/pc-listings/${id}`}
