@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
+import { isUserBanned } from '@/server/utils/query-builders'
 import { Role } from '@orm/client'
 
 vi.unmock('@/server/api/trpc')
@@ -137,6 +138,18 @@ describe('handheld comments router — voteComment', () => {
         listingType: 'handheld',
       }),
     )
+  })
+
+  it('refuses a shadow-banned voter before writing', async () => {
+    const { caller, prisma } = createCaller()
+    setupCommentMocks(prisma)
+    vi.mocked(isUserBanned).mockResolvedValueOnce(true)
+
+    await expect(caller.vote({ commentId: COMMENT_ID, value: true })).rejects.toThrow(
+      'Unable to perform this action',
+    )
+    expect(isUserBanned).toHaveBeenCalledWith(prisma, USER_ID)
+    expect(prisma.$transaction).not.toHaveBeenCalled()
   })
 
   it('rejects the vote before writing when the comment or report author is a block partner', async () => {

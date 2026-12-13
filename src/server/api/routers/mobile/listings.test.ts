@@ -54,6 +54,7 @@ const models = vi.hoisted(() => ({
   comment: { findUnique: vi.fn(), update: vi.fn() },
   listing: { findUnique: vi.fn(), findMany: vi.fn() },
   userBlock: { findMany: vi.fn(), findFirst: vi.fn() },
+  userBan: { findFirst: vi.fn() },
   $transaction: vi.fn(),
 }))
 vi.mock('@/server/db', () => ({ prisma: models }))
@@ -150,6 +151,7 @@ describe('mobile listings trust integration', () => {
       )
     models.userBlock.findMany.mockReset().mockResolvedValue([])
     models.userBlock.findFirst.mockReset().mockResolvedValue(null)
+    models.userBan.findFirst.mockReset().mockResolvedValue(null)
     models.vote.findUnique.mockReset().mockResolvedValue(null)
     models.vote.create.mockReset().mockResolvedValue(voteRecord(true))
     models.vote.update.mockReset().mockResolvedValue(voteRecord(false))
@@ -169,6 +171,17 @@ describe('mobile listings trust integration', () => {
   })
 
   describe('vote', () => {
+    it('refuses a shadow-banned voter before writing', async () => {
+      const { caller, prisma } = createCaller()
+      prisma.userBan.findFirst.mockResolvedValue({ id: 'ban-1' })
+
+      await expect(caller.vote({ listingId: LISTING_ID, value: true })).rejects.toThrow(
+        'Unable to perform this action',
+      )
+      expect(prisma.$transaction).not.toHaveBeenCalled()
+      expect(prisma.vote.create).not.toHaveBeenCalled()
+    })
+
     it('calls handleListingVoteTrustEffects with tx on new upvote', async () => {
       const { caller } = createCaller()
 
@@ -297,6 +310,17 @@ describe('mobile listings trust integration', () => {
   })
 
   describe('voteComment', () => {
+    it('refuses a shadow-banned voter before writing', async () => {
+      const { caller, prisma } = createCaller()
+      prisma.userBan.findFirst.mockResolvedValue({ id: 'ban-1' })
+
+      await expect(caller.voteComment({ commentId: COMMENT_ID, value: true })).rejects.toThrow(
+        'Unable to perform this action',
+      )
+      expect(prisma.comment.findUnique).not.toHaveBeenCalled()
+      expect(prisma.commentVote.create).not.toHaveBeenCalled()
+    })
+
     it('calls handleCommentVoteTrustEffects with listingType handheld on new upvote', async () => {
       const { caller, prisma } = createCaller()
       prisma.comment.findUnique.mockResolvedValue({
