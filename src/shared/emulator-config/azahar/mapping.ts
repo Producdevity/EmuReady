@@ -1,10 +1,18 @@
-import { choice, flag, type IniMapping } from '../ini'
+import { choice, flag, type IniMapping, wholeNumber } from '../ini'
 
-export const AZAHAR_SECTIONS = ['Core', 'Renderer', 'Layout', 'Debugging'] as const
+export const AZAHAR_SECTIONS = [
+  'Core',
+  'System',
+  'Renderer',
+  'Layout',
+  'Utility',
+  'Audio',
+  'Debugging',
+] as const
 export type AzaharSection = (typeof AZAHAR_SECTIONS)[number]
 
 const MICROSECONDS_PER_PERCENT = 100
-const MAX_RESOLUTION_FACTOR = 10
+const MAX_RESOLUTION_FACTOR = 18
 
 /** Maps "2" to 2 and so on, with a suffix for the "2x" labels of older reports. */
 function scaleFactors(suffix = ''): Record<string, number> {
@@ -35,6 +43,24 @@ export const AZAHAR_FIELD_MAPPINGS: ReadonlyMap<string, IniMapping<AzaharSection
   IniMapping<AzaharSection>
 >([
   ['cpu_jit', flag('Core', 'use_cpu_jit')],
+  ['cpu_clock_speed', wholeNumber('Core', 'cpu_clock_percentage', { min: 25, max: 400 })],
+  ['limit_speed', flag('Renderer', 'use_frame_limit')],
+  ['limit_speed_percent', wholeNumber('Renderer', 'frame_limit', { min: 1, max: 200 })],
+  ['new_3ds_mode', flag('System', 'is_new_3ds')],
+  ['use_lle_applets', flag('System', 'lle_applets')],
+  [
+    'region',
+    choice('System', 'region_value', {
+      'Auto-Select': -1,
+      JPN: 0,
+      USA: 1,
+      EUR: 2,
+      AUS: 3,
+      CHN: 4,
+      KOR: 5,
+      TWN: 6,
+    }),
+  ],
   [
     'graphics_api',
     choice(
@@ -84,7 +110,7 @@ export const AZAHAR_FIELD_MAPPINGS: ReadonlyMap<string, IniMapping<AzaharSection
     choice('Renderer', 'render_3d', {
       Off: 0,
       'Side by Side': 1,
-      'Reverse Side by Side': 2,
+      'Side by Side Full Width': 2,
       Anaglyph: 3,
       Interlaced: 4,
       'Reverse Interlaced': 5,
@@ -92,7 +118,14 @@ export const AZAHAR_FIELD_MAPPINGS: ReadonlyMap<string, IniMapping<AzaharSection
     }),
   ],
   ['enable_hardware_shader', flag('Renderer', 'use_hw_shader')],
-  ['enable_vsync', flag('Renderer', 'use_vsync_new')],
+  ['enable_vsync', flag('Renderer', 'use_vsync')],
+  ['enable_shader_jit', flag('Renderer', 'use_shader_jit')],
+  ['simulate_3ds_gpu_timings', flag('Renderer', 'simulate_3ds_gpu_timings')],
+  ['skip_presenting_duplicate_frames', flag('Renderer', 'use_skip_duplicate_frames')],
+  ['limit_frames_ahead_of_gpu', flag('Renderer', 'use_limit_frames_ahead_of_gpu')],
+  ['custom_textures', flag('Utility', 'custom_textures')],
+  ['audio_stretching', flag('Audio', 'enable_audio_stretching')],
+  ['enable_realtime_audio', flag('Audio', 'enable_realtime_audio')],
   [
     'layout_option',
     choice(

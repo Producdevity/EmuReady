@@ -7,6 +7,7 @@ import {
 } from '@/features/emulators/custom-field-config/shared/config.schemas'
 import { findIncompatibleChange } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { parseCustomFieldOptions } from '@/utils/custom-fields'
+import { CustomFieldType } from '@orm'
 import { Prisma, type PrismaClient } from '@orm/client'
 import { groupFields } from './config'
 
@@ -74,7 +75,12 @@ function toVisibleOrder(
   }
 }
 
-export function planCustomFieldSync(existing: ExistingEmulator, config: CustomFieldConfig) {
+/** `answeredOptions` holds, per SELECT field name, the values reports chose. */
+export function planCustomFieldSync(
+  existing: ExistingEmulator,
+  config: CustomFieldConfig,
+  answeredOptions: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
+) {
   const categoryByName = new Map(existing.customFieldCategories.map((item) => [item.name, item]))
   const currentFields = existing.customFieldDefinitions.map(toComparableField)
   const fieldByName = new Map(currentFields.map((item) => [item.name, item]))
@@ -91,7 +97,7 @@ export function planCustomFieldSync(existing: ExistingEmulator, config: CustomFi
     if (current.type !== field.type)
       return [`${field.name} is ${current.type}, expected ${field.type}`]
     if (!usedFields.has(field.name)) return []
-    const change = findIncompatibleChange(current, field)
+    const change = findIncompatibleChange(current, field, answeredOptions.get(field.name))
     return change ? [`cannot ${change} ${field.name} because reports use it`] : []
   })
   if (conflicts.length > 0) {
@@ -133,6 +139,22 @@ export function planCustomFieldSync(existing: ExistingEmulator, config: CustomFi
 }
 
 type CustomFieldSyncPlan = ReturnType<typeof planCustomFieldSync>
+
+async function findAnsweredOptions(tx: Prisma.TransactionClient, emulatorId: string) {
+  const where = { customFieldDefinition: { emulatorId, type: CustomFieldType.SELECT } }
+  const select = { value: true, customFieldDefinition: { select: { name: true } } }
+  const answers = [
+    ...(await tx.listingCustomFieldValue.findMany({ where, select })),
+    ...(await tx.pcListingCustomFieldValue.findMany({ where, select })),
+  ]
+  const answered = new Map<string, Set<string>>()
+  for (const answer of answers) {
+    if (typeof answer.value !== 'string') continue
+    const name = answer.customFieldDefinition.name
+    answered.set(name, (answered.get(name) ?? new Set()).add(answer.value))
+  }
+  return answered
+}
 
 function printPlan(plan: CustomFieldSyncPlan) {
   const changes = plan.fieldsToUpdate.flatMap(({ field, changes }) =>
@@ -233,8 +255,8 @@ export interface EmulatorCustomFieldConfig {
 /**
  * Creates and updates the listed categories and fields of the emulators this database has. Fields
  * an admin added are left alone. An existing field's type never changes, and a field that reports
- * use keeps every option and the whole range those reports may hold, matching the admin
- * configuration editor. An emulator whose change would break its reports is skipped.
+ * use keeps every option a report chose and the whole range those reports may hold. An emulator
+ * whose change would break its reports is skipped.
  */
 export async function syncCustomFieldConfigs(
   prisma: PrismaClient,
@@ -257,7 +279,8 @@ export async function syncCustomFieldConfigs(
           continue
         }
         try {
-          plans.push(planCustomFieldSync(existing, item.config))
+          const answered = await findAnsweredOptions(tx, existing.id)
+          plans.push(planCustomFieldSync(existing, item.config, answered))
         } catch (error) {
           refused.push(error instanceof Error ? error.message : String(error))
         }

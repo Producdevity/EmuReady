@@ -64,14 +64,21 @@ export function parseStoredDefault(
 /** The bounds the report form gives a range field stored without them. */
 export const RANGE_FALLBACK = { min: 0, max: 100 } as const
 
+/**
+ * Without `answeredOptions`, every previous option counts as answered. With it, an option no report
+ * chose may be removed.
+ */
 export function findIncompatibleChange(
   previous: CustomFieldAttributes,
   next: CustomFieldAttributes,
+  answeredOptions?: ReadonlySet<string>,
 ): string | null {
   if (previous.type !== next.type) return 'change the type of'
   if (next.type === CustomFieldType.SELECT) {
     const values = new Set(next.options.map((option) => option.value))
-    return previous.options.every((option) => values.has(option.value))
+    return previous.options.every(
+      (option) => values.has(option.value) || answeredOptions?.has(option.value) === false,
+    )
       ? null
       : 'remove options from'
   }

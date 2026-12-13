@@ -113,7 +113,7 @@ texture_sampling=2
 delay_game_render_thread_us=500
 render_3d=3
 use_hw_shader=true
-use_vsync_new=false
+use_vsync=false
 
 [Core]
 use_cpu_jit=false
