@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { AZAHAR_FIELD_MAPPINGS } from '@/shared/emulator-config/azahar/mapping'
 import { CustomFieldType } from '@orm'
 import { CUSTOM_FIELD_CONFIGS } from '../../prisma/seeders/custom-fields/emulators'
 import { emulators } from '../../prisma/seeders/emulatorsSeeder'
@@ -88,6 +89,50 @@ describe('DroidDeck custom field configuration', () => {
       steam_client_arch: 'arm64',
       gpu_driver_mode: 'auto',
       frame_gen_engine: 'off',
+    })
+  })
+})
+
+describe('Azahar custom field configuration', () => {
+  const fields =
+    CUSTOM_FIELD_CONFIGS.find((item) => item.emulator === 'Azahar')?.config.fields ?? []
+  const settings = fields.filter((field) => AZAHAR_FIELD_MAPPINGS.has(field.name))
+
+  it('writes every emulator setting to the settings file', () => {
+    const reportFields = fields.filter((field) => !AZAHAR_FIELD_MAPPINGS.has(field.name))
+    expect(reportFields.map((field) => field.name)).toEqual([
+      'emulator_version',
+      'dynamic_driver_version',
+      'media_url',
+      'game_version',
+      'average_fps',
+      'youtube',
+    ])
+  })
+
+  it('has a settings file value for every choice', () => {
+    const unmapped = settings.flatMap((field) =>
+      (field.options ?? [])
+        .filter(
+          (option) => AZAHAR_FIELD_MAPPINGS.get(field.name)?.toConfig(option.value) === undefined,
+        )
+        .map((option) => `${field.name}: ${option.value}`),
+    )
+    expect(unmapped).toEqual([])
+  })
+
+  it('uses the Android defaults of Azahar 2127.1', () => {
+    expect(
+      Object.fromEntries(settings.map((field) => [field.name, field.defaultValue])),
+    ).toMatchObject({
+      graphics_api: 'Vulkan',
+      internal_resolution: 'native',
+      enable_vsync: false,
+      region: 'Auto-Select',
+      new_3ds_mode: true,
+      cpu_clock_speed: 100,
+      limit_speed_percent: 100,
+      stereoscopic_3d_mode: 'Off',
     })
   })
 })

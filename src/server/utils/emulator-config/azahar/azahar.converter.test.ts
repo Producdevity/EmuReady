@@ -48,7 +48,7 @@ texture_filter=1
 delay_game_render_thread_us=5000
 render_3d=3
 use_hw_shader=false
-use_vsync_new=false
+use_vsync=false
 
 [Layout]
 layout_option=3
@@ -66,7 +66,7 @@ delay_start_for_lle_modules=false`)
     ['layout_option', 'Separate Windows', 'layout_option=4'],
     ['texture_sampling', 'Nearest', 'texture_sampling=1'],
     ['enable_async_shader_complication', true, 'async_shader_compilation=true'],
-    ['enable_vsync', 'false', 'use_vsync_new=false'],
+    ['enable_vsync', 'false', 'use_vsync=false'],
     ['delay_game_render_thread', '50', 'delay_game_render_thread_us=5000'],
   ])('understands the older answer %s "%s"', (name, answer, line) => {
     expect(exportAnswers({ [name]: answer }).split('\n')).toContain(line)
@@ -82,6 +82,24 @@ delay_start_for_lle_modules=false`)
     expect(exportAnswers({ [name]: answer })).toBe('')
   })
 
+  it.each([
+    ['stereoscopic_3d_mode', 'Side by Side Full Width', 'render_3d=2'],
+    ['internal_resolution', '18', 'resolution_factor=18'],
+    ['region', 'Auto-Select', 'region_value=-1'],
+    ['cpu_clock_speed', 150, 'cpu_clock_percentage=150'],
+    ['limit_speed_percent', '200', 'frame_limit=200'],
+  ])('writes %s "%s" as Azahar 2127 reads it', (name, answer, line) => {
+    expect(exportAnswers({ [name]: answer }).split('\n')).toContain(line)
+  })
+
+  it.each([
+    ['cpu_clock_speed', 401],
+    ['cpu_clock_speed', 12.5],
+    ['limit_speed_percent', 0],
+  ])('leaves out %s %s, which is outside the form range', (name, answer) => {
+    expect(exportAnswers({ [name]: answer })).toBe('')
+  })
+
   it('writes a file that imports as the same answers', () => {
     const answers = {
       graphics_api: 'OpenGLES',
@@ -90,6 +108,19 @@ delay_start_for_lle_modules=false`)
       delay_game_render_thread: 12,
       stereoscopic_3d_mode: 'Cardboard VR',
       enable_vsync: false,
+      cpu_clock_speed: 125,
+      limit_speed: true,
+      limit_speed_percent: 100,
+      new_3ds_mode: true,
+      use_lle_applets: false,
+      region: 'EUR',
+      enable_shader_jit: true,
+      simulate_3ds_gpu_timings: false,
+      skip_presenting_duplicate_frames: true,
+      limit_frames_ahead_of_gpu: false,
+      custom_textures: true,
+      audio_stretching: true,
+      enable_realtime_audio: false,
     }
     const fields = Object.keys(answers).map((name) => ({ id: name, name, label: name }))
     const result = importAzaharConfig(exportAnswers(answers), fields)
