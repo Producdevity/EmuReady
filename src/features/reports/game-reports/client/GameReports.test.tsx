@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApiWrapper } from '@/test/api'
+import { CACHE_DURATIONS } from '@/data/constants'
+import { createApiWrapper, createTestQueryClient } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
 import { GameReports } from './GameReports'
 import {
@@ -47,6 +48,15 @@ function facets(handheldTotal: number, pcTotal: number): GameReportFacets {
   }
 }
 
+/** Like the app's client, which keeps fresh data instead of refetching it on mount. */
+function appQueryClient() {
+  const queryClient = createTestQueryClient()
+  queryClient.setDefaultOptions({
+    queries: { ...queryClient.getDefaultOptions().queries, staleTime: CACHE_DURATIONS.SHORT },
+  })
+  return queryClient
+}
+
 const emptyPage = {
   items: [],
   pagination: {
@@ -60,9 +70,13 @@ const emptyPage = {
   },
 }
 
-function renderGameReports(answers: Parameters<typeof createApiWrapper>[0], search = '') {
+function renderGameReports(
+  answers: Parameters<typeof createApiWrapper>[0],
+  search = '',
+  queryClient = createTestQueryClient(),
+) {
   window.history.replaceState(null, '', `/games/${gameId}${search}`)
-  const ApiWrapper = createApiWrapper(answers)
+  const ApiWrapper = createApiWrapper(answers, queryClient)
   return render(<GameReports gameId={gameId} canEdit={false} />, {
     wrapper: (props: PropsWithChildren) => (
       <UrlProvider>
@@ -89,6 +103,27 @@ describe('GameReports', () => {
     )
     expect(screen.getByRole('tab', { name: /PC Reports\s*7/ })).toBeInTheDocument()
   })
+
+  it.each(['handheld', 'pc'] as const)(
+    'loads the first %s page together with the facets, once',
+    async (type) => {
+      const facetsAnswer = Promise.withResolvers<GameReportFacets>()
+      const list = vi.fn(() => emptyPage)
+      renderGameReports(
+        {
+          'gameReports.facets': () => facetsAnswer.promise,
+          [`gameReports.${type}`]: list,
+        },
+        type === 'pc' ? '?reports=pc' : '',
+        appQueryClient(),
+      )
+
+      await waitFor(() => expect(list).toHaveBeenCalledOnce())
+      facetsAnswer.resolve(facets(3, 3))
+      expect(await screen.findByText(/^3 (Handheld|PC) Reports$/)).toBeInTheDocument()
+      expect(list).toHaveBeenCalledOnce()
+    },
+  )
 
   it('opens on PC Reports when the game has only those', async () => {
     const pc = vi.fn(() => emptyPage)

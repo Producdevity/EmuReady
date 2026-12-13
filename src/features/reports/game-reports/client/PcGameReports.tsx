@@ -18,7 +18,7 @@ import {
 } from './game-report-options'
 import { GameReportsResults } from './GameReportsResults'
 import { GameReportsTable } from './GameReportsTable'
-import { type GameReportsState } from './useGameReportsState'
+import { pcReportsInput, type GameReportsState } from './useGameReportsState'
 import { brandedName, osName } from '../shared/game-report-hardware'
 import type { GameReportFacets } from '../shared/game-report-list.schemas'
 
@@ -57,19 +57,9 @@ export function PcGameReports(props: Props) {
     state.emulatorIds.length > 0 ||
     state.performanceIds.length > 0
 
-  const query = api.gameReports.pc.useQuery(
-    {
-      gameId: props.gameId,
-      page: state.page,
-      sort: state.sort,
-      cpuIds: state.cpuIds,
-      gpuIds: state.gpuIds,
-      osList: state.osList,
-      emulatorIds: state.emulatorIds,
-      performanceIds: state.performanceIds,
-    },
-    { placeholderData: (previous) => previous },
-  )
+  const query = api.gameReports.pc.useQuery(pcReportsInput(props.gameId, state), {
+    placeholderData: (previous) => previous,
+  })
 
   function handleCpuChange(values: string[], selected: SelectOption[]) {
     state.setFilter('cpuIds', values)

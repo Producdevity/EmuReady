@@ -19,7 +19,7 @@ import {
 } from './game-report-options'
 import { GameReportsResults } from './GameReportsResults'
 import { GameReportsTable } from './GameReportsTable'
-import { type GameReportsState } from './useGameReportsState'
+import { handheldReportsInput, type GameReportsState } from './useGameReportsState'
 import { brandedName } from '../shared/game-report-hardware'
 import type { GameReportFacets } from '../shared/game-report-list.schemas'
 
@@ -61,17 +61,9 @@ export function HandheldGameReports(props: Props) {
     if (myDevices.isDefault) applyDefault()
   }, [myDevices.isLoaded, myDevices.isDefault])
 
-  const query = api.gameReports.handheld.useQuery(
-    {
-      gameId: props.gameId,
-      page: state.page,
-      sort: state.sort,
-      deviceIds: state.deviceIds,
-      emulatorIds: state.emulatorIds,
-      performanceIds: state.performanceIds,
-    },
-    { placeholderData: (previous) => previous },
-  )
+  const query = api.gameReports.handheld.useQuery(handheldReportsInput(props.gameId, state), {
+    placeholderData: (previous) => previous,
+  })
 
   function handleDeviceChange(values: string[], selected: SelectOption[]) {
     state.setFilter('deviceIds', values)
