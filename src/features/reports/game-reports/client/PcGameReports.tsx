@@ -32,10 +32,7 @@ interface Props {
 
 const PC_OS_VALUES = new Set<string>(Object.values(PcOs))
 
-/**
- * PC filter controller: applies a change, then sends `filter_change` once.
- * The OS filter sends nothing: the analytics catalog has no `os` filter name yet.
- */
+/** PC filter controller: applies a change, then sends `filter_change` once. */
 export function PcGameReports(props: Props) {
   const state = props.state
   const cpuOptions = useMemo(() => cpuFacetOptions(props.facets.cpus), [props.facets])
@@ -80,10 +77,9 @@ export function PcGameReports(props: Props) {
   }
 
   function handleOsChange(values: string[]) {
-    state.setFilter(
-      'os',
-      values.filter((value) => PC_OS_VALUES.has(value)),
-    )
+    const osList = values.filter((value) => PC_OS_VALUES.has(value))
+    state.setFilter('os', osList)
+    filterAnalytics.select('pc', 'os', namesOf(osOptions, osList))
   }
 
   function handleEmulatorChange(values: string[]) {
