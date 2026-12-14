@@ -18,7 +18,7 @@ import {
 } from './game-report-options'
 import { GameReportsResults } from './GameReportsResults'
 import { GameReportsTable } from './GameReportsTable'
-import { type GameReportsState } from './useGameReportsState'
+import { pcReportsInput, type GameReportsState } from './useGameReportsState'
 import { brandedName, osName } from '../shared/game-report-hardware'
 import type { GameReportFacets } from '../shared/game-report-list.schemas'
 
@@ -32,10 +32,7 @@ interface Props {
 
 const PC_OS_VALUES = new Set<string>(Object.values(PcOs))
 
-/**
- * PC filter controller: applies a change, then sends `filter_change` once.
- * The OS filter sends nothing: the analytics catalog has no `os` filter name yet.
- */
+/** PC filter controller: applies a change, then sends `filter_change` once. */
 export function PcGameReports(props: Props) {
   const state = props.state
   const cpuOptions = useMemo(() => cpuFacetOptions(props.facets.cpus), [props.facets])
@@ -57,19 +54,9 @@ export function PcGameReports(props: Props) {
     state.emulatorIds.length > 0 ||
     state.performanceIds.length > 0
 
-  const query = api.gameReports.pc.useQuery(
-    {
-      gameId: props.gameId,
-      page: state.page,
-      sort: state.sort,
-      cpuIds: state.cpuIds,
-      gpuIds: state.gpuIds,
-      osList: state.osList,
-      emulatorIds: state.emulatorIds,
-      performanceIds: state.performanceIds,
-    },
-    { placeholderData: (previous) => previous },
-  )
+  const query = api.gameReports.pc.useQuery(pcReportsInput(props.gameId, state), {
+    placeholderData: (previous) => previous,
+  })
 
   function handleCpuChange(values: string[], selected: SelectOption[]) {
     state.setFilter('cpuIds', values)
@@ -90,10 +77,9 @@ export function PcGameReports(props: Props) {
   }
 
   function handleOsChange(values: string[]) {
-    state.setFilter(
-      'os',
-      values.filter((value) => PC_OS_VALUES.has(value)),
-    )
+    const osList = values.filter((value) => PC_OS_VALUES.has(value))
+    state.setFilter('os', osList)
+    filterAnalytics.select('pc', 'os', namesOf(osOptions, osList))
   }
 
   function handleEmulatorChange(values: string[]) {

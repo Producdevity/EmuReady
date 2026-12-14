@@ -54,6 +54,7 @@ const models = vi.hoisted(() => ({
   comment: { findUnique: vi.fn(), update: vi.fn() },
   listing: { findUnique: vi.fn(), findMany: vi.fn() },
   userBlock: { findMany: vi.fn(), findFirst: vi.fn() },
+  userBan: { findFirst: vi.fn() },
   $transaction: vi.fn(),
 }))
 vi.mock('@/server/db', () => ({ prisma: models }))
@@ -150,6 +151,7 @@ describe('mobile listings trust integration', () => {
       )
     models.userBlock.findMany.mockReset().mockResolvedValue([])
     models.userBlock.findFirst.mockReset().mockResolvedValue(null)
+    models.userBan.findFirst.mockReset().mockResolvedValue(null)
     models.vote.findUnique.mockReset().mockResolvedValue(null)
     models.vote.create.mockReset().mockResolvedValue(voteRecord(true))
     models.vote.update.mockReset().mockResolvedValue(voteRecord(false))
@@ -169,6 +171,17 @@ describe('mobile listings trust integration', () => {
   })
 
   describe('vote', () => {
+    it('refuses a shadow-banned voter before writing', async () => {
+      const { caller, prisma } = createCaller()
+      prisma.userBan.findFirst.mockResolvedValue({ id: 'ban-1' })
+
+      await expect(caller.vote({ listingId: LISTING_ID, value: true })).rejects.toThrow(
+        'Unable to perform this action',
+      )
+      expect(prisma.$transaction).not.toHaveBeenCalled()
+      expect(prisma.vote.create).not.toHaveBeenCalled()
+    })
+
     it('calls handleListingVoteTrustEffects with tx on new upvote', async () => {
       const { caller } = createCaller()
 
@@ -297,6 +310,17 @@ describe('mobile listings trust integration', () => {
   })
 
   describe('voteComment', () => {
+    it('refuses a shadow-banned voter before writing', async () => {
+      const { caller, prisma } = createCaller()
+      prisma.userBan.findFirst.mockResolvedValue({ id: 'ban-1' })
+
+      await expect(caller.voteComment({ commentId: COMMENT_ID, value: true })).rejects.toThrow(
+        'Unable to perform this action',
+      )
+      expect(prisma.comment.findUnique).not.toHaveBeenCalled()
+      expect(prisma.commentVote.create).not.toHaveBeenCalled()
+    })
+
     it('calls handleCommentVoteTrustEffects with listingType handheld on new upvote', async () => {
       const { caller, prisma } = createCaller()
       prisma.comment.findUnique.mockResolvedValue({
@@ -583,9 +607,25 @@ describe('mobile listings trust integration', () => {
   })
 })
 
+function commentRecord(content: string) {
+  return {
+    id: COMMENT_ID,
+    content,
+    userId: USER_ID,
+    listingId: LISTING_ID,
+    parentId: null,
+    createdAt: new Date('2026-01-01T00:00:00Z'),
+    updatedAt: new Date('2026-01-01T00:00:00Z'),
+    deletedAt: null,
+    isEdited: false,
+    score: 0,
+    user: { id: USER_ID, name: 'Test User', profileImage: null },
+  }
+}
+
 describe('mobile comment creation', () => {
   it('creates a Handheld Report comment through the shared service without a challenge', async () => {
-    const comment = { id: COMMENT_ID }
+    const comment = commentRecord('Runs well with these settings')
     mockCreateHandheldComment.mockResolvedValue(comment)
     const { caller } = createCaller()
 
@@ -602,7 +642,8 @@ describe('mobile comment creation', () => {
       challengeMode: 'block',
       headers: expect.any(Headers),
     })
-    expect(result).toEqual(comment)
+    const { userId: _userId, ...response } = comment
+    expect(result).toEqual(response)
   })
 })
 
@@ -611,15 +652,23 @@ describe('mobile comment changes', () => {
 
   it('edits and deletes through the service the website uses', async () => {
     const { caller } = createCaller()
+    mockEditHandheldComment.mockResolvedValue({
+      ...commentRecord('Runs at 60 FPS'),
+      isEdited: true,
+    })
+    mockDeleteHandheldComment.mockResolvedValue({ id: COMMENT_ID })
 
-    await caller.updateComment({ commentId: COMMENT_ID, content: 'Runs at 60 FPS' })
+    const edited = await caller.updateComment({ commentId: COMMENT_ID, content: 'Runs at 60 FPS' })
+    expect(edited).toMatchObject({ id: COMMENT_ID, content: 'Runs at 60 FPS', isEdited: true })
     expect(mockEditHandheldComment).toHaveBeenCalledExactlyOnceWith({
       commentId: COMMENT_ID,
       content: 'Runs at 60 FPS',
       actor,
     })
 
-    await caller.deleteComment({ commentId: COMMENT_ID })
+    await expect(caller.deleteComment({ commentId: COMMENT_ID })).resolves.toEqual({
+      id: COMMENT_ID,
+    })
     expect(mockDeleteHandheldComment).toHaveBeenCalledExactlyOnceWith({
       commentId: COMMENT_ID,
       actor,

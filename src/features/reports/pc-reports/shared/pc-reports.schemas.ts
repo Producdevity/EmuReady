@@ -132,6 +132,10 @@ export const MobilePcReportCommentSchema = z.object({
   user: CommentUserSchema,
 })
 
+export const MobilePcReportCommentChangeSchema = MobilePcReportCommentSchema.omit({
+  userVote: true,
+})
+
 export const MobilePcReportCommentThreadSchema = z.object({
   comments: z.array(MobilePcReportCommentSchema),
   _count: z.object({ comments: z.number().int().min(0) }),

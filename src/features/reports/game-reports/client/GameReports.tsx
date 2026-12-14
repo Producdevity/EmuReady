@@ -1,12 +1,17 @@
 'use client'
 
 import { Monitor, Smartphone } from 'lucide-react'
-import { useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { Button, Card, SegmentedTabs } from '@/components/ui'
 import { api } from '@/lib/api'
 import { HandheldGameReports } from './HandheldGameReports'
 import { PcGameReports } from './PcGameReports'
-import { useGameReportsState, type GameReportType } from './useGameReportsState'
+import {
+  handheldReportsInput,
+  pcReportsInput,
+  useGameReportsState,
+  type GameReportType,
+} from './useGameReportsState'
 import type { GameReportFacets } from '../shared/game-report-list.schemas'
 
 interface Props {
@@ -19,6 +24,15 @@ export function GameReports(props: Props) {
   const sectionRef = useRef<HTMLElement>(null)
   const state = useGameReportsState()
   const facetsQuery = api.gameReports.facets.useQuery({ gameId: props.gameId })
+  const utils = api.useUtils()
+
+  // Starts the first page together with the facets; the list reuses it by its query key.
+  // Without a type in the address this guesses Handheld, which is wrong only for PC-only games.
+  const prefetchFirstPage = useEffectEvent(() => {
+    if (state.type === 'pc') void utils.gameReports.pc.prefetch(pcReportsInput(props.gameId, state))
+    else void utils.gameReports.handheld.prefetch(handheldReportsInput(props.gameId, state))
+  })
+  useEffect(() => prefetchFirstPage(), [props.gameId])
 
   function handlePageChange(page: number) {
     state.setPage(page)

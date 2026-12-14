@@ -82,7 +82,7 @@ export async function handleListingVoteTrustEffects(params: ListingVoteTrustPara
   }
 }
 
-type CommentVoteTrustAction = 'upvote' | 'downvote' | 'change' | 'remove'
+export type CommentVoteTrustAction = 'upvote' | 'downvote' | 'change' | 'remove'
 
 interface CommentVoteTrustParams {
   tx: Prisma.TransactionClient

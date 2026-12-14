@@ -303,6 +303,25 @@ export const DeleteCommentSchema = z.object({
   commentId: z.string().uuid(),
 })
 
+export const MobileListingCommentSchema = z.object({
+  id: z.string().uuid(),
+  content: z.string(),
+  listingId: z.string().uuid(),
+  parentId: z.string().uuid().nullable(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+  deletedAt: z.date().nullable(),
+  isEdited: z.boolean(),
+  score: z.number().int(),
+  user: z.object({
+    id: z.string().uuid(),
+    name: z.string().nullable(),
+    profileImage: z.string().nullable(),
+  }),
+})
+
+export const MobileDeletedCommentSchema = z.object({ id: z.string().uuid() })
+
 export const VoteCommentSchema = z.object({
   commentId: z.string().uuid(),
   value: z.union([z.boolean(), z.null()]), // true = upvote, false = downvote, null = remove vote

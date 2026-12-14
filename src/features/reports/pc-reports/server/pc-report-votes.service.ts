@@ -1,10 +1,12 @@
 import { type z } from 'zod'
-import { AppError, ResourceError } from '@/lib/errors'
+import { ResourceError } from '@/lib/errors'
 import { type VoteCommentSchema } from '@/schemas/mobile'
 import { type VotePcListingSchema } from '@/schemas/pcListing'
 import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { type CommentVoteTrustAction, PcReportVotesRepository } from './pc-report-votes.repository'
+import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
+import { commentVoteChange } from '@/server/utils/comment-vote-change'
+import { PcReportVotesRepository } from './pc-report-votes.repository'
 import type { PcReportCommentVoteResultSchema } from '../shared/pc-reports.schemas'
 
 export interface PcReportVoteOutcome {
@@ -34,7 +36,7 @@ export class PcReportVotesService {
     input: z.output<typeof VotePcListingSchema>,
     userId: string,
   ): Promise<PcReportVoteOutcome> {
-    if (await this.repository.isBanned(userId)) return AppError.shadowBanned()
+    assertCanVoteOnReports({ isBanned: await this.repository.isBanned(userId) })
     const report = await this.repository.reportVoteTarget(input.pcListingId)
     if (!report) return ResourceError.pcListing.notFound()
 
@@ -89,7 +91,7 @@ export class PcReportVotesService {
     input: z.output<typeof VoteCommentSchema>,
     userId: string,
   ): Promise<PcReportCommentVoteOutcome> {
-    if (await this.repository.isBanned(userId)) return AppError.shadowBanned()
+    assertCanVoteOnReports({ isBanned: await this.repository.isBanned(userId) })
     const comment = await this.repository.commentVoteTarget(input.commentId)
     if (!comment) return ResourceError.comment.notFound()
 
@@ -127,42 +129,6 @@ export class PcReportVotesService {
 
       return { userVote: change.action === 'deleted' ? null : change.value, score }
     })
-  }
-}
-
-interface CommentVoteChange {
-  action: VoteAction
-  trustAction: CommentVoteTrustAction
-  value: boolean
-  scoreChange: number
-}
-
-function commentVoteChange(
-  previous: boolean | null,
-  requested: boolean | null,
-): CommentVoteChange | null {
-  if (previous === null) {
-    if (requested === null) return null
-    return {
-      action: 'created',
-      trustAction: requested ? 'upvote' : 'downvote',
-      value: requested,
-      scoreChange: requested ? 1 : -1,
-    }
-  }
-  if (requested === null || requested === previous) {
-    return {
-      action: 'deleted',
-      trustAction: 'remove',
-      value: previous,
-      scoreChange: previous ? -1 : 1,
-    }
-  }
-  return {
-    action: 'updated',
-    trustAction: 'change',
-    value: requested,
-    scoreChange: requested ? 2 : -2,
   }
 }
 

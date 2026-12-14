@@ -18,11 +18,15 @@ import { GameEditForm } from './components/GameEditForm'
 function GameDetailsPage() {
   const params = useParams()
   const router = useRouter()
-  const { user } = useUser()
+  const clerkUser = useUser()
 
-  const gameQuery = api.games.byId.useQuery({ id: params.id as string })
+  // A query sent before Clerk knows the session is reset and sent again once it does.
+  const gameQuery = api.games.byId.useQuery(
+    { id: params.id as string },
+    { enabled: clerkUser.isLoaded },
+  )
 
-  const userQuery = api.users.me.useQuery(undefined, { enabled: !!user })
+  const userQuery = api.users.me.useQuery(undefined, { enabled: !!clerkUser.user })
 
   const isOwnerOfPendingGame =
     userQuery.data &&
