@@ -110,7 +110,7 @@ describe('PcReportVotesService.voteOnReport', () => {
 
     await expect(
       run.service.voteOnReport({ pcListingId: PC_LISTING_ID, value: true }, USER_ID),
-    ).rejects.toThrow()
+    ).rejects.toThrow('Unable to perform this action')
     expect(run.calls.reportVoteTarget).not.toHaveBeenCalled()
   })
 
@@ -181,6 +181,16 @@ describe('PcReportVotesService.voteOnComment', () => {
     expect(outcome).toEqual({ userVote: null, score: 4 })
     expect(run.calls.changeCommentScore).not.toHaveBeenCalled()
     expect(run.calls.applyCommentVoteEffects).not.toHaveBeenCalled()
+  })
+
+  it('refuses a shadow-banned voter before reading the comment', async () => {
+    run.calls.isBanned.mockResolvedValue(true)
+
+    await expect(
+      run.service.voteOnComment({ commentId: COMMENT_ID, value: true }, USER_ID),
+    ).rejects.toThrow('Unable to perform this action')
+    expect(run.calls.commentVoteTarget).not.toHaveBeenCalled()
+    expect(run.calls.createCommentVote).not.toHaveBeenCalled()
   })
 
   it('checks blocks against the report author and the reply chain', async () => {

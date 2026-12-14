@@ -476,36 +476,22 @@ export class PcListingsRepository extends BaseRepository {
 
     await this.userBlocks.assertReportVisible(userId, pcListing.authorId)
 
-    // Fetch all additional data in parallel for better performance
-    const [userVoteResult, upvotes, downvotes] = await Promise.all([
-      // Get user's vote if logged in
+    const [userVoteResult, verified] = await Promise.all([
       userId
         ? this.prisma.pcListingVote.findUnique({
-            where: {
-              userId_pcListingId: {
-                userId,
-                pcListingId: id,
-              },
-            },
+            where: { userId_pcListingId: { userId, pcListingId: id } },
+            select: { value: true },
           })
         : Promise.resolve(null),
-      // Count upvotes
-      this.prisma.pcListingVote.count({
-        where: { pcListingId: id, value: true },
-      }),
-      // Count downvotes
-      this.prisma.pcListingVote.count({
-        where: { pcListingId: id, value: false },
-      }),
+      pcListing.authorId
+        ? this.prisma.verifiedDeveloper.findFirst({
+            where: { userId: pcListing.authorId, emulatorId: pcListing.emulatorId },
+            select: { id: true },
+          })
+        : Promise.resolve(null),
     ])
-
-    // Compute verified developer for author/emulator
-    const verified = pcListing.authorId
-      ? await this.prisma.verifiedDeveloper.findFirst({
-          where: { userId: pcListing.authorId, emulatorId: pcListing.emulatorId },
-          select: { id: true },
-        })
-      : null
+    const upvotes = pcListing.upvoteCount
+    const downvotes = pcListing.downvoteCount
 
     return {
       ...pcListing,
@@ -738,35 +724,6 @@ export class PcListingsRepository extends BaseRepository {
         successRate: calculateWilsonScore(upVotes, downVotes),
       }
     })
-  }
-
-  async updateVoteCounts(
-    pcListingId: string,
-    upvoteChange: number,
-    downvoteChange: number,
-  ): Promise<void> {
-    await this.prisma.pcListing.update({
-      where: { id: pcListingId },
-      data: {
-        upvoteCount: { increment: upvoteChange },
-        downvoteCount: { increment: downvoteChange },
-        voteCount: { increment: upvoteChange + downvoteChange },
-      },
-    })
-
-    // Update Wilson score
-    const pcListing = await this.prisma.pcListing.findUnique({
-      where: { id: pcListingId },
-      select: { upvoteCount: true, downvoteCount: true },
-    })
-
-    if (pcListing) {
-      const wilsonScore = calculateWilsonScore(pcListing.upvoteCount, pcListing.downvoteCount)
-      await this.prisma.pcListing.update({
-        where: { id: pcListingId },
-        data: { successRate: wilsonScore },
-      })
-    }
   }
 
   async create(input: {

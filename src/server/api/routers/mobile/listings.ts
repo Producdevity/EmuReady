@@ -22,6 +22,8 @@ import {
   GetUserListingsSchema,
   GetUserVoteSchema,
   GetUserVotesSchema,
+  MobileDeletedCommentSchema,
+  MobileListingCommentSchema,
   ReportCommentSchema,
   UpdateCommentSchema,
   UpdateListingSchema,
@@ -36,11 +38,13 @@ import {
 import { flatCommentThread } from '@/server/api/utils/comment-thread'
 import { recordCommentVoted } from '@/server/notifications/events/comment-events'
 import { recordReportVoted } from '@/server/notifications/events/report-events'
-import { type VoteAction } from '@/server/notifications/events/vote-actions'
+import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
 import { CommentsRepository } from '@/server/repositories/comments.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { ReportCommentService } from '@/server/services/report-comment.service'
+import { commentVoteChange } from '@/server/utils/comment-vote-change'
 import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
+import { isUserBanned } from '@/server/utils/query-builders'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { updateListingVoteCounts } from '@/server/utils/vote-counts'
 import {
@@ -219,6 +223,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   vote: mobileProtectedProcedure.input(VoteListingSchema).mutation(async ({ ctx, input }) => {
     const userId = ctx.session.user.id
+    assertCanVoteOnReports({ isBanned: await isUserBanned(ctx.prisma, userId) })
 
     const listing = await ctx.prisma.listing.findUnique({
       where: { id: input.listingId },
@@ -359,6 +364,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   createComment: mobileProtectedProcedure
     .input(CreateCommentSchema)
+    .output(MobileListingCommentSchema)
     .mutation(async ({ ctx, input }) => {
       return new ReportCommentService(ctx.prisma).createHandheld({
         reportId: input.listingId,
@@ -375,6 +381,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   updateComment: mobileProtectedProcedure
     .input(UpdateCommentSchema)
+    .output(MobileListingCommentSchema)
     .mutation(async ({ ctx, input }) => {
       return new ReportCommentService(ctx.prisma).editHandheld({
         ...input,
@@ -387,6 +394,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   deleteComment: mobileProtectedProcedure
     .input(DeleteCommentSchema)
+    .output(MobileDeletedCommentSchema)
     .mutation(async ({ ctx, input }) => {
       return new ReportCommentService(ctx.prisma).deleteHandheld({
         ...input,
@@ -442,6 +450,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .input(VoteCommentSchema)
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id
+      assertCanVoteOnReports({ isBanned: await isUserBanned(ctx.prisma, userId) })
 
       const comment = await ctx.prisma.comment.findUnique({
         where: { id: input.commentId },
@@ -462,75 +471,56 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         const existingVote = await tx.commentVote.findUnique({
           where: { userId_commentId: { userId, commentId: input.commentId } },
         })
-        if (!existingVote && input.value === null) return { message: 'No vote to remove' }
+        const change = commentVoteChange(existingVote?.value ?? null, input.value)
+        if (!change) return { message: 'No vote to remove' }
         await createUserBlockService(tx).assertCanVote(
           userId,
           [comment.listing.authorId, ...replyChainAuthorIds],
           { existing: existingVote?.value ?? null, next: input.value },
         )
 
-        let voteResult: unknown
-        let scoreChange: number
-        let trustActionNeeded: 'upvote' | 'downvote' | 'change' | 'remove' | null
-        let voteAction: VoteAction
-
-        if (existingVote) {
-          if (input.value === null || existingVote.value === input.value) {
-            // Remove vote
-            await tx.commentVote.delete({
-              where: { userId_commentId: { userId, commentId: input.commentId } },
-            })
-            scoreChange = existingVote.value ? -1 : 1
-            voteResult = { message: 'Vote removed' }
-            trustActionNeeded = 'remove'
-            voteAction = 'deleted'
-          } else {
-            // Change vote
-            voteResult = await tx.commentVote.update({
-              where: { userId_commentId: { userId, commentId: input.commentId } },
-              data: { value: input.value },
-            })
-            scoreChange = input.value ? 2 : -2
-            trustActionNeeded = 'change'
-            voteAction = 'updated'
-          }
+        let voteResult
+        if (change.action === 'deleted') {
+          await tx.commentVote.delete({
+            where: { userId_commentId: { userId, commentId: input.commentId } },
+          })
+          voteResult = { message: 'Vote removed' }
+        } else if (change.action === 'updated') {
+          voteResult = await tx.commentVote.update({
+            where: { userId_commentId: { userId, commentId: input.commentId } },
+            data: { value: change.value },
+          })
         } else {
           voteResult = await tx.commentVote.create({
-            data: { userId, commentId: input.commentId, value: !!input.value },
+            data: { userId, commentId: input.commentId, value: change.value },
           })
-          scoreChange = input.value ? 1 : -1
-          trustActionNeeded = input.value ? 'upvote' : 'downvote'
-          voteAction = 'created'
         }
 
-        // Update the comment score
         const updatedComment = await tx.comment.update({
           where: { id: input.commentId },
-          data: { score: { increment: scoreChange } },
+          data: { score: { increment: change.scoreChange } },
         })
 
-        if (trustActionNeeded) {
-          await handleCommentVoteTrustEffects({
-            tx,
-            trustAction: trustActionNeeded,
-            newValue: !!input.value,
-            previousValue: existingVote?.value ?? null,
-            commentAuthorId: comment.userId,
-            voterId: userId,
-            commentId: input.commentId,
-            parentEntityId: comment.listingId,
-            listingType: 'handheld',
-            updatedScore: updatedComment.score,
-            scoreChange,
-          })
-        }
+        await handleCommentVoteTrustEffects({
+          tx,
+          trustAction: change.trustAction,
+          newValue: change.value,
+          previousValue: existingVote?.value ?? null,
+          commentAuthorId: comment.userId,
+          voterId: userId,
+          commentId: input.commentId,
+          parentEntityId: comment.listingId,
+          listingType: 'handheld',
+          updatedScore: updatedComment.score,
+          scoreChange: change.scoreChange,
+        })
 
         await recordCommentVoted(tx, {
           listingType: 'handheld',
           commentId: input.commentId,
           userId,
-          action: voteAction,
-          value: !!input.value,
+          action: change.action,
+          value: change.value,
         })
 
         return voteResult

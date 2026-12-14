@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { isUserBanned } from '@/server/utils/query-builders'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, Role } from '@orm/client'
 
@@ -332,6 +333,17 @@ describe('handheld listings trust integration (core.ts)', () => {
   })
 
   describe('vote', () => {
+    it('refuses a shadow-banned voter before writing', async () => {
+      const { caller, prisma } = createCaller()
+      vi.mocked(isUserBanned).mockResolvedValueOnce(true)
+
+      await expect(caller.vote({ listingId: LISTING_ID, value: true })).rejects.toThrow(
+        'Unable to perform this action',
+      )
+      expect(isUserBanned).toHaveBeenCalledWith(prisma, USER_ID)
+      expect(prisma.$transaction).not.toHaveBeenCalled()
+    })
+
     it('calls handleListingVoteTrustEffects with tx on new upvote', async () => {
       const { caller, prisma } = createCaller()
       prisma.listing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })

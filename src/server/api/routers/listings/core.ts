@@ -11,7 +11,7 @@ import {
   UpdatedReportSchema,
 } from '@/features/reports/edit/shared/report-edit.schemas'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { AppError, ResourceError } from '@/lib/errors'
+import { ResourceError } from '@/lib/errors'
 import { applyTrustAction } from '@/lib/trust/service'
 import {
   CreateListingSchema,
@@ -37,6 +37,7 @@ import {
   revalidateByTag,
 } from '@/server/cache/invalidation'
 import { recordReportVoted } from '@/server/notifications/events/report-events'
+import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
 import { isUserBanned } from '@/server/utils/query-builders'
@@ -203,9 +204,7 @@ export const coreRouter = createTRPCRouter({
   vote: protectedProcedure.input(CreateVoteSchema).mutation(async ({ ctx, input }) => {
     const userId = ctx.session.user.id
 
-    if (await isUserBanned(ctx.prisma, userId)) {
-      return AppError.shadowBanned()
-    }
+    assertCanVoteOnReports({ isBanned: await isUserBanned(ctx.prisma, userId) })
 
     const listing = await ctx.prisma.listing.findUnique({
       where: { id: input.listingId },

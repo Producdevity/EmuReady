@@ -3,7 +3,12 @@ import { z } from 'zod'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { parseArrayParam, parseNumberArrayParam } from '@/utils/parse-params'
 import { PcOs } from '@orm'
-import { GameReportSortSchema, type GameReportSort } from '../shared/game-report-list.schemas'
+import {
+  GameReportSortSchema,
+  type GameReportSort,
+  type GetGameHandheldReportsSchema,
+  type GetGamePcReportsSchema,
+} from '../shared/game-report-list.schemas'
 
 export type GameReportType = 'handheld' | 'pc'
 
@@ -107,3 +112,33 @@ export function useGameReportsState() {
 }
 
 export type GameReportsState = ReturnType<typeof useGameReportsState>
+
+export function handheldReportsInput(
+  gameId: string,
+  state: GameReportsState,
+): z.input<typeof GetGameHandheldReportsSchema> {
+  return {
+    gameId,
+    page: state.page,
+    sort: state.sort,
+    deviceIds: state.deviceIds,
+    emulatorIds: state.emulatorIds,
+    performanceIds: state.performanceIds,
+  }
+}
+
+export function pcReportsInput(
+  gameId: string,
+  state: GameReportsState,
+): z.input<typeof GetGamePcReportsSchema> {
+  return {
+    gameId,
+    page: state.page,
+    sort: state.sort,
+    cpuIds: state.cpuIds,
+    gpuIds: state.gpuIds,
+    osList: state.osList,
+    emulatorIds: state.emulatorIds,
+    performanceIds: state.performanceIds,
+  }
+}

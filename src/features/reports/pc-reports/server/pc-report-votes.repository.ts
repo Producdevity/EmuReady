@@ -9,6 +9,7 @@ import { PcListingsRepository } from '@/server/repositories/pc-listings.reposito
 import { isUserBanned } from '@/server/utils/query-builders'
 import { updatePcListingVoteCounts } from '@/server/utils/vote-counts'
 import {
+  type CommentVoteTrustAction,
   handleCommentVoteTrustEffects,
   handleListingVoteTrustEffects,
 } from '@/server/utils/vote-trust-effects'
@@ -19,8 +20,6 @@ import {
 } from './persistence/pc-reports.prisma'
 
 type VoteCountOperation = 'create' | 'update' | 'delete'
-
-export type CommentVoteTrustAction = 'upvote' | 'downvote' | 'change' | 'remove'
 
 export class PcReportVotesRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
