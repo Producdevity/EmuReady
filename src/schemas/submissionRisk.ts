@@ -31,7 +31,7 @@ export const SubmissionRiskSignalSchema = z.object({
 export type SubmissionRiskSignal = z.infer<typeof SubmissionRiskSignalSchema>
 
 export const SubmissionRiskProfileSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   signals: z.array(SubmissionRiskSignalSchema),
   highestSeverity: Severity.nullable(),
 })

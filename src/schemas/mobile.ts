@@ -16,15 +16,15 @@ const MOBILE_SYSTEM_FILTER_LIMIT = 100
 const CATALOG_MIN_LISTING_COUNT_MAX = 100
 
 export const GetGameByIdSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const GetListingByIdSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const GetListingEmulatorConfigSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   emulatorType: z.enum(['azahar', 'eden', 'gamenative']).optional(),
   packageName: z
     .enum([
@@ -37,7 +37,7 @@ export const GetListingEmulatorConfigSchema = z.object({
 })
 
 export const GetListingsByGameSchema = z.object({
-  gameId: z.string().uuid(),
+  gameId: z.uuid(),
 })
 
 export const SearchGamesSchema = z.object({
@@ -129,7 +129,7 @@ const BatchSteamSocSchema = z
     cpuCores: z.number().nullable(),
     gpuModel: z.string().nullable(),
   })
-  .passthrough()
+  .loose()
 
 const BatchSteamDeviceSchema = z
   .object({
@@ -137,7 +137,7 @@ const BatchSteamDeviceSchema = z
     modelName: z.string(),
     soc: BatchSteamSocSchema.nullable(),
   })
-  .passthrough()
+  .loose()
 
 const BatchSteamEmulatorSchema = z
   .object({
@@ -145,7 +145,7 @@ const BatchSteamEmulatorSchema = z
     name: z.string(),
     logo: z.string().nullable(),
   })
-  .passthrough()
+  .loose()
 
 const BatchSteamPerformanceSchema = z
   .object({
@@ -154,7 +154,7 @@ const BatchSteamPerformanceSchema = z
     rank: z.number(),
     description: z.string().nullable(),
   })
-  .passthrough()
+  .loose()
 
 const BatchSteamListingSummarySchema = z
   .object({
@@ -165,7 +165,7 @@ const BatchSteamListingSummarySchema = z
     voteCount: z.number(),
     successRate: z.number().nullable(),
   })
-  .passthrough()
+  .loose()
 
 const BatchSteamListingSchema = BatchSteamListingSummarySchema.extend({
   id: z.string(),
@@ -190,11 +190,11 @@ const BatchSteamListingSchema = BatchSteamListingSummarySchema.extend({
             label: z.string(),
             name: z.string(),
           })
-          .passthrough(),
+          .loose(),
       })
-      .passthrough(),
+      .loose(),
   ),
-}).passthrough()
+}).loose()
 
 const BatchSteamGameSchema = z
   .object({
@@ -217,15 +217,15 @@ const BatchSteamGameSchema = z
         name: z.string(),
         key: z.string().nullable(),
       })
-      .passthrough(),
+      .loose(),
     _count: z
       .object({
         listings: z.number(),
       })
-      .passthrough(),
+      .loose(),
     listings: z.array(BatchSteamListingSchema),
   })
-  .passthrough()
+  .loose()
 
 export const BatchSteamFullResultSchema = z
   .object({
@@ -233,7 +233,7 @@ export const BatchSteamFullResultSchema = z
     game: BatchSteamGameSchema.nullable(),
     matchStrategy: z.enum(['metadata', 'exact', 'normalized', 'not_found']),
   })
-  .passthrough()
+  .loose()
 
 export const BatchSteamMinimalResultSchema = z
   .object({
@@ -245,7 +245,7 @@ export const BatchSteamMinimalResultSchema = z
     device: BatchSteamDeviceSchema.nullable(),
     listing: BatchSteamListingSummarySchema.nullable(),
   })
-  .passthrough()
+  .loose()
 
 export const BatchBySteamAppIdsResponseSchema = z
   .object({
@@ -255,33 +255,33 @@ export const BatchBySteamAppIdsResponseSchema = z
     totalFound: z.number(),
     totalNotFound: z.number(),
   })
-  .passthrough()
+  .loose()
 
 export type BatchGameResult = z.output<typeof BatchSteamFullResultSchema>
 export type MinimalGameResult = z.output<typeof BatchSteamMinimalResultSchema>
 export type BatchBySteamAppIdsResponse = z.output<typeof BatchBySteamAppIdsResponseSchema>
 
 export const GetListingCommentsSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
 })
 
 export const CreateCommentSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   content: z.string().min(1).max(1000),
-  parentId: z.string().uuid().nullable().optional(),
+  parentId: z.uuid().nullable().optional(),
 })
 
 export const VoteListingSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   value: z.boolean(),
 })
 
 export const GetUserProfileSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const GetUserListingsSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const CreateListingSchema = CreateListingBaseSchema
@@ -291,49 +291,49 @@ export const UpdateListingSchema = UpdateListingUserSchema.partial({
 }).strict()
 
 export const DeleteListingSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const UpdateCommentSchema = z.object({
-  commentId: z.string().uuid(),
+  commentId: z.uuid(),
   content: z.string().min(1).max(1000),
 })
 
 export const DeleteCommentSchema = z.object({
-  commentId: z.string().uuid(),
+  commentId: z.uuid(),
 })
 
 export const MobileListingCommentSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   content: z.string(),
-  listingId: z.string().uuid(),
-  parentId: z.string().uuid().nullable(),
+  listingId: z.uuid(),
+  parentId: z.uuid().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
   deletedAt: z.date().nullable(),
   isEdited: z.boolean(),
   score: z.number().int(),
   user: z.object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     name: z.string().nullable(),
     profileImage: z.string().nullable(),
   }),
 })
 
-export const MobileDeletedCommentSchema = z.object({ id: z.string().uuid() })
+export const MobileDeletedCommentSchema = z.object({ id: z.uuid() })
 
 export const VoteCommentSchema = z.object({
-  commentId: z.string().uuid(),
+  commentId: z.uuid(),
   value: z.union([z.boolean(), z.null()]), // true = upvote, false = downvote, null = remove vote
 })
 
 export const GetUserVotesSchema = z.object({
-  commentIds: z.array(z.string().uuid()).min(1).max(100),
+  commentIds: z.array(z.uuid()).min(1).max(100),
 })
 
 export const ReportCommentSchema = z.object({
-  commentId: z.string().uuid(),
-  reason: z.nativeEnum(ReportReason),
+  commentId: z.uuid(),
+  reason: z.enum(ReportReason),
   description: z.string().max(1000).optional(),
 })
 
@@ -360,11 +360,11 @@ export const GetListingsSchema = z
       .max(50)
       .default(20)
       .describe('Number of results per page (1-50)'),
-    gameIds: z.array(z.string().uuid()).optional().describe('Filter by game IDs'),
-    systemIds: z.array(z.string().uuid()).optional().describe('Filter by system IDs'),
-    deviceIds: z.array(z.string().uuid()).optional().describe('Filter by device IDs'),
-    socIds: z.array(z.string().uuid()).optional().describe('Filter by SoC IDs'),
-    emulatorIds: z.array(z.string().uuid()).optional().describe('Filter by emulator IDs'),
+    gameIds: z.array(z.uuid()).optional().describe('Filter by game IDs'),
+    systemIds: z.array(z.uuid()).optional().describe('Filter by system IDs'),
+    deviceIds: z.array(z.uuid()).optional().describe('Filter by device IDs'),
+    socIds: z.array(z.uuid()).optional().describe('Filter by SoC IDs'),
+    emulatorIds: z.array(z.uuid()).optional().describe('Filter by emulator IDs'),
     performanceIds: z
       .array(
         z.union([
@@ -394,7 +394,7 @@ export type GetListingsInput = z.infer<typeof GetListingsSchema>
 export const GetGamesSchema = z
   .object({
     search: z.string().max(MOBILE_SEARCH_QUERY_MAX_LENGTH).optional(),
-    systemId: z.string().uuid().optional(),
+    systemId: z.uuid().optional(),
     page: z
       .number()
       .int()
@@ -409,9 +409,9 @@ export const GetGamesSchema = z
   .optional()
 
 export const GameMobileSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   title: z.string(),
-  systemId: z.string().uuid(),
+  systemId: z.uuid(),
   imageUrl: z.string().nullable(),
   boxartUrl: z.string().nullable(),
   bannerUrl: z.string().nullable(),
@@ -421,7 +421,7 @@ export const GameMobileSchema = z.object({
   status: z.string(),
   createdAt: z.date(),
   system: z.object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     name: z.string(),
     key: z.string().nullable(),
   }),
@@ -444,7 +444,7 @@ export const GetDevicesSchema = z
       .max(MOBILE_SEARCH_QUERY_MAX_LENGTH)
       .optional()
       .describe('Search devices by name'),
-    brandId: z.string().uuid().optional().describe('Filter by brand ID'),
+    brandId: z.uuid().optional().describe('Filter by brand ID'),
     limit: z
       .number()
       .int()
@@ -457,13 +457,13 @@ export const GetDevicesSchema = z
   .describe('Get devices with optional filters')
 
 export const GetEmulatorsSchema = z.object({
-  systemId: z.string().uuid().optional(),
+  systemId: z.uuid().optional(),
   search: z.string().max(MOBILE_SEARCH_QUERY_MAX_LENGTH).optional(),
   limit: z.number().int().min(1).max(100).default(50),
 })
 
 export const GetEmulatorByIdSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const GetNotificationsSchema = z
@@ -495,7 +495,7 @@ export const MarkNotificationReadSchema = z.object({
 })
 
 export const UpdateNotificationPreferenceMobileSchema = z.object({
-  type: z.nativeEnum(NotificationType),
+  type: z.enum(NotificationType),
   inAppEnabled: z.boolean().optional(),
   emailEnabled: z.boolean().optional(),
 })
@@ -506,7 +506,7 @@ export const SearchSuggestionsSchema = z.object({
 })
 
 export const GetUserVoteSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
 })
 
 export const UpdateUserPreferencesSchema = z.object({
@@ -517,37 +517,37 @@ export const UpdateUserPreferencesSchema = z.object({
 })
 
 export const AddDevicePreferenceSchema = z.object({
-  deviceId: z.string().uuid(),
+  deviceId: z.uuid(),
 })
 
 export const RemoveDevicePreferenceSchema = z.object({
-  deviceId: z.string().uuid(),
+  deviceId: z.uuid(),
 })
 
 export const BulkUpdateDevicePreferencesSchema = z.object({
-  deviceIds: z.array(z.string().uuid()),
+  deviceIds: z.array(z.uuid()),
 })
 
 export const BulkUpdateSocPreferencesSchema = z.object({
-  socIds: z.array(z.string().uuid()),
+  socIds: z.array(z.uuid()),
 })
 
 export const IsVerifiedDeveloperSchema = z.object({
-  userId: z.string().uuid(),
-  emulatorId: z.string().uuid(),
+  userId: z.uuid(),
+  emulatorId: z.uuid(),
 })
 
 export const VerifyListingSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   notes: z.string().optional(),
 })
 
 export const RemoveVerificationSchema = z.object({
-  verificationId: z.string().uuid(),
+  verificationId: z.uuid(),
 })
 
 export const GetListingVerificationsSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
 })
 
 export const GetMyVerificationsSchema = z
@@ -572,25 +572,25 @@ export const GetPcPresetsSchema = z.object({
 
 export const CreatePcPresetSchema = z.object({
   name: z.string().min(1).max(50),
-  cpuId: z.string().uuid(),
-  gpuId: z.string().uuid(),
+  cpuId: z.uuid(),
+  gpuId: z.uuid(),
   memorySize: z.number().int().min(1).max(256),
-  os: z.nativeEnum(PcOs),
+  os: z.enum(PcOs),
   osVersion: z.string().min(1),
 })
 
 export const UpdatePcPresetSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string().min(1).max(50).optional(),
-  cpuId: z.string().uuid().optional(),
-  gpuId: z.string().uuid().optional(),
+  cpuId: z.uuid().optional(),
+  gpuId: z.uuid().optional(),
   memorySize: z.number().int().min(1).max(256).optional(),
-  os: z.nativeEnum(PcOs).optional(),
+  os: z.enum(PcOs).optional(),
   osVersion: z.string().min(1).optional(),
 })
 
 export const DeletePcPresetSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const MobileAdminGetStatsSchema = z.object({}).optional()
@@ -612,11 +612,11 @@ export const MobileAdminGetPendingListingsSchema = z
   .optional()
 
 export const MobileAdminApproveListingSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
 })
 
 export const MobileAdminRejectListingSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   notes: z.string().min(1).max(500).optional(),
 })
 
@@ -637,17 +637,17 @@ export const MobileAdminGetPendingGamesSchema = z
   .optional()
 
 export const MobileAdminApproveGameSchema = z.object({
-  gameId: z.string().uuid(),
+  gameId: z.uuid(),
 })
 
 export const MobileAdminRejectGameSchema = z.object({
-  gameId: z.string().uuid(),
+  gameId: z.uuid(),
   notes: z.string().min(1).max(500).optional(),
 })
 
 export const MobileAdminGetReportsSchema = z
   .object({
-    status: z.nativeEnum(ReportStatus).optional(),
+    status: z.enum(ReportStatus).optional(),
     page: z
       .number()
       .int()
@@ -662,8 +662,8 @@ export const MobileAdminGetReportsSchema = z
   .optional()
 
 export const MobileAdminUpdateReportStatusSchema = z.object({
-  reportId: z.string().uuid(),
-  status: z.nativeEnum(ReportStatus),
+  reportId: z.uuid(),
+  status: z.enum(ReportStatus),
   notes: z.string().min(1).max(500).optional(),
 })
 
@@ -684,20 +684,20 @@ export const MobileAdminGetUserBansSchema = z
   .optional()
 
 export const MobileAdminCreateUserBanSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
   reason: z.string().min(1).max(500),
-  expiresAt: z.string().datetime().optional(),
+  expiresAt: z.iso.datetime().optional(),
 })
 
 export const MobileAdminUpdateUserBanSchema = z.object({
-  banId: z.string().uuid(),
+  banId: z.uuid(),
   isActive: z.boolean().optional(),
-  expiresAt: z.string().datetime().optional(),
+  expiresAt: z.iso.datetime().optional(),
 })
 
 export const GetDeviceCompatibilitySchema = z
   .object({
-    deviceId: z.string().uuid().optional().describe('Device UUID to fetch compatibility data for'),
+    deviceId: z.uuid().optional().describe('Device UUID to fetch compatibility data for'),
     deviceModelName: z
       .string()
       .max(MOBILE_DEVICE_MODEL_MAX_LENGTH)
@@ -709,7 +709,7 @@ export const GetDeviceCompatibilitySchema = z
       .optional()
       .describe('Device brand name (e.g., "Retroid")'),
     systemIds: z
-      .array(z.string().uuid())
+      .array(z.uuid())
       .max(MOBILE_SYSTEM_FILTER_LIMIT)
       .optional()
       .describe('Filter results to specific system IDs'),
@@ -730,7 +730,7 @@ export const GetDeviceCompatibilitySchema = z
   .describe('Fetch device compatibility scores aggregated by system')
 
 export const EmulatorCompatibilitySchema = z.object({
-  id: z.string().uuid().describe('Emulator UUID'),
+  id: z.uuid().describe('Emulator UUID'),
   name: z.string().describe('Emulator name'),
   key: z.string().describe('Emulator key identifier'),
   emulatorLogo: z.string().nullable().describe('Emulator logo filename'),
@@ -745,7 +745,7 @@ export const EmulatorCompatibilitySchema = z.object({
 })
 
 export const SystemCompatibilitySchema = z.object({
-  id: z.string().uuid().describe('System UUID'),
+  id: z.uuid().describe('System UUID'),
   name: z.string().describe('System name (e.g., "Nintendo Switch")'),
   key: z.string().describe('System key identifier (e.g., "nintendo_switch")'),
   compatibilityScore: z
@@ -787,10 +787,10 @@ export const SystemCompatibilitySchema = z.object({
 
 export const DeviceCompatibilityResponseSchema = z.object({
   device: z.object({
-    id: z.string().uuid().describe('Device UUID'),
+    id: z.uuid().describe('Device UUID'),
     modelName: z.string().describe('Device model name'),
     brandName: z.string().describe('Device brand name'),
-    socId: z.string().uuid().nullable().describe('System-on-Chip UUID'),
+    socId: z.uuid().nullable().describe('System-on-Chip UUID'),
     socName: z.string().nullable().describe('System-on-Chip name'),
     socManufacturer: z.string().nullable().describe('System-on-Chip manufacturer'),
   }),

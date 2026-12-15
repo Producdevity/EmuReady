@@ -4,21 +4,21 @@ import { PaginationResultSchema } from '@/schemas/pagination'
 import { ApprovalStatus, PcOs, Role, TailwindColor, TrustAction } from '@orm'
 
 const userIdentity = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string().nullable(),
   profileImage: z.string().nullable(),
-  role: z.nativeEnum(Role),
+  role: z.enum(Role),
   trustScore: z.number(),
 })
 const profileIdentity = userIdentity.extend({ createdAt: z.date(), bio: z.string().nullable() })
 const pagination = PaginationResultSchema
 const device = z.object({
   modelName: z.string(),
-  brand: z.object({ id: z.string().uuid(), name: z.string() }),
+  brand: z.object({ id: z.uuid(), name: z.string() }),
 })
 const game = z.object({
   title: z.string(),
-  system: z.object({ id: z.string().uuid(), name: z.string(), key: z.string().nullable() }),
+  system: z.object({ id: z.uuid(), name: z.string(), key: z.string().nullable() }),
 })
 const emulator = z.object({ name: z.string() })
 const performance = z.object({
@@ -27,9 +27,9 @@ const performance = z.object({
   description: z.string().nullable(),
 })
 const report = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   createdAt: z.date(),
-  status: z.nativeEnum(ApprovalStatus),
+  status: z.enum(ApprovalStatus),
   successRate: z.number(),
   _count: z.object({ votes: z.number() }),
   game,
@@ -38,11 +38,11 @@ const report = z.object({
 })
 const hardware = z.object({ modelName: z.string(), brand: z.object({ name: z.string() }) })
 const badge = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   assignedAt: z.date(),
-  color: z.nativeEnum(TailwindColor),
+  color: z.enum(TailwindColor),
   badge: z.object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     name: z.string(),
     description: z.string().nullable(),
     color: z.string(),
@@ -66,10 +66,10 @@ const contributor = userIdentity.extend({
 
 export const UserSessionOutputSchema = z
   .object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     name: z.string().nullable(),
     email: z.string().nullable(),
-    role: z.nativeEnum(Role),
+    role: z.enum(Role),
     permissions: z.array(z.string()),
   })
   .nullable()
@@ -93,7 +93,7 @@ export const UserPrivacySettingsSchema = z.object({
 })
 
 export const PublicUserProfileOutputSchema = profileIdentity
-  .merge(UserPrivacySettingsSchema)
+  .extend(UserPrivacySettingsSchema.shape)
   .extend({
     limitedProfile: z.literal(true).optional(),
     blockedByViewer: z.literal(true).optional(),
@@ -101,7 +101,7 @@ export const PublicUserProfileOutputSchema = profileIdentity
     userBans: z
       .array(
         z.object({
-          id: z.string().uuid(),
+          id: z.uuid(),
           reason: z.string(),
           expiresAt: z.date().nullable(),
           bannedBy: z.object({ name: z.string().nullable() }).nullable(),
@@ -124,7 +124,7 @@ export const PublicUserProfileOutputSchema = profileIdentity
           cpu: hardware,
           gpu: hardware.nullable(),
           memorySize: z.number(),
-          os: z.nativeEnum(PcOs),
+          os: z.enum(PcOs),
           osVersion: z.string(),
         }),
       ),
@@ -133,10 +133,10 @@ export const PublicUserProfileOutputSchema = profileIdentity
     votes: z.object({
       items: z.array(
         z.object({
-          id: z.string().uuid(),
+          id: z.uuid(),
           value: z.boolean(),
           createdAt: z.date(),
-          listing: z.object({ id: z.string().uuid(), device, game, emulator, performance }),
+          listing: z.object({ id: z.uuid(), device, game, emulator, performance }),
         }),
       ),
       pagination,
@@ -144,8 +144,8 @@ export const PublicUserProfileOutputSchema = profileIdentity
     trustActionLogs: z.object({
       items: z.array(
         z.object({
-          id: z.string().uuid(),
-          action: z.nativeEnum(TrustAction),
+          id: z.uuid(),
+          action: z.enum(TrustAction),
           weight: z.number(),
           createdAt: z.date(),
         }),
@@ -153,7 +153,7 @@ export const PublicUserProfileOutputSchema = profileIdentity
       pagination,
     }),
     filterOptions: z.object({
-      devices: z.array(z.object({ id: z.string().uuid(), label: z.string() })),
+      devices: z.array(z.object({ id: z.uuid(), label: z.string() })),
       emulators: z.array(z.string()),
     }),
     contributionSummary: contribution.nullable(),
@@ -238,6 +238,6 @@ export const UserSocialOverviewOutputSchema = z.object({
 })
 
 export const UserSocialListOutputSchema = z.object({
-  items: z.array(z.object({ id: z.string().uuid(), user: userIdentity, date: z.date() })),
+  items: z.array(z.object({ id: z.uuid(), user: userIdentity, date: z.date() })),
   pagination,
 })

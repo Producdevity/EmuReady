@@ -3,10 +3,10 @@ import { PaginationResultSchema } from '@/schemas/pagination'
 import { Role } from '@orm'
 
 const blockedUser = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string().nullable(),
   profileImage: z.string().nullable(),
-  role: z.nativeEnum(Role),
+  role: z.enum(Role),
   trustScore: z.number(),
 })
 
@@ -14,7 +14,7 @@ const blockedUser = z.object({
 export const BlockedUsersOutputSchema = z.object({
   items: z.array(
     z.object({
-      id: z.string().uuid(),
+      id: z.uuid(),
       createdAt: z.date(),
       receiver: blockedUser,
     }),

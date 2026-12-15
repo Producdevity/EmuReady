@@ -57,7 +57,7 @@ export const analyticsEvents = {
   }),
   report_flag: z.object({
     report_type: reportType,
-    flag_reason: z.nativeEnum(ReportReason),
+    flag_reason: z.enum(ReportReason),
   }),
   report_form_start: z.object({ report_type: reportType }),
   report_form_submit: z.object({ report_type: reportType }),

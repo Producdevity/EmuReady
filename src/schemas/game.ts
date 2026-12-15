@@ -24,7 +24,6 @@ export const GameApprovalStatusSchema = z.enum([
 export const GetGamesSchema = z
   .object({
     systemId: z
-      .string()
       .uuid()
       .nullable()
       .optional()
@@ -35,7 +34,7 @@ export const GetGamesSchema = z
       .optional()
       .or(z.literal('').transform(() => null)),
     status: GameApprovalStatusSchema.nullable().optional(),
-    submittedBy: z.string().uuid().nullable().optional(),
+    submittedBy: z.uuid().nullable().optional(),
     hideGamesWithNoListings: z.boolean().optional().default(false), // Keep for backward compatibility
     listingFilter: GameListingFilter.nullable().optional().default('withListings'),
     limit: z.number().int().positive().max(PAGINATION.MAX_LIMIT).default(100),
@@ -60,7 +59,7 @@ export const GetGamesSchema = z
     }
   })
 
-export const GetGameByIdSchema = z.object({ id: z.string().uuid() })
+export const GetGameByIdSchema = z.object({ id: z.uuid() })
 
 export const CheckExistingByTgdbIdsSchema = z.object({
   tgdbGameIds: z.array(SignedInt32Schema).max(PAGINATION.MAX_LIMIT),
@@ -70,7 +69,7 @@ export const CheckExistingByNamesAndSystemsSchema = z.object({
   games: z.array(
     z.object({
       name: z.string(),
-      systemId: z.string().uuid(),
+      systemId: z.uuid(),
     }),
   ),
 })
@@ -84,7 +83,7 @@ const OptionalGameImageUrlSchema = z
 
 export const CreateGameSchema = z.object({
   title: z.string().min(1),
-  systemId: z.string().uuid(),
+  systemId: z.uuid(),
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
   imageUrl: OptionalGameImageUrlSchema,
   boxartUrl: OptionalGameImageUrlSchema,
@@ -95,9 +94,9 @@ export const CreateGameSchema = z.object({
 })
 
 export const UpdateGameSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   title: z.string().min(1),
-  systemId: z.string().uuid(),
+  systemId: z.uuid(),
   imageUrl: OptionalGameImageUrlSchema,
   boxartUrl: OptionalGameImageUrlSchema,
   bannerUrl: OptionalGameImageUrlSchema,
@@ -105,26 +104,26 @@ export const UpdateGameSchema = z.object({
   isErotic: z.boolean().optional(),
 })
 
-export const DeleteGameSchema = z.object({ id: z.string().uuid() })
+export const DeleteGameSchema = z.object({ id: z.uuid() })
 
 export const OverrideGameStatusSchema = z.object({
-  gameId: z.string().uuid(),
-  newStatus: z.nativeEnum(ApprovalStatus),
+  gameId: z.uuid(),
+  newStatus: z.enum(ApprovalStatus),
   overrideNotes: z.string().optional(),
 })
 
 export const ApproveGameSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   status: z.enum([ApprovalStatus.APPROVED, ApprovalStatus.REJECTED]),
   notes: z.string().optional(),
 })
 
 export const BulkApproveGamesSchema = z.object({
-  gameIds: z.array(z.string().uuid()).min(1, 'At least one game must be selected'),
+  gameIds: z.array(z.uuid()).min(1, 'At least one game must be selected'),
 })
 
 export const BulkRejectGamesSchema = z.object({
-  gameIds: z.array(z.string().uuid()).min(1, 'At least one game must be selected'),
+  gameIds: z.array(z.uuid()).min(1, 'At least one game must be selected'),
   notes: z.string().optional(),
 })
 

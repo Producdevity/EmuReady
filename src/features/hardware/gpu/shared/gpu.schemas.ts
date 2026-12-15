@@ -13,27 +13,27 @@ export const GpuSortFieldSchema = z.enum(['brand', 'modelName', 'pcListings'])
 export const GetGpusSchema = z
   .object({
     search: z.string().optional(),
-    brandId: z.string().uuid().optional(),
+    brandId: z.uuid().optional(),
     sortField: GpuSortFieldSchema.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })
-  .merge(PaginationInputSchema)
+  .extend(PaginationInputSchema.shape)
   .superRefine(refinePaginationOffset)
   .optional()
 
 export const GetGpuOptionsSchema = z
   .object({
     search: z.string().optional(),
-    brandId: z.string().uuid().optional(),
+    brandId: z.uuid().optional(),
   })
-  .merge(LookupPaginationInputSchema)
+  .extend(LookupPaginationInputSchema.shape)
   .optional()
 
 // Mobile/public compatibility contract for the existing GPU catalog route.
 export const MobileGetGpusSchema = z
   .object({
     search: z.string().optional(),
-    brandId: z.string().uuid().optional(),
+    brandId: z.uuid().optional(),
     limit: z.number().int().safe().min(1).default(PAGINATION.DEFAULT_LIMIT),
     offset: z.number().int().safe().default(0),
     page: z.number().int().safe().min(1).optional(),
@@ -45,35 +45,35 @@ export const MobileGetGpusSchema = z
 
 export const MobilePcListingGpusSchema = z.object({
   search: z.string().optional(),
-  brandId: z.string().uuid().optional(),
+  brandId: z.uuid().optional(),
   limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(LOOKUP_PAGINATION.DEFAULT_LIMIT),
 })
 
-export const GetGpuByIdSchema = z.object({ id: z.string().uuid() })
+export const GetGpuByIdSchema = z.object({ id: z.uuid() })
 export const GetGpusByIdsSchema = z.object({
-  ids: z.array(z.string().uuid()).min(1).max(LOOKUP_PAGINATION.MAX_LIMIT),
+  ids: z.array(z.uuid()).min(1).max(LOOKUP_PAGINATION.MAX_LIMIT),
 })
 
 export const CreateGpuSchema = z.object({
-  brandId: z.string().uuid(),
+  brandId: z.uuid(),
   modelName: z.string().trim().min(1),
 })
 
 export const UpdateGpuSchema = z.object({
-  id: z.string().uuid(),
-  brandId: z.string().uuid(),
+  id: z.uuid(),
+  brandId: z.uuid(),
   modelName: z.string().trim().min(1),
 })
 
-export const DeleteGpuSchema = z.object({ id: z.string().uuid() })
+export const DeleteGpuSchema = z.object({ id: z.uuid() })
 
 export const GpuBrandSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string(),
 })
 
 export const GpuSummarySchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   modelName: z.string(),
   brand: GpuBrandSchema,
 })
@@ -93,8 +93,8 @@ export const GpuOptionsResponseSchema = z.object({
 })
 
 export const MobileGpuListItemSchema = z.object({
-  id: z.string().uuid(),
-  brandId: z.string().uuid(),
+  id: z.uuid(),
+  brandId: z.uuid(),
   modelName: z.string(),
   createdAt: z.date(),
   brand: GpuBrandSchema,
@@ -107,8 +107,8 @@ export const MobileGpuListResponseSchema = z.object({
 })
 
 export const MobilePcListingGpuSchema = z.object({
-  id: z.string().uuid(),
-  brandId: z.string().uuid(),
+  id: z.uuid(),
+  brandId: z.uuid(),
   modelName: z.string(),
   createdAt: z.date(),
   brand: GpuBrandSchema,

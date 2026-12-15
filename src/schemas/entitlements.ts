@@ -11,7 +11,7 @@ export const ClaimPlayOrderSchema = z.object({
 })
 
 export const LinkPatreonStartSchema = z.object({
-  redirectTo: z.string().url().optional(),
+  redirectTo: z.url().optional(),
 })
 
 export const LinkPatreonCallbackSchema = z.object({
@@ -20,12 +20,12 @@ export const LinkPatreonCallbackSchema = z.object({
 })
 
 export const AdminGrantEntitlementSchema = z.object({
-  userId: z.string().uuid(),
-  source: z.nativeEnum(EntitlementSource),
+  userId: z.uuid(),
+  source: z.enum(EntitlementSource),
   referenceId: z.string().optional(),
   notes: z.string().max(2000).optional(),
 })
 
 export const AdminRevokeEntitlementSchema = z.object({
-  entitlementId: z.string().uuid(),
+  entitlementId: z.uuid(),
 })

@@ -6,7 +6,7 @@ const TemplateFieldOutputSchema = z.object({
   id: z.string(),
   name: z.string(),
   label: z.string(),
-  type: z.nativeEnum(CustomFieldType),
+  type: z.enum(CustomFieldType),
   options: JsonValueSchema,
   defaultValue: JsonValueSchema,
   placeholder: z.string().nullable(),

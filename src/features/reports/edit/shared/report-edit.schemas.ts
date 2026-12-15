@@ -12,6 +12,6 @@ export const ReportEditAccessSchema = z.discriminatedUnion('canEdit', [
   }),
 ])
 
-export const UpdatedReportSchema = z.object({ id: z.string().uuid() })
+export const UpdatedReportSchema = z.object({ id: z.uuid() })
 
 export type ReportEditAccess = z.output<typeof ReportEditAccessSchema>

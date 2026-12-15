@@ -5,7 +5,7 @@ import { refinePaginationOffset } from '@/schemas/pagination'
 export const UserBanSortField = z.enum(['bannedAt', 'expiresAt', 'isActive', 'reason'])
 
 export const CreateUserBanSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
   reason: z.string().min(1).max(500),
   notes: z.string().optional(),
   expiresAt: z.date().optional(),
@@ -13,7 +13,7 @@ export const CreateUserBanSchema = z.object({
 })
 
 export const UpdateUserBanSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   reason: z.string().min(1).max(500).optional(),
   notes: z.string().optional(),
   expiresAt: z.date().optional(),
@@ -21,7 +21,7 @@ export const UpdateUserBanSchema = z.object({
 })
 
 export const LiftUserBanSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   notes: z.string().optional(),
 })
 
@@ -38,13 +38,13 @@ export const GetUserBansSchema = z
   .optional()
 
 export const GetUserBanByIdSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const CheckUserBanStatusSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const DeleteUserBanSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })

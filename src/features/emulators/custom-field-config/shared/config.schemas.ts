@@ -11,14 +11,14 @@ const categoryNameSchema = z.string().trim().min(1).max(100)
 
 export const ConfigCategorySchema = z
   .object({
-    id: z.string().uuid().optional(),
+    id: z.uuid().optional(),
     name: categoryNameSchema,
     displayOrder: SignedInt32Schema.default(0),
   })
   .strict()
 
 export const ConfigFieldSchema = CustomFieldAttributesSchema.extend({
-  id: z.string().uuid().optional(),
+  id: z.uuid().optional(),
   name: CustomFieldNameSchema,
   label: CustomFieldLabelSchema,
   category: categoryNameSchema.nullable().default(null),
@@ -70,7 +70,7 @@ export const CustomFieldConfigSchema = z
     })
   })
 
-export const GetCustomFieldConfigSchema = z.object({ emulatorId: z.string().uuid() }).strict()
+export const GetCustomFieldConfigSchema = z.object({ emulatorId: z.uuid() }).strict()
 
 export const CustomFieldConfigSnapshotSchema = z.object({
   configuration: CustomFieldConfigSchema,

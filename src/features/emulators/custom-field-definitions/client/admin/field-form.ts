@@ -6,7 +6,7 @@ import { CustomFieldInputSchema, type CustomFieldOutput } from '../../shared/def
 const FormValuesSchema = z.object({
   label: z.string(),
   name: z.string(),
-  type: z.nativeEnum(CustomFieldType),
+  type: z.enum(CustomFieldType),
   categoryId: z.string(),
   options: z.array(z.object({ value: z.string(), label: z.string() })),
   defaultValue: z.string(),

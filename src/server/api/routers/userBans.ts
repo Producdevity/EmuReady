@@ -341,7 +341,7 @@ export const userBansRouter = createTRPCRouter({
 
   // Detailed related reports for the banned user's authored content
   getUserReports: viewUserBansProcedure
-    .input(z.object({ userId: z.string().uuid() }))
+    .input(z.object({ userId: z.uuid() }))
     .query(async ({ ctx, input }) => {
       const { userId } = input
 

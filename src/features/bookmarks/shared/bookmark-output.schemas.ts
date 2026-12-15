@@ -7,7 +7,7 @@ const HardwareSchema = z.object({ id: z.string(), modelName: z.string(), brand: 
 const ReportSchema = z.object({
   id: z.string(),
   createdAt: z.date(),
-  status: z.nativeEnum(ApprovalStatus),
+  status: z.enum(ApprovalStatus),
   successRate: z.number(),
   _count: z.object({ votes: z.number(), comments: z.number() }),
   author: z

@@ -95,8 +95,8 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
   type problem.
 - Derive types from existing contracts (Prisma `GetPayload`, Zod `z.input`/`z.output`, tRPC
   `RouterInput`/`RouterOutput`, `ReturnType`, `typeof`) before writing a new interface.
-- Import enum values from `@orm`. Prefer `z.nativeEnum(SomeEnum)`. Tests may use string literals
-  only where mocking requires it.
+- Import enum values from `@orm`. Tests may use string literals only where mocking
+  requires it.
 - Handle `null` and `undefined` explicitly.
 - No unused exports or speculative helpers. Remove dead code when refactoring.
 - Keep existing TODO comments unless the change makes them obsolete.

@@ -3,8 +3,8 @@ import { refinePaginationOffset } from '@/schemas/pagination'
 
 export const GetVerifiedDevelopersSchema = z
   .object({
-    emulatorId: z.string().uuid().nullable().optional(),
-    userId: z.string().uuid().nullable().optional(),
+    emulatorId: z.uuid().nullable().optional(),
+    userId: z.uuid().nullable().optional(),
     limit: z.number().int().min(1).max(100).default(50),
     page: z.number().int().safe().min(1).default(1),
     search: z.string().nullable().optional(),
@@ -14,22 +14,22 @@ export const GetVerifiedDevelopersSchema = z
   .optional()
 
 export const VerifyDeveloperSchema = z.object({
-  userId: z.string().uuid(),
-  emulatorId: z.string().uuid(),
+  userId: z.uuid(),
+  emulatorId: z.uuid(),
   notes: z.string().nullable().optional(),
 })
 
 export const UpdateVerifiedDeveloperSchema = z.object({
-  id: z.string().uuid(),
-  emulatorId: z.string().uuid(),
+  id: z.uuid(),
+  emulatorId: z.uuid(),
   notes: z.string().nullable().optional(),
 })
 
 export const RemoveVerifiedDeveloperSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const IsVerifiedDeveloperSchema = z.object({
-  userId: z.string().uuid(),
-  emulatorId: z.string().uuid(),
+  userId: z.uuid(),
+  emulatorId: z.uuid(),
 })

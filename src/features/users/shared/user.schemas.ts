@@ -28,7 +28,7 @@ export const GetAllUsersSchema = z
   .optional()
 
 const UserByIdBaseSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
   // Pagination for listings
   listingsPage: z.number().int().safe().min(1).default(1),
   listingsLimit: z.number().int().min(1).max(50).default(12),
@@ -80,33 +80,33 @@ export const GetUserReportsProfileSchema = UserByIdBaseSchema.pick({
 
 export const UpdateUserSchema = z.object({
   name: z.string().min(1).optional(),
-  email: z.string().email().optional(),
-  profileImage: z.string().url().optional(),
+  email: z.email().optional(),
+  profileImage: z.url().optional(),
   bio: z.string().max(CHAR_LIMITS.DESCRIPTION).optional(),
 })
 
 export const UpdateUserRoleSchema = z.object({
-  userId: z.string().uuid(),
-  role: z.nativeEnum(Role),
+  userId: z.uuid(),
+  role: z.enum(Role),
 })
 
 export const DeleteUserSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const SearchUsersSchema = z.object({
   query: z.string().optional(),
   limit: z.number().int().min(1).max(50).default(20),
-  minRole: z.nativeEnum(Role).optional(),
+  minRole: z.enum(Role).optional(),
 })
 
 export const GetUserSocialOverviewSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const AdminGetSocialListSchema = z
   .object({
-    userId: z.string().uuid(),
+    userId: z.uuid(),
     section: z.enum(['followers', 'following', 'friends', 'blocked']),
     search: z.string().optional(),
     page: z.number().int().safe().min(1).default(1),
@@ -115,7 +115,7 @@ export const AdminGetSocialListSchema = z
   .superRefine(refinePaginationOffset)
 
 export const IsVerifiedDeveloperSchema = z.object({
-  emulatorId: z.string().uuid(),
+  emulatorId: z.uuid(),
 })
 
 export const GetTopContributorsSummarySchema = z.object({

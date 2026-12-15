@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
 
-const ids = z.array(z.string().uuid()).max(50).default([])
+const ids = z.array(z.uuid()).max(50).default([])
 export const BookmarkSortFieldSchema = z.enum(['savedAt', 'title', 'performance', 'successRate'])
 export const BookmarkFiltersSchema = z.object({
   systemIds: ids,

@@ -20,7 +20,7 @@ type ValidatedField = Pick<
 >
 
 const CustomFieldValueSchema = z.object({
-  customFieldDefinitionId: z.string().uuid(),
+  customFieldDefinitionId: z.uuid(),
   value: JsonValueSchema.optional(),
 })
 
@@ -56,7 +56,7 @@ function isRangeValueValid(field: ValidatedField, value: unknown): boolean {
 }
 
 function isUrlValueValid(value: unknown): boolean {
-  return z.string().url().safeParse(value).success
+  return z.url().safeParse(value).success
 }
 
 export function isCustomFieldValueValid(field: ValidatedField, value: unknown): boolean {

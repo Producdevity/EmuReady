@@ -7,7 +7,7 @@ export const ValidateTokenSchema = z.object({
 export const UpdateMobileProfileSchema = z.object({
   firstName: z.string().min(1).max(50).optional(),
   lastName: z.string().min(1).max(50).optional(),
-  profileImageUrl: z.string().url().optional(),
+  profileImageUrl: z.url().optional(),
 })
 
 export const DeleteMobileAccountSchema = z.object({

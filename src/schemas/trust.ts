@@ -9,7 +9,7 @@ export const GetTrustLogsSchema = z
     sortField: z.enum(['createdAt', 'action', 'weight', 'user.trustScore']).optional(),
     sortDirection: z.enum(['asc', 'desc']).optional(),
     search: z.string().min(1).optional(),
-    action: z.nativeEnum(TrustAction).optional(),
+    action: z.enum(TrustAction).optional(),
   })
   .superRefine(refinePaginationOffset)
 
@@ -18,11 +18,11 @@ export const GetTrustStatsSchema = z.object({})
 export const RunMonthlyActiveBonusSchema = z.object({})
 
 export const ManualTrustAdjustmentSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
   adjustment: z.number().int().min(-1000).max(1000),
   reason: z.string().min(1).max(500),
 })
 
 export const GetUserTrustInfoSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })

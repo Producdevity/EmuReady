@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const SavedEmulatorSettingSchema = z.object({
-  customFieldDefinitionId: z.string().uuid(),
+  customFieldDefinitionId: z.uuid(),
   value: z.union([z.string(), z.number().finite(), z.boolean()]),
 })
 

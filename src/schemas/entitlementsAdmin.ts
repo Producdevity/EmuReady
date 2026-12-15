@@ -3,11 +3,11 @@ import { refinePaginationOffset } from '@/schemas/pagination'
 import { EntitlementSource, EntitlementStatus } from '@orm'
 
 export const ListEntitlementsByUserSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
-export const EntitlementSourceEnum = z.nativeEnum(EntitlementSource)
-export const EntitlementStatusEnum = z.nativeEnum(EntitlementStatus)
+export const EntitlementSourceEnum = z.enum(EntitlementSource)
+export const EntitlementStatusEnum = z.enum(EntitlementStatus)
 
 export const ListEntitlementsSchema = z
   .object({

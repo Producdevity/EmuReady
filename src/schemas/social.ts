@@ -3,20 +3,20 @@ import { PAGINATION } from '@/data/constants'
 import { refinePaginationOffset } from '@/schemas/pagination'
 
 export const FollowUserSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const UnfollowUserSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const RemoveFollowerSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const GetFollowersSchema = z
   .object({
-    userId: z.string().uuid(),
+    userId: z.uuid(),
     page: z.number().int().safe().min(1).default(1),
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     search: z.string().max(100).optional(),
@@ -25,7 +25,7 @@ export const GetFollowersSchema = z
 
 export const GetFollowingSchema = z
   .object({
-    userId: z.string().uuid(),
+    userId: z.uuid(),
     page: z.number().int().safe().min(1).default(1),
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     search: z.string().max(100).optional(),
@@ -33,11 +33,11 @@ export const GetFollowingSchema = z
   .superRefine(refinePaginationOffset)
 
 export const SendFriendRequestSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const RespondFriendRequestSchema = z.object({
-  requestId: z.string().uuid(),
+  requestId: z.uuid(),
   accept: z.boolean(),
 })
 
@@ -51,7 +51,7 @@ export const GetFriendRequestsSchema = z
 
 export const GetFriendsSchema = z
   .object({
-    userId: z.string().uuid(),
+    userId: z.uuid(),
     page: z.number().int().safe().min(1).default(1),
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     search: z.string().max(100).optional(),
@@ -59,11 +59,11 @@ export const GetFriendsSchema = z
   .superRefine(refinePaginationOffset)
 
 export const BlockUserSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const UnblockUserSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const GetActivityFeedSchema = z
@@ -79,7 +79,7 @@ export const GetActivityFeedSchema = z
   })
 
 export const GetBulkFollowStatusesSchema = z.object({
-  userIds: z.array(z.string().uuid()).min(1).max(50),
+  userIds: z.array(z.uuid()).min(1).max(50),
 })
 
 export const GetBlockedUsersSchema = z

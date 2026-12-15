@@ -3,19 +3,19 @@ import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { ReportReason, ReportStatus } from '@orm'
 
-export const ReportReasonSchema = z.nativeEnum(ReportReason)
-export const ReportStatusSchema = z.nativeEnum(ReportStatus)
+export const ReportReasonSchema = z.enum(ReportReason)
+export const ReportStatusSchema = z.enum(ReportStatus)
 
 export const ListingReportSortField = z.enum(['createdAt', 'updatedAt', 'status', 'reason'])
 
 export const CreateListingReportSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   reason: ReportReasonSchema,
   description: z.string().max(1000).optional(),
 })
 
 export const UpdateReportStatusSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   status: ReportStatusSchema,
   reviewNotes: z.string().max(1000).optional(),
 })
@@ -34,20 +34,20 @@ export const GetListingReportsSchema = z
   .optional()
 
 export const GetReportByIdSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const DeleteReportSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const GetUserReportsSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
   status: ReportStatusSchema.optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(50).default(10),
 })
 
 export const GetUserReportStatsSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })

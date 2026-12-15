@@ -15,17 +15,17 @@ export const GetDeviceBrandsSchema = z
   .optional()
 
 export const GetDeviceBrandByIdSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const CreateDeviceBrandSchema = z.object({ name: z.string().min(1) })
 
 export const UpdateDeviceBrandSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string().min(1),
 })
 
-export const DeleteDeviceBrandSchema = z.object({ id: z.string().uuid() })
+export const DeleteDeviceBrandSchema = z.object({ id: z.uuid() })
 
 export type GetDeviceBrandsInput = z.input<typeof GetDeviceBrandsSchema>
 export type CreateDeviceBrandInput = z.infer<typeof CreateDeviceBrandSchema>

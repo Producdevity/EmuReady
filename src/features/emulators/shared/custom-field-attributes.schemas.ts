@@ -26,7 +26,7 @@ export const CustomFieldLabelSchema = z.string().trim().min(1, 'Enter a label.')
 
 export const CustomFieldAttributesSchema = z
   .object({
-    type: z.nativeEnum(CustomFieldType),
+    type: z.enum(CustomFieldType),
     isRequired: z.boolean().default(false),
     options: z.array(CustomFieldOptionSchema).max(500).default([]),
     defaultValue: z
@@ -143,7 +143,7 @@ export function validateCustomFieldAttributes(field: CustomFieldAttributes, ctx:
   } else if (
     field.type === CustomFieldType.URL &&
     field.defaultValue !== '' &&
-    !z.string().url().safeParse(field.defaultValue).success
+    !z.url().safeParse(field.defaultValue).success
   ) {
     issue('defaultValue', 'The default must be a valid URL.')
   }

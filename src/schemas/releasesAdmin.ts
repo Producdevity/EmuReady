@@ -33,10 +33,10 @@ export const AdminPublishLatestSchema = AdminCreateReleaseSchema.pick({
   fileKey: z.string().min(1),
   fileSha256: z.string().min(32),
   sizeBytes: z.number().int().positive(),
-  notesUrl: z.string().url().optional(),
+  notesUrl: z.url().optional(),
 })
 
 export const AdminDeleteReleaseSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   deleteFromR2: z.boolean().optional(),
 })
