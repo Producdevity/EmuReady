@@ -1,7 +1,6 @@
 import { AppError, ResourceError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { ApiAccessService } from '@/server/services/api-access.service'
-import type { ApiKeyWithUser } from '@/server/repositories/api-keys.repository'
 import type { NextRequest } from 'next/server'
 
 /**
@@ -20,7 +19,7 @@ export function extractApiKeyFromRequest(request: NextRequest): string | null {
   return null
 }
 
-export async function validateAndConsumeApiKey(request: NextRequest): Promise<ApiKeyWithUser> {
+export async function validateAndConsumeApiKey(request: NextRequest): Promise<void> {
   const rawKey = extractApiKeyFromRequest(request)
 
   if (!rawKey) {
@@ -35,5 +34,4 @@ export async function validateAndConsumeApiKey(request: NextRequest): Promise<Ap
   if (!validatedKey) ResourceError.apiKey.invalid()
 
   await apiAccessService.consumeRequest(validatedKey!)
-  return validatedKey!
 }
