@@ -2,6 +2,7 @@
 
 import { AlertCircle } from 'lucide-react'
 import { type FieldErrors, type FieldValues } from 'react-hook-form'
+import { REQUIRED_MESSAGE } from './reportFormResolver'
 
 interface CustomFieldDefinition {
   id: string
@@ -75,7 +76,7 @@ export function FormValidationSummary<TFieldValues extends FieldValues = FieldVa
 
   function resolveStandardFieldMessage(fieldKey: string, message: string): string {
     const label = props.fieldLabels?.[fieldKey] ?? formatFieldKey(fieldKey)
-    if (message === 'Required') return `${label} is required`
+    if (message === REQUIRED_MESSAGE) return `${label} is required`
     return `${label}: ${message}`
   }
 
@@ -83,13 +84,13 @@ export function FormValidationSummary<TFieldValues extends FieldValues = FieldVa
     if (path[0] !== 'customFieldValues') return null
 
     if (path.length === 1 || path[1] === 'root' || !Number.isFinite(Number(path[1]))) {
-      if (message === 'Required') return 'Custom fields are required'
+      if (message === REQUIRED_MESSAGE) return 'Custom fields are required'
       return `Custom fields: ${message}`
     }
 
     const index = Number(path[1])
     const label = props.customFieldDefinitions?.[index]?.label ?? `Custom field ${index + 1}`
-    if (message === 'Required') return `${label} is required`
+    if (message === REQUIRED_MESSAGE) return `${label} is required`
     return `${label}: ${message}`
   }
 
