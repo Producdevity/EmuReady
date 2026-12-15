@@ -1,6 +1,6 @@
 'use client'
 
-import { RedirectToSignIn, SignedIn, SignedOut, useUser } from '@clerk/nextjs'
+import { RedirectToSignIn, Show, useUser } from '@clerk/nextjs'
 import { ChevronLeft, ChevronRight, Home } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -102,9 +102,9 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
 
   if (!user) {
     return (
-      <SignedOut>
+      <Show when="signed-out">
         <RedirectToSignIn />
-      </SignedOut>
+      </Show>
     )
   }
 
@@ -174,7 +174,7 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
 
   return (
     <>
-      <SignedIn>
+      <Show when="signed-in">
         <div className="min-h-screen flex bg-gray-50 dark:bg-gray-900">
           <aside
             className={cn(
@@ -228,10 +228,10 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
             </main>
           </div>
         </div>
-      </SignedIn>
-      <SignedOut>
+      </Show>
+      <Show when="signed-out">
         <RedirectToSignIn />
-      </SignedOut>
+      </Show>
     </>
   )
 }

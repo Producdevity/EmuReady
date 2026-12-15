@@ -4,6 +4,7 @@ allowBuilds:
   "@prisma/engines": true
   "@sentry/cli": true
   "@tailwindcss/oxide": true
+  core-js: false
   esbuild: true
   prisma: true
   sharp: true

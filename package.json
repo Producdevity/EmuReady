@@ -54,9 +54,9 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.896.0",
     "@aws-sdk/s3-request-presigner": "^3.896.0",
-    "@clerk/backend": "2.33.3",
-    "@clerk/nextjs": "6.39.3",
-    "@clerk/themes": "^2.2.48",
+    "@clerk/backend": "3.39.0",
+    "@clerk/nextjs": "7.15.0",
+    "@clerk/ui": "1.47.5",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -112,8 +112,7 @@
     "zod": "^3.24.4"
   },
   "devDependencies": {
-    "@clerk/testing": "^1.8.0",
-    "@clerk/types": "4.101.23",
+    "@clerk/testing": "2.3.19",
     "@eslint/eslintrc": "^3",
     "@eslint/js": "^9.28.0",
     "@next/bundle-analyzer": "16.4.6",

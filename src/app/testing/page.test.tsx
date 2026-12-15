@@ -5,8 +5,10 @@ import TestingPage from './page'
 
 vi.mock('@clerk/nextjs', () => ({
   useAuth: () => ({ isSignedIn: false, signOut: vi.fn() }),
-  useSignIn: () => ({ signIn: null }),
   useUser: () => ({ user: null }),
+}))
+vi.mock('@clerk/nextjs/legacy', () => ({
+  useSignIn: () => ({ signIn: null }),
 }))
 vi.mock('./testScenarios', () => ({
   testScenarios: [

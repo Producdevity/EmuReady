@@ -1,5 +1,6 @@
-import { useAuth, useSignIn } from '@clerk/nextjs'
+import { useAuth } from '@clerk/nextjs'
 import { isClerkAPIResponseError } from '@clerk/nextjs/errors'
+import { useSignIn } from '@clerk/nextjs/legacy'
 import { AlertCircle, Copy, LogIn, User } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Card } from '@/components/ui'
