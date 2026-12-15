@@ -347,7 +347,6 @@ export const GetListingsSchema = z
     page: z
       .number()
       .int()
-      .safe()
       .min(1)
       .default(1)
       .nullable()
@@ -398,7 +397,6 @@ export const GetGamesSchema = z
     page: z
       .number()
       .int()
-      .safe()
       .min(1)
       .default(1)
       .nullable()
@@ -471,7 +469,6 @@ export const GetNotificationsSchema = z
     page: z
       .number()
       .int()
-      .safe()
       .min(1)
       .default(1)
       .nullable()
@@ -553,7 +550,7 @@ export const GetListingVerificationsSchema = z.object({
 export const GetMyVerificationsSchema = z
   .object({
     limit: z.number().int().min(1).max(100).optional(),
-    page: z.number().int().safe().min(1).optional(),
+    page: z.number().int().min(1).optional(),
   })
   .superRefine(refinePaginationOffset)
 
@@ -601,7 +598,6 @@ export const MobileAdminGetPendingListingsSchema = z
     page: z
       .number()
       .int()
-      .safe()
       .min(1)
       .default(1)
       .nullable()
@@ -626,7 +622,6 @@ export const MobileAdminGetPendingGamesSchema = z
     page: z
       .number()
       .int()
-      .safe()
       .min(1)
       .default(1)
       .nullable()
@@ -651,7 +646,6 @@ export const MobileAdminGetReportsSchema = z
     page: z
       .number()
       .int()
-      .safe()
       .min(1)
       .default(1)
       .nullable()
@@ -673,7 +667,6 @@ export const MobileAdminGetUserBansSchema = z
     page: z
       .number()
       .int()
-      .safe()
       .min(1)
       .default(1)
       .nullable()

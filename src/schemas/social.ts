@@ -17,7 +17,7 @@ export const RemoveFollowerSchema = z.object({
 export const GetFollowersSchema = z
   .object({
     userId: z.uuid(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     search: z.string().max(100).optional(),
   })
@@ -26,7 +26,7 @@ export const GetFollowersSchema = z
 export const GetFollowingSchema = z
   .object({
     userId: z.uuid(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     search: z.string().max(100).optional(),
   })
@@ -44,7 +44,7 @@ export const RespondFriendRequestSchema = z.object({
 export const GetFriendRequestsSchema = z
   .object({
     direction: z.enum(['sent', 'received']),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
   })
   .superRefine(refinePaginationOffset)
@@ -52,7 +52,7 @@ export const GetFriendRequestsSchema = z
 export const GetFriendsSchema = z
   .object({
     userId: z.uuid(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     search: z.string().max(100).optional(),
   })
@@ -68,7 +68,7 @@ export const UnblockUserSchema = z.object({
 
 export const GetActivityFeedSchema = z
   .object({
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(50).default(20),
     scope: z.enum(['following', 'community']).default('following'),
     type: z.enum(['all', 'listing', 'pcListing']).default('all'),
@@ -84,7 +84,7 @@ export const GetBulkFollowStatusesSchema = z.object({
 
 export const GetBlockedUsersSchema = z
   .object({
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     search: z.string().max(100).optional(),
   })

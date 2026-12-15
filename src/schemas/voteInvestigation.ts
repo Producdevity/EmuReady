@@ -9,7 +9,7 @@ export const VoteSortField = z.enum(['createdAt', 'value', 'listingTitle'])
 export const GetUserVotesSchema = z
   .object({
     userId: z.uuid(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(50),
     voteType: VoteTypeFilter.default('all'),
     listingType: ListingTypeFilter.default('all'),

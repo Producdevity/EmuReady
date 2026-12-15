@@ -20,7 +20,7 @@ export const GetAuditLogsSchema = z
     targetUserId: z.uuid().optional(),
     sortField: AuditLogSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(50),
     dateFrom: z.iso.datetime().optional(),
     dateTo: z.iso.datetime().optional(),

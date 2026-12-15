@@ -49,7 +49,7 @@ const listApiKeysSchema = z.object({
   userId: z.uuid().optional(),
   includeRevoked: z.boolean().optional(),
   limit: z.number().int().positive().max(100).optional(),
-  page: z.number().int().safe().positive().optional(),
+  page: z.number().int().positive().optional(),
   sortField: ApiKeySortFieldSchema.optional(),
   sortDirection: SortDirectionSchema.optional(),
 })

@@ -13,7 +13,7 @@ export const GetAllPermissionsSchema = z
     category: PermissionCategory.optional(),
     sortField: PermissionSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(50),
     includeSystemOnly: z.boolean().optional(),
   })
@@ -76,7 +76,7 @@ export const GetPermissionLogsSchema = z
     permissionId: z.uuid().optional(),
     sortField: PermissionLogSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(20),
     dateFrom: z.iso.datetime().optional(),
     dateTo: z.iso.datetime().optional(),

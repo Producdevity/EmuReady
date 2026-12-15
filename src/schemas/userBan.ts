@@ -31,7 +31,7 @@ export const GetUserBansSchema = z
     isActive: z.boolean().optional(),
     sortField: UserBanSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(20),
   })
   .superRefine(refinePaginationOffset)

@@ -14,7 +14,6 @@ export const GetMobilePcReportsSchema = z
     page: z
       .number()
       .int()
-      .safe()
       .min(1)
       .default(1)
       .nullable()

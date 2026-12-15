@@ -11,7 +11,7 @@ import { NotificationCategory, NotificationType } from '@orm'
 export const GetNotificationsSchema = z
   .object({
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
-    page: z.number().int().safe().min(1).optional(),
+    page: z.number().int().min(1).optional(),
     isRead: z.boolean().optional(),
     category: z.enum(NotificationCategory).optional(),
   })

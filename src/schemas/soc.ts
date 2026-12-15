@@ -8,9 +8,9 @@ export const SoCSortField = z.enum(['name', 'manufacturer', 'devicesCount'])
 export const GetSoCsSchema = z
   .object({
     search: z.string().optional(),
-    limit: z.number().int().safe().default(20),
-    offset: z.number().int().safe().default(0),
-    page: z.number().int().safe().optional(),
+    limit: z.number().int().default(20),
+    offset: z.number().int().default(0),
+    page: z.number().int().optional(),
     sortField: SoCSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })

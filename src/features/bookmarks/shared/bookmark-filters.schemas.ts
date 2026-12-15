@@ -23,7 +23,7 @@ export function refineBookmarkMemoryRange(
 ) {
   if (input.memoryMin !== null && input.memoryMax !== null && input.memoryMin > input.memoryMax) {
     context.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['memoryMax'],
       message: 'Maximum memory must be at least minimum memory.',
     })

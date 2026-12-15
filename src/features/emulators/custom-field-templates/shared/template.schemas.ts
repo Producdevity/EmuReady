@@ -47,7 +47,7 @@ const fieldsSchema = z
     fields.forEach((field, index) => {
       if (names.has(field.name))
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: [index, 'name'],
           message: 'Field names must be unique within a template.',
         })

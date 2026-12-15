@@ -34,9 +34,9 @@ export const MobileGetCpusSchema = z
   .object({
     search: z.string().optional(),
     brandId: z.uuid().optional(),
-    limit: z.number().int().safe().min(1).default(PAGINATION.DEFAULT_LIMIT),
-    offset: z.number().int().safe().default(0),
-    page: z.number().int().safe().min(1).optional(),
+    limit: z.number().int().min(1).default(PAGINATION.DEFAULT_LIMIT),
+    offset: z.number().int().default(0),
+    page: z.number().int().min(1).optional(),
     sortField: CpuSortFieldSchema.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })

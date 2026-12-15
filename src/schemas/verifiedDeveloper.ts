@@ -6,7 +6,7 @@ export const GetVerifiedDevelopersSchema = z
     emulatorId: z.uuid().nullable().optional(),
     userId: z.uuid().nullable().optional(),
     limit: z.number().int().min(1).max(100).default(50),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     search: z.string().nullable().optional(),
     emulatorFilter: z.string().nullable().optional(),
   })

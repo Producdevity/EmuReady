@@ -1,15 +1,11 @@
-import { z, type ZodSchema } from 'zod'
+import { z, type ZodType } from 'zod'
 import { AppError } from '@/lib/errors'
 
 interface ValidationOptions {
   customMessage?: string
 }
 
-export function validateData<T>(
-  schema: ZodSchema<T>,
-  data: unknown,
-  options?: ValidationOptions,
-): T {
+export function validateData<T>(schema: ZodType<T>, data: unknown, options?: ValidationOptions): T {
   try {
     return schema.parse(data)
   } catch (error) {

@@ -17,7 +17,7 @@ const pcListingIdSchema = z.object({
 const bookmarkListSchema = z
   .object({
     userId: z.uuid(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     search: z.string().max(100).optional(),
   })

@@ -42,14 +42,14 @@ export const CustomFieldConfigSchema = z
       config[key].forEach((item, index) => {
         if (seen.has(item.name)) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             path: [key, index, 'name'],
             message: 'Names must be unique.',
           })
         }
         if (item.id && ids.has(item.id)) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             path: [key, index, 'id'],
             message: 'IDs must be unique.',
           })
@@ -62,7 +62,7 @@ export const CustomFieldConfigSchema = z
     config.fields.forEach((field, index) => {
       if (field.category !== null && !categories.has(field.category)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['fields', index, 'category'],
           message: 'Category must be included in categories.',
         })

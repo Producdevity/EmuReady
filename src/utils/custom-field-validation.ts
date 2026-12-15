@@ -86,7 +86,7 @@ export function createCustomFieldValuesSchema(customFields: readonly ValidatedFi
 
         if (field.isRequired && isCustomFieldValueEmpty(value)) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             message: `${field.label} is required`,
             path: getFieldErrorPath(values, field.id, index),
           })
@@ -97,7 +97,7 @@ export function createCustomFieldValuesSchema(customFields: readonly ValidatedFi
         if (isCustomFieldValueValid(field, value)) return
 
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: `${field.label} has an invalid value`,
           path: getFieldErrorPath(values, field.id, index),
         })

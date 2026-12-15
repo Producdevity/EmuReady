@@ -1,13 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { z } from 'zod'
 import { UI_CONSTANTS } from '@/data/constants'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import {
   BookmarkFiltersSchema,
   refineBookmarkMemoryRange,
 } from '../../shared/bookmark-filters.schemas'
+import type { z } from 'zod'
 
 const initialFilters = BookmarkFiltersSchema.parse({})
 const initialMemoryDrafts = { memoryMin: '', memoryMax: '' }
@@ -90,7 +90,7 @@ export function useBookmarkBrowser() {
     if (memoryValidation.success) return undefined
     const issue = memoryValidation.error.issues.find((issue) => issue.path[0] === field)
     if (!issue) return undefined
-    return issue.code === z.ZodIssueCode.custom ? issue.message : 'Enter a positive whole number.'
+    return issue.code === 'custom' ? issue.message : 'Enter a positive whole number.'
   }
 
   const memoryErrors = {

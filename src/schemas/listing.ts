@@ -19,7 +19,7 @@ export const GetListingsSchema = z
     emulatorIds: z.array(z.uuid()).nullable().optional(),
     performanceIds: z.array(SignedInt32Schema).nullable().optional(),
     searchTerm: z.string().nullable().optional(),
-    page: z.number().int().positive().safe().default(1),
+    page: z.number().int().positive().default(1),
     limit: z.number().int().positive().max(PAGINATION.PUBLIC_MAX_LIMIT_LISTINGS).default(10),
     sortField: z
       .enum([
@@ -53,8 +53,8 @@ export const GetListingModeratorInfoSchema = z.object({
 export const GetPendingListingsSchema = z
   .object({
     search: z.string().nullable().optional(),
-    page: z.number().int().safe().default(1),
-    limit: z.number().int().safe().default(PAGINATION.DEFAULT_LIMIT),
+    page: z.number().int().default(1),
+    limit: z.number().int().default(PAGINATION.DEFAULT_LIMIT),
     sortField: z
       .enum([
         'game.title',
@@ -84,8 +84,8 @@ export const DeleteListingSchema = z.object({ id: z.uuid() })
 
 export const GetProcessedSchema = z
   .object({
-    page: z.number().int().safe().default(1),
-    limit: z.number().int().safe().default(10),
+    page: z.number().int().default(1),
+    limit: z.number().int().default(10),
     filterStatus: z.enum(ApprovalStatus).nullable().optional(),
     search: z.string().nullable().optional(),
     sortField: z
@@ -180,7 +180,7 @@ export const UnverifyListingSchema = z.object({
 
 export const GetAllListingsAdminSchema = z
   .object({
-    page: z.number().int().safe().positive().default(1),
+    page: z.number().int().positive().default(1),
     limit: z.number().int().positive().max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     sortField: z
       .enum([

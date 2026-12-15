@@ -20,7 +20,7 @@ const GameReportsCursorSchema = z
       !Number.isNaN(createdAt.getTime()) && createdAt.toISOString() === createdAtText
 
     if (rest.length > 0 || !isCanonicalDate || !id.success) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid cursor' })
+      ctx.addIssue({ code: 'custom', message: 'Invalid cursor' })
       return z.NEVER
     }
     return { createdAt, id: id.data }

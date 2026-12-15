@@ -14,7 +14,7 @@ export const ListEntitlementsSchema = z
     search: z.string().trim().max(200).optional(), // matches user email/name or referenceId
     source: EntitlementSourceEnum.optional(),
     status: EntitlementStatusEnum.optional(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(20),
     sortField: z
       .enum(['grantedAt', 'revokedAt', 'source', 'status', 'userEmail', 'userName'])

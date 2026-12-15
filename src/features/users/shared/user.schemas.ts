@@ -21,7 +21,7 @@ export const GetAllUsersSchema = z
     search: z.string().nullable().optional(),
     sortField: UserSortField.nullable().optional(),
     sortDirection: SortDirectionSchema.nullable().optional(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
   })
   .superRefine(refinePaginationOffset)
@@ -30,21 +30,21 @@ export const GetAllUsersSchema = z
 const UserByIdBaseSchema = z.object({
   userId: z.uuid(),
   // Pagination for listings
-  listingsPage: z.number().int().safe().min(1).default(1),
+  listingsPage: z.number().int().min(1).default(1),
   listingsLimit: z.number().int().min(1).max(50).default(12),
   listingsSearch: z.string().optional(),
   listingsDevice: z.string().optional(),
   listingsEmulator: z.string().optional(),
   // Pagination for PC listings
-  pcListingsPage: z.number().int().safe().min(1).default(1),
+  pcListingsPage: z.number().int().min(1).default(1),
   pcListingsLimit: z.number().int().min(1).max(50).default(12),
   pcListingsSearch: z.string().optional(),
   // Pagination for votes
-  votesPage: z.number().int().safe().min(1).default(1),
+  votesPage: z.number().int().min(1).default(1),
   votesLimit: z.number().int().min(1).max(50).default(12),
   votesSearch: z.string().optional(),
   // Pagination for trust actions
-  trustActionsPage: z.number().int().safe().min(1).default(1),
+  trustActionsPage: z.number().int().min(1).default(1),
   trustActionsLimit: z.number().int().min(1).max(50).default(10),
 })
 
@@ -109,7 +109,7 @@ export const AdminGetSocialListSchema = z
     userId: z.uuid(),
     section: z.enum(['followers', 'following', 'friends', 'blocked']),
     search: z.string().optional(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(50).default(10),
   })
   .superRefine(refinePaginationOffset)

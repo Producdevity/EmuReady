@@ -22,7 +22,7 @@ export const GetPcListingsSchema = z
     memoryMin: SignedInt32Schema.positive().optional(),
     memoryMax: SignedInt32Schema.positive().optional(),
     searchTerm: z.string().optional(),
-    page: z.number().int().positive().safe().default(1),
+    page: z.number().int().positive().default(1),
     limit: z.number().int().positive().max(PAGINATION.PUBLIC_MAX_LIMIT_PC_LISTINGS).default(10),
     sortField: z
       .enum([
@@ -52,8 +52,8 @@ export const GetPcListingByIdSchema = z.object({ id: z.uuid() })
 export const GetPendingPcListingsSchema = z
   .object({
     search: z.string().optional(),
-    page: z.number().int().safe().default(1),
-    limit: z.number().int().safe().default(20),
+    page: z.number().int().default(1),
+    limit: z.number().int().default(20),
     sortField: z
       .enum([
         'game.title',
@@ -83,8 +83,8 @@ export const DeletePcListingSchema = z.object({ id: z.uuid() })
 
 export const GetProcessedPcSchema = z
   .object({
-    page: z.number().int().safe().default(1),
-    limit: z.number().int().safe().default(10),
+    page: z.number().int().default(1),
+    limit: z.number().int().default(10),
     filterStatus: z.enum(ApprovalStatus).nullable().optional(),
     search: z.string().nullable().optional(),
     sortField: z
@@ -141,7 +141,7 @@ export const VerifyPcListingAdminSchema = z.object({
 
 export const GetAllPcListingsAdminSchema = z
   .object({
-    page: z.number().int().safe().positive().default(1),
+    page: z.number().int().positive().default(1),
     limit: z.number().int().positive().max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     sortField: z
       .enum([
@@ -302,7 +302,7 @@ export const GetPcListingReportsSchema = z
     reason: z.enum(ReportReason).optional(),
     sortField: PcListingReportSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
-    page: z.coerce.number().int().safe().min(1).default(1),
+    page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
   })
   .superRefine(refinePaginationOffset)

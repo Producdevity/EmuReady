@@ -9,9 +9,9 @@ export const GetEmulatorsSchema = z
     search: z.string().optional(),
     systemId: z.uuid().optional(),
     hasPcReports: z.literal(true).optional(),
-    limit: z.number().int().safe().default(20),
-    offset: z.number().int().safe().default(0),
-    page: z.number().int().safe().optional(),
+    limit: z.number().int().default(20),
+    offset: z.number().int().default(0),
+    page: z.number().int().optional(),
     sortField: EmulatorSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })

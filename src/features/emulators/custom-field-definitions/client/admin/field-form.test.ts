@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import { CustomFieldType } from '@orm'
 import { FieldFormSchema, type FieldFormValues, toFieldFormValues } from './field-form'
 import { customField, customFieldInput } from '../../tests/fixtures'
@@ -26,7 +27,7 @@ describe('custom field form values', () => {
     { rangeMin: '10', rangeMax: '10' },
   ])('rejects the range $rangeMin to $rangeMax', (range) => {
     const result = parse({ ...range, defaultValue: '' })
-    expect(result.error?.flatten().fieldErrors.rangeMin).toEqual([
+    expect(result.error && z.flattenError(result.error).fieldErrors.rangeMin).toEqual([
       'The minimum must be below the maximum.',
     ])
   })
@@ -56,7 +57,7 @@ describe('custom field form values', () => {
       options: [{ value: 'vulkan', label: 'Vulkan' }],
       defaultValue: 'opengl',
     })
-    expect(result.error?.flatten().fieldErrors.defaultValue).toEqual([
+    expect(result.error && z.flattenError(result.error).fieldErrors.defaultValue).toEqual([
       'The default must match an option value.',
     ])
   })

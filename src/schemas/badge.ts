@@ -60,8 +60,8 @@ export const GetBadgeSchema = z.object({
 export const GetBadgesSchema = z
   .object({
     limit: z.number().int().min(1).max(100).default(20),
-    offset: z.number().int().safe().min(0).optional(),
-    page: z.number().int().safe().min(1).optional(),
+    offset: z.number().int().min(0).optional(),
+    page: z.number().int().min(1).optional(),
     search: z.string().optional(),
     isActive: z.boolean().optional(),
     sortField: z.enum(['name', 'createdAt', 'updatedAt']).optional(),

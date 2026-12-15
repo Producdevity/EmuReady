@@ -30,11 +30,11 @@ export const CustomFieldAttributesSchema = z
     isRequired: z.boolean().default(false),
     options: z.array(CustomFieldOptionSchema).max(500).default([]),
     defaultValue: z
-      .union([z.string().max(10_000), z.boolean(), z.number().finite(), z.null()])
+      .union([z.string().max(10_000), z.boolean(), z.number(), z.null()])
       .default(null),
     placeholder: z.string().max(500).nullable().default(null),
-    rangeMin: z.number().finite().nullable().default(null),
-    rangeMax: z.number().finite().nullable().default(null),
+    rangeMin: z.number().nullable().default(null),
+    rangeMax: z.number().nullable().default(null),
     rangeUnit: z.string().max(50).nullable().default(null),
     rangeDecimals: z.number().int().min(0).max(5).nullable().default(null),
   })
@@ -93,7 +93,7 @@ export function findIncompatibleChange(
 
 export function validateCustomFieldAttributes(field: CustomFieldAttributes, ctx: z.RefinementCtx) {
   function issue(path: string, message: string) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
+    ctx.addIssue({ code: 'custom', path: [path], message })
   }
 
   if (field.placeholder !== null && !supportsPlaceholder(field.type)) {
