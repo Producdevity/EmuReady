@@ -5,6 +5,7 @@ const sentry = vi.hoisted(() => ({
   captureRouterTransitionStart: vi.fn(),
   init: vi.fn(),
   replayIntegration: vi.fn(() => ({ name: 'replay' })),
+  withStaticSpan: vi.fn(<T>(callback: T) => callback),
 }))
 
 vi.mock('@sentry/nextjs', () => sentry)
@@ -34,6 +35,8 @@ interface InitOptions {
   tracesSampler: () => number
   beforeSend: (event: object, hint: { originalException?: unknown }) => object | null
   beforeBreadcrumb: (breadcrumb: object) => object
+  beforeSendSpan: (span: object) => object
+  beforeSendTransaction: (event: object) => object
 }
 
 function initOptions() {
@@ -78,6 +81,29 @@ describe('instrumentation-client', () => {
     const options = initOptions()
     expect(options.integrations([{ name: 'BrowserSession' }])).toEqual([])
     expect(options.tracesSampler()).toBe(0)
+  })
+
+  it('keeps transaction events and collects no personal data by default', async () => {
+    await loadInstrumentationClient({
+      NODE_ENV: 'production',
+      NEXT_PUBLIC_APP_ENV: 'production',
+      NEXT_PUBLIC_ENABLE_SENTRY: 'true',
+    })
+
+    const options = initOptions()
+    expect(options).toHaveProperty('traceLifecycle', 'static')
+    expect(options).not.toHaveProperty('sendDefaultPii')
+    expect(options).toHaveProperty('dataCollection.userInfo', false)
+    expect(options).toHaveProperty('dataCollection.cookies', false)
+    expect(options).toHaveProperty('dataCollection.httpBodies', [])
+    expect(
+      options.beforeSendTransaction({
+        request: { url: 'https://www.emuready.com/games?q=secret' },
+      }),
+    ).toEqual({ request: { url: 'https://www.emuready.com/games' } })
+    expect(options.beforeSendSpan({ data: { 'url.full': '/games?q=secret' } })).toEqual({
+      data: { 'url.full': '/games' },
+    })
   })
 
   it('adds replay and samples traces once performance cookies are accepted', async () => {

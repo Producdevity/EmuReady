@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs'
 import { env } from '@/lib/env'
+import { SENTRY_DATA_COLLECTION } from '@/lib/sentry-data-collection'
 
 if (process.env.NEXT_PUBLIC_ENABLE_SENTRY === 'true') {
   Sentry.init({
@@ -8,7 +9,7 @@ if (process.env.NEXT_PUBLIC_ENABLE_SENTRY === 'true') {
     ...(process.env.APP_VERSION ? { release: process.env.APP_VERSION } : {}),
     sampleRate: 1,
     tracesSampleRate: 0.1,
-    enableLogs: true,
-    sendDefaultPii: false,
+    traceLifecycle: 'static',
+    dataCollection: SENTRY_DATA_COLLECTION,
   })
 }

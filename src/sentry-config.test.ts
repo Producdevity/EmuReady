@@ -38,6 +38,17 @@ describe('Sentry server config', () => {
     },
   )
 
+  it('keeps transaction events and collects no personal data by default', async () => {
+    await loadSentryConfigs({ NEXT_PUBLIC_ENABLE_SENTRY: 'true' })
+
+    const options = sentry.init.mock.calls[0]?.[0]
+    expect(options).toHaveProperty('traceLifecycle', 'static')
+    expect(options).not.toHaveProperty('sendDefaultPii')
+    expect(options).toHaveProperty('dataCollection.userInfo', false)
+    expect(options).toHaveProperty('dataCollection.cookies', false)
+    expect(options).toHaveProperty('dataCollection.httpBodies', [])
+  })
+
   it('does not initialize when the Sentry flag is disabled', async () => {
     await loadSentryConfigs({
       NODE_ENV: 'production',
