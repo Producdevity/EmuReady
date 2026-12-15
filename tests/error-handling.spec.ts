@@ -7,13 +7,13 @@ test.describe('Error Handling Tests', () => {
   test('should display 404 page for non-existent routes', async ({ page }) => {
     await page.goto('/non-existent-page-12345')
 
-    await expect(page.getByText(/not found/i).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: /not found/i })).toBeVisible()
   })
 
   test('should display error for invalid game ID', async ({ page }) => {
     await page.goto('/games/invalid-game-id-xyz')
 
-    await expect(page.getByText(/not found|does not exist|invalid|error/i).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: /not found/i })).toBeVisible()
   })
 
   test('should keep the games page shell usable when API requests fail', async ({ page }) => {
@@ -77,7 +77,7 @@ test.describe('Error Handling Tests', () => {
   test('should not expose technical error details on 404 page', async ({ page }) => {
     await page.goto('/this-page-does-not-exist-at-all')
 
-    await expect(page.getByText(/not found/i).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: /not found/i })).toBeVisible()
 
     await expect(page.getByText(/stack trace/i)).not.toBeVisible()
     await expect(page.getByText(/database.*error/i)).not.toBeVisible()
@@ -114,7 +114,7 @@ test.describe('Browser Navigation Error Tests', () => {
 
     await page.goto('/invalid-page-404')
 
-    await expect(page.getByText(/not found/i).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: /not found/i })).toBeVisible()
 
     await page.goBack()
     await expect(page).toHaveURL('/')
