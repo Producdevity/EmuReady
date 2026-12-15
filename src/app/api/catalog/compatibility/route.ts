@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
   await connection()
 
   try {
-    const apiKey = await validateAndConsumeApiKey(request)
+    await validateAndConsumeApiKey(request)
 
     const searchParams = request.nextUrl.searchParams
 
@@ -54,17 +54,13 @@ export async function GET(request: NextRequest) {
       minListingCount,
     })
 
-    const result = await getDeviceCompatibility(input, {
-      prisma,
-      userRole: apiKey.user.role,
-      userId: apiKey.user.id,
-    })
+    // An API key identifies a client, never a user, so results are always public.
+    const result = await getDeviceCompatibility(input, { prisma })
 
     return NextResponse.json(result, {
       status: 200,
       headers: {
-        // This endpoint consumes API-key quota and may include role-scoped visibility.
-        // Keep intermediary caches out of the path; the service still uses its own LRU.
+        // Every request consumes API-key quota, so intermediary caches must not answer it.
         'Cache-Control': 'private, no-store',
       },
     })
