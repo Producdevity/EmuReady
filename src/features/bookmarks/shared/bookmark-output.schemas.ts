@@ -63,4 +63,6 @@ export const BookmarkCountsOutputSchema = z.discriminatedUnion('visibility', [
   }),
 ])
 export const BookmarkStatusOutputSchema = z.object({ isBookmarked: z.boolean() })
-export const BulkBookmarkStatusOutputSchema = z.object({ statuses: z.record(z.boolean()) })
+export const BulkBookmarkStatusOutputSchema = z.object({
+  statuses: z.record(z.string(), z.boolean()),
+})

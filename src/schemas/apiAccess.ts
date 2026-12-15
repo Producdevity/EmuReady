@@ -9,7 +9,7 @@ const quotaSchema = quotaValueSchema.or(z.literal(0)).or(z.null())
 export const ApiKeySortFieldSchema = z.enum(['name', 'createdAt', 'lastUsedAt', 'monthlyQuota'])
 
 export const CreateApiKeySchema = z.object({
-  name: z.string({ description: 'Friendly label for the key' }).trim().min(1).max(100).optional(),
+  name: z.string().describe('Friendly label for the key').trim().min(1).max(100).optional(),
   monthlyQuota: quotaSchema.optional(),
   weeklyQuota: quotaSchema.optional(),
   burstQuota: quotaSchema.optional(),

@@ -97,7 +97,7 @@ export const analyticsEvents = {
   preference_update: z.object({
     preference_type: z.enum(['general', 'device', 'soc', 'privacy']),
   }),
-} satisfies Record<string, z.AnyZodObject>
+} satisfies Record<string, z.ZodObject>
 
 export type AnalyticsEventName = keyof typeof analyticsEvents
 

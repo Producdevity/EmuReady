@@ -27,60 +27,56 @@ export const GetAllUsersSchema = z
   .superRefine(refinePaginationOffset)
   .optional()
 
-export const GetUserByIdSchema = z
-  .object({
-    userId: z.string().uuid(),
-    // Pagination for listings
-    listingsPage: z.number().int().safe().min(1).default(1),
-    listingsLimit: z.number().int().min(1).max(50).default(12),
-    listingsSearch: z.string().optional(),
-    listingsDevice: z.string().optional(),
-    listingsEmulator: z.string().optional(),
-    // Pagination for PC listings
-    pcListingsPage: z.number().int().safe().min(1).default(1),
-    pcListingsLimit: z.number().int().min(1).max(50).default(12),
-    pcListingsSearch: z.string().optional(),
-    // Pagination for votes
-    votesPage: z.number().int().safe().min(1).default(1),
-    votesLimit: z.number().int().min(1).max(50).default(12),
-    votesSearch: z.string().optional(),
-    // Pagination for trust actions
-    trustActionsPage: z.number().int().safe().min(1).default(1),
-    trustActionsLimit: z.number().int().min(1).max(50).default(10),
-  })
-  .superRefine((input, context) => {
-    refinePaginationOffset({ page: input.listingsPage, limit: input.listingsLimit }, context, [
-      'listingsPage',
-    ])
-    refinePaginationOffset({ page: input.pcListingsPage, limit: input.pcListingsLimit }, context, [
-      'pcListingsPage',
-    ])
-    refinePaginationOffset({ page: input.votesPage, limit: input.votesLimit }, context, [
-      'votesPage',
-    ])
-    refinePaginationOffset(
-      { page: input.trustActionsPage, limit: input.trustActionsLimit },
-      context,
-      ['trustActionsPage'],
-    )
-  })
+const UserByIdBaseSchema = z.object({
+  userId: z.string().uuid(),
+  // Pagination for listings
+  listingsPage: z.number().int().safe().min(1).default(1),
+  listingsLimit: z.number().int().min(1).max(50).default(12),
+  listingsSearch: z.string().optional(),
+  listingsDevice: z.string().optional(),
+  listingsEmulator: z.string().optional(),
+  // Pagination for PC listings
+  pcListingsPage: z.number().int().safe().min(1).default(1),
+  pcListingsLimit: z.number().int().min(1).max(50).default(12),
+  pcListingsSearch: z.string().optional(),
+  // Pagination for votes
+  votesPage: z.number().int().safe().min(1).default(1),
+  votesLimit: z.number().int().min(1).max(50).default(12),
+  votesSearch: z.string().optional(),
+  // Pagination for trust actions
+  trustActionsPage: z.number().int().safe().min(1).default(1),
+  trustActionsLimit: z.number().int().min(1).max(50).default(10),
+})
 
-export const GetUserReportsProfileSchema = GetUserByIdSchema.innerType()
-  .pick({
-    userId: true,
-    listingsPage: true,
-    listingsLimit: true,
-    pcListingsPage: true,
-    pcListingsLimit: true,
-  })
-  .superRefine((input, context) => {
-    refinePaginationOffset({ page: input.listingsPage, limit: input.listingsLimit }, context, [
-      'listingsPage',
-    ])
-    refinePaginationOffset({ page: input.pcListingsPage, limit: input.pcListingsLimit }, context, [
-      'pcListingsPage',
-    ])
-  })
+export const GetUserByIdSchema = UserByIdBaseSchema.superRefine((input, context) => {
+  refinePaginationOffset({ page: input.listingsPage, limit: input.listingsLimit }, context, [
+    'listingsPage',
+  ])
+  refinePaginationOffset({ page: input.pcListingsPage, limit: input.pcListingsLimit }, context, [
+    'pcListingsPage',
+  ])
+  refinePaginationOffset({ page: input.votesPage, limit: input.votesLimit }, context, ['votesPage'])
+  refinePaginationOffset(
+    { page: input.trustActionsPage, limit: input.trustActionsLimit },
+    context,
+    ['trustActionsPage'],
+  )
+})
+
+export const GetUserReportsProfileSchema = UserByIdBaseSchema.pick({
+  userId: true,
+  listingsPage: true,
+  listingsLimit: true,
+  pcListingsPage: true,
+  pcListingsLimit: true,
+}).superRefine((input, context) => {
+  refinePaginationOffset({ page: input.listingsPage, limit: input.listingsLimit }, context, [
+    'listingsPage',
+  ])
+  refinePaginationOffset({ page: input.pcListingsPage, limit: input.pcListingsLimit }, context, [
+    'pcListingsPage',
+  ])
+})
 
 export const UpdateUserSchema = z.object({
   name: z.string().min(1).optional(),

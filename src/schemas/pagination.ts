@@ -45,8 +45,8 @@ export const LookupPaginationInputSchema = createOffsetPaginationInputSchema({
 
 export function refinePaginationOffset(
   input: Pick<PaginationInput, 'page' | 'limit' | 'offset'>,
-  context: z.RefinementCtx,
-  issuePath?: z.IssueData['path'],
+  context: Pick<z.RefinementCtx, 'addIssue'>,
+  issuePath?: PropertyKey[],
 ) {
   const limit = input.limit ?? PAGINATION.DEFAULT_LIMIT
   const offset = input.page ? (input.page - 1) * limit : (input.offset ?? 0)

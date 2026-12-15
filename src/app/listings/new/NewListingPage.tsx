@@ -30,7 +30,6 @@ import {
   findEmulatorConfigType,
 } from '@/shared/emulator-config/formats'
 import { type EmulatorConfigImportResult } from '@/shared/emulator-config/import-fields'
-import { type RouterInput } from '@/types/trpc'
 import { getCustomFieldFormValues, isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { formatCountLabel } from '@/utils/text'
@@ -42,8 +41,9 @@ import {
 import createDynamicListingSchema from './form-schemas/createDynamicListingSchema'
 import listingFormSchema from './form-schemas/listingFormSchema'
 import { useEmulatorConfigImporter } from './hooks/useEmulatorConfigImporter'
+import type { z } from 'zod'
 
-export type ListingFormValues = RouterInput['listings']['create']
+export type ListingFormValues = z.input<typeof listingFormSchema>
 
 const HIGHLIGHT_DURATION_MS = 1800
 type ImportSummary = { filled: number; missing: string[] }
@@ -273,6 +273,10 @@ function AddListingPage() {
       const result = await submitWithHumanVerification((humanVerificationToken) =>
         createListingMutation.mutateAsync({
           ...data,
+          customFieldValues: data.customFieldValues?.map((answer) => ({
+            customFieldDefinitionId: answer.customFieldDefinitionId,
+            value: answer.value ?? null,
+          })),
           humanVerificationToken,
         }),
       )

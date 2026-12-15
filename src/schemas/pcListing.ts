@@ -194,8 +194,8 @@ export const UpdatePcListingAdminSchema = z.object({
 
 export const UpdatePcListingUserSchema = z.object({
   id: z.string().uuid(),
-  performanceId: z.coerce.number().pipe(CreatePcListingBaseSchema.shape.performanceId),
-  memorySize: z.coerce.number().int().positive().min(1).max(256),
+  performanceId: z.coerce.number<number>().pipe(CreatePcListingBaseSchema.shape.performanceId),
+  memorySize: z.coerce.number<number>().int().positive().min(1).max(256),
   os: z.nativeEnum(PcOs),
   osVersion: z.string().min(1),
   notes: z.string().max(5000).nullable().optional(),

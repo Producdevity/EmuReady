@@ -22,7 +22,7 @@ export function validateData<T>(
 }
 
 export function formatZodError(error: z.ZodError): string {
-  const messages = error.errors.map((err) => {
+  const messages = error.issues.map((err) => {
     const path = err.path.join('.')
     const prefix = path ? `${path}: ` : ''
     return `${prefix}${err.message}`

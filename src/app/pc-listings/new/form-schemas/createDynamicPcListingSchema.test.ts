@@ -92,7 +92,7 @@ describe('createDynamicPcListingSchema - Custom Field Validation', () => {
       const result = schema.safeParse(data)
       expect(result.success).toBe(false)
       if (!result.success) {
-        const error = result.error.errors.find((e) => e.message === 'Test Boolean is required')
+        const error = result.error.issues.find((e) => e.message === 'Test Boolean is required')
         expect(error).toBeDefined()
       }
     })
@@ -114,7 +114,7 @@ describe('createDynamicPcListingSchema - Custom Field Validation', () => {
       const result = schema.safeParse(data)
       expect(result.success).toBe(false)
       if (!result.success) {
-        const error = result.error.errors.find((e) => e.message === 'Test Boolean is required')
+        const error = result.error.issues.find((e) => e.message === 'Test Boolean is required')
         expect(error).toBeDefined()
       }
     })
@@ -131,7 +131,7 @@ describe('createDynamicPcListingSchema - Custom Field Validation', () => {
       const result = schema.safeParse(data)
       expect(result.success).toBe(false)
       if (!result.success) {
-        const error = result.error.errors.find((e) => e.message === 'Test Boolean is required')
+        const error = result.error.issues.find((e) => e.message === 'Test Boolean is required')
         expect(error).toBeDefined()
       }
     })
@@ -361,9 +361,9 @@ describe('createDynamicPcListingSchema - Custom Field Validation', () => {
       const result = schema.safeParse(data)
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors.length).toBe(2)
-        expect(result.error.errors.some((e) => e.message === 'Test Boolean is required')).toBe(true)
-        expect(result.error.errors.some((e) => e.message === 'Test Text is required')).toBe(true)
+        expect(result.error.issues.length).toBe(2)
+        expect(result.error.issues.some((e) => e.message === 'Test Boolean is required')).toBe(true)
+        expect(result.error.issues.some((e) => e.message === 'Test Text is required')).toBe(true)
       }
     })
   })

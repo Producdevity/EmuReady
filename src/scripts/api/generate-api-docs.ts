@@ -2,11 +2,10 @@
 
 import { readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { zodToJsonSchema } from 'zod-to-json-schema'
+import { z } from 'zod'
 import { ApprovalStatus } from '@orm'
 import { getMobileApiSchema } from './mobile-schema-registry'
 import type { BatchBySteamAppIdsResponse } from '@/schemas/mobile'
-import type { z } from 'zod'
 
 interface SwaggerEndpoint {
   path: string
@@ -590,14 +589,19 @@ function convertExclusiveBound(
   schema[exclusiveKey] = true
 }
 
-function toJsonSchema(schema: z.ZodTypeAny, schemaName: string): Record<string, unknown> {
-  return zodToJsonSchema(schema, schemaName) as Record<string, unknown>
+function toJsonSchema(schema: z.ZodType, schemaName: string): Record<string, unknown> {
+  const definition = z.toJSONSchema(schema, {
+    target: 'draft-07',
+    io: 'input',
+    unrepresentable: 'any',
+  })
+  return { $ref: `#/definitions/${schemaName}`, definitions: { [schemaName]: definition } }
 }
 
 function addComponentSchema(
   schemas: Record<string, unknown>,
   schemaName: string,
-  schema: z.ZodTypeAny,
+  schema: z.ZodType,
 ): Record<string, unknown> {
   const jsonSchema = toJsonSchema(schema, schemaName)
   schemas[schemaName] = convertJsonSchemaToOpenApi30(jsonSchema)

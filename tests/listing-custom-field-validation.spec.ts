@@ -12,6 +12,7 @@ const SELECT_FIELD_ID = '00000000-0000-4000-a000-000000000102'
 
 const CustomFieldInputEnvelope = z.object({ json: GetCustomFieldDefinitionsByEmulatorSchema })
 const CreateInputEnvelope = z.record(
+  z.string(),
   z.preprocess((value) => superjson.parse<unknown>(JSON.stringify(value)), CreateListingSchema),
 )
 
@@ -79,7 +80,7 @@ async function prepareForm(page: Page, includeFields = true): Promise<Request[]>
     if (index < 0) return route.continue()
 
     const input = new URL(request.url()).searchParams.get('input')
-    const inputs = z.record(z.unknown()).parse(JSON.parse(input ?? '{}'))
+    const inputs = z.record(z.string(), z.unknown()).parse(JSON.parse(input ?? '{}'))
     const { json } = CustomFieldInputEnvelope.parse(inputs[String(index)])
     const response = await route.fetch()
     const results = z.array(z.unknown()).parse(await response.json())

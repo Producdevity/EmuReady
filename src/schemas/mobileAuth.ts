@@ -11,9 +11,7 @@ export const UpdateMobileProfileSchema = z.object({
 })
 
 export const DeleteMobileAccountSchema = z.object({
-  confirmationText: z.literal('DELETE', {
-    errorMap: () => ({ message: 'Please type DELETE to confirm' }),
-  }),
+  confirmationText: z.literal('DELETE', { error: 'Please type DELETE to confirm' }),
 })
 
 export const MobileSessionSchema = z.object({

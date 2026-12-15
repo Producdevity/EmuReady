@@ -26,7 +26,7 @@ describe('generated Steam batch response example', () => {
       'result',
       'data',
     ]) {
-      example = z.record(z.unknown()).parse(example)[key]
+      example = z.record(z.string(), z.unknown()).parse(example)[key]
     }
 
     const serializedGame = BatchSteamFullResultSchema.shape.game.unwrap().extend({
@@ -48,7 +48,7 @@ describe('generated Steam batch response example', () => {
 describe('generated mobile numeric input contracts', () => {
   const file = resolve(import.meta.dirname, '../../../public/api-docs/mobile-openapi.json')
   const schemas = z
-    .object({ components: z.object({ schemas: z.record(z.unknown()) }) })
+    .object({ components: z.object({ schemas: z.record(z.string(), z.unknown()) }) })
     .parse(JSON.parse(readFileSync(file, 'utf8'))).components.schemas
   const limit = { type: 'integer', minimum: 1, maximum: 50, default: 20 }
 
@@ -106,7 +106,7 @@ describe('generated mobile numeric input contracts', () => {
           anyOf: z.tuple([
             z.unknown(),
             z.object({
-              properties: z.record(z.record(z.unknown())),
+              properties: z.record(z.string(), z.record(z.string(), z.unknown())),
               required: z.array(z.string()).optional(),
             }),
           ]),
@@ -158,7 +158,7 @@ describe('OpenAPI 3.0 schema rules', () => {
     expect(text).not.toMatch(/"exclusive(Minimum|Maximum)":\s*-?\d/)
 
     const { schemas } = z
-      .object({ components: z.object({ schemas: z.record(z.unknown()) }) })
+      .object({ components: z.object({ schemas: z.record(z.string(), z.unknown()) }) })
       .parse(JSON.parse(text)).components
     expect(schemas.MobileCpuListResponseSchema).toMatchObject({
       properties: {
@@ -171,7 +171,7 @@ describe('OpenAPI 3.0 schema rules', () => {
     'documents that notes and answers can be null in %s',
     (name) => {
       const { schemas } = z
-        .object({ components: z.object({ schemas: z.record(z.unknown()) }) })
+        .object({ components: z.object({ schemas: z.record(z.string(), z.unknown()) }) })
         .parse(JSON.parse(text)).components
       expect(schemas[name]).toMatchObject({
         properties: {
@@ -193,7 +193,7 @@ describe('OpenAPI 3.0 schema rules', () => {
 describe('generated report integer input contracts', () => {
   const file = resolve(import.meta.dirname, '../../../public/api-docs/mobile-openapi.json')
   const schemas = z
-    .object({ components: z.object({ schemas: z.record(z.unknown()) }) })
+    .object({ components: z.object({ schemas: z.record(z.string(), z.unknown()) }) })
     .parse(JSON.parse(readFileSync(file, 'utf8'))).components.schemas
 
   it('documents bounded integer performance filters while retaining string inputs', () => {
@@ -240,7 +240,7 @@ describe('generated report integer input contracts', () => {
     'documents inclusive memory bounds for %s without an invalid numeric exclusive bound',
     (name) => {
       const schema = z
-        .object({ properties: z.object({ memorySize: z.record(z.unknown()) }) })
+        .object({ properties: z.object({ memorySize: z.record(z.string(), z.unknown()) }) })
         .parse(schemas[name])
       expect(schema.properties.memorySize).toMatchObject({
         type: 'integer',
