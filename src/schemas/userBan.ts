@@ -45,6 +45,10 @@ export const CheckUserBanStatusSchema = z.object({
   userId: z.uuid(),
 })
 
+export const GetUserBanReportsSchema = z.object({
+  userId: z.uuid(),
+})
+
 export const DeleteUserBanSchema = z.object({
   id: z.uuid(),
 })

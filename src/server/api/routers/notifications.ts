@@ -4,8 +4,6 @@ import { listNotificationPreferenceItems } from '@/features/notifications/server
 import { canonicalNotificationType } from '@/features/notifications/shared/notification-types'
 import {
   NotificationInboxPageSchema,
-  NotificationPreferenceItemSchema,
-  NotificationPreferenceSchema,
   NotificationStatsSchema,
   ReportNotificationPreferenceSchema,
 } from '@/features/notifications/shared/notifications.schemas'
@@ -17,6 +15,8 @@ import {
   GetListingPreferencesSchema,
   GetNotificationsSchema,
   MarkAsReadSchema,
+  NotificationPreferenceItemListSchema,
+  NotificationPreferenceListSchema,
   UpdateListingNotificationPreferenceSchema,
   UpdateNotificationPreferenceSchema,
 } from '@/schemas/notification'
@@ -66,11 +66,11 @@ export const notificationsRouter = createTRPCRouter({
     }),
 
   getPreferenceItems: protectedProcedure
-    .output(z.array(NotificationPreferenceItemSchema))
+    .output(NotificationPreferenceItemListSchema)
     .query(({ ctx }) => listNotificationPreferenceItems(ctx.session.user.role)),
 
   getPreferences: protectedProcedure
-    .output(z.array(NotificationPreferenceSchema))
+    .output(NotificationPreferenceListSchema)
     .query(async ({ ctx }) =>
       new NotificationPreferencesRepository(ctx.prisma).list(ctx.session.user.id),
     ),

@@ -1,5 +1,8 @@
 import { z } from 'zod'
-import { NotificationIdSchema } from '@/features/notifications/shared/notifications.schemas'
+import {
+  MobileNotificationPreferenceTypeSchema,
+  NotificationIdSchema,
+} from '@/features/notifications/shared/notifications.schemas'
 import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
 import { UpdateListingUserSchema } from '@/schemas/listing'
 import { CreateListingBaseSchema, CreatePcListingBaseSchema } from '@/schemas/listingCreate'
@@ -490,6 +493,10 @@ export const GetNotificationsSchema = z
 export const MarkNotificationReadSchema = z.object({
   notificationId: NotificationIdSchema,
 })
+
+export const MobileNotificationPreferenceTypeListSchema = z.array(
+  MobileNotificationPreferenceTypeSchema,
+)
 
 export const UpdateNotificationPreferenceMobileSchema = z.object({
   type: z.enum(NotificationType),
