@@ -278,7 +278,7 @@ function generateArrayExample(items: unknown): unknown[] {
   switch (items.type) {
     case 'string':
       return items.format === 'uuid'
-        ? ['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222']
+        ? ['00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000012']
         : ['example1', 'example2']
     case 'number':
     case 'integer':

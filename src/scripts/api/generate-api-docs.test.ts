@@ -138,6 +138,12 @@ describe('OpenAPI 3.0 schema rules', () => {
     expect(text).not.toMatch(/"type":\s*"null"/)
   })
 
+  it('uses example ids that the API accepts as uuids', () => {
+    const ids = text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi) ?? []
+    expect(ids.length).toBeGreaterThan(0)
+    for (const id of ids) expect(z.uuid().safeParse(id).success, id).toBe(true)
+  })
+
   it('leaves out propertyNames, which OpenAPI 3.0 does not have', () => {
     expect(text).not.toMatch(/"propertyNames":/)
   })
