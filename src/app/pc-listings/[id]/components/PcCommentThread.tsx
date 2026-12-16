@@ -85,10 +85,10 @@ function PcCommentThread(props: Props) {
 
   const canPinComments = Boolean(
     userQuery.data?.role &&
-      (hasRolePermission(userQuery.data.role, Role.MODERATOR) ||
-        (userQuery.data.role === Role.DEVELOPER &&
-          verifiedDeveloper.isVerifiedDeveloper &&
-          props.emulatorId)),
+    (hasRolePermission(userQuery.data.role, Role.MODERATOR) ||
+      (userQuery.data.role === Role.DEVELOPER &&
+        verifiedDeveloper.isVerifiedDeveloper &&
+        props.emulatorId)),
   )
 
   const handleDelete = async (commentId: string) => {

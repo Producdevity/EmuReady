@@ -13,12 +13,7 @@ import {
 export type GameReportType = 'handheld' | 'pc'
 
 export type GameReportFilterKey =
-  | 'deviceIds'
-  | 'cpuIds'
-  | 'gpuIds'
-  | 'os'
-  | 'emulatorIds'
-  | 'performanceIds'
+  'deviceIds' | 'cpuIds' | 'gpuIds' | 'os' | 'emulatorIds' | 'performanceIds'
 
 const FILTER_KEYS: GameReportFilterKey[] = [
   'deviceIds',

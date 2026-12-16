@@ -124,6 +124,14 @@ describe('getCustomFieldFormValues', () => {
       getCustomFieldFormValues([cache], [answer('cache', true), answer('cache', false)]),
     ).toEqual([answer('cache', false)])
   })
+
+  it('ignores holes and entries without a field, as left by inputs that mounted first', () => {
+    const answers = [{ value: '' }, undefined, answer('cache', false)]
+    expect(getCustomFieldFormValues([version, cache], answers)).toEqual([
+      answer('version', null),
+      answer('cache', false),
+    ])
+  })
 })
 
 describe('getSavedCustomFieldFormValues', () => {

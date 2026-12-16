@@ -8,13 +8,6 @@ export interface EdenConfigValue {
 }
 
 export type EdenConfigSection =
-  | 'Controls'
-  | 'Core'
-  | 'Cpu'
-  | 'Renderer'
-  | 'Audio'
-  | 'System'
-  | 'Linux'
-  | 'GpuDriver'
+  'Controls' | 'Core' | 'Cpu' | 'Renderer' | 'Audio' | 'System' | 'Linux' | 'GpuDriver'
 
 export type EdenConfig = Record<EdenConfigSection, Record<string, EdenConfigValue>>

@@ -137,12 +137,10 @@ vi.mock('@/server/repositories/user-pc-presets.repository', () => ({
   }),
 }))
 
-const { ReportApprovalService } = await import(
-  '@/features/reports/approval/server/report-approval.service'
-)
-const { ReportAdminEditService } = await import(
-  '@/features/reports/approval/server/report-admin-edit.service'
-)
+const { ReportApprovalService } =
+  await import('@/features/reports/approval/server/report-approval.service')
+const { ReportAdminEditService } =
+  await import('@/features/reports/approval/server/report-admin-edit.service')
 const { pcListingsRouter } = await import('./pcListings')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'

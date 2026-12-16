@@ -78,11 +78,10 @@ const FORMATS: Format[] = [
 
 const EXPANDED_HEIGHT = '37.5rem'
 
-interface Props
-  extends Pick<
-    ComponentProps<'textarea'>,
-    'name' | 'placeholder' | 'maxLength' | 'disabled' | 'onBlur' | 'onKeyDown'
-  > {
+interface Props extends Pick<
+  ComponentProps<'textarea'>,
+  'name' | 'placeholder' | 'maxLength' | 'disabled' | 'onBlur' | 'onKeyDown'
+> {
   ref?: Ref<{ focus: () => void }>
   id?: string
   value?: string | null

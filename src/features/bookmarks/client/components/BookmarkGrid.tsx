@@ -120,7 +120,7 @@ function BookmarkGrid(props: Props) {
     return (
       <>
         <ErrorFallback
-          error={query.error instanceof Error ? query.error : null}
+          error={query.error}
           resetErrorBoundary={() => {
             void query.refetch()
           }}

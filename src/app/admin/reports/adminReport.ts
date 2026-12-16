@@ -73,5 +73,4 @@ export function toPcAdminReport(report: PcListingReportWithDetails) {
 }
 
 export type AdminReportWithDetails =
-  | ReturnType<typeof toHandheldAdminReport>
-  | ReturnType<typeof toPcAdminReport>
+  ReturnType<typeof toHandheldAdminReport> | ReturnType<typeof toPcAdminReport>

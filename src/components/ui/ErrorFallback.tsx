@@ -5,31 +5,33 @@ import { useEffect } from 'react'
 import { Button } from './Button'
 
 interface Props {
-  error: (Pick<Error, 'message'> & Partial<Pick<Error, 'name'>>) | null
+  error: unknown
   resetErrorBoundary: () => void
   /** Shown instead of the error's own message. */
   message?: string
 }
 
 export function ErrorFallback(props: Props) {
+  const error = props.error instanceof Error ? props.error : null
+
   useEffect(() => {
-    if (props.error) {
+    if (error) {
       Sentry.captureMessage('Error fallback UI displayed', {
         level: 'warning',
         tags: { 'ui.error.fallback': true },
         extra: {
-          errorMessage: props.error.message,
-          errorName: props.error.name,
+          errorMessage: error.message,
+          errorName: error.name,
         },
       })
     }
-  }, [props.error])
+  }, [error])
 
   const handleRetry = () => {
     Sentry.captureMessage('User attempted error recovery', {
       level: 'info',
       tags: { 'ui.error.retry': true },
-      extra: { errorMessage: props.error?.message },
+      extra: { errorMessage: error?.message },
     })
 
     props.resetErrorBoundary()
@@ -41,7 +43,7 @@ export function ErrorFallback(props: Props) {
         Something went wrong
       </h2>
       <p className="text-sm text-red-600 dark:text-red-300 mb-4">
-        {props.message ?? props.error?.message ?? 'An unexpected error occurred'}
+        {props.message ?? error?.message ?? 'An unexpected error occurred'}
       </p>
       <Button variant="danger" onClick={handleRetry}>
         Please try again

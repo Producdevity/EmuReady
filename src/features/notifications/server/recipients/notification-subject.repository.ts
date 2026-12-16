@@ -17,12 +17,10 @@ import {
 } from '../persistence/notification-subject.selects'
 
 export type ReportSubjectType =
-  | typeof NotificationSubjectType.LISTING
-  | typeof NotificationSubjectType.PC_LISTING
+  typeof NotificationSubjectType.LISTING | typeof NotificationSubjectType.PC_LISTING
 
 export type CommentSubjectType =
-  | typeof NotificationSubjectType.COMMENT
-  | typeof NotificationSubjectType.PC_COMMENT
+  typeof NotificationSubjectType.COMMENT | typeof NotificationSubjectType.PC_COMMENT
 
 interface NamedSubject {
   id: string

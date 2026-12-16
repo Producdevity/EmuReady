@@ -12,9 +12,7 @@ import { CustomFieldType } from '@orm'
 import { SavedEmulatorSettingSchema, type LastEmulatorSettingsSchema } from './settings.schemas'
 
 export type SubmittedSettings =
-  | { customFieldDefinitionId: string; value?: unknown }[]
-  | null
-  | undefined
+  { customFieldDefinitionId: string; value?: unknown }[] | null | undefined
 
 export function createLastEmulatorSettings(values: SubmittedSettings) {
   return {

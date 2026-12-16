@@ -313,8 +313,7 @@ function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown
 
   // Handle direct properties
   const properties = resolvedSchema.properties as
-    | Record<string, Record<string, unknown>>
-    | undefined
+    Record<string, Record<string, unknown>> | undefined
   const required = resolvedSchema.required as string[] | undefined
 
   if (!properties) return {}

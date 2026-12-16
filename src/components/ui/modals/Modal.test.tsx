@@ -13,6 +13,7 @@ function getBackdrop() {
 async function press(element: Element) {
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
   fireEvent.pointerDown(element, { button: 0, pointerType: 'mouse' })
+  fireEvent.click(element, { button: 0 })
 }
 
 function Opener() {
