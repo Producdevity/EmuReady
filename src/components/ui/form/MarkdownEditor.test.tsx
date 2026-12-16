@@ -68,8 +68,10 @@ describe('MarkdownEditor', () => {
   it('is as high as its rows and can be expanded', async () => {
     render(<Harness rows={2} />)
     const box = getText().parentElement
+    expect(box?.style.height).toBe('4rem')
     expect(box).toHaveStyle({ height: '64px' })
     await userEvent.click(screen.getByRole('button', { name: 'Expand editor' }))
+    expect(box?.style).toMatchObject({ height: '37.5rem', minHeight: '4rem' })
     expect(box).toHaveStyle({ height: '600px', minHeight: '64px' })
   })
 
