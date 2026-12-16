@@ -20,7 +20,7 @@ interface Props {
   ref?: Ref<HTMLButtonElement>
 }
 
-export function EmulatorSelector({ ref, ...props }: Props) {
+export function EmulatorSelector(props: Props) {
   const options = useEmulatorOptions(props.game?.system.id)
   const field = { id: 'report-emulator', label: 'Emulator', errorMessage: props.errorMessage }
 
@@ -61,7 +61,7 @@ export function EmulatorSelector({ ref, ...props }: Props) {
         value={null}
         onChange={(_, option) => props.onChange(option?.emulator ?? null)}
         options={options}
-        ref={ref}
+        ref={props.ref}
         leftIcon={<Gamepad2 className="w-5 h-5" />}
         placeholder={`Search for emulators that support ${props.game.system.name}...`}
         searchPlaceholder="Search for an emulator..."

@@ -77,20 +77,21 @@ interface Props {
 
 export type ButtonProps = ComponentProps<'button'> & VariantProps<typeof buttonVariants> & Props
 
-export function Button({
-  className,
-  variant,
-  size,
-  type = 'button',
-  asChild = false,
-  isLoading = false,
-  isFullWidth = false,
-  rounded,
-  icon,
-  children,
-  disabled,
-  ...props
-}: ButtonProps) {
+export function Button(props: ButtonProps) {
+  const {
+    className,
+    variant,
+    size,
+    type,
+    asChild,
+    isLoading,
+    isFullWidth,
+    rounded,
+    icon,
+    children,
+    disabled,
+    ...rest
+  } = props
   const Icon = icon
 
   // Map legacy 'md' size to 'default' for shadcn compatibility
@@ -107,7 +108,7 @@ export function Button({
 
   if (asChild) {
     return (
-      <Slot data-slot="button" className={buttonClassName} {...props}>
+      <Slot data-slot="button" className={buttonClassName} {...rest}>
         {Icon ? <Icon className={iconClassName} aria-hidden /> : null}
         <Slottable>{children}</Slottable>
       </Slot>
@@ -119,8 +120,8 @@ export function Button({
       data-slot="button"
       className={buttonClassName}
       disabled={isLoading || disabled}
-      type={type}
-      {...props}
+      type={type ?? 'button'}
+      {...rest}
     >
       <span className="flex items-center gap-2">
         {isLoading ? (

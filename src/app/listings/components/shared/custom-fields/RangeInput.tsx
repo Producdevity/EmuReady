@@ -21,17 +21,9 @@ interface Props
 }
 
 /** A number between two limits, set with a slider or typed. */
-export function RangeInput({
-  label,
-  value,
-  onChange,
-  onBlur,
-  min,
-  max,
-  decimals,
-  unit,
-  ...inputProps
-}: Props) {
+export function RangeInput(props: Props) {
+  const { label, value, onChange, onBlur, min, max, decimals, unit, ...inputProps } = props
+
   // A half-typed number such as the "1" of "150" can be outside the limits.
   const [draft, setDraft] = useState<string | null>(null)
   const step = 10 ** -decimals

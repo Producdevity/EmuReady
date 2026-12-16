@@ -6,7 +6,9 @@ interface Props extends Omit<ComponentProps<'input'>, 'type' | 'children'> {
   label?: ReactNode
 }
 
-export function Checkbox({ label, className, ...inputProps }: Props) {
+export function Checkbox(props: Props) {
+  const { label, className, ...inputProps } = props
+
   const box = (
     <input
       {...inputProps}

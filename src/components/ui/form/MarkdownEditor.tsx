@@ -93,7 +93,7 @@ interface Props
   error?: string
 }
 
-export function MarkdownEditor({ ref, ...props }: Props) {
+export function MarkdownEditor(props: Props) {
   const generatedId = useId()
   const id = props.id ?? generatedId
   const errorId = `${id}-error`
@@ -103,7 +103,7 @@ export function MarkdownEditor({ ref, ...props }: Props) {
   const [isExpanded, setIsExpanded] = useState(false)
   const textAreaRef = useRef<HTMLTextAreaElement>(null)
   useImperativeHandle(
-    ref,
+    props.ref,
     () => ({
       focus: () => {
         // A hidden field can't get the focus, so the preview has to be gone first.

@@ -9,12 +9,12 @@ interface Props {
 }
 
 /** Keeps a dialog inside the part of the screen that the on-screen keyboard leaves visible. */
-export function DialogArea({ ref, ...props }: Props) {
+export function DialogArea(props: Props) {
   const viewport = useVisibleViewport()
 
   return (
     <div
-      ref={ref}
+      ref={props.ref}
       style={{ height: viewport.height, top: viewport.top }}
       className={cn(
         'absolute inset-x-0 flex items-center justify-center px-4 py-6',

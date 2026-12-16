@@ -18,7 +18,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Plus, Trash2, GripVertical } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { toSnakeCase } from 'remeda'
 import { type z } from 'zod'
 import {
@@ -98,14 +98,9 @@ interface SortableTemplateOptionItemProps {
   onRemove: (fieldIndex: number, optionIndex: number) => void
 }
 
-function SortableTemplateOptionItem({
-  option,
-  fieldIndex,
-  optionIndex,
-  errors,
-  onUpdate,
-  onRemove,
-}: SortableTemplateOptionItemProps) {
+function SortableTemplateOptionItem(props: SortableTemplateOptionItemProps) {
+  const { option, fieldIndex, optionIndex, errors, onUpdate, onRemove } = props
+
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: `field-${fieldIndex}-option-${optionIndex}`,
   })
@@ -456,7 +451,7 @@ function TemplateForm(props: FormProps) {
     return Object.keys(newErrors).length === 0
   }
 
-  async function handleSubmit(ev: FormEvent) {
+  async function handleSubmit(ev: SubmitEvent) {
     ev.preventDefault()
 
     if (!validateForm() || isSubmitting) return

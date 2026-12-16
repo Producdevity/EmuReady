@@ -35,7 +35,8 @@ interface Props {
   className?: string
 }
 
-export function TGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
+export function TGDBImageSelector(props: Props) {
+  const { onError } = props
   const [searchTerm, setSearchTerm] = useState(props.gameTitle ?? '')
   const [isDirty, setIsDirty] = useState(false)
   const [selectedImage, setSelectedImage] = useState<GameImageOption | null>(null)
@@ -94,7 +95,7 @@ export function TGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
 
   const handleImageSelect = (image: GameImageOption) => {
     setSelectedImage(image)
-    onImageSelect(image.url)
+    props.onImageSelect(image.url)
   }
 
   const handleKeyPress = (ev: KeyboardEvent<HTMLInputElement>) => {
@@ -150,7 +151,7 @@ export function TGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
     }
 
     setSelectedImage(customImage)
-    onImageSelect(customImage.url)
+    props.onImageSelect(customImage.url)
   }
 
   const handleCustomUrlKeyPress = (ev: KeyboardEvent<HTMLInputElement>) => {

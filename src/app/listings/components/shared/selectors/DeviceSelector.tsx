@@ -19,7 +19,7 @@ interface Props {
   ref?: Ref<HTMLButtonElement>
 }
 
-export function DeviceSelector({ ref, ...props }: Props) {
+export function DeviceSelector(props: Props) {
   const options = useDeviceOptions()
   const { lastUsedDevice, setLastUsedDevice, isLoading } = useLastUsedDevice()
   const field = { id: 'report-device', label: 'Device', errorMessage: props.errorMessage }
@@ -55,7 +55,7 @@ export function DeviceSelector({ ref, ...props }: Props) {
           setLastUsedDevice(option.device)
         }}
         options={options}
-        ref={ref}
+        ref={props.ref}
         leftIcon={<MonitorSmartphone className="w-5 h-5" />}
         placeholder="Search for a device..."
         searchPlaceholder="Search for a device..."

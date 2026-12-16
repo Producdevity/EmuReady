@@ -39,7 +39,9 @@ interface Props {
   onSuccess: () => void
 }
 
-export default function BadgeModal({ isOpen, onClose, badge, onSuccess }: Props) {
+export default function BadgeModal(props: Props) {
+  const { isOpen, onClose, badge, onSuccess } = props
+
   const [isSubmitting, setIsSubmitting] = useState(false)
   const isEditing = Boolean(badge)
 

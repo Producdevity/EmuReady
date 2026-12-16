@@ -20,7 +20,8 @@ interface Props {
   className?: string
 }
 
-export function RawgImageSelector({ onImageSelect, onError, ...props }: Props) {
+export function RawgImageSelector(props: Props) {
+  const { onError } = props
   const [searchTerm, setSearchTerm] = useState(props.gameTitle ?? '')
   const [isDirty, setIsDirty] = useState(false)
   const [selectedImage, setSelectedImage] = useState<GameImageOption | null>(null)
@@ -86,7 +87,7 @@ export function RawgImageSelector({ onImageSelect, onError, ...props }: Props) {
 
   const handleImageSelect = (image: GameImageOption) => {
     setSelectedImage(image)
-    onImageSelect(image.url)
+    props.onImageSelect(image.url)
   }
 
   const handleKeyPress = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -147,7 +148,7 @@ export function RawgImageSelector({ onImageSelect, onError, ...props }: Props) {
     }
 
     setSelectedImage(customImage)
-    onImageSelect(customImage.url)
+    props.onImageSelect(customImage.url)
   }
 
   const handleCustomUrlKeyPress = (ev: KeyboardEvent<HTMLInputElement>) => {

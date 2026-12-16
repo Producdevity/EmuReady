@@ -33,7 +33,8 @@ function getImageTypeClassName(imageType: string) {
           : 'bg-gray-600'
 }
 
-export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
+export function IGDBImageSelector(props: Props) {
+  const { onError } = props
   const [searchTerm, setSearchTerm] = useState(props.gameTitle ?? '')
   const [isDirty, setIsDirty] = useState(false)
   const [selectedImage, setSelectedImage] = useState<IGDBImage | null>(null)
@@ -110,7 +111,7 @@ export function IGDBImageSelector({ onImageSelect, onError, ...props }: Props) {
 
   const handleImageSelect = (image: IGDBImage) => {
     setSelectedImage(image)
-    onImageSelect(image.url)
+    props.onImageSelect(image.url)
   }
 
   const isLoading = searchQuery.isLoading || imagesQuery.isLoading

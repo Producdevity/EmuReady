@@ -35,18 +35,20 @@ interface Props<TValue extends string>
 }
 
 /** A choice from a short, fixed list. Use `Autocomplete` for long lists or lists from the server. */
-export function Select<TValue extends string>({
-  label,
-  hideLabel,
-  options,
-  value,
-  onChange,
-  placeholder,
-  size,
-  leftIcon,
-  className,
-  ...selectProps
-}: Props<TValue>) {
+export function Select<TValue extends string>(props: Props<TValue>) {
+  const {
+    label,
+    hideLabel,
+    options,
+    value,
+    onChange,
+    placeholder,
+    size,
+    leftIcon,
+    className,
+    ...selectProps
+  } = props
+
   const generatedId = useId()
   const id = selectProps.id ?? generatedId
 
