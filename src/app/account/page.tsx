@@ -1,6 +1,7 @@
 'use client'
 
 import { useUser, useClerk, SignInButton } from '@clerk/nextjs'
+import Link from 'next/link'
 import { LoadingSpinner } from '@/components/ui'
 
 export default function AccountPage() {
@@ -44,12 +45,12 @@ export default function AccountPage() {
                 Open Account Settings
               </button>
 
-              <a
+              <Link
                 href="/account/data"
                 className="block w-full px-6 py-3 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100 font-medium rounded-lg transition-colors"
               >
                 Download My Data
-              </a>
+              </Link>
 
               <button
                 onClick={() => {

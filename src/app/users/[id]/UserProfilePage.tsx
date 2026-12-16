@@ -330,8 +330,7 @@ function UserDetailsPage() {
                   <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 justify-center lg:justify-start mb-3">
                     <Calendar className="w-4 h-4" />
                     <span className="text-sm">
-                      Joined{' '}
-                      <LocalizedDate date={userQuery.data.createdAt ?? new Date()} format="date" />
+                      Joined <LocalizedDate date={userQuery.data.createdAt} format="date" />
                     </span>
                   </div>
                   {followCountsQuery.data && !blockedByViewer && (

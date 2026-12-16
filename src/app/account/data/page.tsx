@@ -12,6 +12,7 @@ import {
   ThumbsUp,
   User,
 } from 'lucide-react'
+import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { LoadingSpinner } from '@/components/ui'
@@ -185,9 +186,9 @@ export default function DataExportPage() {
         </div>
 
         <div className="text-center">
-          <a href="/account" className="text-blue-600 hover:text-blue-700 text-sm font-medium">
+          <Link href="/account" className="text-blue-600 hover:text-blue-700 text-sm font-medium">
             ← Back to Account Settings
-          </a>
+          </Link>
         </div>
       </div>
     </div>

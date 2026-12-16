@@ -54,16 +54,18 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
     }
   }
 
+  const [now] = useState(() => new Date())
+
   const banBadge = useMemo(() => {
     if (!props.ban.isActive) return { label: 'Lifted', variant: 'default' as const }
 
-    if (props.ban.expiresAt && new Date(props.ban.expiresAt) <= new Date()) {
+    if (props.ban.expiresAt && new Date(props.ban.expiresAt) <= now) {
       return { label: 'Expired', variant: 'warning' as const }
     }
     if (props.ban.expiresAt) return { label: 'Temporary', variant: 'danger' as const }
 
     return { label: 'Permanent', variant: 'danger' as const }
-  }, [props.ban])
+  }, [props.ban, now])
 
   return (
     <div className="space-y-6">
