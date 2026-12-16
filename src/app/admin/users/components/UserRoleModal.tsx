@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type SubmitEvent } from 'react'
 import { Button, Modal } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -51,7 +51,7 @@ function UserRoleModal(props: Props) {
     },
   })
 
-  const handleSubmit = (ev: FormEvent) => {
+  const handleSubmit = (ev: SubmitEvent) => {
     ev.preventDefault()
     updateRoleMutation.mutate({
       userId: props.user.id,

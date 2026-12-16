@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Button, Input, Modal } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -65,7 +65,7 @@ function SystemForm(props: FormProps) {
   const [key, setKey] = useState(props.systemKey)
   const [error, setError] = useState('')
 
-  const handleSubmit = async (ev: FormEvent) => {
+  const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
     if (createSystem.isPending || updateSystem.isPending) return
     setError('')

@@ -8,8 +8,8 @@ export function translatePage(root: Node = document.body) {
 
   for (const text of texts) {
     if (!text.data.trim() || text.parentElement?.closest('font')) continue
-    const outer = document.createElement('font')
-    const inner = document.createElement('font')
+    const outer = document.createElementNS('http://www.w3.org/1999/xhtml', 'font')
+    const inner = document.createElementNS('http://www.w3.org/1999/xhtml', 'font')
     inner.textContent = text.data
     outer.append(inner)
     text.replaceWith(outer)

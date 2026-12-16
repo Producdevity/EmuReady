@@ -2,7 +2,7 @@
 
 import { Copy, Sparkles } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { type FormEvent, useState, useMemo } from 'react'
+import { type SubmitEvent, useState, useMemo } from 'react'
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter'
 import json from 'react-syntax-highlighter/dist/esm/languages/prism/json'
 import { solarizedDarkAtom, solarizedlight } from 'react-syntax-highlighter/dist/esm/styles/prism'
@@ -119,7 +119,7 @@ export function BatchSteamLookup() {
 
   const canSubmit = parsedIds.length > 0
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (parsedIds.length === 0) {

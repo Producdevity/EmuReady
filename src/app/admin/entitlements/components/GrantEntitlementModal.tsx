@@ -1,7 +1,7 @@
 'use client'
 
 import { Search, ShieldPlus } from 'lucide-react'
-import { type FormEvent, useId, useState } from 'react'
+import { type SubmitEvent, useId, useState } from 'react'
 import {
   Autocomplete,
   Button,
@@ -49,7 +49,7 @@ export default function GrantEntitlementModal(props: Props) {
     onError: () => toast.error('Failed to grant entitlement'),
   })
 
-  const handleSubmit = async (ev: FormEvent) => {
+  const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
     if (!userId) return toast.error('Select a user')
     await grantMutation.mutateAsync({

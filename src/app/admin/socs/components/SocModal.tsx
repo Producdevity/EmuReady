@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Button, Input, Modal, ModalCommonButton } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -77,7 +77,7 @@ function SocForm(props: FormProps) {
   const [gpuModel, setGpuModel] = useState(props.socData?.gpuModel ?? '')
   const [error, setError] = useState('')
 
-  const handleSubmit = async (ev: FormEvent) => {
+  const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
     if (createSoC.isPending || updateSoC.isPending) return
     setError('')

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Button, Input, Modal, Autocomplete } from '@/components/ui'
 import { toSocOption, useSocOptions } from '@/features/hardware/soc/client/hooks/useSocOptions'
 import { api } from '@/lib/api'
@@ -62,7 +62,7 @@ function DeviceModalForm(props: FormProps) {
   const [socId, setSocId] = useState(props.deviceData?.socId ?? '')
   const [error, setError] = useState('')
 
-  const handleSubmit = async (ev: FormEvent) => {
+  const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
     setError('')
     try {

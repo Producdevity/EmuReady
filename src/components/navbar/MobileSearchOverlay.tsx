@@ -2,7 +2,7 @@
 
 import { Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Dialog, DialogClose, DialogSurface, DialogTitle, Input } from '@/components/ui'
 import { trackSearch } from '@/lib/analytics'
 
@@ -35,7 +35,7 @@ function SearchForm(props: SearchFormProps) {
   const router = useRouter()
   const [query, setQuery] = useState('')
 
-  function handleSearch(event: FormEvent) {
+  function handleSearch(event: SubmitEvent) {
     event.preventDefault()
     const term = query.trim()
     if (!term) return
