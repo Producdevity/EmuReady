@@ -51,7 +51,6 @@ type FormProps = Omit<Props, 'isOpen'> & {
 }
 
 function PerformanceScaleForm(props: FormProps) {
-  const { createPerformanceScale, updatePerformanceScale } = props
   const active = useRef(false)
   useEffect(() => {
     active.current = true
@@ -66,7 +65,7 @@ function PerformanceScaleForm(props: FormProps) {
 
   const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
-    if (createPerformanceScale.isPending || updatePerformanceScale.isPending) return
+    if (props.createPerformanceScale.isPending || props.updatePerformanceScale.isPending) return
     setError('')
 
     const rankNumber = Number(rank)
@@ -77,14 +76,14 @@ function PerformanceScaleForm(props: FormProps) {
 
     try {
       if (props.editId) {
-        await updatePerformanceScale.mutateAsync({
+        await props.updatePerformanceScale.mutateAsync({
           id: props.editId,
           label,
           description: description.trim() || null,
           rank: rankNumber,
         } satisfies RouterInput['performanceScales']['update'])
       } else {
-        await createPerformanceScale.mutateAsync({
+        await props.createPerformanceScale.mutateAsync({
           label,
           description: description.trim() || null,
           rank: rankNumber,
@@ -158,14 +157,20 @@ function PerformanceScaleForm(props: FormProps) {
           type="button"
           variant="outline"
           onClick={props.onClose}
-          disabled={createPerformanceScale.isPending || updatePerformanceScale.isPending}
+          disabled={
+            props.createPerformanceScale.isPending || props.updatePerformanceScale.isPending
+          }
         >
           Cancel
         </Button>
         <Button
           type="submit"
-          isLoading={createPerformanceScale.isPending || updatePerformanceScale.isPending}
-          disabled={createPerformanceScale.isPending || updatePerformanceScale.isPending}
+          isLoading={
+            props.createPerformanceScale.isPending || props.updatePerformanceScale.isPending
+          }
+          disabled={
+            props.createPerformanceScale.isPending || props.updatePerformanceScale.isPending
+          }
         >
           {props.editId ? 'Save' : 'Create'}
         </Button>

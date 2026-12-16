@@ -99,10 +99,8 @@ interface SortableTemplateOptionItemProps {
 }
 
 function SortableTemplateOptionItem(props: SortableTemplateOptionItemProps) {
-  const { option, fieldIndex, optionIndex, errors, onUpdate, onRemove } = props
-
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: `field-${fieldIndex}-option-${optionIndex}`,
+    id: `field-${props.fieldIndex}-option-${props.optionIndex}`,
   })
 
   const style = {
@@ -124,66 +122,70 @@ function SortableTemplateOptionItem(props: SortableTemplateOptionItemProps) {
       <div className="flex-1">
         <Input
           type="text"
-          value={option.value}
+          value={props.option.value}
           onChange={(ev) => {
-            if (!option.label) {
-              onUpdate(fieldIndex, optionIndex, {
+            if (!props.option.label) {
+              props.onUpdate(props.fieldIndex, props.optionIndex, {
                 label: ev.target.value,
               })
             }
-            onUpdate(fieldIndex, optionIndex, {
+            props.onUpdate(props.fieldIndex, props.optionIndex, {
               value: ev.target.value,
             })
           }}
           aria-label="Option value"
           placeholder="Value"
           maxLength={50}
-          aria-invalid={!!errors[`field-${fieldIndex}-option-${optionIndex}-value`]}
+          aria-invalid={
+            !!props.errors[`field-${props.fieldIndex}-option-${props.optionIndex}-value`]
+          }
           aria-describedby={
-            errors[`field-${fieldIndex}-option-${optionIndex}-value`]
-              ? `field-${fieldIndex}-option-${optionIndex}-value-error`
+            props.errors[`field-${props.fieldIndex}-option-${props.optionIndex}-value`]
+              ? `field-${props.fieldIndex}-option-${props.optionIndex}-value-error`
               : undefined
           }
         />
-        {errors[`field-${fieldIndex}-option-${optionIndex}-value`] && (
+        {props.errors[`field-${props.fieldIndex}-option-${props.optionIndex}-value`] && (
           <p
-            id={`field-${fieldIndex}-option-${optionIndex}-value-error`}
+            id={`field-${props.fieldIndex}-option-${props.optionIndex}-value-error`}
             className="text-red-500 text-xs mt-1"
           >
-            {errors[`field-${fieldIndex}-option-${optionIndex}-value`]}
+            {props.errors[`field-${props.fieldIndex}-option-${props.optionIndex}-value`]}
           </p>
         )}
       </div>
       <div className="flex-1">
         <Input
           type="text"
-          value={option.label}
+          value={props.option.label}
           onChange={(ev) => {
-            if (!option.value) {
-              onUpdate(fieldIndex, optionIndex, {
+            if (!props.option.value) {
+              props.onUpdate(props.fieldIndex, props.optionIndex, {
                 value: ev.target.value,
               })
             }
-            onUpdate(fieldIndex, optionIndex, {
+            props.onUpdate(props.fieldIndex, props.optionIndex, {
               label: ev.target.value,
             })
           }}
           aria-label="Option label"
           placeholder="Label"
           maxLength={100}
-          aria-invalid={!!errors[`field-${fieldIndex}-option-${optionIndex}-label`]}
+          aria-invalid={
+            !!props.errors[`field-${props.fieldIndex}-option-${props.optionIndex}-label`]
+          }
           aria-describedby={
-            errors[`field-${fieldIndex}-option-${optionIndex}-label`]
-              ? `field-${fieldIndex}-option-${optionIndex}-label-error`
+            props.errors[`field-${props.fieldIndex}-option-${props.optionIndex}-label`]
+              ? `field-${props.fieldIndex}-option-${props.optionIndex}-label-error`
               : undefined
           }
         />
-        {errors[`field-${fieldIndex}-option-${optionIndex}-label`] && (
+        {props.errors[`field-${props.fieldIndex}-option-${props.optionIndex}-label`] && (
           <p
-            id={`field-${fieldIndex}-option-${optionIndex}-label-error`}
+            id={`field-${props.fieldIndex}-option-${props.optionIndex}-label-error`}
             className="text-red-500 text-xs mt-1"
           >
-            {errors[`field-${fieldIndex}-option-${optionIndex}-label`]}
+            {props.errors[`field-${props.fieldIndex}-option-${props.optionIndex}-label`]}
           </p>
         )}
       </div>
@@ -192,7 +194,7 @@ function SortableTemplateOptionItem(props: SortableTemplateOptionItemProps) {
         variant="destructive"
         size="sm"
         aria-label="Remove option"
-        onClick={() => onRemove(fieldIndex, optionIndex)}
+        onClick={() => props.onRemove(props.fieldIndex, props.optionIndex)}
       >
         <Trash2 className="h-3 w-3" />
       </Button>
@@ -306,7 +308,6 @@ function TemplateSession(props: Omit<Props, 'isOpen'> & Mutations) {
 }
 
 function TemplateForm(props: FormProps) {
-  const { createMutation, updateMutation } = props
   const active = useRef(false)
   useEffect(() => {
     active.current = true
@@ -318,7 +319,7 @@ function TemplateForm(props: FormProps) {
   const [templateDescription, setTemplateDescription] = useState(props.template?.description ?? '')
   const [fields, setFields] = useState<TemplateField[]>(() => initialFields(props.template))
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
-  const isSubmitting = createMutation.isPending || updateMutation.isPending
+  const isSubmitting = props.createMutation.isPending || props.updateMutation.isPending
 
   const utils = api.useUtils()
 
@@ -485,12 +486,12 @@ function TemplateForm(props: FormProps) {
 
     try {
       if (props.templateIdToEdit) {
-        await updateMutation.mutateAsync({
+        await props.updateMutation.mutateAsync({
           id: props.templateIdToEdit,
           ...templateData,
         })
       } else {
-        await createMutation.mutateAsync(templateData)
+        await props.createMutation.mutateAsync(templateData)
       }
       handleSaved()
     } catch (error) {

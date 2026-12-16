@@ -36,7 +36,7 @@ interface Props {
 }
 
 export function TGDBImageSelector(props: Props) {
-  const { onError } = props
+  const onError = props.onError
   const [searchTerm, setSearchTerm] = useState(props.gameTitle ?? '')
   const [isDirty, setIsDirty] = useState(false)
   const [selectedImage, setSelectedImage] = useState<GameImageOption | null>(null)

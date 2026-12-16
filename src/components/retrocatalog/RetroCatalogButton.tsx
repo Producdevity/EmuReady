@@ -22,10 +22,13 @@ interface Props {
  * Opens device specs in new tab
  */
 export function RetroCatalogButton(props: Props) {
-  const { brandName, modelName, variant = 'pill' } = props
+  const variant = props.variant ?? 'pill'
   const [isHovered, setIsHovered] = useState(false)
 
-  const { exists, url, isLoading } = useRetroCatalogDevice({ brandName, modelName })
+  const { exists, url, isLoading } = useRetroCatalogDevice({
+    brandName: props.brandName,
+    modelName: props.modelName,
+  })
 
   if (isLoading || !exists || !url) return null
 
@@ -54,7 +57,7 @@ export function RetroCatalogButton(props: Props) {
             onClick={handleClick}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
-            aria-label={`View ${brandName} ${modelName} specifications on RetroCatalog`}
+            aria-label={`View ${props.brandName} ${props.modelName} specifications on RetroCatalog`}
             className={cn(
               'inline-flex items-center gap-1.5 px-2 py-1 rounded',
               'text-xs font-medium',
@@ -92,7 +95,7 @@ export function RetroCatalogButton(props: Props) {
             onClick={handleClick}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
-            aria-label={`View ${brandName} ${modelName} specifications on RetroCatalog`}
+            aria-label={`View ${props.brandName} ${props.modelName} specifications on RetroCatalog`}
             className={cn(
               'inline-flex items-center justify-center p-1.5 rounded-md',
               'text-gray-500 dark:text-gray-400',
@@ -123,7 +126,7 @@ export function RetroCatalogButton(props: Props) {
             onClick={handleClick}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
-            aria-label={`View ${brandName} ${modelName} specifications on RetroCatalog`}
+            aria-label={`View ${props.brandName} ${props.modelName} specifications on RetroCatalog`}
             className={cn(
               buttonVariants({ variant: 'outline' }),
               'hover:border-brand-retrocatalog hover:text-brand-retrocatalog',
@@ -157,7 +160,7 @@ export function RetroCatalogButton(props: Props) {
           onClick={handleClick}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
-          aria-label={`View ${brandName} ${modelName} specifications on RetroCatalog`}
+          aria-label={`View ${props.brandName} ${props.modelName} specifications on RetroCatalog`}
           className={cn(
             'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full',
             'text-xs font-medium',

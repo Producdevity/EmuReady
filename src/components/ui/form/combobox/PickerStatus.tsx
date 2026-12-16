@@ -32,7 +32,7 @@ export function PickerStatus(props: Props) {
 }
 
 function getMessage(props: Props): ReactNode {
-  const { results } = props
+  const results = props.results
   if (results.requiredSearchLength) {
     return <p>{`Type at least ${results.requiredSearchLength} characters to search`}</p>
   }

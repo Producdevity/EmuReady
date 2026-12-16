@@ -38,16 +38,15 @@ interface Props {
 }
 
 export default function IGDBGamePreviewModal(props: Props) {
-  const { game, isOpen, onClose, onSelect, systems, isSelecting, existingGames, currentSystemId } =
-    props
+  const game = props.game
   const [selectedSystemId, setSelectedSystemId] = useState('')
   const [activeImageIndex, setActiveImageIndex] = useState(0)
 
   if (!game) return null
 
   const releaseYear = game.releaseDate ? new Date(game.releaseDate).getFullYear() : null
-  const systemIdToUse = currentSystemId || selectedSystemId
-  const existingGameId = systemIdToUse ? existingGames[`${game.name}_${systemIdToUse}`] : null
+  const systemIdToUse = props.currentSystemId || selectedSystemId
+  const existingGameId = systemIdToUse ? props.existingGames[`${game.name}_${systemIdToUse}`] : null
 
   // Helper function to ensure URL has protocol
   const ensureAbsoluteUrl = (url: string): string => {
@@ -78,7 +77,7 @@ export default function IGDBGamePreviewModal(props: Props) {
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={props.isOpen} onOpenChange={props.onClose}>
       <DialogContent className="md:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
@@ -176,7 +175,7 @@ export default function IGDBGamePreviewModal(props: Props) {
               </div>
             )}
 
-            {!currentSystemId && (
+            {!props.currentSystemId && (
               <div>
                 <Autocomplete
                   label="System *"
@@ -184,20 +183,21 @@ export default function IGDBGamePreviewModal(props: Props) {
                   searchPlaceholder="Search systems..."
                   value={selectedSystemId}
                   onChange={(value) => setSelectedSystemId(value ?? '')}
-                  options={systems}
+                  options={props.systems}
                   aria-required
                 />
               </div>
             )}
 
-            {currentSystemId && (
+            {props.currentSystemId && (
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
                   Selected System
                 </label>
                 <div className="px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg">
                   <span className="text-sm font-medium">
-                    {systems.find((s) => s.id === currentSystemId)?.name || 'Unknown System'}
+                    {props.systems.find((s) => s.id === props.currentSystemId)?.name ||
+                      'Unknown System'}
                   </span>
                 </div>
               </div>
@@ -218,8 +218,8 @@ export default function IGDBGamePreviewModal(props: Props) {
             <div className="flex flex-col-reverse sm:flex-row gap-3 pt-4">
               <Button
                 variant="outline"
-                onClick={onClose}
-                disabled={isSelecting}
+                onClick={props.onClose}
+                disabled={props.isSelecting}
                 className="w-full sm:w-auto sm:min-w-[100px]"
               >
                 Cancel
@@ -233,11 +233,11 @@ export default function IGDBGamePreviewModal(props: Props) {
               ) : (
                 <Button
                   onClick={() => {
-                    const systemId = currentSystemId || selectedSystemId
-                    if (systemId) onSelect(systemId)
+                    const systemId = props.currentSystemId || selectedSystemId
+                    if (systemId) props.onSelect(systemId)
                   }}
-                  disabled={(!currentSystemId && !selectedSystemId) || isSelecting}
-                  isLoading={isSelecting}
+                  disabled={(!props.currentSystemId && !selectedSystemId) || props.isSelecting}
+                  isLoading={props.isSelecting}
                   className="w-full sm:flex-1 whitespace-nowrap"
                 >
                   Add Game &amp; Continue

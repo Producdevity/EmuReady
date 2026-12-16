@@ -34,7 +34,7 @@ function getImageTypeClassName(imageType: string) {
 }
 
 export function IGDBImageSelector(props: Props) {
-  const { onError } = props
+  const onError = props.onError
   const [searchTerm, setSearchTerm] = useState(props.gameTitle ?? '')
   const [isDirty, setIsDirty] = useState(false)
   const [selectedImage, setSelectedImage] = useState<IGDBImage | null>(null)

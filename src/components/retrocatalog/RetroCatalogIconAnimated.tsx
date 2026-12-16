@@ -37,7 +37,10 @@ const PRESS_SEQUENCE: ButtonId[] = ['bottom', 'right', 'left', 'top']
  * followed by 360° rotation, then returns to original state
  */
 export function RetroCatalogIconAnimated(props: Props) {
-  const { size = 'md', showAccent = false, animate = true } = props
+  const size = props.size ?? 'md'
+  const showAccent = props.showAccent ?? false
+  const animate = props.animate ?? true
+  const onAnimationComplete = props.onAnimationComplete
 
   // Animation controllers
   const rootControls = useAnimation()
@@ -68,7 +71,7 @@ export function RetroCatalogIconAnimated(props: Props) {
       typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     if (prefersReducedMotion) {
-      props.onAnimationComplete?.()
+      onAnimationComplete?.()
       return
     }
 
@@ -155,7 +158,7 @@ export function RetroCatalogIconAnimated(props: Props) {
       // Reset rotation for potential future animations
       rootControls.set({ rotate: 0 })
 
-      props.onAnimationComplete?.()
+      onAnimationComplete?.()
     }
 
     runAnimation().catch(() => {
@@ -165,7 +168,15 @@ export function RetroCatalogIconAnimated(props: Props) {
     return () => {
       cancelled = true
     }
-  }, [animate, bottomControls, leftControls, topControls, rightControls, rootControls, props])
+  }, [
+    animate,
+    bottomControls,
+    leftControls,
+    topControls,
+    rightControls,
+    rootControls,
+    onAnimationComplete,
+  ])
 
   return (
     <motion.svg

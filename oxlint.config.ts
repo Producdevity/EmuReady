@@ -111,6 +111,12 @@ const destructuredProps: Selector = {
   message: 'Take props as `props: Props` and read them as props.foo.',
 }
 
+const destructuredPropsInBody: Selector = {
+  selector:
+    "VariableDeclarator[init.type='Identifier'][init.name='props'] > ObjectPattern.id:not(:has(> RestElement))",
+  message: 'Read props as props.foo. Destructure props only to collect ...rest for forwarding.',
+}
+
 const jsxContent = ':matches(JSXElement, JSXFragment) > JSXExpressionContainer'
 const conditionalTextMessage =
   'Build the whole text in one string or give this part its own element. Conditional text crashes translated pages.'
@@ -162,7 +168,12 @@ const legacyRepositoryBase: Selector = {
 }
 
 const sourceRules = [zAny, inlineProcedureSchema, rawTrpcError, topLevelArrowFunction]
-const componentRules = [...sourceRules, destructuredProps, ...conditionalText]
+const componentRules = [
+  ...sourceRules,
+  destructuredProps,
+  destructuredPropsInBody,
+  ...conditionalText,
+]
 const featureServerRules = [...sourceRules, rawServerError, legacyRepositoryBase]
 
 function restrictSyntax(selectors: Selector[]): DummyRuleMap {

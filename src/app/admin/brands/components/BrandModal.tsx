@@ -50,7 +50,6 @@ type FormProps = Omit<Props, 'isOpen'> & {
 }
 
 function BrandForm(props: FormProps) {
-  const { createBrand, updateBrand } = props
   const active = useRef(false)
   useEffect(() => {
     active.current = true
@@ -63,16 +62,16 @@ function BrandForm(props: FormProps) {
 
   const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
-    if (createBrand.isPending || updateBrand.isPending) return
+    if (props.createBrand.isPending || props.updateBrand.isPending) return
     setError('')
     try {
       if (props.editId) {
-        await updateBrand.mutateAsync({
+        await props.updateBrand.mutateAsync({
           id: props.editId,
           name,
         } satisfies RouterInput['deviceBrands']['update'])
       } else {
-        await createBrand.mutateAsync({
+        await props.createBrand.mutateAsync({
           name,
         } satisfies RouterInput['deviceBrands']['create'])
       }
@@ -110,14 +109,14 @@ function BrandForm(props: FormProps) {
           type="button"
           variant="ghost"
           onClick={props.onClose}
-          disabled={createBrand.isPending || updateBrand.isPending}
+          disabled={props.createBrand.isPending || props.updateBrand.isPending}
         >
           Cancel
         </Button>
         <Button
           type="submit"
-          isLoading={createBrand.isPending || updateBrand.isPending}
-          disabled={createBrand.isPending || updateBrand.isPending}
+          isLoading={props.createBrand.isPending || props.updateBrand.isPending}
+          disabled={props.createBrand.isPending || props.updateBrand.isPending}
         >
           {props.editId ? 'Save' : 'Create'}
         </Button>
