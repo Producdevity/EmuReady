@@ -25,7 +25,9 @@ function Resolution(props: { decimals?: number; isRequired?: boolean; initial?: 
   )
 }
 
-const getNumberField = () => screen.getByRole('spinbutton', { name: 'Resolution' })
+function getNumberField() {
+  return screen.getByRole('spinbutton', { name: 'Resolution' })
+}
 
 describe('RangeInput', () => {
   it('accepts a number whose first digits are below the minimum', async () => {

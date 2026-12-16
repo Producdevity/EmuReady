@@ -31,7 +31,9 @@ function mount(props: Partial<ComponentProps<typeof FlagReportButton>> = {}) {
   return { onSuccess, user: userEvent.setup() }
 }
 
-const submit = () => screen.getByRole('button', { name: 'Submit Report' })
+function submit() {
+  return screen.getByRole('button', { name: 'Submit Report' })
+}
 
 beforeEach(() => {
   flagHandheld.mockReset().mockReturnValue({})

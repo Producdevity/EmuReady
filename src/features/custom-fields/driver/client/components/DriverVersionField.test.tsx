@@ -17,11 +17,13 @@ const turnip: DriverRelease = {
   label: 'Known Turnip release',
   value: 'Known Turnip release|||known.zip',
 }
-const page = (releases: DriverRelease[]): DriverVersionsPage => ({
-  releases,
-  rateLimited: false,
-  hasMore: false,
-})
+function page(releases: DriverRelease[]): DriverVersionsPage {
+  return {
+    releases,
+    rateLimited: false,
+    hasMore: false,
+  }
+}
 
 interface Props {
   driver?: string
@@ -61,8 +63,12 @@ function mount(props: Props = {}) {
   return userEvent.setup()
 }
 
-const getField = () => screen.getByRole('combobox', { name: /^Graphics Driver/, hidden: true })
-const getSearch = () => screen.getByPlaceholderText('Search or type a driver...')
+function getField() {
+  return screen.getByRole('combobox', { name: /^Graphics Driver/, hidden: true })
+}
+function getSearch() {
+  return screen.getByPlaceholderText('Search or type a driver...')
+}
 
 async function expectSubmitted(user: ReturnType<typeof userEvent.setup>, driver: string) {
   await user.click(screen.getByRole('button', { name: 'Submit' }))

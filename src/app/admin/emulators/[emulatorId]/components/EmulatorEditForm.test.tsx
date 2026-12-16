@@ -46,7 +46,9 @@ function openForm(overrides: Partial<typeof emulator> = {}) {
   })
 }
 
-const saveButton = () => screen.getByRole('button', { name: 'Save Changes' })
+function saveButton() {
+  return screen.getByRole('button', { name: 'Save Changes' })
+}
 
 function enter(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } })

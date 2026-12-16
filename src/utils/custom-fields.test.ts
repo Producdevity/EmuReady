@@ -94,10 +94,12 @@ describe('parseCustomFieldOptions', () => {
 const version = { id: 'version', isRequired: false, defaultValue: null }
 const cache = { id: 'cache', isRequired: false, defaultValue: true }
 const scale = { id: 'scale', isRequired: true, defaultValue: 100 }
-const answer = (customFieldDefinitionId: string, value?: unknown) => ({
-  customFieldDefinitionId,
-  value,
-})
+function answer(customFieldDefinitionId: string, value?: unknown) {
+  return {
+    customFieldDefinitionId,
+    value,
+  }
+}
 
 describe('getCustomFieldFormValues', () => {
   it('uses the default of a new field and leaves a field without one empty', () => {

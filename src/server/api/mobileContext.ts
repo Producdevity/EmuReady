@@ -37,7 +37,7 @@ type CreateMobileContextOptions = {
   headers?: Headers
 }
 
-const createInnerMobileContext = (opts: CreateMobileContextOptions) => {
+function createInnerMobileContext(opts: CreateMobileContextOptions) {
   return {
     session: opts.session,
     viewerId: opts.session?.user.id ?? null,
@@ -179,7 +179,7 @@ async function createAuthenticatedContext(clerkUserId: string | null, headers: H
   return createInnerMobileContext({ session, apiKey, headers })
 }
 
-export const createMobileTRPCFetchContext = async (opts: FetchCreateContextFnOptions) => {
+export async function createMobileTRPCFetchContext(opts: FetchCreateContextFnOptions) {
   const headers = opts.req.headers
 
   const clerkUserId = await resolveClerkSessionFromHeaders(headers)

@@ -47,7 +47,7 @@ export async function OPTIONS(request: NextRequest) {
   })
 }
 
-const handler = async (req: NextRequest) => {
+async function handler(req: NextRequest) {
   const corsHeaders = getTRPCCorsHeaders(req)
 
   try {

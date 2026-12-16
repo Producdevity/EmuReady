@@ -16,7 +16,9 @@ const authors = [
 ]
 
 const loadVotes = vi.fn()
-const getAuthorField = () => screen.getByRole('combobox', { name: 'Author' })
+function getAuthorField() {
+  return screen.getByRole('combobox', { name: 'Author' })
+}
 
 function mount() {
   render(<VoteAuthorSection />, {

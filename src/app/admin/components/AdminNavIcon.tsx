@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 
-const getAdminNavIcon = (href: string, className: string) => {
+function getAdminNavIcon(href: string, className: string) {
   if (href.includes(ADMIN_ROUTES.CPUS)) return <Cpu className={className} />
   if (href.includes(ADMIN_ROUTES.GPUS)) return <HardDrive className={className} />
   if (href.includes(ADMIN_ROUTES.SOCS)) return <Microchip className={className} />

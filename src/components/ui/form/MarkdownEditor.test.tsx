@@ -12,7 +12,9 @@ function Harness(props: Partial<EditorProps>) {
   return <MarkdownEditor label="Notes" {...props} value={value} onChange={setValue} />
 }
 
-const getText = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' })
+function getText() {
+  return screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' })
+}
 
 describe('MarkdownEditor', () => {
   it('links its label and its error to the field', () => {

@@ -5,7 +5,7 @@ import { createAppRouterTRPCContext } from '@/server/api/trpc'
 import { getTRPCResponseCacheHeaders } from '@/server/api/trpc-cache'
 import { reportTRPCError } from '@/server/api/trpc-errors'
 
-const handler = async (req: NextRequest) => {
+async function handler(req: NextRequest) {
   return fetchRequestHandler({
     endpoint: '/api/trpc',
     req,

@@ -76,7 +76,9 @@ function clientsOf(spy: MockInstance): unknown[] {
 }
 
 const NOW = new Date('2026-12-08T12:00:00Z').getTime()
-const now = () => NOW
+function now() {
+  return NOW
+}
 
 const tx = {}
 const prisma = {

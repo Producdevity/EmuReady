@@ -26,7 +26,9 @@ function Form(props: { performanceId?: number }) {
   )
 }
 
-const getField = () => screen.getByRole('combobox', { name: 'Performance' })
+function getField() {
+  return screen.getByRole('combobox', { name: 'Performance' })
+}
 
 describe('PerformanceSelector', () => {
   it('changes a saved rating more than once', async () => {

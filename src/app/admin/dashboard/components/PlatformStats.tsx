@@ -12,7 +12,7 @@ export const timeRangeLabels: Record<TimeRange, string> = {
   '7d': 'Last 7 days',
 }
 
-const getTrendColor = (change: number) => {
+function getTrendColor(change: number) {
   if (change > 0) return 'text-green-600 dark:text-green-400'
   if (change < 0) return 'text-red-600 dark:text-red-400'
   return 'text-gray-600 dark:text-gray-400'
