@@ -11,6 +11,16 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{js,ts,jsx,tsx}'],
     exclude: [...configDefaults.exclude, 'playwright.config.ts', '**/.agents/**'],
     pool: 'threads',
+    // `vitest run --changed` (the pre-push hook) runs the whole suite when one of these changes.
+    forceRerunTriggers: [
+      '**/package.json',
+      '**/pnpm-lock.yaml',
+      '**/{vitest,vite}.config.*',
+      '**/tsconfig.json',
+      '**/src/test/**',
+      '**/prisma/schema.prisma',
+      '**/prisma/sql/**',
+    ],
     fileParallelism: false,
     typecheck: {
       enabled: false,
