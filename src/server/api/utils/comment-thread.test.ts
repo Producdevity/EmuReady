@@ -17,7 +17,9 @@ function comment(
   }
 }
 
-const ids = (comments: { id: string }[]) => comments.map((item) => item.id)
+function ids(comments: { id: string }[]) {
+  return comments.map((item) => item.id)
+}
 
 describe('buildCommentThread', () => {
   it('nests replies under their comment, oldest reply first', () => {

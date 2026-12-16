@@ -1,7 +1,7 @@
 'use client'
 
 import { useUser, SignInButton } from '@clerk/nextjs'
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, type SubmitEvent, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
@@ -34,7 +34,7 @@ export function GenericCommentForm(props: Props) {
 
   const isLoading = props.isCreating || props.isUpdating
 
-  const handleSubmit = async (ev: FormEvent) => {
+  const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
 
     if (!user?.id) {

@@ -6,17 +6,15 @@ import {
   isInAppEnabledByDefault,
   NOTIFICATION_CATEGORY_BY_TYPE,
 } from '@/features/notifications/shared/notification-types'
-import {
-  MobileNotificationPageSchema,
-  MobileNotificationPreferenceTypeSchema,
-  NotificationPreferenceSchema,
-} from '@/features/notifications/shared/notifications.schemas'
+import { MobileNotificationPageSchema } from '@/features/notifications/shared/notifications.schemas'
 import { MutationSuccessSchema } from '@/schemas/common'
 import {
   GetNotificationsSchema,
   MarkNotificationReadSchema,
+  MobileNotificationPreferenceTypeListSchema,
   UpdateNotificationPreferenceMobileSchema,
 } from '@/schemas/mobile'
+import { NotificationPreferenceListSchema } from '@/schemas/notification'
 import { createMobileTRPCRouter, mobileProtectedProcedure } from '@/server/api/mobileContext'
 import { NotificationPreferencesRepository } from '@/server/repositories/notification-preferences.repository'
 
@@ -76,13 +74,13 @@ export const mobileNotificationsRouter = createMobileTRPCRouter({
 
   preferences: createMobileTRPCRouter({
     get: mobileProtectedProcedure
-      .output(z.array(NotificationPreferenceSchema))
+      .output(NotificationPreferenceListSchema)
       .query(async ({ ctx }) =>
         new NotificationPreferencesRepository(ctx.prisma).list(ctx.session.user.id),
       ),
     types: createMobileTRPCRouter({
       get: mobileProtectedProcedure
-        .output(z.array(MobileNotificationPreferenceTypeSchema))
+        .output(MobileNotificationPreferenceTypeListSchema)
         .query(({ ctx }) =>
           listNotificationPreferenceItems(ctx.session.user.role).map((item) => ({
             type: item.type,

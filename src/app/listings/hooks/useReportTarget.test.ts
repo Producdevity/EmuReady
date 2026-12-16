@@ -14,12 +14,14 @@ const emulator: EmulatorChoice = {
   logo: null,
   systems: [system],
 }
-const game = (id: string, title = id): GameChoice => ({
-  id,
-  title,
-  status: ApprovalStatus.APPROVED,
-  system,
-})
+function game(id: string, title = id): GameChoice {
+  return {
+    id,
+    title,
+    status: ApprovalStatus.APPROVED,
+    system,
+  }
+}
 
 const loadGame = vi.fn<(input: unknown) => Promise<GameChoice>>()
 

@@ -25,6 +25,8 @@ interface Props {
 }
 
 function ProfileHeader(props: Props) {
+  const joinedAt = props.profileData?.createdAt ?? props.clerkUser.createdAt
+
   return (
     <motion.div
       initial={{ opacity: 0, y: -20 }}
@@ -130,14 +132,7 @@ function ProfileHeader(props: Props) {
                   <span className="text-blue-100 font-medium">Joined</span>
                 </div>
                 <p className="text-white text-lg font-semibold">
-                  {props.profileData?.createdAt ? (
-                    <LocalizedDate date={props.profileData.createdAt} format="monthYear" />
-                  ) : (
-                    <LocalizedDate
-                      date={props.clerkUser.createdAt ?? new Date()}
-                      format="monthYear"
-                    />
-                  )}
+                  {joinedAt && <LocalizedDate date={joinedAt} format="monthYear" />}
                 </p>
               </motion.div>
 

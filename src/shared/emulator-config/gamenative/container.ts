@@ -6,5 +6,5 @@ export function findContainerVariant(
   wineVersion: unknown,
 ): ContainerVariant {
   if (containerVariant === 'glibc' || containerVariant === 'bionic') return containerVariant
-  return String(wineVersion ?? '').startsWith('wine-') ? 'glibc' : 'bionic'
+  return typeof wineVersion === 'string' && wineVersion.startsWith('wine-') ? 'glibc' : 'bionic'
 }

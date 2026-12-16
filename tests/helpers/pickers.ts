@@ -3,7 +3,9 @@ import type { Locator, Page } from '@playwright/test'
 
 type Name = string | RegExp
 
-const byName = (name: Name) => ({ name, exact: typeof name === 'string' })
+function byName(name: Name) {
+  return { name, exact: typeof name === 'string' }
+}
 
 export function getPicker(page: Page, name: Name): Locator {
   return page.getByRole('combobox', byName(name)).and(page.locator('button'))

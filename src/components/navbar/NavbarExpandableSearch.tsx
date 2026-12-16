@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, useRef, useEffect, type SubmitEvent, type KeyboardEvent } from 'react'
 import { trackSearch } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +35,7 @@ function NavbarExpandableSearch() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [isExpanded, searchQuery])
 
-  function handleSearch(e: FormEvent<HTMLFormElement>) {
+  function handleSearch(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     const trimmedQuery = searchQuery.trim()
     if (trimmedQuery) {

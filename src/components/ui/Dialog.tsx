@@ -14,15 +14,15 @@ export function useIsInsideDialog() {
   return useContext(InsideDialogContext)
 }
 
-export function Dialog({ ...props }: ComponentProps<typeof DialogPrimitive.Root>) {
+export function Dialog(props: ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 
-export function DialogTrigger({ ...props }: ComponentProps<typeof DialogPrimitive.Trigger>) {
+export function DialogTrigger(props: ComponentProps<typeof DialogPrimitive.Trigger>) {
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
 }
 
-export function DialogClose({ ...props }: ComponentProps<typeof DialogPrimitive.Close>) {
+export function DialogClose(props: ComponentProps<typeof DialogPrimitive.Close>) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
@@ -34,24 +34,25 @@ interface DialogSurfaceProps extends ComponentProps<typeof DialogPrimitive.Conte
 }
 
 /** The base of every dialog. It only closes on its own backdrop, never on a toast or a banner. */
-export function DialogSurface({
-  closeOnBackdropClick = true,
-  closeOnEscape = true,
-  overlayClassName,
-  areaClassName,
-  className,
-  children,
-  onOpenAutoFocus,
-  onCloseAutoFocus,
-  ...props
-}: DialogSurfaceProps) {
+export function DialogSurface(props: DialogSurfaceProps) {
+  const {
+    closeOnBackdropClick,
+    closeOnEscape,
+    overlayClassName,
+    areaClassName,
+    className,
+    children,
+    onOpenAutoFocus,
+    onCloseAutoFocus,
+    ...rest
+  } = props
   const backdropRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLDivElement>(null)
   const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus })
 
   function handleInteractOutside(event: Event) {
     const isBackdrop = event.target === backdropRef.current || event.target === areaRef.current
-    if (!closeOnBackdropClick || !isBackdrop) event.preventDefault()
+    if (closeOnBackdropClick === false || !isBackdrop) event.preventDefault()
   }
 
   return (
@@ -70,10 +71,10 @@ export function DialogSurface({
             className={cn('outline-hidden', className)}
             onInteractOutside={handleInteractOutside}
             onEscapeKeyDown={(event) => {
-              if (!closeOnEscape) event.preventDefault()
+              if (closeOnEscape === false) event.preventDefault()
             }}
             {...returnFocus}
-            {...props}
+            {...rest}
           >
             <InsideDialogContext value={true}>{children}</InsideDialogContext>
           </DialogPrimitive.Content>
@@ -83,24 +84,23 @@ export function DialogSurface({
   )
 }
 
-export function DialogContent({
-  className,
-  children,
-  showCloseButton = true,
-  ...props
-}: DialogSurfaceProps & {
-  showCloseButton?: boolean
-}) {
+export function DialogContent(
+  props: DialogSurfaceProps & {
+    showCloseButton?: boolean
+  },
+) {
+  const { className, children, showCloseButton, ...rest } = props
+
   return (
     <DialogSurface
       className={cn(
         'bg-background data-[state=open]:animate-in data-[state=open]:zoom-in-95 relative grid max-h-full w-full max-w-lg gap-4 overflow-y-auto rounded-lg border p-6 shadow-lg duration-200 motion-reduce:animate-none',
         className,
       )}
-      {...props}
+      {...rest}
     >
       {children}
-      {showCloseButton && (
+      {showCloseButton !== false && (
         <DialogPrimitive.Close
           data-slot="dialog-close"
           aria-label="Close"
@@ -113,45 +113,50 @@ export function DialogContent({
   )
 }
 
-export function DialogHeader({ className, ...props }: ComponentProps<'div'>) {
+export function DialogHeader(props: ComponentProps<'div'>) {
+  const { className, ...rest } = props
+
   return (
     <div
       data-slot="dialog-header"
       className={cn('flex flex-col gap-2 pr-8', className)}
-      {...props}
+      {...rest}
     />
   )
 }
 
-export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
+export function DialogFooter(props: ComponentProps<'div'>) {
+  const { className, ...rest } = props
+
   return (
     <div
       data-slot="dialog-footer"
       className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
-      {...props}
+      {...rest}
     />
   )
 }
 
-export function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
+export function DialogTitle(props: ComponentProps<typeof DialogPrimitive.Title>) {
+  const { className, ...rest } = props
+
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn('text-lg leading-none font-semibold', className)}
-      {...props}
+      {...rest}
     />
   )
 }
 
-export function DialogDescription({
-  className,
-  ...props
-}: ComponentProps<typeof DialogPrimitive.Description>) {
+export function DialogDescription(props: ComponentProps<typeof DialogPrimitive.Description>) {
+  const { className, ...rest } = props
+
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn('text-muted-foreground text-sm', className)}
-      {...props}
+      {...rest}
     />
   )
 }

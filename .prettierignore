@@ -21,7 +21,6 @@ pnpm-lock.yaml
 /temp
 
 # Configuration files
-.eslintignore
 .prettierignore
 
 # IDE and editor directories

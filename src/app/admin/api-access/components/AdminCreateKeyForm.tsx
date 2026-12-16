@@ -1,4 +1,4 @@
-import { type FormEvent, useMemo, useState } from 'react'
+import { type SubmitEvent, useMemo, useState } from 'react'
 import { Autocomplete, Button, Input, Toggle } from '@/components/ui'
 import { API_KEY_LIMITS } from '@/data/constants'
 import { useUserOptions } from '@/features/users/client/hooks/useUserOptions'
@@ -94,7 +94,7 @@ export function AdminCreateKeyForm(props: Props) {
     setDateError(null)
   }
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!formState.userId) {
       toast.error('A target user is required to create a key.')

@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useId, useState } from 'react'
+import { type SubmitEvent, useId, useState } from 'react'
 import { Button, Modal, Select, TextArea } from '@/components/ui'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
@@ -35,7 +35,7 @@ export function FlagReportDialog(props: Props) {
   const isPending = flagHandheldReport.isPending || flagPcReport.isPending
   const isDescriptionRequired = reason === ReportReason.OTHER
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
     setError('')
 

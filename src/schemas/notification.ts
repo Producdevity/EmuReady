@@ -4,6 +4,8 @@ import { announcementNotificationTypeSchema } from '@/features/notifications/sha
 import {
   InternalPathSchema,
   NotificationIdSchema,
+  NotificationPreferenceItemSchema,
+  NotificationPreferenceSchema,
 } from '@/features/notifications/shared/notifications.schemas'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { NotificationCategory, NotificationType } from '@orm'
@@ -16,6 +18,10 @@ export const GetNotificationsSchema = z
     category: z.enum(NotificationCategory).optional(),
   })
   .superRefine(refinePaginationOffset)
+
+export const NotificationPreferenceListSchema = z.array(NotificationPreferenceSchema)
+
+export const NotificationPreferenceItemListSchema = z.array(NotificationPreferenceItemSchema)
 
 export const UpdateNotificationPreferenceSchema = z.object({
   type: z.enum(NotificationType),

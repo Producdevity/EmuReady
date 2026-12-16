@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Shield,
 } from 'lucide-react'
+import { useState } from 'react'
 import { type z } from 'zod'
 import { Button, Card, Input, LoadingSpinner, TextArea, useConfirmDialog } from '@/components/ui'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
@@ -26,6 +27,7 @@ const localHosts = ['localhost', '127.0.0.1']
 const allowedHosts = [...localHosts, 'staging.emuready.com', 'dev.emuready.com']
 
 export default function TestingPage() {
+  const [today] = useState(() => new Date().toLocaleDateString())
   const [session, setSession] = useLocalStorage(
     'emuready-test-results',
     initialSession,
@@ -262,7 +264,7 @@ export default function TestingPage() {
             </div>
             <div>
               <label className="block text-sm font-medium mb-2">Testing Date</label>
-              <Input value={new Date().toLocaleDateString()} disabled />
+              <Input value={today} disabled />
             </div>
             <div>
               <label className="block text-sm font-medium mb-2">Overall Progress</label>

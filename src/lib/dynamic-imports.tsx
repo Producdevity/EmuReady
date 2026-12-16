@@ -1,11 +1,13 @@
 import dynamic from 'next/dynamic'
 import { LoadingSpinner } from '@/components/ui'
 
-const LoadingFallback = () => (
-  <div className="flex items-center justify-center p-4">
-    <LoadingSpinner />
-  </div>
-)
+function LoadingFallback() {
+  return (
+    <div className="flex items-center justify-center p-4">
+      <LoadingSpinner />
+    </div>
+  )
+}
 
 export const MarkdownEditor = dynamic(
   () =>

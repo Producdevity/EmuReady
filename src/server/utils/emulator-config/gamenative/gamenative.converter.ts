@@ -25,7 +25,10 @@ const DEFAULT_GRAPHICS_DRIVER_CONFIG = parseConfigString(
 )
 
 function readAnswer(answers: Answers, fieldName: string): string {
-  return String(answers.get(fieldName) ?? '').trim()
+  const answer = answers.get(fieldName)
+  if (typeof answer === 'string') return answer.trim()
+  if (typeof answer === 'number' || typeof answer === 'boolean') return String(answer)
+  return ''
 }
 
 function buildDxWrapperConfig(

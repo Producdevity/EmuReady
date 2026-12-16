@@ -36,8 +36,9 @@ interface Props {
   showActiveFilters?: boolean
 }
 
-const filterPcSystems = (systems: System[]): System[] =>
-  systems.filter((system) => system.key !== 'microsoft_windows')
+function filterPcSystems(systems: System[]): System[] {
+  return systems.filter((system) => system.key !== 'microsoft_windows')
+}
 
 export default function PcFiltersContent(props: Props) {
   const handleMinMemoryChange = (ev: ChangeEvent<HTMLInputElement>) => {

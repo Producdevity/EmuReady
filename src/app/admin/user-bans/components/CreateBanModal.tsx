@@ -2,7 +2,7 @@
 
 import { useUser } from '@clerk/nextjs'
 import { AlertTriangle, ExternalLink, Search, ShieldOff } from 'lucide-react'
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { type SubmitEvent, useEffect, useId, useRef, useState } from 'react'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import {
   Autocomplete,
@@ -80,6 +80,7 @@ function CreateBanForm(props: FormProps) {
   const { user: clerkUser } = useUser()
   const fieldId = useId()
   const userOptions = useUserOptions()
+  const [minDate] = useState(() => new Date().toISOString().split('T')[0])
   const [chosenUser, setChosenUser] = useState<BanTarget | null>(null)
   const [reason, setReason] = useState('')
   const [notes, setNotes] = useState('')
@@ -112,7 +113,7 @@ function CreateBanForm(props: FormProps) {
 
   const createBanMutation = props.mutation
 
-  const handleSubmit = async (ev: FormEvent) => {
+  const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
     if (createBanMutation.isPending) return
 
@@ -163,8 +164,6 @@ function CreateBanForm(props: FormProps) {
       logger.error('Failed to create user ban:', error)
     }
   }
-
-  const minDate = new Date().toISOString().split('T')[0]
 
   if (props.isOpen && currentUserQuery.isSuccess && !canManageUserBans) {
     return (

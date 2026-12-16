@@ -20,7 +20,7 @@ interface Props {
 export function GameImageViewer(props: Props) {
   const [selectedType, setSelectedType] = useState(props.initialImageType)
   const [failedTypes, setFailedTypes] = useState<GameImageType[]>([])
-  const { onImageClick } = props
+  const onImageClick = props.onImageClick
 
   const images = getGameImages(props.game).filter((image) => !failedTypes.includes(image.type))
   const activeImage = images.find((image) => image.type === selectedType) ?? images[0]

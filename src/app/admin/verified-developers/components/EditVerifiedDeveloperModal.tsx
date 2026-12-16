@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Autocomplete, Button, Modal, TextArea } from '@/components/ui'
 import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { api } from '@/lib/api'
@@ -60,7 +60,7 @@ function VerifiedDeveloperForm(props: FormProps) {
 
   const updateVerifiedDeveloperMutation = props.mutation
 
-  const handleSubmit = async (ev: FormEvent) => {
+  const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
     if (updateVerifiedDeveloperMutation.isPending) return
     setError('')

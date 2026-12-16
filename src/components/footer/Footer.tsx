@@ -1,8 +1,6 @@
-'use client'
-
 import { Heart } from 'lucide-react'
+import { cacheLife } from 'next/cache'
 import Link from 'next/link'
-import { useState } from 'react'
 import { CookieSettingsButton } from '@/components/CookieSettingsButton'
 import { FooterAppLinks } from '@/components/footer/components/FooterAppLinks'
 import { FooterKofiButton } from '@/components/footer/components/FooterKofiButton'
@@ -10,13 +8,15 @@ import { FooterLink } from '@/components/footer/components/FooterLink'
 import { FooterPatreonButton } from '@/components/footer/components/FooterPatreonButton'
 import { GitHubIcon } from '@/components/icons'
 import { ThemeSelect } from '@/components/ui'
-import useMounted from '@/hooks/useMounted'
 import { env } from '@/lib/env'
 
-function Footer() {
-  const mounted = useMounted()
-  const [copyrightYear] = useState(() => new Date().getUTCFullYear())
+async function CopyrightYear() {
+  'use cache'
+  cacheLife('days')
+  return new Date().getUTCFullYear()
+}
 
+function Footer() {
   return (
     <footer className="relative overflow-hidden">
       <div className="absolute inset-0 -z-10">
@@ -150,9 +150,7 @@ function Footer() {
           <div className="relative pt-8 border-t border-gray-200/50 dark:border-gray-700/50">
             <div className="text-center">
               <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
-                {mounted
-                  ? `© ${copyrightYear} EmuReady. All rights reserved.`
-                  : '© EmuReady. All rights reserved.'}
+                © <CopyrightYear /> EmuReady. All rights reserved.
               </p>
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50">
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />

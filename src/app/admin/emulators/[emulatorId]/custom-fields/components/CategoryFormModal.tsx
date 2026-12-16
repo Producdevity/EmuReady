@@ -48,7 +48,6 @@ type FormProps = Omit<Props, 'isOpen'> & {
 }
 
 function CategoryForm(props: FormProps) {
-  const { createMutation, updateMutation } = props
   const active = useRef(false)
   useEffect(() => {
     active.current = true
@@ -62,7 +61,7 @@ function CategoryForm(props: FormProps) {
   const utils = api.useUtils()
 
   async function handleSubmit() {
-    if (createMutation.isPending || updateMutation.isPending) return
+    if (props.createMutation.isPending || props.updateMutation.isPending) return
     if (!name.trim()) {
       setError('Category name is required')
       return
@@ -70,12 +69,12 @@ function CategoryForm(props: FormProps) {
 
     try {
       if (props.categoryToEdit) {
-        await updateMutation.mutateAsync({
+        await props.updateMutation.mutateAsync({
           id: props.categoryToEdit.id,
           name: name.trim(),
         })
       } else {
-        await createMutation.mutateAsync({
+        await props.createMutation.mutateAsync({
           emulatorId: props.emulatorId,
           name: name.trim(),
         })
@@ -93,7 +92,7 @@ function CategoryForm(props: FormProps) {
     }
   }
 
-  const isLoading = createMutation.isPending || updateMutation.isPending
+  const isLoading = props.createMutation.isPending || props.updateMutation.isPending
 
   return (
     <div className="space-y-4">

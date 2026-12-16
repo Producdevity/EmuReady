@@ -8,7 +8,9 @@ interface Props extends Omit<ComponentProps<'textarea'>, 'children'> {
 }
 
 /** `className` styles the field's border box, `inputClassName` the text inside it. */
-export function TextArea({ size, className, inputClassName, ...textAreaProps }: Props) {
+export function TextArea(props: Props) {
+  const { size, className, inputClassName, ...textAreaProps } = props
+
   return (
     <FieldShell className={className}>
       <textarea

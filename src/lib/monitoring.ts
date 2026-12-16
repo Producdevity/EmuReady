@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/nextjs'
 import { readStoredCookiePreferences } from '@/lib/consent'
 
 type Integration = Parameters<typeof Sentry.addIntegration>[0]
+type StreamedSpan = Parameters<NonNullable<Sentry.BrowserOptions['beforeSendSpan']>>[0]
 
 const TRACES_SAMPLE_RATE = 0.1
 
@@ -39,18 +40,22 @@ export function monitoringIntegrations(defaults: Integration[]): Integration[] {
   return hasPerformanceConsent() ? [...integrations, Sentry.replayIntegration()] : integrations
 }
 
+function stripQuery(url: string): string {
+  return url.replace(/[?#].*$/, '')
+}
+
 function stripUrlQueries(fields: Record<string, unknown> | undefined): void {
   if (!fields) return
   for (const name of URL_FIELDS) {
     const value = fields[name]
-    if (typeof value === 'string') fields[name] = value.replace(/[?#].*$/, '')
+    if (typeof value === 'string') fields[name] = stripQuery(value)
   }
 }
 
 /** Query strings hold search text and API input. */
 export function stripEventQueries<E extends Sentry.Event>(event: E): E {
   if (event.request) {
-    event.request.url = event.request.url?.replace(/[?#].*$/, '')
+    event.request.url = event.request.url && stripQuery(event.request.url)
     delete event.request.query_string
     stripUrlQueries(event.request.headers)
   }
@@ -75,6 +80,24 @@ export function isThirdPartyError(event: Sentry.Event): boolean {
 export function stripDataQueries<T extends { data?: Record<string, unknown> }>(item: T): T {
   stripUrlQueries(item.data)
   return item
+}
+
+/** A span attribute is either its raw value or `{ value, unit }`. */
+export function stripSpanQueries(span: StreamedSpan): StreamedSpan {
+  for (const name of URL_FIELDS) {
+    const attribute: unknown = span.attributes[name]
+    if (typeof attribute === 'string') {
+      span.attributes[name] = stripQuery(attribute)
+    } else if (
+      typeof attribute === 'object' &&
+      attribute !== null &&
+      'value' in attribute &&
+      typeof attribute.value === 'string'
+    ) {
+      attribute.value = stripQuery(attribute.value)
+    }
+  }
+  return span
 }
 
 export function updatePerformanceMonitoringConsent(granted: boolean): void {

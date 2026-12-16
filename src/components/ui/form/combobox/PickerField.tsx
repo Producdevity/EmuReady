@@ -35,15 +35,9 @@ interface TriggerProps extends ComponentProps<'button'> {
 }
 
 /** The closed field. Radix passes the remaining button props through `asChild`. */
-export function PickerTrigger({
-  text,
-  leftIcon,
-  canClear,
-  onOpenWithKey,
-  placeholder,
-  className,
-  ...buttonProps
-}: TriggerProps) {
+export function PickerTrigger(props: TriggerProps) {
+  const { text, leftIcon, canClear, onOpenWithKey, placeholder, className, ...buttonProps } = props
+
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     buttonProps.onKeyDown?.(event)
     if (event.ctrlKey || event.metaKey || event.altKey) return

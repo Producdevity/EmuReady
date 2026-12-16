@@ -103,7 +103,7 @@ describe('test accounts', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   function openRole(hostname: string, role: string) {
-    vi.stubGlobal('location', { ...window.location, hostname })
+    vi.stubGlobal('location', { hostname })
     render(<TestingPage />)
     fireEvent.click(screen.getByRole('button', { name: role }))
   }
@@ -125,7 +125,7 @@ describe('test accounts', () => {
   })
 
   it('stays closed on the live site', () => {
-    vi.stubGlobal('location', { ...window.location, hostname: 'www.emuready.com' })
+    vi.stubGlobal('location', { hostname: 'www.emuready.com' })
     render(<TestingPage />)
     expect(screen.getByRole('heading', { name: 'Access Denied' })).toBeInTheDocument()
   })

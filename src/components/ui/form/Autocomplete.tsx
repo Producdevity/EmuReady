@@ -21,7 +21,7 @@ interface Props<TOption extends SelectOption> extends PickerFieldProps {
   allowText?: boolean
 }
 
-export function Autocomplete<TOption extends SelectOption>({ ref, ...props }: Props<TOption>) {
+export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>) {
   const generatedId = useId()
   const id = props.id ?? generatedId
   const [lastPicked, setLastPicked] = useState<SelectOption | null>(null)
@@ -71,7 +71,7 @@ export function Autocomplete<TOption extends SelectOption>({ ref, ...props }: Pr
           searchFirst={picker.isOpenedByKeyboard || needsSearch(props.options)}
           trigger={
             <PickerTrigger
-              ref={ref}
+              ref={props.ref}
               id={id}
               text={selected?.name ?? null}
               placeholder={props.placeholder ?? 'Select an option'}

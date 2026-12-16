@@ -12,7 +12,7 @@ interface Props {
 function ReportDetailsModal(props: Props) {
   if (!props.report) return null
 
-  const { report } = props
+  const report = props.report
 
   return (
     <Modal isOpen={props.isOpen} onClose={props.onClose} title="Report Details" size="lg">

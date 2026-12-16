@@ -5,9 +5,10 @@ import {
 } from '@/shared/emulator-config/azahar/mapping'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import type { CustomFieldAnswer } from '../answers'
+import type { ConfigValue } from '@/shared/emulator-config/answers'
 
 export function exportAzaharConfig(customFieldValues: readonly CustomFieldAnswer[]): string {
-  const sections = new Map<AzaharSection, Map<string, unknown>>(
+  const sections = new Map<AzaharSection, Map<string, ConfigValue>>(
     AZAHAR_SECTIONS.map((section) => [section, new Map()]),
   )
 

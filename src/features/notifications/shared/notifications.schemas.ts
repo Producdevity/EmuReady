@@ -37,8 +37,7 @@ export const MobileNotificationPageSchema = z.object({
 
 export type NotificationInboxItem = z.output<typeof NotificationInboxItemSchema>
 
-// Legacy rows have cuid ids; rows written by the event pipeline have uuids.
-export const NotificationIdSchema = z.union([z.cuid().length(25), z.uuid()])
+export const NotificationIdSchema = z.uuid()
 
 // A path on this site, such as /games/abc. Protocol-relative and absolute URLs are rejected.
 export const InternalPathSchema = z

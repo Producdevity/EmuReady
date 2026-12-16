@@ -1,10 +1,10 @@
-import { z } from 'zod'
 import { ResourceError, AppError } from '@/lib/errors'
 import {
   CheckUserBanStatusSchema,
   CreateUserBanSchema,
   DeleteUserBanSchema,
   GetUserBanByIdSchema,
+  GetUserBanReportsSchema,
   GetUserBansSchema,
   LiftUserBanSchema,
   UpdateUserBanSchema,
@@ -341,7 +341,7 @@ export const userBansRouter = createTRPCRouter({
 
   // Detailed related reports for the banned user's authored content
   getUserReports: viewUserBansProcedure
-    .input(z.object({ userId: z.uuid() }))
+    .input(GetUserBanReportsSchema)
     .query(async ({ ctx, input }) => {
       const { userId } = input
 

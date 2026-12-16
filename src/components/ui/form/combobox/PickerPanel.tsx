@@ -74,7 +74,7 @@ type Row<TOption> =
 function PickerContent<TOption extends SelectOption>(
   props: PickerPanelProps<TOption> & SearchState & { results: OptionResults<TOption> },
 ) {
-  const { results } = props
+  const results = props.results
   const listId = useId()
   const listRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)

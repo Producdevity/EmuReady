@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function SuccessRateBar(props: Props) {
-  const { compact = false } = props
+  const compact = props.compact ?? false
   const voteCount = props.voteCount ?? 0
   const roundedRate = Math.round(props.rate)
   const barColor = getSuccessRateBarColor(roundedRate)

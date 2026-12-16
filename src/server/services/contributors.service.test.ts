@@ -6,18 +6,20 @@ import {
 } from './contributors.service'
 import type { PrismaClient } from '@orm/client'
 
-const createMockPrisma = () => ({
-  listing: {
-    groupBy: vi.fn(),
-  },
-  pcListing: {
-    groupBy: vi.fn(),
-  },
-  game: {
-    groupBy: vi.fn(),
-  },
-  $queryRawTyped: vi.fn(),
-})
+function createMockPrisma() {
+  return {
+    listing: {
+      groupBy: vi.fn(),
+    },
+    pcListing: {
+      groupBy: vi.fn(),
+    },
+    game: {
+      groupBy: vi.fn(),
+    },
+    $queryRawTyped: vi.fn(),
+  }
+}
 
 describe('contributors.service', () => {
   let prisma: ReturnType<typeof createMockPrisma> & PrismaClient

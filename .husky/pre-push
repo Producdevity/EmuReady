@@ -1,3 +1,25 @@
+# Lint and types cover the whole project. Tests cover what the pushed commits can affect, or the
+# whole suite when a shared file changed (forceRerunTriggers in vitest.config.mts).
+zero_sha=0000000000000000000000000000000000000000
+head_sha=$(git rev-parse HEAD)
+pushes_commits=false
+pushes_other_commit=false
+
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  [ "$local_sha" = "$zero_sha" ] && continue
+  pushes_commits=true
+  [ "$local_sha" != "$head_sha" ] && pushes_other_commit=true
+done
+
+# Deleting a remote branch pushes nothing to check.
+[ "$pushes_commits" = true ] || exit 0
+
 pnpm lint
 pnpm types
-pnpm test
+
+base=$(git merge-base HEAD origin/staging 2>/dev/null || true)
+if [ "$pushes_other_commit" = true ] || [ -z "$base" ]; then
+  pnpm test
+else
+  pnpm exec vitest run --changed "$base"
+fi

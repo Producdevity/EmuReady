@@ -8,17 +8,12 @@ import { InsideDialogContext } from './Dialog'
 import { DialogArea } from './DialogArea'
 import { useReturnFocus } from './useReturnFocus'
 
-function AlertDialog({ ...props }: ComponentProps<typeof AlertDialogPrimitive.Root>) {
+function AlertDialog(props: ComponentProps<typeof AlertDialogPrimitive.Root>) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 
-function AlertDialogContent({
-  className,
-  children,
-  onOpenAutoFocus,
-  onCloseAutoFocus,
-  ...props
-}: ComponentProps<typeof AlertDialogPrimitive.Content>) {
+function AlertDialogContent(props: ComponentProps<typeof AlertDialogPrimitive.Content>) {
+  const { className, children, onOpenAutoFocus, onCloseAutoFocus, ...rest } = props
   const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus })
 
   return (
@@ -35,7 +30,7 @@ function AlertDialogContent({
               className,
             )}
             {...returnFocus}
-            {...props}
+            {...rest}
           >
             <InsideDialogContext value={true}>{children}</InsideDialogContext>
           </AlertDialogPrimitive.Content>
@@ -45,73 +40,71 @@ function AlertDialogContent({
   )
 }
 
-function AlertDialogHeader({ className, ...props }: ComponentProps<'div'>) {
+function AlertDialogHeader(props: ComponentProps<'div'>) {
+  const { className, ...rest } = props
+
   return (
     <div
       data-slot="alert-dialog-header"
       className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
-      {...props}
+      {...rest}
     />
   )
 }
 
-function AlertDialogFooter({ className, ...props }: ComponentProps<'div'>) {
+function AlertDialogFooter(props: ComponentProps<'div'>) {
+  const { className, ...rest } = props
+
   return (
     <div
       data-slot="alert-dialog-footer"
       className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
-      {...props}
+      {...rest}
     />
   )
 }
 
-function AlertDialogTitle({
-  className,
-  ...props
-}: ComponentProps<typeof AlertDialogPrimitive.Title>) {
+function AlertDialogTitle(props: ComponentProps<typeof AlertDialogPrimitive.Title>) {
+  const { className, ...rest } = props
+
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
       className={cn('text-lg font-semibold', className)}
-      {...props}
+      {...rest}
     />
   )
 }
 
-function AlertDialogDescription({
-  className,
-  ...props
-}: ComponentProps<typeof AlertDialogPrimitive.Description>) {
+function AlertDialogDescription(props: ComponentProps<typeof AlertDialogPrimitive.Description>) {
+  const { className, ...rest } = props
+
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
       className={cn('text-muted-foreground text-sm', className)}
-      {...props}
+      {...rest}
     />
   )
 }
 
-function AlertDialogAction({
-  className,
-  variant,
-  ...props
-}: ComponentProps<typeof AlertDialogPrimitive.Action> & { variant?: ButtonVariant }) {
+function AlertDialogAction(
+  props: ComponentProps<typeof AlertDialogPrimitive.Action> & { variant?: ButtonVariant },
+) {
+  const { className, variant, ...rest } = props
+
   return (
-    <AlertDialogPrimitive.Action
-      className={cn(buttonVariants({ variant }), className)}
-      {...props}
-    />
+    <AlertDialogPrimitive.Action className={cn(buttonVariants({ variant }), className)} {...rest} />
   )
 }
 
-function AlertDialogCancel({
-  className,
-  ...props
-}: ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
+function AlertDialogCancel(props: ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
+  const { className, ...rest } = props
+
   return (
     <AlertDialogPrimitive.Cancel
       className={cn(buttonVariants({ variant: 'outline' }), className)}
-      {...props}
+      {...rest}
     />
   )
 }

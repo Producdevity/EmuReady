@@ -328,7 +328,7 @@ const sentryBuildOptions: SentryBuildOptions = {
   silent: !process.env.CI,
   widenClientFileUpload: true,
   sourcemaps: {
-    disable: !isVercelBuild,
+    injectDebugIds: isVercelBuild,
   },
   bundleSizeOptimizations: {
     excludeDebugStatements: true,

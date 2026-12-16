@@ -102,7 +102,8 @@ function BookmarkGrid(props: Props) {
     ids,
   )
 
-  const { page, onPageChange } = props
+  const page = props.page
+  const onPageChange = props.onPageChange
   useEffect(() => {
     if (
       query.isError ||

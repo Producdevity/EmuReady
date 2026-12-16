@@ -1,3 +1,4 @@
+import { auth } from '@clerk/nextjs/server'
 import { Suspense } from 'react'
 import AdminGameEditClientPage from './AdminGameEditClientPage'
 
@@ -14,6 +15,7 @@ export default function AdminGameEditPage(props: Props) {
 }
 
 async function AdminGameEditPageContent(props: Props) {
+  await auth.protect()
   const { id } = await props.params
 
   return <AdminGameEditClientPage gameId={id} />

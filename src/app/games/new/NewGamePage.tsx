@@ -4,7 +4,7 @@ import { useUser } from '@clerk/nextjs'
 import { Database, Pencil, PencilLine, Sparkles, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useEffect, type FormEvent } from 'react'
+import { useState, useEffect, type SubmitEvent } from 'react'
 import {
   Autocomplete,
   Button,
@@ -70,7 +70,7 @@ function AddGamePage() {
 
   if (!isAuthor) return <LoadingSpinner />
 
-  const handleSubmit = async (ev: FormEvent) => {
+  const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
     setError('')
     setSuccess('')

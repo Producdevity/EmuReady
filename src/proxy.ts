@@ -1,4 +1,4 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+import { clerkMiddleware } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 import { getAllowedOrigins, getOriginFromUrl, isAllowedRequestOrigin } from '@/lib/cors'
 import { env } from '@/lib/env'
@@ -198,17 +198,8 @@ function protectTRPCAPI(req: NextRequest): NextResponse | null {
   return response
 }
 
-const isAdminRoute = createRouteMatcher(['/admin(.*)'])
-
-const handleClerkAuth = clerkMiddleware(async (auth, req) => {
-  if (isAdminRoute(req)) {
-    await auth.protect()
-  }
-
-  const apiProtectionResponse = protectTRPCAPI(req)
-  if (apiProtectionResponse) return apiProtectionResponse
-  return
-})
+// Admin pages check sign-in themselves with auth.protect(); enforced by emuready/require-admin-auth.
+const handleClerkAuth = clerkMiddleware((_auth, req) => protectTRPCAPI(req) ?? undefined)
 
 export async function proxy(req: NextRequest, evt: NextFetchEvent) {
   const pathname = req.nextUrl.pathname

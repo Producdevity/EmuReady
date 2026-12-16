@@ -6,7 +6,7 @@ import {
   useState,
   useMemo,
   type ComponentType,
-  type FormEvent,
+  type SubmitEvent,
   type KeyboardEvent,
   type ChangeEvent,
 } from 'react'
@@ -71,7 +71,7 @@ export function GameSearchForm(props: GameSearchFormProps) {
     setSearchQuery(ev.target.value)
   }
 
-  const handleSubmit = (ev: FormEvent) => {
+  const handleSubmit = (ev: SubmitEvent) => {
     ev.preventDefault()
     const query = searchQuery.trim()
     if (!query || query.length < 2) return
