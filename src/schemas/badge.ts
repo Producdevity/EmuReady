@@ -34,7 +34,7 @@ export const CreateBadgeSchema = z.object({
 })
 
 export const UpdateBadgeSchema = z.object({
-  id: z.string().uuid('Invalid badge ID'),
+  id: z.uuid('Invalid badge ID'),
   name: z
     .string()
     .min(1, 'Name is required')
@@ -50,18 +50,18 @@ export const UpdateBadgeSchema = z.object({
 })
 
 export const DeleteBadgeSchema = z.object({
-  id: z.string().uuid('Invalid badge ID'),
+  id: z.uuid('Invalid badge ID'),
 })
 
 export const GetBadgeSchema = z.object({
-  id: z.string().uuid('Invalid badge ID'),
+  id: z.uuid('Invalid badge ID'),
 })
 
 export const GetBadgesSchema = z
   .object({
     limit: z.number().int().min(1).max(100).default(20),
-    offset: z.number().int().safe().min(0).optional(),
-    page: z.number().int().safe().min(1).optional(),
+    offset: z.number().int().min(0).optional(),
+    page: z.number().int().min(1).optional(),
     search: z.string().optional(),
     isActive: z.boolean().optional(),
     sortField: z.enum(['name', 'createdAt', 'updatedAt']).optional(),
@@ -70,29 +70,29 @@ export const GetBadgesSchema = z
   .superRefine(refinePaginationOffset)
 
 export const AssignBadgeToUserSchema = z.object({
-  userId: z.string().uuid('Invalid user ID'),
-  badgeId: z.string().uuid('Invalid badge ID'),
+  userId: z.uuid('Invalid user ID'),
+  badgeId: z.uuid('Invalid badge ID'),
   notes: z.string().max(500, 'Notes must be 500 characters or less').optional(),
   color: z.enum(TAILWIND_COLORS).default('blue'),
 })
 
 export const RemoveBadgeFromUserSchema = z.object({
-  userId: z.string().uuid('Invalid user ID'),
-  userBadgeId: z.string().uuid('Invalid user badge ID'),
+  userId: z.uuid('Invalid user ID'),
+  userBadgeId: z.uuid('Invalid user badge ID'),
 })
 
 export const GetUserBadgesSchema = z.object({
-  userId: z.string().uuid('Invalid user ID'),
+  userId: z.uuid('Invalid user ID'),
 })
 
 export const BulkAssignBadgesSchema = z.object({
-  userIds: z.array(z.string().uuid('Invalid user ID')).min(1, 'At least one user ID is required'),
-  badgeId: z.string().uuid('Invalid badge ID'),
+  userIds: z.array(z.uuid('Invalid user ID')).min(1, 'At least one user ID is required'),
+  badgeId: z.uuid('Invalid badge ID'),
   notes: z.string().max(500, 'Notes must be 500 characters or less').optional(),
   color: z.enum(TAILWIND_COLORS).default('blue'),
 })
 
 export const BulkRemoveBadgesSchema = z.object({
-  userIds: z.array(z.string().uuid('Invalid user ID')).min(1, 'At least one user ID is required'),
-  badgeId: z.string().uuid('Invalid badge ID'),
+  userIds: z.array(z.uuid('Invalid user ID')).min(1, 'At least one user ID is required'),
+  badgeId: z.uuid('Invalid badge ID'),
 })

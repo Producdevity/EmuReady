@@ -93,19 +93,19 @@ export const notificationEventSchema = z.discriminatedUnion('type', [
     params: z.object({
       abuseReportId: z.string(),
       reporterId: z.string(),
-      status: z.nativeEnum(ReportStatus),
+      status: z.enum(ReportStatus),
     }),
   }),
   z.object({
     type: z.literal(NotificationEventType.USER_ROLE_CHANGED),
     ...userEventFields,
-    params: z.object({ oldRole: z.nativeEnum(Role), newRole: z.nativeEnum(Role) }),
+    params: z.object({ oldRole: z.enum(Role), newRole: z.enum(Role) }),
   }),
   z.object({
     type: z.literal(NotificationEventType.USER_BANNED),
     ...userEventFields,
     // Ban reasons are moderator-only, so the event does not carry one.
-    params: z.object({ expiresAt: z.string().datetime().nullable() }),
+    params: z.object({ expiresAt: z.iso.datetime().nullable() }),
   }),
   z.object({
     type: z.literal(NotificationEventType.USER_UNBANNED),

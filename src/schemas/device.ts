@@ -8,11 +8,11 @@ export const DeviceSortField = z.enum(['brand', 'modelName', 'soc', 'listings'])
 export const GetDevicesSchema = z
   .object({
     search: z.string().nullable().optional(),
-    brandId: z.string().uuid().nullable().optional(),
-    socId: z.string().uuid().nullable().optional(),
-    limit: z.number().int().safe().default(20),
-    offset: z.number().int().safe().default(0),
-    page: z.number().int().safe().optional(),
+    brandId: z.uuid().nullable().optional(),
+    socId: z.uuid().nullable().optional(),
+    limit: z.number().int().default(20),
+    offset: z.number().int().default(0),
+    page: z.number().int().optional(),
     sortField: DeviceSortField.nullable().optional(),
     sortDirection: SortDirectionSchema.nullable().optional(),
   })
@@ -22,31 +22,31 @@ export const GetDevicesSchema = z
 export const GetDeviceOptionsSchema = z
   .object({
     search: z.string().nullable().optional(),
-    brandId: z.string().uuid().nullable().optional(),
-    socId: z.string().uuid().nullable().optional(),
+    brandId: z.uuid().nullable().optional(),
+    socId: z.uuid().nullable().optional(),
   })
-  .merge(LookupPaginationInputSchema)
+  .extend(LookupPaginationInputSchema.shape)
   .optional()
 
-export const GetDeviceByIdSchema = z.object({ id: z.string().uuid() })
+export const GetDeviceByIdSchema = z.object({ id: z.uuid() })
 export const GetDevicesByIdsSchema = z.object({
-  ids: z.array(z.string().uuid()).min(1).max(LOOKUP_PAGINATION.MAX_LIMIT),
+  ids: z.array(z.uuid()).min(1).max(LOOKUP_PAGINATION.MAX_LIMIT),
 })
 
 export const CreateDeviceSchema = z.object({
-  brandId: z.string().uuid(),
+  brandId: z.uuid(),
   modelName: z.string().min(1),
-  socId: z.string().uuid().nullable().optional(),
+  socId: z.uuid().nullable().optional(),
 })
 
 export const UpdateDeviceSchema = z.object({
-  id: z.string().uuid(),
-  brandId: z.string().uuid(),
+  id: z.uuid(),
+  brandId: z.uuid(),
   modelName: z.string().min(1),
-  socId: z.string().uuid().nullable().optional(),
+  socId: z.uuid().nullable().optional(),
 })
 
-export const DeleteDeviceSchema = z.object({ id: z.string().uuid() })
+export const DeleteDeviceSchema = z.object({ id: z.uuid() })
 
 export const GetTrendingDevicesSummarySchema = z.object({
   limit: z.number().int().min(1).max(20).default(HOME_PAGE_LIMITS.TRENDING_DEVICES),

@@ -3,18 +3,18 @@ import { refinePaginationOffset } from '@/schemas/pagination'
 import { EntitlementSource, EntitlementStatus } from '@orm'
 
 export const ListEntitlementsByUserSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
-export const EntitlementSourceEnum = z.nativeEnum(EntitlementSource)
-export const EntitlementStatusEnum = z.nativeEnum(EntitlementStatus)
+export const EntitlementSourceEnum = z.enum(EntitlementSource)
+export const EntitlementStatusEnum = z.enum(EntitlementStatus)
 
 export const ListEntitlementsSchema = z
   .object({
     search: z.string().trim().max(200).optional(), // matches user email/name or referenceId
     source: EntitlementSourceEnum.optional(),
     status: EntitlementStatusEnum.optional(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(20),
     sortField: z
       .enum(['grantedAt', 'revokedAt', 'source', 'status', 'userEmail', 'userName'])

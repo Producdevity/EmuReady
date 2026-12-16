@@ -13,6 +13,7 @@ import {
   NotificationSubjectRepository,
   type ReportSubject,
 } from './notification-subject.repository'
+import type { NotificationEventInput } from '../../shared/notification-events.schemas'
 
 const prisma = {} as PrismaClient
 
@@ -76,38 +77,44 @@ describe('NotificationRecipientsService', () => {
     ])
   })
 
-  it.each([
+  it.each<NotificationEventInput>([
     {
       type: NotificationEventType.LISTING_COMMENTED,
       subjectType: NotificationSubjectType.LISTING,
+      actorId: null,
+      subjectId: 'subject-1',
       params: { commentId: 'comment-1' },
     },
     {
       type: NotificationEventType.COMMENT_REPLIED,
       subjectType: NotificationSubjectType.LISTING,
+      actorId: null,
+      subjectId: 'subject-1',
       params: { commentId: 'reply-1', parentId: 'parent-1' },
     },
     {
       type: NotificationEventType.LISTING_VOTED,
       subjectType: NotificationSubjectType.LISTING,
+      actorId: null,
+      subjectId: 'subject-1',
       params: { value: true },
     },
     {
       type: NotificationEventType.COMMENT_VOTED,
       subjectType: NotificationSubjectType.COMMENT,
+      actorId: null,
+      subjectId: 'subject-1',
       params: { value: true },
     },
     {
       type: NotificationEventType.LISTING_DEVELOPER_VERIFIED,
       subjectType: NotificationSubjectType.LISTING,
-      params: {},
-    },
-  ] as const)('drops $type once the actor account is deleted', async (event) => {
-    const drafts = await service().plan('event-1', {
-      ...event,
       actorId: null,
       subjectId: 'subject-1',
-    })
+      params: {},
+    },
+  ])('drops $type once the actor account is deleted', async (event) => {
+    const drafts = await service().plan('event-1', event)
 
     expect(drafts).toEqual([])
     expect(findReport).not.toHaveBeenCalled()

@@ -2,11 +2,10 @@
 
 import { readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { zodToJsonSchema } from 'zod-to-json-schema'
+import { z } from 'zod'
 import { ApprovalStatus } from '@orm'
 import { getMobileApiSchema } from './mobile-schema-registry'
 import type { BatchBySteamAppIdsResponse } from '@/schemas/mobile'
-import type { z } from 'zod'
 
 interface SwaggerEndpoint {
   path: string
@@ -279,7 +278,7 @@ function generateArrayExample(items: unknown): unknown[] {
   switch (items.type) {
     case 'string':
       return items.format === 'uuid'
-        ? ['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222']
+        ? ['00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000012']
         : ['example1', 'example2']
     case 'number':
     case 'integer':
@@ -492,6 +491,7 @@ function convertJsonSchemaToOpenApi30(schema: Record<string, unknown>): Record<s
   function processSchema(obj: Record<string, unknown>): void {
     foldNullBranch(obj)
     replaceConst(obj)
+    delete obj.propertyNames
     convertExclusiveBound(obj, 'minimum', 'exclusiveMinimum')
     convertExclusiveBound(obj, 'maximum', 'exclusiveMaximum')
 
@@ -590,14 +590,31 @@ function convertExclusiveBound(
   schema[exclusiveKey] = true
 }
 
-function toJsonSchema(schema: z.ZodTypeAny, schemaName: string): Record<string, unknown> {
-  return zodToJsonSchema(schema, schemaName) as Record<string, unknown>
+// Dates travel as ISO strings over JSON, but Zod has no JSON Schema form for z.date().
+function describeDateAsString(ctx: { zodSchema: unknown; jsonSchema: Record<string, unknown> }) {
+  if (!(ctx.zodSchema instanceof z.ZodDate)) return
+  ctx.jsonSchema.type = 'string'
+  ctx.jsonSchema.format = 'date-time'
+}
+
+function toJsonSchema(schema: z.ZodType, schemaName: string): Record<string, unknown> {
+  const { definitions, ...root } = z.toJSONSchema(schema, {
+    target: 'draft-07',
+    io: 'input',
+    unrepresentable: 'any',
+    override: describeDateAsString,
+  })
+  // Zod's own definitions (recursive schemas) are referenced from the root, so they stay beside it.
+  return {
+    $ref: `#/definitions/${schemaName}`,
+    definitions: { ...(isRecord(definitions) ? definitions : {}), [schemaName]: root },
+  }
 }
 
 function addComponentSchema(
   schemas: Record<string, unknown>,
   schemaName: string,
-  schema: z.ZodTypeAny,
+  schema: z.ZodType,
 ): Record<string, unknown> {
   const jsonSchema = toJsonSchema(schema, schemaName)
   schemas[schemaName] = convertJsonSchemaToOpenApi30(jsonSchema)

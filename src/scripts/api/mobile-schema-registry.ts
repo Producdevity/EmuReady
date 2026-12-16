@@ -23,7 +23,7 @@ const schemaModules: Record<string, unknown>[] = [
   pcReportsSchemas,
 ]
 
-export function getMobileApiSchema(schemaName: string): z.ZodTypeAny | null {
+export function getMobileApiSchema(schemaName: string): z.ZodType | null {
   for (const schemaModule of schemaModules) {
     const schema = schemaModule[schemaName]
     if (schema instanceof z.ZodType) return schema

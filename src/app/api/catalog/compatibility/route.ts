@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
           error: {
             code: ERROR_CODES.BAD_REQUEST,
             message: 'Invalid query parameters',
-            details: error.errors,
+            details: error.issues,
           },
         },
         { status: 400 },

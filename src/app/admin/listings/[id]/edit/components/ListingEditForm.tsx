@@ -1,11 +1,11 @@
 'use client'
 
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
 import { type z } from 'zod'
 import { FormValidationSummary, renderCustomField } from '@/app/listings/components/shared'
+import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
 import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import {
   Button,
@@ -76,7 +76,7 @@ function ListingEditForm(props: Props) {
 
   const { register, handleSubmit, formState, setValue, control, getValues } =
     useForm<UpdateListingFormData>({
-      resolver: zodResolver(UpdateListingAdminSchema),
+      resolver: reportFormResolver(UpdateListingAdminSchema),
       defaultValues: {
         id: props.listing.id,
         gameId: props.listing.gameId,

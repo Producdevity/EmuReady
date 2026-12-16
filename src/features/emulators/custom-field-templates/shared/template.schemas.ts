@@ -47,7 +47,7 @@ const fieldsSchema = z
     fields.forEach((field, index) => {
       if (names.has(field.name))
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: [index, 'name'],
           message: 'Field names must be unique within a template.',
         })
@@ -68,7 +68,7 @@ export const CreateCustomFieldTemplateSchema = z
 
 export const UpdateCustomFieldTemplateSchema = z
   .object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     name: templateNameSchema.optional(),
     description: descriptionSchema.optional(),
     fields: fieldsSchema.optional(),
@@ -76,17 +76,17 @@ export const UpdateCustomFieldTemplateSchema = z
   .strict()
 
 export const GetCustomFieldTemplateByIdSchema = z.object({
-  id: z.string().uuid('Invalid template ID'),
+  id: z.uuid('Invalid template ID'),
 })
 
 export const DeleteCustomFieldTemplateSchema = z.object({
-  id: z.string().uuid('Invalid template ID'),
+  id: z.uuid('Invalid template ID'),
 })
 
 export const ApplyCustomFieldTemplateSchema = z.object({
-  emulatorId: z.string().uuid('Invalid emulator ID'),
+  emulatorId: z.uuid('Invalid emulator ID'),
   templateIds: z
-    .array(z.string().uuid('Invalid template ID'))
+    .array(z.uuid('Invalid template ID'))
     .min(1, 'At least one template must be selected')
     .max(10, 'Maximum 10 templates can be applied at once')
     .refine((ids) => new Set(ids).size === ids.length, 'Select each template only once.'),

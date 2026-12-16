@@ -13,30 +13,30 @@ export const CpuSortFieldSchema = z.enum(['brand', 'modelName', 'pcListings'])
 export const GetCpusSchema = z
   .object({
     search: z.string().optional(),
-    brandId: z.string().uuid().optional(),
+    brandId: z.uuid().optional(),
     sortField: CpuSortFieldSchema.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })
-  .merge(PaginationInputSchema)
+  .extend(PaginationInputSchema.shape)
   .superRefine(refinePaginationOffset)
   .optional()
 
 export const GetCpuOptionsSchema = z
   .object({
     search: z.string().optional(),
-    brandId: z.string().uuid().optional(),
+    brandId: z.uuid().optional(),
   })
-  .merge(LookupPaginationInputSchema)
+  .extend(LookupPaginationInputSchema.shape)
   .optional()
 
 // Mobile/public compatibility contract for the existing CPU catalog route.
 export const MobileGetCpusSchema = z
   .object({
     search: z.string().optional(),
-    brandId: z.string().uuid().optional(),
-    limit: z.number().int().safe().min(1).default(PAGINATION.DEFAULT_LIMIT),
-    offset: z.number().int().safe().default(0),
-    page: z.number().int().safe().min(1).optional(),
+    brandId: z.uuid().optional(),
+    limit: z.number().int().min(1).default(PAGINATION.DEFAULT_LIMIT),
+    offset: z.number().int().default(0),
+    page: z.number().int().min(1).optional(),
     sortField: CpuSortFieldSchema.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })
@@ -45,35 +45,35 @@ export const MobileGetCpusSchema = z
 
 export const MobilePcListingCpusSchema = z.object({
   search: z.string().optional(),
-  brandId: z.string().uuid().optional(),
+  brandId: z.uuid().optional(),
   limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(LOOKUP_PAGINATION.DEFAULT_LIMIT),
 })
 
-export const GetCpuByIdSchema = z.object({ id: z.string().uuid() })
+export const GetCpuByIdSchema = z.object({ id: z.uuid() })
 export const GetCpusByIdsSchema = z.object({
-  ids: z.array(z.string().uuid()).min(1).max(LOOKUP_PAGINATION.MAX_LIMIT),
+  ids: z.array(z.uuid()).min(1).max(LOOKUP_PAGINATION.MAX_LIMIT),
 })
 
 export const CreateCpuSchema = z.object({
-  brandId: z.string().uuid(),
+  brandId: z.uuid(),
   modelName: z.string().trim().min(1),
 })
 
 export const UpdateCpuSchema = z.object({
-  id: z.string().uuid(),
-  brandId: z.string().uuid(),
+  id: z.uuid(),
+  brandId: z.uuid(),
   modelName: z.string().trim().min(1),
 })
 
-export const DeleteCpuSchema = z.object({ id: z.string().uuid() })
+export const DeleteCpuSchema = z.object({ id: z.uuid() })
 
 export const CpuBrandSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string(),
 })
 
 export const CpuSummarySchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   modelName: z.string(),
   brand: CpuBrandSchema,
 })
@@ -93,8 +93,8 @@ export const CpuOptionsResponseSchema = z.object({
 })
 
 export const MobileCpuListItemSchema = z.object({
-  id: z.string().uuid(),
-  brandId: z.string().uuid(),
+  id: z.uuid(),
+  brandId: z.uuid(),
   modelName: z.string(),
   createdAt: z.date(),
   brand: CpuBrandSchema,
@@ -107,8 +107,8 @@ export const MobileCpuListResponseSchema = z.object({
 })
 
 export const MobilePcListingCpuSchema = z.object({
-  id: z.string().uuid(),
-  brandId: z.string().uuid(),
+  id: z.uuid(),
+  brandId: z.uuid(),
   modelName: z.string(),
   createdAt: z.date(),
   brand: CpuBrandSchema,

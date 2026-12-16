@@ -9,10 +9,10 @@ export const GAME_REPORT_SORTS = ['newest', 'successRate', 'performance'] as con
 export const GameReportSortSchema = z.enum(GAME_REPORT_SORTS)
 export type GameReportSort = z.output<typeof GameReportSortSchema>
 
-const IdsSchema = z.array(z.string().uuid()).max(100).default([])
+const IdsSchema = z.array(z.uuid()).max(100).default([])
 
 const GameReportListInputSchema = z.object({
-  gameId: z.string().uuid(),
+  gameId: z.uuid(),
   page: z.number().int().positive().max(10_000).default(1),
   limit: z
     .number()
@@ -32,19 +32,19 @@ export const GetGameHandheldReportsSchema = GameReportListInputSchema.extend({
 export const GetGamePcReportsSchema = GameReportListInputSchema.extend({
   cpuIds: IdsSchema,
   gpuIds: IdsSchema,
-  osList: z.array(z.nativeEnum(PcOs)).max(Object.keys(PcOs).length).default([]),
+  osList: z.array(z.enum(PcOs)).max(Object.keys(PcOs).length).default([]),
 })
 
-export const GetGameReportFacetsSchema = z.object({ gameId: z.string().uuid() })
+export const GetGameReportFacetsSchema = z.object({ gameId: z.uuid() })
 
 const BrandedHardwareSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   modelName: z.string(),
   brand: z.object({ name: z.string() }),
 })
 
 const EmulatorSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string(),
   logo: z.string().nullable(),
 })
@@ -57,13 +57,11 @@ const PerformanceSchema = z.object({
 })
 
 const GameReportRowSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   createdAt: z.date(),
   emulator: EmulatorSchema,
   performance: PerformanceSchema,
-  author: z
-    .object({ id: z.string().uuid(), name: z.string().nullable(), isBanned: z.boolean() })
-    .nullable(),
+  author: z.object({ id: z.uuid(), name: z.string().nullable(), isBanned: z.boolean() }).nullable(),
   isVerifiedDeveloper: z.boolean(),
   successRate: z.number().min(0).max(1),
   voteCount: z.number().int().min(0),
@@ -78,7 +76,7 @@ export const GamePcReportSchema = GameReportRowSchema.extend({
   cpu: BrandedHardwareSchema,
   gpu: BrandedHardwareSchema.nullable(),
   memorySize: z.number().int(),
-  os: z.nativeEnum(PcOs),
+  os: z.enum(PcOs),
   osVersion: z.string(),
 })
 
@@ -95,7 +93,7 @@ export const GamePcReportsPageSchema = z.object({
 const CountSchema = z.number().int().positive()
 
 const EmulatorFacetSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string(),
   count: CountSchema,
 })
@@ -114,7 +112,7 @@ export const GameReportFacetsSchema = z.object({
     total: z.number().int().min(0),
     devices: z.array(
       HardwareFacetSchema.extend({
-        soc: z.object({ id: z.string().uuid(), name: z.string() }).nullable(),
+        soc: z.object({ id: z.uuid(), name: z.string() }).nullable(),
       }),
     ),
     emulators: z.array(EmulatorFacetSchema),
@@ -124,7 +122,7 @@ export const GameReportFacetsSchema = z.object({
     total: z.number().int().min(0),
     cpus: z.array(HardwareFacetSchema),
     gpus: z.array(HardwareFacetSchema),
-    os: z.array(z.object({ os: z.nativeEnum(PcOs), count: CountSchema })),
+    os: z.array(z.object({ os: z.enum(PcOs), count: CountSchema })),
     emulators: z.array(EmulatorFacetSchema),
     performance: z.array(PerformanceFacetSchema),
   }),

@@ -8,8 +8,8 @@ export const VoteSortField = z.enum(['createdAt', 'value', 'listingTitle'])
 
 export const GetUserVotesSchema = z
   .object({
-    userId: z.string().uuid(),
-    page: z.number().int().safe().min(1).default(1),
+    userId: z.uuid(),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(50),
     voteType: VoteTypeFilter.default('all'),
     listingType: ListingTypeFilter.default('all'),
@@ -20,24 +20,24 @@ export const GetUserVotesSchema = z
   .superRefine(refinePaginationOffset)
 
 export const GetVotesOnAuthorListingsSchema = z.object({
-  authorId: z.string().uuid(),
-  voterId: z.string().uuid().optional(),
+  authorId: z.uuid(),
+  voterId: z.uuid().optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(50),
 })
 
 export const GetVotePatternAnalysisSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 })
 
 export const NullifyUserVotesSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
   reason: z.string().min(1).max(500),
   includeCommentVotes: z.boolean().default(true),
 })
 
 export const RestoreUserVotesSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
   reason: z.string().min(1).max(500),
 })
 

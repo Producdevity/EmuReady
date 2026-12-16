@@ -1,6 +1,5 @@
 'use client'
 
-import { zodResolver } from '@hookform/resolvers/zod'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
@@ -10,6 +9,7 @@ import {
   FormValidationSummary,
   ListingFormAuthGuard,
 } from '@/app/listings/components/shared'
+import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
 import { EmulatorSelector } from '@/app/listings/components/shared/selectors/EmulatorSelector'
 import { GameSelector } from '@/app/listings/components/shared/selectors/GameSelector'
 import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
@@ -64,7 +64,7 @@ function AddPcListingPage() {
 
   const form = useForm<PcListingFormValues>({
     resolver: (values, context, options) =>
-      zodResolver(schemaRef.current)(values, context, options),
+      reportFormResolver(schemaRef.current)(values, context, options),
     defaultValues: {
       gameId: '',
       cpuId: '',

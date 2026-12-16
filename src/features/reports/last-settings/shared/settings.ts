@@ -1,5 +1,4 @@
 import { type z } from 'zod'
-import { type CreateListingBaseSchema } from '@/schemas/listingCreate'
 import {
   isCustomFieldValueValid,
   type CustomFieldDefinitionWithOptions,
@@ -12,7 +11,10 @@ import {
 import { CustomFieldType } from '@orm'
 import { SavedEmulatorSettingSchema, type LastEmulatorSettingsSchema } from './settings.schemas'
 
-export type SubmittedSettings = z.input<typeof CreateListingBaseSchema>['customFieldValues']
+export type SubmittedSettings =
+  | { customFieldDefinitionId: string; value?: unknown }[]
+  | null
+  | undefined
 
 export function createLastEmulatorSettings(values: SubmittedSettings) {
   return {

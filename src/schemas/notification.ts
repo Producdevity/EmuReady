@@ -11,26 +11,26 @@ import { NotificationCategory, NotificationType } from '@orm'
 export const GetNotificationsSchema = z
   .object({
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
-    page: z.number().int().safe().min(1).optional(),
+    page: z.number().int().min(1).optional(),
     isRead: z.boolean().optional(),
-    category: z.nativeEnum(NotificationCategory).optional(),
+    category: z.enum(NotificationCategory).optional(),
   })
   .superRefine(refinePaginationOffset)
 
 export const UpdateNotificationPreferenceSchema = z.object({
-  type: z.nativeEnum(NotificationType),
+  type: z.enum(NotificationType),
   inAppEnabled: z.boolean().optional(),
   emailEnabled: z.boolean().optional(),
 })
 
 export const BulkUpdateNotificationPreferencesSchema = z.object({
-  types: z.array(z.nativeEnum(NotificationType)).min(1).max(50),
+  types: z.array(z.enum(NotificationType)).min(1).max(50),
   inAppEnabled: z.boolean().optional(),
   emailEnabled: z.boolean().optional(),
 })
 
 export const UpdateListingNotificationPreferenceSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   isEnabled: z.boolean(),
 })
 
@@ -50,5 +50,5 @@ export const DeleteNotificationSchema = z.object({
 })
 
 export const GetListingPreferencesSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
 })

@@ -19,7 +19,7 @@ const TurnstileResponseSchema = z
     cdata: z.string().optional(),
     'error-codes': z.array(z.string()).optional(),
   })
-  .passthrough()
+  .loose()
 
 export interface TurnstileVerificationResult {
   success: boolean

@@ -30,7 +30,7 @@ export const AuthorRiskSignalSchema = z.object({
 export type AuthorRiskSignal = z.infer<typeof AuthorRiskSignalSchema>
 
 export const AuthorRiskProfileSchema = z.object({
-  authorId: z.string().uuid(),
+  authorId: z.uuid(),
   signals: z.array(AuthorRiskSignalSchema),
   highestSeverity: Severity.nullable(),
 })

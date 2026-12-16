@@ -70,6 +70,7 @@ import {
 } from '@/server/utils/threeDsGameSearch'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, Role, type Prisma } from '@orm/client'
+import type { z } from 'zod'
 
 async function validateGameConflicts(
   prisma: Prisma.TransactionClient,
@@ -115,7 +116,7 @@ async function validateGameConflicts(
 async function performGameUpdate(
   prisma: Prisma.TransactionClient,
   id: string,
-  data: Omit<typeof UpdateGameSchema._type, 'id'>,
+  data: Omit<z.output<typeof UpdateGameSchema>, 'id'>,
   existingGame: { title: string; system: { name: string } },
 ) {
   try {

@@ -14,8 +14,8 @@ export const DriverVersionsSchema = z.object({
 
 export const SearchDriverVersionsSchema = z
   .object({ search: z.string().max(200).default('') })
-  .merge(createOffsetPaginationInputSchema())
-  .default({})
+  .extend(createOffsetPaginationInputSchema().shape)
+  .prefault({})
 
 export const DriverVersionsPageSchema = DriverVersionsSchema.extend({ hasMore: z.boolean() })
 

@@ -5,7 +5,7 @@ import { ApprovalStatus } from '@orm'
 
 export type GameModerationStatus = ApproveGameInput['status']
 
-export const GameModerationResultSchema = z.object({ status: z.nativeEnum(ApprovalStatus) })
+export const GameModerationResultSchema = z.object({ status: z.enum(ApprovalStatus) })
 
 export const BulkGameApprovalResultSchema = MutationSuccessSchema.extend({
   approvedCount: z.number().int().nonnegative(),

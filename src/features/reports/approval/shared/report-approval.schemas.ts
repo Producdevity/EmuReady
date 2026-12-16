@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { ApprovalStatus } from '@orm'
 
 export const ReportApprovalResultSchema = z.object({
-  id: z.string().uuid(),
-  status: z.nativeEnum(ApprovalStatus),
+  id: z.uuid(),
+  status: z.enum(ApprovalStatus),
   processedAt: z.date().nullable(),
 })
 

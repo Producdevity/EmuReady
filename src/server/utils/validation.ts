@@ -1,15 +1,11 @@
-import { z, type ZodSchema } from 'zod'
+import { z, type ZodType } from 'zod'
 import { AppError } from '@/lib/errors'
 
 interface ValidationOptions {
   customMessage?: string
 }
 
-export function validateData<T>(
-  schema: ZodSchema<T>,
-  data: unknown,
-  options?: ValidationOptions,
-): T {
+export function validateData<T>(schema: ZodType<T>, data: unknown, options?: ValidationOptions): T {
   try {
     return schema.parse(data)
   } catch (error) {
@@ -22,7 +18,7 @@ export function validateData<T>(
 }
 
 export function formatZodError(error: z.ZodError): string {
-  const messages = error.errors.map((err) => {
+  const messages = error.issues.map((err) => {
     const path = err.path.join('.')
     const prefix = path ? `${path}: ` : ''
     return `${prefix}${err.message}`

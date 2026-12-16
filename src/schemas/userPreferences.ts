@@ -18,9 +18,9 @@ export const UpdateUserPreferencesSchema = z.object({
 })
 
 export const BulkUpdateDevicePreferencesSchema = z.object({
-  deviceIds: z.array(z.string().uuid()),
+  deviceIds: z.array(z.uuid()),
 })
 
 export const BulkUpdateSocPreferencesSchema = z.object({
-  socIds: z.array(z.string().uuid()),
+  socIds: z.array(z.uuid()),
 })

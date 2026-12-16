@@ -1,9 +1,9 @@
 'use client'
 
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { EmulatorSettingsFields, FormValidationSummary } from '@/app/listings/components/shared'
+import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
 import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
 import { initializeCustomFieldValues } from '@/app/listings/components/shared/utils/form-helpers'
 import { Input, Select } from '@/components/ui'
@@ -37,7 +37,7 @@ export function EditPcListingForm(props: Props) {
   )
 
   const form = useForm({
-    resolver: zodResolver(schema),
+    resolver: reportFormResolver(schema),
     defaultValues: {
       id: props.pcListing.id,
       performanceId: props.pcListing.performanceId,
