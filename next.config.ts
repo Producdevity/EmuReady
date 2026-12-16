@@ -205,7 +205,6 @@ const nextConfig: NextConfig = {
   },
 
   experimental: {
-    optimizeCss: true,
     optimizePackageImports: [
       '@clerk/nextjs',
       '@tanstack/react-query',
