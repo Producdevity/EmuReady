@@ -5,6 +5,7 @@ import {
   monitoringIntegrations,
   stripDataQueries,
   stripEventQueries,
+  stripSpanQueries,
   updatePerformanceMonitoringConsent,
 } from './monitoring'
 
@@ -60,7 +61,7 @@ describe('query stripping', () => {
     expect(stripEventQueries({ message: 'Failed' })).toEqual({ message: 'Failed' })
   })
 
-  it('removes queries from breadcrumb and span URLs', () => {
+  it('removes queries from breadcrumb URLs', () => {
     expect(
       stripDataQueries({
         data: {
@@ -79,6 +80,32 @@ describe('query stripping', () => {
         'http.query': '',
         status_code: 200,
       },
+    })
+  })
+})
+
+describe('stripSpanQueries', () => {
+  it('removes queries from raw and wrapped URL attributes and keeps the rest', () => {
+    const span = stripSpanQueries({
+      trace_id: 'trace',
+      span_id: 'span',
+      name: 'GET /api/trpc/games.get',
+      start_timestamp: 1,
+      status: 'ok',
+      is_segment: true,
+      attributes: {
+        'url.full': 'https://www.emuready.com/api/trpc/games.get?input=secret',
+        'http.query': { value: '?input=secret' },
+        'http.request.header.referer': 'https://www.emuready.com/games#secret',
+        'http.response.status_code': 200,
+      },
+    })
+
+    expect(span.attributes).toEqual({
+      'url.full': 'https://www.emuready.com/api/trpc/games.get',
+      'http.query': { value: '' },
+      'http.request.header.referer': 'https://www.emuready.com/games',
+      'http.response.status_code': 200,
     })
   })
 })

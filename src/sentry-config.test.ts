@@ -38,11 +38,19 @@ describe('Sentry server config', () => {
     },
   )
 
-  it('keeps transaction events and collects no personal data by default', async () => {
+  it('streams spans without queries and collects no personal data by default', async () => {
     await loadSentryConfigs({ NEXT_PUBLIC_ENABLE_SENTRY: 'true' })
 
     const options = sentry.init.mock.calls[0]?.[0]
-    expect(options).toHaveProperty('traceLifecycle', 'static')
+    expect(options).not.toHaveProperty('traceLifecycle')
+    expect(
+      options.beforeSend({ request: { url: 'https://www.emuready.com/games?q=secret' } }),
+    ).toEqual({ request: { url: 'https://www.emuready.com/games' } })
+    expect(
+      options.beforeSendSpan({
+        attributes: { 'url.full': 'https://www.emuready.com/api?input=x' },
+      }),
+    ).toEqual({ attributes: { 'url.full': 'https://www.emuready.com/api' } })
     expect(options).not.toHaveProperty('sendDefaultPii')
     expect(options).toHaveProperty('dataCollection.userInfo', false)
     expect(options).toHaveProperty('dataCollection.cookies', false)

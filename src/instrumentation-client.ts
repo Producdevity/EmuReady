@@ -6,6 +6,7 @@ import {
   sampleTraces,
   stripDataQueries,
   stripEventQueries,
+  stripSpanQueries,
 } from '@/lib/monitoring'
 import { deleteOutdatedPageCaches } from '@/lib/outdated-page-cache'
 import { SENTRY_DATA_COLLECTION } from '@/lib/sentry-data-collection'
@@ -20,14 +21,12 @@ if (env.ENABLE_SENTRY) {
     integrations: monitoringIntegrations,
     sampleRate: 1,
     tracesSampler: sampleTraces,
-    traceLifecycle: 'static',
     dataCollection: SENTRY_DATA_COLLECTION,
     replaysSessionSampleRate: 0.1,
     replaysOnErrorSampleRate: 1,
 
     beforeBreadcrumb: stripDataQueries,
-    beforeSendSpan: Sentry.withStaticSpan(stripDataQueries),
-    beforeSendTransaction: stripEventQueries,
+    beforeSendSpan: stripSpanQueries,
 
     beforeSend(event, hint) {
       const error = hint?.originalException

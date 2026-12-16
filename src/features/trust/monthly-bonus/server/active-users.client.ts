@@ -12,7 +12,7 @@ export async function listActiveClerkIds(since: Date): Promise<string[]> {
 
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const page = await clerk.users.getUserList({
-      last_active_at_since: since.getTime(),
+      lastActiveAtAfter: since.getTime(),
       orderBy: '+created_at',
       limit: PAGE_SIZE,
       offset,

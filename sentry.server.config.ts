@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs'
 import { env } from '@/lib/env'
+import { stripEventQueries, stripSpanQueries } from '@/lib/monitoring'
 import { SENTRY_DATA_COLLECTION } from '@/lib/sentry-data-collection'
 
 if (process.env.NEXT_PUBLIC_ENABLE_SENTRY === 'true') {
@@ -9,7 +10,8 @@ if (process.env.NEXT_PUBLIC_ENABLE_SENTRY === 'true') {
     ...(process.env.APP_VERSION ? { release: process.env.APP_VERSION } : {}),
     sampleRate: 1,
     tracesSampleRate: 0.1,
-    traceLifecycle: 'static',
     dataCollection: SENTRY_DATA_COLLECTION,
+    beforeSend: stripEventQueries,
+    beforeSendSpan: stripSpanQueries,
   })
 }
