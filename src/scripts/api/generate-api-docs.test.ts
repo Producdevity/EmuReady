@@ -265,7 +265,7 @@ describe('generated notification endpoints', () => {
         'example',
         'notificationId',
       ],
-      'example',
+      'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
     )
   })
 
