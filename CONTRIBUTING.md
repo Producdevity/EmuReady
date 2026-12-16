@@ -27,6 +27,7 @@ development instance.
 pnpm install
 cp .env.example .env.local
 pnpm db:migrate:dev
+pnpm db:generate
 pnpm db:seed
 pnpm dev
 ```

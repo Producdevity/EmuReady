@@ -35,7 +35,6 @@
     "format": "prettier --write .",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
-    "postinstall": "prisma generate",
     "prepare": "husky",
     "prepare-deploy": "pnpm format && pnpm lint && pnpm types && pnpm test && pnpm build",
     "deploy": "tsx scripts/deploy-manually.ts",
