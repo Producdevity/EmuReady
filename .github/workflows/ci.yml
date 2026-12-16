@@ -90,6 +90,11 @@ jobs:
       - name: Type-check
         run: pnpm types
 
+      - name: Check the mobile API docs match the code
+        run: |
+          pnpm docs:generate
+          git diff --exit-code -- public/api-docs docs/MOBILE_API.md
+
   unit-tests:
     name: Unit tests
     runs-on: ubuntu-latest
