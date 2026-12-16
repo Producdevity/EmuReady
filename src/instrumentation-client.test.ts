@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import storageKeys from '@/data/storageKeys'
+import type * as SentrySdk from '@sentry/nextjs'
 
 const sentry = vi.hoisted(() => ({
   captureRouterTransitionStart: vi.fn(),
@@ -35,9 +36,11 @@ interface InitOptions {
   tracesSampler: () => number
   beforeSend: (event: object, hint: { originalException?: unknown }) => object | null
   beforeBreadcrumb: (breadcrumb: object) => object
-  beforeSendSpan: (span: object) => object
-  beforeSendTransaction: (event: object) => object
+  beforeSendSpan: Parameters<typeof SentrySdk.withStaticSpan>[0]
+  beforeSendTransaction: NonNullable<SentryOptions['beforeSendTransaction']>
 }
+
+type SentryOptions = NonNullable<Parameters<typeof SentrySdk.init>[0]>
 
 function initOptions() {
   return sentry.init.mock.calls[0]?.[0] as InitOptions
@@ -97,11 +100,14 @@ describe('instrumentation-client', () => {
     expect(options).toHaveProperty('dataCollection.cookies', false)
     expect(options).toHaveProperty('dataCollection.httpBodies', [])
     expect(
-      options.beforeSendTransaction({
-        request: { url: 'https://www.emuready.com/games?q=secret' },
-      }),
-    ).toEqual({ request: { url: 'https://www.emuready.com/games' } })
-    expect(options.beforeSendSpan({ data: { 'url.full': '/games?q=secret' } })).toEqual({
+      options.beforeSendTransaction(
+        { type: 'transaction', request: { url: 'https://www.emuready.com/games?q=secret' } },
+        {},
+      ),
+    ).toEqual({ type: 'transaction', request: { url: 'https://www.emuready.com/games' } })
+    const span = { span_id: 's', trace_id: 't', start_timestamp: 0, status: 'ok' }
+    expect(options.beforeSendSpan({ ...span, data: { 'url.full': '/games?q=secret' } })).toEqual({
+      ...span,
       data: { 'url.full': '/games' },
     })
   })
