@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import storageKeys from '@/data/storageKeys'
-import type * as SentrySdk from '@sentry/nextjs'
 
 const sentry = vi.hoisted(() => ({
   captureRouterTransitionStart: vi.fn(),
   init: vi.fn(),
   replayIntegration: vi.fn(() => ({ name: 'replay' })),
+  thirdPartyErrorFilterIntegration: vi.fn(() => ({ name: 'ThirdPartyErrorsFilter' })),
 }))
 
 vi.mock('@sentry/nextjs', () => sentry)
@@ -33,9 +33,6 @@ async function loadInstrumentationClient(overrides: Record<string, string>) {
 interface InitOptions {
   integrations: (defaults: { name: string }[]) => { name: string }[]
   tracesSampler: () => number
-  beforeSend: (event: object, hint: { originalException?: unknown }) => object | null
-  beforeBreadcrumb: (breadcrumb: object) => object
-  beforeSendSpan: NonNullable<SentrySdk.BrowserOptions['beforeSendSpan']>
 }
 
 function initOptions() {
@@ -78,11 +75,13 @@ describe('instrumentation-client', () => {
       }),
     )
     const options = initOptions()
-    expect(options.integrations([{ name: 'BrowserSession' }])).toEqual([])
+    expect(options.integrations([{ name: 'BrowserSession' }])).toEqual([
+      { name: 'ThirdPartyErrorsFilter' },
+    ])
     expect(options.tracesSampler()).toBe(0)
   })
 
-  it('streams spans without queries and collects no personal data by default', async () => {
+  it('leaves URL queries and personal data to the SDK', async () => {
     await loadInstrumentationClient({
       NODE_ENV: 'production',
       NEXT_PUBLIC_APP_ENV: 'production',
@@ -91,22 +90,14 @@ describe('instrumentation-client', () => {
 
     const options = initOptions()
     expect(options).not.toHaveProperty('traceLifecycle')
-    expect(options).not.toHaveProperty('beforeSendTransaction')
     expect(options).not.toHaveProperty('sendDefaultPii')
+    expect(options).not.toHaveProperty('beforeSend')
+    expect(options).not.toHaveProperty('beforeBreadcrumb')
+    expect(options).not.toHaveProperty('beforeSendSpan')
+    expect(options).toHaveProperty('dataCollection.urlQueryParams', false)
     expect(options).toHaveProperty('dataCollection.userInfo', false)
     expect(options).toHaveProperty('dataCollection.cookies', false)
     expect(options).toHaveProperty('dataCollection.httpBodies', [])
-    const span = {
-      span_id: 's',
-      trace_id: 't',
-      name: 'GET /games',
-      start_timestamp: 0,
-      status: 'ok' as const,
-      is_segment: true,
-    }
-    expect(
-      options.beforeSendSpan({ ...span, attributes: { 'url.full': '/games?q=secret' } }),
-    ).toEqual({ ...span, attributes: { 'url.full': '/games' } })
   })
 
   it('adds replay and samples traces once performance cookies are accepted', async () => {
@@ -123,36 +114,10 @@ describe('instrumentation-client', () => {
     })
 
     const options = initOptions()
-    expect(options.integrations([])).toEqual([{ name: 'replay' }])
+    expect(options.integrations([])).toEqual([
+      { name: 'ThirdPartyErrorsFilter' },
+      { name: 'replay' },
+    ])
     expect(options.tracesSampler()).toBe(0.1)
-  })
-
-  it('removes the query from the page URL of an error report and still drops known noise', async () => {
-    await loadInstrumentationClient({
-      NODE_ENV: 'production',
-      NEXT_PUBLIC_APP_ENV: 'production',
-      NEXT_PUBLIC_ENABLE_SENTRY: 'true',
-    })
-    const options = initOptions()
-
-    expect(
-      options.beforeSend({ request: { url: 'https://www.emuready.com/games?search=secret' } }, {}),
-    ).toEqual({ request: { url: 'https://www.emuready.com/games' } })
-    expect(
-      options.beforeSend({}, { originalException: new Error('ResizeObserver loop limit') }),
-    ).toBeNull()
-    expect(
-      options.beforeSend(
-        {
-          exception: {
-            values: [{ stacktrace: { frames: [{ filename: 'app:///uv/uv.handler.js' }] } }],
-          },
-        },
-        {},
-      ),
-    ).toBeNull()
-    expect(options.beforeBreadcrumb({ data: { to: '/games?search=secret' } })).toEqual({
-      data: { to: '/games' },
-    })
   })
 })

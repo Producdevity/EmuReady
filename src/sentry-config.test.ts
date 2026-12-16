@@ -38,23 +38,23 @@ describe('Sentry server config', () => {
     },
   )
 
-  it('streams spans without queries and collects no personal data by default', async () => {
+  it('leaves URL queries, Referer and personal data to the SDK and strips Next.js request targets', async () => {
     await loadSentryConfigs({ NEXT_PUBLIC_ENABLE_SENTRY: 'true' })
 
     const options = sentry.init.mock.calls[0]?.[0]
     expect(options).not.toHaveProperty('traceLifecycle')
-    expect(
-      options.beforeSend({ request: { url: 'https://www.emuready.com/games?q=secret' } }),
-    ).toEqual({ request: { url: 'https://www.emuready.com/games' } })
-    expect(
-      options.beforeSendSpan({
-        attributes: { 'url.full': 'https://www.emuready.com/api?input=x' },
-      }),
-    ).toEqual({ attributes: { 'url.full': 'https://www.emuready.com/api' } })
     expect(options).not.toHaveProperty('sendDefaultPii')
+    expect(options).not.toHaveProperty('beforeSend')
+    expect(options).toHaveProperty('dataCollection.urlQueryParams', false)
+    expect(options.dataCollection.httpHeaders.request.deny).toContain('referer')
     expect(options).toHaveProperty('dataCollection.userInfo', false)
     expect(options).toHaveProperty('dataCollection.cookies', false)
     expect(options).toHaveProperty('dataCollection.httpBodies', [])
+    expect(
+      options.beforeSendSpan({
+        attributes: { 'http.target': '/games?search=secret#top', 'http.method': 'GET' },
+      }),
+    ).toEqual({ attributes: { 'http.target': '/games', 'http.method': 'GET' } })
   })
 
   it('does not initialize when the Sentry flag is disabled', async () => {
