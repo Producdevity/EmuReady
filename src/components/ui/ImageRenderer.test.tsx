@@ -6,7 +6,7 @@ import { ImageRenderer } from './ImageRenderer'
 vi.mock('next/image', () => ({
   default: (props: ImageProps) => (
     <img
-      src={String(props.src)}
+      src={typeof props.src === 'string' ? props.src : ''}
       alt={props.alt}
       referrerPolicy={props.referrerPolicy}
       data-unoptimized={props.unoptimized}

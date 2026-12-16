@@ -8,6 +8,17 @@ import * as Sentry from '@sentry/nextjs'
 type LogMessage = Parameters<typeof console.log>[0]
 type LogExtra = Parameters<typeof console.log>[1]
 
+function describeError(error: unknown): string | undefined {
+  if (error === undefined || error === null) return undefined
+  if (typeof error === 'string') return error
+
+  try {
+    return JSON.stringify(error)
+  } catch {
+    return 'Unserializable error'
+  }
+}
+
 export const logger = {
   log: (message: LogMessage, ...extra: LogExtra) => {
     if (process.env.NODE_ENV === 'production') return
@@ -30,7 +41,7 @@ export const logger = {
     Sentry.logger.warn(message, extra)
   },
 
-  error: (message: LogMessage, error?: Error | unknown, extra?: LogExtra) => {
+  error: (message: LogMessage, error?: unknown, extra?: LogExtra) => {
     console.error(`[ERROR] ${message}`, error, extra)
 
     if (error instanceof Error) {
@@ -40,10 +51,10 @@ export const logger = {
         Sentry.captureException(error, { tags: { errorMessage: message } })
       })
     }
-    Sentry.logger.error(message, { ...extra, error: error ? String(error) : undefined })
+    Sentry.logger.error(message, { ...extra, error: describeError(error) })
   },
 
-  fatal: (message: LogMessage, error?: Error | unknown, extra?: Record<string, unknown>) => {
+  fatal: (message: LogMessage, error?: unknown, extra?: Record<string, unknown>) => {
     console.error(`[FATAL] ${message}`, error, extra)
 
     if (error instanceof Error) {
@@ -58,7 +69,7 @@ export const logger = {
         })
       })
     }
-    Sentry.logger.fatal(message, { ...extra, error: error ? String(error) : undefined })
+    Sentry.logger.fatal(message, { ...extra, error: describeError(error) })
   },
 }
 

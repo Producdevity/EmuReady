@@ -20,7 +20,7 @@ import { AuditAction, AuditEntityType } from '@orm'
 
 export const commentsRouter = createTRPCRouter({
   get: publicProcedure.input(GetPcListingCommentsSchema).query(async ({ ctx, input }) => {
-    const { pcListingId, sortBy = 'newest', limit = 50, offset = 0 } = input
+    const { pcListingId, sortBy, limit, offset } = input
 
     const repository = new PcListingsRepository(ctx.prisma)
     const pcListing = await repository.commentThreadPinContext(pcListingId)

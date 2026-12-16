@@ -11,9 +11,7 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { PcOs } from '@orm'
 
 type PcPreset = RouterOutput['pcListings']['presets']['get'][number]
-type PcPresetMutationResult =
-  | RouterOutput['pcListings']['presets']['create']
-  | RouterOutput['pcListings']['presets']['update']
+type PcPresetMutationResult = RouterOutput['pcListings']['presets']['create']
 
 interface Props {
   onClose: () => void

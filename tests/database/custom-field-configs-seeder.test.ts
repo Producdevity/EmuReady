@@ -6,6 +6,10 @@ import customFieldConfigsSeeder from '../../prisma/seeders/customFieldConfigsSee
 const db = createPrismaClient()
 const emulatorIds: string[] = []
 
+function byText(a: unknown[], b: unknown[]) {
+  return a.join('\u0000').localeCompare(b.join('\u0000'))
+}
+
 async function readCustomFields() {
   const where = { emulatorId: { in: emulatorIds } }
   return {
@@ -63,8 +67,8 @@ it('creates every configured field', async () => {
   })
   for (const item of CUSTOM_FIELD_CONFIGS) {
     const saved = fields.filter((field) => field.emulator.name === item.emulator)
-    expect(saved.map((field) => [field.name, field.category?.name ?? null]).sort()).toEqual(
-      item.config.fields.map((field) => [field.name, field.category]).sort(),
+    expect(saved.map((field) => [field.name, field.category?.name ?? null]).sort(byText)).toEqual(
+      item.config.fields.map((field) => [field.name, field.category]).sort(byText),
     )
   }
 })

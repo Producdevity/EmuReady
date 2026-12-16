@@ -38,7 +38,7 @@ function createGenericResponse(routerName: string, procedureName: string): unkno
   }
 }
 
-function getResponseExampleOverride(outputSchemaName: string | undefined): unknown | null {
+function getResponseExampleOverride(outputSchemaName: string | undefined): unknown {
   if (outputSchemaName !== 'BatchBySteamAppIdsResponseSchema') return null
 
   const gameId = '00000000-0000-4000-8000-000000000001'

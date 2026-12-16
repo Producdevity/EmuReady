@@ -45,6 +45,12 @@ function formatDriverVersion(value: string): string {
 }
 
 /** Older reports store some range answers as text: "85" formats like 85, "1280x960" stays as written. */
+function toDisplayText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  return ''
+}
+
 function toRangeNumber(value: unknown): number | null {
   if (isNumber(value)) return value
   if (typeof value !== 'string' || !/^-?\d+(\.\d+)?$/.test(value.trim())) return null
@@ -80,7 +86,7 @@ export function CompatibilityReportCustomFieldValue(props: Props) {
           </Badge>
         )
       }
-      return String(props.fieldValue.value ?? '')
+      return toDisplayText(props.fieldValue.value)
     }
 
     case CustomFieldType.URL: {
@@ -100,7 +106,7 @@ export function CompatibilityReportCustomFieldValue(props: Props) {
     }
 
     case CustomFieldType.TEXT: {
-      const value = String(props.fieldValue.value ?? '')
+      const value = toDisplayText(props.fieldValue.value)
 
       if (props.fieldValue.customFieldDefinition.name === DRIVER_VERSION_FIELD_NAME) {
         return formatDriverVersion(value)
@@ -122,7 +128,7 @@ export function CompatibilityReportCustomFieldValue(props: Props) {
 
     case CustomFieldType.TEXTAREA:
     default: {
-      const textValue = String(props.fieldValue.value ?? '')
+      const textValue = toDisplayText(props.fieldValue.value)
       return <span className="whitespace-pre-wrap">{textValue}</span>
     }
   }

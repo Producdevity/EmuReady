@@ -19,6 +19,7 @@ import { toConfigSnapshot } from '@/features/emulators/custom-field-config/serve
 import { CONFIG_EMULATOR_SELECT } from '@/features/emulators/custom-field-config/server/persistence/config.prisma'
 import { CustomFieldConfigSchema } from '@/features/emulators/custom-field-config/shared/config.schemas'
 import { createPrismaClient } from '@/server/prisma-client'
+import getErrorMessage from '@/utils/getErrorMessage'
 import {
   EXPORTED_HEADER,
   renderEmulatorModule,
@@ -150,9 +151,7 @@ async function exportConfigs(names: string[], all: boolean, environment: string)
         )
       } catch (error) {
         failed.push(record.name)
-        console.error(
-          `${record.name}: not exported. ${error instanceof Error ? error.message : error}`,
-        )
+        console.error(`${record.name}: not exported. ${getErrorMessage(error)}`)
       }
     }
     await writeIndex()
@@ -220,6 +219,6 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error)
+  console.error(getErrorMessage(error))
   process.exitCode = 1
 })
