@@ -61,15 +61,19 @@ pnpm types
 pnpm test
 ```
 
-The pre-push hook runs these three. `pnpm types` generates the Prisma client and TypedSQL,
-which needs a `DATABASE_URL`. For routing, authentication, moderation or other browser flows,
-also run the Playwright tests (`pnpm test:e2e:ci`, see
-[docs/E2E_TESTING_SETUP.md](docs/E2E_TESTING_SETUP.md)). CI runs lint, types, unit tests and a
-production build.
+The pre-push hook runs lint and types, plus the tests your commits affect (the whole suite when
+a shared file such as `package.json` or the test setup changed). `pnpm types` generates the
+Prisma client and TypedSQL, which needs a `DATABASE_URL`. For routing, authentication,
+moderation or other browser flows, also run the Playwright tests (`pnpm test:e2e:ci`, see
+[docs/E2E_TESTING_SETUP.md](docs/E2E_TESTING_SETUP.md)). CI runs lint, types, unit tests, a
+mobile API docs check and a production build.
 
 ## Code style
 
-- No `any`, `z.any()`, `@ts-ignore`, `@ts-expect-error`, `eslint-disable` or casts that hide a
+Lint (`oxlint.config.ts`) enforces most of these. Fix what it reports; comments that switch a
+check off are themselves a lint error.
+
+- No `any`, `z.any()`, `@ts-ignore`, `@ts-expect-error`, disable comments or casts that hide a
   type problem.
 - Use enum values from `@orm`, not string literals.
 - Prefer top-level function declarations.
