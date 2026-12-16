@@ -145,7 +145,7 @@ export function GameEditModal(props: Props) {
 
           <fieldset className="space-y-3">
             <legend className="mb-3 flex items-center gap-2 text-lg font-semibold">
-              <ImageIcon className="size-5" aria-hidden="true" />
+              <ImageIcon className="size-5" />
               Game Images
             </legend>
             <SegmentedControl

@@ -107,13 +107,10 @@ export default function DroppableCategoryZone(props: Props) {
                 aria-label={`Move category ${name}`}
                 className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none active:cursor-grabbing pointer-coarse:size-11 dark:text-gray-400 dark:hover:bg-gray-700"
               >
-                <GripVertical className="size-5" aria-hidden="true" />
+                <GripVertical className="size-5" />
               </button>
             )}
-            <FolderOpen
-              className="size-5 shrink-0 text-gray-500 dark:text-gray-400"
-              aria-hidden="true"
-            />
+            <FolderOpen className="size-5 shrink-0 text-gray-500 dark:text-gray-400" />
             <h3 className="truncate text-lg font-semibold">{name}</h3>
             <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-300">
               {props.fields.length}

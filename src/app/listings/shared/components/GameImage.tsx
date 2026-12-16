@@ -51,10 +51,7 @@ export function GameImage(props: Props) {
         )}
       >
         <div className="text-center p-4">
-          <Gamepad2
-            aria-hidden
-            className="mx-auto mb-2 h-10 w-10 text-indigo-500 dark:text-indigo-300"
-          />
+          <Gamepad2 className="mx-auto mb-2 h-10 w-10 text-indigo-500 dark:text-indigo-300" />
           <div className="text-sm font-medium text-gray-600 dark:text-gray-300 line-clamp-2">
             {props.game.title}
           </div>

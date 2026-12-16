@@ -138,25 +138,25 @@ function MobileApiDocsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <ul className="space-y-2">
             <li className="flex items-center gap-2">
-              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
+              <Check className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 CRUD operations for most resources
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
+              <Check className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Advanced filtering & search
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
+              <Check className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Real-time notifications
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
+              <Check className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 User preference management
               </span>
@@ -165,25 +165,25 @@ function MobileApiDocsPage() {
 
           <ul className="space-y-2">
             <li className="flex items-center gap-2">
-              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
+              <Check className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Pagination & filtering
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
+              <Check className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Authentication & authorization
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
+              <Check className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Consistent error handling
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <Check aria-hidden className="h-4 w-4 shrink-0 text-green-500" />
+              <Check className="h-4 w-4 shrink-0 text-green-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Reasonable rate limits
               </span>

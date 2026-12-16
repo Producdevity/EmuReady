@@ -279,7 +279,7 @@ function NotificationsPage() {
               placeholder="Search notifications..."
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
-              leftIcon={<Search className="size-4" aria-hidden="true" />}
+              leftIcon={<Search className="size-4" />}
               className="sm:w-64"
             />
             <Select
@@ -291,7 +291,7 @@ function NotificationsPage() {
                 setSelectedCategory(category)
                 setPage(1)
               }}
-              leftIcon={<Filter className="size-4" aria-hidden="true" />}
+              leftIcon={<Filter className="size-4" />}
               className="sm:w-44"
             />
           </div>

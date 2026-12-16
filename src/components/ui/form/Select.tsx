@@ -62,7 +62,7 @@ export function Select<TValue extends string>(props: Props<TValue>) {
   const field = (
     <FieldShell
       leftIcon={leftIcon}
-      rightIcon={<ChevronDown className="size-4" aria-hidden="true" />}
+      rightIcon={<ChevronDown className="size-4" />}
       className={className}
     >
       <select

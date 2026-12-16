@@ -63,7 +63,6 @@ function CommunitySupportBanner(props: Props) {
             >
               <Heart
                 className={cn('text-pink-600 dark:text-pink-400', isHome ? 'h-5 w-5' : 'h-4 w-4')}
-                aria-hidden="true"
               />
             </div>
 
@@ -93,7 +92,7 @@ function CommunitySupportBanner(props: Props) {
                 isHome ? 'px-4 py-2 text-sm' : 'px-3 py-1.5 text-xs',
               )}
             >
-              <Heart className={cn(isHome ? 'h-4 w-4' : 'h-3.5 w-3.5')} aria-hidden="true" />
+              <Heart className={cn(isHome ? 'h-4 w-4' : 'h-3.5 w-3.5')} />
               Support Us
             </a>
 

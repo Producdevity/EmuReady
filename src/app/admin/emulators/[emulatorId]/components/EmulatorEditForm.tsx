@@ -273,7 +273,7 @@ function EmulatorEditForm(props: Props) {
                     animate={{ scale: 1 }}
                     className="absolute -top-1 -right-1 w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center"
                   >
-                    <Check aria-hidden className="h-3 w-3 text-white" />
+                    <Check className="h-3 w-3 text-white" />
                   </motion.div>
                 )}
               </motion.button>

@@ -115,37 +115,37 @@ export default function DataExportPage() {
             <h2 className="text-xl font-semibold">What&apos;s included in your export:</h2>
             <ul className="space-y-2 text-gray-600 dark:text-gray-400">
               <li className="flex items-start">
-                <User aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
+                <User className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Profile Information:</strong> Username, email, bio, and account settings
                 </span>
               </li>
               <li className="flex items-start">
-                <Gamepad2 aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
+                <Gamepad2 className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Compatibility Reports:</strong> All game reports you&apos;ve created
                 </span>
               </li>
               <li className="flex items-start">
-                <MessageSquare aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
+                <MessageSquare className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Comments:</strong> Your comments on reports
                 </span>
               </li>
               <li className="flex items-start">
-                <ThumbsUp aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
+                <ThumbsUp className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Votes:</strong> Your upvotes and downvotes
                 </span>
               </li>
               <li className="flex items-start">
-                <Smartphone aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
+                <Smartphone className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Devices:</strong> Devices you&apos;ve added to the database
                 </span>
               </li>
               <li className="flex items-start">
-                <Bell aria-hidden className="mr-2 mt-1 h-4 w-4 shrink-0" />
+                <Bell className="mr-2 mt-1 h-4 w-4 shrink-0" />
                 <span>
                   <strong>Notifications:</strong> Your recent notification history
                 </span>

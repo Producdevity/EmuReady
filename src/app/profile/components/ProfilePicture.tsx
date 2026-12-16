@@ -29,7 +29,7 @@ export function ProfilePicture(props: Props) {
         />
       </span>
       <span className="absolute right-0 bottom-0 flex size-8 items-center justify-center rounded-full bg-white text-blue-700 shadow-lg transition-colors group-hover:bg-blue-100">
-        <Pencil className="size-4" aria-hidden="true" />
+        <Pencil className="size-4" />
       </span>
     </button>
   )

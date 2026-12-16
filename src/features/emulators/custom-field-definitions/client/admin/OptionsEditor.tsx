@@ -116,7 +116,7 @@ function OptionRow(props: OptionRowProps) {
           aria-label={`Move option ${position}`}
           className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none active:cursor-grabbing pointer-coarse:size-11 dark:text-gray-400 dark:hover:bg-gray-700"
         >
-          <GripVertical className="size-5" aria-hidden="true" />
+          <GripVertical className="size-5" />
         </button>
         <Input
           {...register(`options.${props.index}.value`)}

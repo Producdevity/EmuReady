@@ -66,7 +66,7 @@ export function PickerTrigger(props: TriggerProps) {
     >
       {leftIcon && <span className="shrink-0 text-gray-400 dark:text-gray-500">{leftIcon}</span>}
       <span className="min-w-0 flex-1 truncate">{text ?? placeholder}</span>
-      {!canClear && <ChevronDown aria-hidden className="size-4 shrink-0 text-gray-400" />}
+      {!canClear && <ChevronDown className="size-4 shrink-0 text-gray-400" />}
     </button>
   )
 }
