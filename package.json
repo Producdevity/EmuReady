@@ -108,7 +108,6 @@
     "superjson": "^2.2.2",
     "svix": "^1.66.0",
     "tailwind-merge": "^3.3.0",
-    "tsx": "^4.19.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -145,6 +144,7 @@
     "swagger-jsdoc": "^6.2.8",
     "tailwindcss": "^4",
     "ts-node": "^10.9.2",
+    "tsx": "^4.23.16",
     "tw-animate-css": "^1.3.0",
     "typescript": "^5.8.3",
     "vite-tsconfig-paths": "^6.1.1",
