@@ -17,13 +17,9 @@ RUN corepack prepare pnpm@11.5.2 --activate
 
 # Development: retained for docker-compose.yml and scripts/docker-dev.sh.
 FROM base AS dev
-ARG DATABASE_URL=postgresql://docker-build.invalid/emuready
-ARG DATABASE_DIRECT_URL
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
-RUN DATABASE_URL="${DATABASE_URL}" DATABASE_DIRECT_URL="${DATABASE_DIRECT_URL:-${DATABASE_URL}}" \
-    pnpm exec prisma generate
 EXPOSE 3000
 CMD ["pnpm", "dev"]
 

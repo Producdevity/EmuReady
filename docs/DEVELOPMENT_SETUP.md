@@ -5,8 +5,9 @@
 1. Copy `.env.example` to `.env.local` and fill in the database and Clerk values.
 2. Enable pnpm with `corepack enable pnpm`, then install dependencies with `pnpm install`.
 3. Apply migrations with `pnpm db:migrate:dev`.
-4. Seed local data with `pnpm db:seed`.
-5. Start the app with `pnpm dev`.
+4. Generate the Prisma client and typed SQL with `pnpm db:generate`.
+5. Seed local data with `pnpm db:seed`.
+6. Start the app with `pnpm dev`.
 
 The seed script reconciles Clerk users and database users. The canonical seeded account list and password live in `prisma/seeders/usersSeeder.ts`. The password is public, so the script refuses to create these accounts with a live Clerk key.
 
