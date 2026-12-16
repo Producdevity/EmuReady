@@ -21,7 +21,6 @@ export default defineConfig({
       '**/prisma/schema.prisma',
       '**/prisma/sql/**',
     ],
-    fileParallelism: false,
     typecheck: {
       enabled: false,
     },
