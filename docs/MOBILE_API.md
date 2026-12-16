@@ -1,6 +1,6 @@
 # EmuReady Public Integration API (mobile-compatible tRPC)
 
-*Auto-generated on: 2026-12-13T15:08:18.181Z*
+*Auto-generated on: 2026-12-16T00:42:28.900Z*
 
 ## Summary
 - **Total Endpoints**: 123
@@ -502,7 +502,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 69. **byId**
 - **Method**: GET
 - **Path**: `/users.byId`
-- **Description**: Get user profile by ID (public user profiles)
+- **Description**: byId - users
 - **Tags**: users
 
 

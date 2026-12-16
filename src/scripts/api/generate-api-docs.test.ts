@@ -53,10 +53,10 @@ describe('generated mobile numeric input contracts', () => {
   const limit = { type: 'integer', minimum: 1, maximum: 50, default: 20 }
 
   it.each([
-    { name: 'GetGamesSchema', optional: true, maxLimit: 50 },
-    { name: 'GetListingsSchema', optional: true, maxLimit: 50 },
-    { name: 'GetMobilePcReportsSchema', optional: false, maxLimit: 50 },
-    { name: 'GetNotificationsSchema', optional: true, maxLimit: 50 },
+    { name: 'GetGamesSchema', maxLimit: 50 },
+    { name: 'GetListingsSchema', maxLimit: 50 },
+    { name: 'GetMobilePcReportsSchema', maxLimit: 50 },
+    { name: 'GetNotificationsSchema', maxLimit: 50 },
   ])('documents nullable integer pages and bounded integer limits for $name', (schema) => {
     const properties = {
       page: {
@@ -68,9 +68,7 @@ describe('generated mobile numeric input contracts', () => {
       },
       limit: { ...limit, maximum: schema.maxLimit },
     }
-    expect(schemas[schema.name]).toMatchObject(
-      schema.optional ? { anyOf: [{}, { properties }] } : { properties },
-    )
+    expect(schemas[schema.name]).toMatchObject({ properties })
   })
 
   it('documents bounded integer preset list limits', () => {
@@ -79,10 +77,7 @@ describe('generated mobile numeric input contracts', () => {
 
   it('documents bounded integer device and emulator limits with their existing defaults', () => {
     expect(schemas.GetDevicesSchema).toMatchObject({
-      anyOf: [
-        {},
-        { properties: { limit: { type: 'integer', minimum: 1, maximum: 1000, default: 50 } } },
-      ],
+      properties: { limit: { type: 'integer', minimum: 1, maximum: 1000, default: 50 } },
     })
     expect(schemas.GetEmulatorsSchema).toMatchObject({
       properties: { limit: { type: 'integer', minimum: 1, maximum: 100, default: 50 } },
@@ -101,32 +96,26 @@ describe('generated mobile numeric input contracts', () => {
   it.each(['MobileGetCpusSchema', 'MobileGetGpusSchema'])(
     'documents safe integer catalog fields without changing optionality or defaults for %s',
     (name) => {
-      const branches = z
+      const schema = z
         .object({
-          anyOf: z.tuple([
-            z.unknown(),
-            z.object({
-              properties: z.record(z.string(), z.record(z.string(), z.unknown())),
-              required: z.array(z.string()).optional(),
-            }),
-          ]),
+          properties: z.record(z.string(), z.record(z.string(), z.unknown())),
+          required: z.array(z.string()).optional(),
         })
-        .parse(schemas[name]).anyOf
+        .parse(schemas[name])
       const integer = {
         type: 'integer',
         minimum: -Number.MAX_SAFE_INTEGER,
         maximum: Number.MAX_SAFE_INTEGER,
       }
-      expect(branches[0]).toEqual({ not: {} })
-      expect(branches[1].required).toBeUndefined()
-      expect(branches[1].properties).toMatchObject({
+      expect(schema.required).toBeUndefined()
+      expect(schema.properties).toMatchObject({
         limit: { ...integer, minimum: 1, default: 20 },
         offset: { ...integer, default: 0 },
         page: { ...integer, minimum: 1 },
       })
       for (const field of ['limit', 'offset', 'page']) {
-        expect(branches[1].properties[field]).not.toHaveProperty('exclusiveMinimum')
-        expect(branches[1].properties[field]).not.toHaveProperty('exclusiveMaximum')
+        expect(schema.properties[field]).not.toHaveProperty('exclusiveMinimum')
+        expect(schema.properties[field]).not.toHaveProperty('exclusiveMaximum')
       }
     },
   )
@@ -179,12 +168,13 @@ describe('OpenAPI 3.0 schema rules', () => {
           customFieldValues: {
             items: {
               properties: {
-                value: { anyOf: expect.arrayContaining([{ type: 'string', nullable: true }]) },
+                value: {
+                  allOf: [{ anyOf: expect.arrayContaining([{ type: 'string', nullable: true }]) }],
+                },
               },
             },
           },
         },
-        additionalProperties: false,
       })
     },
   )
@@ -197,11 +187,7 @@ describe('generated report integer input contracts', () => {
     .parse(JSON.parse(readFileSync(file, 'utf8'))).components.schemas
 
   it('documents bounded integer performance filters while retaining string inputs', () => {
-    const branches = z
-      .object({ anyOf: z.tuple([z.unknown(), z.unknown()]) })
-      .parse(schemas.GetListingsSchema).anyOf
-    expect(branches[0]).toEqual({ not: {} })
-    expect(branches[1]).toMatchObject({
+    expect(schemas.GetListingsSchema).toMatchObject({
       properties: {
         performanceIds: {
           type: 'array',

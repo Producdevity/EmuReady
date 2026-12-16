@@ -589,13 +589,25 @@ function convertExclusiveBound(
   schema[exclusiveKey] = true
 }
 
+// Dates travel as ISO strings over JSON, but Zod has no JSON Schema form for z.date().
+function describeDateAsString(ctx: { zodSchema: unknown; jsonSchema: Record<string, unknown> }) {
+  if (!(ctx.zodSchema instanceof z.ZodDate)) return
+  ctx.jsonSchema.type = 'string'
+  ctx.jsonSchema.format = 'date-time'
+}
+
 function toJsonSchema(schema: z.ZodType, schemaName: string): Record<string, unknown> {
-  const definition = z.toJSONSchema(schema, {
+  const { definitions, ...root } = z.toJSONSchema(schema, {
     target: 'draft-07',
     io: 'input',
     unrepresentable: 'any',
+    override: describeDateAsString,
   })
-  return { $ref: `#/definitions/${schemaName}`, definitions: { [schemaName]: definition } }
+  // Zod's own definitions (recursive schemas) are referenced from the root, so they stay beside it.
+  return {
+    $ref: `#/definitions/${schemaName}`,
+    definitions: { ...(isRecord(definitions) ? definitions : {}), [schemaName]: root },
+  }
 }
 
 function addComponentSchema(
