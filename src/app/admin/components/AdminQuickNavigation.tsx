@@ -34,7 +34,7 @@ export function AdminQuickNavigation(props: Props) {
         aria-expanded={isExpanded}
       >
         <div className="flex items-center gap-2">
-          <BarChart3 aria-hidden className="h-5 w-5 text-gray-500 dark:text-gray-400" />
+          <BarChart3 className="h-5 w-5 text-gray-500 dark:text-gray-400" />
           <h2 className="font-semibold text-gray-900 dark:text-white">{props.title}</h2>
           {!isExpanded && (
             <span className="text-sm text-gray-500 dark:text-gray-400">

@@ -89,7 +89,7 @@ export function GameImageViewer(props: Props) {
           aria-label="Open full size in a new tab"
           className="absolute top-2 right-2 flex size-11 items-center justify-center rounded-lg bg-black/50 text-white transition-colors hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
         >
-          <ExternalLink className="size-4" aria-hidden="true" />
+          <ExternalLink className="size-4" />
         </a>
       </div>
     </div>

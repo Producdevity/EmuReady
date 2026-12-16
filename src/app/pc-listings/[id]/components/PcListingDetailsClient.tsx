@@ -72,13 +72,13 @@ function PcListingDetailsClient(props: Props) {
   const hardwareFields = [
     {
       id: 'cpu',
-      icon: <Cpu className="h-5 w-5" aria-hidden="true" />,
+      icon: <Cpu className="h-5 w-5" />,
       label: 'CPU',
       value: `${props.pcListing.cpu.brand.name} ${props.pcListing.cpu.modelName}`,
     },
     {
       id: 'gpu',
-      icon: <Monitor className="h-5 w-5" aria-hidden="true" />,
+      icon: <Monitor className="h-5 w-5" />,
       label: 'GPU',
       value: props.pcListing.gpu
         ? `${props.pcListing.gpu.brand.name} ${props.pcListing.gpu.modelName}`
@@ -86,19 +86,19 @@ function PcListingDetailsClient(props: Props) {
     },
     {
       id: 'memory',
-      icon: <HardDrive className="h-5 w-5" aria-hidden="true" />,
+      icon: <HardDrive className="h-5 w-5" />,
       label: 'Memory',
       value: `${props.pcListing.memorySize}GB RAM`,
     },
     {
       id: 'os',
-      icon: <Globe2 className="h-5 w-5" aria-hidden="true" />,
+      icon: <Globe2 className="h-5 w-5" />,
       label: 'OS',
       value: osLabel,
     },
     {
       id: 'os-version',
-      icon: <Hash className="h-5 w-5" aria-hidden="true" />,
+      icon: <Hash className="h-5 w-5" />,
       label: 'OS Version',
       value: osVersion,
     },

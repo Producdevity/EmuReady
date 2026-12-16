@@ -56,7 +56,7 @@ function SearchForm(props: SearchFormProps) {
         autoCorrect="off"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        leftIcon={<Search className="size-5" aria-hidden="true" />}
+        leftIcon={<Search className="size-5" />}
         className="min-w-0 flex-1"
         inputClassName="min-h-13 sm:text-lg"
       />
@@ -64,7 +64,7 @@ function SearchForm(props: SearchFormProps) {
         aria-label="Close search"
         className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
       >
-        <X className="size-5" aria-hidden="true" />
+        <X className="size-5" />
       </DialogClose>
     </form>
   )

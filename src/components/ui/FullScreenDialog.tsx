@@ -30,7 +30,7 @@ export function FullScreenDialog(props: Props) {
           aria-label="Close"
           className="flex size-11 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none dark:text-gray-400 dark:hover:bg-gray-800"
         >
-          <X className="size-5" aria-hidden="true" />
+          <X className="size-5" />
         </DialogClose>
       </header>
       {props.children}

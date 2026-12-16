@@ -127,7 +127,7 @@ export function GameReportsResults(props: Props) {
         </div>
       ) : matching === 0 ? (
         <div className="py-8 text-center">
-          <SearchX className="mx-auto h-8 w-8 text-gray-400" aria-hidden />
+          <SearchX className="mx-auto h-8 w-8 text-gray-400" />
           <p className="mt-2 text-gray-600 dark:text-gray-400">
             No {props.noun}s match these filters.
           </p>

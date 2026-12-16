@@ -415,9 +415,9 @@ function AddListingPage() {
                   />
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg transition-transform duration-200 group-hover:scale-105">
                     {isImportingConfig ? (
-                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      <Loader2 className="h-5 w-5 animate-spin" />
                     ) : (
-                      <Upload className="h-5 w-5" aria-hidden="true" />
+                      <Upload className="h-5 w-5" />
                     )}
                   </div>
                   <div className="mt-4 sm:mt-0 sm:text-left">

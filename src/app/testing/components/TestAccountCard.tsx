@@ -28,7 +28,7 @@ function Credential(props: CredentialProps) {
           aria-label={`Copy ${props.label.toLowerCase()}`}
           onClick={() => copyToClipboard(props.value, props.label)}
         >
-          <Copy className="h-4 w-4" aria-hidden="true" />
+          <Copy className="h-4 w-4" />
         </Button>
       </div>
     </div>
@@ -84,7 +84,7 @@ export function TestAccountCard(props: Props) {
       <Card className="mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 p-6 dark:from-blue-950/20 dark:to-indigo-950/20">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-xl font-bold">
-            <User className="h-5 w-5" aria-hidden="true" />
+            <User className="h-5 w-5" />
             <span>{props.role.name} Login Details</span>
           </h2>
           <div
@@ -135,7 +135,7 @@ export function TestAccountCard(props: Props) {
 
       <Card className="mb-4 border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/20">
         <p className="flex items-start gap-2 text-sm">
-          <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-blue-600" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-blue-600" />
           <span>
             <strong>Quick Sign In</strong> switches to this test account and keeps this page open.
             Sign out when you are done.
