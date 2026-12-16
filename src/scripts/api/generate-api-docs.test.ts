@@ -138,6 +138,10 @@ describe('OpenAPI 3.0 schema rules', () => {
     expect(text).not.toMatch(/"type":\s*"null"/)
   })
 
+  it('leaves out propertyNames, which OpenAPI 3.0 does not have', () => {
+    expect(text).not.toMatch(/"propertyNames":/)
+  })
+
   it('lists a single allowed value as an enum, because OpenAPI 3.0 has no const', () => {
     expect(text).not.toMatch(/"const":/)
     expect(text).toMatch(/"enum":\s*\[\s*"DELETE"\s*\]/)

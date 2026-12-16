@@ -491,6 +491,7 @@ function convertJsonSchemaToOpenApi30(schema: Record<string, unknown>): Record<s
   function processSchema(obj: Record<string, unknown>): void {
     foldNullBranch(obj)
     replaceConst(obj)
+    delete obj.propertyNames
     convertExclusiveBound(obj, 'minimum', 'exclusiveMinimum')
     convertExclusiveBound(obj, 'maximum', 'exclusiveMaximum')
 
