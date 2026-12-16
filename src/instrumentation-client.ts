@@ -8,6 +8,7 @@ import {
   stripEventQueries,
 } from '@/lib/monitoring'
 import { deleteOutdatedPageCaches } from '@/lib/outdated-page-cache'
+import { SENTRY_DATA_COLLECTION } from '@/lib/sentry-data-collection'
 
 // Browsers that block site data reject this, and then there is no old cache either.
 deleteOutdatedPageCaches().catch(() => {})
@@ -19,13 +20,13 @@ if (env.ENABLE_SENTRY) {
     integrations: monitoringIntegrations,
     sampleRate: 1,
     tracesSampler: sampleTraces,
-    enableLogs: true,
-    sendDefaultPii: false,
+    traceLifecycle: 'static',
+    dataCollection: SENTRY_DATA_COLLECTION,
     replaysSessionSampleRate: 0.1,
     replaysOnErrorSampleRate: 1,
 
     beforeBreadcrumb: stripDataQueries,
-    beforeSendSpan: stripDataQueries,
+    beforeSendSpan: Sentry.withStaticSpan(stripDataQueries),
     beforeSendTransaction: stripEventQueries,
 
     beforeSend(event, hint) {

@@ -1,6 +1,7 @@
 import NextBundleAnalyzer from '@next/bundle-analyzer'
-import { withSentryConfig } from '@sentry/nextjs'
+import { withSentryConfig } from '@sentry/nextjs/config'
 import { NEXT_IMAGE_REMOTE_PATTERNS } from '@config/image-hosts'
+import type { SentryBuildOptions } from '@sentry/nextjs/config'
 import type { NextConfig } from 'next'
 import type { Configuration as WebpackConfiguration } from 'webpack'
 
@@ -226,8 +227,6 @@ const nextConfig: NextConfig = {
     ],
   },
 
-  transpilePackages: ['import-in-the-middle', 'require-in-the-middle'],
-
   serverExternalPackages: ['@prisma/client', 'jsdom', 'markdown-it', 'dompurify'],
 
   outputFileTracingIncludes: {
@@ -322,7 +321,7 @@ const withBundleAnalyzer = NextBundleAnalyzer({
 
 const analyzedConfig = withBundleAnalyzer(nextConfig)
 
-const sentryBuildOptions = {
+const sentryBuildOptions: SentryBuildOptions = {
   org: 'hexelnet',
   project: 'emuready',
   release: { name: nextBuildId || undefined },
