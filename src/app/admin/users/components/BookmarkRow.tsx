@@ -18,8 +18,7 @@ type ListingBookmarkItem = ListingVisibleResult['items'][number]
 type PcBookmarkItem = PcVisibleResult['items'][number]
 
 type Props =
-  | { variant: 'handheld'; item: ListingBookmarkItem }
-  | { variant: 'pc'; item: PcBookmarkItem }
+  { variant: 'handheld'; item: ListingBookmarkItem } | { variant: 'pc'; item: PcBookmarkItem }
 
 function getRowData(props: Props) {
   if (props.variant === 'handheld') {

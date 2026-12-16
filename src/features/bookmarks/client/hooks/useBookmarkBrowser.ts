@@ -100,10 +100,10 @@ export function useBookmarkBrowser() {
 
   const hasFilters = Boolean(
     search ||
-      Object.values(memoryDrafts).some(Boolean) ||
-      Object.values(filters).some(
-        (value) => (Array.isArray(value) && value.length) || typeof value === 'number',
-      ),
+    Object.values(memoryDrafts).some(Boolean) ||
+    Object.values(filters).some(
+      (value) => (Array.isArray(value) && value.length) || typeof value === 'number',
+    ),
   )
 
   return {

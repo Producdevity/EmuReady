@@ -83,8 +83,7 @@ describe('getAuthorReportCounts', () => {
 
     // Verify no status filter was passed to the count query
     const countCall = mockPrisma.listingReport.count.mock.calls[0]?.[0] as
-      | Record<string, unknown>
-      | undefined
+      Record<string, unknown> | undefined
     const where = countCall?.where as Record<string, unknown> | undefined
     expect(where).not.toHaveProperty('status')
   })

@@ -73,7 +73,9 @@ describe('translation utilities', () => {
       setNavigatorLanguage('es-ES')
 
       await expect(
-        shouldShowTranslation('Esto es un mensaje de prueba en espanol que es suficientemente largo.'),
+        shouldShowTranslation(
+          'Esto es un mensaje de prueba en espanol que es suficientemente largo.',
+        ),
       ).resolves.toBe(false)
     })
   })

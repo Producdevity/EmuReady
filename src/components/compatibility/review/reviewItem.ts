@@ -86,8 +86,7 @@ export interface PcCompatibilityReportReviewSource extends CompatibilityReportRe
 }
 
 export type CompatibilityReportReviewSource =
-  | DeviceCompatibilityReportReviewSource
-  | PcCompatibilityReportReviewSource
+  DeviceCompatibilityReportReviewSource | PcCompatibilityReportReviewSource
 
 function toReviewAuthor(
   source: CompatibilityReportReviewSourceBase,

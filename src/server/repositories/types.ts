@@ -7,12 +7,10 @@ export interface VisibilityContext {
 }
 
 export type VisibilityGatedList<T> =
-  | { visibility: 'visible'; items: T[]; pagination: PaginationResult }
-  | { visibility: 'hidden' }
+  { visibility: 'visible'; items: T[]; pagination: PaginationResult } | { visibility: 'hidden' }
 
 export type VisibilityGatedCounts<T extends Record<string, number>> =
-  | { visibility: 'visible'; counts: T }
-  | { visibility: 'hidden' }
+  { visibility: 'visible'; counts: T } | { visibility: 'hidden' }
 
 export function hiddenList(): { visibility: 'hidden' } {
   return { visibility: 'hidden' }

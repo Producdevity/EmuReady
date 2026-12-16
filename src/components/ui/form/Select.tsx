@@ -8,19 +8,18 @@ export interface SelectChoice<TValue extends string = string> {
   label: string
 }
 
-interface Props<TValue extends string>
-  extends Pick<
-    ComponentProps<'select'>,
-    | 'id'
-    | 'name'
-    | 'disabled'
-    | 'required'
-    | 'onBlur'
-    | 'ref'
-    | 'aria-describedby'
-    | 'aria-invalid'
-    | 'aria-required'
-  > {
+interface Props<TValue extends string> extends Pick<
+  ComponentProps<'select'>,
+  | 'id'
+  | 'name'
+  | 'disabled'
+  | 'required'
+  | 'onBlur'
+  | 'ref'
+  | 'aria-describedby'
+  | 'aria-invalid'
+  | 'aria-required'
+> {
   label: string
   /** Keeps the label for screen readers only. */
   hideLabel?: boolean

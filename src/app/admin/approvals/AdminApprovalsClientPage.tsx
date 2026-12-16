@@ -63,12 +63,7 @@ import { Role } from '@orm'
 
 type PendingListing = RouterOutput['listings']['getPending']['listings'][number]
 type ApprovalSortField =
-  | 'game.title'
-  | 'game.system.name'
-  | 'device'
-  | 'emulator.name'
-  | 'createdAt'
-  | 'author.name'
+  'game.title' | 'game.system.name' | 'device' | 'emulator.name' | 'createdAt' | 'author.name'
 
 const APPROVALS_COLUMNS: ColumnDefinition[] = [
   { key: 'game', label: 'Game', defaultVisible: true },

@@ -96,12 +96,7 @@ export interface TGDBPlatformsResponse extends TGDBBaseApiResponse {
 }
 
 export type TGDBGameImageType =
-  | 'boxart'
-  | 'fanart'
-  | 'banner'
-  | 'screenshot'
-  | 'clearlogo'
-  | 'titlescreen'
+  'boxart' | 'fanart' | 'banner' | 'screenshot' | 'clearlogo' | 'titlescreen'
 
 export interface GameImageOption {
   id: string

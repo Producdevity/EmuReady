@@ -68,13 +68,7 @@ import { Role } from '@orm'
 
 type PendingPcListing = RouterOutput['pcListings']['pending']['pcListings'][number]
 type PcApprovalSortField =
-  | 'game.title'
-  | 'game.system.name'
-  | 'cpu'
-  | 'gpu'
-  | 'emulator.name'
-  | 'createdAt'
-  | 'author.name'
+  'game.title' | 'game.system.name' | 'cpu' | 'gpu' | 'emulator.name' | 'createdAt' | 'author.name'
 
 const PC_APPROVALS_COLUMNS: ColumnDefinition[] = [
   { key: 'thumbnail', label: 'Thumbnail', defaultVisible: true },

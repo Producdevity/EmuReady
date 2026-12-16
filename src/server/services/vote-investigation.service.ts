@@ -19,10 +19,7 @@ interface UnifiedVote {
 }
 
 export type VotePatternFlagType =
-  | 'RAPID_VOTING'
-  | 'SINGLE_AUTHOR_TARGETING'
-  | 'ALL_DOWNVOTES'
-  | 'HIGH_VOLUME'
+  'RAPID_VOTING' | 'SINGLE_AUTHOR_TARGETING' | 'ALL_DOWNVOTES' | 'HIGH_VOLUME'
 
 interface VotePatternFlag {
   type: VotePatternFlagType

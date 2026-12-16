@@ -53,12 +53,7 @@ import UserActivityVotesTab from './UserActivityVotesTab'
 import UserEntitlementsPanel from './UserEntitlementsPanel'
 
 export type ActivityTab =
-  | 'listings'
-  | 'votes'
-  | 'trustActions'
-  | 'reports'
-  | 'social'
-  | 'bookmarksFollows'
+  'listings' | 'votes' | 'trustActions' | 'reports' | 'social' | 'bookmarksFollows'
 
 const ITEMS_PER_PAGE = 10
 

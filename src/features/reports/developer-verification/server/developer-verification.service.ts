@@ -19,8 +19,7 @@ interface VerifyInput {
 
 // By report, the actor removes their own verification. By id, moderators may remove anyone's.
 type UnverifyInput = { reportType: ListingType; actorId: string } & (
-  | { reportId: string }
-  | { verificationId: string; requestingUserRole: Role }
+  { reportId: string } | { verificationId: string; requestingUserRole: Role }
 )
 
 function reportErrors(reportType: ListingType) {

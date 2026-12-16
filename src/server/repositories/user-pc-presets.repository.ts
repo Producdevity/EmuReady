@@ -23,8 +23,7 @@ export class UserPcPresetsRepository extends BaseRepository {
     options: { limited?: boolean } = {},
   ): Promise<Prisma.UserPcPresetGetPayload<{
     include:
-      | typeof UserPcPresetsRepository.includes.full
-      | typeof UserPcPresetsRepository.includes.limited
+      typeof UserPcPresetsRepository.includes.full | typeof UserPcPresetsRepository.includes.limited
   }> | null> {
     return this.prisma.userPcPreset.findUnique({
       where: { id },

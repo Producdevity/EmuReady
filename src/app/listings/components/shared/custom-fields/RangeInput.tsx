@@ -5,11 +5,10 @@ import { cn } from '@/lib/utils'
 // An unset slider already rests on its minimum, so choosing that number fires no change event.
 const KEYS_TOWARDS_MINIMUM = new Set(['Home', 'PageDown', 'ArrowDown', 'ArrowLeft'])
 
-interface Props
-  extends Pick<
-    ComponentProps<'input'>,
-    'ref' | 'id' | 'onBlur' | 'aria-required' | 'aria-invalid' | 'aria-describedby'
-  > {
+interface Props extends Pick<
+  ComponentProps<'input'>,
+  'ref' | 'id' | 'onBlur' | 'aria-required' | 'aria-invalid' | 'aria-describedby'
+> {
   label: string
   /** `null` while no number is set. */
   value: number | null

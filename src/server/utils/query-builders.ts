@@ -32,8 +32,7 @@ export function buildReportAuthorVisibilityFilter(userRole?: Role | null, userId
 }
 
 type ApprovalStatusFilterObject =
-  | { status: ApprovalStatus; [key: string]: unknown }
-  | { status: ApprovalStatus }
+  { status: ApprovalStatus; [key: string]: unknown } | { status: ApprovalStatus }
 
 type ApprovalStatusFilter = ApprovalStatusFilterObject | undefined
 
