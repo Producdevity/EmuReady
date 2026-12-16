@@ -1,6 +1,6 @@
 'use client'
 
-import { type UserResource } from '@clerk/types'
+import { type UserResource } from '@clerk/nextjs/types'
 import { motion } from 'framer-motion'
 import { Download, ExternalLink, Shield, Calendar, Award, BarChart3 } from 'lucide-react'
 import Link from 'next/link'

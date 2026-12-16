@@ -1,6 +1,6 @@
 import './globals.css'
 import { ClerkProvider } from '@clerk/nextjs'
-import { shadesOfPurple } from '@clerk/themes'
+import { shadesOfPurple } from '@clerk/ui/themes'
 import { type Metadata, type Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import { connection } from 'next/server'
@@ -73,7 +73,7 @@ function ClerkBoundary(props: PropsWithChildren) {
   if (process.env.NODE_ENV !== 'development') {
     return (
       <Suspense fallback={null}>
-        <ClerkProvider appearance={{ baseTheme: shadesOfPurple }}>{props.children}</ClerkProvider>
+        <ClerkProvider appearance={{ theme: shadesOfPurple }}>{props.children}</ClerkProvider>
       </Suspense>
     )
   }
@@ -88,5 +88,5 @@ function ClerkBoundary(props: PropsWithChildren) {
 async function DevelopmentClerkProvider(props: PropsWithChildren) {
   await connection()
 
-  return <ClerkProvider appearance={{ baseTheme: shadesOfPurple }}>{props.children}</ClerkProvider>
+  return <ClerkProvider appearance={{ theme: shadesOfPurple }}>{props.children}</ClerkProvider>
 }
