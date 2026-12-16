@@ -170,6 +170,9 @@ const nextConfig: NextConfig = {
 
   allowedDevOrigins: ['dev.emuready.com', '127.0.0.1'],
 
+  // AGENTS.md has its own Next.js section; stop `next dev` from writing managed blocks into it.
+  agentRules: false,
+
   cacheComponents: true,
 
   cacheLife: {
@@ -205,6 +208,7 @@ const nextConfig: NextConfig = {
   },
 
   experimental: {
+    agentUpgrade: false,
     optimizePackageImports: [
       '@clerk/nextjs',
       '@tanstack/react-query',
