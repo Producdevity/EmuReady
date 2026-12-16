@@ -8,7 +8,6 @@ import type { Configuration as WebpackConfiguration } from 'webpack'
 
 type Header = Awaited<ReturnType<NonNullable<NextConfig['headers']>>>[number]
 
-const isVercelBuild = process.env.VERCEL === '1'
 const isSentryEnabled = process.env.NEXT_PUBLIC_ENABLE_SENTRY === 'true'
 const nextBuildId = process.env.NEXT_BUILD_ID
 
@@ -329,9 +328,9 @@ const sentryBuildOptions: SentryBuildOptions = {
   silent: !process.env.CI,
   widenClientFileUpload: true,
   applicationKey: SENTRY_APPLICATION_KEY,
-  sourcemaps: {
-    injectDebugIds: isVercelBuild,
-  },
+  // Without SENTRY_AUTH_TOKEN nothing is uploaded. A failed upload leaves stack traces minified
+  // but must not stop a deploy.
+  errorHandler: (error) => console.warn(error),
   bundleSizeOptimizations: {
     excludeDebugStatements: true,
   },
