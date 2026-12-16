@@ -5,5 +5,5 @@ export const GetLatestReleaseSchema = z.object({
 })
 
 export const SignDownloadSchema = z.object({
-  releaseId: z.string().uuid(),
+  releaseId: z.uuid(),
 })

@@ -117,8 +117,7 @@
         },
         "required": [
           "token"
-        ],
-        "additionalProperties": false
+        ]
       },
       "UpdateMobileProfileSchema": {
         "type": "object",
@@ -137,8 +136,7 @@
             "type": "string",
             "format": "uri"
           }
-        },
-        "additionalProperties": false
+        }
       },
       "DeleteMobileAccountSchema": {
         "type": "object",
@@ -152,103 +150,96 @@
         },
         "required": [
           "confirmationText"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetDeviceCompatibilitySchema": {
         "type": "object",
         "properties": {
           "deviceId": {
+            "description": "Device UUID to fetch compatibility data for",
             "type": "string",
             "format": "uuid",
-            "description": "Device UUID to fetch compatibility data for"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "deviceModelName": {
+            "description": "Device model name (e.g., \"Pocket 5\")",
             "type": "string",
-            "maxLength": 120,
-            "description": "Device model name (e.g., \"Pocket 5\")"
+            "maxLength": 120
           },
           "deviceBrandName": {
+            "description": "Device brand name (e.g., \"Retroid\")",
             "type": "string",
-            "maxLength": 80,
-            "description": "Device brand name (e.g., \"Retroid\")"
+            "maxLength": 80
           },
           "systemIds": {
+            "description": "Filter results to specific system IDs",
+            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "string",
-              "format": "uuid"
-            },
-            "maxItems": 100,
-            "description": "Filter results to specific system IDs"
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
           },
           "includeEmulatorBreakdown": {
-            "type": "boolean",
             "default": true,
-            "description": "Include per-emulator compatibility scores"
+            "description": "Include per-emulator compatibility scores",
+            "type": "boolean"
           },
           "minListingCount": {
+            "default": 1,
+            "description": "Minimum number of listings required to include a system",
             "type": "number",
             "minimum": 0,
-            "maximum": 100,
-            "default": 1,
-            "description": "Minimum number of listings required to include a system"
+            "maximum": 100
           }
         },
-        "additionalProperties": false,
         "description": "Fetch device compatibility scores aggregated by system"
       },
       "MobileGetCpusSchema": {
-        "anyOf": [
-          {
-            "not": {}
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string"
           },
-          {
-            "type": "object",
-            "properties": {
-              "search": {
-                "type": "string"
-              },
-              "brandId": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "limit": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991,
-                "default": 20
-              },
-              "offset": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991,
-                "default": 0
-              },
-              "page": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991
-              },
-              "sortField": {
-                "type": "string",
-                "enum": [
-                  "brand",
-                  "modelName",
-                  "pcListings"
-                ]
-              },
-              "sortDirection": {
-                "type": "string",
-                "enum": [
-                  "asc",
-                  "desc"
-                ]
-              }
-            },
-            "additionalProperties": false
+          "brandId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "sortField": {
+            "type": "string",
+            "enum": [
+              "brand",
+              "modelName",
+              "pcListings"
+            ]
+          },
+          "sortDirection": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ]
           }
-        ]
+        }
       },
       "MobileCpuListResponseSchema": {
         "type": "object",
@@ -260,11 +251,13 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "brandId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "modelName": {
                   "type": "string"
@@ -278,7 +271,8 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "name": {
                       "type": "string"
@@ -287,21 +281,20 @@
                   "required": [
                     "id",
                     "name"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "_count": {
                   "type": "object",
                   "properties": {
                     "pcListings": {
                       "type": "integer",
-                      "minimum": 0
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
                     "pcListings"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               },
               "required": [
@@ -311,8 +304,7 @@
                 "createdAt",
                 "brand",
                 "_count"
-              ],
-              "additionalProperties": false
+              ]
             }
           },
           "pagination": {
@@ -320,24 +312,29 @@
             "properties": {
               "total": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "pages": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "page": {
                 "type": "integer",
                 "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
                 "minimum": 0
               },
               "offset": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "limit": {
                 "type": "integer",
                 "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
                 "minimum": 0
               },
               "hasNextPage": {
@@ -355,39 +352,39 @@
               "limit",
               "hasNextPage",
               "hasPreviousPage"
-            ],
-            "additionalProperties": false
+            ]
           }
         },
         "required": [
           "cpus",
           "pagination"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetCpuByIdSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "id"
-        ],
-        "additionalProperties": false
+        ]
       },
       "MobileCpuListItemSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "brandId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "modelName": {
             "type": "string"
@@ -401,7 +398,8 @@
             "properties": {
               "id": {
                 "type": "string",
-                "format": "uuid"
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
               },
               "name": {
                 "type": "string"
@@ -410,21 +408,20 @@
             "required": [
               "id",
               "name"
-            ],
-            "additionalProperties": false
+            ]
           },
           "_count": {
             "type": "object",
             "properties": {
               "pcListings": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             },
             "required": [
               "pcListings"
-            ],
-            "additionalProperties": false
+            ]
           }
         },
         "required": [
@@ -434,81 +431,73 @@
           "createdAt",
           "brand",
           "_count"
-        ],
-        "additionalProperties": false
+        ]
       },
       "IsVerifiedDeveloperSchema": {
         "type": "object",
         "properties": {
           "userId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "emulatorId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "userId",
           "emulatorId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetDevicesSchema": {
-        "anyOf": [
-          {
-            "not": {}
-          },
-          {
-            "type": "object",
-            "properties": {
-              "search": {
-                "type": "string",
-                "maxLength": 100,
-                "description": "Search devices by name"
-              },
-              "brandId": {
-                "type": "string",
-                "format": "uuid",
-                "description": "Filter by brand ID"
-              },
-              "limit": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 1000,
-                "default": 50,
-                "description": "Number of results to return (1-1000)"
-              }
-            },
-            "additionalProperties": false
-          }
-        ],
-        "description": "Get devices with optional filters"
-      },
-      "SearchDriverVersionsSchema": {
+        "description": "Get devices with optional filters",
         "type": "object",
         "properties": {
           "search": {
+            "description": "Search devices by name",
             "type": "string",
-            "maxLength": 200,
-            "default": ""
+            "maxLength": 100
+          },
+          "brandId": {
+            "description": "Filter by brand ID",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "limit": {
+            "default": 50,
+            "description": "Number of results to return (1-1000)",
             "type": "integer",
             "minimum": 1,
-            "maximum": 100,
-            "default": 20
+            "maximum": 1000
+          }
+        }
+      },
+      "SearchDriverVersionsSchema": {
+        "default": {},
+        "type": "object",
+        "properties": {
+          "search": {
+            "default": "",
+            "type": "string",
+            "maxLength": 200
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
           },
           "offset": {
+            "default": 0,
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
-            "default": 0
+            "maximum": 9007199254740991
           }
-        },
-        "additionalProperties": false,
-        "default": {}
+        }
       },
       "DriverVersionsPageSchema": {
         "type": "object",
@@ -528,8 +517,7 @@
               "required": [
                 "label",
                 "value"
-              ],
-              "additionalProperties": false
+              ]
             }
           },
           "rateLimited": {
@@ -546,75 +534,67 @@
           "releases",
           "rateLimited",
           "hasMore"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetEmulatorsSchema": {
         "type": "object",
         "properties": {
           "systemId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "search": {
             "type": "string",
             "maxLength": 100
           },
           "limit": {
+            "default": 50,
             "type": "integer",
             "minimum": 1,
-            "maximum": 100,
-            "default": 50
+            "maximum": 100
           }
-        },
-        "additionalProperties": false
+        }
       },
       "GetEmulatorByIdSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "id"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetGamesSchema": {
-        "anyOf": [
-          {
-            "not": {}
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string",
+            "maxLength": 100
           },
-          {
-            "type": "object",
-            "properties": {
-              "search": {
-                "type": "string",
-                "maxLength": 100
-              },
-              "systemId": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "page": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991,
-                "default": 1,
-                "nullable": true
-              },
-              "limit": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 50,
-                "default": 20
-              }
-            },
-            "additionalProperties": false
+          "systemId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
           }
-        ]
+        }
       },
       "SearchGamesSchema": {
         "type": "object",
@@ -627,21 +607,20 @@
         },
         "required": [
           "query"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetGameByIdSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "id"
-        ],
-        "additionalProperties": false
+        ]
       },
       "FindSwitchTitleIdMobileSchema": {
         "type": "object",
@@ -652,16 +631,15 @@
             "maxLength": 120
           },
           "maxResults": {
+            "default": 5,
             "type": "number",
             "minimum": 1,
-            "maximum": 20,
-            "default": 5
+            "maximum": 20
           }
         },
         "required": [
           "gameName"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetBestSwitchTitleIdMobileSchema": {
         "type": "object",
@@ -674,20 +652,11 @@
         },
         "required": [
           "gameName"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetSwitchGamesStatsMobileSchema": {
-        "anyOf": [
-          {
-            "not": {}
-          },
-          {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": false
-          }
-        ]
+        "type": "object",
+        "properties": {}
       },
       "FindThreeDsTitleIdMobileSchema": {
         "type": "object",
@@ -698,16 +667,15 @@
             "maxLength": 120
           },
           "maxResults": {
+            "default": 5,
             "type": "number",
             "minimum": 1,
-            "maximum": 20,
-            "default": 5
+            "maximum": 20
           }
         },
         "required": [
           "gameName"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetBestThreeDsTitleIdMobileSchema": {
         "type": "object",
@@ -720,20 +688,11 @@
         },
         "required": [
           "gameName"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetThreeDsGamesStatsMobileSchema": {
-        "anyOf": [
-          {
-            "not": {}
-          },
-          {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": false
-          }
-        ]
+        "type": "object",
+        "properties": {}
       },
       "FindSteamAppIdMobileSchema": {
         "type": "object",
@@ -744,16 +703,15 @@
             "maxLength": 120
           },
           "maxResults": {
+            "default": 5,
             "type": "number",
             "minimum": 1,
-            "maximum": 20,
-            "default": 5
+            "maximum": 20
           }
         },
         "required": [
           "gameName"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetBestSteamAppIdMobileSchema": {
         "type": "object",
@@ -766,61 +724,51 @@
         },
         "required": [
           "gameName"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetSteamGamesStatsMobileSchema": {
-        "anyOf": [
-          {
-            "not": {}
-          },
-          {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": false,
-            "nullable": true
-          }
-        ]
+        "type": "object",
+        "properties": {},
+        "nullable": true
       },
       "BatchBySteamAppIdsSchema": {
         "type": "object",
         "properties": {
           "steamAppIds": {
+            "minItems": 1,
+            "maxItems": 1000,
             "type": "array",
             "items": {
               "type": "string"
             },
-            "minItems": 1,
-            "maxItems": 1000,
             "description": "Steam App IDs to lookup (1-1000)"
           },
           "emulatorName": {
+            "description": "Filter listings by emulator name",
             "type": "string",
-            "maxLength": 100,
-            "description": "Filter listings by emulator name"
+            "maxLength": 100
           },
           "maxListingsPerGame": {
+            "default": 1,
+            "description": "Maximum listings per game (1-50)",
             "type": "number",
             "minimum": 1,
-            "maximum": 50,
-            "default": 1,
-            "description": "Maximum listings per game (1-50)"
+            "maximum": 50
           },
           "showNsfw": {
-            "type": "boolean",
             "default": false,
-            "description": "Include NSFW games"
+            "description": "Include NSFW games",
+            "type": "boolean"
           },
           "minimal": {
-            "type": "boolean",
             "default": false,
-            "description": "Return minimal response with only essential fields"
+            "description": "Return minimal response with only essential fields",
+            "type": "boolean"
           }
         },
         "required": [
           "steamAppIds"
-        ],
-        "additionalProperties": false
+        ]
       },
       "BatchBySteamAppIdsResponseSchema": {
         "type": "object",
@@ -907,7 +855,7 @@
                             "name",
                             "key"
                           ],
-                          "additionalProperties": true
+                          "additionalProperties": {}
                         },
                         "_count": {
                           "type": "object",
@@ -919,7 +867,7 @@
                           "required": [
                             "listings"
                           ],
-                          "additionalProperties": true
+                          "additionalProperties": {}
                         },
                         "listings": {
                           "type": "array",
@@ -1006,7 +954,7 @@
                                       "cpuCores",
                                       "gpuModel"
                                     ],
-                                    "additionalProperties": true,
+                                    "additionalProperties": {},
                                     "nullable": true
                                   }
                                 },
@@ -1015,7 +963,7 @@
                                   "modelName",
                                   "soc"
                                 ],
-                                "additionalProperties": true
+                                "additionalProperties": {}
                               },
                               "emulator": {
                                 "type": "object",
@@ -1036,7 +984,7 @@
                                   "name",
                                   "logo"
                                 ],
-                                "additionalProperties": true
+                                "additionalProperties": {}
                               },
                               "performance": {
                                 "type": "object",
@@ -1061,7 +1009,7 @@
                                   "rank",
                                   "description"
                                 ],
-                                "additionalProperties": true
+                                "additionalProperties": {}
                               },
                               "customFieldValues": {
                                 "type": "array",
@@ -1091,53 +1039,11 @@
                                         },
                                         {
                                           "type": "array",
-                                          "items": {
-                                            "anyOf": [
-                                              {
-                                                "type": "string",
-                                                "nullable": true
-                                              },
-                                              {
-                                                "type": "number"
-                                              },
-                                              {
-                                                "type": "boolean"
-                                              },
-                                              {
-                                                "type": "array",
-                                                "items": {}
-                                              },
-                                              {
-                                                "type": "object",
-                                                "additionalProperties": {}
-                                              }
-                                            ]
-                                          }
+                                          "items": {}
                                         },
                                         {
                                           "type": "object",
-                                          "additionalProperties": {
-                                            "anyOf": [
-                                              {
-                                                "type": "string",
-                                                "nullable": true
-                                              },
-                                              {
-                                                "type": "number"
-                                              },
-                                              {
-                                                "type": "boolean"
-                                              },
-                                              {
-                                                "type": "array",
-                                                "items": {}
-                                              },
-                                              {
-                                                "type": "object",
-                                                "additionalProperties": {}
-                                              }
-                                            ]
-                                          }
+                                          "additionalProperties": {}
                                         }
                                       ]
                                     },
@@ -1163,7 +1069,7 @@
                                         "label",
                                         "name"
                                       ],
-                                      "additionalProperties": true
+                                      "additionalProperties": {}
                                     }
                                   },
                                   "required": [
@@ -1173,7 +1079,7 @@
                                     "value",
                                     "customFieldDefinition"
                                   ],
-                                  "additionalProperties": true
+                                  "additionalProperties": {}
                                 }
                               }
                             },
@@ -1193,7 +1099,7 @@
                               "performance",
                               "customFieldValues"
                             ],
-                            "additionalProperties": true
+                            "additionalProperties": {}
                           }
                         }
                       },
@@ -1205,6 +1111,7 @@
                         "boxartUrl",
                         "bannerUrl",
                         "tgdbGameId",
+                        "metadata",
                         "isErotic",
                         "status",
                         "createdAt",
@@ -1212,7 +1119,7 @@
                         "_count",
                         "listings"
                       ],
-                      "additionalProperties": true,
+                      "additionalProperties": {},
                       "nullable": true
                     },
                     "matchStrategy": {
@@ -1230,7 +1137,7 @@
                     "game",
                     "matchStrategy"
                   ],
-                  "additionalProperties": true
+                  "additionalProperties": {}
                 },
                 {
                   "type": "object",
@@ -1269,7 +1176,7 @@
                         "rank",
                         "description"
                       ],
-                      "additionalProperties": true,
+                      "additionalProperties": {},
                       "nullable": true
                     },
                     "emulator": {
@@ -1291,7 +1198,7 @@
                         "name",
                         "logo"
                       ],
-                      "additionalProperties": true,
+                      "additionalProperties": {},
                       "nullable": true
                     },
                     "device": {
@@ -1342,7 +1249,7 @@
                             "cpuCores",
                             "gpuModel"
                           ],
-                          "additionalProperties": true,
+                          "additionalProperties": {},
                           "nullable": true
                         }
                       },
@@ -1351,7 +1258,7 @@
                         "modelName",
                         "soc"
                       ],
-                      "additionalProperties": true,
+                      "additionalProperties": {},
                       "nullable": true
                     },
                     "listing": {
@@ -1387,7 +1294,7 @@
                         "voteCount",
                         "successRate"
                       ],
-                      "additionalProperties": true,
+                      "additionalProperties": {},
                       "nullable": true
                     }
                   },
@@ -1400,7 +1307,7 @@
                     "device",
                     "listing"
                   ],
-                  "additionalProperties": true
+                  "additionalProperties": {}
                 }
               ]
             }
@@ -1422,7 +1329,7 @@
           "totalFound",
           "totalNotFound"
         ],
-        "additionalProperties": true
+        "additionalProperties": {}
       },
       "SearchSuggestionsSchema": {
         "type": "object",
@@ -1433,68 +1340,60 @@
             "maxLength": 100
           },
           "limit": {
+            "default": 10,
             "type": "number",
             "minimum": 1,
-            "maximum": 20,
-            "default": 10
+            "maximum": 20
           }
         },
         "required": [
           "query"
-        ],
-        "additionalProperties": false
+        ]
       },
       "MobileGetGpusSchema": {
-        "anyOf": [
-          {
-            "not": {}
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string"
           },
-          {
-            "type": "object",
-            "properties": {
-              "search": {
-                "type": "string"
-              },
-              "brandId": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "limit": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991,
-                "default": 20
-              },
-              "offset": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991,
-                "default": 0
-              },
-              "page": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991
-              },
-              "sortField": {
-                "type": "string",
-                "enum": [
-                  "brand",
-                  "modelName",
-                  "pcListings"
-                ]
-              },
-              "sortDirection": {
-                "type": "string",
-                "enum": [
-                  "asc",
-                  "desc"
-                ]
-              }
-            },
-            "additionalProperties": false
+          "brandId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "sortField": {
+            "type": "string",
+            "enum": [
+              "brand",
+              "modelName",
+              "pcListings"
+            ]
+          },
+          "sortDirection": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ]
           }
-        ]
+        }
       },
       "MobileGpuListResponseSchema": {
         "type": "object",
@@ -1506,11 +1405,13 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "brandId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "modelName": {
                   "type": "string"
@@ -1524,7 +1425,8 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "name": {
                       "type": "string"
@@ -1533,21 +1435,20 @@
                   "required": [
                     "id",
                     "name"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "_count": {
                   "type": "object",
                   "properties": {
                     "pcListings": {
                       "type": "integer",
-                      "minimum": 0
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
                     "pcListings"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               },
               "required": [
@@ -1557,8 +1458,7 @@
                 "createdAt",
                 "brand",
                 "_count"
-              ],
-              "additionalProperties": false
+              ]
             }
           },
           "pagination": {
@@ -1566,24 +1466,29 @@
             "properties": {
               "total": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "pages": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "page": {
                 "type": "integer",
                 "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
                 "minimum": 0
               },
               "offset": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "limit": {
                 "type": "integer",
                 "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
                 "minimum": 0
               },
               "hasNextPage": {
@@ -1601,39 +1506,39 @@
               "limit",
               "hasNextPage",
               "hasPreviousPage"
-            ],
-            "additionalProperties": false
+            ]
           }
         },
         "required": [
           "gpus",
           "pagination"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetGpuByIdSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "id"
-        ],
-        "additionalProperties": false
+        ]
       },
       "MobileGpuListItemSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "brandId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "modelName": {
             "type": "string"
@@ -1647,7 +1552,8 @@
             "properties": {
               "id": {
                 "type": "string",
-                "format": "uuid"
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
               },
               "name": {
                 "type": "string"
@@ -1656,21 +1562,20 @@
             "required": [
               "id",
               "name"
-            ],
-            "additionalProperties": false
+            ]
           },
           "_count": {
             "type": "object",
             "properties": {
               "pcListings": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             },
             "required": [
               "pcListings"
-            ],
-            "additionalProperties": false
+            ]
           }
         },
         "required": [
@@ -1680,8 +1585,7 @@
           "createdAt",
           "brand",
           "_count"
-        ],
-        "additionalProperties": false
+        ]
       },
       "DriverVersionsSchema": {
         "type": "object",
@@ -1701,8 +1605,7 @@
               "required": [
                 "label",
                 "value"
-              ],
-              "additionalProperties": false
+              ]
             }
           },
           "rateLimited": {
@@ -1715,124 +1618,121 @@
         "required": [
           "releases",
           "rateLimited"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetListingsSchema": {
-        "anyOf": [
-          {
-            "not": {}
+        "description": "Get listings with optional filters and pagination",
+        "type": "object",
+        "properties": {
+          "page": {
+            "description": "Page number for pagination",
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "nullable": true
           },
-          {
-            "type": "object",
-            "properties": {
-              "page": {
-                "description": "Page number for pagination",
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991,
-                "default": 1,
-                "nullable": true
-              },
-              "limit": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 50,
-                "default": 20,
-                "description": "Number of results per page (1-50)"
-              },
-              "gameIds": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uuid"
+          "limit": {
+            "default": 20,
+            "description": "Number of results per page (1-50)",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "gameIds": {
+            "description": "Filter by game IDs",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "systemIds": {
+            "description": "Filter by system IDs",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "deviceIds": {
+            "description": "Filter by device IDs",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "socIds": {
+            "description": "Filter by SoC IDs",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "emulatorIds": {
+            "description": "Filter by emulator IDs",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "performanceIds": {
+            "description": "Filter by performance IDs as integers or numeric strings",
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -2147483648,
+                  "maximum": 2147483647
                 },
-                "description": "Filter by game IDs"
-              },
-              "systemIds": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Filter by system IDs"
-              },
-              "deviceIds": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Filter by device IDs"
-              },
-              "socIds": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Filter by SoC IDs"
-              },
-              "emulatorIds": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Filter by emulator IDs"
-              },
-              "performanceIds": {
-                "type": "array",
-                "items": {
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "description": "Filter by performance IDs as integers or numeric strings"
-              },
-              "search": {
-                "type": "string",
-                "maxLength": 100,
-                "description": "Search listings by game name"
-              }
-            },
-            "additionalProperties": false
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "search": {
+            "description": "Search listings by game name",
+            "type": "string",
+            "maxLength": 100
           }
-        ],
-        "description": "Get listings with optional filters and pagination"
+        }
       },
       "GetListingsByGameSchema": {
         "type": "object",
         "properties": {
           "gameId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "gameId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetGameReportsPageSchema": {
         "type": "object",
         "properties": {
           "gameId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "limit": {
+            "default": 20,
             "type": "integer",
             "minimum": 1,
-            "maximum": 50,
-            "default": 20
+            "maximum": 50
           },
           "cursor": {
             "type": "string",
@@ -1841,8 +1741,7 @@
         },
         "required": [
           "gameId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GameReportsPageSchema": {
         "type": "object",
@@ -1854,15 +1753,18 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "deviceId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "emulatorId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "notes": {
                   "type": "string",
@@ -1874,11 +1776,13 @@
                 },
                 "upVotes": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 },
                 "downVotes": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 },
                 "successRate": {
                   "type": "number",
@@ -1900,15 +1804,13 @@
                       },
                       "required": [
                         "name"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
                     "modelName",
                     "brand"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "emulator": {
                   "type": "object",
@@ -1919,8 +1821,7 @@
                   },
                   "required": [
                     "name"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "performance": {
                   "type": "object",
@@ -1929,14 +1830,15 @@
                       "type": "string"
                     },
                     "rank": {
-                      "type": "integer"
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
                     "label",
                     "rank"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               },
               "required": [
@@ -1951,8 +1853,7 @@
                 "device",
                 "emulator",
                 "performance"
-              ],
-              "additionalProperties": false
+              ]
             }
           },
           "nextCursor": {
@@ -1963,49 +1864,51 @@
         "required": [
           "items",
           "nextCursor"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetListingByIdSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "id"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetUserListingsSchema": {
         "type": "object",
         "properties": {
           "userId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "userId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CreateListingSchema": {
         "type": "object",
         "properties": {
           "gameId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "deviceId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "emulatorId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "performanceId": {
             "type": "integer",
@@ -2024,7 +1927,8 @@
               "properties": {
                 "customFieldDefinitionId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "value": {
                   "anyOf": [
@@ -2040,53 +1944,11 @@
                     },
                     {
                       "type": "array",
-                      "items": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "array",
-                            "items": {}
-                          },
-                          {
-                            "type": "object",
-                            "additionalProperties": {}
-                          }
-                        ]
-                      }
+                      "items": {}
                     },
                     {
                       "type": "object",
-                      "additionalProperties": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "array",
-                            "items": {}
-                          },
-                          {
-                            "type": "object",
-                            "additionalProperties": {}
-                          }
-                        ]
-                      }
+                      "additionalProperties": {}
                     }
                   ]
                 }
@@ -2094,8 +1956,7 @@
               "required": [
                 "customFieldDefinitionId",
                 "value"
-              ],
-              "additionalProperties": false
+              ]
             },
             "nullable": true
           }
@@ -2105,15 +1966,15 @@
           "deviceId",
           "emulatorId",
           "performanceId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "UpdateListingSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "performanceId": {
             "type": "integer",
@@ -2132,77 +1993,39 @@
               "properties": {
                 "customFieldDefinitionId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "value": {
-                  "anyOf": [
+                  "allOf": [
                     {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    {
-                      "type": "number"
-                    },
-                    {
-                      "type": "boolean"
-                    },
-                    {
-                      "type": "array",
-                      "items": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "array",
-                            "items": {}
-                          },
-                          {
-                            "type": "object",
-                            "additionalProperties": {}
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "type": "object",
-                      "additionalProperties": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "array",
-                            "items": {}
-                          },
-                          {
-                            "type": "object",
-                            "additionalProperties": {}
-                          }
-                        ]
-                      }
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {}
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": {}
+                        }
+                      ]
                     }
                   ]
                 }
               },
               "required": [
                 "customFieldDefinitionId"
-              ],
-              "additionalProperties": false
+              ]
             },
             "nullable": true
           }
@@ -2217,20 +2040,21 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "id"
-        ],
-        "additionalProperties": false
+        ]
       },
       "VoteListingSchema": {
         "type": "object",
         "properties": {
           "listingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "value": {
             "type": "boolean"
@@ -2239,41 +2063,41 @@
         "required": [
           "listingId",
           "value"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetUserVoteSchema": {
         "type": "object",
         "properties": {
           "listingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "listingId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetListingCommentsSchema": {
         "type": "object",
         "properties": {
           "listingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "listingId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CreateCommentSchema": {
         "type": "object",
         "properties": {
           "listingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "content": {
             "type": "string",
@@ -2283,21 +2107,102 @@
           "parentId": {
             "type": "string",
             "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "nullable": true
           }
         },
         "required": [
           "listingId",
           "content"
-        ],
-        "additionalProperties": false
+        ]
+      },
+      "MobileListingCommentSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "content": {
+            "type": "string"
+          },
+          "listingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isEdited": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "profileImage": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "profileImage"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "content",
+          "listingId",
+          "parentId",
+          "createdAt",
+          "updatedAt",
+          "deletedAt",
+          "isEdited",
+          "score",
+          "user"
+        ]
       },
       "UpdateCommentSchema": {
         "type": "object",
         "properties": {
           "commentId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "content": {
             "type": "string",
@@ -2308,28 +2213,41 @@
         "required": [
           "commentId",
           "content"
-        ],
-        "additionalProperties": false
+        ]
       },
       "DeleteCommentSchema": {
         "type": "object",
         "properties": {
           "commentId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "commentId"
-        ],
-        "additionalProperties": false
+        ]
+      },
+      "MobileDeletedCommentSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
       },
       "GetListingEmulatorConfigSchema": {
         "type": "object",
         "properties": {
           "listingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "emulatorType": {
             "type": "string",
@@ -2351,15 +2269,15 @@
         },
         "required": [
           "listingId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "VoteCommentSchema": {
         "type": "object",
         "properties": {
           "commentId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "value": {
             "type": "boolean",
@@ -2369,33 +2287,33 @@
         "required": [
           "commentId",
           "value"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetUserVotesSchema": {
         "type": "object",
         "properties": {
           "commentIds": {
+            "minItems": 1,
+            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "string",
-              "format": "uuid"
-            },
-            "minItems": 1,
-            "maxItems": 100
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
           }
         },
         "required": [
           "commentIds"
-        ],
-        "additionalProperties": false
+        ]
       },
       "ReportCommentSchema": {
         "type": "object",
         "properties": {
           "commentId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "reason": {
             "type": "string",
@@ -2416,65 +2334,46 @@
         "required": [
           "commentId",
           "reason"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetNotificationsSchema": {
-        "anyOf": [
-          {
-            "not": {}
+        "description": "Get notifications with optional filters and pagination",
+        "type": "object",
+        "properties": {
+          "page": {
+            "description": "Page number for pagination",
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "nullable": true
           },
-          {
-            "type": "object",
-            "properties": {
-              "page": {
-                "description": "Page number for pagination",
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991,
-                "default": 1,
-                "nullable": true
-              },
-              "limit": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 50,
-                "default": 20,
-                "description": "Number of results per page (1-50)"
-              },
-              "unreadOnly": {
-                "type": "boolean",
-                "default": false,
-                "description": "Show only unread notifications"
-              }
-            },
-            "additionalProperties": false
+          "limit": {
+            "default": 20,
+            "description": "Number of results per page (1-50)",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "unreadOnly": {
+            "default": false,
+            "description": "Show only unread notifications",
+            "type": "boolean"
           }
-        ],
-        "description": "Get notifications with optional filters and pagination"
+        }
       },
       "MarkNotificationReadSchema": {
         "type": "object",
         "properties": {
           "notificationId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[cC][^\\s-]{8,}$",
-                "minLength": 25,
-                "maxLength": 25
-              },
-              {
-                "type": "string",
-                "format": "uuid"
-              }
-            ]
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "notificationId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "MutationSuccessSchema": {
         "type": "object",
@@ -2488,15 +2387,15 @@
         },
         "required": [
           "success"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CreatePcListingReportSchema": {
         "type": "object",
         "properties": {
           "pcListingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "reason": {
             "type": "string",
@@ -2517,45 +2416,49 @@
         "required": [
           "pcListingId",
           "reason"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetPcListingByIdSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "id"
-        ],
-        "additionalProperties": false
+        ]
       },
       "MobilePcReportDetailSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "gameId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "cpuId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "gpuId": {
             "type": "string",
             "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "nullable": true
           },
           "emulatorId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "os": {
             "type": "string",
@@ -2571,7 +2474,9 @@
             "type": "string"
           },
           "memorySize": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "notes": {
             "type": "string",
@@ -2583,18 +2488,21 @@
           },
           "upVotes": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "downVotes": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "game": {
             "type": "object",
             "properties": {
               "id": {
                 "type": "string",
-                "format": "uuid"
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
               },
               "title": {
                 "type": "string"
@@ -2608,7 +2516,8 @@
                 "properties": {
                   "id": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "name": {
                     "type": "string"
@@ -2617,8 +2526,7 @@
                 "required": [
                   "id",
                   "name"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -2626,15 +2534,15 @@
               "title",
               "imageUrl",
               "system"
-            ],
-            "additionalProperties": false
+            ]
           },
           "cpu": {
             "type": "object",
             "properties": {
               "id": {
                 "type": "string",
-                "format": "uuid"
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
               },
               "modelName": {
                 "type": "string"
@@ -2648,23 +2556,22 @@
                 },
                 "required": [
                   "name"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
               "id",
               "modelName",
               "brand"
-            ],
-            "additionalProperties": false
+            ]
           },
           "gpu": {
             "type": "object",
             "properties": {
               "id": {
                 "type": "string",
-                "format": "uuid"
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
               },
               "modelName": {
                 "type": "string"
@@ -2678,8 +2585,7 @@
                 },
                 "required": [
                   "name"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -2687,7 +2593,6 @@
               "modelName",
               "brand"
             ],
-            "additionalProperties": false,
             "nullable": true
           },
           "emulator": {
@@ -2695,7 +2600,8 @@
             "properties": {
               "id": {
                 "type": "string",
-                "format": "uuid"
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
               },
               "name": {
                 "type": "string"
@@ -2709,35 +2615,38 @@
               "id",
               "name",
               "logo"
-            ],
-            "additionalProperties": false
+            ]
           },
           "performance": {
             "type": "object",
             "properties": {
               "id": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               },
               "label": {
                 "type": "string"
               },
               "rank": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
               "id",
               "label",
               "rank"
-            ],
-            "additionalProperties": false
+            ]
           },
           "author": {
             "type": "object",
             "properties": {
               "id": {
                 "type": "string",
-                "format": "uuid"
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
               },
               "name": {
                 "type": "string",
@@ -2753,7 +2662,6 @@
               "name",
               "profileImage"
             ],
-            "additionalProperties": false,
             "nullable": true
           },
           "status": {
@@ -2775,7 +2683,8 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "value": {
                   "anyOf": [
@@ -2791,53 +2700,11 @@
                     },
                     {
                       "type": "array",
-                      "items": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "array",
-                            "items": {}
-                          },
-                          {
-                            "type": "object",
-                            "additionalProperties": {}
-                          }
-                        ]
-                      }
+                      "items": {}
                     },
                     {
                       "type": "object",
-                      "additionalProperties": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "array",
-                            "items": {}
-                          },
-                          {
-                            "type": "object",
-                            "additionalProperties": {}
-                          }
-                        ]
-                      }
+                      "additionalProperties": {}
                     }
                   ]
                 },
@@ -2846,7 +2713,8 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "name": {
                       "type": "string"
@@ -2892,7 +2760,9 @@
                       "nullable": true
                     },
                     "displayOrder": {
-                      "type": "integer"
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -2903,16 +2773,14 @@
                     "options",
                     "rangeUnit",
                     "displayOrder"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               },
               "required": [
                 "id",
                 "value",
                 "customFieldDefinition"
-              ],
-              "additionalProperties": false
+              ]
             }
           }
         },
@@ -2938,75 +2806,81 @@
           "status",
           "userVote",
           "customFieldValues"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetMobilePcReportsSchema": {
         "type": "object",
         "properties": {
           "page": {
+            "default": 1,
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991,
-            "default": 1,
             "nullable": true
           },
           "limit": {
+            "default": 20,
             "type": "integer",
             "minimum": 1,
-            "maximum": 50,
-            "default": 20
+            "maximum": 50
           },
           "gameId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "search": {
             "type": "string",
             "maxLength": 100
           },
           "systemIds": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "string",
-              "format": "uuid"
-            },
-            "maxItems": 100
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
           },
           "cpuIds": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "string",
-              "format": "uuid"
-            },
-            "maxItems": 100
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
           },
           "gpuIds": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "string",
-              "format": "uuid"
-            },
-            "maxItems": 100
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
           },
           "emulatorIds": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "string",
-              "format": "uuid"
-            },
-            "maxItems": 100
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
           },
           "performanceIds": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "integer",
               "exclusiveMinimum": true,
+              "maximum": 9007199254740991,
               "minimum": 0
-            },
-            "maxItems": 100
+            }
           },
           "osList": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "string",
@@ -3017,11 +2891,9 @@
                 "FREEBSD",
                 "OTHER"
               ]
-            },
-            "maxItems": 100
+            }
           }
-        },
-        "additionalProperties": false
+        }
       },
       "MobilePcReportsPageSchema": {
         "type": "object",
@@ -3033,24 +2905,29 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "gameId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "cpuId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "gpuId": {
                   "type": "string",
                   "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                   "nullable": true
                 },
                 "emulatorId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "os": {
                   "type": "string",
@@ -3066,7 +2943,9 @@
                   "type": "string"
                 },
                 "memorySize": {
-                  "type": "integer"
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 },
                 "notes": {
                   "type": "string",
@@ -3078,22 +2957,26 @@
                 },
                 "upVotes": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 },
                 "downVotes": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 },
                 "commentCount": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 },
                 "game": {
                   "type": "object",
                   "properties": {
                     "id": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "title": {
                       "type": "string"
@@ -3107,7 +2990,8 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "format": "uuid"
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "name": {
                           "type": "string"
@@ -3116,8 +3000,7 @@
                       "required": [
                         "id",
                         "name"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -3125,15 +3008,15 @@
                     "title",
                     "imageUrl",
                     "system"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "cpu": {
                   "type": "object",
                   "properties": {
                     "id": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "modelName": {
                       "type": "string"
@@ -3147,23 +3030,22 @@
                       },
                       "required": [
                         "name"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
                     "id",
                     "modelName",
                     "brand"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "gpu": {
                   "type": "object",
                   "properties": {
                     "id": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "modelName": {
                       "type": "string"
@@ -3177,8 +3059,7 @@
                       },
                       "required": [
                         "name"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -3186,7 +3067,6 @@
                     "modelName",
                     "brand"
                   ],
-                  "additionalProperties": false,
                   "nullable": true
                 },
                 "emulator": {
@@ -3194,7 +3074,8 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "name": {
                       "type": "string"
@@ -3208,35 +3089,38 @@
                     "id",
                     "name",
                     "logo"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "performance": {
                   "type": "object",
                   "properties": {
                     "id": {
-                      "type": "integer"
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "label": {
                       "type": "string"
                     },
                     "rank": {
-                      "type": "integer"
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
                     "id",
                     "label",
                     "rank"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "author": {
                   "type": "object",
                   "properties": {
                     "id": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "name": {
                       "type": "string",
@@ -3252,7 +3136,6 @@
                     "name",
                     "profileImage"
                   ],
-                  "additionalProperties": false,
                   "nullable": true
                 }
               },
@@ -3276,8 +3159,7 @@
                 "emulator",
                 "performance",
                 "author"
-              ],
-              "additionalProperties": false
+              ]
             }
           },
           "pagination": {
@@ -3285,24 +3167,29 @@
             "properties": {
               "total": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "pages": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "page": {
                 "type": "integer",
                 "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
                 "minimum": 0
               },
               "offset": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "limit": {
                 "type": "integer",
                 "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
                 "minimum": 0
               },
               "hasNextPage": {
@@ -3320,15 +3207,13 @@
               "limit",
               "hasNextPage",
               "hasPreviousPage"
-            ],
-            "additionalProperties": false
+            ]
           }
         },
         "required": [
           "listings",
           "pagination"
-        ],
-        "additionalProperties": false
+        ]
       },
       "PcGameReportsPageSchema": {
         "type": "object",
@@ -3340,20 +3225,24 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "cpuId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "gpuId": {
                   "type": "string",
                   "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                   "nullable": true
                 },
                 "emulatorId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "os": {
                   "type": "string",
@@ -3375,11 +3264,13 @@
                 },
                 "upVotes": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 },
                 "downVotes": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 },
                 "successRate": {
                   "type": "number",
@@ -3401,15 +3292,13 @@
                       },
                       "required": [
                         "name"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
                     "modelName",
                     "brand"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "gpu": {
                   "type": "object",
@@ -3426,15 +3315,13 @@
                       },
                       "required": [
                         "name"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
                     "modelName",
                     "brand"
                   ],
-                  "additionalProperties": false,
                   "nullable": true
                 },
                 "emulator": {
@@ -3446,8 +3333,7 @@
                   },
                   "required": [
                     "name"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "performance": {
                   "type": "object",
@@ -3456,14 +3342,15 @@
                       "type": "string"
                     },
                     "rank": {
-                      "type": "integer"
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
                     "label",
                     "rank"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               },
               "required": [
@@ -3481,8 +3368,7 @@
                 "gpu",
                 "emulator",
                 "performance"
-              ],
-              "additionalProperties": false
+              ]
             }
           },
           "nextCursor": {
@@ -3493,15 +3379,15 @@
         "required": [
           "items",
           "nextCursor"
-        ],
-        "additionalProperties": false
+        ]
       },
       "VotePcListingSchema": {
         "type": "object",
         "properties": {
           "pcListingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "value": {
             "type": "boolean"
@@ -3510,8 +3396,7 @@
         "required": [
           "pcListingId",
           "value"
-        ],
-        "additionalProperties": false
+        ]
       },
       "MobilePcReportVoteResultSchema": {
         "type": "object",
@@ -3523,21 +3408,20 @@
         },
         "required": [
           "userVote"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetMobilePcReportCommentsSchema": {
         "type": "object",
         "properties": {
           "pcListingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "pcListingId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "MobilePcReportCommentThreadSchema": {
         "type": "object",
@@ -3549,18 +3433,21 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "content": {
                   "type": "string"
                 },
                 "pcListingId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "parentId": {
                   "type": "string",
                   "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                   "nullable": true
                 },
                 "createdAt": {
@@ -3580,7 +3467,9 @@
                   "type": "boolean"
                 },
                 "score": {
-                  "type": "integer"
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 },
                 "userVote": {
                   "type": "boolean",
@@ -3591,7 +3480,8 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "name": {
                       "type": "string",
@@ -3618,8 +3508,7 @@
                     "name",
                     "profileImage",
                     "role"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               },
               "required": [
@@ -3634,8 +3523,7 @@
                 "score",
                 "userVote",
                 "user"
-              ],
-              "additionalProperties": false
+              ]
             }
           },
           "_count": {
@@ -3643,13 +3531,13 @@
             "properties": {
               "comments": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             },
             "required": [
               "comments"
-            ],
-            "additionalProperties": false
+            ]
           },
           "pinnedComment": {
             "type": "object",
@@ -3659,18 +3547,21 @@
                 "properties": {
                   "id": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "content": {
                     "type": "string"
                   },
                   "pcListingId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "parentId": {
                     "type": "string",
                     "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "nullable": true
                   },
                   "createdAt": {
@@ -3690,7 +3581,9 @@
                     "type": "boolean"
                   },
                   "score": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
                   },
                   "userVote": {
                     "type": "boolean",
@@ -3701,7 +3594,8 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "format": "uuid"
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       },
                       "name": {
                         "type": "string",
@@ -3728,8 +3622,7 @@
                       "name",
                       "profileImage",
                       "role"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 },
                 "required": [
@@ -3744,8 +3637,7 @@
                   "score",
                   "userVote",
                   "user"
-                ],
-                "additionalProperties": false
+                ]
               },
               "isReply": {
                 "type": "boolean"
@@ -3753,6 +3645,7 @@
               "parentId": {
                 "type": "string",
                 "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "nullable": true
               },
               "pinnedBy": {
@@ -3760,7 +3653,8 @@
                 "properties": {
                   "id": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "name": {
                     "type": "string",
@@ -3771,7 +3665,6 @@
                   "id",
                   "name"
                 ],
-                "additionalProperties": false,
                 "nullable": true
               },
               "pinnedAt": {
@@ -3787,7 +3680,6 @@
               "pinnedBy",
               "pinnedAt"
             ],
-            "additionalProperties": false,
             "nullable": true
           }
         },
@@ -3795,15 +3687,15 @@
           "comments",
           "_count",
           "pinnedComment"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CreateMobilePcReportCommentSchema": {
         "type": "object",
         "properties": {
           "pcListingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "content": {
             "type": "string",
@@ -3813,14 +3705,106 @@
           "parentId": {
             "type": "string",
             "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "nullable": true
           }
         },
         "required": [
           "pcListingId",
           "content"
-        ],
-        "additionalProperties": false
+        ]
+      },
+      "MobilePcReportCommentChangeSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "content": {
+            "type": "string"
+          },
+          "pcListingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isEdited": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "profileImage": {
+                "type": "string",
+                "nullable": true
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "USER",
+                  "AUTHOR",
+                  "DEVELOPER",
+                  "MODERATOR",
+                  "ADMIN",
+                  "SUPER_ADMIN"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "profileImage",
+              "role"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "content",
+          "pcListingId",
+          "parentId",
+          "createdAt",
+          "updatedAt",
+          "deletedAt",
+          "isEdited",
+          "score",
+          "user"
+        ]
       },
       "PcReportCommentVoteResultSchema": {
         "type": "object",
@@ -3830,33 +3814,38 @@
             "nullable": true
           },
           "score": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "userVote",
           "score"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CreatePcListingSchema": {
         "type": "object",
         "properties": {
           "gameId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "cpuId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "gpuId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "emulatorId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "performanceId": {
             "type": "integer",
@@ -3893,77 +3882,39 @@
               "properties": {
                 "customFieldDefinitionId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "value": {
-                  "anyOf": [
+                  "allOf": [
                     {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    {
-                      "type": "number"
-                    },
-                    {
-                      "type": "boolean"
-                    },
-                    {
-                      "type": "array",
-                      "items": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "array",
-                            "items": {}
-                          },
-                          {
-                            "type": "object",
-                            "additionalProperties": {}
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "type": "object",
-                      "additionalProperties": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "array",
-                            "items": {}
-                          },
-                          {
-                            "type": "object",
-                            "additionalProperties": {}
-                          }
-                        ]
-                      }
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {}
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": {}
+                        }
+                      ]
                     }
                   ]
                 }
               },
               "required": [
                 "customFieldDefinitionId"
-              ],
-              "additionalProperties": false
+              ]
             }
           }
         },
@@ -3975,15 +3926,15 @@
           "memorySize",
           "os",
           "osVersion"
-        ],
-        "additionalProperties": false
+        ]
       },
       "UpdatePcListingSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "performanceId": {
             "type": "integer",
@@ -4021,77 +3972,39 @@
               "properties": {
                 "customFieldDefinitionId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "value": {
-                  "anyOf": [
+                  "allOf": [
                     {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    {
-                      "type": "number"
-                    },
-                    {
-                      "type": "boolean"
-                    },
-                    {
-                      "type": "array",
-                      "items": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "array",
-                            "items": {}
-                          },
-                          {
-                            "type": "object",
-                            "additionalProperties": {}
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "type": "object",
-                      "additionalProperties": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "array",
-                            "items": {}
-                          },
-                          {
-                            "type": "object",
-                            "additionalProperties": {}
-                          }
-                        ]
-                      }
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {}
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": {}
+                        }
+                      ]
                     }
                   ]
                 }
               },
               "required": [
                 "customFieldDefinitionId"
-              ],
-              "additionalProperties": false
+              ]
             }
           }
         },
@@ -4108,16 +4021,16 @@
           },
           "brandId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "limit": {
+            "default": 50,
             "type": "integer",
             "minimum": 1,
-            "maximum": 100,
-            "default": 50
+            "maximum": 100
           }
-        },
-        "additionalProperties": false
+        }
       },
       "MobilePcListingCpuResponseSchema": {
         "type": "object",
@@ -4129,11 +4042,13 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "brandId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "modelName": {
                   "type": "string"
@@ -4147,7 +4062,8 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "name": {
                       "type": "string"
@@ -4156,8 +4072,7 @@
                   "required": [
                     "id",
                     "name"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               },
               "required": [
@@ -4166,15 +4081,13 @@
                 "modelName",
                 "createdAt",
                 "brand"
-              ],
-              "additionalProperties": false
+              ]
             }
           }
         },
         "required": [
           "cpus"
-        ],
-        "additionalProperties": false
+        ]
       },
       "MobilePcListingGpusSchema": {
         "type": "object",
@@ -4184,16 +4097,16 @@
           },
           "brandId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "limit": {
+            "default": 50,
             "type": "integer",
             "minimum": 1,
-            "maximum": 100,
-            "default": 50
+            "maximum": 100
           }
-        },
-        "additionalProperties": false
+        }
       },
       "MobilePcListingGpuResponseSchema": {
         "type": "object",
@@ -4205,11 +4118,13 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "brandId": {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "modelName": {
                   "type": "string"
@@ -4223,7 +4138,8 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "name": {
                       "type": "string"
@@ -4232,8 +4148,7 @@
                   "required": [
                     "id",
                     "name"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               },
               "required": [
@@ -4242,27 +4157,24 @@
                 "modelName",
                 "createdAt",
                 "brand"
-              ],
-              "additionalProperties": false
+              ]
             }
           }
         },
         "required": [
           "gpus"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetPcPresetsSchema": {
         "type": "object",
         "properties": {
           "limit": {
+            "default": 20,
             "type": "integer",
             "minimum": 1,
-            "maximum": 50,
-            "default": 20
+            "maximum": 50
           }
-        },
-        "additionalProperties": false
+        }
       },
       "CreatePcPresetSchema": {
         "type": "object",
@@ -4274,11 +4186,13 @@
           },
           "cpuId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "gpuId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "memorySize": {
             "type": "integer",
@@ -4307,15 +4221,15 @@
           "memorySize",
           "os",
           "osVersion"
-        ],
-        "additionalProperties": false
+        ]
       },
       "UpdatePcPresetSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "name": {
             "type": "string",
@@ -4324,11 +4238,13 @@
           },
           "cpuId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "gpuId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "memorySize": {
             "type": "integer",
@@ -4352,21 +4268,20 @@
         },
         "required": [
           "id"
-        ],
-        "additionalProperties": false
+        ]
       },
       "DeletePcPresetSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "id"
-        ],
-        "additionalProperties": false
+        ]
       },
       "UpdateUserPreferencesSchema": {
         "type": "object",
@@ -4383,34 +4298,33 @@
           "showNsfw": {
             "type": "boolean"
           }
-        },
-        "additionalProperties": false
+        }
       },
       "AddDevicePreferenceSchema": {
         "type": "object",
         "properties": {
           "deviceId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "deviceId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "RemoveDevicePreferenceSchema": {
         "type": "object",
         "properties": {
           "deviceId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "deviceId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "BulkUpdateDevicePreferencesSchema": {
         "type": "object",
@@ -4419,14 +4333,14 @@
             "type": "array",
             "items": {
               "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         },
         "required": [
           "deviceIds"
-        ],
-        "additionalProperties": false
+        ]
       },
       "BulkUpdateSocPreferencesSchema": {
         "type": "object",
@@ -4435,27 +4349,27 @@
             "type": "array",
             "items": {
               "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         },
         "required": [
           "socIds"
-        ],
-        "additionalProperties": false
+        ]
       },
       "GetUserProfileSchema": {
         "type": "object",
         "properties": {
           "userId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "userId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "UpdateProfileSchema": {
         "type": "object",
@@ -4466,8 +4380,7 @@
           "bio": {
             "type": "string"
           }
-        },
-        "additionalProperties": false
+        }
       }
     }
   },
@@ -5297,7 +5210,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching MobileGetCpusSchema schema. See components/schemas/MobileGetCpusSchema for structure.",
-            "example": "{\"json\":{}}"
+            "example": "{\"json\":{\"search\":\"mario\",\"limit\":10,\"page\":1}}"
           }
         ],
         "responses": {
@@ -6128,7 +6041,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetDevicesSchema schema. See components/schemas/GetDevicesSchema for structure.",
-            "example": "{\"json\":{}}"
+            "example": "{\"json\":{\"search\":\"mario\",\"limit\":10}}"
           }
         ],
         "responses": {
@@ -7084,7 +6997,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetGamesSchema schema. See components/schemas/GetGamesSchema for structure.",
-            "example": "{\"json\":{}}"
+            "example": "{\"json\":{\"search\":\"mario\",\"limit\":10}}"
           }
         ],
         "responses": {
@@ -9781,7 +9694,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching MobileGetGpusSchema schema. See components/schemas/MobileGetGpusSchema for structure.",
-            "example": "{\"json\":{}}"
+            "example": "{\"json\":{\"search\":\"mario\",\"limit\":10,\"page\":1}}"
           }
         ],
         "responses": {
@@ -10472,7 +10385,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetListingsSchema schema. See components/schemas/GetListingsSchema for structure.",
-            "example": "{\"json\":{}}"
+            "example": "{\"json\":{\"limit\":10,\"search\":\"mario\"}}"
           }
         ],
         "responses": {
@@ -10617,7 +10530,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetListingsSchema schema. See components/schemas/GetListingsSchema for structure.",
-            "example": "{\"json\":{}}"
+            "example": "{\"json\":{\"limit\":10,\"search\":\"mario\"}}"
           }
         ],
         "responses": {
@@ -12415,8 +12328,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from listings.createComment"
+                          "$ref": "#/components/schemas/MobileListingCommentSchema"
                         }
                       }
                     }
@@ -12431,15 +12343,19 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from listings.createComment",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "content": "example",
+                          "listingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "parentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "createdAt": "example",
+                          "updatedAt": "example",
+                          "deletedAt": "example",
+                          "isEdited": false,
+                          "score": 1,
+                          "user": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": null,
+                            "profileImage": null
                           }
                         }
                       }
@@ -12567,8 +12483,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from listings.updateComment"
+                          "$ref": "#/components/schemas/MobileListingCommentSchema"
                         }
                       }
                     }
@@ -12583,15 +12498,19 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from listings.updateComment",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "content": "example",
+                          "listingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "parentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "createdAt": "example",
+                          "updatedAt": "example",
+                          "deletedAt": "example",
+                          "isEdited": false,
+                          "score": 1,
+                          "user": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": null,
+                            "profileImage": null
                           }
                         }
                       }
@@ -12718,8 +12637,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from listings.deleteComment"
+                          "$ref": "#/components/schemas/MobileDeletedCommentSchema"
                         }
                       }
                     }
@@ -12734,16 +12652,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from listings.deleteComment",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
-                          }
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
                         }
                       }
                     }
@@ -13148,7 +13057,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetUserVotesSchema schema. See components/schemas/GetUserVotesSchema for structure.",
-            "example": "{\"json\":{\"commentIds\":[\"11111111-1111-1111-1111-111111111111\",\"22222222-2222-2222-2222-222222222222\"]}}"
+            "example": "{\"json\":{\"commentIds\":[\"00000000-0000-4000-8000-000000000011\",\"00000000-0000-4000-8000-000000000012\"]}}"
           }
         ],
         "responses": {
@@ -13449,7 +13358,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetNotificationsSchema schema. See components/schemas/GetNotificationsSchema for structure.",
-            "example": "{\"json\":{}}"
+            "example": "{\"json\":{\"limit\":10}}"
           }
         ],
         "responses": {
@@ -13730,7 +13639,7 @@
                 "$ref": "#/components/schemas/MarkNotificationReadSchema"
               },
               "example": {
-                "notificationId": "example"
+                "notificationId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               }
             }
           },
@@ -15056,8 +14965,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from pcListings.createComment"
+                          "$ref": "#/components/schemas/MobilePcReportCommentChangeSchema"
                         }
                       }
                     }
@@ -15072,10 +14980,20 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from pcListings.createComment",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "content": "example",
+                          "pcListingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "parentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "createdAt": "example",
+                          "updatedAt": "example",
+                          "deletedAt": "example",
+                          "isEdited": false,
+                          "score": 1,
+                          "user": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": null,
+                            "profileImage": null,
+                            "role": "example"
                           }
                         }
                       }
@@ -15202,8 +15120,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from pcListings.updateComment"
+                          "$ref": "#/components/schemas/MobilePcReportCommentChangeSchema"
                         }
                       }
                     }
@@ -15218,10 +15135,20 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from pcListings.updateComment",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "content": "example",
+                          "pcListingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "parentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "createdAt": "example",
+                          "updatedAt": "example",
+                          "deletedAt": "example",
+                          "isEdited": false,
+                          "score": 1,
+                          "user": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": null,
+                            "profileImage": null,
+                            "role": "example"
                           }
                         }
                       }
@@ -15347,8 +15274,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from pcListings.deleteComment"
+                          "$ref": "#/components/schemas/MobileDeletedCommentSchema"
                         }
                       }
                     }
@@ -15363,11 +15289,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from pcListings.deleteComment",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
                         }
                       }
                     }
@@ -15788,8 +15710,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from pcListings.update"
+                          "$ref": "#/components/schemas/MobilePcReportDetailSchema"
                         }
                       }
                     }
@@ -15804,11 +15725,73 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from pcListings.update",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "gameId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "cpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "gpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "emulatorId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "os": "example",
+                          "osVersion": "example",
+                          "memorySize": 1,
+                          "notes": null,
+                          "createdAt": "example",
+                          "upVotes": 1,
+                          "downVotes": 1,
+                          "game": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "title": "example",
+                            "imageUrl": null,
+                            "system": {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "name": "example"
+                            }
+                          },
+                          "cpu": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "modelName": "example",
+                            "brand": {
+                              "name": "example"
+                            }
+                          },
+                          "gpu": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "modelName": "example",
+                            "brand": {
+                              "name": "example"
+                            }
+                          },
+                          "emulator": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": "example",
+                            "logo": null
+                          },
+                          "performance": {
+                            "id": 1,
+                            "label": "example",
+                            "rank": 1
+                          },
+                          "author": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": null,
+                            "profileImage": null
+                          },
+                          "status": "example",
+                          "userVote": null,
+                          "customFieldValues": [
+                            {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "value": "example",
+                              "customFieldDefinition": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "name": "example",
+                                "label": "example",
+                                "type": "example",
+                                "options": "example",
+                                "rangeUnit": null,
+                                "displayOrder": 1
+                              }
+                            }
+                          ]
                         }
                       }
                     }
@@ -17358,8 +17341,8 @@
               },
               "example": {
                 "deviceIds": [
-                  "11111111-1111-1111-1111-111111111111",
-                  "22222222-2222-2222-2222-222222222222"
+                  "00000000-0000-4000-8000-000000000011",
+                  "00000000-0000-4000-8000-000000000012"
                 ]
               }
             }
@@ -17506,8 +17489,8 @@
               },
               "example": {
                 "socIds": [
-                  "11111111-1111-1111-1111-111111111111",
-                  "22222222-2222-2222-2222-222222222222"
+                  "00000000-0000-4000-8000-000000000011",
+                  "00000000-0000-4000-8000-000000000012"
                 ]
               }
             }
@@ -21814,8 +21797,7 @@
     },
     "/users.byId": {
       "get": {
-        "summary": "Get user profile by ID (public user profiles)",
-        "description": "Get user profile by ID (public user profiles)",
+        "summary": "byId - users",
         "tags": [
           "users"
         ],

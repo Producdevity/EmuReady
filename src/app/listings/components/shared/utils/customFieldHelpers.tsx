@@ -57,8 +57,7 @@ export function renderCustomField<TFieldValues extends FieldValues = FieldValues
 }: RenderCustomFieldProps<TFieldValues>) {
   const fieldName = `${fieldNamePrefix}.${index}.value` as FieldPath<TFieldValues>
   const customFieldErrors = formErrors[fieldNamePrefix] as
-    | Record<number, { value?: unknown }>
-    | undefined
+    Record<number, { value?: unknown }> | undefined
   const fieldError = customFieldErrors?.[index]?.value
   const errorMessage = getFieldErrorMessage(fieldError)
   const transformedFieldDef = transformFieldDefinition(fieldDef)

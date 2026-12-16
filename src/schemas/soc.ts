@@ -8,9 +8,9 @@ export const SoCSortField = z.enum(['name', 'manufacturer', 'devicesCount'])
 export const GetSoCsSchema = z
   .object({
     search: z.string().optional(),
-    limit: z.number().int().safe().default(20),
-    offset: z.number().int().safe().default(0),
-    page: z.number().int().safe().optional(),
+    limit: z.number().int().default(20),
+    offset: z.number().int().default(0),
+    page: z.number().int().optional(),
     sortField: SoCSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })
@@ -21,11 +21,11 @@ export const GetSoCOptionsSchema = z
   .object({
     search: z.string().optional(),
   })
-  .merge(LookupPaginationInputSchema)
+  .extend(LookupPaginationInputSchema.shape)
   .optional()
 
 export const GetSoCByIdSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const SoCArchitectureSchema = z.enum(['ARM64', 'x86_64'])
@@ -39,14 +39,14 @@ export const CreateSoCSchema = z.object({
   gpuModel: z.string().max(255).nullish(),
 })
 
-export const UpdateSoCSchema = CreateSoCSchema.extend({ id: z.string().uuid() })
+export const UpdateSoCSchema = CreateSoCSchema.extend({ id: z.uuid() })
 
 export const DeleteSoCSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const GetSoCsByIdsSchema = z.object({
-  ids: z.array(z.string().uuid()).min(1).max(LOOKUP_PAGINATION.MAX_LIMIT),
+  ids: z.array(z.uuid()).min(1).max(LOOKUP_PAGINATION.MAX_LIMIT),
 })
 
 export type GetSoCsInput = z.input<typeof GetSoCsSchema>

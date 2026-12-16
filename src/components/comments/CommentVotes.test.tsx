@@ -15,7 +15,9 @@ function renderVotes() {
   return { request, onVote, showSaved: () => view.rerender(votes(4, true)) }
 }
 
-const upvote = () => screen.getByRole('button', { name: 'Upvote comment' })
+function upvote() {
+  return screen.getByRole('button', { name: 'Upvote comment' })
+}
 
 describe('CommentVotes', () => {
   beforeEach(() => {

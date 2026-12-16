@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Button, Input, Modal, ModalCommonButton } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -60,7 +60,6 @@ type FormProps = Omit<Props, 'isOpen'> & {
 }
 
 function SocForm(props: FormProps) {
-  const { createSoC, updateSoC } = props
   const active = useRef(false)
   useEffect(() => {
     active.current = true
@@ -77,9 +76,9 @@ function SocForm(props: FormProps) {
   const [gpuModel, setGpuModel] = useState(props.socData?.gpuModel ?? '')
   const [error, setError] = useState('')
 
-  const handleSubmit = async (ev: FormEvent) => {
+  const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
-    if (createSoC.isPending || updateSoC.isPending) return
+    if (props.createSoC.isPending || props.updateSoC.isPending) return
     setError('')
     const parsedArchitecture = SoCArchitectureSchema.nullable().safeParse(architecture || null)
     if (!parsedArchitecture.success) {
@@ -97,12 +96,12 @@ function SocForm(props: FormProps) {
       }
 
       if (props.editId) {
-        await updateSoC.mutateAsync({
+        await props.updateSoC.mutateAsync({
           id: props.editId,
           ...socData,
         } satisfies RouterInput['socs']['update'])
       } else {
-        await createSoC.mutateAsync(socData satisfies RouterInput['socs']['create'])
+        await props.createSoC.mutateAsync(socData satisfies RouterInput['socs']['create'])
       }
 
       toast.success(props.editId ? 'SoC updated!' : 'SoC created!')
@@ -276,14 +275,14 @@ function SocForm(props: FormProps) {
           type="button"
           variant="ghost"
           onClick={props.onClose}
-          disabled={createSoC.isPending || updateSoC.isPending}
+          disabled={props.createSoC.isPending || props.updateSoC.isPending}
         >
           Cancel
         </Button>
         <Button
           type="submit"
-          isLoading={createSoC.isPending || updateSoC.isPending}
-          disabled={createSoC.isPending || updateSoC.isPending}
+          isLoading={props.createSoC.isPending || props.updateSoC.isPending}
+          disabled={props.createSoC.isPending || props.updateSoC.isPending}
         >
           {props.editId ? 'Save' : 'Create'}
         </Button>

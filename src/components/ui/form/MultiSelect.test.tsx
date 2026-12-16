@@ -44,12 +44,17 @@ function mount(props: Partial<MultiSelectProps> = {}) {
   return { onChange, user: userEvent.setup() }
 }
 
-const getField = () => screen.getByRole('combobox', { name: 'Devices', hidden: true })
-const getOptionNames = () => screen.queryAllByRole('option').map((option) => option.textContent)
-const getBadges = () =>
-  within(screen.getByRole('list', { name: 'Selected Devices' }))
+function getField() {
+  return screen.getByRole('combobox', { name: 'Devices', hidden: true })
+}
+function getOptionNames() {
+  return screen.queryAllByRole('option').map((option) => option.textContent)
+}
+function getBadges() {
+  return within(screen.getByRole('list', { name: 'Selected Devices' }))
     .getAllByRole('listitem')
     .map((badge) => badge.textContent)
+}
 
 afterEach(() => {
   vi.unstubAllGlobals()

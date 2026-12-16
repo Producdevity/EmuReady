@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm'
-import AdminEmulatorsPage from './page'
+import AdminEmulatorsClientPage from './AdminEmulatorsClientPage'
 import type * as UI from '@/components/ui'
 
 const mocks = vi.hoisted(() => {
@@ -53,11 +53,11 @@ describe('emulator statistics visibility', () => {
   })
 
   it('hides cached statistics when the user loses permission', () => {
-    const view = render(<AdminEmulatorsPage />)
+    const view = render(<AdminEmulatorsClientPage />)
     expect(screen.getByText('Total Emulators')).toBeVisible()
 
     mocks.permissions = []
-    view.rerender(<AdminEmulatorsPage />)
+    view.rerender(<AdminEmulatorsClientPage />)
 
     expect(screen.queryByText('Total Emulators')).not.toBeInTheDocument()
     expect(mocks.statsQuery).toHaveBeenLastCalledWith(undefined, { enabled: false })

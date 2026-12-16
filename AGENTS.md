@@ -6,8 +6,11 @@ setup, pull requests and comment style for everyone.
 ## Workflow
 
 - Use `pnpm`, not `npm` or `npx`.
-- Checks: `pnpm lint`, `pnpm types`, `pnpm test`. `pnpm check` runs `eslint --fix`, so it
-  changes files. The pre-push hook runs lint, types and tests.
+- Checks: `pnpm lint` (Oxlint, `oxlint.config.ts`), `pnpm types`, `pnpm test`. `pnpm check`
+  runs `oxlint --fix`, so it changes files. The pre-push hook runs lint, types and the tests the
+  pushed commits affect.
+- Lint enforces the code rules it can, including import boundaries, schema placement, error
+  types and component props. Fix what it reports; disable comments are themselves a lint error.
 - `pnpm types` runs `prisma generate --sql`, which needs `DATABASE_URL` (copy `.env.local` into
   a fresh worktree).
 - Branch from `staging` and target `staging`. Releases merge `staging` into `master`.
@@ -39,24 +42,19 @@ New and actively refactored code lives in feature modules under
 - `server/`: repositories, services, policies, mappers and the feature's tRPC router.
 - `client/`: hooks, components and workflow views. `client/admin/` for admin-only workflows.
 
-Import direction:
-
-- `client/` may import its feature's `shared/` and app-wide client-safe utilities.
-- `server/` may import its feature's `shared/`, server utilities and repositories.
-- `shared/` must not import `client/`, `server/`, `src/app` or server-only libraries.
-- `src/app/**` composes feature modules. Feature modules never import from `src/app/**`.
+Lint enforces the import boundaries between features and layers. It cannot see server-only
+libraries: `shared/` must not import them either.
 
 Server layers:
 
 - tRPC routers are transport adapters: auth context, validated input, a service or repository
-  call, response formatting. No raw Prisma queries or business logic in routers.
+  call, response formatting. No business logic in routers, and no raw Prisma queries (lint
+  checks feature routers only; legacy routers under `src/server/api/routers` still have them).
   `src/server/api/root.ts` only composes routers.
-- Feature procedures declare `.output(...)` with Zod schemas.
-- Zod schemas live in the feature's `shared/*.schemas.ts` (or `src/schemas/*` for legacy code),
-  never inline in `.input(...)`.
-- All database access goes through repository classes. New feature repositories extend
-  `PrismaRepository` or `PrismaWriteRepository` from `src/server/persistence/prisma.repository.ts`,
-  not the legacy `BaseRepository`.
+- Feature procedures declare `.output(...)` with Zod schemas from the feature's
+  `shared/*.schemas.ts` (or `src/schemas/*` for legacy code).
+- All database access goes through repository classes. Feature repositories extend
+  `PrismaRepository` or `PrismaWriteRepository` from `src/server/persistence/prisma.repository.ts`.
 - Repositories expose use-case operations with named `select` contracts (in a
   `server/persistence/` subfolder), not generic CRUD. Derive record types from Prisma
   `GetPayload` plus those selects.
@@ -64,7 +62,8 @@ Server layers:
   boundaries (several implementations, external providers).
 - Multi-step logic, external API calls and calculations belong in services.
 - Use policy functions for access rules shared across transports.
-- Use `AppError` and `ResourceError`, not raw `Error`, strings or one-off `TRPCError`.
+- Use `AppError` and `ResourceError`, not raw `Error` or strings (lint checks feature server
+  code and `TRPCError` everywhere).
 - Use `protectedProcedure`, `adminProcedure` and `permissionProcedure(...)`, not ad hoc
   permission checks.
 
@@ -91,28 +90,25 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
 
 ## TypeScript
 
-- No `any`, `z.any()`, `@ts-ignore`, `@ts-expect-error`, `eslint-disable` or casts that hide a
-  type problem.
+- No casts that hide a type problem.
 - Derive types from existing contracts (Prisma `GetPayload`, Zod `z.input`/`z.output`, tRPC
   `RouterInput`/`RouterOutput`, `ReturnType`, `typeof`) before writing a new interface.
-- Import enum values from `@orm`. Prefer `z.nativeEnum(SomeEnum)`. Tests may use string literals
-  only where mocking requires it.
+- Import enum values from `@orm`. Tests may use string literals only where mocking
+  requires it.
 - Handle `null` and `undefined` explicitly.
 - No unused exports or speculative helpers. Remove dead code when refactoring.
 - Keep existing TODO comments unless the change makes them obsolete.
-- Prefer top-level function declarations.
 - Prefer `object.property` over destructuring values used once.
 - Comments follow [CONTRIBUTING.md](CONTRIBUTING.md#comments).
 
 ## React and UI
 
-- Component props are named `Props` and read as `props.foo`, not destructured in the signature.
+- Component props are named `Props`.
 - Check `src/components/ui/` before writing new markup: `Button`, `Badge`, `Card`, table
   utilities, form components, `LoadingSpinner` and dialogs.
-- Never use `window.confirm()`; use `useConfirmDialog` from `@/components/ui`.
 - Keep `useEffect` dependencies correct.
-- Admin pages follow the existing patterns for table controls, search, filters, pagination,
-  statistics and bulk actions.
+- Admin pages call `await auth.protect()` (lint checks). They follow the existing patterns for
+  table controls, search, filters, pagination, statistics and bulk actions.
 
 Filters:
 

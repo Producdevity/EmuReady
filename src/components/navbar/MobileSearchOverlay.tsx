@@ -2,7 +2,7 @@
 
 import { Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Dialog, DialogClose, DialogSurface, DialogTitle, Input } from '@/components/ui'
 import { trackSearch } from '@/lib/analytics'
 
@@ -35,7 +35,7 @@ function SearchForm(props: SearchFormProps) {
   const router = useRouter()
   const [query, setQuery] = useState('')
 
-  function handleSearch(event: FormEvent) {
+  function handleSearch(event: SubmitEvent) {
     event.preventDefault()
     const term = query.trim()
     if (!term) return
@@ -56,7 +56,7 @@ function SearchForm(props: SearchFormProps) {
         autoCorrect="off"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        leftIcon={<Search className="size-5" aria-hidden="true" />}
+        leftIcon={<Search className="size-5" />}
         className="min-w-0 flex-1"
         inputClassName="min-h-13 sm:text-lg"
       />
@@ -64,7 +64,7 @@ function SearchForm(props: SearchFormProps) {
         aria-label="Close search"
         className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
       >
-        <X className="size-5" aria-hidden="true" />
+        <X className="size-5" />
       </DialogClose>
     </form>
   )

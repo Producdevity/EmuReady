@@ -16,8 +16,10 @@ export interface CustomFieldTypeProps<TFieldValues extends FieldValues> {
   icon: ReactNode
 }
 
-interface Props
-  extends Pick<CustomFieldTypeProps<FieldValues>, 'fieldDef' | 'fieldName' | 'errorMessage'> {
+interface Props extends Pick<
+  CustomFieldTypeProps<FieldValues>,
+  'fieldDef' | 'fieldName' | 'errorMessage'
+> {
   /** For fields that show their label next to the control. */
   hideLabel?: boolean
   children: ReactNode

@@ -15,19 +15,19 @@ const GameReportsCursorSchema = z
   .transform((value, ctx): GameReportsCursor => {
     const [createdAtText = '', idText, ...rest] = value.split(CURSOR_SEPARATOR)
     const createdAt = new Date(createdAtText)
-    const id = z.string().uuid().safeParse(idText)
+    const id = z.uuid().safeParse(idText)
     const isCanonicalDate =
       !Number.isNaN(createdAt.getTime()) && createdAt.toISOString() === createdAtText
 
     if (rest.length > 0 || !isCanonicalDate || !id.success) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid cursor' })
+      ctx.addIssue({ code: 'custom', message: 'Invalid cursor' })
       return z.NEVER
     }
     return { createdAt, id: id.data }
   })
 
 export const GetGameReportsPageSchema = z.object({
-  gameId: z.string().uuid(),
+  gameId: z.uuid(),
   limit: z
     .number()
     .int()
@@ -38,9 +38,9 @@ export const GetGameReportsPageSchema = z.object({
 })
 
 export const GameReportSchema = z.object({
-  id: z.string().uuid(),
-  deviceId: z.string().uuid(),
-  emulatorId: z.string().uuid(),
+  id: z.uuid(),
+  deviceId: z.uuid(),
+  emulatorId: z.uuid(),
   notes: z.string().nullable(),
   createdAt: z.date(),
   upVotes: z.number().int().min(0),
@@ -64,11 +64,11 @@ const HardwareNameSchema = z.object({
 })
 
 export const PcGameReportSchema = z.object({
-  id: z.string().uuid(),
-  cpuId: z.string().uuid(),
-  gpuId: z.string().uuid().nullable(),
-  emulatorId: z.string().uuid(),
-  os: z.nativeEnum(PcOs),
+  id: z.uuid(),
+  cpuId: z.uuid(),
+  gpuId: z.uuid().nullable(),
+  emulatorId: z.uuid(),
+  os: z.enum(PcOs),
   notes: z.string().nullable(),
   createdAt: z.date(),
   upVotes: z.number().int().min(0),

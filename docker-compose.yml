@@ -63,6 +63,7 @@ services:
       sh -c "
         echo 'Waiting for database...' &&
         pnpm exec prisma migrate deploy &&
+        pnpm db:generate &&
         if [ ! -f .setup/seeded ]; then
           echo 'Running initial database seed...' &&
           pnpm exec prisma db seed &&

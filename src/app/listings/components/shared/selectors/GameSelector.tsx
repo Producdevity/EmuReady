@@ -15,7 +15,7 @@ interface Props {
   ref?: Ref<HTMLButtonElement>
 }
 
-export function GameSelector({ ref, ...props }: Props) {
+export function GameSelector(props: Props) {
   const options = useGameOptions()
   const field = { id: 'report-game', label: 'Game', errorMessage: props.errorMessage }
 
@@ -42,7 +42,7 @@ export function GameSelector({ ref, ...props }: Props) {
         value={null}
         onChange={(_, option) => props.onChange(option?.game ?? null)}
         options={options}
-        ref={ref}
+        ref={props.ref}
         leftIcon={<Puzzle className="w-5 h-5" />}
         placeholder="Search for a game..."
         searchPlaceholder="Search for a game..."

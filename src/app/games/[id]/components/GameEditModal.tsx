@@ -3,7 +3,7 @@
 import { useUser } from '@clerk/nextjs'
 import { ImageIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type SubmitEvent } from 'react'
 import { Button, Checkbox, ImageRenderer, Input, Modal, SegmentedControl } from '@/components/ui'
 import { ImageSelectorSwitcher } from '@/components/ui/image-selectors'
 import { api } from '@/lib/api'
@@ -87,7 +87,7 @@ export function GameEditModal(props: Props) {
     setImages((current) => ({ ...current, [activeImage]: url }))
   }
 
-  function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
     const trimmedTitle = title.trim()
     if (!trimmedTitle) return setTitleError('Title cannot be empty')
@@ -145,7 +145,7 @@ export function GameEditModal(props: Props) {
 
           <fieldset className="space-y-3">
             <legend className="mb-3 flex items-center gap-2 text-lg font-semibold">
-              <ImageIcon className="size-5" aria-hidden="true" />
+              <ImageIcon className="size-5" />
               Game Images
             </legend>
             <SegmentedControl

@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:15
+        image: public.ecr.aws/docker/library/postgres:15
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_USER: postgres
@@ -90,13 +90,18 @@ jobs:
       - name: Type-check
         run: pnpm types
 
+      - name: Check the mobile API docs match the code
+        run: |
+          pnpm docs:generate
+          git diff --exit-code -- public/api-docs docs/MOBILE_API.md
+
   unit-tests:
     name: Unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:15
+        image: public.ecr.aws/docker/library/postgres:15
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_USER: postgres
@@ -146,7 +151,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:15
+        image: public.ecr.aws/docker/library/postgres:15
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_USER: postgres

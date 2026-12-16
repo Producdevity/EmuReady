@@ -8,24 +8,24 @@ export const GetDeviceBrandsSchema = z
   .object({
     search: z.string().optional(),
     category: DeviceBrandCategory.optional(),
-    limit: z.number().int().safe().default(50),
+    limit: z.number().int().default(50),
     sortField: DeviceBrandSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })
   .optional()
 
 export const GetDeviceBrandByIdSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const CreateDeviceBrandSchema = z.object({ name: z.string().min(1) })
 
 export const UpdateDeviceBrandSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string().min(1),
 })
 
-export const DeleteDeviceBrandSchema = z.object({ id: z.string().uuid() })
+export const DeleteDeviceBrandSchema = z.object({ id: z.uuid() })
 
 export type GetDeviceBrandsInput = z.input<typeof GetDeviceBrandsSchema>
 export type CreateDeviceBrandInput = z.infer<typeof CreateDeviceBrandSchema>

@@ -1,15 +1,8 @@
-export function createCacheKey(namespace: string, ...params: unknown[]): string {
-  const parts = [namespace]
+type CacheKeyPart = string | number | boolean | null | undefined
 
-  for (const param of params) {
-    if (param === null || param === undefined) {
-      parts.push('null')
-    } else if (typeof param === 'object') {
-      parts.push(JSON.stringify(param, Object.keys(param as Record<string, unknown>).sort()))
-    } else {
-      parts.push(String(param))
-    }
-  }
-
-  return parts.join(':')
+export function createCacheKey(namespace: string, ...parts: CacheKeyPart[]): string {
+  return [
+    namespace,
+    ...parts.map((part) => (part === null || part === undefined ? 'null' : String(part))),
+  ].join(':')
 }

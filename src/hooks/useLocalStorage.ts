@@ -13,10 +13,7 @@ function serverSnapshot() {
   return undefined
 }
 
-function parseStoredValue<T>(
-  snapshot: string | null | undefined,
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-) {
+function parseStoredValue<T>(snapshot: string | null | undefined, schema: z.ZodType<T>) {
   if (snapshot == null) return { success: false as const, error: null }
   try {
     const value: unknown = JSON.parse(snapshot)
@@ -29,7 +26,7 @@ function parseStoredValue<T>(
 export function useLocalStorage<T>(
   key: string,
   initialValue: T,
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  schema: z.ZodType<T>,
   enabled = true,
 ) {
   const [draft, setDraft] = useState<Draft<T> | null>(null)

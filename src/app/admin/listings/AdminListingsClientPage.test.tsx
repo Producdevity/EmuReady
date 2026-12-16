@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { createApiWrapper } from '@/test/api'
-import AdminListingsPage from './page'
+import AdminListingsClientPage from './AdminListingsClientPage'
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
@@ -19,7 +19,7 @@ beforeEach(() => {
 it('shows the name of an emulator filter from the address and can clear it', async () => {
   render(
     <ConfirmDialogProvider>
-      <AdminListingsPage />
+      <AdminListingsClientPage />
     </ConfirmDialogProvider>,
     {
       wrapper: createApiWrapper({

@@ -29,7 +29,7 @@ interface Props<TOption extends SelectOption> extends Omit<PickerFieldProps, 'ar
   maxDisplayed?: number
 }
 
-export function MultiSelect<TOption extends SelectOption>({ ref, ...props }: Props<TOption>) {
+export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>) {
   const generatedId = useId()
   const id = props.id ?? generatedId
   const doneRef = useRef<HTMLButtonElement>(null)
@@ -84,7 +84,7 @@ export function MultiSelect<TOption extends SelectOption>({ ref, ...props }: Pro
           searchFirst={picker.isOpenedByKeyboard || needsSearch(props.options)}
           trigger={
             <PickerTrigger
-              ref={ref}
+              ref={props.ref}
               id={id}
               text={describeSelection(selected, props.value.length, props.maxDisplayed ?? 2)}
               placeholder={props.placeholder ?? `Select ${props.label}`}

@@ -44,10 +44,7 @@ function GamesContent() {
 
   const getInitialListingFilter = () => {
     const urlFilter = urlParams.params.get('listingFilter') as
-      | 'all'
-      | 'withListings'
-      | 'noListings'
-      | null
+      'all' | 'withListings' | 'noListings' | null
     if (urlFilter && ['all', 'withListings', 'noListings'].includes(urlFilter)) {
       return urlFilter
     }

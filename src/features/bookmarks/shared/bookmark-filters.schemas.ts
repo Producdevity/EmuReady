@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
 
-const ids = z.array(z.string().uuid()).max(50).default([])
+const ids = z.array(z.uuid()).max(50).default([])
 export const BookmarkSortFieldSchema = z.enum(['savedAt', 'title', 'performance', 'successRate'])
 export const BookmarkFiltersSchema = z.object({
   systemIds: ids,
@@ -23,7 +23,7 @@ export function refineBookmarkMemoryRange(
 ) {
   if (input.memoryMin !== null && input.memoryMax !== null && input.memoryMin > input.memoryMax) {
     context.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['memoryMax'],
       message: 'Maximum memory must be at least minimum memory.',
     })

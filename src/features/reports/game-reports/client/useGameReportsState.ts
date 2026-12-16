@@ -13,12 +13,7 @@ import {
 export type GameReportType = 'handheld' | 'pc'
 
 export type GameReportFilterKey =
-  | 'deviceIds'
-  | 'cpuIds'
-  | 'gpuIds'
-  | 'os'
-  | 'emulatorIds'
-  | 'performanceIds'
+  'deviceIds' | 'cpuIds' | 'gpuIds' | 'os' | 'emulatorIds' | 'performanceIds'
 
 const FILTER_KEYS: GameReportFilterKey[] = [
   'deviceIds',
@@ -31,8 +26,8 @@ const FILTER_KEYS: GameReportFilterKey[] = [
 
 const ReportTypeParamSchema = z.enum(['handheld', 'pc']).nullable().catch(null)
 const SortParamSchema = GameReportSortSchema.catch('newest')
-const IdsParamSchema = z.array(z.string().uuid()).catch([])
-const OsParamSchema = z.array(z.nativeEnum(PcOs)).catch([])
+const IdsParamSchema = z.array(z.uuid()).catch([])
+const OsParamSchema = z.array(z.enum(PcOs)).catch([])
 
 /** The report type, filters, sort and page of a game page, kept in the address so they can be shared. */
 export function useGameReportsState() {

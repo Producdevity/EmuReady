@@ -36,7 +36,7 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
     services:
       postgres:
-        image: postgres:15
+        image: public.ecr.aws/docker/library/postgres:15
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_USER: postgres
@@ -91,6 +91,8 @@ jobs:
 
       - name: Build application image
         id: image
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           tag="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
@@ -101,6 +103,7 @@ jobs:
             --build-arg "BUILD_DATABASE_URL=$DATABASE_URL" \
             --build-arg "BUILD_DATABASE_DIRECT_URL=$DATABASE_DIRECT_URL" \
             --build-arg "NEXT_BUILD_ID=$GITHUB_SHA" \
+            --secret id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
             "${build_args[@]}" --tag "$image:$tag" .
           test "$(docker image inspect "$image:$tag" --format '{{.Architecture}}')" = amd64
           test "$(docker image inspect "$image:$tag" --format '{{.Config.User}}')" = nextjs

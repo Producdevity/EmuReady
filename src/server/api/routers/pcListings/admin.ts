@@ -286,8 +286,8 @@ export const adminRouter = createTRPCRouter({
     .input(GetAllPcListingsAdminSchema)
     .query(async ({ ctx, input }) => {
       const {
-        page = 1,
-        limit = 20,
+        page,
+        limit,
         sortField,
         sortDirection,
         search,

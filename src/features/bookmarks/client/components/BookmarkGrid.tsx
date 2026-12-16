@@ -102,7 +102,8 @@ function BookmarkGrid(props: Props) {
     ids,
   )
 
-  const { page, onPageChange } = props
+  const page = props.page
+  const onPageChange = props.onPageChange
   useEffect(() => {
     if (
       query.isError ||
@@ -119,7 +120,7 @@ function BookmarkGrid(props: Props) {
     return (
       <>
         <ErrorFallback
-          error={query.error instanceof Error ? query.error : null}
+          error={query.error}
           resetErrorBoundary={() => {
             void query.refetch()
           }}

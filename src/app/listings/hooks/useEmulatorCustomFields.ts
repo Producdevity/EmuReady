@@ -12,12 +12,10 @@ export function useEmulatorCustomFields(emulatorId: string) {
 
   const fields = useMemo(
     () =>
-      (definitions ?? []).map(
-        (field): CustomFieldDefinitionWithOptions => ({
-          ...field,
-          parsedOptions: field.type === CustomFieldType.SELECT ? field.options : undefined,
-        }),
-      ),
+      (definitions ?? []).map((field): CustomFieldDefinitionWithOptions => ({
+        ...field,
+        parsedOptions: field.type === CustomFieldType.SELECT ? field.options : undefined,
+      })),
     [definitions],
   )
 

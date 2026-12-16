@@ -8,19 +8,18 @@ export interface SelectChoice<TValue extends string = string> {
   label: string
 }
 
-interface Props<TValue extends string>
-  extends Pick<
-    ComponentProps<'select'>,
-    | 'id'
-    | 'name'
-    | 'disabled'
-    | 'required'
-    | 'onBlur'
-    | 'ref'
-    | 'aria-describedby'
-    | 'aria-invalid'
-    | 'aria-required'
-  > {
+interface Props<TValue extends string> extends Pick<
+  ComponentProps<'select'>,
+  | 'id'
+  | 'name'
+  | 'disabled'
+  | 'required'
+  | 'onBlur'
+  | 'ref'
+  | 'aria-describedby'
+  | 'aria-invalid'
+  | 'aria-required'
+> {
   label: string
   /** Keeps the label for screen readers only. */
   hideLabel?: boolean
@@ -35,18 +34,20 @@ interface Props<TValue extends string>
 }
 
 /** A choice from a short, fixed list. Use `Autocomplete` for long lists or lists from the server. */
-export function Select<TValue extends string>({
-  label,
-  hideLabel,
-  options,
-  value,
-  onChange,
-  placeholder,
-  size,
-  leftIcon,
-  className,
-  ...selectProps
-}: Props<TValue>) {
+export function Select<TValue extends string>(props: Props<TValue>) {
+  const {
+    label,
+    hideLabel,
+    options,
+    value,
+    onChange,
+    placeholder,
+    size,
+    leftIcon,
+    className,
+    ...selectProps
+  } = props
+
   const generatedId = useId()
   const id = selectProps.id ?? generatedId
 
@@ -60,7 +61,7 @@ export function Select<TValue extends string>({
   const field = (
     <FieldShell
       leftIcon={leftIcon}
-      rightIcon={<ChevronDown className="size-4" aria-hidden="true" />}
+      rightIcon={<ChevronDown className="size-4" />}
       className={className}
     >
       <select

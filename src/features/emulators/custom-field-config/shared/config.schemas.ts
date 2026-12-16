@@ -11,14 +11,14 @@ const categoryNameSchema = z.string().trim().min(1).max(100)
 
 export const ConfigCategorySchema = z
   .object({
-    id: z.string().uuid().optional(),
+    id: z.uuid().optional(),
     name: categoryNameSchema,
     displayOrder: SignedInt32Schema.default(0),
   })
   .strict()
 
 export const ConfigFieldSchema = CustomFieldAttributesSchema.extend({
-  id: z.string().uuid().optional(),
+  id: z.uuid().optional(),
   name: CustomFieldNameSchema,
   label: CustomFieldLabelSchema,
   category: categoryNameSchema.nullable().default(null),
@@ -42,14 +42,14 @@ export const CustomFieldConfigSchema = z
       config[key].forEach((item, index) => {
         if (seen.has(item.name)) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             path: [key, index, 'name'],
             message: 'Names must be unique.',
           })
         }
         if (item.id && ids.has(item.id)) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             path: [key, index, 'id'],
             message: 'IDs must be unique.',
           })
@@ -62,7 +62,7 @@ export const CustomFieldConfigSchema = z
     config.fields.forEach((field, index) => {
       if (field.category !== null && !categories.has(field.category)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['fields', index, 'category'],
           message: 'Category must be included in categories.',
         })
@@ -70,7 +70,7 @@ export const CustomFieldConfigSchema = z
     })
   })
 
-export const GetCustomFieldConfigSchema = z.object({ emulatorId: z.string().uuid() }).strict()
+export const GetCustomFieldConfigSchema = z.object({ emulatorId: z.uuid() }).strict()
 
 export const CustomFieldConfigSnapshotSchema = z.object({
   configuration: CustomFieldConfigSchema,

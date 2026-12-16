@@ -6,22 +6,22 @@ import { ApprovalStatus } from '@orm'
 export const GetReportHistorySchema = z
   .object({
     kind: ListingType.default('handheld'),
-    page: z.number().int().positive().safe().default(1),
+    page: z.number().int().positive().default(1),
     limit: z.number().int().min(1).max(50).default(20),
     search: z.string().trim().max(100).default(''),
-    status: z.nativeEnum(ApprovalStatus).optional(),
+    status: z.enum(ApprovalStatus).optional(),
   })
   .superRefine(refinePaginationOffset)
 
 export const ReportHistoryOutputSchema = z.object({
   items: z.array(
     z.object({
-      id: z.string().uuid(),
+      id: z.uuid(),
       title: z.string(),
       systemName: z.string(),
       emulatorName: z.string(),
       hardwareLabel: z.string(),
-      status: z.nativeEnum(ApprovalStatus),
+      status: z.enum(ApprovalStatus),
       createdAt: z.date(),
     }),
   ),

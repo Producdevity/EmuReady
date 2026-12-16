@@ -4,8 +4,8 @@ import { NotificationCategory, NotificationType } from '@orm'
 
 export const NotificationInboxItemSchema = z.object({
   id: z.string(),
-  type: z.nativeEnum(NotificationType),
-  category: z.nativeEnum(NotificationCategory),
+  type: z.enum(NotificationType),
+  category: z.enum(NotificationCategory),
   title: z.string(),
   message: z.string(),
   actionUrl: z.string().nullable(),
@@ -37,8 +37,7 @@ export const MobileNotificationPageSchema = z.object({
 
 export type NotificationInboxItem = z.output<typeof NotificationInboxItemSchema>
 
-// Legacy rows have cuid ids; rows written by the event pipeline have uuids.
-export const NotificationIdSchema = z.union([z.string().cuid().length(25), z.string().uuid()])
+export const NotificationIdSchema = z.uuid()
 
 // A path on this site, such as /games/abc. Protocol-relative and absolute URLs are rejected.
 export const InternalPathSchema = z
@@ -53,13 +52,13 @@ export const NotificationStatsSchema = z.object({
 })
 
 export const NotificationPreferenceSchema = z.object({
-  type: z.nativeEnum(NotificationType),
+  type: z.enum(NotificationType),
   inAppEnabled: z.boolean(),
   emailEnabled: z.boolean(),
 })
 
 export const NotificationPreferenceItemSchema = z.object({
-  type: z.nativeEnum(NotificationType),
+  type: z.enum(NotificationType),
   label: z.string(),
   description: z.string(),
 })
@@ -67,8 +66,8 @@ export const NotificationPreferenceItemSchema = z.object({
 export const ReportNotificationPreferenceSchema = z.object({ isEnabled: z.boolean() })
 
 export const MobileNotificationPreferenceTypeSchema = z.object({
-  type: z.nativeEnum(NotificationType),
-  category: z.nativeEnum(NotificationCategory),
+  type: z.enum(NotificationType),
+  category: z.enum(NotificationCategory),
   label: z.string(),
   defaultInAppEnabled: z.boolean(),
   defaultEmailEnabled: z.boolean(),

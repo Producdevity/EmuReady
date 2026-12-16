@@ -36,7 +36,7 @@ export const notificationParamsSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('abuseReport'),
     report: reportSnapshotSchema,
-    status: z.nativeEnum(ReportStatus),
+    status: z.enum(ReportStatus),
   }),
   z.object({
     kind: z.literal('newReports'),
@@ -46,12 +46,12 @@ export const notificationParamsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('abuseReports') }),
   z.object({
     kind: z.literal('role'),
-    oldRole: z.nativeEnum(Role),
-    newRole: z.nativeEnum(Role),
+    oldRole: z.enum(Role),
+    newRole: z.enum(Role),
   }),
   z.object({
     kind: z.literal('ban'),
-    expiresAt: z.string().datetime().nullable(),
+    expiresAt: z.iso.datetime().nullable(),
   }),
   z.object({ kind: z.literal('unban') }),
   z.object({

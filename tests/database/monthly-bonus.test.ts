@@ -51,7 +51,7 @@ describe('monthly active bonus', () => {
     await expect(payMonthlyBonus(db)).resolves.toEqual({ processedUsers: 1, errors: [] })
 
     expect(await scoreOf(active.id)).toBe(10)
-    const { last_active_at_since: since } = getUserList.mock.calls[0]?.[0] ?? {}
+    const since = getUserList.mock.calls[0]?.[0]?.lastActiveAtAfter
     expect(Math.round((Date.now() - since) / 86_400_000)).toBe(30)
   })
 

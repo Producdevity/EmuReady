@@ -26,7 +26,7 @@ const permissionSchema = z.object({
   key: z.string().min(1, 'Key is required').max(100, 'Key must be 100 characters or less'),
   label: z.string().min(1, 'Label is required').max(100, 'Label must be 100 characters or less'),
   description: z.string().max(255, 'Description must be 255 characters or less').optional(),
-  category: z.nativeEnum(PermissionCategory),
+  category: z.enum(PermissionCategory),
 })
 
 const CATEGORY_OPTIONS: SelectChoice<PermissionCategory>[] = [

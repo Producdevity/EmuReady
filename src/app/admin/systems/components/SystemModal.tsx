@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Button, Input, Modal } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -53,7 +53,6 @@ type FormProps = Omit<Props, 'isOpen'> & {
 }
 
 function SystemForm(props: FormProps) {
-  const { createSystem, updateSystem } = props
   const active = useRef(false)
   useEffect(() => {
     active.current = true
@@ -65,19 +64,19 @@ function SystemForm(props: FormProps) {
   const [key, setKey] = useState(props.systemKey)
   const [error, setError] = useState('')
 
-  const handleSubmit = async (ev: FormEvent) => {
+  const handleSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
-    if (createSystem.isPending || updateSystem.isPending) return
+    if (props.createSystem.isPending || props.updateSystem.isPending) return
     setError('')
     try {
       if (props.editId) {
-        await updateSystem.mutateAsync({
+        await props.updateSystem.mutateAsync({
           id: props.editId,
           name,
           key: key || null,
         } satisfies RouterInput['systems']['update'])
       } else {
-        await createSystem.mutateAsync({
+        await props.createSystem.mutateAsync({
           name,
           key: key || null,
         } satisfies RouterInput['systems']['create'])
@@ -131,14 +130,14 @@ function SystemForm(props: FormProps) {
           type="button"
           variant="outline"
           onClick={props.onClose}
-          disabled={createSystem.isPending || updateSystem.isPending}
+          disabled={props.createSystem.isPending || props.updateSystem.isPending}
         >
           Cancel
         </Button>
         <Button
           type="submit"
-          isLoading={createSystem.isPending || updateSystem.isPending}
-          disabled={createSystem.isPending || updateSystem.isPending}
+          isLoading={props.createSystem.isPending || props.updateSystem.isPending}
+          disabled={props.createSystem.isPending || props.updateSystem.isPending}
         >
           {props.editId ? 'Save' : 'Create'}
         </Button>

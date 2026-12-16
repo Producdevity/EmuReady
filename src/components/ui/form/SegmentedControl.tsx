@@ -21,11 +21,10 @@ export interface SegmentedControlOption<T extends string> {
   icon?: ReactNode
 }
 
-interface Props<T extends string>
-  extends Pick<
-    ComponentProps<'div'>,
-    'id' | 'onBlur' | 'aria-required' | 'aria-invalid' | 'aria-describedby'
-  > {
+interface Props<T extends string> extends Pick<
+  ComponentProps<'div'>,
+  'id' | 'onBlur' | 'aria-required' | 'aria-invalid' | 'aria-describedby'
+> {
   /** Names the group for screen readers. */
   label: string
   options: readonly SegmentedControlOption<T>[]

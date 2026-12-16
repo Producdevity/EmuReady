@@ -59,7 +59,7 @@ function renderThread(
   return { onVote }
 }
 
-const card = (id: string) => {
+function card(id: string) {
   const element = document.getElementById(`comment-${id}`)
   if (!element) throw new Error(`No comment ${id}`)
   return within(element)

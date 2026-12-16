@@ -13,7 +13,7 @@ function Main(props: PropsWithChildren) {
   // Avoid using pathname at render time to keep SSR/CSR markup identical
   const pathname = typeof window !== 'undefined' ? window.location.pathname : undefined
 
-  const handleError: ErrorBoundaryProps['onError'] = (error: Error, info: ErrorInfo) => {
+  const handleError: ErrorBoundaryProps['onError'] = (error: unknown, info: ErrorInfo) => {
     Sentry.withScope((scope) => {
       scope.setContext('errorBoundary', {
         pathname,

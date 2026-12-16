@@ -24,9 +24,15 @@ function emptyResponse(url: string) {
   return url === MANIFEST_URL ? { items: { driver: [] } } : []
 }
 
+function getPage(params: unknown) {
+  return params && typeof params === 'object' && 'page' in params && typeof params.page === 'number'
+    ? params.page
+    : 1
+}
+
 function mockGitHub(respond: Responder) {
   return vi.spyOn(axios, 'get').mockImplementation(async (url, config) => ({
-    data: respond(url, config?.params?.page ?? 1) ?? emptyResponse(url),
+    data: respond(url, getPage(config?.params)) ?? emptyResponse(url),
   }))
 }
 

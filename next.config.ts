@@ -1,12 +1,13 @@
 import NextBundleAnalyzer from '@next/bundle-analyzer'
-import { withSentryConfig } from '@sentry/nextjs'
+import { withSentryConfig } from '@sentry/nextjs/config'
 import { NEXT_IMAGE_REMOTE_PATTERNS } from '@config/image-hosts'
+import { SENTRY_APPLICATION_KEY } from '@config/sentry'
+import type { SentryBuildOptions } from '@sentry/nextjs/config'
 import type { NextConfig } from 'next'
 import type { Configuration as WebpackConfiguration } from 'webpack'
 
 type Header = Awaited<ReturnType<NonNullable<NextConfig['headers']>>>[number]
 
-const isVercelBuild = process.env.VERCEL === '1'
 const isSentryEnabled = process.env.NEXT_PUBLIC_ENABLE_SENTRY === 'true'
 const nextBuildId = process.env.NEXT_BUILD_ID
 
@@ -169,6 +170,9 @@ const nextConfig: NextConfig = {
 
   allowedDevOrigins: ['dev.emuready.com', '127.0.0.1'],
 
+  // AGENTS.md has its own Next.js section; stop `next dev` from writing managed blocks into it.
+  agentRules: false,
+
   cacheComponents: true,
 
   cacheLife: {
@@ -204,7 +208,7 @@ const nextConfig: NextConfig = {
   },
 
   experimental: {
-    optimizeCss: true,
+    agentUpgrade: false,
     optimizePackageImports: [
       '@clerk/nextjs',
       '@tanstack/react-query',
@@ -225,8 +229,6 @@ const nextConfig: NextConfig = {
       '@/utils',
     ],
   },
-
-  transpilePackages: ['import-in-the-middle', 'require-in-the-middle'],
 
   serverExternalPackages: ['@prisma/client', 'jsdom', 'markdown-it', 'dompurify'],
 
@@ -322,15 +324,16 @@ const withBundleAnalyzer = NextBundleAnalyzer({
 
 const analyzedConfig = withBundleAnalyzer(nextConfig)
 
-const sentryBuildOptions = {
+const sentryBuildOptions: SentryBuildOptions = {
   org: 'hexelnet',
   project: 'emuready',
   release: { name: nextBuildId || undefined },
   silent: !process.env.CI,
   widenClientFileUpload: true,
-  sourcemaps: {
-    disable: !isVercelBuild,
-  },
+  applicationKey: SENTRY_APPLICATION_KEY,
+  // Without SENTRY_AUTH_TOKEN nothing is uploaded. A failed upload leaves stack traces minified
+  // but must not stop a deploy.
+  errorHandler: (error) => console.warn(error),
   bundleSizeOptimizations: {
     excludeDebugStatements: true,
   },

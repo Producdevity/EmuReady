@@ -17,10 +17,7 @@ export function AdminErrorState(props: Props) {
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <AlertTriangle
-              className="mt-0.5 size-5 shrink-0 text-red-500 dark:text-red-400"
-              aria-hidden="true"
-            />
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-red-500 dark:text-red-400" />
             <div className="min-w-0 space-y-1">
               <h2 className="text-sm font-semibold text-red-900 dark:text-red-100">
                 {props.title ?? 'Unable to load admin data'}

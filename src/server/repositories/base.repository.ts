@@ -1,8 +1,8 @@
 import { BATCH_SIZES } from '@/data/constants'
 import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
-import { hasRolePermission } from '@/utils/permissions'
-import { Prisma, Role, type PrismaClient } from '@orm/client'
+import { bypassesSettingVisibility } from '@/server/policies/setting-visibility.policy'
+import { Prisma, type PrismaClient } from '@orm/client'
 import type { VisibilityContext } from './types'
 
 /**
@@ -103,8 +103,7 @@ export abstract class BaseRepository {
     fetchSetting: () => Promise<boolean | null | undefined>,
     defaultVisible: boolean = true,
   ): Promise<boolean> {
-    if (ctx?.requestingUserId === userId) return false
-    if (hasRolePermission(ctx?.requestingUserRole, Role.MODERATOR)) return false
+    if (bypassesSettingVisibility(userId, ctx)) return false
 
     const isVisible = await fetchSetting()
     return !(isVisible ?? defaultVisible)

@@ -39,7 +39,9 @@ export default function SwaggerUIPage() {
               <h2 className="text-xl font-semibold text-red-600">
                 Failed to load API documentation
               </h2>
-              <p className="text-gray-600">Error: {error.message}</p>
+              <p className="text-gray-600">
+                Error: {error instanceof Error ? error.message : 'Unknown error'}
+              </p>
               <Button onClick={resetErrorBoundary}>Try Again</Button>
             </div>
           </div>

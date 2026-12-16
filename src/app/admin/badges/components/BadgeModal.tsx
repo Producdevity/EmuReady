@@ -39,7 +39,8 @@ interface Props {
   onSuccess: () => void
 }
 
-export default function BadgeModal({ isOpen, onClose, badge, onSuccess }: Props) {
+export default function BadgeModal(props: Props) {
+  const badge = props.badge
   const [isSubmitting, setIsSubmitting] = useState(false)
   const isEditing = Boolean(badge)
 
@@ -80,8 +81,8 @@ export default function BadgeModal({ isOpen, onClose, badge, onSuccess }: Props)
   const createBadgeMutation = api.badges.create.useMutation({
     onSuccess: () => {
       toast.success('Badge created successfully')
-      onSuccess()
-      onClose()
+      props.onSuccess()
+      props.onClose()
       form.reset()
     },
     onError: (error) => {
@@ -95,8 +96,8 @@ export default function BadgeModal({ isOpen, onClose, badge, onSuccess }: Props)
   const updateBadgeMutation = api.badges.update.useMutation({
     onSuccess: () => {
       toast.success('Badge updated successfully')
-      onSuccess()
-      onClose()
+      props.onSuccess()
+      props.onClose()
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, 'Failed to update badge'))
@@ -121,13 +122,13 @@ export default function BadgeModal({ isOpen, onClose, badge, onSuccess }: Props)
 
   const handleClose = () => {
     if (!isSubmitting) {
-      onClose()
+      props.onClose()
       form.reset()
     }
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
+    <Dialog open={props.isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{isEditing ? 'Edit Badge' : 'Create New Badge'}</DialogTitle>

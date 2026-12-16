@@ -2,7 +2,7 @@ import { verifyToken } from '@clerk/backend'
 import { initTRPC } from '@trpc/server'
 import { type FetchCreateContextFnOptions } from '@trpc/server/adapters/fetch'
 import superjson from 'superjson'
-import { ZodError } from 'zod'
+import { z, ZodError } from 'zod'
 import { getSerializableAppError } from '@/lib/app-error-cause'
 import { AppError } from '@/lib/errors'
 import { prisma } from '@/server/db'
@@ -37,7 +37,7 @@ type CreateMobileContextOptions = {
   headers?: Headers
 }
 
-const createInnerMobileContext = (opts: CreateMobileContextOptions) => {
+function createInnerMobileContext(opts: CreateMobileContextOptions) {
   return {
     session: opts.session,
     viewerId: opts.session?.user.id ?? null,
@@ -179,7 +179,7 @@ async function createAuthenticatedContext(clerkUserId: string | null, headers: H
   return createInnerMobileContext({ session, apiKey, headers })
 }
 
-export const createMobileTRPCFetchContext = async (opts: FetchCreateContextFnOptions) => {
+export async function createMobileTRPCFetchContext(opts: FetchCreateContextFnOptions) {
   const headers = opts.req.headers
 
   const clerkUserId = await resolveClerkSessionFromHeaders(headers)
@@ -195,7 +195,7 @@ const mt = initTRPC.context<typeof createMobileTRPCFetchContext>().create({
       data: {
         ...ctx.shape.data,
         appError: getSerializableAppError(ctx.error.cause),
-        zodError: ctx.error.cause instanceof ZodError ? ctx.error.cause.flatten() : null,
+        zodError: ctx.error.cause instanceof ZodError ? z.flattenError(ctx.error.cause) : null,
       },
     }
   },

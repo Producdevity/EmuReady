@@ -207,6 +207,8 @@ async function usersSeeder(prisma: PrismaClient, shouldCleanup = false) {
           lastName: userData.lastName,
           password: DEFAULT_SEED_PASSWORD,
           skipPasswordChecks: true,
+        })
+        clerkUser = await clerk.users.updateUserMetadata(clerkUser.id, {
           publicMetadata: { role: userData.role },
         })
         action = 'reconciled'

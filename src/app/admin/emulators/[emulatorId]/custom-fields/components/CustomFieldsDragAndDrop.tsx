@@ -192,7 +192,7 @@ export default function CustomFieldsDragAndDrop(props: Props) {
         <DragOverlay dropAnimation={null}>
           {(activeCategory || activeField) && (
             <div className="flex max-w-xs cursor-grabbing items-center gap-2 rounded-lg border-2 border-blue-500 bg-white p-3 shadow-2xl dark:border-blue-400 dark:bg-gray-800">
-              <GripVertical className="size-5 shrink-0 text-gray-400" aria-hidden="true" />
+              <GripVertical className="size-5 shrink-0 text-gray-400" />
               <span className="truncate font-medium">
                 {activeCategory?.name ?? activeField?.label}
               </span>

@@ -1,14 +1,21 @@
 import * as Sentry from '@sentry/nextjs'
 import { env } from '@/lib/env'
+import { SENTRY_OPTIONS, TRACES_SAMPLE_RATE } from '@/lib/sentry-options'
 
-if (process.env.NEXT_PUBLIC_ENABLE_SENTRY === 'true') {
+type StreamedSpan = Parameters<NonNullable<Sentry.NodeOptions['beforeSendSpan']>>[0]
+
+/** Next.js puts the raw request URL in `http.target` itself, where `dataCollection` does not reach. */
+function stripRequestTargetQuery(span: StreamedSpan): StreamedSpan {
+  const target = span.attributes['http.target']
+  if (typeof target === 'string') span.attributes['http.target'] = target.replace(/[?#].*$/, '')
+  return span
+}
+
+if (env.ENABLE_SENTRY) {
   Sentry.init({
-    dsn: 'https://85ca585e45005d8786e361c3456518bf@o74828.ingest.us.sentry.io/4509717207318529',
-    environment: env.APP_ENV,
+    ...SENTRY_OPTIONS,
     ...(process.env.APP_VERSION ? { release: process.env.APP_VERSION } : {}),
-    sampleRate: 1,
-    tracesSampleRate: 0.1,
-    enableLogs: true,
-    sendDefaultPii: false,
+    tracesSampleRate: TRACES_SAMPLE_RATE,
+    beforeSendSpan: stripRequestTargetQuery,
   })
 }

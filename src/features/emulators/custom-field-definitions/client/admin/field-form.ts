@@ -6,7 +6,7 @@ import { CustomFieldInputSchema, type CustomFieldOutput } from '../../shared/def
 const FormValuesSchema = z.object({
   label: z.string(),
   name: z.string(),
-  type: z.nativeEnum(CustomFieldType),
+  type: z.enum(CustomFieldType),
   categoryId: z.string(),
   options: z.array(z.object({ value: z.string(), label: z.string() })),
   defaultValue: z.string(),
@@ -20,23 +20,25 @@ const FormValuesSchema = z.object({
 
 export type FieldFormValues = z.output<typeof FormValuesSchema>
 
-export const FieldFormSchema = FormValuesSchema.transform((values) => {
-  const isRange = values.type === CustomFieldType.RANGE
-  return {
-    label: values.label,
-    name: values.name,
-    type: values.type,
-    categoryId: values.categoryId || null,
-    isRequired: values.isRequired,
-    options: values.type === CustomFieldType.SELECT ? values.options : [],
-    defaultValue: toDefaultValue(values.type, values.defaultValue),
-    placeholder: supportsPlaceholder(values.type) ? values.placeholder || null : null,
-    rangeMin: isRange ? toNumber(values.rangeMin) : null,
-    rangeMax: isRange ? toNumber(values.rangeMax) : null,
-    rangeUnit: isRange ? values.rangeUnit || null : null,
-    rangeDecimals: isRange ? (toNumber(values.rangeDecimals) ?? 0) : null,
-  }
-}).pipe(CustomFieldInputSchema)
+export const FieldFormSchema = FormValuesSchema.transform(
+  (values): z.input<typeof CustomFieldInputSchema> => {
+    const isRange = values.type === CustomFieldType.RANGE
+    return {
+      label: values.label,
+      name: values.name,
+      type: values.type,
+      categoryId: values.categoryId || null,
+      isRequired: values.isRequired,
+      options: values.type === CustomFieldType.SELECT ? values.options : [],
+      defaultValue: toDefaultValue(values.type, values.defaultValue),
+      placeholder: supportsPlaceholder(values.type) ? values.placeholder || null : null,
+      rangeMin: isRange ? toNumber(values.rangeMin) : null,
+      rangeMax: isRange ? toNumber(values.rangeMax) : null,
+      rangeUnit: isRange ? values.rangeUnit || null : null,
+      rangeDecimals: isRange ? (toNumber(values.rangeDecimals) ?? 0) : null,
+    }
+  },
+).pipe(CustomFieldInputSchema)
 
 function toNumber(value: string) {
   return value.trim() === '' ? null : Number(value)

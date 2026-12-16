@@ -17,12 +17,7 @@ export function MobileFilterSheet(props: Props) {
     <Dialog open={!hasSidebar} onOpenChange={(isOpen) => !isOpen && props.onClose()}>
       <FullScreenDialog
         title={props.title}
-        icon={
-          <FunnelIcon
-            className="size-5 shrink-0 text-blue-600 dark:text-blue-400"
-            aria-hidden="true"
-          />
-        }
+        icon={<FunnelIcon className="size-5 shrink-0 text-blue-600 dark:text-blue-400" />}
       >
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-y border-gray-200 p-4 dark:border-gray-700">
           {props.children}

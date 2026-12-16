@@ -38,7 +38,7 @@ const UpstreamSettingSchema = z
 const UpstreamSnapshotSchema = z
   .object({
     emulator: z.string().min(1),
-    repository: z.string().url(),
+    repository: z.url(),
     release: z.string().min(1),
     commit: z.string().regex(/^[a-f0-9]{40}$/),
     settings: z.array(UpstreamSettingSchema),

@@ -22,7 +22,9 @@ function button(access: ReportEditAccess | undefined, isError = false) {
   )
 }
 
-const trigger = () => screen.queryByRole('button', { name: 'Edit report' })
+function trigger() {
+  return screen.queryByRole('button', { name: 'Edit report' })
+}
 
 describe('ReportEditButton', () => {
   it.each([

@@ -53,12 +53,7 @@ import UserActivityVotesTab from './UserActivityVotesTab'
 import UserEntitlementsPanel from './UserEntitlementsPanel'
 
 export type ActivityTab =
-  | 'listings'
-  | 'votes'
-  | 'trustActions'
-  | 'reports'
-  | 'social'
-  | 'bookmarksFollows'
+  'listings' | 'votes' | 'trustActions' | 'reports' | 'social' | 'bookmarksFollows'
 
 const ITEMS_PER_PAGE = 10
 
@@ -321,8 +316,7 @@ function UserDetailsModal(props: Props) {
                     {userQuery.data.role}
                   </Badge>
                   <span className="text-white/80 text-sm">
-                    Member since{' '}
-                    <LocalizedDate date={userQuery.data.createdAt ?? new Date()} format="date" />
+                    Member since <LocalizedDate date={userQuery.data.createdAt} format="date" />
                   </span>
                 </div>
               </div>
@@ -384,7 +378,7 @@ function UserDetailsModal(props: Props) {
                   </span>
                 </div>
                 <p className="text-lg font-bold text-purple-900 dark:text-purple-100">
-                  <LocalizedDate date={userQuery.data.createdAt ?? new Date()} format="timeAgo" />
+                  <LocalizedDate date={userQuery.data.createdAt} format="timeAgo" />
                 </p>
               </div>
 
@@ -454,10 +448,10 @@ function UserDetailsModal(props: Props) {
                     Member Since
                   </span>
                   <p className="text-sm text-gray-900 dark:text-white">
-                    <LocalizedDate date={userQuery.data.createdAt ?? new Date()} format="date" />
+                    <LocalizedDate date={userQuery.data.createdAt} format="date" />
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    <LocalizedDate date={userQuery.data.createdAt ?? new Date()} format="timeAgo" />
+                    <LocalizedDate date={userQuery.data.createdAt} format="timeAgo" />
                   </p>
                 </div>
 

@@ -79,8 +79,7 @@ export function CustomFieldsFormSection<TFormValues extends FieldValues>(
                   const index = props.parsedCustomFields.findIndex((f) => f.id === fieldDef.id)
 
                   const customFieldErrors = props.errors.customFieldValues as
-                    | { value?: { message?: string } }[]
-                    | undefined
+                    { value?: { message?: string } }[] | undefined
 
                   const errorMessage = isString(customFieldErrors?.[index]?.value?.message)
                     ? customFieldErrors[index]?.value?.message

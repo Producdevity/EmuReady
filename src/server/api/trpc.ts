@@ -3,7 +3,7 @@ import { initTRPC } from '@trpc/server'
 import { type FetchCreateContextFnOptions } from '@trpc/server/adapters/fetch'
 import { type CreateNextContextOptions } from '@trpc/server/adapters/next'
 import superjson from 'superjson'
-import { ZodError } from 'zod'
+import { z, ZodError } from 'zod'
 import { getSerializableAppError } from '@/lib/app-error-cause'
 import { AppError } from '@/lib/errors'
 import { prisma } from '@/server/db'
@@ -30,7 +30,7 @@ type CreateContextOptions = {
   session: Nullable<Session>
 }
 
-const createInnerTRPCContext = (opts: CreateContextOptions & { headers?: Headers }) => {
+function createInnerTRPCContext(opts: CreateContextOptions & { headers?: Headers }) {
   return { prisma, session: opts.session, headers: opts.headers }
 }
 
@@ -110,7 +110,7 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
   }
 }
 
-export const createTRPCContext = async (opts: CreateNextContextOptions) => {
+export async function createTRPCContext(opts: CreateNextContextOptions) {
   const { userId } = await auth()
 
   let session: Nullable<Session> = null
@@ -126,7 +126,7 @@ export const createTRPCContext = async (opts: CreateNextContextOptions) => {
 /**
  * App Router version of context creation (for /api/trpc/[trpc]/route.ts)
  */
-export const createAppRouterTRPCContext = async (opts?: FetchCreateContextFnOptions) => {
+export async function createAppRouterTRPCContext(opts?: FetchCreateContextFnOptions) {
   const { userId } = await auth()
 
   let session: Nullable<Session> = null
@@ -149,7 +149,7 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
       data: {
         ...ctx.shape.data,
         appError: getSerializableAppError(ctx.error.cause),
-        zodError: ctx.error.cause instanceof ZodError ? ctx.error.cause.flatten() : null,
+        zodError: ctx.error.cause instanceof ZodError ? z.flattenError(ctx.error.cause) : null,
       },
     }
   },

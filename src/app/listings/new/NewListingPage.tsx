@@ -1,11 +1,11 @@
 'use client'
 
-import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, Upload } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
+import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
 import { DeviceSelector } from '@/app/listings/components/shared/selectors/DeviceSelector'
 import { EmulatorSelector } from '@/app/listings/components/shared/selectors/EmulatorSelector'
 import { GameSelector } from '@/app/listings/components/shared/selectors/GameSelector'
@@ -30,7 +30,6 @@ import {
   findEmulatorConfigType,
 } from '@/shared/emulator-config/formats'
 import { type EmulatorConfigImportResult } from '@/shared/emulator-config/import-fields'
-import { type RouterInput } from '@/types/trpc'
 import { getCustomFieldFormValues, isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { formatCountLabel } from '@/utils/text'
@@ -42,8 +41,9 @@ import {
 import createDynamicListingSchema from './form-schemas/createDynamicListingSchema'
 import listingFormSchema from './form-schemas/listingFormSchema'
 import { useEmulatorConfigImporter } from './hooks/useEmulatorConfigImporter'
+import type { z } from 'zod'
 
-export type ListingFormValues = RouterInput['listings']['create']
+export type ListingFormValues = z.input<typeof listingFormSchema>
 
 const HIGHLIGHT_DURATION_MS = 1800
 type ImportSummary = { filled: number; missing: string[] }
@@ -77,7 +77,7 @@ function AddListingPage() {
 
   const form = useForm<ListingFormValues>({
     resolver: (values, context, options) =>
-      zodResolver(schemaRef.current)(values, context, options),
+      reportFormResolver(schemaRef.current)(values, context, options),
     defaultValues: {
       gameId: '',
       deviceId: '',
@@ -273,6 +273,10 @@ function AddListingPage() {
       const result = await submitWithHumanVerification((humanVerificationToken) =>
         createListingMutation.mutateAsync({
           ...data,
+          customFieldValues: data.customFieldValues?.map((answer) => ({
+            customFieldDefinitionId: answer.customFieldDefinitionId,
+            value: answer.value ?? null,
+          })),
           humanVerificationToken,
         }),
       )
@@ -411,9 +415,9 @@ function AddListingPage() {
                   />
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg transition-transform duration-200 group-hover:scale-105">
                     {isImportingConfig ? (
-                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      <Loader2 className="h-5 w-5 animate-spin" />
                     ) : (
-                      <Upload className="h-5 w-5" aria-hidden="true" />
+                      <Upload className="h-5 w-5" />
                     )}
                   </div>
                   <div className="mt-4 sm:mt-0 sm:text-left">

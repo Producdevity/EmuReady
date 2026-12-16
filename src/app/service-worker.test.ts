@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { compileFunction } from 'node:vm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ORIGIN = 'https://www.emuready.com'
@@ -29,7 +30,7 @@ function loadFetchListener(): FetchListener {
     addEventListener: (type: string, listener: FetchListener) => listeners.set(type, listener),
   }
 
-  new Function('self', 'caches', 'clients', 'fetch', SERVICE_WORKER_SOURCE)(
+  compileFunction(SERVICE_WORKER_SOURCE, ['self', 'caches', 'clients', 'fetch'])(
     worker,
     { open: async () => cache },
     {},

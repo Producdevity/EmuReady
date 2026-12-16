@@ -12,7 +12,9 @@ function Harness(props: Partial<EditorProps>) {
   return <MarkdownEditor label="Notes" {...props} value={value} onChange={setValue} />
 }
 
-const getText = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' })
+function getText() {
+  return screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' })
+}
 
 describe('MarkdownEditor', () => {
   it('links its label and its error to the field', () => {
@@ -68,9 +70,11 @@ describe('MarkdownEditor', () => {
   it('is as high as its rows and can be expanded', async () => {
     render(<Harness rows={2} />)
     const box = getText().parentElement
-    expect(box).toHaveStyle({ height: '4rem' })
+    expect(box?.style.height).toBe('4rem')
+    expect(box).toHaveStyle({ height: '64px' })
     await userEvent.click(screen.getByRole('button', { name: 'Expand editor' }))
-    expect(box).toHaveStyle({ height: '37.5rem', minHeight: '4rem' })
+    expect(box?.style).toMatchObject({ height: '37.5rem', minHeight: '4rem' })
+    expect(box).toHaveStyle({ height: '600px', minHeight: '64px' })
   })
 
   it('counts the characters and warns near the limit', () => {

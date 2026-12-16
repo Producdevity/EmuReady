@@ -14,18 +14,18 @@ export const AuditLogSortField = z.enum([
 export const GetAuditLogsSchema = z
   .object({
     search: z.string().optional(),
-    action: z.nativeEnum(AuditAction).optional(),
-    entityType: z.nativeEnum(AuditEntityType).optional(),
-    actorId: z.string().uuid().optional(),
-    targetUserId: z.string().uuid().optional(),
+    action: z.enum(AuditAction).optional(),
+    entityType: z.enum(AuditEntityType).optional(),
+    actorId: z.uuid().optional(),
+    targetUserId: z.uuid().optional(),
     sortField: AuditLogSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
-    page: z.number().int().safe().min(1).default(1),
+    page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(50),
-    dateFrom: z.string().datetime().optional(),
-    dateTo: z.string().datetime().optional(),
+    dateFrom: z.iso.datetime().optional(),
+    dateTo: z.iso.datetime().optional(),
   })
   .superRefine(refinePaginationOffset)
   .optional()
 
-export const GetAuditLogByIdSchema = z.object({ id: z.string().uuid() })
+export const GetAuditLogByIdSchema = z.object({ id: z.uuid() })

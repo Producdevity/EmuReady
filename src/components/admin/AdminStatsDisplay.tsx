@@ -5,16 +5,7 @@ export interface AdminStatItem {
   label: string
   value?: number
   color:
-    | 'yellow'
-    | 'green'
-    | 'red'
-    | 'blue'
-    | 'purple'
-    | 'gray'
-    | 'orange'
-    | 'cyan'
-    | 'pink'
-    | 'rose'
+    'yellow' | 'green' | 'red' | 'blue' | 'purple' | 'gray' | 'orange' | 'cyan' | 'pink' | 'rose'
   description?: string
 }
 

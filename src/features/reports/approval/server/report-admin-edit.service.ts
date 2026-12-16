@@ -41,7 +41,11 @@ async function invalidateEditedReport(
 }
 
 type EditedReport = Parameters<ReportApprovalRepository['find']>[0] &
-  Pick<z.output<typeof UpdateListingAdminSchema>, 'status' | 'emulatorId' | 'customFieldValues'>
+  Pick<z.output<typeof UpdateListingAdminSchema>, 'status' | 'emulatorId'> & {
+    customFieldValues?:
+      | z.output<typeof UpdateListingAdminSchema>['customFieldValues']
+      | z.output<typeof UpdatePcListingAdminSchema>['customFieldValues']
+  }
 
 /**
  * Reports can be older than a setting. Asking for every required answer, or for answers that

@@ -53,9 +53,9 @@ function hasAuthCapableHeaders(headers: Headers | null | undefined): boolean {
 
   return Boolean(
     headers.get('authorization') ||
-      headers.get('cookie') ||
-      headers.get('x-api-key') ||
-      headers.get('x-auth-token'),
+    headers.get('cookie') ||
+    headers.get('x-api-key') ||
+    headers.get('x-auth-token'),
   )
 }
 

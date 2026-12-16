@@ -13,13 +13,13 @@ export const CreateListingSchema = CreateListingBaseSchema.extend({
 
 export const GetListingsSchema = z
   .object({
-    systemIds: z.array(z.string().uuid()).nullable().optional(),
-    deviceIds: z.array(z.string().uuid()).nullable().optional(),
-    socIds: z.array(z.string().uuid()).nullable().optional(),
-    emulatorIds: z.array(z.string().uuid()).nullable().optional(),
+    systemIds: z.array(z.uuid()).nullable().optional(),
+    deviceIds: z.array(z.uuid()).nullable().optional(),
+    socIds: z.array(z.uuid()).nullable().optional(),
+    emulatorIds: z.array(z.uuid()).nullable().optional(),
     performanceIds: z.array(SignedInt32Schema).nullable().optional(),
     searchTerm: z.string().nullable().optional(),
-    page: z.number().int().positive().safe().default(1),
+    page: z.number().int().positive().default(1),
     limit: z.number().int().positive().max(PAGINATION.PUBLIC_MAX_LIMIT_LISTINGS).default(10),
     sortField: z
       .enum([
@@ -35,7 +35,7 @@ export const GetListingsSchema = z
       .nullable()
       .optional(),
     sortDirection: z.enum(['asc', 'desc']).nullable().optional(),
-    approvalStatus: z.nativeEnum(ApprovalStatus).nullable().optional(),
+    approvalStatus: z.enum(ApprovalStatus).nullable().optional(),
     myListings: z.boolean().nullable().optional(),
   })
   .refine((input) => Number.isSafeInteger((input.page - 1) * input.limit), {
@@ -43,18 +43,18 @@ export const GetListingsSchema = z
     path: ['page'],
   })
 
-export const GetListingByIdSchema = z.object({ id: z.string().uuid() })
+export const GetListingByIdSchema = z.object({ id: z.uuid() })
 
 export const GetListingModeratorInfoSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   type: ListingType,
 })
 
 export const GetPendingListingsSchema = z
   .object({
     search: z.string().nullable().optional(),
-    page: z.number().int().safe().default(1),
-    limit: z.number().int().safe().default(PAGINATION.DEFAULT_LIMIT),
+    page: z.number().int().default(1),
+    limit: z.number().int().default(PAGINATION.DEFAULT_LIMIT),
     sortField: z
       .enum([
         'game.title',
@@ -80,13 +80,13 @@ export const GetPendingListingsSchema = z
   )
   .optional()
 
-export const DeleteListingSchema = z.object({ id: z.string().uuid() })
+export const DeleteListingSchema = z.object({ id: z.uuid() })
 
 export const GetProcessedSchema = z
   .object({
-    page: z.number().int().safe().default(1),
-    limit: z.number().int().safe().default(10),
-    filterStatus: z.nativeEnum(ApprovalStatus).nullable().optional(),
+    page: z.number().int().default(1),
+    limit: z.number().int().default(10),
+    filterStatus: z.enum(ApprovalStatus).nullable().optional(),
     search: z.string().nullable().optional(),
     sortField: z
       .enum([
@@ -108,79 +108,79 @@ export const GetProcessedSchema = z
   )
 
 export const OverrideApprovalStatusSchema = z.object({
-  listingId: z.string().uuid(),
-  newStatus: z.nativeEnum(ApprovalStatus),
+  listingId: z.uuid(),
+  newStatus: z.enum(ApprovalStatus),
   overrideNotes: z.string().nullable().optional(),
 })
 
 export const CreateVoteSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   value: z.boolean(),
 })
 
 export const CreateVoteComment = z.object({
-  commentId: z.string().uuid(),
+  commentId: z.uuid(),
   value: z.boolean(), // true = upvote, false = downvote
 })
 export const CreateCommentSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   content: z.string().min(1).max(1000),
-  parentId: z.string().uuid().nullable().optional(),
+  parentId: z.uuid().nullable().optional(),
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
 })
 
 export const EditCommentSchema = z.object({
-  commentId: z.string().uuid(),
+  commentId: z.uuid(),
   content: z.string().min(1).max(1000),
 })
 
 export const GetSortedCommentsSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   sortBy: z.enum(['newest', 'oldest', 'popular']).default('newest'),
 })
 
-export const DeleteCommentSchema = z.object({ commentId: z.string().uuid() })
+export const DeleteCommentSchema = z.object({ commentId: z.uuid() })
 
 export const PinCommentSchema = z.object({
-  listingId: z.string().uuid(),
-  commentId: z.string().uuid(),
+  listingId: z.uuid(),
+  commentId: z.uuid(),
   replaceExisting: z.boolean().default(false),
 })
 
 export const UnpinCommentSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
 })
 
-export const ResetListingToPendingSchema = z.object({ listingId: z.string().uuid() })
+export const ResetListingToPendingSchema = z.object({ listingId: z.uuid() })
 
-export const ApproveListingSchema = z.object({ listingId: z.string().uuid() })
+export const ApproveListingSchema = z.object({ listingId: z.uuid() })
 export const RejectListingSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   notes: z.string().nullable().optional(),
 })
 
 export const BulkApproveListingsSchema = z.object({
-  listingIds: z.array(z.string().uuid()).min(1, 'At least one report must be selected'),
+  listingIds: z.array(z.uuid()).min(1, 'At least one report must be selected'),
 })
 
 export const BulkRejectListingsSchema = z.object({
-  listingIds: z.array(z.string().uuid()).min(1, 'At least one report must be selected'),
+  listingIds: z.array(z.uuid()).min(1, 'At least one report must be selected'),
   notes: z.string().nullable().optional(),
 })
 
 export const VerifyListingSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   notes: z.string().nullable().optional(),
 })
 
 export const UnverifyListingSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.uuid(),
   notes: z.string().nullable().optional(),
 })
 
 export const GetAllListingsAdminSchema = z
   .object({
-    page: z.number().int().safe().positive().default(1),
+    page: z.number().int().positive().default(1),
     limit: z.number().int().positive().max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     sortField: z
       .enum([
@@ -197,28 +197,28 @@ export const GetAllListingsAdminSchema = z
       .optional(),
     sortDirection: z.enum(['asc', 'desc']).nullable().optional(),
     search: z.string().min(1).nullable().optional(),
-    statusFilter: z.nativeEnum(ApprovalStatus).nullable().optional(),
-    systemFilter: z.string().uuid().nullable().optional(),
-    emulatorFilter: z.string().uuid().nullable().optional(),
+    statusFilter: z.enum(ApprovalStatus).nullable().optional(),
+    systemFilter: z.uuid().nullable().optional(),
+    emulatorFilter: z.uuid().nullable().optional(),
   })
   .superRefine(refinePaginationOffset)
 
 export const GetListingForEditSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })
 
 export const UpdateListingAdminSchema = z.object({
-  id: z.string().uuid(),
-  gameId: z.string().uuid(),
-  deviceId: z.string().uuid(),
-  emulatorId: z.string().uuid(),
+  id: z.uuid(),
+  gameId: z.uuid(),
+  deviceId: z.uuid(),
+  emulatorId: z.uuid(),
   performanceId: CreateListingBaseSchema.shape.performanceId,
   notes: z.string().nullable().optional(),
-  status: z.nativeEnum(ApprovalStatus),
+  status: z.enum(ApprovalStatus),
   customFieldValues: z
     .array(
       z.object({
-        customFieldDefinitionId: z.string().uuid(),
+        customFieldDefinitionId: z.uuid(),
         value: JsonValueSchema,
       }),
     )
@@ -227,13 +227,13 @@ export const UpdateListingAdminSchema = z.object({
 })
 
 export const UpdateListingUserSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   performanceId: CreateListingBaseSchema.shape.performanceId,
   notes: z.string().max(5000).nullable().optional(),
   customFieldValues: z
     .array(
       z.object({
-        customFieldDefinitionId: z.string().uuid(),
+        customFieldDefinitionId: z.uuid(),
         value: JsonValueSchema.optional(),
       }),
     )
@@ -242,5 +242,5 @@ export const UpdateListingUserSchema = z.object({
 })
 
 export const GetListingForUserEditSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 })

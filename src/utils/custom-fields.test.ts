@@ -94,10 +94,12 @@ describe('parseCustomFieldOptions', () => {
 const version = { id: 'version', isRequired: false, defaultValue: null }
 const cache = { id: 'cache', isRequired: false, defaultValue: true }
 const scale = { id: 'scale', isRequired: true, defaultValue: 100 }
-const answer = (customFieldDefinitionId: string, value?: unknown) => ({
-  customFieldDefinitionId,
-  value,
-})
+function answer(customFieldDefinitionId: string, value?: unknown) {
+  return {
+    customFieldDefinitionId,
+    value,
+  }
+}
 
 describe('getCustomFieldFormValues', () => {
   it('uses the default of a new field and leaves a field without one empty', () => {
@@ -121,6 +123,14 @@ describe('getCustomFieldFormValues', () => {
     expect(
       getCustomFieldFormValues([cache], [answer('cache', true), answer('cache', false)]),
     ).toEqual([answer('cache', false)])
+  })
+
+  it('ignores holes and entries without a field, as left by inputs that mounted first', () => {
+    const answers = [{ value: '' }, undefined, answer('cache', false)]
+    expect(getCustomFieldFormValues([version, cache], answers)).toEqual([
+      answer('version', null),
+      answer('cache', false),
+    ])
   })
 })
 

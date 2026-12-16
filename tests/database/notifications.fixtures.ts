@@ -322,7 +322,7 @@ export function names(users: User[], ids: string[]) {
   return users
     .filter((user) => ids.includes(user.id))
     .map((user) => user.name)
-    .sort()
+    .sort((a, b) => (a ?? '').localeCompare(b ?? ''))
 }
 
 // Registers the shared setup and the cleanup by prefix in the calling test file.

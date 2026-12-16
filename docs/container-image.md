@@ -43,6 +43,10 @@ image digest and source commit, triggers the deployment and reads its status.
 It does not need `root`, `read:sensitive` or `write:sensitive`. Store it only in
 the matching branch-restricted GitHub environment and rotate it before expiry.
 
+The repository's `SENTRY_AUTH_TOKEN` secret lets the build upload source maps to Sentry. It
+reaches the build as a BuildKit secret, so it is never stored in an image layer. Without it, or
+when the upload fails, the image still builds and Sentry shows minified stack traces.
+
 The deployment script refuses source build packs, the wrong branch/image
 repository, missing readiness checks and pre/post deployment commands. Disable
 runtime overrides for `APP_VERSION` and `NEXT_BUILD_ID` in Coolify: the image

@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { env } from '@/lib/env'
 import { logger } from '@/lib/logger'
 import { analyticsEvents, type AnalyticsEventName, type AnalyticsEventParams } from './events'
@@ -24,7 +25,8 @@ export function trackEvent<Name extends AnalyticsEventName>(
     const result = analyticsEvents[name].safeParse(params)
     if (!result.success) {
       if (env.IS_TEST_BUILD) throw result.error
-      logger.warn(`[analytics] invalid params for ${name}`, result.error.flatten())
+      const error: z.ZodError = result.error
+      logger.warn(`[analytics] invalid params for ${name}`, z.flattenError(error))
       return
     }
   }

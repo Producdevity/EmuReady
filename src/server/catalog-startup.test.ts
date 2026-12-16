@@ -55,7 +55,7 @@ describe('real catalog startup', () => {
     expect(mocks.notification).toHaveBeenCalledTimes(1)
 
     fetchMock.mockImplementation(async (input) => {
-      const url = String(input)
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
       const titleId = '00040000001A5F00'
       if (url.endsWith('switchbrew_id_names.json')) {
         return Response.json([

@@ -11,7 +11,7 @@ export const GetSystemsSchema = z
   })
   .optional()
 
-export const GetSystemByIdSchema = z.object({ id: z.string().uuid() })
+export const GetSystemByIdSchema = z.object({ id: z.uuid() })
 
 export const CreateSystemSchema = z.object({
   name: z.string().min(1),
@@ -19,12 +19,12 @@ export const CreateSystemSchema = z.object({
 })
 
 export const UpdateSystemSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string().min(1),
   key: z.string().nullable().optional(),
 })
 
-export const DeleteSystemSchema = z.object({ id: z.string().uuid() })
+export const DeleteSystemSchema = z.object({ id: z.uuid() })
 
 export type GetSystemsInput = z.input<typeof GetSystemsSchema>
 export type CreateSystemInput = z.infer<typeof CreateSystemSchema>

@@ -5,7 +5,7 @@ import { ms } from '@/utils/time'
 const RETROCATALOG_API_BASE = 'https://retrocatalog.com/api/catalog/retro-handhelds' as const
 const LOOKUP_TIMEOUT_MS = ms.seconds(5)
 const MAX_CATALOG_SEGMENT_LENGTH = 120
-const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F]/u
+const CONTROL_CHARACTER_PATTERN = /\p{Cc}/u
 const CATALOG_CACHE_HEADERS = {
   'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=3600',
 } as const

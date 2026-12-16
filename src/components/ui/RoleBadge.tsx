@@ -13,14 +13,14 @@ interface RoleBadgeProps {
 }
 
 export function RoleBadge(props: RoleBadgeProps) {
-  const { role, size = 'sm', className } = props
+  const size = props.size ?? 'sm'
 
   // Don't show badge for regular users
-  if (role === Role.USER) return null
+  if (props.role === Role.USER) return null
 
   return (
-    <Badge size={size} pill className={cn(getRoleColor(role), className)}>
-      {formatUserRole(role)}
+    <Badge size={size} pill className={cn(getRoleColor(props.role), props.className)}>
+      {formatUserRole(props.role)}
     </Badge>
   )
 }

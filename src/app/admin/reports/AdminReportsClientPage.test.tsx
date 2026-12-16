@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import AdminReportsPage from './page'
+import AdminReportsClientPage from './AdminReportsClientPage'
 import type * as Orm from '@orm'
 
 const mocks = vi.hoisted(() => ({
@@ -48,7 +48,7 @@ beforeEach(() => {
 it('opens PC reports when the link asks for them', () => {
   mocks.searchParams = new URLSearchParams('type=pc&search=Elden+Ring')
 
-  render(<AdminReportsPage />)
+  render(<AdminReportsClientPage />)
 
   expect(mocks.pcListingReportsGet).toHaveBeenLastCalledWith(
     expect.objectContaining({ search: 'Elden Ring' }),
@@ -60,7 +60,7 @@ it('opens PC reports when the link asks for them', () => {
 it('opens handheld reports by default', () => {
   mocks.searchParams = new URLSearchParams()
 
-  render(<AdminReportsPage />)
+  render(<AdminReportsClientPage />)
 
   expect(mocks.listingReportsGet).toHaveBeenLastCalledWith(expect.anything(), { enabled: true })
   expect(mocks.pcListingReportsGet).toHaveBeenLastCalledWith(expect.anything(), { enabled: false })

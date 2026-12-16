@@ -8,7 +8,9 @@ export const TestResultSchema = z.object({
 export const TestingSessionSchema = z.object({
   testerName: z.string().default(''),
   selectedRole: z.string().default('user'),
-  results: z.record(z.record(z.record(TestResultSchema))).default({}),
+  results: z
+    .record(z.string(), z.record(z.string(), z.record(z.string(), TestResultSchema)))
+    .default({}),
   expandedCategories: z.array(z.string()).default([]),
   lastSaved: z.string().optional(),
 })

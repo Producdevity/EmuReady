@@ -108,7 +108,7 @@ export function GameReportsTable<Report extends GameReportRow>(props: Props<Repo
                         className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"
                         title={`${report.commentCount} comments`}
                       >
-                        <MessageSquare className="h-3.5 w-3.5" aria-hidden />
+                        <MessageSquare className="h-3.5 w-3.5" />
                         {report.commentCount}
                         <span className="sr-only">comments</span>
                       </span>

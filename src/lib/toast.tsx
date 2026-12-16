@@ -31,7 +31,7 @@ const toastMap: Record<ToastType, (message: ToastTitle, options?: ExternalToast)
   message: sonnerToast,
 }
 
-const show = (type: ToastType, message: ReactNode, options?: ToastOptions) => {
+function show(type: ToastType, message: ReactNode, options?: ToastOptions) {
   const finalOptions: ExternalToast = {
     ...DEFAULT_TOAST_OPTIONS,
     ...options,

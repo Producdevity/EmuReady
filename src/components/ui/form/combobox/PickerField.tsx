@@ -35,15 +35,9 @@ interface TriggerProps extends ComponentProps<'button'> {
 }
 
 /** The closed field. Radix passes the remaining button props through `asChild`. */
-export function PickerTrigger({
-  text,
-  leftIcon,
-  canClear,
-  onOpenWithKey,
-  placeholder,
-  className,
-  ...buttonProps
-}: TriggerProps) {
+export function PickerTrigger(props: TriggerProps) {
+  const { text, leftIcon, canClear, onOpenWithKey, placeholder, className, ...buttonProps } = props
+
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     buttonProps.onKeyDown?.(event)
     if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -72,7 +66,7 @@ export function PickerTrigger({
     >
       {leftIcon && <span className="shrink-0 text-gray-400 dark:text-gray-500">{leftIcon}</span>}
       <span className="min-w-0 flex-1 truncate">{text ?? placeholder}</span>
-      {!canClear && <ChevronDown aria-hidden className="size-4 shrink-0 text-gray-400" />}
+      {!canClear && <ChevronDown className="size-4 shrink-0 text-gray-400" />}
     </button>
   )
 }

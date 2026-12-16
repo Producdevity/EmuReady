@@ -5,11 +5,10 @@ import { cn } from '@/lib/utils'
 // An unset slider already rests on its minimum, so choosing that number fires no change event.
 const KEYS_TOWARDS_MINIMUM = new Set(['Home', 'PageDown', 'ArrowDown', 'ArrowLeft'])
 
-interface Props
-  extends Pick<
-    ComponentProps<'input'>,
-    'ref' | 'id' | 'onBlur' | 'aria-required' | 'aria-invalid' | 'aria-describedby'
-  > {
+interface Props extends Pick<
+  ComponentProps<'input'>,
+  'ref' | 'id' | 'onBlur' | 'aria-required' | 'aria-invalid' | 'aria-describedby'
+> {
   label: string
   /** `null` while no number is set. */
   value: number | null
@@ -21,17 +20,9 @@ interface Props
 }
 
 /** A number between two limits, set with a slider or typed. */
-export function RangeInput({
-  label,
-  value,
-  onChange,
-  onBlur,
-  min,
-  max,
-  decimals,
-  unit,
-  ...inputProps
-}: Props) {
+export function RangeInput(props: Props) {
+  const { label, value, onChange, onBlur, min, max, decimals, unit, ...inputProps } = props
+
   // A half-typed number such as the "1" of "150" can be outside the limits.
   const [draft, setDraft] = useState<string | null>(null)
   const step = 10 ** -decimals

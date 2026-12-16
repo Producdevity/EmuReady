@@ -3,7 +3,6 @@
 import { RefreshCw, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { type PropsWithChildren, type ReactNode } from 'react'
-import { type AdminRoute } from '@/app/admin/config/routes'
 import { cn } from '@/lib/utils'
 import { type TimeRange } from '@/schemas/activity'
 
@@ -15,7 +14,7 @@ interface Props extends PropsWithChildren {
   onRefresh: () => void
   isLoading?: boolean
   isRefreshing?: boolean
-  viewAllHref?: AdminRoute | string
+  viewAllHref?: string
   className?: string
 }
 

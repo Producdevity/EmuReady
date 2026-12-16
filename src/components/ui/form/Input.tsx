@@ -10,14 +10,9 @@ interface Props extends Omit<ComponentProps<'input'>, 'size' | 'children'> {
 }
 
 /** `className` styles the field's border box, `inputClassName` the text inside it. */
-export function Input({
-  size,
-  leftIcon,
-  rightIcon,
-  className,
-  inputClassName,
-  ...inputProps
-}: Props) {
+export function Input(props: Props) {
+  const { size, leftIcon, rightIcon, className, inputClassName, ...inputProps } = props
+
   return (
     <FieldShell leftIcon={leftIcon} rightIcon={rightIcon} className={className}>
       <input

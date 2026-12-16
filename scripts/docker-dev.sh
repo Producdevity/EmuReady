@@ -132,6 +132,7 @@ logs() {
 migrate() {
     print_status "Running database migrations..."
     docker compose exec app pnpm exec prisma migrate dev
+    docker compose exec app pnpm db:generate
     print_success "Migrations completed"
 }
 

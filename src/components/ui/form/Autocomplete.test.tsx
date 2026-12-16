@@ -57,9 +57,15 @@ function mount(props: Partial<AutocompleteProps> = {}) {
   return { onChange, user: userEvent.setup() }
 }
 
-const getField = () => screen.getByRole('combobox', { name: 'Fruit', hidden: true })
-const getSearch = () => screen.getByPlaceholderText('Search...')
-const getOptionNames = () => screen.queryAllByRole('option').map((option) => option.textContent)
+function getField() {
+  return screen.getByRole('combobox', { name: 'Fruit', hidden: true })
+}
+function getSearch() {
+  return screen.getByPlaceholderText('Search...')
+}
+function getOptionNames() {
+  return screen.queryAllByRole('option').map((option) => option.textContent)
+}
 
 async function openWithMouse(user: ReturnType<typeof userEvent.setup>) {
   await user.click(getField())
@@ -293,7 +299,7 @@ describe('Autocomplete keyboard use', () => {
   })
 
   it('keeps Enter away from the form while the list is open', async () => {
-    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault())
+    const onSubmit = vi.fn((event: React.SubmitEvent) => event.preventDefault())
     render(
       <form onSubmit={onSubmit}>
         <Harness />
