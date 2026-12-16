@@ -9,7 +9,6 @@
 !.yarn/versions
 
 # cache
-.eslintcache
 
 # testing
 /coverage

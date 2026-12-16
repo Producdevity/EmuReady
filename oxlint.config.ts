@@ -1,0 +1,351 @@
+import { existsSync, readdirSync } from 'node:fs'
+import { defineConfig } from 'oxlint'
+
+type Selector = { selector: string; message: string }
+
+const featureNames = readdirSync('./src/features', { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+
+const featureScopeNames = new Set(['client', 'components', 'hooks', 'server', 'shared', 'utils'])
+
+function hasFeatureScopeDirectory(featurePath: string) {
+  if (!existsSync(featurePath)) return false
+
+  return readdirSync(featurePath, { withFileTypes: true }).some(
+    (entry) => entry.isDirectory() && featureScopeNames.has(entry.name),
+  )
+}
+
+const featureModuleNames = featureNames.flatMap((featureName) =>
+  readdirSync(`./src/features/${featureName}`, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !featureScopeNames.has(entry.name))
+    .map((entry) => `${featureName}/${entry.name}`),
+)
+
+const featureLayerRootNames = [
+  ...featureNames.filter((featureName) =>
+    hasFeatureScopeDirectory(`./src/features/${featureName}`),
+  ),
+  ...featureModuleNames,
+]
+
+const featureBoundaryZones = [
+  ...featureNames.map((featureName) => ({
+    target: `./src/features/${featureName}`,
+    from: './src/features',
+    except: [`./${featureName}`],
+    message: 'Features must not import from other features. Compose features at the route layer.',
+  })),
+  ...featureModuleNames.map((featureModuleName) => {
+    const [domainName, moduleName] = featureModuleName.split('/')
+    return {
+      target: `./src/features/${featureModuleName}`,
+      from: `./src/features/${domainName}`,
+      except: [`./${moduleName}`, './shared'],
+      message:
+        'Feature modules must not import from sibling modules. Extract shared domain code or compose modules at the route layer.',
+    }
+  }),
+  ...featureLayerRootNames.flatMap((root) => [
+    {
+      target: `./src/features/${root}/shared`,
+      from: `./src/features/${root}`,
+      except: ['./shared'],
+      message: 'Feature shared code must not import from client, server, or workflow layers.',
+    },
+    {
+      target: `./src/features/${root}/client`,
+      from: `./src/features/${root}/server`,
+      message: 'Feature client code must not import server code.',
+    },
+    {
+      target: `./src/features/${root}/client`,
+      from: './src/server',
+      message: 'Feature client code must not import app-wide server code.',
+    },
+    {
+      target: `./src/features/${root}/server`,
+      from: `./src/features/${root}/client`,
+      message: 'Feature server code must not import client code.',
+    },
+    {
+      target: `./src/features/${root}/shared`,
+      from: './src/server',
+      message: 'Feature shared code must stay client-safe and must not import server utilities.',
+    },
+  ]),
+  {
+    target: './src/features',
+    from: './src/app',
+    message:
+      'Feature modules must not import from Next.js app routes. Compose features in app routes.',
+  },
+]
+
+const zAny: Selector = {
+  selector: "CallExpression[callee.object.name='z'][callee.property.name='any']",
+  message: 'Describe the shape with a real schema instead of z.any().',
+}
+
+const inlineProcedureSchema: Selector = {
+  selector:
+    "CallExpression[callee.property.name=/^(input|output)$/] > CallExpression[callee.object.name='z']",
+  message: "Move the schema to the feature's shared/*.schemas.ts (or src/schemas) and import it.",
+}
+
+const rawTrpcError: Selector = {
+  selector: "NewExpression[callee.name='TRPCError']",
+  message: 'Throw AppError or ResourceError from @/lib/errors.',
+}
+
+const topLevelArrowFunction: Selector = {
+  selector:
+    'Program > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression, Program > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression',
+  message: 'Use a function declaration for top-level functions.',
+}
+
+const destructuredProps: Selector = {
+  selector:
+    'FunctionDeclaration[id.name=/^[A-Z]/] > ObjectPattern.params, VariableDeclarator[id.name=/^[A-Z]/] > ArrowFunctionExpression > ObjectPattern.params',
+  message: 'Take props as `props: Props` and read them as props.foo.',
+}
+
+const jsxContent = ':matches(JSXElement, JSXFragment) > JSXExpressionContainer'
+const conditionalTextMessage =
+  'Build the whole text in one string or give this part its own element. Conditional text crashes translated pages.'
+const conditionalText: Selector[] = [
+  {
+    selector: `${jsxContent} > LogicalExpression[operator='&&'] > :matches(Literal, TemplateLiteral).right`,
+    message: conditionalTextMessage,
+  },
+  {
+    selector: `${jsxContent} > ConditionalExpression > Literal[value='']`,
+    message: conditionalTextMessage,
+  },
+  {
+    selector: `${jsxContent} > ConditionalExpression:has(> :matches(Literal[value=/./], TemplateLiteral)) > Literal[raw='null']`,
+    message: conditionalTextMessage,
+  },
+]
+
+const rawFormFields: Selector[] = [
+  {
+    selector: "JSXOpeningElement[name.name='select']",
+    message: 'Use Select, or Autocomplete for long lists, from @/components/ui.',
+  },
+  {
+    selector: "JSXOpeningElement[name.name='textarea']",
+    message: 'Use TextArea from @/components/ui.',
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value=/^(file|hidden|range)$/]))",
+    message: 'Use Input, Checkbox or Toggle from @/components/ui.',
+  },
+]
+
+const rawServerError: Selector = {
+  selector: "ThrowStatement > NewExpression[callee.name='Error']",
+  message: 'Throw AppError or ResourceError from @/lib/errors.',
+}
+
+const routerPrismaQuery: Selector = {
+  selector:
+    "MemberExpression[object.type='MemberExpression'][object.object.type='MemberExpression'][object.object.property.name='prisma']",
+  message: 'Routers call a service or repository; keep Prisma queries in repositories.',
+}
+
+const legacyRepositoryBase: Selector = {
+  selector: "ClassDeclaration[superClass.name='BaseRepository']",
+  message: 'Extend PrismaRepository or PrismaWriteRepository from @/server/persistence.',
+}
+
+const sourceRules = [zAny, inlineProcedureSchema, rawTrpcError, topLevelArrowFunction]
+const componentRules = [...sourceRules, destructuredProps, ...conditionalText]
+const featureServerRules = [...sourceRules, rawServerError, legacyRepositoryBase]
+
+function restrictSyntax(selectors: Selector[]) {
+  return { 'eslint-js/no-restricted-syntax': ['error', ...selectors] } as const
+}
+
+const analyticsMessage = 'Use trackEvent or trackPageView from @/lib/analytics.'
+const confirmMessage = 'Use useConfirmDialog from @/components/ui.'
+
+function restrictBrowserGlobals(options: { analytics: boolean }) {
+  return {
+    'no-restricted-globals': [
+      'error',
+      { name: 'confirm', message: confirmMessage },
+      ...(options.analytics
+        ? [
+            { name: 'gtag', message: analyticsMessage },
+            { name: 'dataLayer', message: analyticsMessage },
+          ]
+        : []),
+    ],
+    'no-restricted-properties': [
+      'error',
+      { object: 'window', property: 'confirm', message: confirmMessage },
+      ...(options.analytics
+        ? [
+            { object: 'window', property: 'gtag', message: analyticsMessage },
+            { object: 'window', property: 'dataLayer', message: analyticsMessage },
+          ]
+        : []),
+    ],
+  } as const
+}
+
+const testFiles = ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', 'tests/**/*.{ts,tsx}']
+
+export default defineConfig({
+  plugins: ['typescript', 'react', 'nextjs', 'import', 'jsx-a11y'],
+  jsPlugins: [
+    { name: 'eslint-js', specifier: 'oxlint-plugin-eslint' },
+    { name: 'import-js', specifier: 'eslint-plugin-import' },
+    './lint/emuready.plugin.mjs',
+  ],
+  categories: { correctness: 'error' },
+  options: {
+    typeAware: true,
+    denyWarnings: true,
+    reportUnusedDisableDirectives: 'error',
+  },
+  env: { browser: true, node: true, es2024: true },
+  settings: {
+    'import/internal-regex': '^(@/|~/|@orm(?:/.*)?$)',
+    'import/resolver': {
+      typescript: { project: './tsconfig.json' },
+      node: { extensions: ['.js', '.jsx', '.ts', '.tsx'] },
+    },
+    react: { linkComponents: ['Link'] },
+  },
+  ignorePatterns: [
+    '**/.agents/**',
+    '.claude/**',
+    '.next/**',
+    'coverage/**',
+    'next-env.d.ts',
+    'notes/**',
+    'prisma/generated/**',
+    'public/**',
+    'test-results/**',
+  ],
+  rules: {
+    'emuready/no-disable-directives': 'error',
+    'prefer-template': 'error',
+    'no-unused-vars': [
+      'error',
+      { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },
+    ],
+    'typescript/array-type': ['error', { default: 'array' }],
+    'typescript/ban-ts-comment': 'error',
+    'typescript/consistent-type-imports': [
+      'error',
+      { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
+    ],
+    'typescript/no-deprecated': 'error',
+    'typescript/no-explicit-any': 'error',
+    'typescript/no-empty-object-type': 'error',
+    'typescript/no-require-imports': 'error',
+    'typescript/no-unsafe-function-type': 'error',
+    'typescript/no-wrapper-object-types': 'error',
+    'typescript/prefer-as-const': 'error',
+    'react/rules-of-hooks': 'error',
+    'react/exhaustive-deps': 'error',
+    'react/purity': 'error',
+    'react/static-components': 'error',
+    'react/immutability': 'error',
+    'react/incompatible-library': 'error',
+    'react/preserve-manual-memoization': 'error',
+    'react/refs': 'error',
+    'react/set-state-in-effect': 'error',
+    'react/set-state-in-render': 'error',
+    'react/use-memo': 'error',
+    'react/globals': 'error',
+    'react/error-boundaries': 'error',
+    'nextjs/no-html-link-for-pages': 'error',
+    'nextjs/no-img-element': 'error',
+    'nextjs/no-sync-scripts': 'error',
+    'nextjs/inline-script-id': 'error',
+    'nextjs/no-assign-module-variable': 'error',
+    'jsx-a11y/alt-text': ['error', { elements: ['img'], img: ['Image'] }],
+    'jsx-a11y/aria-props': 'error',
+    'jsx-a11y/aria-proptypes': 'error',
+    'jsx-a11y/aria-unsupported-elements': 'error',
+    'jsx-a11y/role-has-required-aria-props': 'error',
+    'jsx-a11y/role-supports-aria-props': 'error',
+    // Off until their existing findings are fixed: EMU-140.
+    'typescript/no-floating-promises': 'off',
+    'typescript/unbound-method': 'off',
+    'jsx-a11y/click-events-have-key-events': 'off',
+    'jsx-a11y/control-has-associated-label': 'off',
+    'jsx-a11y/interactive-supports-focus': 'off',
+    'jsx-a11y/label-has-associated-control': 'off',
+    'jsx-a11y/no-noninteractive-element-interactions': 'off',
+    'jsx-a11y/no-static-element-interactions': 'off',
+    'jsx-a11y/prefer-tag-over-role': 'off',
+    // TypeScript already checks namespace members, and this rule misreads @sentry/nextjs exports.
+    'import/namespace': 'off',
+    'import/first': 'error',
+    'import/no-duplicates': 'error',
+    'import-js/order': [
+      'error',
+      {
+        groups: ['builtin', 'external', 'internal', ['parent', 'sibling'], 'index', 'type'],
+        pathGroups: [
+          { pattern: '@/**', group: 'internal', position: 'before' },
+          { pattern: '~/**', group: 'internal', position: 'before' },
+          { pattern: '@orm', group: 'internal', position: 'after' },
+          { pattern: '@orm/**', group: 'internal', position: 'after' },
+          { pattern: './**.module.css', group: 'sibling', position: 'after' },
+          { pattern: './**.css', group: 'sibling', position: 'after' },
+        ],
+        pathGroupsExcludedImportTypes: ['type'],
+        'newlines-between': 'never',
+        alphabetize: { order: 'asc', caseInsensitive: true },
+        distinctGroup: false,
+      },
+    ],
+    'import-js/no-restricted-paths': ['error', { zones: featureBoundaryZones }],
+  },
+  overrides: [
+    {
+      files: ['src/**/*.{ts,tsx}'],
+      rules: { ...restrictSyntax(sourceRules), ...restrictBrowserGlobals({ analytics: true }) },
+    },
+    {
+      files: ['src/**/*.tsx'],
+      rules: restrictSyntax([...componentRules, ...rawFormFields]),
+    },
+    {
+      files: ['src/components/ui/form/**/*.tsx'],
+      rules: restrictSyntax(componentRules),
+    },
+    {
+      files: ['src/features/**/server/**/*.ts'],
+      rules: restrictSyntax(featureServerRules),
+    },
+    {
+      files: ['src/features/**/server/**/*.router.ts'],
+      rules: restrictSyntax([...featureServerRules, routerPrismaQuery]),
+    },
+    {
+      files: ['src/lib/errors.ts'],
+      rules: restrictSyntax(sourceRules.filter((rule) => rule !== rawTrpcError)),
+    },
+    {
+      files: ['src/lib/analytics/**', 'src/components/GoogleTag.tsx'],
+      rules: restrictBrowserGlobals({ analytics: false }),
+    },
+    {
+      files: testFiles,
+      rules: {
+        ...restrictSyntax([zAny, topLevelArrowFunction]),
+        ...restrictBrowserGlobals({ analytics: false }),
+        'nextjs/no-img-element': 'off',
+      },
+    },
+  ],
+})

@@ -46,7 +46,6 @@ logs
 *.log
 
 # Cache files
-.eslintcache
 *.tsbuildinfo
 
 # OS generated files
