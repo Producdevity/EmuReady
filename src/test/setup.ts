@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom'
+import '@testing-library/jest-dom/vitest'
 import { prettyDOM } from '@testing-library/dom'
 import { cleanup, configure } from '@testing-library/react'
 import { vi, beforeEach, afterEach } from 'vitest'
