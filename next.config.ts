@@ -1,6 +1,7 @@
 import NextBundleAnalyzer from '@next/bundle-analyzer'
 import { withSentryConfig } from '@sentry/nextjs/config'
 import { NEXT_IMAGE_REMOTE_PATTERNS } from '@config/image-hosts'
+import { SENTRY_APPLICATION_KEY } from '@config/sentry'
 import type { SentryBuildOptions } from '@sentry/nextjs/config'
 import type { NextConfig } from 'next'
 import type { Configuration as WebpackConfiguration } from 'webpack'
@@ -327,6 +328,7 @@ const sentryBuildOptions: SentryBuildOptions = {
   release: { name: nextBuildId || undefined },
   silent: !process.env.CI,
   widenClientFileUpload: true,
+  applicationKey: SENTRY_APPLICATION_KEY,
   sourcemaps: {
     injectDebugIds: isVercelBuild,
   },
