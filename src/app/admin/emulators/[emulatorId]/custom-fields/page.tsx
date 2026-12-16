@@ -1,3 +1,4 @@
+import { auth } from '@clerk/nextjs/server'
 import { Suspense } from 'react'
 import EmulatorCustomFieldsClientPage from './EmulatorCustomFieldsClientPage'
 
@@ -14,6 +15,7 @@ export default function EmulatorCustomFieldsPage(props: Props) {
 }
 
 async function EmulatorCustomFieldsPageContent(props: Props) {
+  await auth.protect()
   const { emulatorId } = await props.params
 
   return <EmulatorCustomFieldsClientPage emulatorId={emulatorId} />

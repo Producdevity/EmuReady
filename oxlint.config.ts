@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs'
-import { defineConfig } from 'oxlint'
+import { defineConfig, type DummyRuleMap } from 'oxlint'
 
 type Selector = { selector: string; message: string }
 
@@ -165,14 +165,14 @@ const sourceRules = [zAny, inlineProcedureSchema, rawTrpcError, topLevelArrowFun
 const componentRules = [...sourceRules, destructuredProps, ...conditionalText]
 const featureServerRules = [...sourceRules, rawServerError, legacyRepositoryBase]
 
-function restrictSyntax(selectors: Selector[]) {
-  return { 'eslint-js/no-restricted-syntax': ['error', ...selectors] } as const
+function restrictSyntax(selectors: Selector[]): DummyRuleMap {
+  return { 'eslint-js/no-restricted-syntax': ['error', ...selectors] }
 }
 
 const analyticsMessage = 'Use trackEvent or trackPageView from @/lib/analytics.'
 const confirmMessage = 'Use useConfirmDialog from @/components/ui.'
 
-function restrictBrowserGlobals(options: { analytics: boolean }) {
+function restrictBrowserGlobals(options: { analytics: boolean }): DummyRuleMap {
   return {
     'no-restricted-globals': [
       'error',
@@ -194,7 +194,7 @@ function restrictBrowserGlobals(options: { analytics: boolean }) {
           ]
         : []),
     ],
-  } as const
+  }
 }
 
 const testFiles = ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', 'tests/**/*.{ts,tsx}']
@@ -334,6 +334,10 @@ export default defineConfig({
     {
       files: ['src/lib/errors.ts'],
       rules: restrictSyntax(sourceRules.filter((rule) => rule !== rawTrpcError)),
+    },
+    {
+      files: ['src/app/admin/**/{page,layout,template,default}.tsx', 'src/app/admin/**/route.ts'],
+      rules: { 'emuready/require-admin-auth': 'error' },
     },
     {
       files: ['src/lib/analytics/**', 'src/components/GoogleTag.tsx'],

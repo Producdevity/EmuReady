@@ -1,4 +1,4 @@
-import { type ProcessingAction } from '@/app/admin/games/approvals/page'
+import { type ProcessingAction } from '@/app/admin/games/approvals/GameApprovalsClientPage'
 import { Modal, Button } from '@/components/ui'
 import { type Nullable } from '@/types/utils'
 

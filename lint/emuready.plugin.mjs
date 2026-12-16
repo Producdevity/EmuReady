@@ -22,7 +22,43 @@ const noDisableDirectives = {
   },
 }
 
+function isAuthProtectCall(node) {
+  return (
+    node.callee.type === 'MemberExpression' &&
+    node.callee.object.type === 'Identifier' &&
+    node.callee.object.name === 'auth' &&
+    node.callee.property.type === 'Identifier' &&
+    node.callee.property.name === 'protect'
+  )
+}
+
+const requireAdminAuth = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Require admin pages, layouts and route handlers to check sign-in.' },
+    messages: {
+      missing:
+        "Call `await auth.protect()` from '@clerk/nextjs/server' here. Middleware no longer checks admin routes.",
+    },
+    schema: [],
+  },
+  create(context) {
+    let protectedFile = false
+    return {
+      CallExpression(node) {
+        if (isAuthProtectCall(node)) protectedFile = true
+      },
+      'Program:exit'(node) {
+        if (!protectedFile) context.report({ node, messageId: 'missing' })
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: 'emuready' },
-  rules: { 'no-disable-directives': noDisableDirectives },
+  rules: {
+    'no-disable-directives': noDisableDirectives,
+    'require-admin-auth': requireAdminAuth,
+  },
 }

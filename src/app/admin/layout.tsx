@@ -1,10 +1,16 @@
+import { auth } from '@clerk/nextjs/server'
 import { Suspense, type PropsWithChildren } from 'react'
 import AdminLayoutClient from './AdminLayoutClient'
 
 export default function AdminLayout(props: PropsWithChildren) {
   return (
     <Suspense fallback={null}>
-      <AdminLayoutClient>{props.children}</AdminLayoutClient>
+      <SignedInAdminLayout>{props.children}</SignedInAdminLayout>
     </Suspense>
   )
+}
+
+async function SignedInAdminLayout(props: PropsWithChildren) {
+  await auth.protect()
+  return <AdminLayoutClient>{props.children}</AdminLayoutClient>
 }

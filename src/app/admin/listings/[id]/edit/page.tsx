@@ -1,3 +1,4 @@
+import { auth } from '@clerk/nextjs/server'
 import { Suspense } from 'react'
 import EditListingClientPage from './EditListingClientPage'
 
@@ -14,6 +15,7 @@ export default function EditListingPage(props: Props) {
 }
 
 async function EditListingPageContent(props: Props) {
+  await auth.protect()
   const { id } = await props.params
 
   return <EditListingClientPage listingId={id} />

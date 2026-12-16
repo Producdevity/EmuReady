@@ -1,3 +1,4 @@
+import { auth } from '@clerk/nextjs/server'
 import { Suspense } from 'react'
 import EditEmulatorClientPage from './EditEmulatorClientPage'
 
@@ -14,6 +15,7 @@ export default function EditEmulatorPage(props: Props) {
 }
 
 async function EditEmulatorPageContent(props: Props) {
+  await auth.protect()
   const { emulatorId } = await props.params
 
   return <EditEmulatorClientPage emulatorId={emulatorId} />

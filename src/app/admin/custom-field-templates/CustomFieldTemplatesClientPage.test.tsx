@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CustomFieldType } from '@orm'
-import CustomFieldTemplatesPage from './page'
+import CustomFieldTemplatesClientPage from './CustomFieldTemplatesClientPage'
 
 const apiMocks = vi.hoisted(() => ({
   customFieldTemplatesGetUseQuery: vi.fn(),
@@ -92,7 +92,7 @@ const templates = [
   },
 ]
 
-describe('CustomFieldTemplatesPage', () => {
+describe('CustomFieldTemplatesClientPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     navigationMocks.searchParams = new URLSearchParams()
@@ -106,7 +106,7 @@ describe('CustomFieldTemplatesPage', () => {
   })
 
   it('renders AdminSearchFilters and filters templates by field labels', () => {
-    render(<CustomFieldTemplatesPage />)
+    render(<CustomFieldTemplatesClientPage />)
 
     fireEvent.change(screen.getByPlaceholderText('Search templates...'), {
       target: { value: 'frame' },
@@ -117,7 +117,7 @@ describe('CustomFieldTemplatesPage', () => {
   })
 
   it('filters templates by field names', () => {
-    render(<CustomFieldTemplatesPage />)
+    render(<CustomFieldTemplatesClientPage />)
 
     fireEvent.change(screen.getByPlaceholderText('Search templates...'), {
       target: { value: 'controllerlayout' },
@@ -128,7 +128,7 @@ describe('CustomFieldTemplatesPage', () => {
   })
 
   it('shows a search-specific empty state when no templates match', () => {
-    render(<CustomFieldTemplatesPage />)
+    render(<CustomFieldTemplatesClientPage />)
 
     fireEvent.change(screen.getByPlaceholderText('Search templates...'), {
       target: { value: 'battery' },

@@ -1,4 +1,4 @@
-import { RedirectToSignIn } from '@clerk/nextjs'
+import { auth } from '@clerk/nextjs/server'
 import { type Metadata } from 'next'
 import { getCurrentUser } from '@/server/utils/auth'
 import { hasRolePermission } from '@/utils/permissions'
@@ -12,11 +12,10 @@ export const metadata: Metadata = {
 }
 
 async function AdminDashboardPage() {
+  await auth.protect()
   const user = await getCurrentUser()
 
-  if (!user) return <RedirectToSignIn />
-
-  if (!hasRolePermission(user.role, Role.DEVELOPER)) {
+  if (!user || !hasRolePermission(user.role, Role.DEVELOPER)) {
     return (
       <div className="text-center py-12">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Access Denied</h2>
