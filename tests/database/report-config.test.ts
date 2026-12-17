@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { adminRouter as handheldAdminRouter } from '@/server/api/routers/listings/admin'
-import { adminRouter as pcAdminRouter } from '@/server/api/routers/pcListings/admin'
+import { listingsRouter } from '@/server/api/routers/listings'
+import { pcListingsRouter } from '@/server/api/routers/pcListings'
 import { Role, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -36,12 +36,12 @@ const endpoints = [
   {
     kind: 'handheld' as const,
     configFile: (user: User, id: string) =>
-      handheldAdminRouter.createCaller(context(user)).getListingConfig({ id }),
+      listingsRouter.createCaller(context(user)).getListingConfig({ id }),
   },
   {
     kind: 'pc' as const,
     configFile: (user: User, id: string) =>
-      pcAdminRouter.createCaller(context(user)).getConfig({ id }),
+      pcListingsRouter.createCaller(context(user)).getConfig({ id }),
   },
 ]
 

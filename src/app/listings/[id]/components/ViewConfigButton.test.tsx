@@ -19,15 +19,21 @@ function configNamed(filename: string) {
   }
 }
 
-it('loads the config again for every opening', async () => {
+it.each([
+  { reportType: 'handheld', procedure: 'listings.getListingConfig' },
+  { reportType: 'pc', procedure: 'pcListings.getConfig' },
+] as const)('loads the $reportType config again for every opening', async (kind) => {
   loadConfig.mockReturnValueOnce(configNamed('first.ini'))
   loadConfig.mockReturnValueOnce(configNamed('second.ini'))
-  render(<ViewConfigButton listingId="report-1" emulatorId="emulator-1" />, {
-    wrapper: createApiWrapper({
-      'users.me': () => ({ id: 'admin-1', role: Role.ADMIN }),
-      'listings.getListingConfig': loadConfig,
-    }),
-  })
+  render(
+    <ViewConfigButton reportType={kind.reportType} reportId="report-1" emulatorId="emulator-1" />,
+    {
+      wrapper: createApiWrapper({
+        'users.me': () => ({ id: 'admin-1', role: Role.ADMIN }),
+        [kind.procedure]: loadConfig,
+      }),
+    },
+  )
 
   fireEvent.click(await screen.findByRole('button', { name: 'Emulator Config' }))
   expect(await screen.findByRole('dialog', { name: 'Eden Configuration' })).toHaveTextContent(
@@ -40,4 +46,5 @@ it('loads the config again for every opening', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Emulator Config' }))
   expect(await screen.findByRole('dialog')).toHaveTextContent('second.ini')
   expect(loadConfig).toHaveBeenCalledTimes(2)
+  expect(loadConfig).toHaveBeenCalledWith({ id: 'report-1' })
 })

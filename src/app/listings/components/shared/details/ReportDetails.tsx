@@ -131,7 +131,13 @@ export function HandheldReportDetails(props: { report: HandheldReport }) {
         performance_label: report.performance.label,
       }}
       editButton={<EditListingButton listingId={report.id} onSuccess={refresh} />}
-      configButton={<ViewConfigButton listingId={report.id} emulatorId={report.emulatorId} />}
+      configButton={
+        <ViewConfigButton
+          reportType="handheld"
+          reportId={report.id}
+          emulatorId={report.emulatorId}
+        />
+      }
     />
   )
 }
@@ -149,6 +155,7 @@ export function PcReportDetails(props: { report: PcReport }) {
     onError: (error) => reportVoteError(error, report.id),
   })
   const deleteMutation = api.pcListings.delete.useMutation()
+
   return (
     <ReportDetailsView
       reportType="pc"
@@ -207,6 +214,9 @@ export function PcReportDetails(props: { report: PcReport }) {
         performance_label: report.performance.label,
       }}
       editButton={<EditPcListingButton pcListingId={report.id} onSuccess={refresh} />}
+      configButton={
+        <ViewConfigButton reportType="pc" reportId={report.id} emulatorId={report.emulatorId} />
+      }
     />
   )
 }
