@@ -5,8 +5,6 @@ import http from '@/rest/http'
 import { useRetroCatalogDevice } from './useRetroCatalogDevice'
 import type { PropsWithChildren } from 'react'
 
-vi.mock('@/rest/http', () => ({ default: { get: vi.fn() } }))
-
 const device = {
   id: 'retroid-pocket-5',
   brandName: 'Retroid',
@@ -31,13 +29,17 @@ function createLookup() {
     })
 }
 
+function mockGet() {
+  return vi.spyOn(http, 'get')
+}
+
 describe('useRetroCatalogDevice', () => {
   afterEach(() => {
-    vi.mocked(http.get).mockReset()
+    vi.restoreAllMocks()
   })
 
   it('looks the device up again after a lookup that got no answer', async () => {
-    vi.mocked(http.get)
+    mockGet()
       .mockResolvedValueOnce({ data: null })
       .mockResolvedValueOnce({ data: [device] })
     const lookup = createLookup()
@@ -56,7 +58,7 @@ describe('useRetroCatalogDevice', () => {
     ['a match', [device], true],
     ['no match', [], false],
   ])('remembers %s', async (_name, data, exists) => {
-    vi.mocked(http.get).mockResolvedValue({ data })
+    mockGet().mockResolvedValue({ data })
     const lookup = createLookup()
 
     const first = lookup()
@@ -66,11 +68,11 @@ describe('useRetroCatalogDevice', () => {
     const second = lookup()
     expect(second.result.current.isLoading).toBe(false)
     expect(second.result.current.exists).toBe(exists)
-    expect(http.get).toHaveBeenCalledTimes(1)
+    expect(mockGet()).toHaveBeenCalledTimes(1)
   })
 
   it('asks for the device by its encoded brand and model', async () => {
-    vi.mocked(http.get).mockResolvedValue({ data: [device] })
+    mockGet().mockResolvedValue({ data: [device] })
 
     const lookup = renderHook(
       () => useRetroCatalogDevice({ brandName: 'AYN & Co', modelName: 'Odin 2/Pro' }),
@@ -78,7 +80,7 @@ describe('useRetroCatalogDevice', () => {
     )
 
     await waitFor(() => expect(lookup.result.current.exists).toBe(true))
-    expect(http.get).toHaveBeenCalledExactlyOnceWith(
+    expect(mockGet()).toHaveBeenCalledExactlyOnceWith(
       '/api/retrocatalog/AYN%20%26%20Co/Odin%202%2FPro',
     )
     expect(lookup.result.current.deviceId).toBe(device.id)
@@ -89,6 +91,7 @@ describe('useRetroCatalogDevice', () => {
     ['has no brand', { brandName: '', modelName: 'Pocket 5' }],
     ['has no model', { brandName: 'Retroid', modelName: '' }],
   ])('does not look up a device that %s', async (_name, options) => {
+    const get = mockGet()
     const lookup = renderHook(() => useRetroCatalogDevice(options), { wrapper: createWrapper() })
 
     expect(lookup.result.current).toEqual({
@@ -97,6 +100,6 @@ describe('useRetroCatalogDevice', () => {
       isLoading: false,
       deviceId: null,
     })
-    expect(http.get).not.toHaveBeenCalled()
+    expect(get).not.toHaveBeenCalled()
   })
 })

@@ -2,6 +2,10 @@ import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { UrlProvider, useSearchParams } from './navigation'
 
+function historyMethod(name: 'pushState' | 'replaceState'): unknown {
+  return Reflect.get(window.history, name)
+}
+
 function CurrentSearch() {
   return <output>{useSearchParams().toString()}</output>
 }
@@ -36,16 +40,16 @@ describe('UrlProvider', () => {
   })
 
   it('stops following the address once it is unmounted', () => {
-    const original = window.history.pushState
+    const original = historyMethod('pushState')
     const { unmount } = render(
       <UrlProvider>
         <CurrentSearch />
       </UrlProvider>,
     )
-    expect(window.history.pushState).not.toBe(original)
+    expect(historyMethod('pushState')).not.toBe(original)
 
     unmount()
 
-    expect(window.history.pushState).toBe(original)
+    expect(historyMethod('pushState')).toBe(original)
   })
 })

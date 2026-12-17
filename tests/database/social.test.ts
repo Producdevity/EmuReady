@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { SocialRepository } from '@/server/repositories/social.repository'
+import { type VisibilityContext } from '@/server/repositories/types'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { RelationshipStatus, RelationshipType, Role, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
@@ -35,9 +36,15 @@ function relate(sender: User, receiver: User, status: RelationshipStatus, create
   })
 }
 
+function isVisible<T extends { visibility: string }>(
+  list: T,
+): list is Extract<T, { visibility: 'visible' }> {
+  return list.visibility === 'visible'
+}
+
 function visible<T extends { visibility: string }>(list: T) {
-  if (list.visibility !== 'visible') throw new Error('Expected a visible list')
-  return list as Extract<T, { visibility: 'visible' }>
+  if (!isVisible(list)) throw new Error('Expected a visible list')
+  return list
 }
 
 // Users are created with a stable alphabetical name so search and order are predictable.
@@ -197,17 +204,16 @@ describe('listing followers and following', () => {
     await followAt(other, owner)
     await followAt(owner, other)
 
-    for (const list of [repository.getFollowers, repository.getFollowing]) {
-      expect(await list.call(repository, owner.id, 1, 10, asViewer(viewer))).toEqual({
-        visibility: 'hidden',
-      })
-      expect(await list.call(repository, owner.id, 1, 10)).toEqual({ visibility: 'hidden' })
-      expect(
-        visible(await list.call(repository, owner.id, 1, 10, asViewer(owner))).items,
-      ).toHaveLength(1)
-      expect(
-        visible(await list.call(repository, owner.id, 1, 10, asViewer(moderator))).items,
-      ).toHaveLength(1)
+    const lists = [
+      (ctx?: VisibilityContext) => repository.getFollowers(owner.id, 1, 10, ctx),
+      (ctx?: VisibilityContext) => repository.getFollowing(owner.id, 1, 10, ctx),
+    ]
+
+    for (const list of lists) {
+      expect(await list(asViewer(viewer))).toEqual({ visibility: 'hidden' })
+      expect(await list()).toEqual({ visibility: 'hidden' })
+      expect(visible(await list(asViewer(owner))).items).toHaveLength(1)
+      expect(visible(await list(asViewer(moderator))).items).toHaveLength(1)
     }
   })
 

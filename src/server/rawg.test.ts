@@ -1,4 +1,9 @@
-import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
+import axios, {
+  AxiosError,
+  AxiosHeaders,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getGameDetails,
@@ -77,6 +82,11 @@ function fakeResponse(config: InternalAxiosRequestConfig, status: number, data: 
   return response
 }
 
+function toStrings(values: unknown): Record<string, string> {
+  if (typeof values !== 'object' || values === null) return {}
+  return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, String(value)]))
+}
+
 function serve(path: string, route: FakeRoute) {
   routes.set(path, route)
 }
@@ -87,10 +97,10 @@ beforeEach(() => {
   requests.length = 0
   vi.spyOn(axios, 'get').mockImplementation(async (url, config) => {
     const path = new URL(String(url)).pathname.replace('/api', '')
-    const query: Query = { ...config?.params }
-    const headers: Record<string, string> = { ...config?.headers }
+    const query = toStrings(config?.params)
+    const headers = toStrings(config?.headers)
     requests.push({ path, query, headers })
-    const requestConfig = { ...config, headers: config?.headers } as InternalAxiosRequestConfig
+    const requestConfig: InternalAxiosRequestConfig = { ...config, headers: new AxiosHeaders() }
     const route = routes.get(path)
     const result = route ? route(query) : { status: 404, body: { detail: 'Not found.' } }
     const response = fakeResponse(requestConfig, result.status, result.body)
@@ -316,7 +326,7 @@ describe('searching game images', () => {
 
     const result = await searchGameImages('test game')
 
-    expect([...result.keys()].sort()).toEqual([1, 2])
+    expect([...result.keys()].sort((a, b) => a - b)).toEqual([1, 2])
     expect(result.get(1)?.map((image) => image.type)).toEqual(['background', 'screenshot'])
     expect(result.get(2)?.[0]).toMatchObject({ gameId: 2, gameName: 'Test Game 2', source: 'rawg' })
   })
@@ -328,7 +338,7 @@ describe('searching game images', () => {
 
     const result = await searchGameImages('match')
 
-    expect([...result.keys()].sort()).toEqual([1, 2, 3, 4, 5])
+    expect([...result.keys()].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5])
   })
 
   it('skips a game whose images cannot be loaded and keeps the others', async () => {

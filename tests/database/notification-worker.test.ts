@@ -51,9 +51,13 @@ function eventRow(id: string) {
   })
 }
 
+function originalPlan(): NotificationRecipientsService['plan'] {
+  return Reflect.get(NotificationRecipientsService.prototype, 'plan')
+}
+
 // Runs the planning step as usual, except that the given event's plan fails.
 function failPlanFor(eventId: string, error: Error) {
-  const plan = NotificationRecipientsService.prototype.plan
+  const plan = originalPlan()
   return vi.spyOn(NotificationRecipientsService.prototype, 'plan').mockImplementation(function (
     this: NotificationRecipientsService,
     id,
@@ -162,7 +166,7 @@ describe('processing events', () => {
     await drain()
     const { event, author } = await pendingVote()
     const events = new NotificationEventRepository(db)
-    const plan = NotificationRecipientsService.prototype.plan
+    const plan = originalPlan()
     vi.spyOn(NotificationRecipientsService.prototype, 'plan').mockImplementation(async function (
       this: NotificationRecipientsService,
       id,
@@ -239,7 +243,7 @@ describe('worker loop', () => {
     const second = await pendingVote()
     const started = Promise.withResolvers<void>()
     const release = Promise.withResolvers<void>()
-    const plan = NotificationRecipientsService.prototype.plan
+    const plan = originalPlan()
     let blocked = false
     vi.spyOn(NotificationRecipientsService.prototype, 'plan').mockImplementation(async function (
       this: NotificationRecipientsService,
