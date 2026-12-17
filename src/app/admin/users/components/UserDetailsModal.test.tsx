@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { createApiWrapper } from '@/test/api'
+import { type ApiAnswers, createApiWrapper } from '@/test/api'
+import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm'
 import UserDetailsModal from './UserDetailsModal'
 
@@ -9,12 +10,16 @@ vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } })
 vi.mock('./UserActivityListingsTab', () => ({ default: () => null }))
 vi.mock('./UserEntitlementsPanel', () => ({ default: () => null }))
 
-it('stays open while a trust score adjustment is saved', async () => {
-  const saving = Promise.withResolvers<unknown>()
-  const onClose = vi.fn()
+const MODERATOR = {
+  id: 'admin-1',
+  role: Role.MODERATOR,
+  permissions: [PERMISSIONS.ACCESS_ADMIN_PANEL, PERMISSIONS.VIEW_USER_BANS],
+}
+
+function renderModal(answers: ApiAnswers, onClose = vi.fn()) {
   render(<UserDetailsModal userId="user-1" isOpen onClose={onClose} />, {
     wrapper: createApiWrapper({
-      'users.me': () => ({ id: 'admin-1', role: Role.SUPER_ADMIN }),
+      'users.me': () => MODERATOR,
       'users.getUserById': () => ({
         id: 'user-1',
         name: 'Alex',
@@ -28,9 +33,21 @@ it('stays open while a trust score adjustment is saved', async () => {
       'listingReports.getUserReportStats': () => ({ totalReports: 0, reportedListingsCount: 0 }),
       'bookmarks.getCounts': () => ({ visibility: 'private' }),
       'gameFollows.getGameFollowCount': () => ({ visibility: 'private' }),
-      'trust.adjustTrustScore': () => saving.promise,
+      ...answers,
     }),
   })
+}
+
+it('stays open while a trust score adjustment is saved', async () => {
+  const saving = Promise.withResolvers<unknown>()
+  const onClose = vi.fn()
+  renderModal(
+    {
+      'users.me': () => ({ ...MODERATOR, role: Role.SUPER_ADMIN }),
+      'trust.adjustTrustScore': () => saving.promise,
+    },
+    onClose,
+  )
 
   fireEvent.change(await screen.findByLabelText('Reason for trust adjustment'), {
     target: { value: 'Helpful reports' },
@@ -49,4 +66,44 @@ it('stays open while a trust score adjustment is saved', async () => {
   await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toBeEnabled())
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   expect(onClose).toHaveBeenCalledOnce()
+})
+
+it('shows an active ban to viewers who may see bans', async () => {
+  renderModal({
+    'userBans.checkUserBanStatus': () => ({
+      isBanned: true,
+      ban: { reason: 'Spam', bannedBy: { name: 'Mod' }, expiresAt: null },
+    }),
+  })
+
+  expect(await screen.findByText('Currently Banned')).toBeInTheDocument()
+  expect(screen.getByText('Reason: Spam')).toBeInTheDocument()
+})
+
+it('leaves ban status out for viewers without ban permission', async () => {
+  const checkBanStatus = vi.fn(() => ({ isBanned: false }))
+  renderModal({
+    'users.me': () => ({
+      id: 'developer-1',
+      role: Role.DEVELOPER,
+      permissions: [PERMISSIONS.ACCESS_ADMIN_PANEL],
+    }),
+    'userBans.checkUserBanStatus': checkBanStatus,
+  })
+
+  expect(await screen.findByText('Alex')).toBeInTheDocument()
+  expect(screen.queryByText('Ban Status')).not.toBeInTheDocument()
+  expect(checkBanStatus).not.toHaveBeenCalled()
+})
+
+it('does not report good standing when the ban check fails', async () => {
+  renderModal({
+    'userBans.checkUserBanStatus': () => {
+      throw new Error('Forbidden')
+    },
+  })
+
+  expect(await screen.findByText('Ban status unavailable')).toBeInTheDocument()
+  expect(screen.queryByText('Account in good standing')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /ban user/i })).not.toBeInTheDocument()
 })

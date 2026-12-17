@@ -291,7 +291,7 @@ export const badgesRouter = createTRPCRouter({
       where: { userId, badge: { isActive: true } },
       include: {
         badge: true,
-        assignedByUser: { select: { id: true, name: true, email: true } },
+        assignedByUser: { select: { id: true, name: true } },
       },
       orderBy: { assignedAt: 'desc' },
     })

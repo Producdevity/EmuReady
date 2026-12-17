@@ -13,7 +13,6 @@ import {
   Plus,
   Minus,
   Flag,
-  Ban,
   Gavel,
   Bookmark,
 } from 'lucide-react'
@@ -41,7 +40,7 @@ import { cn } from '@/lib/utils'
 import { getRoleVariant } from '@/utils/badge-colors'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { canBanUser } from '@/utils/permission-system'
+import { canBanUser, hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { type ReportStatus, Role } from '@orm'
 import UserActivityBookmarksFollowsTab from './UserActivityBookmarksFollowsTab'
@@ -50,6 +49,7 @@ import UserActivityReportsTab from './UserActivityReportsTab'
 import UserActivitySocialTab from './UserActivitySocialTab'
 import UserActivityTrustActionsTab from './UserActivityTrustActionsTab'
 import UserActivityVotesTab from './UserActivityVotesTab'
+import UserBanStatus from './UserBanStatus'
 import UserEntitlementsPanel from './UserEntitlementsPanel'
 
 export type ActivityTab =
@@ -121,10 +121,10 @@ function UserDetailsModal(props: Props) {
     userQuery.data?.role != null &&
     canBanUser(currentUserQuery.data?.role ?? null, userQuery.data.role)
 
-  // Get ban status and report statistics
+  const canViewBans = hasPermission(currentUserQuery.data?.permissions, PERMISSIONS.VIEW_USER_BANS)
   const banStatusQuery = api.userBans.checkUserBanStatus.useQuery(
     { userId: props.userId ?? '' },
-    { enabled: !!props.userId },
+    { enabled: !!props.userId && canViewBans },
   )
 
   const reportStatsQuery = api.listingReports.getUserReportStats.useQuery(
@@ -455,69 +455,9 @@ function UserDetailsModal(props: Props) {
                   </p>
                 </div>
 
-                <div
-                  className={cn(
-                    'p-3 rounded-lg',
-                    banStatusQuery.data?.isBanned
-                      ? 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'
-                      : 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800',
-                  )}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                      <Ban
-                        className={cn(
-                          'w-4 h-4',
-                          banStatusQuery.data?.isBanned
-                            ? 'text-red-600 dark:text-red-400'
-                            : 'text-green-600 dark:text-green-400',
-                        )}
-                      />
-                      Ban Status
-                    </span>
-                    {banStatusQuery.data?.isBanned && (
-                      <Link
-                        href="/admin/user-bans"
-                        className="text-xs text-red-600 dark:text-red-400 hover:underline"
-                      >
-                        Manage Bans
-                      </Link>
-                    )}
-                  </div>
-                  {banStatusQuery.data?.isBanned ? (
-                    <div>
-                      <p className="text-sm font-medium text-red-900 dark:text-red-100 mb-1">
-                        Currently Banned
-                      </p>
-                      {banStatusQuery.data.ban && (
-                        <>
-                          <p className="text-xs text-red-700 dark:text-red-300 mb-1">
-                            Reason: {banStatusQuery.data.ban.reason}
-                          </p>
-                          <p className="text-xs text-red-700 dark:text-red-300">
-                            Banned by:{' '}
-                            {banStatusQuery.data.ban.bannedBy
-                              ? banStatusQuery.data.ban.bannedBy.name || 'Unknown'
-                              : 'Deleted account'}
-                          </p>
-                          {banStatusQuery.data.ban.expiresAt && (
-                            <p className="text-xs text-red-700 dark:text-red-300">
-                              Expires:{' '}
-                              <LocalizedDate
-                                date={new Date(banStatusQuery.data.ban.expiresAt)}
-                                format="date"
-                              />
-                            </p>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-green-900 dark:text-green-100">
-                      Account in good standing
-                    </p>
-                  )}
-                </div>
+                {canViewBans && (
+                  <UserBanStatus status={banStatusQuery.data} isError={banStatusQuery.isError} />
+                )}
               </div>
             </div>
 
@@ -731,7 +671,7 @@ function UserDetailsModal(props: Props) {
               <Button size="sm" variant="ghost" asChild icon={ExternalLink}>
                 <Link href={`/users/${userQuery.data.id}`}>View Profile</Link>
               </Button>
-              {canBanTarget && !banStatusQuery.data?.isBanned && (
+              {canBanTarget && banStatusQuery.data?.isBanned === false && (
                 <Button
                   size="sm"
                   variant="danger"

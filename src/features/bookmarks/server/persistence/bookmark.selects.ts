@@ -1,3 +1,4 @@
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import { type Prisma } from '@orm'
 
 export const bookmarkSelects = {
@@ -11,7 +12,7 @@ export const bookmarkSelects = {
         status: true,
         successRate: true,
         _count: { select: { votes: true, comments: true } },
-        author: { select: { id: true, name: true, profileImage: true } },
+        author: { select: USER_PUBLIC_IDENTITY_SELECT },
         game: {
           select: {
             id: true,
@@ -42,7 +43,7 @@ export const bookmarkSelects = {
         status: true,
         successRate: true,
         _count: { select: { votes: true, comments: true } },
-        author: { select: { id: true, name: true, profileImage: true } },
+        author: { select: USER_PUBLIC_IDENTITY_SELECT },
         game: {
           select: {
             id: true,

@@ -4,6 +4,7 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import { recordReportPublished } from '@/server/notifications/events/report-events'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
@@ -90,7 +91,7 @@ export class ListingsRepository extends BaseRepository {
       device: { include: { brand: true, soc: true } },
       emulator: { select: { id: true, name: true, logo: true } },
       performance: true,
-      author: { select: { id: true, name: true, profileImage: true } },
+      author: { select: USER_PUBLIC_IDENTITY_SELECT },
     } satisfies Prisma.ListingInclude,
 
     forList: {
@@ -98,7 +99,7 @@ export class ListingsRepository extends BaseRepository {
       device: { include: { brand: true, soc: true } },
       emulator: { select: { id: true, name: true, logo: true } },
       performance: { select: { id: true, label: true, rank: true, description: true } },
-      author: { select: { id: true, name: true, profileImage: true } },
+      author: { select: USER_PUBLIC_IDENTITY_SELECT },
       _count: { select: { votes: true, comments: true } },
     } satisfies Prisma.ListingInclude,
 
@@ -109,9 +110,7 @@ export class ListingsRepository extends BaseRepository {
       performance: true,
       author: {
         select: {
-          id: true,
-          name: true,
-          profileImage: true,
+          ...USER_PUBLIC_IDENTITY_SELECT,
           verifiedDeveloperFor: { select: { emulatorId: true } },
         },
       },
@@ -169,7 +168,7 @@ export class ListingsRepository extends BaseRepository {
       device: { include: { brand: true, soc: true } },
       emulator: { select: { id: true, name: true, logo: true } },
       performance: true,
-      author: { select: { id: true, name: true, profileImage: true } },
+      author: { select: USER_PUBLIC_IDENTITY_SELECT },
       _count: { select: { votes: true, comments: true } },
     } satisfies Prisma.ListingInclude,
 
