@@ -2,8 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CreateListingBaseSchema, CreatePcListingBaseSchema } from '@/schemas/listingCreate'
 import { UpdatePcListingUserSchema } from '@/schemas/pcListing'
 import { prisma } from '@/server/db'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, type Listing, PcOs, type PcListing, type Prisma, Role } from '@orm'
 import { adminRouter as handheldAdminRouter } from './listings/admin'
@@ -246,48 +244,7 @@ function mockUpdatedReports() {
   })
 }
 
-describe('valid report persistence', () => {
-  it('passes a parsed handheld create into the actual repository unchanged', async () => {
-    const parsed = CreateListingBaseSchema.parse(handheldInput)
-    expect(
-      await new ListingsRepository(prisma).create({
-        ...parsed,
-        authorId: ownerId,
-        userRole: Role.USER,
-      }),
-    ).toEqual(report)
-    expect(models.listing.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          ...handheldInput,
-          authorId: ownerId,
-          status: ApprovalStatus.PENDING,
-        }),
-      }),
-    )
-  })
-
-  it('passes a parsed PC create into the actual repository unchanged', async () => {
-    const parsed = CreatePcListingBaseSchema.parse(pcInput)
-    expect(
-      await new PcListingsRepository(prisma).create({
-        ...parsed,
-        gpuId: null,
-        authorId: ownerId,
-        userRole: Role.USER,
-      }),
-    ).toEqual(pcReport)
-    expect(models.pcListing.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          ...pcInput,
-          authorId: ownerId,
-          status: ApprovalStatus.PENDING,
-        }),
-      }),
-    )
-  })
-
+describe('valid report updates', () => {
   it('keeps valid web and mobile update DTOs', async () => {
     mockUpdatedReports()
     expect(await handheld.update({ id, performanceId: 2 })).toEqual({ id })

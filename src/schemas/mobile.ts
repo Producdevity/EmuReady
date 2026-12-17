@@ -293,10 +293,6 @@ export const UpdateListingSchema = UpdateListingUserSchema.partial({
   performanceId: true,
 }).strict()
 
-export const DeleteListingSchema = z.object({
-  id: z.uuid(),
-})
-
 export const UpdateCommentSchema = z.object({
   commentId: z.uuid(),
   content: z.string().min(1).max(1000),

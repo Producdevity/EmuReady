@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ReportCreateRepository } from '@/features/reports/create/server/report-create.repository'
 import { prisma } from '@/server/db'
-import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { PcOs, ReportReason, Role } from '@orm'
 import { ReportSubmissionService } from './report-submission.service'
 
@@ -10,10 +10,10 @@ const database = vi.hoisted(() => {
   const client = {
     $transaction: vi.fn((operation: (tx: unknown) => Promise<unknown>) => operation(client)),
     notificationEvent: { create: vi.fn().mockResolvedValue({ id: 'event-1' }) },
-    listing: { findUnique: vi.fn() },
+    listing: { findUnique: vi.fn(), create: vi.fn() },
+    device: { findUnique: vi.fn() },
     listingReport: { findUnique: vi.fn(), create: vi.fn() },
     pcListing: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
-    pcListingCustomFieldValue: { createMany: vi.fn() },
     pcListingReport: { findUnique: vi.fn(), create: vi.fn() },
     game: { findUnique: vi.fn() },
     cpu: { findUnique: vi.fn() },
@@ -40,7 +40,9 @@ beforeEach(() => {
   database.listingReport.create.mockResolvedValue({ id: 'content-report' })
   database.pcListing.findFirst.mockResolvedValue(null)
   database.pcListing.findUnique.mockResolvedValue({ id: 'pc-report', authorId: 'author' })
-  database.pcListing.create.mockResolvedValue({ id: 'pc-report' })
+  database.pcListing.create.mockResolvedValue({ id: 'pc-report', status: 'PENDING' })
+  database.listing.create.mockResolvedValue({ id: 'report', status: 'PENDING' })
+  database.device.findUnique.mockResolvedValue({ id: 'device' })
   database.pcListingReport.findUnique.mockResolvedValue(null)
   database.pcListingReport.create.mockResolvedValue({ id: 'content-report' })
   database.game.findUnique.mockResolvedValue({ id: 'game', systemId: 'system' })
@@ -69,23 +71,43 @@ describe.each(['handheld', 'pc'] as const)('%s content-report description storag
   )
 })
 
-describe('PC compatibility report note storage', () => {
+describe.each(['handheld', 'pc'] as const)('%s compatibility report note storage', (kind) => {
   it.each(textExamples)(
     'preserves the notes %s while trimming surrounding whitespace',
     async (text) => {
-      await new PcListingsRepository(prisma).create({
-        authorId: 'author',
-        userRole: Role.USER,
-        gameId: 'game',
-        cpuId: 'cpu',
-        emulatorId: 'emulator',
-        performanceId: 1,
-        memorySize: 16,
-        os: PcOs.LINUX,
-        osVersion: 'test',
-        notes: `  ${text}\n`,
-      })
-      expect(database.pcListing.create).toHaveBeenCalledWith(
+      const author = { id: 'author', role: Role.USER }
+      const notes = `  ${text}\n`
+      const repository = new ReportCreateRepository(prisma)
+      if (kind === 'handheld') {
+        await repository.create({
+          reportType: kind,
+          author,
+          report: {
+            gameId: 'game',
+            deviceId: 'device',
+            emulatorId: 'emulator',
+            performanceId: 1,
+            notes,
+          },
+        })
+      } else {
+        await repository.create({
+          reportType: kind,
+          author,
+          report: {
+            gameId: 'game',
+            cpuId: 'cpu',
+            emulatorId: 'emulator',
+            performanceId: 1,
+            memorySize: 16,
+            os: PcOs.LINUX,
+            osVersion: 'test',
+            notes,
+          },
+        })
+      }
+      const model = kind === 'pc' ? database.pcListing : database.listing
+      expect(model.create).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ notes: text }) }),
       )
     },

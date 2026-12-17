@@ -1,8 +1,6 @@
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
-import { invalidateListingsSeo, invalidatePcListingsSeo } from '@/server/cache/invalidation'
-import { invalidateCatalogCompatibilityCacheForDevice } from '@/server/utils/cache/instances'
-import { ApprovalStatus } from '@orm'
+import { refreshReportCaches } from '@/server/cache/report-caches'
 import { type PrismaClient } from '@orm/client'
 import { type ReportEditAccess } from '../shared/report-edit.schemas'
 import { type ReportEditRecord } from './persistence/report-edit.prisma'
@@ -32,8 +30,7 @@ export class ReportEditService {
       await repository.updateHandheld(input)
       return current
     })
-    invalidateCatalogCompatibilityCacheForDevice(report.deviceId)
-    if (report.status === ApprovalStatus.APPROVED) await invalidateListingsSeo([report])
+    await refreshReportCaches([{ ...report, reportType: 'handheld' }])
     return { id: report.id }
   }
 
@@ -45,7 +42,7 @@ export class ReportEditService {
       await repository.updatePc(input)
       return current
     })
-    if (report.status === ApprovalStatus.APPROVED) await invalidatePcListingsSeo([report])
+    await refreshReportCaches([{ ...report, reportType: 'pc' }])
     return { id: report.id }
   }
 
@@ -54,7 +51,7 @@ export class ReportEditService {
     report: ReportEditRecord | null,
     actor: EditActor,
   ): ReportEditAccess {
-    return report ? getReportEditAccess(report, actor) : reportErrors(reportType).notFound()
+    return report ? getReportEditAccess(report, actor) : ResourceError.report(reportType).notFound()
   }
 
   private async assertCanSave(
@@ -66,7 +63,7 @@ export class ReportEditService {
   ): Promise<void> {
     const access = getReportEditAccess(report, actor)
     if (!access.canEdit) {
-      const errors = reportErrors(reportType)
+      const errors = ResourceError.report(reportType)
       switch (access.refusal) {
         case 'not-owner':
           return errors.canOnlyEditOwn()
@@ -90,8 +87,4 @@ export class ReportEditService {
 
 export function createReportEditService(prisma: PrismaClient): ReportEditService {
   return new ReportEditService(new ReportEditRepository(prisma))
-}
-
-function reportErrors(reportType: ListingType) {
-  return reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
 }

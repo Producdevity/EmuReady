@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApprovalTrustService } from '@/features/reports/approval/server/approval-trust.service'
-import { invalidateListingSeo, invalidatePcListingSeo } from '@/server/cache/invalidation'
+import { invalidateReportsSeo } from '@/server/cache/invalidation'
 import { ReportModerationRepository } from '@/server/repositories/report-moderation.repository'
 import { TrustScoreRepository } from '@/server/repositories/trust-score.repository'
 import {
@@ -15,8 +15,7 @@ import { ReportModerationService } from './report-moderation.service'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 vi.mock('@/server/cache/invalidation', () => ({
-  invalidateListingSeo: vi.fn(),
-  invalidatePcListingSeo: vi.fn(),
+  invalidateReportsSeo: vi.fn(),
 }))
 vi.mock('@/server/utils/cache/instances', () => ({
   invalidateCatalogCompatibilityCacheForDevice: vi.fn(),
@@ -83,14 +82,17 @@ describe('ReportModerationService', () => {
         reviewerId: 'reviewer-1',
       })
       if (invalidated) {
-        expect(invalidateListingSeo).toHaveBeenCalledWith({
-          id: 'listing-1',
-          gameId: 'game-1',
-          deviceId: 'device-1',
-          emulatorId: 'emulator-1',
-        })
+        expect(invalidateReportsSeo).toHaveBeenCalledWith([
+          expect.objectContaining({
+            reportType: 'handheld',
+            id: 'listing-1',
+            gameId: 'game-1',
+            deviceId: 'device-1',
+            emulatorId: 'emulator-1',
+          }),
+        ])
       } else {
-        expect(invalidateListingSeo).not.toHaveBeenCalled()
+        expect(invalidateReportsSeo).not.toHaveBeenCalled()
       }
     },
   )
@@ -106,6 +108,7 @@ describe('ReportModerationService', () => {
         status: ApprovalStatus.APPROVED,
         authorId: 'author-1',
         gameId: 'game-1',
+        emulatorId: 'emulator-1',
         cpuId: 'cpu-1',
         gpuId: null,
       },
@@ -115,12 +118,16 @@ describe('ReportModerationService', () => {
       status: ReportStatus.RESOLVED,
       reviewerId: 'reviewer-1',
     })
-    expect(invalidatePcListingSeo).toHaveBeenCalledWith({
-      id: 'pc-1',
-      gameId: 'game-1',
-      cpuId: 'cpu-1',
-      gpuId: null,
-    })
+    expect(invalidateReportsSeo).toHaveBeenCalledWith([
+      expect.objectContaining({
+        reportType: 'pc',
+        id: 'pc-1',
+        gameId: 'game-1',
+        emulatorId: 'emulator-1',
+        cpuId: 'cpu-1',
+        gpuId: null,
+      }),
+    ])
     expect(mockEventCreate.create).toHaveBeenCalledWith({
       data: {
         type: NotificationEventType.ABUSE_REPORT_RESOLVED,
@@ -164,7 +171,7 @@ describe('ReportModerationService', () => {
         ).mockResolvedValue({
           ...pendingReport,
           pcListingId: 'listing-1',
-          pcListing: { ...listing, cpuId: 'cpu-1', gpuId: null },
+          pcListing: { ...listing, emulatorId: 'emulator-1', cpuId: 'cpu-1', gpuId: null },
         })
         await service.updatePcListingReportStatus({
           reportId: 'report-1',
@@ -250,7 +257,7 @@ describe('ReportModerationService', () => {
   )
 
   it('keeps the committed decision when cache invalidation fails', async () => {
-    vi.mocked(invalidateListingSeo).mockRejectedValueOnce(new Error('revalidate failed'))
+    vi.mocked(invalidateReportsSeo).mockRejectedValueOnce(new Error('revalidate failed'))
     vi.spyOn(
       ReportModerationRepository.prototype,
       'findListingReportForModeration',

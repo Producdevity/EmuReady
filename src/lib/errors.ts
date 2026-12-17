@@ -328,11 +328,12 @@ export class ResourceError {
 
   static listing = {
     notFound: () => AppError.notFound('Report'),
-    alreadyExists: () =>
-      AppError.conflict('A report for this game, device, and emulator combination already exists'),
     notPending: () => AppError.notFound('Pending report not found or already processed'),
     alreadyPending: () => AppError.badRequest('Report is already in pending status'),
     canOnlyEditOwn: () => AppError.forbidden('You can only edit your own report'),
+    canOnlyDeleteOwn: () => AppError.forbidden('You can only delete your own reports'),
+    canOnlyDeletePending: () =>
+      AppError.forbidden('You can only delete your report while it is waiting for review'),
     cannotEditRejected: () => AppError.badRequest('Rejected reports cannot be edited'),
     notAccessible: () => AppError.forbidden('This report is not accessible.'),
     editTimeExpired: (timeLimitMinutes: number) =>
@@ -358,16 +359,18 @@ export class ResourceError {
       AppError.badRequest(`Cannot approve report: Author is currently banned (${banReason})`),
   }
 
+  static report(reportType: 'handheld' | 'pc') {
+    return reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
+  }
+
   static pcListing = {
     notFound: () => AppError.notFound('PC Report'),
-    alreadyExists: () =>
-      AppError.conflict(
-        'A PC report for this game, CPU, GPU, and emulator combination already exists',
-      ),
     notPending: () => AppError.notFound('Pending PC report not found or already processed'),
     alreadyPending: () => AppError.badRequest('PC report is already in pending status'),
     canOnlyEditOwn: () => AppError.forbidden('You can only edit your own PC report'),
     canOnlyDeleteOwn: () => AppError.forbidden('You can only delete your own PC reports'),
+    canOnlyDeletePending: () =>
+      AppError.forbidden('You can only delete your PC report while it is waiting for review'),
     cannotEditRejected: () => AppError.badRequest('Rejected PC reports cannot be edited'),
     editTimeExpired: (timeLimitMinutes: number) =>
       AppError.badRequest(

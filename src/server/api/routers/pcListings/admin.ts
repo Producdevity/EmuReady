@@ -36,6 +36,7 @@ import {
   pcListingAdminInclude,
   pcListingDetailInclude,
 } from '@/server/api/utils/pcListingHelpers'
+import { REPORT_STATS_CACHE_KEYS } from '@/server/cache/report-caches'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { autoRejectRiskyPcReports } from '@/server/services/review-risk-auto-reject.service'
 import {
@@ -50,7 +51,6 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role } from '@orm'
 import { type Prisma } from '@orm/client'
-import { PC_LISTING_STATS_CACHE_KEY } from './utils'
 
 export const adminRouter = createTRPCRouter({
   getPending: protectedProcedure.input(GetPendingPcListingsSchema).query(async ({ ctx, input }) => {
@@ -359,13 +359,13 @@ export const adminRouter = createTRPCRouter({
     ),
 
   stats: viewStatisticsProcedure.query(async ({ ctx }) => {
-    const cached = listingStatsCache.get(PC_LISTING_STATS_CACHE_KEY)
+    const cached = listingStatsCache.get(REPORT_STATS_CACHE_KEYS.pc)
     if (cached) return cached
 
     const repository = new PcListingsRepository(ctx.prisma)
     const stats = await repository.stats()
 
-    listingStatsCache.set(PC_LISTING_STATS_CACHE_KEY, stats)
+    listingStatsCache.set(REPORT_STATS_CACHE_KEYS.pc, stats)
     return stats
   }),
 })

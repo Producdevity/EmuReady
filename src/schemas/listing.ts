@@ -80,8 +80,6 @@ export const GetPendingListingsSchema = z
   )
   .optional()
 
-export const DeleteListingSchema = z.object({ id: z.uuid() })
-
 export const GetProcessedSchema = z
   .object({
     page: z.number().int().default(1),

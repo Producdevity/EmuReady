@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
+import { ReportCreateRepository } from '@/features/reports/create/server/report-create.repository'
 import {
   recordCommentCreated,
   recordCommentVoted,
 } from '@/server/notifications/events/comment-events'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { ReportCommentService } from '@/server/services/report-comment.service'
 import { ReportModerationService } from '@/server/services/report-moderation.service'
 import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
@@ -137,13 +136,15 @@ describe('producers', () => {
   }
 
   function createHandheld(author: User, hardware: Awaited<ReturnType<typeof createHardware>>) {
-    return new ListingsRepository(db).create({
-      authorId: author.id,
-      userRole: author.role,
-      gameId: hardware.game.id,
-      deviceId: hardware.device.id,
-      emulatorId: catalog().emulator.id,
-      performanceId: catalog().performance.id,
+    return new ReportCreateRepository(db).create({
+      reportType: 'handheld',
+      author,
+      report: {
+        gameId: hardware.game.id,
+        deviceId: hardware.device.id,
+        emulatorId: catalog().emulator.id,
+        performanceId: catalog().performance.id,
+      },
     })
   }
 
@@ -152,17 +153,19 @@ describe('producers', () => {
     gameId: string,
     customFieldValues?: { customFieldDefinitionId: string; value: unknown }[],
   ) {
-    return new PcListingsRepository(db).create({
-      authorId: author.id,
-      userRole: author.role,
-      gameId,
-      cpuId: catalog().cpu.id,
-      emulatorId: catalog().emulator.id,
-      performanceId: catalog().performance.id,
-      memorySize: 32,
-      os: PcOs.WINDOWS,
-      osVersion: '11',
-      customFieldValues,
+    return new ReportCreateRepository(db).create({
+      reportType: 'pc',
+      author,
+      report: {
+        gameId,
+        cpuId: catalog().cpu.id,
+        emulatorId: catalog().emulator.id,
+        performanceId: catalog().performance.id,
+        memorySize: 32,
+        os: PcOs.WINDOWS,
+        osVersion: '11',
+        customFieldValues,
+      },
     })
   }
 

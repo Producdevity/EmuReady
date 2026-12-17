@@ -1,9 +1,7 @@
 import { PAGINATION } from '@/data/constants'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { AppError, ResourceError } from '@/lib/errors'
-import { canUserAutoApprove } from '@/lib/trust/service'
+import { ResourceError } from '@/lib/errors'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
-import { recordReportPublished } from '@/server/notifications/events/report-events'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import {
   hiddenCommentSubtreeIds,
@@ -12,7 +10,6 @@ import {
 } from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
-import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import {
   buildShadowBanFilter,
   buildApprovalStatusFilter,
@@ -20,10 +17,8 @@ import {
   buildReportAuthorVisibilityFilter,
 } from '@/server/utils/query-builders'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
-import { validateCustomFields } from '@/server/utils/validate-custom-fields'
-import { roleIncludesRole } from '@/utils/permission-system'
 import { calculateWilsonScore } from '@/utils/wilson-score'
-import { Prisma, ApprovalStatus, type PcOs, Role } from '@orm/client'
+import { Prisma, ApprovalStatus, type PcOs, type Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 export interface PcListingFilters {
@@ -741,130 +736,6 @@ export class PcListingsRepository extends BaseRepository {
         successRate: calculateWilsonScore(upVotes, downVotes),
       }
     })
-  }
-
-  async create(input: {
-    authorId: string
-    userRole: Role
-    gameId: string
-    cpuId: string
-    gpuId?: string | null
-    emulatorId: string
-    performanceId: number
-    memorySize: number
-    os: PcOs
-    osVersion: string
-    notes?: string | null
-    customFieldValues?: { customFieldDefinitionId: string; value?: unknown }[] | null
-  }): Promise<
-    Prisma.PcListingGetPayload<{ include: typeof PcListingsRepository.includes.forList }>
-  > {
-    const {
-      authorId,
-      userRole,
-      gameId,
-      cpuId,
-      gpuId,
-      emulatorId,
-      performanceId,
-      memorySize,
-      os,
-      osVersion,
-      notes,
-      customFieldValues,
-    } = input
-
-    // Check for existing PC listing with same combination
-    const existing = await this.prisma.pcListing.findFirst({
-      where: {
-        gameId,
-        cpuId,
-        ...(gpuId ? { gpuId } : { gpuId: null }),
-        emulatorId,
-        authorId,
-      },
-    })
-    if (existing) throw ResourceError.pcListing.alreadyExists()
-
-    // Validate referenced entities and compatibility
-    const [game, cpu, gpu, emulator, performance] = await Promise.all([
-      this.prisma.game.findUnique({ where: { id: gameId }, select: { id: true, systemId: true } }),
-      this.prisma.cpu.findUnique({ where: { id: cpuId } }),
-      gpuId ? this.prisma.gpu.findUnique({ where: { id: gpuId } }) : Promise.resolve(null),
-      this.prisma.emulator.findUnique({
-        where: { id: emulatorId },
-        include: { systems: { select: { id: true } } },
-      }),
-      this.prisma.performanceScale.findUnique({ where: { id: performanceId } }),
-    ])
-
-    if (!game) throw ResourceError.game.notFound()
-    if (!cpu) throw ResourceError.cpu.notFound()
-    if (gpuId && !gpu) throw ResourceError.gpu.notFound()
-    if (!emulator) throw ResourceError.emulator.notFound()
-    if (!performance) throw ResourceError.performanceScale.notFound()
-
-    const isSystemCompatible = emulator.systems.some((s) => s.id === game.systemId)
-    if (!isSystemCompatible)
-      return AppError.badRequest("The selected emulator does not support this game's system")
-
-    const created = await this.prisma.$transaction(async (tx) => {
-      await validateCustomFields(tx, emulatorId, customFieldValues)
-
-      const canAutoApprove = await canUserAutoApprove(authorId, tx)
-      const isAuthorOrHigher = roleIncludesRole(userRole, Role.AUTHOR)
-      const status: ApprovalStatus =
-        canAutoApprove || isAuthorOrHigher ? ApprovalStatus.APPROVED : ApprovalStatus.PENDING
-
-      const pcListing = await tx.pcListing.create({
-        data: {
-          gameId,
-          cpuId,
-          ...(gpuId ? { gpuId } : {}),
-          emulatorId,
-          performanceId,
-          memorySize,
-          os,
-          osVersion,
-          notes: notes?.trim() ?? null,
-          authorId,
-          status,
-          successRate: calculateWilsonScore(0, 0),
-          ...((canAutoApprove || isAuthorOrHigher) && {
-            processedByUserId: authorId,
-            processedAt: new Date(),
-            processedNotes:
-              isAuthorOrHigher && !canAutoApprove
-                ? 'Auto-approved (Author or higher role)'
-                : 'Auto-approved (Trusted user)',
-          }),
-        },
-      })
-
-      await tx.pcListingCustomFieldValue.createMany({
-        data: toCustomFieldValueRows(customFieldValues).map((row) => ({
-          pcListingId: pcListing.id,
-          ...row,
-        })),
-      })
-
-      if (status === ApprovalStatus.APPROVED) {
-        await recordReportPublished(tx, {
-          reportType: 'pc',
-          reportId: pcListing.id,
-          actorId: authorId,
-        })
-      }
-      return pcListing
-    })
-
-    const result = await this.prisma.pcListing.findUnique({
-      where: { id: created.id },
-      include: PcListingsRepository.includes.forList,
-    })
-
-    if (!result) return AppError.internalError('Failed to load created PC report')
-    return result
   }
 
   async update(

@@ -1,4 +1,6 @@
 import { CUSTOM_FIELD_FORM_ORDER } from '@/features/emulators/custom-field-definitions/server/persistence/definition.prisma'
+import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
+import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { toHandheldVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
 import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
 import {
@@ -10,9 +12,13 @@ import {
   ReportEditAccessSchema,
   UpdatedReportSchema,
 } from '@/features/reports/edit/shared/report-edit.schemas'
+import {
+  CreatedReportSchema,
+  DeletedReportSchema,
+  ReportIdSchema,
+} from '@/features/reports/shared/report.schemas'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { ResourceError } from '@/lib/errors'
-import { applyTrustAction } from '@/lib/trust/service'
 import {
   CreateListingSchema,
   CreateVoteSchema,
@@ -31,21 +37,15 @@ import {
   protectedProcedure,
   publicProcedure,
 } from '@/server/api/trpc'
-import {
-  invalidateListPages,
-  invalidateSitemap,
-  revalidateByTag,
-} from '@/server/cache/invalidation'
 import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
 import { isUserBanned } from '@/server/utils/query-builders'
-import { checkSpamContent } from '@/server/utils/spam-check'
 import { updateListingVoteCounts } from '@/server/utils/vote-counts'
 import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { roleIncludesRole } from '@/utils/permission-system'
-import { ApprovalStatus, Role, TrustAction, type Vote } from '@orm/client'
+import { ApprovalStatus, Role, type Vote } from '@orm/client'
 
 export const coreRouter = createTRPCRouter({
   get: publicProcedure.input(GetListingsSchema).query(async ({ ctx, input }) => {
@@ -152,54 +152,26 @@ export const coreRouter = createTRPCRouter({
     })
   }),
 
-  create: createListingProcedure.input(CreateListingSchema).mutation(async ({ ctx, input }) => {
-    const { humanVerificationToken, ...payload } = input
-    const authorId = ctx.session.user.id
+  create: createListingProcedure
+    .input(CreateListingSchema)
+    .output(CreatedReportSchema)
+    .mutation(({ ctx, input }) => {
+      const { humanVerificationToken, ...report } = input
+      return createReportCreateService(ctx.prisma).create(
+        { reportType: 'handheld', author: ctx.session.user, report },
+        { token: humanVerificationToken, headers: ctx.headers },
+      )
+    }),
 
-    const userExists = await ctx.prisma.user.findUnique({
-      where: { id: authorId },
-      select: { id: true },
-    })
-    if (!userExists) {
-      return ResourceError.user.notInDatabase(authorId)
-    }
-
-    await checkSpamContent({
-      prisma: ctx.prisma,
-      userId: authorId,
-      content: payload.notes ?? '',
-      entityType: 'listing',
-      challengeMode: 'challenge',
-      humanVerificationToken,
-      headers: ctx.headers,
-    })
-
-    const repository = new ListingsRepository(ctx.prisma)
-    const newListing = await repository.create({
-      authorId,
-      userRole: ctx.session.user.role,
-      ...payload,
-      notes: payload.notes ?? null,
-    })
-
-    // Post-create side effects (trust, cache)
-    await applyTrustAction({
-      userId: authorId,
-      action: TrustAction.LISTING_CREATED,
-      context: { listingId: newListing.id },
-    })
-
-    if (newListing.status === ApprovalStatus.APPROVED) {
-      await invalidateListPages()
-      await invalidateSitemap()
-      await revalidateByTag('listings')
-      await revalidateByTag(`game-${payload.gameId}`)
-      await revalidateByTag(`device-${payload.deviceId}`)
-      await revalidateByTag(`emulator-${payload.emulatorId}`)
-    }
-
-    return newListing
-  }),
+  delete: protectedProcedure
+    .input(ReportIdSchema)
+    .output(DeletedReportSchema)
+    .mutation(({ ctx, input }) =>
+      createReportDeleteService(ctx.prisma).delete(
+        { reportType: 'handheld', reportId: input.id },
+        ctx.session.user,
+      ),
+    ),
 
   vote: protectedProcedure.input(CreateVoteSchema).mutation(async ({ ctx, input }) => {
     const userId = ctx.session.user.id

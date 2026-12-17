@@ -1,18 +1,20 @@
 import { getDriverVersions } from '@/features/custom-fields/driver/server/driver-catalog'
 import { DriverVersionsSchema } from '@/features/custom-fields/driver/shared/driver-version.schemas'
+import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
+import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import { createGameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import {
   GameReportsPageSchema,
   GetGameReportsPageSchema,
 } from '@/features/reports/game-reports/shared/game-reports.schemas'
+import { DeletedReportSchema, ReportIdSchema } from '@/features/reports/shared/report.schemas'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
   CreateCommentSchema,
   CreateListingSchema,
   DeleteCommentSchema,
-  DeleteListingSchema,
   GetListingByIdSchema,
   GetListingCommentsSchema,
   GetListingEmulatorConfigSchema,
@@ -45,7 +47,6 @@ import { ReportCommentService } from '@/server/services/report-comment.service'
 import { commentVoteChange } from '@/server/utils/comment-vote-change'
 import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
 import { isUserBanned } from '@/server/utils/query-builders'
-import { checkSpamContent } from '@/server/utils/spam-check'
 import { updateListingVoteCounts } from '@/server/utils/vote-counts'
 import {
   handleCommentVoteTrustEffects,
@@ -170,21 +171,17 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    * Create a new listing
    */
   create: mobileProtectedProcedure.input(CreateListingSchema).mutation(async ({ ctx, input }) => {
-    const repository = new ListingsRepository(ctx.prisma)
-
-    await checkSpamContent({
-      prisma: ctx.prisma,
-      userId: ctx.session.user.id,
-      content: input.notes || '',
-      entityType: 'listing',
+    const user = ctx.session.user
+    const created = await createReportCreateService(ctx.prisma).create({
+      reportType: 'handheld',
+      author: user,
+      report: input,
     })
-
-    return await repository.create({
-      authorId: ctx.session.user.id,
-      userRole: ctx.session.user.role,
-      ...input,
-      notes: input.notes ?? null,
-    })
+    return await new ListingsRepository(ctx.prisma).byIdWithAccess(
+      created.id,
+      user.id,
+      isModerator(user.role),
+    )
   }),
 
   /**
@@ -201,22 +198,15 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     )
   }),
 
-  /**
-   * Delete a listing
-   */
-  delete: mobileProtectedProcedure.input(DeleteListingSchema).mutation(async ({ ctx, input }) => {
-    // Check if user owns the listing
-    const existing = await ctx.prisma.listing.findUnique({
-      where: { id: input.id },
-      select: { authorId: true },
-    })
-
-    if (!existing) return ResourceError.listing.notFound()
-
-    return existing.authorId !== ctx.session.user.id
-      ? ResourceError.listing.canOnlyEditOwn()
-      : await ctx.prisma.listing.delete({ where: { id: input.id } })
-  }),
+  delete: mobileProtectedProcedure
+    .input(ReportIdSchema)
+    .output(DeletedReportSchema)
+    .mutation(({ ctx, input }) =>
+      createReportDeleteService(ctx.prisma).delete(
+        { reportType: 'handheld', reportId: input.id },
+        ctx.session.user,
+      ),
+    ),
 
   /**
    * Vote on a listing

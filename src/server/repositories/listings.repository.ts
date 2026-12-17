@@ -1,13 +1,10 @@
 import { PAGINATION } from '@/data/constants'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { AppError, ResourceError } from '@/lib/errors'
-import { canUserAutoApprove } from '@/lib/trust/service'
+import { ResourceError } from '@/lib/errors'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
-import { recordReportPublished } from '@/server/notifications/events/report-events'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
-import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import {
   buildNsfwFilter,
   buildArrayFilter,
@@ -15,10 +12,8 @@ import {
   buildApprovalStatusFilter,
 } from '@/server/utils/query-builders'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
-import { validateCustomFields } from '@/server/utils/validate-custom-fields'
-import { roleIncludesRole } from '@/utils/permission-system'
 import { calculateWilsonScore } from '@/utils/wilson-score'
-import { Prisma, ApprovalStatus, Role } from '@orm/client'
+import { Prisma, ApprovalStatus, type Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 export interface ListingFilters {
@@ -801,95 +796,6 @@ export class ListingsRepository extends BaseRepository {
   /** Approved reports by `authorId`, as seen by the viewer described in `viewer`. */
   listByUserId(authorId: string, viewer: Pick<ListingFilters, 'userId' | 'userRole' | 'showNsfw'>) {
     return this.list({ ...viewer, authorId, approvalStatus: ApprovalStatus.APPROVED })
-  }
-
-  async create(input: {
-    authorId: string
-    userRole: Role
-    gameId: string
-    deviceId: string
-    emulatorId: string
-    performanceId: number
-    notes?: string | null
-    customFieldValues?: { customFieldDefinitionId: string; value?: unknown }[] | null
-  }) {
-    const {
-      authorId,
-      userRole,
-      gameId,
-      deviceId,
-      emulatorId,
-      performanceId,
-      notes,
-      customFieldValues,
-    } = input
-
-    return this.prisma.$transaction(async (tx) => {
-      // Validate custom fields
-      await validateCustomFields(tx, emulatorId, customFieldValues)
-
-      // Check game system compatibility with emulator
-      const gameForValidation = await tx.game.findUnique({
-        where: { id: gameId },
-        select: { systemId: true },
-      })
-      if (!gameForValidation) throw ResourceError.game.notFound()
-
-      const emulator = await tx.emulator.findUnique({
-        where: { id: emulatorId },
-        include: { systems: { select: { id: true } } },
-      })
-      if (!emulator) throw ResourceError.emulator.notFound()
-
-      const isSystemCompatible = emulator.systems.some((s) => s.id === gameForValidation.systemId)
-      if (!isSystemCompatible)
-        throw AppError.badRequest("The selected emulator does not support this game's system")
-
-      // Determine approval
-      const canAutoApprove = await canUserAutoApprove(authorId, tx)
-      const isAuthorOrHigher = roleIncludesRole(userRole, Role.AUTHOR)
-      const status: ApprovalStatus =
-        canAutoApprove || isAuthorOrHigher ? ApprovalStatus.APPROVED : ApprovalStatus.PENDING
-
-      // Create listing
-      const newListing = await tx.listing.create({
-        data: {
-          gameId,
-          deviceId,
-          emulatorId,
-          performanceId,
-          notes,
-          authorId,
-          status,
-          successRate: calculateWilsonScore(0, 0),
-          ...((canAutoApprove || isAuthorOrHigher) && {
-            processedByUserId: authorId,
-            processedAt: new Date(),
-            processedNotes:
-              isAuthorOrHigher && !canAutoApprove
-                ? 'Auto-approved (Author or higher role)'
-                : 'Auto-approved (Trusted user)',
-          }),
-        },
-      })
-
-      await tx.listingCustomFieldValue.createMany({
-        data: toCustomFieldValueRows(customFieldValues).map((row) => ({
-          listingId: newListing.id,
-          ...row,
-        })),
-      })
-
-      if (status === ApprovalStatus.APPROVED) {
-        await recordReportPublished(tx, {
-          reportType: 'handheld',
-          reportId: newListing.id,
-          actorId: authorId,
-        })
-      }
-
-      return newListing
-    })
   }
 
   /**

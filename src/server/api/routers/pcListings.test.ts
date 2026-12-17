@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RISK_SIGNAL_TYPES } from '@/schemas/authorRisk'
 import { SUBMISSION_RISK_SIGNAL_TYPES } from '@/schemas/submissionRisk'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, PcOs, ReportReason, Role, TrustAction } from '@orm'
+import { ApprovalStatus, PcOs, ReportReason, Role } from '@orm'
 
 vi.unmock('@/server/api/trpc')
 vi.unmock('@/server/api/root')
@@ -659,98 +659,6 @@ describe('pcListings trust integration', () => {
 
       expect(mockCheckSpamContent).not.toHaveBeenCalled()
       expect(mockRepositoryCreateComment).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('create', () => {
-    it('calls applyTrustAction with LISTING_CREATED after creation', async () => {
-      const newListingId = '00000000-0000-4000-a000-000000000099'
-      mockRepositoryCreate.mockResolvedValue({
-        id: newListingId,
-        status: ApprovalStatus.PENDING,
-      })
-
-      const { caller } = createCaller({ permissions: [PERMISSIONS.CREATE_LISTING] })
-
-      await caller.create({
-        gameId: '00000000-0000-4000-a000-000000000030',
-        cpuId: '00000000-0000-4000-a000-000000000031',
-        emulatorId: '00000000-0000-4000-a000-000000000032',
-        performanceId: 1,
-        memorySize: 16,
-        os: PcOs.WINDOWS,
-        osVersion: '11',
-      })
-
-      expect(mockApplyTrustAction).toHaveBeenCalledWith({
-        userId: USER_ID,
-        action: TrustAction.LISTING_CREATED,
-        context: { pcListingId: newListingId },
-      })
-    })
-
-    it('runs spam checks before creating a PC listing', async () => {
-      const newListingId = '00000000-0000-4000-a000-000000000099'
-      mockRepositoryCreate.mockResolvedValue({
-        id: newListingId,
-        status: ApprovalStatus.PENDING,
-      })
-
-      const { caller } = createCaller({ permissions: [PERMISSIONS.CREATE_LISTING] })
-
-      await caller.create({
-        gameId: '00000000-0000-4000-a000-000000000030',
-        cpuId: '00000000-0000-4000-a000-000000000031',
-        emulatorId: '00000000-0000-4000-a000-000000000032',
-        performanceId: 1,
-        memorySize: 16,
-        os: PcOs.WINDOWS,
-        osVersion: '11',
-      })
-
-      expect(mockCheckSpamContent).toHaveBeenCalledWith({
-        prisma: expect.anything(),
-        userId: USER_ID,
-        content: '',
-        entityType: 'pcListing',
-        challengeMode: 'challenge',
-        humanVerificationToken: undefined,
-        headers: expect.any(Headers),
-      })
-      expect(mockRepositoryCreate).toHaveBeenCalled()
-    })
-
-    it('passes a human verification token to the spam check when retrying creation', async () => {
-      const newListingId = '00000000-0000-4000-a000-000000000099'
-      mockRepositoryCreate.mockResolvedValue({
-        id: newListingId,
-        status: ApprovalStatus.PENDING,
-      })
-
-      const { caller } = createCaller({ permissions: [PERMISSIONS.CREATE_LISTING] })
-
-      await caller.create({
-        gameId: '00000000-0000-4000-a000-000000000030',
-        cpuId: '00000000-0000-4000-a000-000000000031',
-        emulatorId: '00000000-0000-4000-a000-000000000032',
-        performanceId: 1,
-        memorySize: 16,
-        os: PcOs.WINDOWS,
-        osVersion: '11',
-        notes: 'Amazing!! This runs perfectly!!',
-        humanVerificationToken: 'verification-token',
-      })
-
-      expect(mockCheckSpamContent).toHaveBeenCalledWith({
-        prisma: expect.anything(),
-        userId: USER_ID,
-        content: 'Amazing!! This runs perfectly!!',
-        entityType: 'pcListing',
-        challengeMode: 'challenge',
-        humanVerificationToken: 'verification-token',
-        headers: expect.any(Headers),
-      })
-      expect(mockRepositoryCreate).toHaveBeenCalled()
     })
   })
 

@@ -16,7 +16,6 @@ import {
   GetPendingListingsSchema,
   GetListingModeratorInfoSchema,
   OverrideApprovalStatusSchema,
-  DeleteListingSchema,
   BulkApproveListingsSchema,
   BulkRejectListingsSchema,
   GetListingForEditSchema,
@@ -27,7 +26,6 @@ import {
 } from '@/schemas/listing'
 import {
   createTRPCRouter,
-  deleteAnyListingProcedure,
   moderatorProcedure,
   superAdminProcedure,
   adminProcedure,
@@ -45,14 +43,11 @@ import {
   getAutoRejectableReviewRiskPreviewForCandidates,
   getRiskOnlyReviewPage,
 } from '@/server/services/review-risk.service'
-import { listingStatsCache } from '@/server/utils/cache/instances'
 import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
 import { paginate } from '@/server/utils/pagination'
 import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role } from '@orm'
 import { Prisma } from '@orm/client'
-
-const LISTING_STATS_CACHE_KEY = 'listing-stats'
 
 const mode = Prisma.QueryMode.insensitive
 
@@ -242,22 +237,6 @@ export const adminRouter = createTRPCRouter({
         notes: input.overrideNotes,
       }),
     ),
-
-  delete: deleteAnyListingProcedure.input(DeleteListingSchema).mutation(async ({ ctx, input }) => {
-    const listing = await ctx.prisma.listing.findUnique({
-      where: { id: input.id },
-      select: { id: true, game: { select: { title: true } } },
-    })
-
-    if (!listing) return ResourceError.listing.notFound()
-
-    await ctx.prisma.listing.delete({ where: { id: input.id } })
-
-    // Invalidate listing stats cache
-    listingStatsCache.delete(LISTING_STATS_CACHE_KEY)
-
-    return { success: true, message: 'Report deleted successfully' }
-  }),
 
   bulkApprove: protectedProcedure
     .input(BulkApproveListingsSchema)

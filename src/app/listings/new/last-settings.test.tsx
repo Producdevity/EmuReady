@@ -24,10 +24,7 @@ const mocks = vi.hoisted(() => ({
       (
         input: RouterInput['listings']['create'],
       ) => Promise<
-        Pick<
-          RouterOutput['listings']['create'],
-          'id' | 'authorId' | 'emulatorId' | 'gameId' | 'deviceId' | 'performanceId'
-        >
+        Pick<RouterOutput['listings']['create'], 'id' | 'authorId' | 'emulatorId' | 'gameId'>
       >
     >(),
   pc: vi.fn<
@@ -325,8 +322,6 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
         authorId: userId,
         emulatorId,
         gameId: game.id,
-        deviceId: device.id,
-        performanceId: 1,
       }),
     )
     await waitFor(() => expect(mocks.push).toHaveBeenCalled())

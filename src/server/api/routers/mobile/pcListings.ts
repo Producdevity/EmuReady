@@ -8,6 +8,8 @@ import {
   MobilePcListingGpuResponseSchema,
   MobilePcListingGpusSchema,
 } from '@/features/hardware/gpu/shared/gpu.schemas'
+import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
+import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import { createGameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import {
@@ -27,8 +29,8 @@ import {
   MobilePcReportVoteResultSchema,
   PcReportCommentVoteResultSchema,
 } from '@/features/reports/pc-reports/shared/pc-reports.schemas'
+import { DeletedReportSchema, ReportIdSchema } from '@/features/reports/shared/report.schemas'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { applyTrustAction } from '@/lib/trust/service'
 import {
   CreatePcListingSchema,
   DeleteCommentSchema,
@@ -43,12 +45,7 @@ import {
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
-import { invalidatePcListingSeo } from '@/server/cache/invalidation'
-import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { ReportCommentService } from '@/server/services/report-comment.service'
-import { listingStatsCache } from '@/server/utils/cache'
-import { checkSpamContent } from '@/server/utils/spam-check'
-import { ApprovalStatus, TrustAction } from '@orm/client'
 
 export const mobilePcListingsRouter = createMobileTRPCRouter({
   /**
@@ -155,53 +152,28 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       ),
     ),
 
-  /**
-   * Create a new PC listing
-   */
-  create: mobileProtectedProcedure.input(CreatePcListingSchema).mutation(async ({ ctx, input }) => {
-    await checkSpamContent({
-      prisma: ctx.prisma,
-      userId: ctx.session.user.id,
-      content: input.notes ?? '',
-      entityType: 'pcListing',
-    })
-
-    const repository = new PcListingsRepository(ctx.prisma)
-    const created = await repository.create({
-      authorId: ctx.session.user.id,
-      userRole: ctx.session.user.role,
-      gameId: input.gameId,
-      cpuId: input.cpuId,
-      gpuId: input.gpuId ?? null,
-      emulatorId: input.emulatorId,
-      performanceId: input.performanceId,
-      memorySize: input.memorySize,
-      os: input.os,
-      osVersion: input.osVersion,
-      notes: input.notes ?? null,
-      customFieldValues: input.customFieldValues,
-    })
-
-    await applyTrustAction({
-      userId: ctx.session.user.id,
-      action: TrustAction.LISTING_CREATED,
-      context: { pcListingId: created.id },
-    })
-
-    // Invalidate stats cache
-    listingStatsCache.delete('pc-listing-stats')
-
-    if (created.status === ApprovalStatus.APPROVED) {
-      await invalidatePcListingSeo({
-        id: created.id,
-        gameId: created.gameId,
-        cpuId: created.cpuId,
-        gpuId: created.gpuId,
+  create: mobileProtectedProcedure
+    .input(CreatePcListingSchema)
+    .output(MobilePcReportDetailSchema)
+    .mutation(async ({ ctx, input }) => {
+      const user = ctx.session.user
+      const created = await createReportCreateService(ctx.prisma).create({
+        reportType: 'pc',
+        author: user,
+        report: input,
       })
-    }
+      return createPcReportsService(ctx.prisma).detail(created.id, { id: user.id, role: user.role })
+    }),
 
-    return created
-  }),
+  delete: mobileProtectedProcedure
+    .input(ReportIdSchema)
+    .output(DeletedReportSchema)
+    .mutation(({ ctx, input }) =>
+      createReportDeleteService(ctx.prisma).delete(
+        { reportType: 'pc', reportId: input.id },
+        ctx.session.user,
+      ),
+    ),
 
   /**
    * Change the performance, memory, operating system, notes and custom fields of a PC report. The

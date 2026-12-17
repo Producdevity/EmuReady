@@ -79,8 +79,6 @@ export const GetPendingPcListingsSchema = z
   )
   .optional()
 
-export const DeletePcListingSchema = z.object({ id: z.uuid() })
-
 export const GetProcessedPcSchema = z
   .object({
     page: z.number().int().default(1),
