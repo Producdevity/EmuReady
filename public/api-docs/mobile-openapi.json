@@ -920,6 +920,11 @@
       "IsVerifiedDeveloperSchema": {
         "type": "object",
         "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
           "emulatorId": {
             "type": "string",
             "format": "uuid",
@@ -927,6 +932,7 @@
           }
         },
         "required": [
+          "userId",
           "emulatorId"
         ]
       },
@@ -1050,58 +1056,26 @@
         ]
       },
       "GetDevicesSchema": {
+        "description": "Get devices with optional filters",
         "type": "object",
         "properties": {
           "search": {
+            "description": "Search devices by name",
             "type": "string",
-            "nullable": true
+            "maxLength": 100
           },
           "brandId": {
+            "description": "Filter by brand ID",
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "nullable": true
-          },
-          "socId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "limit": {
-            "default": 20,
+            "default": 50,
+            "description": "Number of results to return (1-1000)",
             "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "offset": {
-            "default": 0,
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "page": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "sortField": {
-            "type": "string",
-            "enum": [
-              "brand",
-              "modelName",
-              "soc",
-              "listings"
-            ],
-            "nullable": true
-          },
-          "sortDirection": {
-            "type": "string",
-            "enum": [
-              "asc",
-              "desc"
-            ],
-            "nullable": true
+            "minimum": 1,
+            "maximum": 1000
           }
         }
       },
@@ -1385,51 +1359,20 @@
       "GetEmulatorsSchema": {
         "type": "object",
         "properties": {
-          "search": {
-            "type": "string"
-          },
           "systemId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "hasPcReports": {
-            "type": "boolean",
-            "enum": [
-              true
-            ]
+          "search": {
+            "type": "string",
+            "maxLength": 100
           },
           "limit": {
-            "default": 20,
+            "default": 50,
             "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "offset": {
-            "default": 0,
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "page": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "sortField": {
-            "type": "string",
-            "enum": [
-              "name",
-              "systemCount",
-              "listingCount"
-            ]
-          },
-          "sortDirection": {
-            "type": "string",
-            "enum": [
-              "asc",
-              "desc"
-            ]
+            "minimum": 1,
+            "maximum": 100
           }
         }
       },
@@ -1904,21 +1847,8 @@
         "properties": {
           "query": {
             "type": "string",
-            "minLength": 1
-          },
-          "platformId": {
-            "type": "number",
-            "nullable": true
-          },
-          "limit": {
-            "default": 20,
-            "type": "number",
-            "minimum": 1,
-            "maximum": 50
-          },
-          "includeAllCategories": {
-            "default": false,
-            "type": "boolean"
+            "minLength": 1,
+            "maxLength": 100
           }
         },
         "required": [
@@ -1928,12 +1858,14 @@
       "GetGameByIdSchema": {
         "type": "object",
         "properties": {
-          "gameId": {
-            "type": "number"
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
-          "gameId"
+          "id"
         ]
       },
       "FindSwitchTitleIdMobileSchema": {
@@ -3411,105 +3343,89 @@
         ]
       },
       "GetListingsSchema": {
+        "description": "Get listings with optional filters and pagination",
         "type": "object",
         "properties": {
-          "systemIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            },
-            "nullable": true
-          },
-          "deviceIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            },
-            "nullable": true
-          },
-          "socIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            },
-            "nullable": true
-          },
-          "emulatorIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            },
-            "nullable": true
-          },
-          "performanceIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": -2147483648,
-              "maximum": 2147483647
-            },
-            "nullable": true
-          },
-          "searchTerm": {
-            "type": "string",
-            "nullable": true
-          },
           "page": {
+            "description": "Page number for pagination",
             "default": 1,
             "type": "integer",
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991,
-            "minimum": 0
+            "nullable": true
           },
           "limit": {
-            "default": 10,
+            "default": 20,
+            "description": "Number of results per page (1-50)",
             "type": "integer",
-            "exclusiveMinimum": true,
-            "maximum": 100,
-            "minimum": 0
+            "minimum": 1,
+            "maximum": 50
           },
-          "sortField": {
+          "gameIds": {
+            "description": "Filter by game IDs",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "systemIds": {
+            "description": "Filter by system IDs",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "deviceIds": {
+            "description": "Filter by device IDs",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "socIds": {
+            "description": "Filter by SoC IDs",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "emulatorIds": {
+            "description": "Filter by emulator IDs",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "performanceIds": {
+            "description": "Filter by performance IDs as integers or numeric strings",
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -2147483648,
+                  "maximum": 2147483647
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "search": {
+            "description": "Search listings by game name",
             "type": "string",
-            "enum": [
-              "game.title",
-              "game.system.name",
-              "device",
-              "emulator.name",
-              "performance.rank",
-              "successRate",
-              "author.name",
-              "createdAt"
-            ],
-            "nullable": true
-          },
-          "sortDirection": {
-            "type": "string",
-            "enum": [
-              "asc",
-              "desc"
-            ],
-            "nullable": true
-          },
-          "approvalStatus": {
-            "type": "string",
-            "enum": [
-              "PENDING",
-              "APPROVED",
-              "REJECTED"
-            ],
-            "nullable": true
-          },
-          "myListings": {
-            "type": "boolean",
-            "nullable": true
+            "maxLength": 100
           }
         }
       },
@@ -5296,10 +5212,6 @@
               ]
             },
             "nullable": true
-          },
-          "humanVerificationToken": {
-            "type": "string",
-            "maxLength": 2048
           }
         },
         "required": [
@@ -8393,6 +8305,29 @@
           }
         }
       },
+      "RawgSearchGamesSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1
+          },
+          "page": {
+            "default": 1,
+            "type": "number",
+            "minimum": 1
+          },
+          "pageSize": {
+            "default": 10,
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
       "RawgSearchGamesOutputSchema": {
         "type": "object",
         "properties": {
@@ -8504,11 +8439,17 @@
         "type": "object",
         "properties": {
           "gameId": {
-            "type": "number"
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0
+          },
+          "gameName": {
+            "type": "string"
           }
         },
         "required": [
-          "gameId"
+          "gameId",
+          "gameName"
         ]
       },
       "RawgGameImagesOutputSchema": {
@@ -10212,6 +10153,22 @@
           "createdAt"
         ]
       },
+      "TgdbSearchGameImagesSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1
+          },
+          "systemKey": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
       "TgdbGameImagesByGameOutputSchema": {
         "type": "object",
         "additionalProperties": {
@@ -10266,6 +10223,27 @@
             ]
           }
         }
+      },
+      "TgdbSearchGamesSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1
+          },
+          "systemKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "page": {
+            "default": 1,
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "query"
+        ]
       },
       "TgdbSearchGamesOutputSchema": {
         "type": "object",
@@ -10540,6 +10518,21 @@
             "type": "string"
           }
         }
+      },
+      "TgdbGetGameImagesSchema": {
+        "type": "object",
+        "properties": {
+          "gameIds": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "gameIds"
+        ]
       },
       "TgdbGameImagesOutputSchema": {
         "type": "object",
@@ -12605,7 +12598,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching IsVerifiedDeveloperSchema schema. See components/schemas/IsVerifiedDeveloperSchema for structure.",
-            "example": "{\"json\":{\"emulatorId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
+            "example": "{\"json\":{\"userId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\",\"emulatorId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
           }
         ],
         "responses": {
@@ -13031,7 +13024,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetDevicesSchema schema. See components/schemas/GetDevicesSchema for structure.",
-            "example": "{\"json\":{\"limit\":10,\"page\":1}}"
+            "example": "{\"json\":{\"search\":\"mario\",\"limit\":10}}"
           }
         ],
         "responses": {
@@ -13728,7 +13721,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetEmulatorsSchema schema. See components/schemas/GetEmulatorsSchema for structure.",
-            "example": "{\"json\":{\"search\":\"mario\",\"limit\":10,\"page\":1}}"
+            "example": "{\"json\":{\"search\":\"mario\",\"limit\":10}}"
           }
         ],
         "responses": {
@@ -14325,7 +14318,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching SearchGamesSchema schema. See components/schemas/SearchGamesSchema for structure.",
-            "example": "{\"json\":{\"query\":\"example\",\"limit\":10}}"
+            "example": "{\"json\":{\"query\":\"example\"}}"
           }
         ],
         "responses": {
@@ -14481,7 +14474,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetGameByIdSchema schema. See components/schemas/GetGameByIdSchema for structure.",
-            "example": "{\"json\":{\"gameId\":1}}"
+            "example": "{\"json\":{\"id\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
           }
         ],
         "responses": {
@@ -17442,7 +17435,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetListingsSchema schema. See components/schemas/GetListingsSchema for structure.",
-            "example": "{\"json\":{\"page\":1,\"limit\":10}}"
+            "example": "{\"json\":{\"limit\":10,\"search\":\"mario\"}}"
           }
         ],
         "responses": {
@@ -17682,7 +17675,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetListingsSchema schema. See components/schemas/GetListingsSchema for structure.",
-            "example": "{\"json\":{\"page\":1,\"limit\":10}}"
+            "example": "{\"json\":{\"limit\":10,\"search\":\"mario\"}}"
           }
         ],
         "responses": {
@@ -26074,8 +26067,8 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching SearchGamesSchema schema. See components/schemas/SearchGamesSchema for structure.",
-            "example": "{\"json\":{\"query\":\"example\",\"limit\":10}}"
+            "description": "SuperJSON wrapped input matching RawgSearchGamesSchema schema. See components/schemas/RawgSearchGamesSchema for structure.",
+            "example": "{\"json\":{\"query\":\"example\",\"page\":1}}"
           }
         ],
         "responses": {
@@ -26237,7 +26230,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetGameImagesSchema schema. See components/schemas/GetGameImagesSchema for structure.",
-            "example": "{\"json\":{\"gameId\":1}}"
+            "example": "{\"json\":{\"gameId\":1,\"gameName\":\"example\"}}"
           }
         ],
         "responses": {
@@ -29097,7 +29090,7 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching SearchGameImagesSchema schema. See components/schemas/SearchGameImagesSchema for structure.",
+            "description": "SuperJSON wrapped input matching TgdbSearchGameImagesSchema schema. See components/schemas/TgdbSearchGameImagesSchema for structure.",
             "example": "{\"json\":{\"query\":\"example\"}}"
           }
         ],
@@ -29230,8 +29223,8 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching SearchGamesSchema schema. See components/schemas/SearchGamesSchema for structure.",
-            "example": "{\"json\":{\"query\":\"example\",\"limit\":10}}"
+            "description": "SuperJSON wrapped input matching TgdbSearchGamesSchema schema. See components/schemas/TgdbSearchGamesSchema for structure.",
+            "example": "{\"json\":{\"query\":\"example\",\"page\":1}}"
           }
         ],
         "responses": {
@@ -29506,8 +29499,8 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching GetGameImagesSchema schema. See components/schemas/GetGameImagesSchema for structure.",
-            "example": "{\"json\":{\"gameId\":1}}"
+            "description": "SuperJSON wrapped input matching TgdbGetGameImagesSchema schema. See components/schemas/TgdbGetGameImagesSchema for structure.",
+            "example": "{\"json\":{\"gameIds\":[1,2]}}"
           }
         ],
         "responses": {
