@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { defineConfig, type DummyRuleMap } from 'oxlint'
 
 type Selector = { selector: string; message: string }
@@ -82,6 +82,32 @@ const featureBoundaryZones = [
       'Feature modules must not import from Next.js app routes. Compose features in app routes.',
   },
 ]
+
+function userRelationNames() {
+  const schema = readFileSync('./prisma/schema.prisma', 'utf8')
+  const fields = [...schema.matchAll(/^model \w+ \{([\s\S]*?)^\}/gm)].flatMap((model) =>
+    model[1]
+      .split('\n')
+      .map((line) => line.trim().split(/\s+/))
+      .filter(([name, type]) => name && type && /^\w+$/.test(name)),
+  )
+  const scalarNames = new Set(
+    fields.filter(([, type]) => !/^User\??$/.test(type)).map(([name]) => name),
+  )
+  return [
+    ...new Set(
+      fields
+        .filter(([name, type]) => /^User\??$/.test(type) && !scalarNames.has(name))
+        .map(([name]) => name),
+    ),
+  ]
+}
+
+const wholeUserRelation: Selector = {
+  selector: `Property[key.name=/^(${userRelationNames().join('|')})$/][value.value=true]`,
+  message:
+    'Select the User fields you need, such as USER_PUBLIC_IDENTITY_SELECT; a whole User row includes private fields.',
+}
 
 const zAny: Selector = {
   selector: "CallExpression[callee.object.name='z'][callee.property.name='any']",
@@ -167,7 +193,13 @@ const legacyRepositoryBase: Selector = {
   message: 'Extend PrismaRepository or PrismaWriteRepository from @/server/persistence.',
 }
 
-const sourceRules = [zAny, inlineProcedureSchema, rawTrpcError, topLevelArrowFunction]
+const sourceRules = [
+  zAny,
+  inlineProcedureSchema,
+  rawTrpcError,
+  topLevelArrowFunction,
+  wholeUserRelation,
+]
 const componentRules = [
   ...sourceRules,
   destructuredProps,
