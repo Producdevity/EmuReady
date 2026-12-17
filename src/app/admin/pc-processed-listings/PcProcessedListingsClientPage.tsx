@@ -4,8 +4,8 @@ import { useState } from 'react'
 import {
   type ProcessedReportAccessors,
   ProcessedReportsAdminPage,
-  type ProcessedReportHardwareColumn,
 } from '@/app/admin/components/processed-reports'
+import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import storageKeys from '@/data/storageKeys'
 import { getCpuLabel } from '@/features/hardware/cpu/shared/cpu-format'
 import { getGpuLabel } from '@/features/hardware/gpu/shared/gpu-format'
@@ -33,25 +33,23 @@ function getProcessedGpuLabel(listing: ProcessedPcListing): string {
   return listing.gpu ? getGpuLabel(listing.gpu) : 'Integrated / N/A'
 }
 
-const PC_HARDWARE_COLUMNS: ProcessedReportHardwareColumn<
-  ProcessedPcListing,
-  ProcessedPcListingSortField
->[] = [
-  {
-    key: 'cpu',
-    label: 'CPU',
-    sortField: 'cpu',
-    defaultVisible: true,
-    render: (listing) => getCpuLabel(listing.cpu),
-  },
-  {
-    key: 'gpu',
-    label: 'GPU',
-    sortField: 'gpu',
-    defaultVisible: true,
-    render: getProcessedGpuLabel,
-  },
-]
+const PC_HARDWARE_COLUMNS: ReportHardwareColumn<ProcessedPcListing, ProcessedPcListingSortField>[] =
+  [
+    {
+      key: 'cpu',
+      label: 'CPU',
+      sortField: 'cpu',
+      defaultVisible: true,
+      render: (listing) => getCpuLabel(listing.cpu),
+    },
+    {
+      key: 'gpu',
+      label: 'GPU',
+      sortField: 'gpu',
+      defaultVisible: true,
+      render: getProcessedGpuLabel,
+    },
+  ]
 
 const PC_REPORT_ACCESSORS: ProcessedReportAccessors<ProcessedPcListing> = {
   getId: (listing) => listing.id,

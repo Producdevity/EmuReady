@@ -47,6 +47,7 @@ function renderThread(
       sortBy="newest"
       onSortChange={vi.fn()}
       comments={comments}
+      totalCount={comments.length}
       isLoading={false}
       userRole={viewer?.role}
       currentUserId={viewer?.id}

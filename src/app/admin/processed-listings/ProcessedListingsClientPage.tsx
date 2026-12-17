@@ -4,8 +4,8 @@ import { useState } from 'react'
 import {
   type ProcessedReportAccessors,
   ProcessedReportsAdminPage,
-  type ProcessedReportHardwareColumn,
 } from '@/app/admin/components/processed-reports'
+import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import storageKeys from '@/data/storageKeys'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -26,7 +26,7 @@ type ProcessedListingSortField =
   | 'emulator.name'
   | 'author.name'
 
-const HANDHELD_HARDWARE_COLUMNS: ProcessedReportHardwareColumn<
+const HANDHELD_HARDWARE_COLUMNS: ReportHardwareColumn<
   ProcessedListing,
   ProcessedListingSortField
 >[] = [

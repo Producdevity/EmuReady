@@ -110,12 +110,14 @@ export function VoteButtons(props: Props) {
           </button>
         </div>
 
-        <div
-          role="progressbar"
+        <progress
+          className="sr-only"
           aria-label="Community Verification success rate"
-          aria-valuenow={successRate}
-          aria-valuemin={0}
-          aria-valuemax={100}
+          value={successRate}
+          max={100}
+        />
+        <div
+          aria-hidden="true"
           className="w-full mt-4 h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden"
         >
           <motion.div

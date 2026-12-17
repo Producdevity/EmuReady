@@ -1,13 +1,12 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useController, useForm } from 'react-hook-form'
 import { EmulatorSettingsFields, FormValidationSummary } from '@/app/listings/components/shared'
 import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
 import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
 import { initializeCustomFieldValues } from '@/app/listings/components/shared/utils/form-helpers'
-import { Input, Select } from '@/components/ui'
-import { PC_OS_OPTIONS } from '@/data/pc-os'
+import { PcSystemFields } from '@/app/pc-listings/components/PcSystemFields'
 import { ReportEditActions } from '@/features/reports/edit/client/ReportEditActions'
 import { ReportEditDetails } from '@/features/reports/edit/client/ReportEditDetails'
 import { api } from '@/lib/api'
@@ -27,7 +26,7 @@ interface Props {
 
 export function EditPcListingForm(props: Props) {
   const settings = props.pcListing.emulator.customFieldDefinitions
-  const performanceScalesQuery = api.listings.performanceScales.useQuery()
+  const performanceScalesQuery = api.performanceScales.get.useQuery()
   const schema = useMemo(
     () =>
       UpdatePcListingUserSchema.extend({
@@ -49,6 +48,9 @@ export function EditPcListingForm(props: Props) {
     },
   })
   const errors = form.formState.errors
+  const memorySizeField = useController({ control: form.control, name: 'memorySize' })
+  const osField = useController({ control: form.control, name: 'os' })
+  const osVersionField = useController({ control: form.control, name: 'osVersion' })
 
   return (
     <form onSubmit={form.handleSubmit((values) => props.onSave(values))} className="space-y-6">
@@ -71,82 +73,12 @@ export function EditPcListingForm(props: Props) {
         errorMessage={errors.performanceId?.message}
       />
 
-      <div>
-        <label
-          htmlFor="edit-pc-memory"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-        >
-          Memory Size (GB) *
-        </label>
-        <Controller
-          name="memorySize"
-          control={form.control}
-          render={({ field }) => (
-            <Input
-              id="edit-pc-memory"
-              type="number"
-              min="1"
-              max="256"
-              {...field}
-              className="w-full"
-              placeholder="Enter memory size in GB"
-            />
-          )}
-        />
-        {errors.memorySize && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.memorySize.message}</p>
-        )}
-      </div>
-
-      <div>
-        <label
-          htmlFor="edit-pc-os"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-        >
-          Operating System *
-        </label>
-        <Controller
-          name="os"
-          control={form.control}
-          render={({ field }) => (
-            <Select
-              id="edit-pc-os"
-              label="Operating System"
-              hideLabel
-              options={PC_OS_OPTIONS}
-              value={field.value}
-              onChange={field.onChange}
-            />
-          )}
-        />
-        {errors.os && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.os.message}</p>
-        )}
-      </div>
-
-      <div>
-        <label
-          htmlFor="edit-pc-os-version"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-        >
-          OS Version *
-        </label>
-        <Controller
-          name="osVersion"
-          control={form.control}
-          render={({ field }) => (
-            <Input
-              id="edit-pc-os-version"
-              {...field}
-              className="w-full"
-              placeholder="e.g., Windows 11 22H2, Ubuntu 22.04, macOS 13.0"
-            />
-          )}
-        />
-        {errors.osVersion && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.osVersion.message}</p>
-        )}
-      </div>
+      <PcSystemFields
+        idPrefix="edit-pc"
+        memorySize={memorySizeField}
+        os={osField}
+        osVersion={osVersionField}
+      />
 
       <EmulatorSettingsFields fields={settings} control={form.control} errors={errors} />
 

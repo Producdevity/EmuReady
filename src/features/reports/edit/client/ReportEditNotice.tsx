@@ -12,12 +12,11 @@ const STYLES = {
 
 export function ReportEditNotice(props: Props) {
   return (
-    <p
-      role="status"
-      className={`rounded-lg border p-3 text-sm ${props.access.canEdit ? STYLES.open : STYLES.closed}`}
+    <output
+      className={`block rounded-lg border p-3 text-sm ${props.access.canEdit ? STYLES.open : STYLES.closed}`}
     >
       {getNotice(props.access)}
-    </p>
+    </output>
   )
 }
 

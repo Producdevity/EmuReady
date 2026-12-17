@@ -25,11 +25,15 @@ export function VotesSection(props: Props) {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
-                <th className="pb-2 pr-3 w-8" />
+                <th className="pb-2 pr-3 w-8">
+                  <span className="sr-only">Vote</span>
+                </th>
                 <th className="pb-2 pr-3">User</th>
                 <th className="pb-2 pr-3">Trust</th>
                 <th className="pb-2 pr-3">When</th>
-                <th className="pb-2" />
+                <th className="pb-2">
+                  <span className="sr-only">Status</span>
+                </th>
               </tr>
             </thead>
             <tbody>

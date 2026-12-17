@@ -40,6 +40,7 @@ export const ADMIN_ROUTES = {
 
   // Listings
   MANAGE_LISTINGS: '/admin/listings',
+  MANAGE_PC_LISTINGS: '/admin/pc-listings',
   PROCESSED_LISTINGS: '/admin/processed-listings',
   PC_PROCESSED_LISTINGS: '/admin/pc-processed-listings',
 
@@ -50,9 +51,7 @@ export const ADMIN_ROUTES = {
   VOTE_INVESTIGATION: '/admin/vote-investigation',
 } as const
 
-export type AdminRoute = (typeof ADMIN_ROUTES)[keyof typeof ADMIN_ROUTES]
-
-export const APPROVAL_TYPE_ROUTES = {
+const APPROVAL_TYPE_ROUTES = {
   game: ADMIN_ROUTES.GAME_APPROVALS,
   listing: ADMIN_ROUTES.LISTING_APPROVALS,
   pcListing: ADMIN_ROUTES.PC_LISTING_APPROVALS,

@@ -110,7 +110,6 @@ function getAnswers(): ApiAnswers {
       otherEmulator?.emulator.id
         ? otherEmulator.definitions
         : definitions,
-    'listings.performanceScales': () => performance,
     'performanceScales.get': () => performance,
     'pcListings.presets.get': () => [],
     'listings.create': (input) => mocks.handheld(input as RouterInput['listings']['create']),
@@ -170,6 +169,17 @@ function getFeature(choice: 'Not set' | 'Off' | 'On') {
   const group = screen.getByRole('radiogroup', { name: 'Enable feature' })
   return within(group).getByRole('radio', { name: choice })
 }
+
+it.each([
+  ['handheld', 'Handheld Report', `/listings/${fieldId(40)}`],
+  ['pc', 'PC Report', `/pc-listings/${fieldId(40)}`],
+] as const)('opens the new %s report after it is submitted', async (kind, label, href) => {
+  await prepareForm(kind)
+  fireEvent.click(screen.getByRole('button', { name: 'Create Compatibility Report' }))
+
+  await waitFor(() => expect(mocks.push).toHaveBeenCalledExactlyOnceWith(href))
+  expect(toast.success).toHaveBeenCalledExactlyOnceWith(`${label} submitted for review.`)
+})
 
 describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) => {
   it('applies settings only on request and preserves the other report fields', async () => {
@@ -382,61 +392,63 @@ async function importConfig(readText: () => Promise<string>) {
 const shaderCacheOff = '[Renderer]\nuse_disk_shader_cache=false\n'
 const shaderCacheOn = '[Renderer]\nuse_disk_shader_cache=true\n'
 
-it('keeps the settings of the newest file when an older one is read later', async () => {
-  emulator.name = 'Eden'
-  definitions[1].name = 'disk_shader_cache'
-  await prepareForm('handheld')
-  const older = Promise.withResolvers<string>()
-  await importConfig(() => older.promise)
-  await importConfig(async () => shaderCacheOff)
-  expect(getFeature('Off')).toBeChecked()
-  await act(async () => older.resolve(shaderCacheOn))
-  expect(getFeature('Off')).toBeChecked()
-})
+describe.each(['handheld', 'pc'] as const)('%s configuration import', (kind) => {
+  it('keeps the settings of the newest file when an older one is read later', async () => {
+    emulator.name = 'Eden'
+    definitions[1].name = 'disk_shader_cache'
+    await prepareForm(kind)
+    const older = Promise.withResolvers<string>()
+    await importConfig(() => older.promise)
+    await importConfig(async () => shaderCacheOff)
+    expect(getFeature('Off')).toBeChecked()
+    await act(async () => older.resolve(shaderCacheOn))
+    expect(getFeature('Off')).toBeChecked()
+  })
 
-it('drops an import when the emulator was chosen again in the meantime', async () => {
-  emulator.name = 'Eden'
-  definitions[1].name = 'disk_shader_cache'
-  await prepareForm('handheld')
-  const config = Promise.withResolvers<string>()
-  await importConfig(() => config.promise)
-  fireEvent.click(screen.getByRole('button', { name: 'Change emulator' }))
-  await chooseOption('Emulator', 'Eden', /Eden/)
-  await screen.findByRole('radiogroup', { name: 'Enable feature' })
-  await act(async () => config.resolve(shaderCacheOff))
-  expect(getFeature('On')).toBeChecked()
-})
+  it('drops an import when the emulator was chosen again in the meantime', async () => {
+    emulator.name = 'Eden'
+    definitions[1].name = 'disk_shader_cache'
+    await prepareForm(kind)
+    const config = Promise.withResolvers<string>()
+    await importConfig(() => config.promise)
+    fireEvent.click(screen.getByRole('button', { name: 'Change emulator' }))
+    await chooseOption('Emulator', 'Eden', /Eden/)
+    await screen.findByRole('radiogroup', { name: 'Enable feature' })
+    await act(async () => config.resolve(shaderCacheOff))
+    expect(getFeature('On')).toBeChecked()
+  })
 
-it('keeps an imported configuration instead of replacing it with saved settings', async () => {
-  emulator.name = 'Eden'
-  definitions[1].name = 'disk_shader_cache'
-  storage.setItem(settingsKey, JSON.stringify(createLastEmulatorSettings(values)))
-  await prepareForm('handheld')
-  await screen.findByRole('button', { name: 'Use last settings' })
-  await importConfig(async () => '[Renderer]\nuse_disk_shader_cache=true\n')
-  await screen.findByText(/Filled 0 fields/)
-  expect(getFeature('On')).toBeChecked()
-  expect(screen.queryByRole('button', { name: 'Use last settings' })).not.toBeInTheDocument()
-})
+  it('keeps an imported configuration instead of replacing it with saved settings', async () => {
+    emulator.name = 'Eden'
+    definitions[1].name = 'disk_shader_cache'
+    storage.setItem(settingsKey, JSON.stringify(createLastEmulatorSettings(values)))
+    await prepareForm(kind)
+    await screen.findByRole('button', { name: 'Use last settings' })
+    await importConfig(async () => '[Renderer]\nuse_disk_shader_cache=true\n')
+    await screen.findByText(/Filled 0 fields/)
+    expect(getFeature('On')).toBeChecked()
+    expect(screen.queryByRole('button', { name: 'Use last settings' })).not.toBeInTheDocument()
+  })
 
-it('keeps an answer when the imported file does not contain that setting', async () => {
-  emulator.name = 'Eden'
-  definitions[1].name = 'disk_shader_cache'
-  await prepareForm('handheld')
-  fireEvent.click(getFeature('Off'))
-  expect(getFeature('Off')).toBeChecked()
-  await importConfig(async () => '[Renderer]\nbackend=1\n')
-  await screen.findByText(/Filled 0 fields/)
-  expect(getFeature('Off')).toBeChecked()
-})
+  it('keeps an answer when the imported file does not contain that setting', async () => {
+    emulator.name = 'Eden'
+    definitions[1].name = 'disk_shader_cache'
+    await prepareForm(kind)
+    fireEvent.click(getFeature('Off'))
+    expect(getFeature('Off')).toBeChecked()
+    await importConfig(async () => '[Renderer]\nbackend=1\n')
+    await screen.findByText(/Filled 0 fields/)
+    expect(getFeature('Off')).toBeChecked()
+  })
 
-it('asks to review only required fields that are still empty after an import', async () => {
-  emulator.name = 'Eden'
-  definitions[1].isRequired = true
-  const audio = customField(13, CustomFieldType.TEXT, { label: 'Audio', isRequired: true })
-  definitions.push({ ...audio, emulator, category: null })
-  await prepareForm('handheld')
-  await importConfig(async () => '[Renderer]\nbackend=1\n')
-  expect(await screen.findByText(/Missing:/)).toHaveTextContent('Missing: Audio.')
-  expect(toast.info).toHaveBeenCalledExactlyOnceWith('Review manually: Audio')
+  it('asks to review only required fields that are still empty after an import', async () => {
+    emulator.name = 'Eden'
+    definitions[1].isRequired = true
+    const audio = customField(13, CustomFieldType.TEXT, { label: 'Audio', isRequired: true })
+    definitions.push({ ...audio, emulator, category: null })
+    await prepareForm(kind)
+    await importConfig(async () => '[Renderer]\nbackend=1\n')
+    expect(await screen.findByText(/Missing:/)).toHaveTextContent('Missing: Audio.')
+    expect(toast.info).toHaveBeenCalledExactlyOnceWith('Review manually: Audio')
+  })
 })

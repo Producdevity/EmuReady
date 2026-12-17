@@ -135,8 +135,14 @@ export const superAdminNavItems: AdminNavItem[] = [
     description: 'Edit and manage all handheld reports.',
   },
   {
+    href: ADMIN_ROUTES.MANAGE_PC_LISTINGS,
+    label: 'Manage PC Reports',
+    exact: false,
+    description: 'Edit and manage all PC reports.',
+  },
+  {
     href: ADMIN_ROUTES.PROCESSED_LISTINGS,
-    label: 'Processed Reports',
+    label: 'Handheld Processed Reports',
     exact: true,
     description: 'View approved and rejected handheld reports.',
   },
