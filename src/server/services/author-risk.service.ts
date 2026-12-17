@@ -286,7 +286,7 @@ export async function computeAuthorRiskProfiles(
 
     // NEGATIVE_TRUST_SCORE
     const trustScore = trustScores.get(authorId) ?? 0
-    // TODO: Replace fixed trust-score thresholds with an account-history calibrated risk model.
+    // TODO(EMU-149): calibrate these thresholds against account history.
     if (trustScore < -50) {
       signals.push(
         createSignal(
@@ -318,7 +318,7 @@ export async function computeAuthorRiskProfiles(
 
     // PREVIOUSLY_REJECTED
     const rejectedCount = rejectionCounts.get(authorId) ?? 0
-    // TODO: Weight rejection history against author reputation and approved contribution history.
+    // TODO(EMU-149): weigh rejections against approved contributions.
     if (rejectedCount >= 6) {
       signals.push(
         createSignal(

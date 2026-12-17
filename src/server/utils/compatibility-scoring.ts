@@ -88,7 +88,7 @@ export const SCORING_CONFIG = {
     totalCap: 20, // Hard cap on total verification boost
   },
   trust: {
-    // TODO: maybe lower this since so many new users joined
+    // TODO(EMU-149): check this cap against current trust scores.
     maxBoost: 5, // Max points from user trust score
     multiplier: 0.1, // Trust score * multiplier = points (e.g., 50 trust = 5 points)
   },

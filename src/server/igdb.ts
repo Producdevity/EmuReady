@@ -176,8 +176,7 @@ export function isAdultContent(game: IGDBGame): boolean {
   // Check if game has adult themes
   if (game.themes?.some((theme) => IGDB_ADULT_THEME_IDS.includes(theme.id))) return true
 
-  // TODO: Check age ratings (PEGI 18, ESRB M/AO, etc.)
-  // TODO: This would require fetching age_ratings data
+  // TODO(EMU-63): also check age ratings (PEGI 18, ESRB M/AO).
 
   return false
 }

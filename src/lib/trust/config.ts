@@ -69,7 +69,7 @@ export const TRUST_ACTIONS = {
   },
 } as const
 
-// TODO: come up with better names
+// TODO(EMU-149): level names are not final.
 export const TRUST_LEVELS = [
   { name: 'Newcomer', minScore: 0 },
   { name: 'Contributor', minScore: 100 },

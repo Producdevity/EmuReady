@@ -33,7 +33,7 @@
     "docs:generate": "tsx src/scripts/api/generate-api-docs.ts",
     "docs:watch": "nodemon --watch src/server/api/routers/mobile --watch src/features --watch src/schemas --exec \"pnpm docs:generate\"",
     "format": "prettier --write .",
-    "lint": "oxlint",
+    "lint": "oxlint && node scripts/checks/todo-issues.mjs",
     "lint:fix": "oxlint --fix",
     "prepare": "husky",
     "prepare-deploy": "pnpm format && pnpm lint && pnpm types && pnpm test && pnpm build",

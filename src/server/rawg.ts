@@ -60,7 +60,6 @@ async function makeRequest<T>(endpoint: string, params: Record<string, string> =
   }
 }
 
-// TODO: benchmark this scoring algorithm, it may need adjustments
 export async function searchGames(
   query: string,
   page = 1,

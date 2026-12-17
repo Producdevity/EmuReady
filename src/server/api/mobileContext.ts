@@ -204,7 +204,7 @@ const mt = initTRPC.context<typeof createMobileTRPCFetchContext>().create({
 export const createMobileTRPCRouter = mt.router
 
 const mobileRateLimitMiddleware = mt.middleware(async ({ ctx, next }) => {
-  // TODO: start forcing api key usage when base rate limit is reached
+  // TODO(EMU-125): decide whether an API key raises the rate limit.
   if (ctx.apiKey) {
     const apiAccessService = new ApiAccessService(ctx.prisma)
     await apiAccessService.consumeRequest(ctx.apiKey)
