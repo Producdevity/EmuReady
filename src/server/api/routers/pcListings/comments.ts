@@ -12,6 +12,7 @@ import {
   UnpinnedCommentResultSchema,
   VoteReportCommentSchema,
 } from '@/features/reports/comments/shared/report-comment.schemas'
+import { listViewer } from '@/features/reports/list/server/report-list.service'
 import { CreatePcListingCommentSchema } from '@/schemas/pcListing'
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
 import { pcReportComments } from '@/server/api/utils/report-comments'
@@ -36,7 +37,7 @@ export const commentsRouter = createTRPCRouter({
     .input(PcCommentThreadSchema)
     .output(CommentThreadSchema)
     .query(({ ctx, input }) =>
-      pcReportComments(ctx.prisma).thread(input.pcListingId, ctx.session?.user ?? {}, input),
+      pcReportComments(ctx.prisma).thread(input.pcListingId, listViewer(ctx.session), input),
     ),
 
   edit: protectedProcedure

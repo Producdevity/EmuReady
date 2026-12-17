@@ -2,7 +2,7 @@ import { type z } from 'zod'
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
-import { canOpenReport } from '@/server/policies/report-visibility.policy'
+import { canOpenReport, type ReportViewer } from '@/server/policies/report-visibility.policy'
 import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { checkSpamContent } from '@/server/utils/spam-check'
@@ -28,14 +28,10 @@ import type {
   CommentVoteResultSchema,
 } from '../shared/report-comment.schemas'
 
-interface CommentViewer {
-  id?: string | null
-  role?: Role | null
-}
-
 interface CommentActor {
   id: string
   role: Role
+  permissions: string[]
 }
 
 interface CreateCommentInput {
@@ -68,7 +64,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
 
   async thread(
     reportId: string,
-    viewer: CommentViewer,
+    viewer: ReportViewer,
     page: z.output<typeof CommentThreadPageSchema>,
   ) {
     const visible = await this.visibleComments(reportId, viewer)
@@ -85,7 +81,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
     }
   }
 
-  async flatThread(reportId: string, viewer: CommentViewer) {
+  async flatThread(reportId: string, viewer: ReportViewer) {
     const visible = await this.visibleComments(reportId, viewer)
     const comments = flatCommentThread(visible.comments)
     const pinned = visible.report.pinnedCommentId
@@ -261,7 +257,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
     })
   }
 
-  private async visibleComments(reportId: string, viewer: CommentViewer) {
+  private async visibleComments(reportId: string, viewer: ReportViewer) {
     const report = await this.requireVisibleReport(reportId, viewer)
     const viewerId = viewer.id ?? undefined
     if (viewerId) await this.blocks.assertReportVisible(viewerId, report.authorId)
@@ -298,7 +294,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
   /** The report, unless the viewer may not open it: then it does not exist for them. */
   private async requireVisibleReport(
     reportId: string,
-    viewer: CommentViewer,
+    viewer: ReportViewer,
   ): Promise<ReportCommentContext> {
     const report = await this.requireReport(reportId)
     const visible = await canOpenReport(report, viewer, (userId) =>

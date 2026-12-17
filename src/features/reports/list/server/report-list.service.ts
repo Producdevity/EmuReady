@@ -20,13 +20,18 @@ export interface ListViewer extends ReportViewer {
 }
 
 interface ViewerSession {
-  user?: { id: string; role: Role; showNsfw?: boolean | null } | null
+  user?: { id: string; role: Role; permissions: string[]; showNsfw?: boolean | null } | null
 }
 
 /** The viewer of a web request; signed-out visitors have no id or role. */
 export function listViewer(session: ViewerSession | null | undefined): ListViewer {
   const user = session?.user
-  return { id: user?.id, role: user?.role, showNsfw: user?.showNsfw }
+  return {
+    id: user?.id,
+    role: user?.role,
+    permissions: user?.permissions,
+    showNsfw: user?.showNsfw,
+  }
 }
 
 type ViewerFilterKeys = 'userId' | 'userRole' | 'showNsfw'
@@ -149,7 +154,11 @@ export class ReportListService {
       orderBy: query.orderBy,
       take: query.take,
     })
-    return presentReports(this.viewerState, 'handheld', records, { id: viewer.id, role: null })
+    return presentReports(this.viewerState, 'handheld', records, {
+      id: viewer.id,
+      role: null,
+      permissions: null,
+    })
   }
 }
 

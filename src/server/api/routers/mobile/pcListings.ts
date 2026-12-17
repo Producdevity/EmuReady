@@ -26,6 +26,7 @@ import {
   PcGameReportsPageSchema,
 } from '@/features/reports/game-reports/shared/game-reports.schemas'
 import { createPcReportsService } from '@/features/reports/list/server/pc-reports.service'
+import { listViewer } from '@/features/reports/list/server/report-list.service'
 import {
   GetMobilePcReportsSchema,
   MobilePcReportCommentChangeSchema,
@@ -57,12 +58,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
   byId: mobilePublicProcedure
     .input(GetPcListingByIdSchema)
     .output(PcReportDetailSchema)
-    .query(({ ctx, input }) =>
-      reportDetails(ctx.prisma).pc(input.id, {
-        id: ctx.viewerId,
-        role: ctx.session?.user?.role,
-      }),
-    ),
+    .query(({ ctx, input }) => reportDetails(ctx.prisma).pc(input.id, listViewer(ctx.session))),
   /**
    * Get approved PC reports, newest first, with optional filters.
    */
@@ -106,10 +102,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     .input(PcReportCommentsSchema)
     .output(MobilePcReportCommentThreadSchema)
     .query(({ ctx, input }) =>
-      pcReportComments(ctx.prisma).flatThread(input.pcListingId, {
-        id: ctx.viewerId,
-        role: ctx.session?.user?.role,
-      }),
+      pcReportComments(ctx.prisma).flatThread(input.pcListingId, listViewer(ctx.session)),
     ),
 
   createComment: mobileProtectedProcedure
@@ -155,13 +148,12 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     .input(CreatePcListingSchema)
     .output(PcReportDetailSchema)
     .mutation(async ({ ctx, input }) => {
-      const user = ctx.session.user
       const created = await createReportCreateService(ctx.prisma).create({
         reportType: 'pc',
-        author: user,
+        author: ctx.session.user,
         report: input,
       })
-      return reportDetails(ctx.prisma).pc(created.id, { id: user.id, role: user.role })
+      return reportDetails(ctx.prisma).pc(created.id, listViewer(ctx.session))
     }),
 
   /**
@@ -186,9 +178,8 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     .input(UpdatePcListingSchema)
     .output(PcReportDetailSchema)
     .mutation(async ({ ctx, input }) => {
-      const user = ctx.session.user
-      await createReportEditService(ctx.prisma).updatePc(input, user)
-      return reportDetails(ctx.prisma).pc(input.id, { id: user.id, role: user.role })
+      await createReportEditService(ctx.prisma).updatePc(input, ctx.session.user)
+      return reportDetails(ctx.prisma).pc(input.id, listViewer(ctx.session))
     }),
 
   /**

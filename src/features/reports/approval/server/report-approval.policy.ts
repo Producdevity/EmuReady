@@ -35,6 +35,17 @@ export function assertCanChangeReportStatus(
   }
 }
 
+/** Moderators review any report, and so does anyone granted APPROVE_LISTINGS. */
+export function canReviewAnyReport(actor: {
+  role: Role | null | undefined
+  permissions: string[] | null | undefined
+}): boolean {
+  return (
+    hasRolePermission(actor.role, Role.MODERATOR) ||
+    hasPermission(actor.permissions, PERMISSIONS.APPROVE_LISTINGS)
+  )
+}
+
 export function requiresEmulatorVerification(actor: ApprovalActor, intent: ApprovalIntent) {
   return intent === 'review' && !hasRolePermission(actor.role, Role.MODERATOR)
 }

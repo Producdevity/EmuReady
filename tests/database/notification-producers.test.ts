@@ -46,7 +46,7 @@ describe('PC Reports', () => {
     const comment = await createReportCommentService(db, 'pc', createUserBlockService(db)).create({
       reportId: report.pcListing.id,
       content: 'Runs well at 4K with the shader cache enabled',
-      actor: alice,
+      actor: { ...alice, permissions: [] },
       challengeMode: 'block',
     })
     await drain()
@@ -67,7 +67,7 @@ describe('PC Reports', () => {
     await createReportCommentService(db, 'pc', createUserBlockService(db)).create({
       reportId: report.pcListing.id,
       content: 'Which driver version did you use?',
-      actor: bob,
+      actor: { ...bob, permissions: [] },
       parentId: comment.id,
       challengeMode: 'block',
     })
@@ -88,7 +88,7 @@ describe('comments', () => {
     ).create({
       reportId: report.listing.id,
       content: 'Runs well with the Vulkan backend',
-      actor: commenter,
+      actor: { ...commenter, permissions: [] },
       challengeMode: 'block',
     })
     await drain()

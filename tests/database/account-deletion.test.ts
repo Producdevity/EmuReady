@@ -18,7 +18,7 @@ import { getBackendPid, waitUntilBlockedBy } from './locks'
 const db = createPrismaClient()
 const accounts = new AccountDeletionRepository(db)
 const reportDetails = createReportDetails(db)
-const signedOut = { id: null, role: null }
+const signedOut = { id: null, role: null, permissions: null }
 const gameReports = createGameReportListService(db)
 const anonymousViewer = { userId: null, role: null, showNsfw: false }
 

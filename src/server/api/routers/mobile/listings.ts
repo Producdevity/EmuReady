@@ -20,7 +20,7 @@ import {
   GameReportsPageSchema,
   GetGameReportsPageSchema,
 } from '@/features/reports/game-reports/shared/game-reports.schemas'
-import { type ListViewer } from '@/features/reports/list/server/report-list.service'
+import { listViewer } from '@/features/reports/list/server/report-list.service'
 import {
   FeaturedHandheldReportsSchema,
   HandheldReportDetailSchema,
@@ -52,17 +52,10 @@ import {
 import { handheldReportComments } from '@/server/api/utils/report-comments'
 import { reportConfigs, reportDetails, reportLists } from '@/server/api/utils/report-reads'
 import { reportVotes } from '@/server/api/utils/report-votes'
-import { ApprovalStatus, type PrismaClient, type Role } from '@orm/client'
-
-function mobileViewer(ctx: {
-  viewerId: string | null
-  session?: { user?: { role: Role; showNsfw?: boolean | null } | null } | null
-}): ListViewer {
-  return { id: ctx.viewerId, role: ctx.session?.user?.role, showNsfw: ctx.session?.user?.showNsfw }
-}
+import { ApprovalStatus, type PrismaClient } from '@orm/client'
 
 function approvedReportsPage(
-  ctx: Parameters<typeof mobileViewer>[0] & { prisma: PrismaClient },
+  ctx: { prisma: PrismaClient; session: Parameters<typeof listViewer>[0] },
   input: GetListingsInput,
 ) {
   return reportLists(ctx.prisma).handheldDetailPage(
@@ -78,16 +71,16 @@ function approvedReportsPage(
       page: input?.page ?? 1,
       limit: input?.limit ?? 20,
     },
-    mobileViewer(ctx),
+    listViewer(ctx.session),
   )
 }
 
 /** Reads a report back the way the app shows it after a change. */
 function reportForApp(
-  ctx: Parameters<typeof mobileViewer>[0] & { prisma: PrismaClient },
+  ctx: { prisma: PrismaClient; session: Parameters<typeof listViewer>[0] },
   id: string,
 ) {
-  return reportDetails(ctx.prisma).handheld(id, mobileViewer(ctx))
+  return reportDetails(ctx.prisma).handheld(id, listViewer(ctx.session))
 }
 
 export const mobileListingsRouter = createMobileTRPCRouter({
@@ -117,7 +110,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   featured: mobilePublicProcedure
     .output(FeaturedHandheldReportsSchema)
-    .query(({ ctx }) => reportLists(ctx.prisma).bestRated(mobileViewer(ctx), 10)),
+    .query(({ ctx }) => reportLists(ctx.prisma).bestRated(listViewer(ctx.session), 10)),
 
   /**
    * Legacy: up to 100 full reports for a game. Kept for app 1.1.x (game screen and compatibility
@@ -129,7 +122,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .query(({ ctx, input }) =>
       reportLists(ctx.prisma).handheldDetailPage(
         { gameId: input.gameId, page: 1, limit: 100 },
-        { id: ctx.viewerId, role: undefined },
+        { id: ctx.viewerId, role: undefined, permissions: undefined },
       ),
     ),
 
@@ -158,7 +151,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .query(({ ctx, input }) =>
       reportLists(ctx.prisma).handheldDetailPage(
         { authorId: input.userId, approvalStatus: ApprovalStatus.APPROVED, page: 1, limit: 20 },
-        mobileViewer(ctx),
+        listViewer(ctx.session),
       ),
     ),
 
@@ -232,7 +225,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .input(HandheldReportCommentsSchema)
     .output(FlatCommentThreadSchema)
     .query(({ ctx, input }) =>
-      handheldReportComments(ctx.prisma).flatThread(input.listingId, mobileViewer(ctx)),
+      handheldReportComments(ctx.prisma).flatThread(input.listingId, listViewer(ctx.session)),
     ),
 
   /**
@@ -279,7 +272,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .input(GetListingEmulatorConfigSchema)
     .output(LaunchConfigSchema)
     .query(({ ctx, input }) =>
-      reportConfigs(ctx.prisma, 'handheld').launchConfig(input, mobileViewer(ctx)),
+      reportConfigs(ctx.prisma, 'handheld').launchConfig(input, listViewer(ctx.session)),
     ),
 
   /**
