@@ -2,7 +2,6 @@ import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import { isListedDriverValue } from '../../shared/driver-version'
 
-/** Turns the driver filename from a config file into the listed driver, when there is one. */
 export function useListedDriverValue() {
   const utils = api.useUtils()
 

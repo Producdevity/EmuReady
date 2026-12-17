@@ -58,7 +58,6 @@ interface InaccessibleProfile {
 
 export type ProfileAccessResult = AccessibleProfile | InaccessibleProfile
 
-/** Default privacy settings returned for limited-profile responses */
 export const PRIVATE_PROFILE_SETTINGS: PrivacySettings = {
   profilePublic: false,
   showVotingActivity: false,
@@ -68,10 +67,6 @@ export const PRIVATE_PROFILE_SETTINGS: PrivacySettings = {
   followingVisible: false,
 }
 
-/**
- * Checks ban status + privacy settings for a user profile in a single query.
- * Encapsulates the shared logic used by both web and mobile user profile endpoints.
- */
 export async function checkProfileAccess(
   prisma: PrismaClient,
   targetUserId: string,

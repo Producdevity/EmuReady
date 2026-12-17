@@ -121,7 +121,6 @@ export function buildCpuWhere(search?: string, brandId?: string): Prisma.CpuWher
   return where
 }
 
-// Preserves the pre-feature mobile/public CPU catalog search semantics until that API is versioned.
 function buildMobileCpuCatalogCompatibilityWhere(
   search?: string,
   brandId?: string,

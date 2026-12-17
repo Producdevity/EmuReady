@@ -5,7 +5,6 @@ import { type RouterOutput } from '@/types/trpc'
 
 type EmulatorSummary = RouterOutput['emulators']['get']['emulators'][number]
 
-/** The emulator fields that a picker or a selected-emulator card needs. */
 export interface EmulatorChoice extends Pick<EmulatorSummary, 'id' | 'name' | 'logo'> {
   systems: Pick<EmulatorSummary['systems'][number], 'id' | 'name'>[]
 }
@@ -20,7 +19,6 @@ export function useChosenEmulator(id: string | null | undefined): SelectOption |
   return query.data ? { id: query.data.id, name: query.data.name } : null
 }
 
-/** Every emulator, or only the ones that support a system. */
 export function useEmulatorOptions(systemId?: string): RemoteOptions<EmulatorOption> {
   const utils = api.useUtils()
 

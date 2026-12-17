@@ -4,7 +4,6 @@ import {
 } from '@/server/persistence/prisma.repository'
 import { clearNotificationDeliveries } from '@orm/sql'
 
-// The delivery records of events being processed. insertNotifications writes them.
 export class NotificationDeliveryRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
     super(prisma)
@@ -15,7 +14,6 @@ export class NotificationDeliveryRepository extends PrismaRepository {
     return this.prisma.notificationDelivery.count({ where: { eventId } })
   }
 
-  // Deletes the event's records in batches; returns the number deleted.
   async clear(eventId: string, batchSize: number): Promise<number> {
     let deleted = 0
     for (;;) {

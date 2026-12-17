@@ -162,7 +162,6 @@ beforeEach(() => {
     .mockResolvedValue(true)
 })
 
-// The standard lane claims the events; the bulk lane claims nothing unless given its own.
 function claimReturns(
   events: ClaimedNotificationEvent[],
   bulkEvents: ClaimedNotificationEvent[] = [],
@@ -495,7 +494,6 @@ describe('NotificationWorker lifecycle', () => {
 
     await vi.advanceTimersByTimeAsync(ms.seconds(8))
     expect(claim).toHaveBeenCalledTimes(6)
-    // One log per lane and failure streak.
     expect(
       vi
         .mocked(logger.error)

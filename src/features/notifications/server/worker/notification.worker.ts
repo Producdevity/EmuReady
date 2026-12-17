@@ -39,7 +39,6 @@ const EVENT_RETENTION_DAYS = {
   [NotificationEventStatus.DONE]: 30,
   [NotificationEventStatus.FAILED]: 90,
 } as const
-// Read notifications are deleted this long after their last event; unread ones are kept.
 const READ_NOTIFICATION_RETENTION_MONTHS = 6
 const NOTIFICATION_RETENTION_BATCH_SIZE = 5000
 
@@ -98,7 +97,6 @@ export class NotificationWorker {
     this.schedule('retention', RETENTION_INTERVAL_MS, () => this.retentionTick())
   }
 
-  // Stops claiming new batches and resolves once the batches in progress have finished.
   async stop(): Promise<void> {
     this.stopRequested = true
     this.started = false
@@ -107,7 +105,6 @@ export class NotificationWorker {
     await Promise.all(this.running.values())
   }
 
-  // Claims and processes one batch per lane. Returns the number of events claimed.
   async runOnce(): Promise<number> {
     let claimed = 0
     for (const lane of Object.keys(CLAIM_LANES) as ClaimLane[]) {
@@ -176,7 +173,6 @@ export class NotificationWorker {
     return claimed.length
   }
 
-  // Runs tick after delayMs, then again after the delay it returns, until the worker stops.
   private schedule(loop: Loop, delayMs: number, tick: () => Promise<number>): void {
     if (this.stopRequested) return
     const timer = setTimeout(() => {
@@ -192,7 +188,6 @@ export class NotificationWorker {
     this.timers.set(loop, timer)
   }
 
-  // Returns the delay before the lane's next claim.
   private async claimTick(lane: ClaimLane): Promise<number> {
     try {
       const claimed = await this.runLane(lane)

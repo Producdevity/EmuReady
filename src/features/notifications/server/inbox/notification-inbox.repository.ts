@@ -93,7 +93,6 @@ export class NotificationInboxRepository extends PrismaRepository {
     })
   }
 
-  // Deletes one batch of read notifications past their retention; returns the number deleted.
   async deleteRead(retentionMonths: number, batchSize: number): Promise<number> {
     const [row] = await this.prisma.$queryRawTyped(
       deleteReadNotifications(retentionMonths, batchSize),

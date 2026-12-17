@@ -42,7 +42,6 @@ export const NOTIFICATION_CATEGORY_BY_TYPE: Record<NotificationType, Notificatio
   [NotificationType.FOLLOWED_USER_NEW_PC_LISTING]: NotificationCategory.SOCIAL,
 }
 
-// Legacy rows may still hold these alias types; new rows and preferences never do.
 const CANONICAL_TYPE_BY_ALIAS: Partial<Record<NotificationType, NotificationType>> = {
   [NotificationType.COMMENT_ON_LISTING]: NotificationType.LISTING_COMMENT,
   [NotificationType.REPLY_TO_COMMENT]: NotificationType.COMMENT_REPLY,
@@ -60,11 +59,9 @@ export interface NotificationPreferenceItem {
   type: NotificationType
   label: string
   description: string
-  // Omitted means everyone.
   audience?: NotificationPreferenceAudience
 }
 
-// Types that stay off until the user turns them on. Every other type is on by default.
 const OFF_BY_DEFAULT_TYPES: ReadonlySet<NotificationType> = new Set([
   NotificationType.NEW_DEVICE_LISTING,
   NotificationType.NEW_SOC_LISTING,
@@ -76,7 +73,6 @@ export function isInAppEnabledByDefault(type: NotificationType): boolean {
   return !OFF_BY_DEFAULT_TYPES.has(type)
 }
 
-// The types offered as preferences, in display order. Only types an event produces are listed.
 export const NOTIFICATION_PREFERENCE_ITEMS: readonly NotificationPreferenceItem[] = [
   {
     type: NotificationType.LISTING_COMMENT,
@@ -191,7 +187,6 @@ export const NOTIFICATION_PREFERENCE_ITEMS: readonly NotificationPreferenceItem[
   },
 ]
 
-// Category headings, in display order.
 export const NOTIFICATION_CATEGORY_DETAILS: readonly {
   category: NotificationCategory
   title: string

@@ -11,7 +11,6 @@ export interface UserOption extends SelectOption {
   user: UserSummary
 }
 
-/** For staff screens: finds users by name or email. */
 export function useUserOptions(minRole?: Role): RemoteOptions<UserOption> {
   const utils = api.useUtils()
 
