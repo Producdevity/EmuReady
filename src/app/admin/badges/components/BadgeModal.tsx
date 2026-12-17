@@ -57,7 +57,6 @@ export default function BadgeModal(props: Props) {
 
   const isActive = useWatch({ control: form.control, name: 'isActive' })
 
-  // Update form values when badge prop changes
   useEffect(() => {
     if (badge) {
       form.reset({

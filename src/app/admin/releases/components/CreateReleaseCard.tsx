@@ -109,7 +109,6 @@ export default function CreateReleaseCard() {
         })
       }
 
-      // Reset form (keep channel)
       setVersionCode('')
       setVersionName('')
       setFileKey('')
@@ -117,9 +116,7 @@ export default function CreateReleaseCard() {
       setSizeBytes('')
       setNotes('')
       setFile(null)
-    } catch {
-      // Errors surfaced by toasts in mutations
-    }
+    } catch {}
   }
 
   const handleDragOver = useCallback((ev: DragEvent<HTMLDivElement>) => {

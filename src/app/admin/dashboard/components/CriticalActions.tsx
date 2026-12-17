@@ -31,7 +31,6 @@ const ACTION_ICONS: Record<ActivityTypes.PendingApproval['type'], LucideIcon> = 
 export function CriticalActions(props: Props) {
   if (props.actions.length === 0) return null
 
-  // Group actions by type
   const groupedActions = props.actions.reduce(
     (acc, action) => {
       if (!acc[action.type]) acc[action.type] = []

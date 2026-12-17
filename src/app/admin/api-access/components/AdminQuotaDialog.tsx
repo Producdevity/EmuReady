@@ -131,9 +131,7 @@ function QuotaForm(props: FormProps) {
                   expiresAt: normalizedExpiration.iso,
                 })
                 props.onClose()
-              } catch {
-                // Error messages handled upstream
-              }
+              } catch {}
             }}
             disabled={props.isSubmitting}
           >

@@ -80,7 +80,6 @@ function AdminUsersClientPage() {
     storageKey: storageKeys.columnVisibility.adminUsers,
   })
 
-  // Modal state from URL
   const userIdFromUrl = searchParams.get('userId')
   const [selectedUserForRole, setSelectedUserForRole] = useState<UserForModal | null>(null)
   const [selectedUserForBadge, setSelectedUserForBadge] = useState<{
@@ -89,7 +88,6 @@ function AdminUsersClientPage() {
     email: string
   } | null>(null)
 
-  // Get current user permissions
   const currentUserQuery = api.users.me.useQuery()
   const canManageUsers = currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_USERS)
   const canManageBadges = currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_BADGES)
@@ -457,7 +455,6 @@ function AdminUsersClientPage() {
         onClose={() => setSelectedUserForBadge(null)}
         user={selectedUserForBadge}
         onSuccess={() => {
-          // Refresh user data if needed
           usersQuery.refetch().catch(console.error)
         }}
       />

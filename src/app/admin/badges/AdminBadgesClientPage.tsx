@@ -102,7 +102,6 @@ export default function AdminBadgesClientPage() {
   })
   const confirm = useConfirmDialog()
 
-  // Fetch badges
   const badgesQuery = api.badges.get.useQuery({
     limit: table.limit,
     page: table.page,
@@ -112,10 +111,8 @@ export default function AdminBadgesClientPage() {
     sortDirection: table.sortDirection || 'desc',
   })
 
-  // Fetch stats
   const statsQuery = api.badges.stats.useQuery()
 
-  // Mutations
   const deleteBadgeMutation = api.badges.delete.useMutation({
     onSuccess: () => {
       toast.success('Badge deleted successfully')
@@ -164,12 +161,10 @@ export default function AdminBadgesClientPage() {
 
     if (!confirmed) return
 
-    // Using Promise.all for better performance when deleting multiple badges
     try {
       await Promise.all(badgeIds.map((badgeId) => deleteBadgeMutation.mutateAsync({ id: badgeId })))
       setSelectedBadgeIds([])
     } catch (error) {
-      // Individual errors are handled by the mutation's onError callback
       console.error('Some deletions failed:', error)
     }
   }

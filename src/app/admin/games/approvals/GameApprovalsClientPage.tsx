@@ -113,11 +113,9 @@ function GameApprovalsClientPage() {
   })
   const confirm = useConfirmDialog()
 
-  // Image preview state
   const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false)
   const [selectedGameForImagePreview, setSelectedGameForImagePreview] = useState<Game | null>(null)
 
-  // Bulk selection state
   const [selectedGameIds, setSelectedGameIds] = useState<string[]>([])
 
   const table = useAdminTable<GameSortField>({
@@ -149,7 +147,6 @@ function GameApprovalsClientPage() {
   const userQuery = api.users.me.useQuery()
   const isSuperAdmin = hasRolePermission(userQuery.data?.role, Role.SUPER_ADMIN)
 
-  // Mutation for approving/rejecting games
   const utils = api.useUtils()
   const approveGameMutation = api.games.approveGame.useMutation({
     onSuccess: async (data) => {
@@ -198,7 +195,6 @@ function GameApprovalsClientPage() {
     },
   })
 
-  // Bulk selection handlers
   const handleSelectAllGames = (selected: boolean) => {
     setSelectedGameIds(selected ? filteredGames.map((g) => g.id) : [])
   }
@@ -263,7 +259,6 @@ function GameApprovalsClientPage() {
             : ApprovalStatus.REJECTED,
       })
     } catch (error) {
-      // Error handling is done in onError callback
       console.error('Error processing game approval/rejection:', error)
     }
   }

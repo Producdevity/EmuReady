@@ -30,12 +30,10 @@ function ViewConfigButton(props: Props) {
     }
   } | null>(null)
 
-  // Get current user to check permissions
   const currentUserQuery = api.users.me.useQuery()
   const isAdmin = roleIncludesRole(currentUserQuery.data?.role, Role.ADMIN)
   const isDeveloper = roleIncludesRole(currentUserQuery.data?.role, Role.DEVELOPER)
 
-  // Check if user is a verified developer for this emulator
   const verifiedDeveloperQuery = api.users.isVerifiedDeveloper.useQuery(
     { emulatorId: props.emulatorId },
     {

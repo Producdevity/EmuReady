@@ -93,10 +93,8 @@ function AdminPermissionLogsClientPage() {
     storageKey: storageKeys.columnVisibility.adminPermissionLogs,
   })
 
-  // Get permission logs stats
   const statsQuery = api.permissionLogs.stats.useQuery()
 
-  // Get permission logs
   const logsQuery = api.permissionLogs.get.useQuery({
     page: table.page,
     limit: table.limit,

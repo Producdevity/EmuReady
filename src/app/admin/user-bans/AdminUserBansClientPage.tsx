@@ -106,7 +106,6 @@ function AdminUserBansClientPage() {
     if (queryBanUserId) router.replace('/admin/user-bans')
   }
 
-  // Get current user data to check permissions
   const currentUserQuery = api.users.me.useQuery(undefined, {
     enabled: !!clerkUser,
   })

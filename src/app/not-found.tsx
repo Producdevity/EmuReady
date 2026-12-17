@@ -11,7 +11,6 @@ export default function NotFound() {
   const pathname = usePathname()
   const router = useRouter()
 
-  // Track 404 errors
   useEffect(() => {
     trackEvent('page_not_found', {})
     console.error('404 error: Page not found')

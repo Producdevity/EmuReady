@@ -63,7 +63,7 @@ export function GameEditForm(props: Props) {
       bannerUrl: props.game.bannerUrl || '',
       isErotic: props.game.isErotic ?? false,
     },
-    mode: 'onChange', // Enable validation on change to track form state
+    mode: 'onChange',
   })
 
   const [systemId, gameTitle, imageUrl, boxartUrl, bannerUrl] = useWatch({

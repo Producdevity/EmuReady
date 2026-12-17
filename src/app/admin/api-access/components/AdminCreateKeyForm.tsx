@@ -128,9 +128,7 @@ export function AdminCreateKeyForm(props: Props) {
       setFormState(DEFAULT_ADMIN_FORM_STATE)
       setSavedQuotas(DEFAULT_SAVED_QUOTAS)
       setDateError(null)
-    } catch {
-      // Error messages handled upstream
-    }
+    } catch {}
   }
 
   return (

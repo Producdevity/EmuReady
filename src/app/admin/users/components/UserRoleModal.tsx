@@ -25,7 +25,6 @@ interface Props {
 const assignableRoles: Role[] = [Role.USER, Role.AUTHOR, Role.MODERATOR, Role.DEVELOPER, Role.ADMIN]
 
 function UserRoleModal(props: Props) {
-  // Get current user to check if they're SUPER_ADMIN
   const userQuery = api.users.me.useQuery()
   const utils = api.useUtils()
 
@@ -40,7 +39,6 @@ function UserRoleModal(props: Props) {
   const updateRoleMutation = api.users.updateRole.useMutation({
     onSuccess: () => {
       toast.success(`Role updated to ${role}`)
-      // Refetch both the users list and current user data
       utils.users.get.invalidate().catch(console.error)
       utils.users.me.invalidate().catch(console.error)
       props.onClose()

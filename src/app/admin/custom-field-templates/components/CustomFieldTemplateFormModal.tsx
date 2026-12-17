@@ -383,7 +383,6 @@ function TemplateForm(props: FormProps) {
         newErrors[`field-${index}-label`] = 'Field label must be 100 characters or less'
       }
 
-      // Validate placeholder for text fields
       if (
         (field.type === CustomFieldType.TEXT ||
           field.type === CustomFieldType.TEXTAREA ||
@@ -394,7 +393,6 @@ function TemplateForm(props: FormProps) {
         newErrors[`field-${index}-placeholder`] = 'Placeholder must be 200 characters or less'
       }
 
-      // Validate range fields
       if (field.type === CustomFieldType.RANGE) {
         const min = field.rangeMin ?? 0
         const max = field.rangeMax ?? 100
@@ -476,7 +474,6 @@ function TemplateForm(props: FormProps) {
         placeholder: supportsPlaceholder(field.type) ? field.placeholder || undefined : undefined,
         isRequired: field.isRequired,
         displayOrder: index,
-        // Range-specific fields
         rangeMin: field.type === CustomFieldType.RANGE ? field.rangeMin : undefined,
         rangeMax: field.type === CustomFieldType.RANGE ? field.rangeMax : undefined,
         rangeUnit: field.type === CustomFieldType.RANGE ? field.rangeUnit : undefined,
@@ -713,7 +710,6 @@ function TemplateForm(props: FormProps) {
                     value={field.name}
                     onChange={(ev) => {
                       const newName = ev.target.value
-                      // Auto-generate label if user hasn't manually edited it
                       if (!field.userEditedLabel && newName) {
                         const words = newName
                           .split('_')
@@ -758,7 +754,6 @@ function TemplateForm(props: FormProps) {
                     value={field.label}
                     onChange={(ev) => {
                       const newLabel = ev.target.value
-                      // Auto-generate name only if user hasn't manually edited it
                       if (!field.userEditedName && newLabel) {
                         updateField(fieldIndex, {
                           label: newLabel,

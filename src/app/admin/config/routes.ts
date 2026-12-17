@@ -1,13 +1,10 @@
 export const ADMIN_ROUTES = {
-  // Dashboard
   DASHBOARD: '/admin',
 
-  // Approvals
   GAME_APPROVALS: '/admin/games/approvals',
   LISTING_APPROVALS: '/admin/approvals',
   PC_LISTING_APPROVALS: '/admin/pc-listing-approvals',
 
-  // Management
   GAMES: '/admin/games',
   SYSTEMS: '/admin/systems',
   EMULATORS: '/admin/emulators',
@@ -17,7 +14,6 @@ export const ADMIN_ROUTES = {
   SOCS: '/admin/socs',
   BRANDS: '/admin/brands',
 
-  // Users & Permissions
   USERS: '/admin/users',
   USER_BANS: '/admin/user-bans',
   PERMISSIONS: '/admin/permissions',
@@ -26,28 +22,23 @@ export const ADMIN_ROUTES = {
   VERIFIED_DEVELOPERS: '/admin/verified-developers',
   BADGES: '/admin/badges',
 
-  // Tools
   TITLE_ID_TOOLS: '/admin/title-id-tools',
   API_ACCESS: '/admin/api-access',
   API_ACCESS_DEV: '/admin/api-access/developer',
 
-  // Reports
   REPORTS: '/admin/reports',
   TRUST_LOGS: '/admin/trust-logs',
   PERFORMANCE: '/admin/performance',
   ANDROID_RELEASES: '/admin/releases',
   ENTITLEMENTS: '/admin/entitlements',
 
-  // Listings
   MANAGE_LISTINGS: '/admin/listings',
   MANAGE_PC_LISTINGS: '/admin/pc-listings',
   PROCESSED_LISTINGS: '/admin/processed-listings',
   PC_PROCESSED_LISTINGS: '/admin/pc-processed-listings',
 
-  // Custom Fields
   FIELD_TEMPLATES: '/admin/custom-field-templates',
 
-  // Investigation
   VOTE_INVESTIGATION: '/admin/vote-investigation',
 } as const
 
