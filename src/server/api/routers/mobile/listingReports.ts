@@ -22,6 +22,7 @@ export const mobileListingReportsRouter = createMobileTRPCRouter({
       ),
     ),
 
+  /** Whether a user's reports have been flagged, so the app can show a warning. */
   checkUserHasReports: mobilePublicProcedure
     .input(FlaggedAuthorSchema)
     .output(AuthorFlagCheckSchema)
