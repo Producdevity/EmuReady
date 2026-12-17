@@ -149,8 +149,6 @@ export function PcReportDetails(props: { report: PcReport }) {
     onError: (error) => reportVoteError(error, report.id),
   })
   const deleteMutation = api.pcListings.delete.useMutation()
-  const upVotes = report.upvotes ?? 0
-
   return (
     <ReportDetailsView
       reportType="pc"
@@ -163,8 +161,8 @@ export function PcReportDetails(props: { report: PcReport }) {
         remove: () => deleteMutation.mutateAsync({ id: report.id }),
         isDeleting: deleteMutation.isPending,
       }}
-      upVotes={upVotes}
-      totalVotes={upVotes + (report.downvotes ?? 0)}
+      upVotes={report.upVotes}
+      totalVotes={report.totalVotes}
       hardwareTitle="PC Specifications"
       hardware={[
         {

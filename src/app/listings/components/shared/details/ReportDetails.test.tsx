@@ -73,6 +73,7 @@ function baseReport(status: ApprovalStatus) {
     isVerifiedDeveloper: false,
     upVotes: 3,
     downVotes: 1,
+    totalVotes: 4,
     game: {
       id: 'game-id',
       status: ApprovalStatus.APPROVED,
@@ -120,21 +121,10 @@ function handheld(status: ApprovalStatus): HandheldReport {
   return {
     ...baseReport(status),
     deviceId: 'Odin 2-id',
-    totalVotes: 4,
-    author: { id: authorId, name: 'Report Author', profileImage: null, verifiedDeveloperFor: [] },
+    author: { id: authorId, name: 'Report Author', profileImage: null },
     device: {
       ...part('Odin 2'),
-      socId: 'soc-id',
-      soc: {
-        id: 'soc-id',
-        createdAt,
-        name: 'Snapdragon 8 Gen 2',
-        manufacturer: 'Qualcomm',
-        architecture: null,
-        processNode: null,
-        cpuCores: null,
-        gpuModel: null,
-      },
+      soc: { id: 'soc-id', name: 'Snapdragon 8 Gen 2' },
     },
     _count: { votes: 4, comments: 0 },
   }
@@ -143,7 +133,6 @@ function handheld(status: ApprovalStatus): HandheldReport {
 function pc(status: ApprovalStatus): PcReport {
   return {
     ...baseReport(status),
-    updatedAt: createdAt,
     author: { id: authorId, name: 'Report Author', profileImage: null },
     cpuId: 'Ryzen 7-id',
     cpu: part('Ryzen 7'),
@@ -152,9 +141,7 @@ function pc(status: ApprovalStatus): PcReport {
     memorySize: 32,
     os: PcOs.LINUX,
     osVersion: 'Fedora 41',
-    upvotes: 3,
-    downvotes: 1,
-    _count: { reports: 0, votes: 4, comments: 0 },
+    _count: { votes: 4, comments: 0 },
   }
 }
 
