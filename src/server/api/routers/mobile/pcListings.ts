@@ -50,10 +50,6 @@ import { reportDetails } from '@/server/api/utils/report-reads'
 import { reportVotes } from '@/server/api/utils/report-votes'
 
 export const mobilePcListingsRouter = createMobileTRPCRouter({
-  /**
-   * Get a single PC listing by ID (mobile)
-   * Matches web visibility rules and returns materialized stats + userVote
-   */
   byId: mobilePublicProcedure
     .input(GetPcListingByIdSchema)
     .output(PcReportDetailSchema)
@@ -63,9 +59,6 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
         role: ctx.session?.user?.role,
       }),
     ),
-  /**
-   * Get approved PC reports, newest first, with optional filters.
-   */
   get: mobilePublicProcedure
     .input(GetMobilePcReportsSchema)
     .output(MobilePcReportsPageSchema)
@@ -177,11 +170,6 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       ),
     ),
 
-  /**
-   * Change the performance, memory, operating system, notes and custom fields of a PC report. The
-   * game, CPU, GPU and emulator are fixed once a report exists; a request that contains them is
-   * refused.
-   */
   update: mobileProtectedProcedure
     .input(UpdatePcListingSchema)
     .output(PcReportDetailSchema)
@@ -191,9 +179,6 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       return reportDetails(ctx.prisma).pc(input.id, { id: user.id, role: user.role })
     }),
 
-  /**
-   * Get CPUs for PC compatibility report filters.
-   */
   cpus: mobilePublicProcedure
     .input(MobilePcListingCpusSchema)
     .output(MobilePcListingCpuResponseSchema)
@@ -201,9 +186,6 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       createCpuService(ctx.prisma).pcListingMobileCpuCompatibility(input),
     ),
 
-  /**
-   * Get GPUs for PC compatibility report filters.
-   */
   gpus: mobilePublicProcedure
     .input(MobilePcListingGpusSchema)
     .output(MobilePcListingGpuResponseSchema)

@@ -31,7 +31,6 @@ export const verifiedDevelopersRouter = createTRPCRouter({
         ...(emulatorFilter && { emulatorId: emulatorFilter }),
       }
 
-      // Add search functionality
       if (search && search.trim().length > 0) {
         const searchTerm = search.trim()
         where.OR = [
@@ -90,7 +89,6 @@ export const verifiedDevelopersRouter = createTRPCRouter({
 
       if (!user) return ResourceError.user.notFound()
 
-      // Check if user has DEVELOPER role or higher
       if (!hasRolePermission(user.role, Role.DEVELOPER)) {
         return ResourceError.verifiedDeveloper.userMustBeDeveloper(
           user.name || user.email,
@@ -206,7 +204,6 @@ export const verifiedDevelopersRouter = createTRPCRouter({
 
       if (!emulator) return ResourceError.emulator.notFound()
 
-      // Check if this would create a duplicate (different emulator for same user)
       if (emulatorId !== verifiedDeveloper.emulatorId) {
         const existing = await ctx.prisma.verifiedDeveloper.findUnique({
           where: {

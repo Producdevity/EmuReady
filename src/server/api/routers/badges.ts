@@ -23,7 +23,6 @@ import { hasRolePermission } from '@/utils/permissions'
 import { type Prisma, Role } from '@orm/client'
 
 export const badgesRouter = createTRPCRouter({
-  // Get all badges (admin only)
   get: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
     .input(GetBadgesSchema)
     .query(async ({ ctx, input }) => {
@@ -39,7 +38,6 @@ export const badgesRouter = createTRPCRouter({
 
       const where: Prisma.BadgeWhereInput = {}
 
-      // Apply search filter
       if (search && search.trim() !== '') {
         where.OR = [
           { name: { contains: search, mode: 'insensitive' } },
@@ -47,12 +45,10 @@ export const badgesRouter = createTRPCRouter({
         ]
       }
 
-      // Apply active filter
       if (isActive !== undefined) {
         where.isActive = isActive
       }
 
-      // Build order by
       const orderBy: Prisma.BadgeOrderByWithRelationInput = {
         [sortField]: sortDirection,
       }
@@ -85,7 +81,6 @@ export const badgesRouter = createTRPCRouter({
       }
     }),
 
-  // Get badge by ID (admin only)
   byId: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
     .input(GetBadgeSchema)
     .query(async ({ ctx, input }) => {
@@ -107,11 +102,9 @@ export const badgesRouter = createTRPCRouter({
       return badge || ResourceError.badge.notFound()
     }),
 
-  // Create badge (admin only)
   create: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
     .input(CreateBadgeSchema)
     .mutation(async ({ ctx, input }) => {
-      // Check if badge name already exists
       const existingBadge = await ctx.prisma.badge.findUnique({
         where: { name: input.name },
         select: { id: true },
@@ -131,13 +124,11 @@ export const badgesRouter = createTRPCRouter({
       })
     }),
 
-  // Update badge (admin only)
   update: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
     .input(UpdateBadgeSchema)
     .mutation(async ({ ctx, input }) => {
       const { id, ...updateData } = input
 
-      // Check if badge exists
       const existingBadge = await ctx.prisma.badge.findUnique({
         where: { id },
         select: { id: true, name: true },
@@ -145,7 +136,6 @@ export const badgesRouter = createTRPCRouter({
 
       if (!existingBadge) return ResourceError.badge.notFound()
 
-      // Check if name is being updated and conflicts with another badge
       if (updateData.name && updateData.name !== existingBadge.name) {
         const exists = await ctx.prisma.badge.findUnique({
           where: { name: updateData.name },
@@ -165,11 +155,9 @@ export const badgesRouter = createTRPCRouter({
       })
     }),
 
-  // Delete badge (admin only)
   delete: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
     .input(DeleteBadgeSchema)
     .mutation(async ({ ctx, input }) => {
-      // Check if badge exists
       const existingBadge = await ctx.prisma.badge.findUnique({
         where: { id: input.id },
         select: { id: true, _count: { select: { userBadges: true } } },
@@ -177,7 +165,6 @@ export const badgesRouter = createTRPCRouter({
 
       if (!existingBadge) return ResourceError.badge.notFound()
 
-      // Check if badge is assigned to any users
       if (existingBadge._count.userBadges > 0) {
         return ResourceError.badge.inUse(existingBadge._count.userBadges)
       }
@@ -187,7 +174,6 @@ export const badgesRouter = createTRPCRouter({
       return { success: true }
     }),
 
-  // Get badge stats (admin only)
   stats: viewStatisticsProcedure.query(async ({ ctx }) => {
     const [total, active, inactive, totalAssignments] = await Promise.all([
       ctx.prisma.badge.count(),
@@ -204,13 +190,11 @@ export const badgesRouter = createTRPCRouter({
     }
   }),
 
-  // Assign badge to user (admin only)
   assignToUser: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
     .input(AssignBadgeToUserSchema)
     .mutation(async ({ ctx, input }) => {
       const { userId, badgeId, notes, color } = input
 
-      // Check if user exists
       const user = await ctx.prisma.user.findUnique({
         where: { id: userId },
         select: { id: true, name: true },
@@ -218,7 +202,6 @@ export const badgesRouter = createTRPCRouter({
 
       if (!user) return ResourceError.user.notInDatabase(userId)
 
-      // Check if badge exists and is active
       const badge = await ctx.prisma.badge.findUnique({
         where: { id: badgeId },
         select: { id: true, name: true, isActive: true },
@@ -228,7 +211,6 @@ export const badgesRouter = createTRPCRouter({
 
       if (!badge.isActive) return ResourceError.badge.inactive()
 
-      // Check if user already has this badge
       const existingAssignment = await ctx.prisma.userBadge.findUnique({
         where: { userId_badgeId: { userId, badgeId } },
         select: { id: true },
@@ -252,13 +234,11 @@ export const badgesRouter = createTRPCRouter({
       })
     }),
 
-  // Remove badge from user (admin only)
   removeFromUser: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
     .input(RemoveBadgeFromUserSchema)
     .mutation(async ({ ctx, input }) => {
       const { userId, userBadgeId } = input
 
-      // Check if assignment exists and belongs to the user
       const existingAssignment = await ctx.prisma.userBadge.findUnique({
         where: { id: userBadgeId },
         select: { id: true, userId: true },
@@ -277,17 +257,14 @@ export const badgesRouter = createTRPCRouter({
       return { success: true }
     }),
 
-  // Get user badges (protected - users can see their own, admins can see any)
   getUserBadges: protectedProcedure.input(GetUserBadgesSchema).query(async ({ ctx, input }) => {
     const { userId } = input
 
-    // Check permissions - users can only see their own badges
     if (userId !== ctx.session.user.id && !hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
       return AppError.insufficientRole()
     }
 
     return await ctx.prisma.userBadge.findMany({
-      /* Only show active badges */
       where: { userId, badge: { isActive: true } },
       include: {
         badge: true,
@@ -297,13 +274,11 @@ export const badgesRouter = createTRPCRouter({
     })
   }),
 
-  // Bulk assign badges (admin only)
   bulkAssign: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
     .input(BulkAssignBadgesSchema)
     .mutation(async ({ ctx, input }) => {
       const { userIds, badgeId, notes } = input
 
-      // Check if badge exists and is active
       const badge = await ctx.prisma.badge.findUnique({
         where: { id: badgeId },
         select: { id: true, name: true, isActive: true },
@@ -313,7 +288,6 @@ export const badgesRouter = createTRPCRouter({
 
       if (!badge.isActive) return ResourceError.badge.inactive()
 
-      // Check if users exist
       const users = await ctx.prisma.user.findMany({
         where: { id: { in: userIds } },
         select: { id: true },
@@ -323,7 +297,6 @@ export const badgesRouter = createTRPCRouter({
         return AppError.badRequest('One or more users not found')
       }
 
-      // Get existing assignments to avoid duplicates
       const existingAssignments = await ctx.prisma.userBadge.findMany({
         where: {
           userId: { in: userIds },
@@ -339,7 +312,6 @@ export const badgesRouter = createTRPCRouter({
         return AppError.badRequest('All selected users already have this badge')
       }
 
-      // Create assignments
       const assignments = await ctx.prisma.userBadge.createMany({
         data: newUserIds.map((userId) => ({
           userId,
@@ -356,13 +328,11 @@ export const badgesRouter = createTRPCRouter({
       }
     }),
 
-  // Bulk remove badges (admin only)
   bulkRemove: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
     .input(BulkRemoveBadgesSchema)
     .mutation(async ({ ctx, input }) => {
       const { userIds, badgeId } = input
 
-      // Remove assignments
       const result = await ctx.prisma.userBadge.deleteMany({
         where: { userId: { in: userIds }, badgeId },
       })

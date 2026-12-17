@@ -82,7 +82,6 @@ function approvedReportsPage(
   )
 }
 
-/** Reads a report back the way the app shows it after a change. */
 function reportForApp(
   ctx: Parameters<typeof mobileViewer>[0] & { prisma: PrismaClient },
   id: string,
@@ -96,9 +95,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   driverVersions: mobilePublicProcedure.output(DriverVersionsSchema).query(getDriverVersions),
 
-  /**
-   * Get listings with pagination and filtering
-   */
   get: mobilePublicProcedure
     .input(GetListingsSchema)
     .output(MobileHandheldReportsPageSchema)
@@ -112,9 +108,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .output(MobileHandheldReportsPageSchema)
     .query(({ ctx, input }) => approvedReportsPage(ctx, input)),
 
-  /**
-   * Get featured listings
-   */
   featured: mobilePublicProcedure
     .output(FeaturedHandheldReportsSchema)
     .query(({ ctx }) => reportLists(ctx.prisma).bestRated(mobileViewer(ctx), 10)),
@@ -141,17 +134,11 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .output(GameReportsPageSchema)
     .query(({ ctx, input }) => createGameReportsService(ctx.prisma).page(input, ctx.viewerId)),
 
-  /**
-   * Get listing by ID
-   */
   byId: mobilePublicProcedure
     .input(GetListingByIdSchema)
     .output(HandheldReportDetailSchema)
     .query(({ ctx, input }) => reportForApp(ctx, input.id)),
 
-  /**
-   * Get user listings
-   */
   byUser: mobileProtectedProcedure
     .input(GetUserListingsSchema)
     .output(MobileHandheldReportsPageSchema)
@@ -162,9 +149,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       ),
     ),
 
-  /**
-   * Create a new listing
-   */
   create: mobileProtectedProcedure
     .input(CreateListingSchema)
     .output(HandheldReportDetailSchema)
@@ -177,10 +161,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       return reportForApp(ctx, created.id)
     }),
 
-  /**
-   * Change the performance, notes and custom fields of a report. The game, device and emulator are
-   * fixed once a report exists; a request that contains them is refused.
-   */
   update: mobileProtectedProcedure
     .input(UpdateListingSchema)
     .output(HandheldReportDetailSchema)
@@ -215,9 +195,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       ),
     ),
 
-  /**
-   * Get user's vote on a listing
-   */
   userVote: mobileProtectedProcedure
     .input(GetUserVoteSchema)
     .output(ReportVoteResultSchema.shape.userVote)
@@ -235,9 +212,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       handheldReportComments(ctx.prisma).flatThread(input.listingId, mobileViewer(ctx)),
     ),
 
-  /**
-   * Create a comment
-   */
   createComment: mobileProtectedProcedure
     .input(CreateHandheldCommentSchema)
     .output(MobileListingCommentSchema)
@@ -252,9 +226,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       }),
     ),
 
-  /**
-   * Update a comment
-   */
   updateComment: mobileProtectedProcedure
     .input(EditReportCommentSchema)
     .output(MobileListingCommentSchema)
@@ -262,9 +233,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       handheldReportComments(ctx.prisma).edit({ ...input, actor: ctx.session.user }),
     ),
 
-  /**
-   * Delete a comment
-   */
   deleteComment: mobileProtectedProcedure
     .input(ReportCommentIdSchema)
     .output(DeletedCommentSchema)
@@ -290,9 +258,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .output(CommentVoteResultSchema)
     .mutation(({ ctx, input }) => handheldReportComments(ctx.prisma).vote(input, ctx.session.user)),
 
-  /**
-   * Get user votes for multiple comments
-   */
   getUserCommentVotes: mobileProtectedProcedure
     .input(GetUserVotesSchema)
     .output(CommentVotesSchema)

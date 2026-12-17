@@ -19,9 +19,6 @@ import {
 import { paginate } from '@/server/utils/pagination'
 
 export const mobileDevelopersRouter = createMobileTRPCRouter({
-  /**
-   * Get current user's verified emulators
-   */
   getMyVerifiedEmulators: mobileDeveloperProcedure.query(async ({ ctx }) => {
     const verifiedDevelopers = await ctx.prisma.verifiedDeveloper.findMany({
       where: { userId: ctx.session.user.id },
@@ -32,9 +29,6 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
     return verifiedDevelopers.map((vd) => vd.emulator)
   }),
 
-  /**
-   * Check if a user is a verified developer for an emulator
-   */
   isVerifiedDeveloper: mobileProtectedProcedure
     .input(IsVerifiedDeveloperSchema)
     .query(async ({ ctx, input }) => {
@@ -50,9 +44,6 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
       return !!verifiedDeveloper
     }),
 
-  /**
-   * Verify a listing as a developer
-   */
   verifyListing: mobileDeveloperProcedure
     .input(VerifyListingSchema)
     .output(MobileDeveloperVerificationSchema)
@@ -66,9 +57,6 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
       return toHandheldVerification(verification)
     }),
 
-  /**
-   * Remove a verification
-   */
   removeVerification: mobileDeveloperProcedure
     .input(RemoveVerificationSchema)
     .output(VerificationRemovedSchema)
@@ -82,9 +70,6 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
       return { message: 'Verification removed successfully' }
     }),
 
-  /**
-   * Get verifications for a listing
-   */
   getListingVerifications: mobileDeveloperProcedure
     .input(GetListingVerificationsSchema)
     .query(async ({ ctx, input }) => {
@@ -97,9 +82,6 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
       })
     }),
 
-  /**
-   * Get current user's verifications
-   */
   getMyVerifications: mobileDeveloperProcedure
     .input(GetMyVerificationsSchema)
     .query(async ({ ctx, input }) => {

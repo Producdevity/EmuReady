@@ -34,7 +34,6 @@ export const permissionsRouter = createTRPCRouter({
 
     const offset = (page - 1) * limit
 
-    // Build where clause
     const where: Record<string, unknown> = {}
 
     if (search) {
@@ -53,7 +52,6 @@ export const permissionsRouter = createTRPCRouter({
       where.isSystem = includeSystemOnly
     }
 
-    // Execute queries
     const [permissions, total] = await Promise.all([
       ctx.prisma.permission.findMany({
         where,
@@ -103,7 +101,6 @@ export const permissionsRouter = createTRPCRouter({
   create: managePermissionsProcedure
     .input(CreatePermissionSchema)
     .mutation(async ({ ctx, input }) => {
-      // Check if permission key already exists
       const existingPermission = await ctx.prisma.permission.findUnique({
         where: { key: input.key },
       })
@@ -116,7 +113,6 @@ export const permissionsRouter = createTRPCRouter({
         data: input,
       })
 
-      // Log the action
       await ctx.prisma.permissionActionLog.create({
         data: {
           userId: ctx.session.user.id,
@@ -141,7 +137,6 @@ export const permissionsRouter = createTRPCRouter({
 
       if (!existingPermission) return ResourceError.permission.notFound()
 
-      // System permissions cannot be deleted, but can be updated
       const { id, ...updateData } = input
 
       const permission = await ctx.prisma.permission.update({
@@ -149,7 +144,6 @@ export const permissionsRouter = createTRPCRouter({
         data: updateData,
       })
 
-      // Log the action
       await ctx.prisma.permissionActionLog.create({
         data: {
           userId: ctx.session.user.id,
@@ -172,17 +166,14 @@ export const permissionsRouter = createTRPCRouter({
 
       if (!permission) return ResourceError.permission.notFound()
 
-      // Prevent deletion of system permissions
       if (permission.isSystem) return ResourceError.permission.systemCannotBeDeleted()
 
-      // Check if permission is currently assigned to any roles
       if (permission._count.rolePermissions > 0) {
         return ResourceError.permission.inUse(permission._count.rolePermissions)
       }
 
       await ctx.prisma.permission.delete({ where: { id: input.id } })
 
-      // Log the action
       await ctx.prisma.permissionActionLog.create({
         data: {
           userId: ctx.session.user.id,
@@ -226,7 +217,6 @@ export const permissionsRouter = createTRPCRouter({
   assignPermissionToRole: managePermissionsProcedure
     .input(AssignPermissionToRoleSchema)
     .mutation(async ({ ctx, input }) => {
-      // Check if assignment already exists
       const existingAssignment = await ctx.prisma.rolePermission.findUnique({
         where: {
           role_permissionId: {
@@ -240,7 +230,6 @@ export const permissionsRouter = createTRPCRouter({
         return AppError.conflict('Permission is already assigned to this role')
       }
 
-      // Verify permission exists
       const permission = await ctx.prisma.permission.findUnique({
         where: { id: input.permissionId },
       })
@@ -256,7 +245,6 @@ export const permissionsRouter = createTRPCRouter({
         include: { permission: true },
       })
 
-      // Log the action
       await ctx.prisma.permissionActionLog.create({
         data: {
           userId: ctx.session.user.id,
@@ -294,7 +282,6 @@ export const permissionsRouter = createTRPCRouter({
         },
       })
 
-      // Log the action
       await ctx.prisma.permissionActionLog.create({
         data: {
           userId: ctx.session.user.id,
@@ -308,15 +295,11 @@ export const permissionsRouter = createTRPCRouter({
       return { success: true }
     }),
 
-  /**
-   * Bulk update role permissions (replace all permissions for a role)
-   */
   bulkUpdateRolePermissions: managePermissionsProcedure
     .input(BulkUpdateRolePermissionsSchema)
     .mutation(async ({ ctx, input }) => {
       const { role, permissionIds } = input
 
-      // Verify all permissions exist
       const permissions = await ctx.prisma.permission.findMany({
         where: { id: { in: permissionIds } },
       })
@@ -325,7 +308,6 @@ export const permissionsRouter = createTRPCRouter({
         return AppError.notFound('One or more permissions')
       }
 
-      // Get current permissions for comparison
       const currentPermissions = await ctx.prisma.rolePermission.findMany({
         where: { role },
         include: { permission: true },
@@ -333,12 +315,9 @@ export const permissionsRouter = createTRPCRouter({
 
       const currentPermissionIds = currentPermissions.map((rp) => rp.permission.id)
 
-      // Use transaction for bulk update
       await ctx.prisma.$transaction(async (tx) => {
-        // Remove existing permissions
         await tx.rolePermission.deleteMany({ where: { role } })
 
-        // Add new permissions
         if (permissionIds.length > 0) {
           await tx.rolePermission.createMany({
             data: permissionIds.map((permissionId) => ({
@@ -349,7 +328,6 @@ export const permissionsRouter = createTRPCRouter({
           })
         }
 
-        // Log the bulk action
         await tx.permissionActionLog.create({
           data: {
             userId: ctx.session.user.id,
@@ -379,17 +357,14 @@ export const permissionsRouter = createTRPCRouter({
         where.isSystem = false
       }
 
-      // Get all permissions
       const permissions = await ctx.prisma.permission.findMany({
         where,
         orderBy: [{ category: 'asc' }, { label: 'asc' }],
         include: { rolePermissions: { select: { role: true } } },
       })
 
-      // Get all roles
       const roles = Object.values(Role)
 
-      // Build matrix
       const matrix = permissions.map((permission) => ({
         id: permission.id,
         key: permission.key,
@@ -423,7 +398,6 @@ export const permissionsRouter = createTRPCRouter({
       for (const rp of rolePermissions) {
         try {
           if (action === 'assign') {
-            // Check if already assigned
             const existing = await ctx.prisma.rolePermission.findUnique({
               where: {
                 role_permissionId: {
@@ -468,7 +442,6 @@ export const permissionsRouter = createTRPCRouter({
         }
       }
 
-      // Log bulk action
       await ctx.prisma.permissionActionLog.create({
         data: {
           userId: ctx.session.user.id,

@@ -61,12 +61,10 @@ export const activityRouter = createTRPCRouter({
     const service = new ActivityService(ctx.prisma)
     const { user } = ctx.session
 
-    // Check what the user can see based on role
     const canSeeUsers = roleIncludesRole(user.role, Role.MODERATOR)
     const canSeeReports = roleIncludesRole(user.role, Role.MODERATOR)
     const canSeeBans = roleIncludesRole(user.role, Role.MODERATOR)
 
-    // Fetch all data in parallel
     const [
       criticalActions,
       recentUsers,

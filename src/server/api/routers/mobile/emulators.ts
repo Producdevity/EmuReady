@@ -4,9 +4,6 @@ import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobi
 import { EmulatorsRepository } from '@/server/repositories/emulators.repository'
 
 export const mobileEmulatorsRouter = createMobileTRPCRouter({
-  /**
-   * Get emulators with search and filtering
-   */
   get: mobilePublicProcedure
     .input(GetEmulatorsSchema)
     .output(MobileEmulatorsOutputSchema)
@@ -26,9 +23,6 @@ export const mobileEmulatorsRouter = createMobileTRPCRouter({
       return emulators
     }),
 
-  /**
-   * Get emulator by ID
-   */
   byId: mobilePublicProcedure
     .input(GetEmulatorByIdSchema)
     .output(MobileEmulatorOutputSchema)

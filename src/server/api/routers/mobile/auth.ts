@@ -55,7 +55,6 @@ export const mobileAuthRouter = createMobileTRPCRouter({
     .query(async ({ ctx }) => {
       const user = ctx.session.user
 
-      // Fetch additional user data including trust score
       const userData = await ctx.prisma.user.findUnique({
         where: { id: user.id },
         select: {

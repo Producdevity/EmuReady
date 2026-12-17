@@ -6,9 +6,6 @@ import {
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 
 export const mobileCustomFieldDefinitionsRouter = createMobileTRPCRouter({
-  /**
-   * Get custom field definitions by emulator (for mobile listing creation)
-   */
   getByEmulator: mobilePublicProcedure
     .input(GetCustomFieldDefinitionsByEmulatorSchema)
     .output(MobileCustomFieldDefinitionsOutputSchema)

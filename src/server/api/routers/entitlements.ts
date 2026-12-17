@@ -21,8 +21,6 @@ import {
 import { EntitlementSource, EntitlementStatus } from '@orm/client'
 
 export const entitlementsRouter = createTRPCRouter({
-  // Returns current entitlements and a simple eligibility flag.
-  // DB wiring is added after migrations are applied and Prisma client is regenerated.
   getMy: protectedProcedure.query(async ({ ctx }) => {
     const repo = new EntitlementsRepository(ctx.prisma)
     const items = await repo.listActiveByUser(ctx.session.user.id)
@@ -101,7 +99,6 @@ export const entitlementsRouter = createTRPCRouter({
       const redirectUri =
         payload.ru || process.env.PATREON_REDIRECT_URI || `${inferredBase}/auth/patreon/callback`
       if (payload.sub !== ctx.session.user.id) return AppError.forbidden('State subject mismatch')
-      // Idempotency: if the user already has an active PATREON entitlement, succeed silently
       const already = await ctx.prisma.entitlement.findFirst({
         where: {
           userId: ctx.session.user.id,
@@ -165,7 +162,6 @@ export const entitlementsRouter = createTRPCRouter({
       }
       const repo = new EntitlementsRepository(ctx.prisma)
       await repo.grant(ctx.session.user.id, EntitlementSource.PATREON, { referenceId: undefined })
-      // Store external account mapping for auditability
       try {
         const externalId = patreon.identity.data?.id
         const email = patreon.identity.data?.attributes?.email
@@ -189,7 +185,6 @@ export const entitlementsRouter = createTRPCRouter({
       } catch (err) {
         logger.error('[entitlements] externalAccount upsert failed', err)
       }
-      // Record event for traceability
       try {
         const eventId = `oauth:${Date.now()}:${ctx.session.user.id}`
         await ctx.prisma.webhookEvent.create({

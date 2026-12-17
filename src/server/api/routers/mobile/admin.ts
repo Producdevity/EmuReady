@@ -112,9 +112,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }),
     ),
 
-  /**
-   * Get pending games for approval
-   */
   getPendingGames: mobileApproveGamesProcedure
     .input(MobileAdminGetPendingGamesSchema)
     .query(async ({ ctx, input }) => {
@@ -152,9 +149,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }
     }),
 
-  /**
-   * Approve a game
-   */
   approveGame: mobileApproveGamesProcedure
     .input(MobileAdminApproveGameSchema)
     .mutation(({ ctx, input }) =>
@@ -164,9 +158,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       ),
     ),
 
-  /**
-   * Reject a game
-   */
   rejectGame: mobileApproveGamesProcedure
     .input(MobileAdminRejectGameSchema)
     .mutation(({ ctx, input }) =>
@@ -197,9 +188,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       ),
     ),
 
-  /**
-   * Get user bans
-   */
   getUserBans: mobileManageUsersProcedure
     .input(MobileAdminGetUserBansSchema)
     .query(async ({ ctx, input }) => {
@@ -230,16 +218,12 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }
     }),
 
-  /**
-   * Create a user ban
-   */
   createUserBan: mobileManageUsersProcedure
     .input(MobileAdminCreateUserBanSchema)
     .mutation(async ({ ctx, input }) => {
       const { userId, reason, expiresAt } = input
       const adminUserId = ctx.session.user.id
 
-      // Check if user exists
       const user = await ctx.prisma.user.findUnique({
         where: { id: userId },
         select: { id: true },
@@ -247,7 +231,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
 
       if (!user) return ResourceError.user.notFound()
 
-      // Check for existing active ban
       const existingBan = await ctx.prisma.userBan.findFirst({
         where: {
           userId,
@@ -258,7 +241,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
 
       if (existingBan) return ResourceError.userBan.alreadyBanned()
 
-      // Role hierarchy check
       const target = await ctx.prisma.user.findUnique({
         where: { id: userId },
         select: { role: true },
@@ -268,7 +250,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
         return ResourceError.userBan.cannotBanHigherRole()
       }
 
-      // expiresAt must be in the future if present
       if (expiresAt && new Date(expiresAt) <= new Date()) {
         return AppError.badRequest('Expiration date must be in the future')
       }
@@ -302,9 +283,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       return created
     }),
 
-  /**
-   * Update a user ban
-   */
   updateUserBan: mobileManageUsersProcedure
     .input(MobileAdminUpdateUserBanSchema)
     .mutation(async ({ ctx, input }) => {
@@ -317,12 +295,10 @@ export const mobileAdminRouter = createMobileTRPCRouter({
 
       if (!ban) return ResourceError.userBan.notFound()
 
-      // Hierarchy check
       if (!canBanUser(ctx.session.user.role, ban.user.role)) {
         return ResourceError.userBan.insufficientPermissions()
       }
 
-      // Disallow status change via update
       if (typeof isActive !== 'undefined') {
         return AppError.operationNotAllowed('Use lift endpoint to change ban status')
       }

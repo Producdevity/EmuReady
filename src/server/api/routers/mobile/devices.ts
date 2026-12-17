@@ -13,9 +13,6 @@ import { DevicesRepository } from '@/server/repositories/devices.repository'
 import { SoCsRepository } from '@/server/repositories/socs.repository'
 
 export const mobileDevicesRouter = createMobileTRPCRouter({
-  /**
-   * Get devices with optional search, brand filtering, and pagination
-   */
   get: mobilePublicProcedure
     .input(GetDevicesSchema)
     .output(MobileDevicesOutputSchema)
@@ -24,25 +21,16 @@ export const mobileDevicesRouter = createMobileTRPCRouter({
       return repository.listMobile(input ?? {})
     }),
 
-  /**
-   * Get all device brands sorted alphabetically
-   */
   brands: mobilePublicProcedure.output(DeviceBrandRefsOutputSchema).query(async ({ ctx }) => {
     const repository = new DeviceBrandsRepository(ctx.prisma)
     return repository.listForMobile()
   }),
 
-  /**
-   * Get SOCs (System on Chips)
-   */
   socs: mobilePublicProcedure.output(SoCOptionListOutputSchema).query(async ({ ctx }) => {
     const repository = new SoCsRepository(ctx.prisma)
     return repository.listForMobile()
   }),
 
-  /**
-   * Get device by ID
-   */
   byId: mobilePublicProcedure
     .input(GetDeviceByIdSchema)
     .output(MobileDeviceOutputSchema)
