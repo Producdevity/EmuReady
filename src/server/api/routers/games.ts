@@ -170,10 +170,6 @@ export const gamesRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const repository = new GamesRepository(ctx.prisma)
 
-      // Handle backward compatibility for hideGamesWithNoListings
-      const effectiveListingFilter =
-        input?.listingFilter ?? (input?.hideGamesWithNoListings ? 'withListings' : 'all')
-
       const limit = input?.limit ?? PAGINATION.DEFAULT_LIMIT
 
       const effectiveLimit =
@@ -182,7 +178,7 @@ export const gamesRouter = createTRPCRouter({
       const filters = {
         ...input,
         search: input?.search?.trim() || undefined,
-        listingFilter: effectiveListingFilter,
+        listingFilter: input?.listingFilter ?? 'all',
         limit: effectiveLimit,
         userRole: ctx.session?.user?.role,
         userId: ctx.session?.user?.id,

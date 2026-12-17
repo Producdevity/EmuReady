@@ -22,7 +22,6 @@ export interface GameFilters {
   search?: string | null
   status?: ApprovalStatus | null
   submittedBy?: string | null
-  hideGamesWithNoListings?: boolean | null
   listingFilter?: 'all' | 'withListings' | 'noListings' | null
   limit?: number | null
   offset?: number | null

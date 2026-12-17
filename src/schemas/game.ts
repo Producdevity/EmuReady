@@ -14,6 +14,7 @@ export const GameSortField = z.enum([
 ])
 
 export const GameListingFilter = z.enum(['all', 'withListings', 'noListings'])
+export type GameListingFilterValue = z.infer<typeof GameListingFilter>
 
 export const GameApprovalStatusSchema = z.enum([
   ApprovalStatus.PENDING,
@@ -35,7 +36,6 @@ export const GetGamesSchema = z
       .or(z.literal('').transform(() => null)),
     status: GameApprovalStatusSchema.nullable().optional(),
     submittedBy: z.uuid().nullable().optional(),
-    hideGamesWithNoListings: z.boolean().optional().default(false), // Keep for backward compatibility
     listingFilter: GameListingFilter.nullable().optional().default('withListings'),
     limit: z.number().int().positive().max(PAGINATION.MAX_LIMIT).default(100),
     offset: z.number().int().min(0).default(0),

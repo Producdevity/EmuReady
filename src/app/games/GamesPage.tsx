@@ -9,6 +9,7 @@ import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { api } from '@/lib/api'
+import { GameListingFilter, type GameListingFilterValue } from '@/schemas/game'
 import { filterNullAndEmpty } from '@/utils/filter'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
@@ -37,23 +38,14 @@ function GamesContent() {
       : 1
   }
 
-  const getInitialHideGames = () => {
-    const urlHideGames = urlParams.params.get('hideNoListings')
-    return urlHideGames !== null ? urlHideGames === 'true' : true
-  }
-
-  const getInitialListingFilter = () => {
-    const urlFilter = urlParams.params.get('listingFilter') as
-      'all' | 'withListings' | 'noListings' | null
-    if (urlFilter && ['all', 'withListings', 'noListings'].includes(urlFilter)) {
-      return urlFilter
-    }
-    return getInitialHideGames() ? 'withListings' : 'all'
+  const getInitialListingFilter = (): GameListingFilterValue => {
+    const parsed = GameListingFilter.safeParse(urlParams.params.get('listingFilter'))
+    if (parsed.success) return parsed.data
+    return urlParams.params.get('hideNoListings') === 'false' ? 'all' : 'withListings'
   }
 
   const page = getInitialPage()
   const systemId = getInitialSystemId()
-  const hideGamesWithNoListings = getInitialHideGames()
   const listingFilter = getInitialListingFilter()
 
   const [inputValue, setInputValue, search] = useUrlSearch(urlParams, 500)
@@ -61,8 +53,7 @@ function GamesContent() {
   const updateFilters = (updates: {
     systemId?: string
     page?: number
-    hideNoListings?: boolean
-    listingFilter?: 'all' | 'withListings' | 'noListings'
+    listingFilter?: GameListingFilterValue
   }) => {
     urlParams.changeParams(
       (params) => {
@@ -74,7 +65,7 @@ function GamesContent() {
 
         setParam('systemId', updates.systemId, '')
         setParam('page', updates.page?.toString(), '1')
-        setParam('hideNoListings', updates.hideNoListings?.toString(), 'true')
+        if (updates.listingFilter !== undefined) params.delete('hideNoListings')
         setParam('listingFilter', updates.listingFilter, 'withListings')
       },
       { push: true },
@@ -90,7 +81,6 @@ function GamesContent() {
     filterNullAndEmpty({
       search: search.trim() || undefined,
       systemId: systemId || undefined,
-      hideGamesWithNoListings,
       listingFilter,
       limit,
       page,
@@ -116,16 +106,8 @@ function GamesContent() {
     updateFilters({ page: newPage })
   }
 
-  const handleHideGamesWithNoListingsChange = (hide: boolean) => {
-    updateFilters({ hideNoListings: hide, page: 1 })
-  }
-
-  const handleListingFilterChange = (filter: 'all' | 'withListings' | 'noListings') => {
-    updateFilters({
-      listingFilter: filter,
-      hideNoListings: filter === 'withListings',
-      page: 1,
-    })
+  const handleListingFilterChange = (filter: GameListingFilterValue) => {
+    updateFilters({ listingFilter: filter, page: 1 })
   }
 
   const addGameHref = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
@@ -148,12 +130,10 @@ function GamesContent() {
         <GameFilters
           search={inputValue}
           systemId={systemId}
-          hideGamesWithNoListings={hideGamesWithNoListings}
           listingFilter={listingFilter}
           systems={systemsQuery.data}
           onSearchChange={handleSearchChange}
           onSystemChange={handleSystemChange}
-          onHideGamesWithNoListingsChange={handleHideGamesWithNoListingsChange}
           onListingFilterChange={handleListingFilterChange}
         />
 

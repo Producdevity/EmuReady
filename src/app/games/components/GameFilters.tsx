@@ -10,28 +10,25 @@ import {
   type SegmentedControlOption,
 } from '@/components/ui'
 import { api } from '@/lib/api'
+import { type GameListingFilterValue } from '@/schemas/game'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
-
-type ListingFilterValue = 'all' | 'withListings' | 'noListings'
 
 interface Props {
   search: string
   systemId: string
-  hideGamesWithNoListings: boolean
-  listingFilter?: ListingFilterValue
+  listingFilter: GameListingFilterValue
   systems: { id: string; name: string }[] | undefined
   onSearchChange: (ev: ChangeEvent<HTMLInputElement>) => void
   onSystemChange: (value: string | null) => void
-  onHideGamesWithNoListingsChange: (hide: boolean) => void
-  onListingFilterChange?: (filter: ListingFilterValue) => void
+  onListingFilterChange: (filter: GameListingFilterValue) => void
 }
 
 function GameFilters(props: Props) {
   const userQuery = api.users.me.useQuery()
   const isModerator = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
 
-  const listingFilterOptions: SegmentedControlOption<ListingFilterValue>[] = [
+  const listingFilterOptions: SegmentedControlOption<GameListingFilterValue>[] = [
     { value: 'all', label: 'All', icon: <List className="w-4 h-4" /> },
     {
       value: 'withListings',
@@ -44,9 +41,6 @@ function GameFilters(props: Props) {
       icon: <EyeOff className="w-4 h-4" />,
     },
   ]
-
-  const currentFilter: ListingFilterValue =
-    props.listingFilter || (props.hideGamesWithNoListings ? 'withListings' : 'all')
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-8">
@@ -71,19 +65,21 @@ function GameFilters(props: Props) {
         className="w-full sm:w-64"
       />
 
-      {isModerator && props.onListingFilterChange ? (
+      {isModerator ? (
         <SegmentedControl
           label="Games to show"
           options={listingFilterOptions}
-          value={currentFilter}
+          value={props.listingFilter}
           onChange={props.onListingFilterChange}
           className="min-w-fit"
         />
       ) : (
         <Checkbox
           label="Hide games with no reports"
-          checked={props.hideGamesWithNoListings}
-          onChange={(event) => props.onHideGamesWithNoListingsChange(event.target.checked)}
+          checked={props.listingFilter === 'withListings'}
+          onChange={(event) =>
+            props.onListingFilterChange(event.target.checked ? 'withListings' : 'all')
+          }
           className="whitespace-nowrap"
         />
       )}

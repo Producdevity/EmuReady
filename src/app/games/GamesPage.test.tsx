@@ -26,7 +26,7 @@ vi.mock('./components/GameFilters', () => ({
       <>
         <input aria-label="Game search" value={props.search} onChange={props.onSearchChange} />
         <button onClick={() => props.onSystemChange('switch')}>Choose Switch</button>
-        <button onClick={() => props.onListingFilterChange?.('withListings')}>
+        <button onClick={() => props.onListingFilterChange('withListings')}>
           Only with reports
         </button>
       </>
@@ -114,13 +114,31 @@ describe('games library search navigation', () => {
   })
 
   it('adds a system choice to the browser history and leaves defaults out of the address', () => {
-    openPage('page=3&listingFilter=all&hideNoListings=false')
+    openPage('page=3&listingFilter=all')
     const entries = window.history.length
     fireEvent.click(screen.getByRole('button', { name: 'Choose Switch' }))
     expect(window.history.length).toBe(entries + 1)
-    expect(window.location.search).toBe('?listingFilter=all&hideNoListings=false&systemId=switch')
+    expect(window.location.search).toBe('?listingFilter=all&systemId=switch')
 
     fireEvent.click(screen.getByRole('button', { name: 'Only with reports' }))
     expect(window.location.search).toBe('?systemId=switch')
+  })
+  it.each([
+    { query: 'hideNoListings=false', listingFilter: 'all' },
+    { query: 'hideNoListings=true', listingFilter: 'withListings' },
+    { query: '', listingFilter: 'withListings' },
+    { query: 'listingFilter=noListings&hideNoListings=false', listingFilter: 'noListings' },
+    { query: 'listingFilter=bogus', listingFilter: 'withListings' },
+  ])('reads the report filter from "$query"', (testCase) => {
+    openPage(testCase.query)
+    expect(mocks.queryGames).toHaveBeenLastCalledWith(
+      expect.objectContaining({ listingFilter: testCase.listingFilter }),
+    )
+  })
+
+  it('drops the old hideNoListings parameter once the filter changes', () => {
+    openPage('hideNoListings=false')
+    fireEvent.click(screen.getByRole('button', { name: 'Only with reports' }))
+    expect(window.location.search).toBe('')
   })
 })
