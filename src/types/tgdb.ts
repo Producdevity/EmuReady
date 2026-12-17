@@ -95,6 +95,11 @@ export interface TGDBPlatformsResponse extends TGDBBaseApiResponse {
   }
 }
 
+// TGDB pagination URLs carry our API key.
+export type TGDBGamesByName = Pick<TGDBGamesByNameResponse, 'data' | 'include'>
+export type TGDBGamesImages = Pick<TGDBGamesImagesResponse, 'data'>
+export type TGDBPlatforms = Pick<TGDBPlatformsResponse, 'data'>
+
 export type TGDBGameImageType =
   'boxart' | 'fanart' | 'banner' | 'screenshot' | 'clearlogo' | 'titlescreen'
 

@@ -5,11 +5,11 @@ import { useState } from 'react'
 import { Button, Checkbox, LocalizedDate, Modal, OptimizedImage } from '@/components/ui'
 import { extractBoxartUrl } from '../utils/boxartHelpers'
 import { inferRatingAndNsfw } from '../utils/nsfwHelpers'
-import type { TGDBGame, TGDBGamesByNameResponse } from '@/types/tgdb'
+import type { TGDBGame, TGDBGamesByName } from '@/types/tgdb'
 
 interface GamePreviewModalProps {
   game: TGDBGame | null
-  searchResponse: TGDBGamesByNameResponse | null
+  searchResponse: TGDBGamesByName | null
   isOpen: boolean
   onClose: () => void
   onSelect: (game: TGDBGame, extras: { isErotic: boolean }) => void

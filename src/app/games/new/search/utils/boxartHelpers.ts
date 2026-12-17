@@ -1,8 +1,8 @@
-import type { TGDBGame, TGDBGamesByNameResponse } from '@/types/tgdb'
+import type { TGDBGame, TGDBGamesByName } from '@/types/tgdb'
 
 export function extractBoxartUrl(
   game: TGDBGame,
-  searchResponse: TGDBGamesByNameResponse,
+  searchResponse: TGDBGamesByName,
 ): string | null {
   const gameId = game.id.toString()
   const boxartImages = searchResponse.include?.boxart?.data[gameId]

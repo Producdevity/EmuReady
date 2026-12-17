@@ -1,5 +1,5 @@
 import { ResourceError } from '@/lib/errors'
-import { Prisma, type System } from '@orm/client'
+import { ApprovalStatus, Prisma, type System } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { GetSystemsInput, CreateSystemInput, UpdateSystemInput } from '@/schemas/system'
 
@@ -12,9 +12,26 @@ export class SystemsRepository extends BaseRepository {
       _count: { select: { games: true } },
     } satisfies Prisma.SystemInclude,
 
-    withGames: {
-      games: { orderBy: { title: 'asc' as const } },
-      _count: { select: { games: true } },
+    withApprovedGames: {
+      games: {
+        where: { status: ApprovalStatus.APPROVED },
+        orderBy: { title: 'asc' as const },
+        select: {
+          id: true,
+          title: true,
+          normalizedTitle: true,
+          systemId: true,
+          imageUrl: true,
+          boxartUrl: true,
+          bannerUrl: true,
+          tgdbGameId: true,
+          metadata: true,
+          isErotic: true,
+          ageRating: true,
+          createdAt: true,
+        },
+      },
+      _count: { select: { games: { where: { status: ApprovalStatus.APPROVED } } } },
     } satisfies Prisma.SystemInclude,
 
     withEmulators: {
@@ -53,11 +70,20 @@ export class SystemsRepository extends BaseRepository {
   }
 
   async byId(id: string): Promise<Prisma.SystemGetPayload<{
-    include: typeof SystemsRepository.includes.withGames
+    include: typeof SystemsRepository.includes.withCounts
   }> | null> {
     return this.prisma.system.findUnique({
       where: { id },
-      include: SystemsRepository.includes.withGames,
+      include: SystemsRepository.includes.withCounts,
+    })
+  }
+
+  async byIdWithApprovedGames(id: string): Promise<Prisma.SystemGetPayload<{
+    include: typeof SystemsRepository.includes.withApprovedGames
+  }> | null> {
+    return this.prisma.system.findUnique({
+      where: { id },
+      include: SystemsRepository.includes.withApprovedGames,
     })
   }
 

@@ -4,6 +4,7 @@ import scoreGameMatch from '@/server/utils/scoreGameMatch'
 import getErrorMessage from '@/utils/getErrorMessage'
 import type {
   RawgGameResponse,
+  RawgGameSearch,
   RawgGameDetails,
   RawgScreenshotsResponse,
   GameImageOption,
@@ -65,7 +66,7 @@ export async function searchGames(
   query: string,
   page = 1,
   pageSize = 10,
-): Promise<RawgGameResponse> {
+): Promise<RawgGameSearch> {
   if (!query.trim()) {
     throw new RawgError('Search query cannot be empty')
   }
@@ -96,13 +97,7 @@ export async function searchGames(
   const endIndex = startIndex + pageSize
   const paginatedResults = scoredResults.slice(startIndex, endIndex).map((item) => item.game)
 
-  // Adjust the response metadata
-  return {
-    ...rawResponse,
-    results: paginatedResults,
-    // Note: count, next, previous may not be perfectly accurate after our re-sorting
-    // but this is acceptable for better search relevance
-  }
+  return { count: rawResponse.count, results: paginatedResults }
 }
 
 export async function getGameDetails(gameId: number): Promise<RawgGameDetails> {

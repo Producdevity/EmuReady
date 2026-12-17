@@ -22,7 +22,7 @@ export const systemsRouter = createTRPCRouter({
 
   byId: publicProcedure.input(GetSystemByIdSchema).query(async ({ ctx, input }) => {
     const repository = new SystemsRepository(ctx.prisma)
-    const system = await repository.byId(input.id)
+    const system = await repository.byIdWithApprovedGames(input.id)
     return system ?? ResourceError.system.notFound()
   }),
 

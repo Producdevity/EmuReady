@@ -2,9 +2,9 @@ import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
 import type { BatchBySteamAppIdsResponse, DeviceCompatibilityResponse } from '@/schemas/mobile'
 import type {
-  TGDBGamesByNameResponse,
-  TGDBGamesImagesResponse,
-  TGDBPlatformsResponse,
+  TGDBGamesByName,
+  TGDBGamesImages,
+  TGDBPlatforms,
   GameImageOption,
 } from '@/types/tgdb'
 
@@ -34,17 +34,17 @@ export const listingStatsCache = new LRUCache<
   max: 100,
 })
 
-export const tgdbGamesCache = new LRUCache<string, TGDBGamesByNameResponse>({
+export const tgdbGamesCache = new LRUCache<string, TGDBGamesByName>({
   ttl: CACHE_DURATIONS.LONG,
   max: 200,
 })
 
-export const tgdbImagesCache = new LRUCache<string, TGDBGamesImagesResponse>({
+export const tgdbImagesCache = new LRUCache<string, TGDBGamesImages>({
   ttl: CACHE_DURATIONS.LONG,
   max: 200,
 })
 
-export const tgdbPlatformsCache = new LRUCache<string, TGDBPlatformsResponse>({
+export const tgdbPlatformsCache = new LRUCache<string, TGDBPlatforms>({
   ttl: CACHE_DURATIONS.EXTRA_LONG,
   max: 10,
 })
