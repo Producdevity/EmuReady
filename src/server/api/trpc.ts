@@ -167,19 +167,6 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   })
 })
 
-export const authorProcedure = t.procedure.use(({ ctx, next }) => {
-  if (!ctx.session?.user) return AppError.unauthorized()
-
-  // For now, we consider User as Author
-  if (!hasRolePermission(ctx.session.user.role, Role.USER)) return AppError.forbidden()
-
-  return next({
-    ctx: {
-      session: { ...ctx.session, user: ctx.session.user },
-    },
-  })
-})
-
 export const moderatorProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 

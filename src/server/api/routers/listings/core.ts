@@ -39,7 +39,6 @@ import {
 } from '@/schemas/listing'
 import { PerformanceScalesOutputSchema } from '@/schemas/performanceScale'
 import {
-  authorProcedure,
   createListingProcedure,
   createTRPCRouter,
   developerProcedure,
@@ -133,7 +132,7 @@ export const coreRouter = createTRPCRouter({
       createReportEditService(ctx.prisma).handheldAccess(input.id, ctx.session.user),
     ),
 
-  update: authorProcedure
+  update: protectedProcedure
     .input(UpdateListingUserSchema)
     .output(UpdatedReportSchema)
     .mutation(({ ctx, input }) =>

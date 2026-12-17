@@ -340,11 +340,6 @@ vi.mock('../server/api/trpc', () => ({
     mutation: vi.fn(),
     query: vi.fn(),
   },
-  authorProcedure: {
-    input: vi.fn().mockReturnThis(),
-    mutation: vi.fn(),
-    query: vi.fn(),
-  },
   adminProcedure: {
     input: vi.fn().mockReturnThis(),
     mutation: vi.fn(),
