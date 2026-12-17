@@ -1,5 +1,6 @@
 import { env } from '@/lib/env'
 import { AppError } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 import {
   GetLatestReleaseSchema,
   LatestReleaseOutputSchema,
@@ -68,8 +69,10 @@ export const releasesRouter = createTRPCRouter({
       if (!bucket) throw new Error('R2_BUCKET missing')
       const { url } = await presignGetObject({ bucket, key: release.fileKey, expiresIn: 900 })
       return { url }
-    } catch {
-      // Fallback to public URL if presign fails
+    } catch (error) {
+      logger.error('Failed to presign the release download, using the public URL', error, {
+        releaseId: release.id,
+      })
       const publicBase = process.env.R2_PUBLIC_BASE_URL
       const url = publicBase ? `${publicBase}/${release.fileKey}` : env.ANDROID_LATEST_APK_URL
       return { url }

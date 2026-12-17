@@ -20,7 +20,9 @@ vi.mock('@/lib/api', () => ({
     },
   },
 }))
-vi.mock('@/lib/toast', () => ({ default: { error: mocks.toastError, success: mocks.toastSuccess } }))
+vi.mock('@/lib/toast', () => ({
+  default: { error: mocks.toastError, success: mocks.toastSuccess },
+}))
 vi.mock('@/app/admin/releases/utils/digestSha256', () => ({
   digestSha256: () => Promise.resolve('a'.repeat(64)),
 }))
@@ -37,7 +39,10 @@ function fillVersionAndChooseFile() {
 describe('creating a release', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.uploadUrl.mockResolvedValue({ url: 'https://r2.test/upload', key: 'android/stable/a.apk' })
+    mocks.uploadUrl.mockResolvedValue({
+      url: 'https://r2.test/upload',
+      key: 'android/stable/a.apk',
+    })
   })
 
   it('reports a rejected R2 upload and keeps the release uncreatable', async () => {
@@ -59,12 +64,32 @@ describe('creating a release', () => {
     render(<CreateReleaseCard />)
     fillVersionAndChooseFile()
     fireEvent.click(screen.getByRole('button', { name: 'Upload to R2' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Create release' })).toBeEnabled())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Create release' })).toBeEnabled(),
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Create release' }))
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith('Version code already exists'))
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith('Version code already exists'),
+    )
     expect(mocks.publish).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it('publishes the release it just created', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })))
+    mocks.create.mockResolvedValue({ id: 'release-1' })
+    render(<CreateReleaseCard />)
+    fillVersionAndChooseFile()
+    fireEvent.click(screen.getByRole('button', { name: 'Upload to R2' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Create release' })).toBeEnabled(),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create release' }))
+
+    await waitFor(() => expect(mocks.publish).toHaveBeenCalledWith({ id: 'release-1' }))
     vi.unstubAllGlobals()
   })
 })
