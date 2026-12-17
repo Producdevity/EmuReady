@@ -2,6 +2,7 @@
 
 import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
+import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import { EmulatorIcon, SystemIcon } from '@/components/icons'
 import {
   ApproveButton,
@@ -20,12 +21,12 @@ import { type UseColumnVisibilityReturn } from '@/hooks'
 import { type UseAdminTableReturn } from '@/hooks/admin'
 import { getApprovalStatusColor } from '@/utils/badge-colors'
 import { ApprovalStatus } from '@orm'
-import { type ProcessedReportAccessors, type ProcessedReportHardwareColumn } from './types'
+import { type ProcessedReportAccessors } from './types'
 
 interface Props<TReport, TSortField extends string> {
   table: UseAdminTableReturn<TSortField>
   reports: TReport[]
-  hardwareColumns: ProcessedReportHardwareColumn<TReport, TSortField>[]
+  hardwareColumns: ReportHardwareColumn<TReport, TSortField>[]
   columnVisibility: UseColumnVisibilityReturn
   accessors: ProcessedReportAccessors<TReport>
   reportLabel: string
@@ -162,7 +163,7 @@ export function ProcessedReportsTable<TReport, TSortField extends string>(
 
 interface RowProps<TReport, TSortField extends string> {
   report: TReport
-  hardwareColumns: ProcessedReportHardwareColumn<TReport, TSortField>[]
+  hardwareColumns: ReportHardwareColumn<TReport, TSortField>[]
   columnVisibility: UseColumnVisibilityReturn
   accessors: ProcessedReportAccessors<TReport>
   reportLabel: string

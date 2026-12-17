@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import {
   AdminErrorState,
   AdminPageLayout,
@@ -30,7 +31,7 @@ import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role } from '@orm'
 import { ApprovalStatusOverrideModal } from './ApprovalStatusOverrideModal'
 import { ProcessedReportsTable } from './ProcessedReportsTable'
-import { type ProcessedReportHardwareColumn, type ProcessedReportsAdminPageProps } from './types'
+import { type ProcessedReportsAdminPageProps } from './types'
 
 const STATUS_FILTER_OPTIONS: SelectChoice<ApprovalStatus | 'all'>[] = [
   { value: 'all', label: 'All Processed' },
@@ -39,7 +40,7 @@ const STATUS_FILTER_OPTIONS: SelectChoice<ApprovalStatus | 'all'>[] = [
 ]
 
 function buildColumns<TReport, TSortField extends string>(
-  hardwareColumns: ProcessedReportHardwareColumn<TReport, TSortField>[],
+  hardwareColumns: ReportHardwareColumn<TReport, TSortField>[],
 ): ColumnDefinition[] {
   return [
     { key: 'game', label: 'Game', defaultVisible: true },
