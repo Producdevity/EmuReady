@@ -62,17 +62,26 @@ export const USER_LIMITED_PROFILE_SELECT = {
   },
 } satisfies Prisma.UserSelect
 
-export function publicProfileSelect(votesWhere: Prisma.VoteWhereInput) {
+export interface ProfileVotesWhere {
+  votes: Prisma.VoteWhereInput
+  pcVotes: Prisma.PcListingVoteWhereInput
+}
+
+export function publicProfileSelect(votesWhere: ProfileVotesWhere) {
   return {
     ...USER_LIMITED_PROFILE_SELECT,
     bio: true,
     _count: {
-      select: { ...USER_LIMITED_PROFILE_SELECT._count.select, votes: { where: votesWhere } },
+      select: {
+        ...USER_LIMITED_PROFILE_SELECT._count.select,
+        votes: { where: votesWhere.votes },
+        pcListingVotes: { where: votesWhere.pcVotes },
+      },
     },
   } satisfies Prisma.UserSelect
 }
 
-export function moderatorProfileSelect(now: Date, votesWhere: Prisma.VoteWhereInput) {
+export function moderatorProfileSelect(now: Date, votesWhere: ProfileVotesWhere) {
   return {
     ...publicProfileSelect(votesWhere),
     userBans: {
@@ -102,27 +111,41 @@ export const USER_PROFILE_REPORT_SELECT = {
   performance: { select: { label: true, rank: true, description: true } },
 } satisfies Prisma.ListingSelect
 
-export const USER_PROFILE_VOTE_SELECT = {
+const PROFILE_VOTED_REPORT_FIELDS = {
+  id: true,
+  game: {
+    select: { title: true, system: { select: { id: true, name: true, key: true } } },
+  },
+  emulator: { select: { name: true } },
+  performance: { select: { label: true, rank: true, description: true } },
+} as const
+
+export const USER_PROFILE_HANDHELD_VOTE_SELECT = {
   id: true,
   value: true,
   createdAt: true,
   listing: {
     select: {
-      id: true,
+      ...PROFILE_VOTED_REPORT_FIELDS,
       device: {
         select: { brand: { select: { id: true, name: true } }, modelName: true },
       },
-      game: {
-        select: {
-          title: true,
-          system: { select: { id: true, name: true, key: true } },
-        },
-      },
-      emulator: { select: { name: true } },
-      performance: { select: { label: true, rank: true, description: true } },
     },
   },
 } satisfies Prisma.VoteSelect
+
+export const USER_PROFILE_PC_VOTE_SELECT = {
+  id: true,
+  value: true,
+  createdAt: true,
+  pcListing: {
+    select: {
+      ...PROFILE_VOTED_REPORT_FIELDS,
+      cpu: { select: { modelName: true, brand: { select: { name: true } } } },
+      gpu: { select: { modelName: true, brand: { select: { name: true } } } },
+    },
+  },
+} satisfies Prisma.PcListingVoteSelect
 
 export const USER_PROFILE_PC_REPORT_SELECT = {
   id: true,

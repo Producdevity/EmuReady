@@ -22,10 +22,6 @@ type UnverifyInput = { reportType: ListingType; actorId: string } & (
   { reportId: string } | { verificationId: string; requestingUserRole: Role }
 )
 
-function reportErrors(reportType: ListingType) {
-  return reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
-}
-
 function contribution(history: Pick<TrustActionLog, 'weight'>[]) {
   return history.reduce((total, entry) => total + entry.weight, 0)
 }
@@ -36,7 +32,7 @@ export class DeveloperVerificationService {
   async verify(input: VerifyInput) {
     return this.repository.transaction(async (repository) => {
       const report = await repository.findReport(input.reportType, input.reportId)
-      if (!report) return reportErrors(input.reportType).notFound()
+      if (!report) return ResourceError.report(input.reportType).notFound()
       if (!(await repository.isVerifiedDeveloper(input.actorId, report.emulatorId))) {
         return ResourceError.verifiedDeveloper.mustBeVerifiedToVerify(report.emulator.name)
       }

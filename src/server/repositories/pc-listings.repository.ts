@@ -1,29 +1,27 @@
 import { PAGINATION } from '@/data/constants'
-import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { AppError, ResourceError } from '@/lib/errors'
-import { canUserAutoApprove } from '@/lib/trust/service'
-import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
-import { recordReportPublished } from '@/server/notifications/events/report-events'
-import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import {
-  hiddenCommentSubtreeIds,
-  threadAuthorIds,
-  withoutDeletedText,
-} from '@/server/utils/comment-visibility'
+  moderatorReportAuthorSelect,
+  REPORT_LIST_DEVELOPER_VERIFICATIONS,
+} from '@/features/reports/list/server/persistence/report-list.prisma'
+import { pcReportSearchWhere } from '@/features/reports/list/server/report-search'
+import {
+  ReportViewerStateRepository,
+  type WithViewerState,
+} from '@/features/reports/list/server/report-viewer-state.repository'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
+import { ResourceError } from '@/lib/errors'
+import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
-import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import {
-  buildShadowBanFilter,
   buildApprovalStatusFilter,
   buildNsfwFilter,
   buildReportAuthorVisibilityFilter,
 } from '@/server/utils/query-builders'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
-import { validateCustomFields } from '@/server/utils/validate-custom-fields'
-import { roleIncludesRole } from '@/utils/permission-system'
 import { calculateWilsonScore } from '@/utils/wilson-score'
-import { Prisma, ApprovalStatus, type PcOs, Role } from '@orm/client'
+import { Prisma, ApprovalStatus, type PcOs, type Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 export interface PcListingFilters {
@@ -134,23 +132,10 @@ export function buildPcListingListWhere(
     ...(osFilter?.length ? { os: { in: osFilter } } : {}),
     ...(memoryMin ? { memorySize: { gte: memoryMin } } : {}),
     ...(memoryMax ? { memorySize: { lte: memoryMax } } : {}),
-    ...(searchTerm
-      ? {
-          OR: [
-            {
-              game: {
-                title: { contains: searchTerm, mode },
-                system: NOT_WINDOWS_SYSTEM,
-              },
-            },
-            { cpu: { modelName: { contains: searchTerm, mode } } },
-            { gpu: { modelName: { contains: searchTerm, mode } } },
-            { emulator: { name: { contains: searchTerm, mode } } },
-            { notes: { contains: searchTerm, mode } },
-          ],
-        }
-      : {}),
   }
+
+  const searchFilter = pcReportSearchWhere(searchTerm, mode)
+  if (searchFilter) appendAndCondition(where, searchFilter)
 
   const statusFilter = buildApprovalStatusFilter(userRole, userId, approvalStatus, 'authorId')
   if (statusFilter) {
@@ -202,15 +187,7 @@ export function buildPendingPcListingsWhere(
 function moderatorListInclude() {
   return {
     ...PcListingsRepository.includes.forList,
-    author: {
-      select: {
-        ...USER_PUBLIC_IDENTITY_SELECT,
-        userBans: {
-          where: getActiveUserBanWhere(),
-          select: { id: true, reason: true, bannedAt: true, expiresAt: true },
-        },
-      },
-    },
+    author: { select: moderatorReportAuthorSelect() },
   } satisfies Prisma.PcListingInclude
 }
 
@@ -272,6 +249,7 @@ export class PcListingsRepository extends BaseRepository {
           },
         },
       },
+      developerVerifications: REPORT_LIST_DEVELOPER_VERIFICATIONS,
       _count: { select: { reports: true, votes: true, comments: { where: { deletedAt: null } } } },
     } satisfies Prisma.PcListingInclude,
 
@@ -352,7 +330,7 @@ export class PcListingsRepository extends BaseRepository {
   } as const
 
   async list(filters: PcListingFilters): Promise<{
-    pcListings: (PcReportListRecord | ModeratorPcReportListRecord)[]
+    pcListings: WithViewerState<PcReportListRecord | ModeratorPcReportListRecord>[]
     pagination: {
       total: number
       pages: number
@@ -432,18 +410,18 @@ export class PcListingsRepository extends BaseRepository {
 
     const pagination = paginate({ total, page, limit })
 
-    const transformedListings = pcListings.map((listing) => {
-      const upVotes = listing.upvoteCount
-      const downVotes = listing.downvoteCount
-
-      return {
-        ...listing,
-        upVotes,
-        downVotes,
-        totalVotes: listing.voteCount,
-        successRate: calculateWilsonScore(upVotes, downVotes),
-      }
-    })
+    const annotated = await new ReportViewerStateRepository(this.prisma).annotate(
+      'pc',
+      pcListings,
+      filters.userId,
+    )
+    const transformedListings = annotated.map((listing) => ({
+      ...listing,
+      upVotes: listing.upvoteCount,
+      downVotes: listing.downvoteCount,
+      totalVotes: listing.voteCount,
+      successRate: calculateWilsonScore(listing.upvoteCount, listing.downvoteCount),
+    }))
 
     return {
       pcListings: transformedListings,
@@ -521,136 +499,6 @@ export class PcListingsRepository extends BaseRepository {
       successRate: calculateWilsonScore(upvotes, downvotes),
       isVerifiedDeveloper: !!verified,
     }
-  }
-
-  async commentThreadPinContext(pcListingId: string) {
-    return this.prisma.pcListing.findUnique({
-      where: { id: pcListingId },
-      select: {
-        id: true,
-        emulatorId: true,
-        pinnedCommentId: true,
-        pinnedAt: true,
-        pinnedByUser: { select: { id: true, name: true, profileImage: true, role: true } },
-      },
-    })
-  }
-
-  async listCommentThread(
-    pcListingId: string,
-    options: { viewerRole?: Role; viewerId?: string } = {},
-  ) {
-    const viewerId = options.viewerId
-    const [comments, hiddenUserIds, votes] = await Promise.all([
-      this.prisma.pcListingComment.findMany({
-        where: { pcListingId, user: buildShadowBanFilter(options.viewerRole) },
-        include: { user: { select: { id: true, name: true, profileImage: true, role: true } } },
-      }),
-      this.userBlocks.hiddenUserIds(viewerId),
-      viewerId
-        ? this.prisma.pcListingCommentVote.findMany({
-            where: { userId: viewerId, comment: { pcListingId } },
-            select: { commentId: true, value: true },
-          })
-        : Promise.resolve([]),
-      this.assertThreadVisible(pcListingId, viewerId),
-    ])
-
-    const hiddenCommentIds =
-      hiddenUserIds.length === 0
-        ? new Set<string>()
-        : hiddenCommentSubtreeIds(await this.commentThreadSkeleton(pcListingId), hiddenUserIds)
-    const votesByComment = new Map(votes.map((vote) => [vote.commentId, vote.value]))
-    return comments
-      .filter((comment) => !hiddenCommentIds.has(comment.id))
-      .map((comment) => ({
-        ...withoutDeletedText(comment),
-        userVote: votesByComment.get(comment.id) ?? null,
-      }))
-  }
-
-  // A block that hides the report also hides its comments.
-  private async assertThreadVisible(pcListingId: string, viewerId: string | undefined) {
-    if (!viewerId) return
-    const report = await this.prisma.pcListing.findUnique({
-      where: { id: pcListingId },
-      select: { authorId: true },
-    })
-    await this.userBlocks.assertReportVisible(viewerId, report?.authorId ?? null)
-  }
-
-  async commentTargets(pcListingId: string, parentId?: string | null) {
-    const [pcListing, parent, authorIds] = await Promise.all([
-      this.prisma.pcListing.findUnique({ where: { id: pcListingId }, select: { authorId: true } }),
-      parentId
-        ? this.prisma.pcListingComment.findUnique({
-            where: { id: parentId },
-            select: { pcListingId: true, userId: true },
-          })
-        : Promise.resolve(null),
-      parentId ? this.replyChainAuthorIds(pcListingId, parentId) : Promise.resolve([]),
-    ])
-    return {
-      pcListing,
-      parent,
-      threadAuthorIds: authorIds,
-    }
-  }
-
-  createComment(input: {
-    content: string
-    userId: string
-    pcListingId: string
-    parentId?: string | null
-  }) {
-    return this.prisma.pcListingComment.create({
-      data: {
-        content: input.content,
-        userId: input.userId,
-        pcListingId: input.pcListingId,
-        parentId: input.parentId ?? null,
-      },
-      include: { user: { select: { id: true, name: true, profileImage: true, role: true } } },
-    })
-  }
-
-  async commentById(id: string) {
-    return this.prisma.pcListingComment.findUnique({
-      where: { id },
-      select: { userId: true, deletedAt: true, pcListingId: true },
-    })
-  }
-
-  /** Fails when the comment is deleted. */
-  async updateCommentContent(id: string, content: string) {
-    return this.prisma.pcListingComment.update({
-      where: { id, deletedAt: null },
-      data: { content, isEdited: true },
-      include: { user: { select: { id: true, name: true, profileImage: true, role: true } } },
-    })
-  }
-
-  // The row stays as a placeholder for its replies. Returns whether the comment was pinned.
-  async deleteAndUnpinComment(id: string): Promise<boolean> {
-    await this.prisma.pcListingComment.update({ where: { id }, data: { deletedAt: new Date() } })
-    const unpinned = await this.prisma.pcListing.updateMany({
-      where: { pinnedCommentId: id },
-      data: { pinnedCommentId: null, pinnedByUserId: null, pinnedAt: null },
-    })
-    return unpinned.count > 0
-  }
-
-  /** Authors of `commentId` and every comment above it. */
-  async replyChainAuthorIds(pcListingId: string, commentId: string) {
-    return threadAuthorIds(await this.commentThreadSkeleton(pcListingId), commentId)
-  }
-
-  // The whole thread: list queries drop banned authors' comments.
-  private commentThreadSkeleton(pcListingId: string) {
-    return this.prisma.pcListingComment.findMany({
-      where: { pcListingId },
-      select: { id: true, parentId: true, userId: true },
-    })
   }
 
   async getTopBySuccessRate(
@@ -743,130 +591,6 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
-  async create(input: {
-    authorId: string
-    userRole: Role
-    gameId: string
-    cpuId: string
-    gpuId?: string | null
-    emulatorId: string
-    performanceId: number
-    memorySize: number
-    os: PcOs
-    osVersion: string
-    notes?: string | null
-    customFieldValues?: { customFieldDefinitionId: string; value?: unknown }[] | null
-  }): Promise<
-    Prisma.PcListingGetPayload<{ include: typeof PcListingsRepository.includes.forList }>
-  > {
-    const {
-      authorId,
-      userRole,
-      gameId,
-      cpuId,
-      gpuId,
-      emulatorId,
-      performanceId,
-      memorySize,
-      os,
-      osVersion,
-      notes,
-      customFieldValues,
-    } = input
-
-    // Check for existing PC listing with same combination
-    const existing = await this.prisma.pcListing.findFirst({
-      where: {
-        gameId,
-        cpuId,
-        ...(gpuId ? { gpuId } : { gpuId: null }),
-        emulatorId,
-        authorId,
-      },
-    })
-    if (existing) throw ResourceError.pcListing.alreadyExists()
-
-    // Validate referenced entities and compatibility
-    const [game, cpu, gpu, emulator, performance] = await Promise.all([
-      this.prisma.game.findUnique({ where: { id: gameId }, select: { id: true, systemId: true } }),
-      this.prisma.cpu.findUnique({ where: { id: cpuId } }),
-      gpuId ? this.prisma.gpu.findUnique({ where: { id: gpuId } }) : Promise.resolve(null),
-      this.prisma.emulator.findUnique({
-        where: { id: emulatorId },
-        include: { systems: { select: { id: true } } },
-      }),
-      this.prisma.performanceScale.findUnique({ where: { id: performanceId } }),
-    ])
-
-    if (!game) throw ResourceError.game.notFound()
-    if (!cpu) throw ResourceError.cpu.notFound()
-    if (gpuId && !gpu) throw ResourceError.gpu.notFound()
-    if (!emulator) throw ResourceError.emulator.notFound()
-    if (!performance) throw ResourceError.performanceScale.notFound()
-
-    const isSystemCompatible = emulator.systems.some((s) => s.id === game.systemId)
-    if (!isSystemCompatible)
-      return AppError.badRequest("The selected emulator does not support this game's system")
-
-    const created = await this.prisma.$transaction(async (tx) => {
-      await validateCustomFields(tx, emulatorId, customFieldValues)
-
-      const canAutoApprove = await canUserAutoApprove(authorId, tx)
-      const isAuthorOrHigher = roleIncludesRole(userRole, Role.AUTHOR)
-      const status: ApprovalStatus =
-        canAutoApprove || isAuthorOrHigher ? ApprovalStatus.APPROVED : ApprovalStatus.PENDING
-
-      const pcListing = await tx.pcListing.create({
-        data: {
-          gameId,
-          cpuId,
-          ...(gpuId ? { gpuId } : {}),
-          emulatorId,
-          performanceId,
-          memorySize,
-          os,
-          osVersion,
-          notes: notes?.trim() ?? null,
-          authorId,
-          status,
-          successRate: calculateWilsonScore(0, 0),
-          ...((canAutoApprove || isAuthorOrHigher) && {
-            processedByUserId: authorId,
-            processedAt: new Date(),
-            processedNotes:
-              isAuthorOrHigher && !canAutoApprove
-                ? 'Auto-approved (Author or higher role)'
-                : 'Auto-approved (Trusted user)',
-          }),
-        },
-      })
-
-      await tx.pcListingCustomFieldValue.createMany({
-        data: toCustomFieldValueRows(customFieldValues).map((row) => ({
-          pcListingId: pcListing.id,
-          ...row,
-        })),
-      })
-
-      if (status === ApprovalStatus.APPROVED) {
-        await recordReportPublished(tx, {
-          reportType: 'pc',
-          reportId: pcListing.id,
-          actorId: authorId,
-        })
-      }
-      return pcListing
-    })
-
-    const result = await this.prisma.pcListing.findUnique({
-      where: { id: created.id },
-      include: PcListingsRepository.includes.forList,
-    })
-
-    if (!result) return AppError.internalError('Failed to load created PC report')
-    return result
-  }
-
   async update(
     id: string,
     data: Prisma.PcListingUpdateInput,
@@ -883,49 +607,6 @@ export class PcListingsRepository extends BaseRepository {
   async delete(id: string): Promise<void> {
     await this.prisma.pcListing.delete({
       where: { id },
-    })
-  }
-
-  async stats(): Promise<{
-    total: number
-    pending: number
-    approved: number
-    rejected: number
-  }> {
-    const [pending, approved, rejected] = await Promise.all([
-      this.prisma.pcListing.count({ where: { status: ApprovalStatus.PENDING } }),
-      this.prisma.pcListing.count({ where: { status: ApprovalStatus.APPROVED } }),
-      this.prisma.pcListing.count({ where: { status: ApprovalStatus.REJECTED } }),
-    ])
-
-    return {
-      total: pending + approved + rejected,
-      pending,
-      approved,
-      rejected,
-    }
-  }
-
-  async getUserVote(userId: string, pcListingId: string): Promise<boolean | null> {
-    const vote = await this.prisma.pcListingVote.findUnique({
-      where: {
-        userId_pcListingId: {
-          userId,
-          pcListingId,
-        },
-      },
-    })
-    return vote ? vote.value : null
-  }
-
-  async getExistingVote(userId: string, pcListingId: string): Promise<{ value: boolean } | null> {
-    return this.prisma.pcListingVote.findUnique({
-      where: {
-        userId_pcListingId: {
-          userId,
-          pcListingId,
-        },
-      },
     })
   }
 

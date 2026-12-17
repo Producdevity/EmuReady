@@ -43,7 +43,6 @@ describe('buildCommentThread', () => {
     ['newest', ['c', 'b', 'a']],
     ['oldest', ['a', 'b', 'c']],
     ['popular', ['b', 'c', 'a']],
-    ['score', ['b', 'c', 'a']],
   ] as const)('sorts top-level comments by %s', (sortBy, expected) => {
     const rows = [
       comment('a', 1, { score: -1 }),

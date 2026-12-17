@@ -1,0 +1,58 @@
+import { z } from 'zod'
+import { CHAR_LIMITS, PAGINATION } from '@/data/constants'
+
+export const ReportCommentContentSchema = z.string().trim().min(1).max(CHAR_LIMITS.COMMENT)
+
+export const CommentSortSchema = z.enum(['newest', 'oldest', 'popular'])
+
+const ThreadPageFields = {
+  sortBy: CommentSortSchema.default('newest'),
+  limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).optional(),
+  offset: z.number().int().min(0).default(0),
+}
+
+const NewCommentFields = {
+  content: ReportCommentContentSchema,
+  parentId: z.uuid().nullable().optional(),
+}
+
+export const HandheldReportCommentsSchema = z.object({ listingId: z.uuid() })
+export const PcReportCommentsSchema = z.object({ pcListingId: z.uuid() })
+
+export const HandheldCommentThreadSchema = HandheldReportCommentsSchema.extend(ThreadPageFields)
+export const PcCommentThreadSchema = PcReportCommentsSchema.extend(ThreadPageFields)
+
+export const CreateHandheldCommentSchema = HandheldReportCommentsSchema.extend(NewCommentFields)
+export const CreatePcCommentSchema = PcReportCommentsSchema.extend(NewCommentFields)
+
+export const ReportCommentIdSchema = z.object({ commentId: z.uuid() })
+
+export const EditReportCommentSchema = ReportCommentIdSchema.extend({
+  content: ReportCommentContentSchema,
+})
+
+export const VoteReportCommentSchema = ReportCommentIdSchema.extend({
+  value: z.boolean().nullable(),
+})
+
+const PinFields = { commentId: z.uuid(), replaceExisting: z.boolean().default(false) }
+
+export const PinHandheldCommentSchema = HandheldReportCommentsSchema.extend(PinFields)
+export const PinPcCommentSchema = PcReportCommentsSchema.extend(PinFields)
+
+export const CommentThreadPageSchema = z.object(ThreadPageFields)
+
+export const CommentVoteResultSchema = z.object({
+  userVote: z.boolean().nullable(),
+  score: z.number().int(),
+})
+
+export const PinnedCommentResultSchema = z.object({
+  id: z.uuid(),
+  pinnedCommentId: z.uuid().nullable(),
+  pinnedAt: z.date().nullable(),
+})
+
+export const UnpinnedCommentResultSchema = z.object({ success: z.literal(true) })
+
+export const DeletedCommentSchema = z.object({ id: z.uuid() })

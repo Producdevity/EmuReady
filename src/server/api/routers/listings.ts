@@ -28,7 +28,6 @@ export const listingsRouter = createTRPCRouter({
   autoRejectRiskyListings: adminRouter.autoRejectRisky,
   getProcessed: adminRouter.getProcessed,
   overrideApprovalStatus: adminRouter.overrideStatus,
-  delete: adminRouter.delete,
   stats: adminRouter.stats,
 
   // Super admin operations for listing management

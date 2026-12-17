@@ -3,6 +3,7 @@
 import { useUser } from '@clerk/nextjs'
 import { useState } from 'react'
 import { GenericCommentForm, GenericCommentThread } from '@/components/comments'
+import { CHAR_LIMITS } from '@/data/constants'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import useVerifiedDeveloper from '@/hooks/useVerifiedDeveloper'
 import { trackEvent } from '@/lib/analytics'
@@ -10,8 +11,6 @@ import { api } from '@/lib/api'
 import { type RouterInput } from '@/types/trpc'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
-
-const MAX_COMMENT_LENGTH = 1000
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
@@ -156,7 +155,7 @@ function CommentThread(props: Props) {
             parentId={parentId}
             editingComment={editingComment}
             placeholder="Write your comment..."
-            maxLength={MAX_COMMENT_LENGTH}
+            maxLength={CHAR_LIMITS.COMMENT}
             onSubmit={handleCreateComment}
             onUpdate={handleEditComment}
             onSuccess={onSuccess}

@@ -1,5 +1,6 @@
 import { auth } from '@clerk/nextjs/server'
 import { connection, NextResponse } from 'next/server'
+import { AccountExportRepository } from '@/features/accounts/server/account-export.repository'
 import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
 import { prisma } from '@/server/db'
 
@@ -8,76 +9,14 @@ export async function GET() {
 
   try {
     const { userId } = await auth()
+    if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const repository = new AccountExportRepository(prisma)
+    const user = await repository.profile(userId)
+    if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    const content = await repository.content(user.id)
 
-    const [user, listings, pcListings, comments, votes, commentVotes] = await Promise.all([
-      prisma.user.findUnique({
-        where: { clerkId: userId },
-        select: {
-          id: true,
-          clerkId: true,
-          name: true,
-          email: true,
-          profileImage: true,
-          role: true,
-          bio: true,
-          createdAt: true,
-          trustScore: true,
-        },
-      }),
-      prisma.listing.findMany({
-        where: { author: { clerkId: userId } },
-        include: {
-          game: { select: { title: true } },
-          device: { include: { brand: { select: { name: true } } } },
-          emulator: { select: { name: true } },
-          performance: { select: { label: true, rank: true } },
-        },
-      }),
-      prisma.pcListing.findMany({
-        where: { author: { clerkId: userId } },
-        include: {
-          game: { select: { title: true } },
-          emulator: { select: { name: true } },
-          performance: { select: { label: true, rank: true } },
-        },
-      }),
-      prisma.comment.findMany({
-        where: { user: { clerkId: userId } },
-        select: {
-          id: true,
-          content: true,
-          createdAt: true,
-          updatedAt: true,
-          listing: { select: { id: true, game: { select: { title: true } } } },
-        },
-      }),
-      prisma.vote.findMany({
-        where: { user: { clerkId: userId } },
-        select: {
-          id: true,
-          value: true,
-          listing: { select: { id: true, game: { select: { title: true } } } },
-        },
-      }),
-      prisma.commentVote.findMany({
-        where: { user: { clerkId: userId } },
-        select: {
-          id: true,
-          value: true,
-          createdAt: true,
-          comment: { select: { id: true, content: true } },
-        },
-      }),
-    ])
-
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
-    }
-
+    // The 100 most recent, rendered as in the inbox: newer notifications store only params.
     const inbox = await new NotificationInboxService(prisma).list(user.id, { limit: 100 })
     const notifications = inbox.notifications.map((notification) => ({
       id: notification.id,
@@ -94,21 +33,17 @@ export async function GET() {
       userData: {
         profile: user,
         statistics: {
-          totalListings: listings.length,
-          totalPcListings: pcListings.length,
-          totalComments: comments.length,
-          totalVotes: votes.length,
-          totalCommentVotes: commentVotes.length,
+          totalListings: content.listings.length,
+          totalPcListings: content.pcListings.length,
+          totalComments: content.comments.length,
+          totalPcComments: content.pcComments.length,
+          totalVotes: content.votes.length,
+          totalPcVotes: content.pcVotes.length,
+          totalCommentVotes: content.commentVotes.length,
+          totalPcCommentVotes: content.pcCommentVotes.length,
         },
       },
-      content: {
-        listings,
-        pcListings,
-        comments,
-        votes,
-        commentVotes,
-        notifications,
-      },
+      content: { ...content, notifications },
     }
 
     return new NextResponse(JSON.stringify(exportData, null, 2), {

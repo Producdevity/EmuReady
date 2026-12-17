@@ -108,7 +108,10 @@ describe('listing games', () => {
     expect(titles(all.games)).toEqual(['approved', 'pending', 'rejected'])
     expect(titles(rejected.games)).toEqual(['rejected'])
     expect(titles(bySubmitter.games)).toEqual(['pending'])
-    expect(bySubmitter.games[0]?.submitter).toEqual({ id: submitter.id, name: 'Submitter' })
+    expect(bySubmitter.games[0]).toHaveProperty('submitter', {
+      id: submitter.id,
+      name: 'Submitter',
+    })
   })
 
   it('does not expose submitters to moderators or regular users', async () => {

@@ -37,6 +37,7 @@ const report = z.object({
   performance,
 })
 const hardware = z.object({ modelName: z.string(), brand: z.object({ name: z.string() }) })
+const votedReport = z.object({ id: z.uuid(), game, emulator, performance })
 const badge = z.object({
   id: z.uuid(),
   assignedAt: z.date(),
@@ -136,7 +137,14 @@ export const PublicUserProfileOutputSchema = profileIdentity
           id: z.uuid(),
           value: z.boolean(),
           createdAt: z.date(),
-          listing: z.object({ id: z.uuid(), device, game, emulator, performance }),
+          report: z.discriminatedUnion('reportType', [
+            votedReport.extend({ reportType: z.literal('handheld'), device }),
+            votedReport.extend({
+              reportType: z.literal('pc'),
+              cpu: hardware,
+              gpu: hardware.nullable(),
+            }),
+          ]),
         }),
       ),
       pagination,

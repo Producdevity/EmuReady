@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
+import { createReportCommentService } from '@/features/reports/comments/server/report-comment.service'
+import { ReportCreateRepository } from '@/features/reports/create/server/report-create.repository'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import {
   recordCommentCreated,
   recordCommentVoted,
 } from '@/server/notifications/events/comment-events'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
-import { ReportCommentService } from '@/server/services/report-comment.service'
 import { ReportModerationService } from '@/server/services/report-moderation.service'
 import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
 import { liftActiveUserBan } from '@/server/services/user-ban-lift.service'
@@ -43,7 +43,7 @@ describe('PC Reports', () => {
     const [author, alice, bob] = await createUsers('author', 'alice', 'bob')
     const report = await createPcReport(author)
     await voteInOrder(report.pcListing.id, [alice, bob], 'pc')
-    const comment = await new ReportCommentService(db).createPc({
+    const comment = await createReportCommentService(db, 'pc', createUserBlockService(db)).create({
       reportId: report.pcListing.id,
       content: 'Runs well at 4K with the shader cache enabled',
       userId: alice.id,
@@ -64,7 +64,7 @@ describe('PC Reports', () => {
       /^alice commented on your PC Report for Metroid Prime/,
     )
 
-    await new ReportCommentService(db).createPc({
+    await createReportCommentService(db, 'pc', createUserBlockService(db)).create({
       reportId: report.pcListing.id,
       content: 'Which driver version did you use?',
       userId: bob.id,
@@ -81,7 +81,11 @@ describe('comments', () => {
   it('tells nobody about votes and replies on a comment deleted before the worker ran', async () => {
     const [author, commenter, voter] = await createUsers('author', 'commenter', 'voter')
     const report = await createHandheldReport(author)
-    const comment = await new ReportCommentService(db).createHandheld({
+    const comment = await createReportCommentService(
+      db,
+      'handheld',
+      createUserBlockService(db),
+    ).create({
       reportId: report.listing.id,
       content: 'Runs well with the Vulkan backend',
       userId: commenter.id,
@@ -137,13 +141,15 @@ describe('producers', () => {
   }
 
   function createHandheld(author: User, hardware: Awaited<ReturnType<typeof createHardware>>) {
-    return new ListingsRepository(db).create({
-      authorId: author.id,
-      userRole: author.role,
-      gameId: hardware.game.id,
-      deviceId: hardware.device.id,
-      emulatorId: catalog().emulator.id,
-      performanceId: catalog().performance.id,
+    return new ReportCreateRepository(db).create({
+      reportType: 'handheld',
+      author,
+      report: {
+        gameId: hardware.game.id,
+        deviceId: hardware.device.id,
+        emulatorId: catalog().emulator.id,
+        performanceId: catalog().performance.id,
+      },
     })
   }
 
@@ -152,17 +158,19 @@ describe('producers', () => {
     gameId: string,
     customFieldValues?: { customFieldDefinitionId: string; value: unknown }[],
   ) {
-    return new PcListingsRepository(db).create({
-      authorId: author.id,
-      userRole: author.role,
-      gameId,
-      cpuId: catalog().cpu.id,
-      emulatorId: catalog().emulator.id,
-      performanceId: catalog().performance.id,
-      memorySize: 32,
-      os: PcOs.WINDOWS,
-      osVersion: '11',
-      customFieldValues,
+    return new ReportCreateRepository(db).create({
+      reportType: 'pc',
+      author,
+      report: {
+        gameId,
+        cpuId: catalog().cpu.id,
+        emulatorId: catalog().emulator.id,
+        performanceId: catalog().performance.id,
+        memorySize: 32,
+        os: PcOs.WINDOWS,
+        osVersion: '11',
+        customFieldValues,
+      },
     })
   }
 

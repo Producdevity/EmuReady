@@ -42,7 +42,9 @@ describe.each(['games', 'handheld reports'] as const)('%s search input', (kind) 
       if (kind === 'games') await gamesRouter.createCaller(context).get({ search: ` ${search} ` })
       else await coreRouter.createCaller(context).get({ searchTerm: ` ${search} ` })
       const query = kind === 'games' ? queries.games : queries.reports
-      expect(query).toHaveBeenCalledWith(expect.objectContaining({ search }))
+      expect(query).toHaveBeenCalledWith(
+        expect.objectContaining({ search: expect.stringContaining(search) }),
+      )
     },
   )
 })

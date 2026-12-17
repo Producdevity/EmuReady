@@ -1,13 +1,16 @@
 import { PAGINATION } from '@/data/constants'
+import {
+  moderatorReportAuthorSelect,
+  REPORT_LIST_DEVELOPER_VERIFICATIONS,
+} from '@/features/reports/list/server/persistence/report-list.prisma'
+import { handheldReportSearchWhere } from '@/features/reports/list/server/report-search'
+import { ReportViewerStateRepository } from '@/features/reports/list/server/report-viewer-state.repository'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { AppError, ResourceError } from '@/lib/errors'
-import { canUserAutoApprove } from '@/lib/trust/service'
+import { ResourceError } from '@/lib/errors'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
-import { recordReportPublished } from '@/server/notifications/events/report-events'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
-import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import {
   buildNsfwFilter,
   buildArrayFilter,
@@ -15,10 +18,8 @@ import {
   buildApprovalStatusFilter,
 } from '@/server/utils/query-builders'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
-import { validateCustomFields } from '@/server/utils/validate-custom-fields'
-import { roleIncludesRole } from '@/utils/permission-system'
 import { calculateWilsonScore } from '@/utils/wilson-score'
-import { Prisma, ApprovalStatus, Role } from '@orm/client'
+import { Prisma, ApprovalStatus, type Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 export interface ListingFilters {
@@ -49,6 +50,7 @@ export interface ListingFilters {
   userId?: string
   userRole?: Role
   showNsfw?: boolean
+  canSeeBannedUsers?: boolean
 }
 
 export interface PendingListingsFilters {
@@ -100,6 +102,7 @@ export class ListingsRepository extends BaseRepository {
       emulator: { select: { id: true, name: true, logo: true } },
       performance: { select: { id: true, label: true, rank: true, description: true } },
       author: { select: USER_PUBLIC_IDENTITY_SELECT },
+      developerVerifications: REPORT_LIST_DEVELOPER_VERIFICATIONS,
       _count: { select: { votes: true, comments: true } },
     } satisfies Prisma.ListingInclude,
 
@@ -239,32 +242,12 @@ export class ListingsRepository extends BaseRepository {
       gameFilter = { ...gameFilter, systemId: { in: filters.systemIds } }
     }
 
-    // Build comprehensive search conditions with word-by-word matching
-    if (filters.search) {
-      const mode = Prisma.QueryMode.insensitive
-      const searchWords = filters.search.trim().split(/\s+/)
-
-      // For each word, create OR conditions across all searchable fields
-      const wordFilters = searchWords.map((word) => ({
-        OR: [
-          { game: { title: { contains: word, mode } } },
-          { notes: { contains: word, mode } },
-          { device: { modelName: { contains: word, mode } } },
-          { device: { brand: { name: { contains: word, mode } } } },
-          { emulator: { name: { contains: word, mode } } },
-        ],
-      }))
-
-      // All words must match (AND), but each word can match any field (OR)
-      const searchFilter = wordFilters.length === 1 ? wordFilters[0] : { AND: wordFilters }
-
-      // Combine search with existing OR conditions if present
-      if (where.OR) {
-        where.AND = [{ OR: where.OR }, searchFilter]
-        delete where.OR
-      } else {
-        Object.assign(where, searchFilter)
-      }
+    const searchFilter = handheldReportSearchWhere(filters.search)
+    if (searchFilter) {
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+        searchFilter,
+      ]
     }
 
     // Approval status (default to APPROVED for public access)
@@ -326,60 +309,29 @@ export class ListingsRepository extends BaseRepository {
     // Build order by clause - now includes native success rate sorting!
     const orderBy = this.buildOrderBy(filters.sortField, filters.sortDirection)
 
+    const include = filters.canSeeBannedUsers
+      ? {
+          ...ListingsRepository.includes.forList,
+          author: { select: moderatorReportAuthorSelect() },
+        }
+      : ListingsRepository.includes.forList
     const [listings, total] = await Promise.all([
-      this.prisma.listing.findMany({
-        where,
-        skip: offset,
-        take: limit,
-        orderBy,
-        include: ListingsRepository.includes.forList,
-      }),
+      this.prisma.listing.findMany({ where, skip: offset, take: limit, orderBy, include }),
       this.prisma.listing.count({ where }),
     ])
 
-    // Get user votes for these listings if user is logged in
-    const userVotes = filters.userId
-      ? await this.prisma.vote.findMany({
-          where: {
-            userId: filters.userId,
-            listingId: { in: listings.map((l) => l.id) },
-          },
-          select: { listingId: true, value: true },
-        })
-      : []
-
-    const userVoteMap = new Map(userVotes.map((v) => [v.listingId, v.value]))
-
-    // Add user vote info and use materialized stats
-    // Compute verified developer flags for authors per emulator
-    const verifiedPairs = listings.length
-      ? await this.prisma.verifiedDeveloper.findMany({
-          where: {
-            OR: listings.flatMap((listing) =>
-              listing.authorId
-                ? [{ userId: listing.authorId, emulatorId: listing.emulatorId }]
-                : [],
-            ),
-          },
-          select: { userId: true, emulatorId: true },
-        })
-      : []
-    const verifiedSet = new Set(verifiedPairs.map((v) => `${v.userId}_${v.emulatorId}`))
-
-    const listingsWithStats = listings.map((listing) => {
-      const upVotes = listing.upvoteCount
-      const downVotes = listing.downvoteCount
-
-      return {
-        ...listing,
-        upVotes,
-        downVotes,
-        totalVotes: listing.voteCount,
-        successRate: calculateWilsonScore(upVotes, downVotes),
-        userVote: userVoteMap.get(listing.id) ?? null,
-        isVerifiedDeveloper: verifiedSet.has(`${listing.authorId}_${listing.emulatorId}`),
-      }
-    })
+    const annotated = await new ReportViewerStateRepository(this.prisma).annotate(
+      'handheld',
+      listings,
+      filters.userId,
+    )
+    const listingsWithStats = annotated.map((listing) => ({
+      ...listing,
+      upVotes: listing.upvoteCount,
+      downVotes: listing.downvoteCount,
+      totalVotes: listing.voteCount,
+      successRate: calculateWilsonScore(listing.upvoteCount, listing.downvoteCount),
+    }))
 
     const pagination = paginate({
       total: total,
@@ -801,95 +753,6 @@ export class ListingsRepository extends BaseRepository {
   /** Approved reports by `authorId`, as seen by the viewer described in `viewer`. */
   listByUserId(authorId: string, viewer: Pick<ListingFilters, 'userId' | 'userRole' | 'showNsfw'>) {
     return this.list({ ...viewer, authorId, approvalStatus: ApprovalStatus.APPROVED })
-  }
-
-  async create(input: {
-    authorId: string
-    userRole: Role
-    gameId: string
-    deviceId: string
-    emulatorId: string
-    performanceId: number
-    notes?: string | null
-    customFieldValues?: { customFieldDefinitionId: string; value?: unknown }[] | null
-  }) {
-    const {
-      authorId,
-      userRole,
-      gameId,
-      deviceId,
-      emulatorId,
-      performanceId,
-      notes,
-      customFieldValues,
-    } = input
-
-    return this.prisma.$transaction(async (tx) => {
-      // Validate custom fields
-      await validateCustomFields(tx, emulatorId, customFieldValues)
-
-      // Check game system compatibility with emulator
-      const gameForValidation = await tx.game.findUnique({
-        where: { id: gameId },
-        select: { systemId: true },
-      })
-      if (!gameForValidation) throw ResourceError.game.notFound()
-
-      const emulator = await tx.emulator.findUnique({
-        where: { id: emulatorId },
-        include: { systems: { select: { id: true } } },
-      })
-      if (!emulator) throw ResourceError.emulator.notFound()
-
-      const isSystemCompatible = emulator.systems.some((s) => s.id === gameForValidation.systemId)
-      if (!isSystemCompatible)
-        throw AppError.badRequest("The selected emulator does not support this game's system")
-
-      // Determine approval
-      const canAutoApprove = await canUserAutoApprove(authorId, tx)
-      const isAuthorOrHigher = roleIncludesRole(userRole, Role.AUTHOR)
-      const status: ApprovalStatus =
-        canAutoApprove || isAuthorOrHigher ? ApprovalStatus.APPROVED : ApprovalStatus.PENDING
-
-      // Create listing
-      const newListing = await tx.listing.create({
-        data: {
-          gameId,
-          deviceId,
-          emulatorId,
-          performanceId,
-          notes,
-          authorId,
-          status,
-          successRate: calculateWilsonScore(0, 0),
-          ...((canAutoApprove || isAuthorOrHigher) && {
-            processedByUserId: authorId,
-            processedAt: new Date(),
-            processedNotes:
-              isAuthorOrHigher && !canAutoApprove
-                ? 'Auto-approved (Author or higher role)'
-                : 'Auto-approved (Trusted user)',
-          }),
-        },
-      })
-
-      await tx.listingCustomFieldValue.createMany({
-        data: toCustomFieldValueRows(customFieldValues).map((row) => ({
-          listingId: newListing.id,
-          ...row,
-        })),
-      })
-
-      if (status === ApprovalStatus.APPROVED) {
-        await recordReportPublished(tx, {
-          reportType: 'handheld',
-          reportId: newListing.id,
-          actorId: authorId,
-        })
-      }
-
-      return newListing
-    })
   }
 
   /**

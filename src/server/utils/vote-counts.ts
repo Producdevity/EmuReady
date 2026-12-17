@@ -1,7 +1,7 @@
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { Prisma } from '@orm/client'
 
-type UpdateVoteOperation = 'create' | 'update' | 'delete'
+export type UpdateVoteOperation = 'create' | 'update' | 'delete'
 
 type VoteCounts = { upvoteCount: number; downvoteCount: number }
 

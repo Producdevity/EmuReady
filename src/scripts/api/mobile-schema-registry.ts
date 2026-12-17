@@ -2,8 +2,11 @@ import { z } from 'zod'
 import * as driverVersionSchemas from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import * as cpuSchemas from '@/features/hardware/cpu/shared/cpu.schemas'
 import * as gpuSchemas from '@/features/hardware/gpu/shared/gpu.schemas'
+import * as reportCommentSchemas from '@/features/reports/comments/shared/report-comment.schemas'
 import * as gameReportsSchemas from '@/features/reports/game-reports/shared/game-reports.schemas'
 import * as pcReportsSchemas from '@/features/reports/pc-reports/shared/pc-reports.schemas'
+import * as reportSchemas from '@/features/reports/shared/report.schemas'
+import * as reportVoteSchemas from '@/features/reports/votes/shared/report-vote.schemas'
 import * as commonSchemas from '@/schemas/common'
 import * as customFieldDefinitionSchemas from '@/schemas/customFieldDefinition'
 import * as deviceSchemas from '@/schemas/device'
@@ -39,6 +42,9 @@ const schemaModules: Record<string, unknown>[] = [
   socSchemas,
   systemSchemas,
   trustSchemas,
+  reportCommentSchemas,
+  reportSchemas,
+  reportVoteSchemas,
 ]
 
 export function getMobileApiSchema(schemaName: string): z.ZodType | null {

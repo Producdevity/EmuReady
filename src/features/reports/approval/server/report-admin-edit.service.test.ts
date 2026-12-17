@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { invalidateListingsSeo, invalidatePcListingsSeo } from '@/server/cache/invalidation'
+import { invalidateReportsSeo } from '@/server/cache/invalidation'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, Role, type UserBan } from '@orm'
@@ -9,10 +9,7 @@ import { ReportApprovalRepository } from './report-approval.repository'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 vi.mock('@/server/cache/invalidation', () => ({
-  invalidateListingSeo: vi.fn(),
-  invalidatePcListingSeo: vi.fn(),
-  invalidateListingsSeo: vi.fn(),
-  invalidatePcListingsSeo: vi.fn(),
+  invalidateReportsSeo: vi.fn(),
 }))
 vi.mock('@/server/utils/cache/instances', () => ({
   listingStatsCache: { delete: vi.fn() },
@@ -133,8 +130,7 @@ describe('admin report edits', () => {
             )
       try {
         await vi.waitFor(() => expect(run.append).toHaveBeenCalledOnce())
-        expect(invalidateListingsSeo).not.toHaveBeenCalled()
-        expect(invalidatePcListingsSeo).not.toHaveBeenCalled()
+        expect(invalidateReportsSeo).not.toHaveBeenCalled()
         expect(run.recordDecision).toHaveBeenCalledOnce()
       } finally {
         commit.resolve()
@@ -155,7 +151,7 @@ describe('admin report edits', () => {
         expect.objectContaining({ weight: 6 }),
       ]),
     )
-    expect(invalidateListingsSeo).toHaveBeenCalledWith([
+    expect(invalidateReportsSeo).toHaveBeenCalledWith([
       expect.objectContaining({ gameId: 'new-game', deviceId: 'new-device' }),
     ])
   })
@@ -173,7 +169,7 @@ describe('admin report edits', () => {
         expect.objectContaining({ weight: 6 }),
       ]),
     )
-    expect(invalidatePcListingsSeo).toHaveBeenCalledWith([
+    expect(invalidateReportsSeo).toHaveBeenCalledWith([
       expect.objectContaining({ gameId: 'new-game', cpuId: 'new-cpu' }),
     ])
   })
@@ -194,7 +190,7 @@ describe('admin report edits', () => {
       run.service.updateHandheld({ ...run.input, deviceId: 'new-device' }, run.actor),
     ).rejects.toThrow('Invalid custom field')
     expect(run.append).not.toHaveBeenCalled()
-    expect(invalidateListingsSeo).not.toHaveBeenCalled()
+    expect(invalidateReportsSeo).not.toHaveBeenCalled()
     expect(run.recordDecision).not.toHaveBeenCalled()
   })
 
@@ -204,7 +200,7 @@ describe('admin report edits', () => {
       const run = setup(ApprovalStatus.APPROVED)
       if (reportType === 'handheld') {
         await run.service.updateHandheld({ ...run.input, deviceId: 'new-device' }, run.actor)
-        expect(invalidateListingsSeo).toHaveBeenCalledExactlyOnceWith([
+        expect(invalidateReportsSeo).toHaveBeenCalledExactlyOnceWith([
           expect.objectContaining({ gameId: 'old-game', deviceId: 'old-device' }),
           expect.objectContaining({ gameId: 'new-game', deviceId: 'new-device' }),
         ])
@@ -213,7 +209,7 @@ describe('admin report edits', () => {
           { ...run.input, cpuId: 'new-cpu', os: PcOs.WINDOWS, osVersion: '11', memorySize: 16 },
           run.actor,
         )
-        expect(invalidatePcListingsSeo).toHaveBeenCalledExactlyOnceWith([
+        expect(invalidateReportsSeo).toHaveBeenCalledExactlyOnceWith([
           expect.objectContaining({ gameId: 'old-game', cpuId: 'old-cpu' }),
           expect.objectContaining({ gameId: 'new-game', cpuId: 'new-cpu' }),
         ])

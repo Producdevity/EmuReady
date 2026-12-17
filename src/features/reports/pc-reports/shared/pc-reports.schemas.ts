@@ -5,7 +5,6 @@ import { ApprovalStatus, CustomFieldType, PcOs, Role } from '@orm'
 
 const PC_REPORT_FILTER_LIMIT = 100
 const PC_REPORT_SEARCH_MAX_LENGTH = 100
-const PC_REPORT_COMMENT_MAX_LENGTH = 1000
 
 const IdListSchema = z.array(z.uuid()).max(PC_REPORT_FILTER_LIMIT).optional()
 
@@ -93,21 +92,6 @@ export const MobilePcReportDetailSchema = MobilePcReportSchema.omit({ commentCou
       }),
     }),
   ),
-})
-
-export const MobilePcReportVoteResultSchema = z.object({ userVote: z.boolean().nullable() })
-
-export const GetMobilePcReportCommentsSchema = z.object({ pcListingId: z.uuid() })
-
-export const CreateMobilePcReportCommentSchema = z.object({
-  pcListingId: z.uuid(),
-  content: z.string().trim().min(1).max(PC_REPORT_COMMENT_MAX_LENGTH),
-  parentId: z.uuid().nullable().optional(),
-})
-
-export const PcReportCommentVoteResultSchema = z.object({
-  userVote: z.boolean().nullable(),
-  score: z.number().int(),
 })
 
 const CommentUserSchema = z.object({

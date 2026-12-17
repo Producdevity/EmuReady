@@ -327,7 +327,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 44. **comments**
 - **Method**: GET
 - **Path**: `/listings.comments`
-- **Description**: Get listing comments
+- **Description**: Get every visible comment of a Handheld report, oldest first, with parentId for nesting replies.
 - **Tags**: listings
 
 
@@ -581,7 +581,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 9. **delete**
 - **Method**: POST
 - **Path**: `/listings.delete`
-- **Description**: Delete a listing
+- **Description**: Delete a Handheld report. Authors can delete their report only while it waits for review.
 - **Tags**: listings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json
@@ -590,7 +590,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 10. **vote**
 - **Method**: POST
 - **Path**: `/listings.vote`
-- **Description**: Vote on a listing
+- **Description**: Vote on a Handheld report. Repeating the current vote removes it.
 - **Tags**: listings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json
@@ -634,7 +634,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 15. **voteComment**
 - **Method**: POST
 - **Path**: `/listings.voteComment`
-- **Description**: Vote on a comment
+- **Description**: Vote on a Handheld report comment. Repeating the current vote, or voting null, removes it.
 - **Tags**: listings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json
@@ -648,16 +648,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 17. **reportComment**
-- **Method**: POST
-- **Path**: `/listings.reportComment`
-- **Description**: Report a comment
-- **Tags**: listings
-- **Request Body**: JSON object required
-- **Content-Type**: application/json
-- **Authentication**: Bearer token required
-
-#### 18. **get**
+#### 17. **get**
 - **Method**: GET
 - **Path**: `/notifications.get`
 - **Description**: Get notifications with pagination
@@ -665,7 +656,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 19. **unreadCount**
+#### 18. **unreadCount**
 - **Method**: GET
 - **Path**: `/notifications.unreadCount`
 - **Description**: Get unread notification count
@@ -673,7 +664,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 20. **markAsRead**
+#### 19. **markAsRead**
 - **Method**: POST
 - **Path**: `/notifications.markAsRead`
 - **Description**: Mark notification as read
@@ -682,7 +673,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 21. **markAllAsRead**
+#### 20. **markAllAsRead**
 - **Method**: POST
 - **Path**: `/notifications.markAllAsRead`
 - **Description**: Mark all notifications as read
@@ -690,7 +681,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 
 - **Authentication**: Bearer token required
 
-#### 22. **create**
+#### 21. **create**
 - **Method**: POST
 - **Path**: `/pcListingReports.create`
 - **Description**: create - pcListingReports
@@ -699,7 +690,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 23. **vote**
+#### 22. **vote**
 - **Method**: POST
 - **Path**: `/pcListings.vote`
 - **Description**: Vote on a PC report. Repeating the current vote removes it.
@@ -708,7 +699,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 24. **createComment**
+#### 23. **createComment**
 - **Method**: POST
 - **Path**: `/pcListings.createComment`
 - **Description**: createComment - pcListings
@@ -717,7 +708,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 25. **updateComment**
+#### 24. **updateComment**
 - **Method**: POST
 - **Path**: `/pcListings.updateComment`
 - **Description**: updateComment - pcListings
@@ -726,7 +717,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 26. **deleteComment**
+#### 25. **deleteComment**
 - **Method**: POST
 - **Path**: `/pcListings.deleteComment`
 - **Description**: deleteComment - pcListings
@@ -735,7 +726,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 27. **voteComment**
+#### 26. **voteComment**
 - **Method**: POST
 - **Path**: `/pcListings.voteComment`
 - **Description**: Vote on a PC report comment. Repeating the current vote, or voting null, removes it.
@@ -744,10 +735,19 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
-#### 28. **create**
+#### 27. **create**
 - **Method**: POST
 - **Path**: `/pcListings.create`
-- **Description**: Create a new PC listing
+- **Description**: Create a PC report and return it as byId does.
+- **Tags**: pcListings
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
+- **Authentication**: Bearer token required
+
+#### 28. **delete**
+- **Method**: POST
+- **Path**: `/pcListings.delete`
+- **Description**: Delete a PC report. Authors can delete their report only while it waits for review.
 - **Tags**: pcListings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json

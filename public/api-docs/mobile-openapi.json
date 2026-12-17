@@ -1576,6 +1576,272 @@
           }
         }
       },
+      "GetGamesResponseSchema": {
+        "type": "object",
+        "properties": {
+          "games": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "normalizedTitle": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "systemId": {
+                  "type": "string"
+                },
+                "imageUrl": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "boxartUrl": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "bannerUrl": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "tgdbGameId": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "metadata": {},
+                "isErotic": {
+                  "type": "boolean"
+                },
+                "ageRating": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "APPROVED",
+                    "REJECTED"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "system": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "key"
+                  ]
+                },
+                "_count": {
+                  "type": "object",
+                  "properties": {
+                    "listings": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "listings"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "normalizedTitle",
+                "systemId",
+                "imageUrl",
+                "boxartUrl",
+                "bannerUrl",
+                "tgdbGameId",
+                "metadata",
+                "isErotic",
+                "ageRating",
+                "status",
+                "createdAt",
+                "system",
+                "_count"
+              ]
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pages": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "page": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "limit": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "hasNextPage": {
+                "type": "boolean"
+              },
+              "hasPreviousPage": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "total",
+              "pages",
+              "page",
+              "offset",
+              "limit",
+              "hasNextPage",
+              "hasPreviousPage"
+            ]
+          }
+        },
+        "required": [
+          "games",
+          "pagination"
+        ]
+      },
+      "GameMobileListSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "normalizedTitle": {
+              "type": "string",
+              "nullable": true
+            },
+            "systemId": {
+              "type": "string"
+            },
+            "imageUrl": {
+              "type": "string",
+              "nullable": true
+            },
+            "boxartUrl": {
+              "type": "string",
+              "nullable": true
+            },
+            "bannerUrl": {
+              "type": "string",
+              "nullable": true
+            },
+            "tgdbGameId": {
+              "type": "number",
+              "nullable": true
+            },
+            "metadata": {},
+            "isErotic": {
+              "type": "boolean"
+            },
+            "ageRating": {
+              "type": "string",
+              "nullable": true
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "system": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "key"
+              ]
+            },
+            "_count": {
+              "type": "object",
+              "properties": {
+                "listings": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "listings"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "normalizedTitle",
+            "systemId",
+            "imageUrl",
+            "boxartUrl",
+            "bannerUrl",
+            "tgdbGameId",
+            "metadata",
+            "isErotic",
+            "ageRating",
+            "status",
+            "createdAt",
+            "system",
+            "_count"
+          ]
+        }
+      },
       "SearchGamesSchema": {
         "type": "object",
         "properties": {
@@ -3170,7 +3436,7 @@
         ],
         "additionalProperties": false
       },
-      "DeleteListingSchema": {
+      "ReportIdSchema": {
         "type": "object",
         "properties": {
           "id": {
@@ -3183,7 +3449,20 @@
           "id"
         ]
       },
-      "VoteListingSchema": {
+      "DeletedReportSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "VoteHandheldReportSchema": {
         "type": "object",
         "properties": {
           "listingId": {
@@ -3200,6 +3479,18 @@
           "value"
         ]
       },
+      "ReportVoteResultSchema": {
+        "type": "object",
+        "properties": {
+          "userVote": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userVote"
+        ]
+      },
       "GetUserVoteSchema": {
         "type": "object",
         "properties": {
@@ -3213,7 +3504,7 @@
           "listingId"
         ]
       },
-      "GetListingCommentsSchema": {
+      "HandheldReportCommentsSchema": {
         "type": "object",
         "properties": {
           "listingId": {
@@ -3226,7 +3517,7 @@
           "listingId"
         ]
       },
-      "CreateCommentSchema": {
+      "CreateHandheldCommentSchema": {
         "type": "object",
         "properties": {
           "listingId": {
@@ -3237,7 +3528,7 @@
           "content": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1000
+            "maxLength": 2000
           },
           "parentId": {
             "type": "string",
@@ -3331,7 +3622,7 @@
           "user"
         ]
       },
-      "UpdateCommentSchema": {
+      "EditReportCommentSchema": {
         "type": "object",
         "properties": {
           "commentId": {
@@ -3342,7 +3633,7 @@
           "content": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1000
+            "maxLength": 2000
           }
         },
         "required": [
@@ -3350,7 +3641,7 @@
           "content"
         ]
       },
-      "DeleteCommentSchema": {
+      "ReportCommentIdSchema": {
         "type": "object",
         "properties": {
           "commentId": {
@@ -3363,7 +3654,7 @@
           "commentId"
         ]
       },
-      "MobileDeletedCommentSchema": {
+      "DeletedCommentSchema": {
         "type": "object",
         "properties": {
           "id": {
@@ -3406,7 +3697,7 @@
           "listingId"
         ]
       },
-      "VoteCommentSchema": {
+      "VoteReportCommentSchema": {
         "type": "object",
         "properties": {
           "commentId": {
@@ -3422,6 +3713,24 @@
         "required": [
           "commentId",
           "value"
+        ]
+      },
+      "CommentVoteResultSchema": {
+        "type": "object",
+        "properties": {
+          "userVote": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "score": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "userVote",
+          "score"
         ]
       },
       "GetUserVotesSchema": {
@@ -3440,35 +3749,6 @@
         },
         "required": [
           "commentIds"
-        ]
-      },
-      "ReportCommentSchema": {
-        "type": "object",
-        "properties": {
-          "commentId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "reason": {
-            "type": "string",
-            "enum": [
-              "INAPPROPRIATE_CONTENT",
-              "SPAM",
-              "MISLEADING_INFORMATION",
-              "FAKE_LISTING",
-              "COPYRIGHT_VIOLATION",
-              "OTHER"
-            ]
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "commentId",
-          "reason"
         ]
       },
       "GetNotificationsSchema": {
@@ -4516,7 +4796,7 @@
           "nextCursor"
         ]
       },
-      "VotePcListingSchema": {
+      "VotePcReportSchema": {
         "type": "object",
         "properties": {
           "pcListingId": {
@@ -4533,19 +4813,7 @@
           "value"
         ]
       },
-      "MobilePcReportVoteResultSchema": {
-        "type": "object",
-        "properties": {
-          "userVote": {
-            "type": "boolean",
-            "nullable": true
-          }
-        },
-        "required": [
-          "userVote"
-        ]
-      },
-      "GetMobilePcReportCommentsSchema": {
+      "PcReportCommentsSchema": {
         "type": "object",
         "properties": {
           "pcListingId": {
@@ -4824,7 +5092,7 @@
           "pinnedComment"
         ]
       },
-      "CreateMobilePcReportCommentSchema": {
+      "CreatePcCommentSchema": {
         "type": "object",
         "properties": {
           "pcListingId": {
@@ -4835,7 +5103,7 @@
           "content": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1000
+            "maxLength": 2000
           },
           "parentId": {
             "type": "string",
@@ -4939,24 +5207,6 @@
           "isEdited",
           "score",
           "user"
-        ]
-      },
-      "PcReportCommentVoteResultSchema": {
-        "type": "object",
-        "properties": {
-          "userVote": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "score": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          }
-        },
-        "required": [
-          "userVote",
-          "score"
         ]
       },
       "CreatePcListingSchema": {
@@ -9163,8 +9413,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from games.get"
+                          "$ref": "#/components/schemas/GetGamesResponseSchema"
                         }
                       }
                     }
@@ -9179,13 +9428,38 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from games.get",
-                          "data": {
-                            "id": "uuid-game",
-                            "title": "Super Mario Bros",
-                            "systemId": "uuid-system",
-                            "imageUrl": "https://example.com/game.jpg",
-                            "status": "APPROVED"
+                          "games": [
+                            {
+                              "id": "example",
+                              "title": "example",
+                              "normalizedTitle": null,
+                              "systemId": "example",
+                              "imageUrl": null,
+                              "boxartUrl": null,
+                              "bannerUrl": null,
+                              "tgdbGameId": null,
+                              "isErotic": false,
+                              "ageRating": null,
+                              "status": "example",
+                              "createdAt": "example",
+                              "system": {
+                                "id": "example",
+                                "name": "example",
+                                "key": null
+                              },
+                              "_count": {
+                                "listings": 1
+                              }
+                            }
+                          ],
+                          "pagination": {
+                            "total": 1,
+                            "pages": 1,
+                            "page": 1,
+                            "offset": 1,
+                            "limit": 10,
+                            "hasNextPage": false,
+                            "hasPreviousPage": false
                           }
                         }
                       }
@@ -9294,8 +9568,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from games.getPopularGames"
+                          "$ref": "#/components/schemas/GameMobileListSchema"
                         }
                       }
                     }
@@ -9309,16 +9582,30 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from games.getPopularGames",
-                          "data": {
-                            "id": "uuid-game",
-                            "title": "Super Mario Bros",
-                            "systemId": "uuid-system",
-                            "imageUrl": "https://example.com/game.jpg",
-                            "status": "APPROVED"
+                        "data": [
+                          {
+                            "id": "example",
+                            "title": "example",
+                            "normalizedTitle": null,
+                            "systemId": "example",
+                            "imageUrl": null,
+                            "boxartUrl": null,
+                            "bannerUrl": null,
+                            "tgdbGameId": null,
+                            "isErotic": false,
+                            "ageRating": null,
+                            "status": "example",
+                            "createdAt": "example",
+                            "system": {
+                              "id": "example",
+                              "name": "example",
+                              "key": null
+                            },
+                            "_count": {
+                              "listings": 1
+                            }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -9437,8 +9724,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from games.searchGames"
+                          "$ref": "#/components/schemas/GameMobileListSchema"
                         }
                       }
                     }
@@ -9452,16 +9738,30 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from games.searchGames",
-                          "data": {
-                            "id": "uuid-game",
-                            "title": "Super Mario Bros",
-                            "systemId": "uuid-system",
-                            "imageUrl": "https://example.com/game.jpg",
-                            "status": "APPROVED"
+                        "data": [
+                          {
+                            "id": "example",
+                            "title": "example",
+                            "normalizedTitle": null,
+                            "systemId": "example",
+                            "imageUrl": null,
+                            "boxartUrl": null,
+                            "bannerUrl": null,
+                            "tgdbGameId": null,
+                            "isErotic": false,
+                            "ageRating": null,
+                            "status": "example",
+                            "createdAt": "example",
+                            "system": {
+                              "id": "example",
+                              "name": "example",
+                              "key": null
+                            },
+                            "_count": {
+                              "listings": 1
+                            }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -13844,8 +14144,8 @@
     },
     "/listings.delete": {
       "post": {
-        "summary": "Delete a listing",
-        "description": "Delete a listing",
+        "summary": "Delete a Handheld report. Authors can delete their report only while it waits for review.",
+        "description": "Delete a Handheld report. Authors can delete their report only while it waits for review.",
         "tags": [
           "listings"
         ],
@@ -13855,7 +14155,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DeleteListingSchema"
+                "$ref": "#/components/schemas/ReportIdSchema"
               },
               "example": {
                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
@@ -13877,8 +14177,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from listings.delete"
+                          "$ref": "#/components/schemas/DeletedReportSchema"
                         }
                       }
                     }
@@ -13893,16 +14192,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from listings.delete",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
-                          }
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
                         }
                       }
                     }
@@ -13995,8 +14285,8 @@
     },
     "/listings.vote": {
       "post": {
-        "summary": "Vote on a listing",
-        "description": "Vote on a listing",
+        "summary": "Vote on a Handheld report. Repeating the current vote removes it.",
+        "description": "Vote on a Handheld report. Repeating the current vote removes it.",
         "tags": [
           "listings"
         ],
@@ -14006,7 +14296,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VoteListingSchema"
+                "$ref": "#/components/schemas/VoteHandheldReportSchema"
               },
               "example": {
                 "listingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -14029,8 +14319,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from listings.vote"
+                          "$ref": "#/components/schemas/ReportVoteResultSchema"
                         }
                       }
                     }
@@ -14045,16 +14334,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from listings.vote",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
-                          }
+                          "userVote": null
                         }
                       }
                     }
@@ -14296,8 +14576,8 @@
     },
     "/listings.comments": {
       "get": {
-        "summary": "Get listing comments",
-        "description": "Get listing comments",
+        "summary": "Get every visible comment of a Handheld report, oldest first, with parentId for nesting replies.",
+        "description": "Get every visible comment of a Handheld report, oldest first, with parentId for nesting replies.",
         "tags": [
           "listings"
         ],
@@ -14310,7 +14590,7 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching GetListingCommentsSchema schema. See components/schemas/GetListingCommentsSchema for structure.",
+            "description": "SuperJSON wrapped input matching HandheldReportCommentsSchema schema. See components/schemas/HandheldReportCommentsSchema for structure.",
             "example": "{\"json\":{\"listingId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
           }
         ],
@@ -14452,7 +14732,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateCommentSchema"
+                "$ref": "#/components/schemas/CreateHandheldCommentSchema"
               },
               "example": {
                 "listingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -14607,7 +14887,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateCommentSchema"
+                "$ref": "#/components/schemas/EditReportCommentSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -14762,7 +15042,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DeleteCommentSchema"
+                "$ref": "#/components/schemas/ReportCommentIdSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
@@ -14784,7 +15064,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/MobileDeletedCommentSchema"
+                          "$ref": "#/components/schemas/DeletedCommentSchema"
                         }
                       }
                     }
@@ -15037,8 +15317,8 @@
     },
     "/listings.voteComment": {
       "post": {
-        "summary": "Vote on a comment",
-        "description": "Vote on a comment",
+        "summary": "Vote on a Handheld report comment. Repeating the current vote, or voting null, removes it.",
+        "description": "Vote on a Handheld report comment. Repeating the current vote, or voting null, removes it.",
         "tags": [
           "listings"
         ],
@@ -15048,7 +15328,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VoteCommentSchema"
+                "$ref": "#/components/schemas/VoteReportCommentSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -15071,8 +15351,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from listings.voteComment"
+                          "$ref": "#/components/schemas/CommentVoteResultSchema"
                         }
                       }
                     }
@@ -15087,16 +15366,8 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from listings.voteComment",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
-                          }
+                          "userVote": null,
+                          "score": 1
                         }
                       }
                     }
@@ -15273,158 +15544,6 @@
                             "code": "BAD_REQUEST",
                             "httpStatus": 400,
                             "path": "listings.getUserCommentVotes",
-                            "zodError": {
-                              "formErrors": [
-                                "Required"
-                              ],
-                              "fieldErrors": {}
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized - Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TRPCError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden - Insufficient permissions",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TRPCError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found - Resource not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TRPCError"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TRPCError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "ClerkAuth": []
-          }
-        ]
-      }
-    },
-    "/listings.reportComment": {
-      "post": {
-        "summary": "Report a comment",
-        "description": "Report a comment",
-        "tags": [
-          "listings"
-        ],
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReportCommentSchema"
-              },
-              "example": {
-                "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-                "reason": "example"
-              }
-            }
-          },
-          "description": "Input data for mutation procedure."
-        },
-        "responses": {
-          "200": {
-            "description": "Successful tRPC response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "result": {
-                      "type": "object",
-                      "description": "tRPC result wrapper containing the actual response data",
-                      "properties": {
-                        "data": {
-                          "type": "object",
-                          "description": "Response data from listings.reportComment"
-                        }
-                      }
-                    }
-                  },
-                  "required": [
-                    "result"
-                  ]
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Successful response",
-                    "value": {
-                      "result": {
-                        "data": {
-                          "message": "Response from listings.reportComment",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request - Invalid input parameters or malformed JSON",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TRPCError"
-                },
-                "examples": {
-                  "invalidInput": {
-                    "summary": "Invalid input example",
-                    "value": {
-                      "error": {
-                        "json": {
-                          "message": "Input validation failed",
-                          "code": -32600,
-                          "data": {
-                            "code": "BAD_REQUEST",
-                            "httpStatus": 400,
-                            "path": "listings.reportComment",
                             "zodError": {
                               "formErrors": [
                                 "Required"
@@ -16764,7 +16883,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VotePcListingSchema"
+                "$ref": "#/components/schemas/VotePcReportSchema"
               },
               "example": {
                 "pcListingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -16787,7 +16906,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/MobilePcReportVoteResultSchema"
+                          "$ref": "#/components/schemas/ReportVoteResultSchema"
                         }
                       }
                     }
@@ -16909,7 +17028,7 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching GetMobilePcReportCommentsSchema schema. See components/schemas/GetMobilePcReportCommentsSchema for structure.",
+            "description": "SuperJSON wrapped input matching PcReportCommentsSchema schema. See components/schemas/PcReportCommentsSchema for structure.",
             "example": "{\"json\":{\"pcListingId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
           }
         ],
@@ -17089,7 +17208,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateMobilePcReportCommentSchema"
+                "$ref": "#/components/schemas/CreatePcCommentSchema"
               },
               "example": {
                 "pcListingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -17244,7 +17363,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateCommentSchema"
+                "$ref": "#/components/schemas/EditReportCommentSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -17399,7 +17518,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DeleteCommentSchema"
+                "$ref": "#/components/schemas/ReportCommentIdSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
@@ -17421,7 +17540,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/MobileDeletedCommentSchema"
+                          "$ref": "#/components/schemas/DeletedCommentSchema"
                         }
                       }
                     }
@@ -17540,7 +17659,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VoteCommentSchema"
+                "$ref": "#/components/schemas/VoteReportCommentSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -17563,7 +17682,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/PcReportCommentVoteResultSchema"
+                          "$ref": "#/components/schemas/CommentVoteResultSchema"
                         }
                       }
                     }
@@ -17672,8 +17791,8 @@
     },
     "/pcListings.create": {
       "post": {
-        "summary": "Create a new PC listing",
-        "description": "Create a new PC listing",
+        "summary": "Create a PC report and return it as byId does.",
+        "description": "Create a PC report and return it as byId does.",
         "tags": [
           "pcListings"
         ],
@@ -17711,8 +17830,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from pcListings.create"
+                          "$ref": "#/components/schemas/MobilePcReportDetailSchema"
                         }
                       }
                     }
@@ -17727,11 +17845,73 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from pcListings.create",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "gameId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "cpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "gpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "emulatorId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "os": "example",
+                          "osVersion": "example",
+                          "memorySize": 1,
+                          "notes": null,
+                          "createdAt": "example",
+                          "upVotes": 1,
+                          "downVotes": 1,
+                          "game": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "title": "example",
+                            "imageUrl": null,
+                            "system": {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "name": "example"
+                            }
+                          },
+                          "cpu": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "modelName": "example",
+                            "brand": {
+                              "name": "example"
+                            }
+                          },
+                          "gpu": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "modelName": "example",
+                            "brand": {
+                              "name": "example"
+                            }
+                          },
+                          "emulator": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": "example",
+                            "logo": null
+                          },
+                          "performance": {
+                            "id": 1,
+                            "label": "example",
+                            "rank": 1
+                          },
+                          "author": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": null,
+                            "profileImage": null
+                          },
+                          "status": "example",
+                          "userVote": null,
+                          "customFieldValues": [
+                            {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "value": "example",
+                              "customFieldDefinition": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "name": "example",
+                                "label": "example",
+                                "type": "example",
+                                "options": "example",
+                                "rangeUnit": null,
+                                "displayOrder": 1
+                              }
+                            }
+                          ]
                         }
                       }
                     }
@@ -17759,6 +17939,147 @@
                             "code": "BAD_REQUEST",
                             "httpStatus": 400,
                             "path": "pcListings.create",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ClerkAuth": []
+          }
+        ]
+      }
+    },
+    "/pcListings.delete": {
+      "post": {
+        "summary": "Delete a PC report. Authors can delete their report only while it waits for review.",
+        "description": "Delete a PC report. Authors can delete their report only while it waits for review.",
+        "tags": [
+          "pcListings"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIdSchema"
+              },
+              "example": {
+                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DeletedReportSchema"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "pcListings.delete",
                             "zodError": {
                               "formErrors": [
                                 "Required"

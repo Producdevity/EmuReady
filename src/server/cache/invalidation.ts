@@ -1,18 +1,14 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
 
-interface PcListingSeoTarget {
+interface ReportSeoFields {
   id: string
   gameId: string
-  cpuId: string
-  gpuId: string | null
-}
-
-interface ListingSeoTarget {
-  id: string
-  gameId: string
-  deviceId: string
   emulatorId: string
 }
+
+export type ReportSeoTarget =
+  | (ReportSeoFields & { reportType: 'handheld'; deviceId: string })
+  | (ReportSeoFields & { reportType: 'pc'; cpuId: string; gpuId: string | null })
 
 export async function invalidateGame(gameId: string) {
   const startTime = performance.now()
@@ -86,28 +82,6 @@ export async function invalidateGameRelatedContent(gameId: string) {
   console.log(`[SEO] Batch invalidation for game ${gameId} completed in ${duration.toFixed(2)}ms`)
 }
 
-export async function invalidatePcListingSeo(listing: PcListingSeoTarget) {
-  await invalidatePcListingSeoTargets([listing.id], [listing])
-}
-
-export async function invalidateListingSeo(listing: ListingSeoTarget) {
-  await invalidateListingSeoTargets([listing.id], [listing])
-}
-
-export async function invalidatePcListingsSeo(listings: PcListingSeoTarget[]) {
-  await invalidatePcListingSeoTargets(
-    listings.map((listing) => listing.id),
-    listings,
-  )
-}
-
-export async function invalidateListingsSeo(listings: ListingSeoTarget[]) {
-  await invalidateListingSeoTargets(
-    listings.map((listing) => listing.id),
-    listings,
-  )
-}
-
 export async function revalidateByTag(tag: string) {
   try {
     revalidateTag(tag, 'max')
@@ -116,53 +90,28 @@ export async function revalidateByTag(tag: string) {
   }
 }
 
-async function invalidateListingSeoTargets(listingIds: string[], tagTargets: ListingSeoTarget[]) {
-  if (listingIds.length === 0 && tagTargets.length === 0) return
+export async function invalidateReportsSeo(reports: readonly ReportSeoTarget[]) {
+  if (reports.length === 0) return
 
-  const uniqueListingIds = [...new Set(listingIds)]
-  const tags = collectListingSeoTags(tagTargets)
+  const tags = new Set<string>()
+  const pages = new Map<string, () => Promise<void>>()
+  for (const report of reports) {
+    tags.add(`game-${report.gameId}`)
+    tags.add(`emulator-${report.emulatorId}`)
+    if (report.reportType === 'handheld') {
+      tags.add('listings')
+      tags.add(`device-${report.deviceId}`)
+      pages.set(`listing-${report.id}`, () => invalidateListing(report.id))
+    } else {
+      tags.add('pc-listings')
+      tags.add(`cpu-${report.cpuId}`)
+      if (report.gpuId) tags.add(`gpu-${report.gpuId}`)
+      pages.set(`pc-listing-${report.id}`, () => invalidatePcListing(report.id))
+    }
+  }
 
-  await Promise.all(uniqueListingIds.map((listingId) => invalidateListing(listingId)))
+  await Promise.all([...pages.values()].map((invalidatePage) => invalidatePage()))
   await invalidateListPages()
   await invalidateSitemap()
   await Promise.all([...tags].map((tag) => revalidateByTag(tag)))
-}
-
-async function invalidatePcListingSeoTargets(
-  listingIds: string[],
-  tagTargets: PcListingSeoTarget[],
-) {
-  if (listingIds.length === 0 && tagTargets.length === 0) return
-
-  const uniqueListingIds = [...new Set(listingIds)]
-  const tags = collectPcListingSeoTags(tagTargets)
-
-  await Promise.all(uniqueListingIds.map((listingId) => invalidatePcListing(listingId)))
-  await invalidateListPages()
-  await invalidateSitemap()
-  await Promise.all([...tags].map((tag) => revalidateByTag(tag)))
-}
-
-function collectListingSeoTags(listings: ListingSeoTarget[]): Set<string> {
-  const tags = new Set<string>(['listings'])
-
-  for (const listing of listings) {
-    tags.add(`game-${listing.gameId}`)
-    tags.add(`device-${listing.deviceId}`)
-    tags.add(`emulator-${listing.emulatorId}`)
-  }
-
-  return tags
-}
-
-function collectPcListingSeoTags(listings: PcListingSeoTarget[]): Set<string> {
-  const tags = new Set<string>(['pc-listings'])
-
-  for (const listing of listings) {
-    tags.add(`game-${listing.gameId}`)
-    tags.add(`cpu-${listing.cpuId}`)
-    if (listing.gpuId) tags.add(`gpu-${listing.gpuId}`)
-  }
-
-  return tags
 }

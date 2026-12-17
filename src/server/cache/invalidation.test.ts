@@ -7,7 +7,7 @@ const nextCacheMocks = vi.hoisted(() => ({
 
 vi.mock('next/cache', () => nextCacheMocks)
 
-const { invalidateListingSeo, invalidatePcListing, invalidatePcListingsSeo, revalidateByTag } =
+const { invalidatePcListing, invalidateReportsSeo, revalidateByTag } =
   await import('./invalidation')
 
 describe('cache invalidation', () => {
@@ -28,39 +28,69 @@ describe('cache invalidation', () => {
     expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('pc-listing-pc-listing-1', 'max')
   })
 
-  it('deduplicates related PC listing SEO tags for updates', async () => {
-    await invalidatePcListingsSeo([
-      { id: 'pc-listing-1', gameId: 'old-game', cpuId: 'old-cpu', gpuId: 'gpu-1' },
-      { id: 'pc-listing-1', gameId: 'new-game', cpuId: 'new-cpu', gpuId: 'gpu-1' },
+  it('deduplicates related PC Report tags for updates', async () => {
+    await invalidateReportsSeo([
+      {
+        reportType: 'pc',
+        id: 'pc-listing-1',
+        gameId: 'old-game',
+        emulatorId: 'emulator-1',
+        cpuId: 'old-cpu',
+        gpuId: 'gpu-1',
+      },
+      {
+        reportType: 'pc',
+        id: 'pc-listing-1',
+        gameId: 'new-game',
+        emulatorId: 'emulator-1',
+        cpuId: 'new-cpu',
+        gpuId: 'gpu-1',
+      },
     ])
 
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/pc-listings/pc-listing-1')
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/pc-listings')
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/sitemap.xml')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('pc-listings', 'max')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('game-old-game', 'max')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('game-new-game', 'max')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('cpu-old-cpu', 'max')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('cpu-new-cpu', 'max')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('gpu-gpu-1', 'max')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledTimes(8)
+    const tags = nextCacheMocks.revalidateTag.mock.calls.map((call) => call[0])
+    expect(tags.toSorted((a, b) => a.localeCompare(b))).toEqual(
+      [
+        'cpu-new-cpu',
+        'cpu-old-cpu',
+        'emulator-emulator-1',
+        'game-new-game',
+        'game-old-game',
+        'gpu-gpu-1',
+        'pc-listing-pc-listing-1',
+        'pc-listings',
+        'sitemap',
+      ].toSorted((a, b) => a.localeCompare(b)),
+    )
   })
 
-  it('invalidates handheld listing SEO paths and tags consistently', async () => {
-    await invalidateListingSeo({
-      id: 'listing-1',
-      gameId: 'game-1',
-      deviceId: 'device-1',
-      emulatorId: 'emulator-1',
-    })
+  it('invalidates Handheld Report paths and tags consistently', async () => {
+    await invalidateReportsSeo([
+      {
+        reportType: 'handheld',
+        id: 'listing-1',
+        gameId: 'game-1',
+        deviceId: 'device-1',
+        emulatorId: 'emulator-1',
+      },
+    ])
 
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/listings/listing-1')
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/listings')
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/sitemap.xml')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('listing-listing-1', 'max')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('listings', 'max')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('game-game-1', 'max')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('device-device-1', 'max')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('emulator-emulator-1', 'max')
+    const tags = nextCacheMocks.revalidateTag.mock.calls.map((call) => call[0])
+    expect(tags.toSorted((a, b) => a.localeCompare(b))).toEqual(
+      [
+        'device-device-1',
+        'emulator-emulator-1',
+        'game-game-1',
+        'listing-listing-1',
+        'listings',
+        'sitemap',
+      ].toSorted((a, b) => a.localeCompare(b)),
+    )
   })
 })

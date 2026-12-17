@@ -3,7 +3,7 @@ import { ApprovalTrustService } from '@/features/reports/approval/server/approva
 import { ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
-import { invalidateListingSeo, invalidatePcListingSeo } from '@/server/cache/invalidation'
+import { refreshReportCaches, type ReportCacheTarget } from '@/server/cache/report-caches'
 import {
   recordAbuseReportResolved,
   recordReportDecision,
@@ -14,10 +14,6 @@ import {
   type PcListingReportModerationRecord,
 } from '@/server/repositories/report-moderation.repository'
 import { TrustScoreRepository } from '@/server/repositories/trust-score.repository'
-import {
-  invalidateCatalogCompatibilityCacheForDevice,
-  listingStatsCache,
-} from '@/server/utils/cache/instances'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { ApprovalStatus, ReportStatus, TrustAction, Prisma, type PrismaClient } from '@orm/client'
@@ -27,22 +23,11 @@ const FINAL_REPORT_STATUSES: ReadonlySet<ReportStatus> = new Set([
   ReportStatus.DISMISSED,
 ])
 
-async function invalidateRejectedListing(listing: Parameters<typeof invalidateListingSeo>[0]) {
+async function refreshRejectedReport(report: ReportCacheTarget) {
   try {
-    listingStatsCache.delete('listing-stats')
-    invalidateCatalogCompatibilityCacheForDevice(listing.deviceId)
-    await invalidateListingSeo(listing)
+    await refreshReportCaches([report])
   } catch (error) {
-    logger.error('Cache invalidation failed after rejecting a reported listing', error)
-  }
-}
-
-async function invalidateRejectedPcListing(listing: Parameters<typeof invalidatePcListingSeo>[0]) {
-  try {
-    listingStatsCache.delete('pc-listing-stats')
-    await invalidatePcListingSeo(listing)
-  } catch (error) {
-    logger.error('Cache invalidation failed after rejecting a reported PC listing', error)
+    logger.error('Cache invalidation failed after rejecting a flagged report', error)
   }
 }
 
@@ -161,7 +146,7 @@ export class ReportModerationService {
 
           const statusChanged = report.status !== input.status
           const reviewedAt = new Date()
-          let rejectedReport: Parameters<typeof invalidateListingSeo>[0] | null = null
+          let rejectedReport: ReportCacheTarget | null = null
 
           if (
             shouldRejectReportedContent({
@@ -172,6 +157,8 @@ export class ReportModerationService {
           ) {
             if (report.listing) {
               rejectedReport = {
+                reportType: 'handheld',
+                status: report.listing.status,
                 id: report.listingId,
                 gameId: report.listing.gameId,
                 deviceId: report.listing.deviceId,
@@ -231,7 +218,7 @@ export class ReportModerationService {
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       )
-      if (result.rejectedReport) await invalidateRejectedListing(result.rejectedReport)
+      if (result.rejectedReport) await refreshRejectedReport(result.rejectedReport)
       return result.updatedReport
     } catch (error) {
       translateListingReportModerationError(error)
@@ -256,7 +243,7 @@ export class ReportModerationService {
 
           const statusChanged = report.status !== input.status
           const reviewedAt = new Date()
-          let rejectedReport: Parameters<typeof invalidatePcListingSeo>[0] | null = null
+          let rejectedReport: ReportCacheTarget | null = null
 
           if (
             shouldRejectReportedContent({
@@ -267,7 +254,10 @@ export class ReportModerationService {
           ) {
             if (report.pcListing) {
               rejectedReport = {
+                reportType: 'pc',
+                status: report.pcListing.status,
                 id: report.pcListingId,
+                emulatorId: report.pcListing.emulatorId,
                 gameId: report.pcListing.gameId,
                 cpuId: report.pcListing.cpuId,
                 gpuId: report.pcListing.gpuId,
@@ -326,7 +316,7 @@ export class ReportModerationService {
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       )
-      if (result.rejectedReport) await invalidateRejectedPcListing(result.rejectedReport)
+      if (result.rejectedReport) await refreshRejectedReport(result.rejectedReport)
       return result.updatedReport
     } catch (error) {
       translatePcListingReportModerationError(error)

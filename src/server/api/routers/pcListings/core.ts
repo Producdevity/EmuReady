@@ -1,4 +1,6 @@
 import { CUSTOM_FIELD_FORM_ORDER } from '@/features/emulators/custom-field-definitions/server/persistence/definition.prisma'
+import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
+import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { toPcVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
 import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
 import {
@@ -10,18 +12,22 @@ import {
   ReportEditAccessSchema,
   UpdatedReportSchema,
 } from '@/features/reports/edit/shared/report-edit.schemas'
-import { createPcReportVotesService } from '@/features/reports/pc-reports/server/pc-report-votes.service'
-import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
+import {
+  CreatedReportSchema,
+  DeletedReportSchema,
+  ReportIdSchema,
+} from '@/features/reports/shared/report.schemas'
+import {
+  ReportVoteResultSchema,
+  VotePcReportSchema,
+} from '@/features/reports/votes/shared/report-vote.schemas'
 import { ResourceError } from '@/lib/errors'
-import { applyTrustAction } from '@/lib/trust/service'
 import {
   CreatePcListingSchema,
   CreatePcPresetSchema,
-  DeletePcListingSchema,
   DeletePcPresetSchema,
   GetPcListingByIdSchema,
   GetPcListingForUserEditSchema,
-  GetPcListingUserVoteSchema,
   GetPcListingVerificationsSchema,
   GetPcListingsSchema,
   GetPcPresetsSchema,
@@ -29,7 +35,6 @@ import {
   UpdatePcListingUserSchema,
   UpdatePcPresetSchema,
   VerifyPcListingAdminSchema,
-  VotePcListingSchema,
 } from '@/schemas/pcListing'
 import {
   createListingProcedure,
@@ -39,15 +44,13 @@ import {
   publicProcedure,
 } from '@/server/api/trpc'
 import { pcListingDetailInclude } from '@/server/api/utils/pcListingHelpers'
-import { invalidatePcListingSeo } from '@/server/cache/invalidation'
+import { reportVotes } from '@/server/api/utils/report-votes'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
-import { checkSpamContent } from '@/server/utils/spam-check'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { isModerator } from '@/utils/permissions'
-import { ApprovalStatus, Role, TrustAction } from '@orm'
-import { invalidatePcListingStatsCache } from './utils'
+import { Role } from '@orm'
 
 export const coreRouter = createTRPCRouter({
   get: publicProcedure.input(GetPcListingsSchema).query(async ({ ctx, input }) => {
@@ -61,7 +64,7 @@ export const coreRouter = createTRPCRouter({
       userRole: ctx.session?.user?.role,
       showNsfw: ctx.session?.user?.showNsfw,
       canSeeBannedUsers,
-      approvalStatus: input.approvalStatus || ApprovalStatus.APPROVED,
+      approvalStatus: input.approvalStatus ?? undefined,
     })
 
     return {
@@ -126,79 +129,26 @@ export const coreRouter = createTRPCRouter({
       return pcListing
     }),
 
-  create: createListingProcedure.input(CreatePcListingSchema).mutation(async ({ ctx, input }) => {
-    const { humanVerificationToken, ...payload } = input
-    const authorId = ctx.session.user.id
+  create: createListingProcedure
+    .input(CreatePcListingSchema)
+    .output(CreatedReportSchema)
+    .mutation(({ ctx, input }) => {
+      const { humanVerificationToken, ...report } = input
+      return createReportCreateService(ctx.prisma).create(
+        { reportType: 'pc', author: ctx.session.user, report },
+        { token: humanVerificationToken, headers: ctx.headers },
+      )
+    }),
 
-    await checkSpamContent({
-      prisma: ctx.prisma,
-      userId: authorId,
-      content: payload.notes ?? '',
-      entityType: 'pcListing',
-      challengeMode: 'challenge',
-      humanVerificationToken,
-      headers: ctx.headers,
-    })
-
-    const repository = new PcListingsRepository(ctx.prisma)
-    const newListing = await repository.create({
-      authorId,
-      userRole: ctx.session.user.role,
-      gameId: payload.gameId,
-      cpuId: payload.cpuId,
-      gpuId: payload.gpuId ?? null,
-      emulatorId: payload.emulatorId,
-      performanceId: payload.performanceId,
-      memorySize: payload.memorySize,
-      os: payload.os,
-      osVersion: payload.osVersion,
-      notes: payload.notes ?? null,
-      customFieldValues: payload.customFieldValues,
-    })
-
-    await applyTrustAction({
-      userId: authorId,
-      action: TrustAction.LISTING_CREATED,
-      context: { pcListingId: newListing.id },
-    })
-
-    invalidatePcListingStatsCache()
-
-    if (newListing.status === ApprovalStatus.APPROVED) {
-      await invalidatePcListingSeo({
-        id: newListing.id,
-        gameId: payload.gameId,
-        cpuId: payload.cpuId,
-        gpuId: payload.gpuId ?? null,
-      })
-    }
-
-    return newListing
-  }),
-
-  delete: protectedProcedure.input(DeletePcListingSchema).mutation(async ({ ctx, input }) => {
-    const pcListing = await ctx.prisma.pcListing.findUnique({
-      where: { id: input.id },
-    })
-
-    if (!pcListing) return ResourceError.pcListing.notFound()
-
-    if (pcListing.authorId !== ctx.session.user.id) {
-      return ResourceError.pcListing.canOnlyDeleteOwn()
-    }
-
-    const deletedListing = await ctx.prisma.pcListing.delete({
-      where: { id: input.id },
-    })
-
-    invalidatePcListingStatsCache()
-
-    if (pcListing.status === ApprovalStatus.APPROVED) {
-      await invalidatePcListingSeo(pcListing)
-    }
-
-    return deletedListing
-  }),
+  delete: protectedProcedure
+    .input(ReportIdSchema)
+    .output(DeletedReportSchema)
+    .mutation(({ ctx, input }) =>
+      createReportDeleteService(ctx.prisma).delete(
+        { reportType: 'pc', reportId: input.id },
+        ctx.session.user,
+      ),
+    ),
 
   update: protectedProcedure
     .input(UpdatePcListingUserSchema)
@@ -207,21 +157,15 @@ export const coreRouter = createTRPCRouter({
       createReportEditService(ctx.prisma).updatePc(input, ctx.session.user),
     ),
 
-  vote: protectedProcedure.input(VotePcListingSchema).mutation(async ({ ctx, input }) => {
-    const outcome = await createPcReportVotesService(
-      ctx.prisma,
-      createUserBlockService(ctx.prisma),
-    ).voteOnReport(input, ctx.session.user.id)
-    return { userVote: outcome.userVote }
-  }),
-
-  getUserVote: protectedProcedure
-    .input(GetPcListingUserVoteSchema)
-    .query(async ({ ctx, input }) => {
-      const repository = new PcListingsRepository(ctx.prisma)
-      const vote = await repository.getUserVote(ctx.session.user.id, input.pcListingId)
-      return { vote }
-    }),
+  vote: protectedProcedure
+    .input(VotePcReportSchema)
+    .output(ReportVoteResultSchema)
+    .mutation(({ ctx, input }) =>
+      reportVotes(ctx.prisma, 'pc').vote(
+        { reportId: input.pcListingId, value: input.value },
+        ctx.session.user.id,
+      ),
+    ),
 
   presets: {
     get: protectedProcedure.input(GetPcPresetsSchema).query(async ({ ctx, input }) => {
