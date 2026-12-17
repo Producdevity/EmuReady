@@ -40,8 +40,8 @@ export function UrlProvider(props: Props) {
       follow()
     }
     return () => {
-      window.history.pushState = pushState
-      window.history.replaceState = replaceState
+      Reflect.deleteProperty(history, 'pushState')
+      Reflect.deleteProperty(history, 'replaceState')
     }
   }, [])
 

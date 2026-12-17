@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
+import { createUnusedPrismaClient } from '@/test/unused-prisma'
 import {
   ApprovalStatus,
   NotificationEventType,
   NotificationSubjectType,
   NotificationType,
-  type PrismaClient,
   ReportStatus,
 } from '@orm/client'
 import { NotificationFanoutRepository } from './notification-fanout.repository'
@@ -15,7 +15,7 @@ import {
 } from './notification-subject.repository'
 import type { NotificationEventInput } from '../../shared/notification-events.schemas'
 
-const prisma = {} as PrismaClient
+const prisma = createUnusedPrismaClient()
 
 const handheldReport: ReportSubject = {
   subjectType: NotificationSubjectType.LISTING,

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { Role, type PrismaClient } from '@orm/client'
+import { createUnusedPrismaClient } from '@/test/unused-prisma'
+import { Role } from '@orm/client'
 
 const mockDeviceById = vi.hoisted(() => vi.fn())
 const mockFindByModelAndBrandName = vi.hoisted(() => vi.fn())
@@ -67,7 +68,7 @@ describe('catalog compatibility cache', () => {
   it('uses a public visibility cache key for regular users', async () => {
     await getDeviceCompatibility(
       { deviceId: 'device-1', systemIds: ['system-b', 'system-a'] },
-      { prisma: {} as PrismaClient, userRole: Role.USER, userId: 'user-1' },
+      { prisma: createUnusedPrismaClient(), userRole: Role.USER, userId: 'user-1' },
     )
 
     expect(cacheMocks.get).toHaveBeenCalledWith(
@@ -78,7 +79,7 @@ describe('catalog compatibility cache', () => {
   it('uses a moderator visibility cache key for moderators', async () => {
     await getDeviceCompatibility(
       { deviceId: 'device-1', includeEmulatorBreakdown: false, minListingCount: 3 },
-      { prisma: {} as PrismaClient, userRole: Role.MODERATOR, userId: 'mod-1' },
+      { prisma: createUnusedPrismaClient(), userRole: Role.MODERATOR, userId: 'mod-1' },
     )
 
     expect(cacheMocks.get).toHaveBeenCalledWith(

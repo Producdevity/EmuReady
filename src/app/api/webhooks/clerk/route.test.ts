@@ -1,6 +1,7 @@
 import { createClerkClient } from '@clerk/backend'
 import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Role } from '@orm'
 import { POST } from './route'
 import type * as ClerkWebhooks from '@clerk/nextjs/webhooks'
 
@@ -159,7 +160,7 @@ describe('Clerk webhook route', () => {
         { id: 'email_current', emailAddress: 'current@example.com' },
       ],
       imageUrl: 'https://example.com/current.png',
-      publicMetadata: { role: 'MODERATOR' },
+      publicMetadata: { role: Role.MODERATOR },
     })
     mocks.user.create.mockResolvedValueOnce({ id: 'database_user_1' })
 
@@ -171,7 +172,7 @@ describe('Clerk webhook route', () => {
         email: 'current@example.com',
         name: 'currentuser',
         profileImage: 'https://example.com/current.png',
-        role: 'MODERATOR',
+        role: Role.MODERATOR,
         settings: { create: {} },
       },
     })
@@ -254,21 +255,21 @@ describe('Clerk webhook route', () => {
     consoleError.mockRestore()
   })
   it('never copies a Clerk role into the database and restores the stored role in Clerk', async () => {
-    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent('ADMIN'))
-    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: 'USER' })
-    storedRole('USER')
+    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.ADMIN))
+    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: Role.USER })
+    storedRole(Role.USER)
 
     const response = await POST(request)
 
     expect(response.status).toBe(200)
     expect(mocks.user.update.mock.calls[0]?.[0].data).not.toHaveProperty('role')
     expect(mocks.publishStoredRole).toHaveBeenCalledWith('database_user_1', expect.any(Function))
-    expect(mocks.publishRoleToClerk).toHaveBeenCalledExactlyOnceWith('user_clerk_1', 'USER')
+    expect(mocks.publishRoleToClerk).toHaveBeenCalledExactlyOnceWith('user_clerk_1', Role.USER)
   })
 
   it('leaves Clerk alone when its role matches the stored role', async () => {
-    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent('MODERATOR'))
-    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: 'MODERATOR' })
+    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.MODERATOR))
+    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: Role.MODERATOR })
 
     const response = await POST(request)
 
@@ -278,9 +279,9 @@ describe('Clerk webhook route', () => {
   })
 
   it('skips the Clerk write when the stored role caught up before the lock was taken', async () => {
-    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent('ADMIN'))
-    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: 'USER' })
-    storedRole('ADMIN')
+    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.ADMIN))
+    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: Role.USER })
+    storedRole(Role.ADMIN)
 
     const response = await POST(request)
 

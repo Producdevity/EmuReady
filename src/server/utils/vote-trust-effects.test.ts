@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { createUnusedPrismaClient } from '@/test/unused-prisma'
 import { TrustAction } from '@orm/client'
 import { handleCommentVoteTrustEffects, handleListingVoteTrustEffects } from './vote-trust-effects'
 
@@ -19,7 +20,7 @@ vi.mock('@/lib/trust/service', () => ({
 const USER_ID = 'voter-1'
 const AUTHOR_ID = 'author-1'
 const LISTING_ID = 'listing-1'
-const mockTx = {} as Parameters<typeof handleListingVoteTrustEffects>[0]['tx']
+const mockTx = createUnusedPrismaClient()
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -382,7 +383,7 @@ describe('handleCommentVoteTrustEffects', () => {
   const VOTER_ID = 'voter-1'
   const COMMENT_ID = 'comment-1'
   const PARENT_ENTITY_ID = 'parent-entity-1'
-  const commentMockTx = {} as Parameters<typeof handleCommentVoteTrustEffects>[0]['tx']
+  const commentMockTx = createUnusedPrismaClient()
 
   function callWithDefaults(
     overrides: Partial<Parameters<typeof handleCommentVoteTrustEffects>[0]>,

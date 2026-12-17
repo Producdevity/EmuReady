@@ -4,7 +4,7 @@ import {
   GetPcListingBookmarksSchema,
 } from '@/features/bookmarks/shared/bookmark.schemas'
 import { prisma } from '@/server/db'
-import { Role } from '@orm'
+import { ApprovalStatus, Role } from '@orm'
 import { BookmarkRepository } from './bookmark.repository'
 
 const mocks = vi.hoisted(() => ({
@@ -32,10 +32,16 @@ beforeEach(() => {
 it('counts only approved reports with approved games for the visible profile tabs', async () => {
   await new BookmarkRepository(prisma).counts(userId, owner)
   expect(mocks.listingBookmark.count).toHaveBeenCalledWith({
-    where: { userId, listing: { status: 'APPROVED', game: { status: 'APPROVED' } } },
+    where: {
+      userId,
+      listing: { status: ApprovalStatus.APPROVED, game: { status: ApprovalStatus.APPROVED } },
+    },
   })
   expect(mocks.pcListingBookmark.count).toHaveBeenCalledWith({
-    where: { userId, pcListing: { status: 'APPROVED', game: { status: 'APPROVED' } } },
+    where: {
+      userId,
+      pcListing: { status: ApprovalStatus.APPROVED, game: { status: ApprovalStatus.APPROVED } },
+    },
   })
 })
 
@@ -51,8 +57,8 @@ it('leaves block partners out of bookmark counts, matching the lists', async () 
   mocks.userBlock.findMany.mockResolvedValue([{ blockerId: 'blocked-author', blockedId: userId }])
   await new BookmarkRepository(prisma).counts(userId, owner)
   const report = {
-    status: 'APPROVED',
-    game: { status: 'APPROVED' },
+    status: ApprovalStatus.APPROVED,
+    game: { status: ApprovalStatus.APPROVED },
     NOT: { author: { id: { in: ['blocked-author'] } } },
   }
   expect(mocks.listingBookmark.count).toHaveBeenCalledWith({ where: { userId, listing: report } })
@@ -104,9 +110,9 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark browsing', (variant) => 
     const where = {
       userId,
       [relation]: {
-        status: 'APPROVED',
+        status: ApprovalStatus.APPROVED,
         game: {
-          status: 'APPROVED',
+          status: ApprovalStatus.APPROVED,
           title: { contains: 'Mario', mode: 'insensitive' },
           systemId: { in: [entityId] },
         },
@@ -136,7 +142,7 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark browsing', (variant) => 
   it('requires approved games even without title or system filters', async () => {
     await list({ userId })
     const where = expect.objectContaining({
-      [relation]: expect.objectContaining({ game: { status: 'APPROVED' } }),
+      [relation]: expect.objectContaining({ game: { status: ApprovalStatus.APPROVED } }),
     })
     expect(model().findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
     expect(model().count).toHaveBeenCalledWith({ where })

@@ -1,6 +1,6 @@
+import { NextFetchEvent } from 'next/dist/server/web/spec-extension/fetch-event'
 import { NextRequest } from 'next/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { NextFetchEvent } from 'next/server'
 
 vi.mock('@clerk/nextjs/server', () => ({
   createRouteMatcher: () => () => false,
@@ -29,7 +29,14 @@ function createMobileTRPCRequest(headers: HeadersInit = {}, method = 'GET') {
   })
 }
 
-const fetchEvent = { waitUntil: vi.fn() } as unknown as NextFetchEvent
+async function callProxy(headers: HeadersInit = {}, method = 'GET') {
+  const { proxy } = await loadProxy()
+  const request = createMobileTRPCRequest(headers, method)
+  return proxy(
+    request,
+    new NextFetchEvent({ request, page: request.nextUrl.pathname, context: undefined }),
+  )
+}
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -38,21 +45,14 @@ afterEach(() => {
 
 describe('proxy mobile tRPC origin handling', () => {
   it('allows native mobile tRPC requests without browser origin metadata', async () => {
-    const { proxy } = await loadProxy()
-
-    const response = await proxy(createMobileTRPCRequest(), fetchEvent)
+    const response = await callProxy()
 
     expect(response.status).toBe(200)
     expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
   })
 
   it('rejects mobile tRPC requests that include an untrusted browser origin', async () => {
-    const { proxy } = await loadProxy()
-
-    const response = await proxy(
-      createMobileTRPCRequest({ origin: 'https://attacker.example' }),
-      fetchEvent,
-    )
+    const response = await callProxy({ origin: 'https://attacker.example' })
 
     expect(response.status).toBe(403)
     await expect(response.json()).resolves.toEqual({
@@ -61,12 +61,7 @@ describe('proxy mobile tRPC origin handling', () => {
   })
 
   it('lets mobile CORS preflight reach the route handler', async () => {
-    const { proxy } = await loadProxy()
-
-    const response = await proxy(
-      createMobileTRPCRequest({ origin: 'https://attacker.example' }, 'OPTIONS'),
-      fetchEvent,
-    )
+    const response = await callProxy({ origin: 'https://attacker.example' }, 'OPTIONS')
 
     expect(response.status).toBe(200)
   })

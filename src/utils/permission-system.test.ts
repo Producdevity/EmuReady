@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { createUnusedPrismaClient } from '@/test/unused-prisma'
 import { Role } from '@orm'
 import {
   hasPermission,
@@ -10,7 +11,6 @@ import {
   canBanUser,
 } from './permission-system'
 import type { TRPCContext } from '@/server/api/trpc'
-import type { PrismaClient } from '@orm/client'
 
 describe('Permission System', () => {
   const mockPermissions: PermissionKey[] = [
@@ -33,8 +33,8 @@ describe('Permission System', () => {
             },
           }
         : null,
-    prisma: {} as PrismaClient,
-    headers: {} as Headers,
+    prisma: createUnusedPrismaClient(),
+    headers: new Headers(),
   })
 
   describe('hasPermission', () => {

@@ -1,7 +1,8 @@
 import { TRPCError } from '@trpc/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getSerializableAppError } from '@/lib/app-error-cause'
-import { Prisma, type PrismaClient } from '@orm/client'
+import { createUnusedPrismaClient } from '@/test/unused-prisma'
+import { Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 const mocks = vi.hoisted(() => ({ error: vi.fn() }))
@@ -38,16 +39,12 @@ class TestRepository extends BaseRepository {
   }
 }
 
-function createMockPrisma() {
-  return {} as unknown as PrismaClient
-}
-
 describe('BaseRepository', () => {
   let repository: TestRepository
 
   beforeEach(() => {
     vi.clearAllMocks()
-    repository = new TestRepository(createMockPrisma())
+    repository = new TestRepository(createUnusedPrismaClient())
   })
 
   it('preserves the logged diagnostic cause without exposing provider metadata to clients', async () => {

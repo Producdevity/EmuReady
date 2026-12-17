@@ -3,7 +3,14 @@ import { GetUserByIdSchema } from '@/features/users/shared/user.schemas'
 import { prisma } from '@/server/db'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, Role, PcOs, TailwindColor } from '@orm'
+import {
+  ApprovalStatus,
+  NotificationEventType,
+  NotificationSubjectType,
+  PcOs,
+  Role,
+  TailwindColor,
+} from '@orm'
 import { evaluateProfileAccess } from './profile-access.service'
 import { UserRepository } from './user.repository'
 import { createUsersRouter } from './user.router'
@@ -771,9 +778,9 @@ describe('user administration and edits', () => {
     expect(database.notificationEvent.create).not.toHaveBeenCalled()
     expect(tx.notificationEvent.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
-        type: 'USER_ROLE_CHANGED',
+        type: NotificationEventType.USER_ROLE_CHANGED,
         actorId: userId,
-        subjectType: 'USER',
+        subjectType: NotificationSubjectType.USER,
         subjectId: targetId,
         params: { oldRole: Role.USER, newRole: Role.AUTHOR },
       }),

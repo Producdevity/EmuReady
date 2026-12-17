@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReportCreateRepository } from '@/features/reports/create/server/report-create.repository'
 import { prisma } from '@/server/db'
-import { PcOs, ReportReason, Role } from '@orm'
+import { ApprovalStatus, PcOs, ReportReason, Role } from '@orm'
 import { ReportSubmissionService } from './report-submission.service'
 
 vi.unmock('@orm')
@@ -40,8 +40,8 @@ beforeEach(() => {
   database.listingReport.create.mockResolvedValue({ id: 'content-report' })
   database.pcListing.findFirst.mockResolvedValue(null)
   database.pcListing.findUnique.mockResolvedValue({ id: 'pc-report', authorId: 'author' })
-  database.pcListing.create.mockResolvedValue({ id: 'pc-report', status: 'PENDING' })
-  database.listing.create.mockResolvedValue({ id: 'report', status: 'PENDING' })
+  database.pcListing.create.mockResolvedValue({ id: 'pc-report', status: ApprovalStatus.PENDING })
+  database.listing.create.mockResolvedValue({ id: 'report', status: ApprovalStatus.PENDING })
   database.device.findUnique.mockResolvedValue({ id: 'device' })
   database.pcListingReport.findUnique.mockResolvedValue(null)
   database.pcListingReport.create.mockResolvedValue({ id: 'content-report' })

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
-import { Prisma } from '@orm/client'
+import { CustomFieldType, Prisma } from '@orm/client'
 import { CustomFieldConfigRepository } from './config.repository'
 import { ConfigFieldSchema } from '../shared/config.schemas'
 import { CATEGORY_ID, FIELD_ID, TARGET_ID } from '../tests/fixtures'
@@ -46,7 +46,7 @@ describe('configuration persistence', () => {
     const field = ConfigFieldSchema.parse({
       name: 'async_shader',
       label: 'Async shader',
-      type: 'BOOLEAN',
+      type: CustomFieldType.BOOLEAN,
       defaultValue: false,
     })
     await repository.saveField(TARGET_ID, field, null, FIELD_ID)
@@ -69,7 +69,7 @@ describe('configuration persistence', () => {
       id: FIELD_ID,
       name: 'test',
       label: 'Test',
-      type: 'TEXT',
+      type: CustomFieldType.TEXT,
     })
     await repository.saveField(TARGET_ID, field, null)
     expect(database.customFieldDefinition.create).toHaveBeenCalledWith(
@@ -126,13 +126,13 @@ describe('configuration persistence', () => {
     await repository.saveCategory(TARGET_ID, { name: 'Graphics', displayOrder: 1 }, otherCategory)
     await repository.saveField(
       TARGET_ID,
-      ConfigFieldSchema.parse({ name: 'backend', label: 'Backend', type: 'TEXT' }),
+      ConfigFieldSchema.parse({ name: 'backend', label: 'Backend', type: CustomFieldType.TEXT }),
       CATEGORY_ID,
       FIELD_ID,
     )
     await repository.saveField(
       TARGET_ID,
-      ConfigFieldSchema.parse({ name: 'renderer', label: 'Renderer', type: 'TEXT' }),
+      ConfigFieldSchema.parse({ name: 'renderer', label: 'Renderer', type: CustomFieldType.TEXT }),
       otherCategory,
       otherField,
     )

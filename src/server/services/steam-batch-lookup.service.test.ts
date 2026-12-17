@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PrismaClient } from '@orm/client'
+import { createUnusedPrismaClient } from '@/test/unused-prisma'
+import { ApprovalStatus } from '@orm'
 
 const validateSteamAppIdsMock = vi.hoisted(() => vi.fn())
 const matchSteamAppIdsToNamesMock = vi.hoisted(() => vi.fn())
@@ -38,7 +39,7 @@ vi.mock('@/server/repositories/games.repository', () => ({
 
 const { lookupGamesBySteamAppIds } = await import('./steam-batch-lookup.service')
 
-const prisma = {} as PrismaClient
+const prisma = createUnusedPrismaClient()
 
 const gameWithListing = {
   id: 'game-1',
@@ -52,7 +53,7 @@ const gameWithListing = {
   metadata: { steamAppId: '220' },
   isErotic: false,
   ageRating: null,
-  status: 'APPROVED',
+  status: ApprovalStatus.APPROVED,
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   system: {
     id: 'system-1',
