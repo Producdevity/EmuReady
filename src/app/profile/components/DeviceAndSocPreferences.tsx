@@ -24,8 +24,8 @@ function DeviceAndSocPreferences(props: Props) {
   const [socDraft, setSocDraft] = useState<string[] | null>(null)
 
   const updatePreferences = api.userPreferences.update.useMutation({
-    onSuccess: () => {
-      invalidatePreferences()
+    onSuccess: async () => {
+      await invalidatePreferences()
       toast.success('Preferences updated successfully!')
 
       trackEvent('preference_update', { preference_type: 'general' })

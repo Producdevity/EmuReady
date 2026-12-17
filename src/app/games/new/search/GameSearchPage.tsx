@@ -262,7 +262,7 @@ function TGDBSearchContent() {
           onClose={() => setIsModalOpen(false)}
           onSelect={(game) => {
             const gameWithBoxart = { ...game, boxart: selectedGame?.boxart }
-            handleGameSelect(gameWithBoxart, currentSystemId)
+            void handleGameSelect(gameWithBoxart, currentSystemId)
           }}
           isSelecting={isSelecting}
         />

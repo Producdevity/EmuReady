@@ -7,6 +7,7 @@ import { Button, LoadingSpinner, useConfirmDialog, Badge, DeleteButton } from '@
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { formatters, getLocale } from '@/utils/date'
+import getErrorMessage from '@/utils/getErrorMessage'
 import { bytesToHuman } from '@/utils/text'
 
 export default function RecentReleasesCard() {
@@ -23,11 +24,17 @@ export default function RecentReleasesCard() {
   })
   const publishLatest = api.adminReleases.publishLatest.useMutation()
 
-  const copyToClipboard = async (text: string, label: string, id: string) => {
-    await navigator.clipboard.writeText(text)
-    toast.success(`${label} copied`)
-    setCopiedId(id)
-    setTimeout(() => setCopiedId(null), 2000)
+  const copyToClipboard = (text: string, label: string, id: string) => {
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        toast.success(`${label} copied`)
+        setCopiedId(id)
+        setTimeout(() => setCopiedId(null), 2000)
+      })
+      .catch((error) => {
+        toast.error(`Failed to copy ${label}: ${getErrorMessage(error)}`)
+      })
   }
 
   return (

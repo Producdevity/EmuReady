@@ -52,57 +52,66 @@ export function useBookmarkToggle(config: BookmarkConfig, status?: BookmarkStatu
     toast.error(getErrorMessage(error))
   }
 
-  // Refresh active individual and batch statuses before clearing the optimistic value.
-  const invalidateListingQueries = async () => {
-    if (config.type === 'listing') {
-      await Promise.all([
-        utils.bookmarks.isBookmarked.invalidate({ listingId: config.listingId }),
-        utils.bookmarks.getBulkListingBookmarkStatuses.invalidate(),
-      ])
-      utils.bookmarks.getListingBookmarks.invalidate()
-    }
-    utils.bookmarks.getCounts.invalidate()
+  async function refreshListingStatuses() {
+    if (config.type !== 'listing') return
+    await Promise.all([
+      utils.bookmarks.isBookmarked.invalidate({ listingId: config.listingId }),
+      utils.bookmarks.getBulkListingBookmarkStatuses.invalidate(),
+    ])
   }
 
-  const invalidatePcListingQueries = async () => {
-    if (config.type === 'pcListing') {
-      await Promise.all([
-        utils.bookmarks.isPcBookmarked.invalidate({ pcListingId: config.pcListingId }),
-        utils.bookmarks.getBulkPcListingBookmarkStatuses.invalidate(),
-      ])
-      utils.bookmarks.getPcListingBookmarks.invalidate()
-    }
-    utils.bookmarks.getCounts.invalidate()
+  async function refreshPcListingStatuses() {
+    if (config.type !== 'pcListing') return
+    await Promise.all([
+      utils.bookmarks.isPcBookmarked.invalidate({ pcListingId: config.pcListingId }),
+      utils.bookmarks.getBulkPcListingBookmarkStatuses.invalidate(),
+    ])
   }
 
   const bookmarkMutation = api.bookmarks.bookmark.useMutation({
     onSuccess: async () => {
-      await invalidateListingQueries()
+      await refreshListingStatuses()
       resetOptimistic()
+      await Promise.all([
+        utils.bookmarks.getListingBookmarks.invalidate(),
+        utils.bookmarks.getCounts.invalidate(),
+      ])
     },
     onError,
   })
 
   const unbookmarkMutation = api.bookmarks.unbookmark.useMutation({
     onSuccess: async () => {
-      await invalidateListingQueries()
+      await refreshListingStatuses()
       resetOptimistic()
+      await Promise.all([
+        utils.bookmarks.getListingBookmarks.invalidate(),
+        utils.bookmarks.getCounts.invalidate(),
+      ])
     },
     onError,
   })
 
   const pcBookmarkMutation = api.bookmarks.pcBookmark.useMutation({
     onSuccess: async () => {
-      await invalidatePcListingQueries()
+      await refreshPcListingStatuses()
       resetOptimistic()
+      await Promise.all([
+        utils.bookmarks.getPcListingBookmarks.invalidate(),
+        utils.bookmarks.getCounts.invalidate(),
+      ])
     },
     onError,
   })
 
   const pcUnbookmarkMutation = api.bookmarks.pcUnbookmark.useMutation({
     onSuccess: async () => {
-      await invalidatePcListingQueries()
+      await refreshPcListingStatuses()
       resetOptimistic()
+      await Promise.all([
+        utils.bookmarks.getPcListingBookmarks.invalidate(),
+        utils.bookmarks.getCounts.invalidate(),
+      ])
     },
     onError,
   })
