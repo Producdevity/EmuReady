@@ -30,7 +30,7 @@ const database = vi.hoisted(() => ({
   listing: { findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
   pcListing: { findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
   vote: { findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
-  pcListingVote: { groupBy: vi.fn() },
+  pcListingVote: { findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
   trustActionLog: { findMany: vi.fn(), count: vi.fn() },
   game: { groupBy: vi.fn() },
   verifiedDeveloper: { findUnique: vi.fn() },
@@ -72,7 +72,15 @@ const profile = {
       badge: { id: targetId, name: 'Contributor', description: null, color: '#3B82F6', icon: null },
     },
   ],
-  _count: { listings: 1, pcListings: 1, submittedGames: 0, votes: 1, followers: 0, following: 0 },
+  _count: {
+    listings: 1,
+    pcListings: 1,
+    submittedGames: 0,
+    votes: 1,
+    pcListingVotes: 0,
+    followers: 0,
+    following: 0,
+  },
 }
 const device = { id: targetId, modelName: 'Odin 2', brand: { id: targetId, name: 'AYN' } }
 const report = {
@@ -154,11 +162,13 @@ beforeEach(() => {
   database.listing.findMany.mockResolvedValue([])
   database.pcListing.findMany.mockResolvedValue([])
   database.vote.findMany.mockResolvedValue([])
+  database.pcListingVote.findMany.mockResolvedValue([])
   database.trustActionLog.findMany.mockResolvedValue([])
   database.user.findMany.mockResolvedValue([])
   database.listing.count.mockResolvedValue(0)
   database.pcListing.count.mockResolvedValue(0)
   database.vote.count.mockResolvedValue(0)
+  database.pcListingVote.count.mockResolvedValue(0)
   database.trustActionLog.count.mockResolvedValue(0)
   database.user.count.mockResolvedValue(1)
   database.listing.groupBy.mockResolvedValue([])
@@ -460,8 +470,62 @@ describe('user profile transport', () => {
     const result = await caller().getUserById({ userId: targetId })
     expect(result.listings.items[0]?.game.title).toBe('Mario Kart World')
     expect(result.pcListings.items[0]?.gpu).toBeNull()
-    expect(result.votes.items[0]?.listing.device.modelName).toBe('Odin 2')
+    expect(result.votes.items[0]?.report).toMatchObject({
+      reportType: 'handheld',
+      device: { modelName: 'Odin 2' },
+    })
     expect(result).not.toHaveProperty('email')
+  })
+
+  it('lists Handheld and PC Report votes together, newest first', async () => {
+    preparePublicProfile()
+    const at = (day: number) => new Date(`2026-12-0${day}T10:00:00Z`)
+    const handheldVote = (day: number) => ({
+      id: `0000000${day}-0000-4000-a000-000000000000`,
+      createdAt: at(day),
+      value: true,
+      listing: { ...report, device },
+    })
+    const pcVote = (day: number) => ({
+      id: `0000000${day}-0000-4000-a000-000000000000`,
+      createdAt: at(day),
+      value: false,
+      pcListing: { ...report, cpu: { modelName: 'Ryzen 7', brand: { name: 'AMD' } }, gpu: null },
+    })
+    database.vote.findMany.mockResolvedValue([handheldVote(5), handheldVote(1)])
+    database.pcListingVote.findMany.mockResolvedValue([pcVote(4), pcVote(3)])
+    database.vote.count.mockResolvedValue(2)
+    database.pcListingVote.count.mockResolvedValue(2)
+
+    const result = await caller().getUserById({ userId: targetId, votesPage: 2, votesLimit: 2 })
+
+    expect(result.votes.items.map((vote) => [vote.report.reportType, vote.createdAt])).toEqual([
+      ['pc', at(3)],
+      ['handheld', at(1)],
+    ])
+    expect(result.votes.pagination).toMatchObject({ total: 4, page: 2, pages: 2 })
+    expect(database.pcListingVote.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ userId: targetId }), take: 4 }),
+    )
+  })
+
+  it('counts PC Report votes in the profile vote total', async () => {
+    database.user.findUnique
+      .mockResolvedValueOnce(accessRecord({}))
+      .mockResolvedValueOnce({ ...profile, _count: { ...profile._count, pcListingVotes: 2 } })
+    const result = await caller().getUserById({ userId: targetId })
+    expect(database.user.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          _count: {
+            select: expect.objectContaining({
+              pcListingVotes: { where: expect.objectContaining({ userId: targetId }) },
+            }),
+          },
+        }),
+      }),
+    )
+    expect(result._count.votes).toBe(3)
   })
 
   it('rejects banned profiles before reading public or private content', async () => {

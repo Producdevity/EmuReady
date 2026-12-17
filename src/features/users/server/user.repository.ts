@@ -96,7 +96,7 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
   }
 
   publicProfile(input: z.output<typeof GetUserByIdSchema>, visibility: ProfileVisibility) {
-    const votesWhere = profileActivityWhere({ ...input, votesSearch: undefined }, visibility).votes
+    const votesWhere = profileActivityWhere({ ...input, votesSearch: undefined }, visibility)
     if (visibility.canViewBannedUsers) {
       return this.prisma.user.findUnique({
         where: { id: input.userId },
@@ -159,18 +159,47 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
   }
 
   async profileVotes(input: z.output<typeof GetUserByIdSchema>, visibility: ProfileVisibility) {
-    const where = profileActivityWhere(input, visibility).votes
-    const [items, total] = await Promise.all([
+    const where = profileActivityWhere(input, visibility)
+    const newestFirst = [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }]
+    const newest = input.votesPage * input.votesLimit
+    const [handheld, pc, handheldTotal, pcTotal] = await Promise.all([
       this.prisma.vote.findMany({
-        where,
-        select: selects.USER_PROFILE_VOTE_SELECT,
-        orderBy: { createdAt: Prisma.SortOrder.desc },
-        skip: (input.votesPage - 1) * input.votesLimit,
-        take: input.votesLimit,
+        where: where.votes,
+        select: selects.USER_PROFILE_HANDHELD_VOTE_SELECT,
+        orderBy: newestFirst,
+        take: newest,
       }),
-      this.prisma.vote.count({ where }),
+      this.prisma.pcListingVote.findMany({
+        where: where.pcVotes,
+        select: selects.USER_PROFILE_PC_VOTE_SELECT,
+        orderBy: newestFirst,
+        take: newest,
+      }),
+      this.prisma.vote.count({ where: where.votes }),
+      this.prisma.pcListingVote.count({ where: where.pcVotes }),
     ])
-    return paginatedResponse({ items, total, page: input.votesPage, limit: input.votesLimit })
+    const items = [
+      ...handheld.map((vote) => ({
+        id: vote.id,
+        value: vote.value,
+        createdAt: vote.createdAt,
+        report: { reportType: 'handheld' as const, ...vote.listing },
+      })),
+      ...pc.map((vote) => ({
+        id: vote.id,
+        value: vote.value,
+        createdAt: vote.createdAt,
+        report: { reportType: 'pc' as const, ...vote.pcListing },
+      })),
+    ]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id))
+      .slice((input.votesPage - 1) * input.votesLimit, newest)
+    return paginatedResponse({
+      items,
+      total: handheldTotal + pcTotal,
+      page: input.votesPage,
+      limit: input.votesLimit,
+    })
   }
 
   async profileTrustActions(input: z.output<typeof GetUserByIdSchema>) {

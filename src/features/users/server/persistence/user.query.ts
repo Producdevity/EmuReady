@@ -53,13 +53,14 @@ export function profileActivityWhere(input: ProfileActivityFilters, visibility: 
       'gpu.modelName',
     ]),
   }
+  const votedReport = {
+    ...(visibility.canViewBannedUsers ? {} : { NOT: { status: ApprovalStatus.REJECTED } }),
+    ...(game ? { game } : {}),
+  }
   const votes: Prisma.VoteWhereInput = {
     userId: input.userId,
     listing: andWhere<Prisma.ListingWhereInput>(
-      {
-        ...(visibility.canViewBannedUsers ? {} : { NOT: { status: ApprovalStatus.REJECTED } }),
-        ...(game ? { game } : {}),
-      },
+      votedReport,
       hiddenAuthorsWhere(visibility.hiddenUserIds),
     ),
     OR: buildSearchFilter(input.votesSearch, [
@@ -68,7 +69,20 @@ export function profileActivityWhere(input: ProfileActivityFilters, visibility: 
       'listing.emulator.name',
     ]),
   }
-  return { listings, pcListings, votes }
+  const pcVotes: Prisma.PcListingVoteWhereInput = {
+    userId: input.userId,
+    pcListing: andWhere<Prisma.PcListingWhereInput>(
+      votedReport,
+      hiddenAuthorsWhere(visibility.hiddenUserIds),
+    ),
+    OR: buildSearchFilter(input.votesSearch, [
+      'pcListing.game.title',
+      'pcListing.cpu.modelName',
+      'pcListing.gpu.modelName',
+      'pcListing.emulator.name',
+    ]),
+  }
+  return { listings, pcListings, votes, pcVotes }
 }
 
 export function adminUserQuery(input: z.output<typeof GetAllUsersSchema>) {

@@ -146,7 +146,14 @@ export class UserService {
     return {
       ...user,
       ...access.privacySettings,
-      _count: { ...user._count, votes: showVotes ? user._count.votes : 0 },
+      _count: {
+        listings: user._count.listings,
+        pcListings: user._count.pcListings,
+        submittedGames: user._count.submittedGames,
+        votes: showVotes ? user._count.votes + user._count.pcListingVotes : 0,
+        followers: user._count.followers,
+        following: user._count.following,
+      },
       listings,
       pcListings,
       votes,

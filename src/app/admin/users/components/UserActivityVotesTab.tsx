@@ -3,6 +3,7 @@
 import { Search, ThumbsDown, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
 import { Input, Pagination } from '@/components/ui'
+import { votedReportHardware, votedReportHref } from '@/features/users/shared/profile-votes'
 import { cn } from '@/lib/utils'
 import { type RouterOutput } from '@/types/trpc'
 import UserActivityVoteAnalysis from './UserActivityVoteAnalysis'
@@ -37,7 +38,7 @@ function UserActivityVotesTab(props: Props) {
         <div className="relative flex-1">
           <Input
             type="text"
-            placeholder="Search votes by game, device, or emulator..."
+            placeholder="Search votes by game, hardware, or emulator..."
             value={props.search}
             onChange={(ev) => props.onSearchChange(ev.target.value)}
             leftIcon={<Search className="w-4 h-4" />}
@@ -61,7 +62,7 @@ function UserActivityVotesTab(props: Props) {
           {props.votes.items.map((vote) => (
             <Link
               key={vote.id}
-              href={`/listings/${vote.listing.id}`}
+              href={votedReportHref(vote.report)}
               className="flex items-center justify-between p-2 text-xs rounded-md hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
             >
               <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -71,14 +72,12 @@ function UserActivityVotesTab(props: Props) {
                   <ThumbsDown className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
                 )}
                 <span className="truncate text-gray-900 dark:text-white">
-                  {vote.listing.game.title}
+                  {vote.report.game.title}
                 </span>
               </div>
               <div className="flex items-center gap-2 ml-2 flex-shrink-0 text-gray-500 dark:text-gray-400">
-                <span>
-                  {vote.listing.device.brand.name} {vote.listing.device.modelName}
-                </span>
-                <span>{vote.listing.emulator.name}</span>
+                <span>{votedReportHardware(vote.report)}</span>
+                <span>{vote.report.emulator.name}</span>
               </div>
             </Link>
           ))}
