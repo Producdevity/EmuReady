@@ -19,8 +19,7 @@ setup, pull requests and comment style for everyone.
   data scripts unless the user asks.
 - Never deploy, commit or push unless the user asks for that exact action. Fixing a PR,
   addressing review comments or checking CI does not imply permission to commit or push.
-- Use the current git user as commit author. No AI co-author trailers or AI-themed branch
-  names.
+- Commit as the current git user. Git hooks reject AI credit trailers and AI tool branch names.
 
 ## Domain
 
@@ -83,8 +82,9 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
 - Treat database changes as high risk. Data-model changes go to the user for review first.
 - Migrations, seeds, `db:push` and data scripts need explicit approval, and only target the
   local database from `.env.local`.
-- Create migrations with Prisma commands. Never write migration SQL by hand or edit an existing
-  migration.
+- Generate migrations with Prisma. When Prisma can't express a change (a CHECK constraint, a
+  data backfill), create the migration with `--create-only` and add only that SQL to it. Never
+  edit a migration that has been applied anywhere.
 - Prisma Client is generated to `prisma/generated/client`. Import from `@orm`, `@orm/client` and
   `@orm/sql`.
 
@@ -93,32 +93,16 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
 - No casts that hide a type problem.
 - Derive types from existing contracts (Prisma `GetPayload`, Zod `z.input`/`z.output`, tRPC
   `RouterInput`/`RouterOutput`, `ReturnType`, `typeof`) before writing a new interface.
-- Import enum values from `@orm`. Tests may use string literals only where mocking
-  requires it.
-- Handle `null` and `undefined` explicitly.
+- Import enum values from `@orm`, in tests too.
 - No unused exports or speculative helpers. Remove dead code when refactoring.
-- Keep existing TODO comments unless the change makes them obsolete.
-- Prefer `object.property` over destructuring values used once.
-- Comments follow [CONTRIBUTING.md](CONTRIBUTING.md#comments).
+- Comments follow [CONTRIBUTING.md](CONTRIBUTING.md#comments): only for constraints outside our
+  control. A comment that explains or excuses our own code means the code needs fixing.
 
 ## React and UI
 
-- Component props are named `Props`.
 - Check `src/components/ui/` before writing new markup: `Button`, `Badge`, `Card`, table
   utilities, form components, `LoadingSpinner` and dialogs.
-- Keep `useEffect` dependencies correct.
-- Admin pages call `await auth.protect()` (lint checks). They follow the existing patterns for
-  table controls, search, filters, pagination, statistics and bulk actions.
-
-Filters:
-
-- Filter controllers own interaction handlers, collapsed badges, active summaries and
-  analytics. Emit analytics once from the controller after `onChange`, using `filterAnalytics`
-  and `selectedLabels`.
-- Filter content components are presentational. URL/state hooks own URL sync and local state,
-  and never emit analytics.
-- Reuse `FilterSidebarShell`, `CollapsedBadges`, `ActiveFiltersSummary`, `MobileFilterSheet` and
-  the option mappers in `src/utils/options.ts`.
+- Filters follow [the filter guide](src/app/listings/shared/components/FILTERS.md).
 - Large lists never load at once. Give `Autocomplete` or `MultiSelect` a `RemoteOptions` hook, such
   as `useDeviceOptions`. The picker loads the first page when it opens or the search changes, and
   the next one near the end of the list. Pass the current choice through `selectedOption` or
@@ -149,10 +133,8 @@ Filters:
 
 ## Verification
 
-- Run the smallest relevant check first, then broader checks when the risk warrants it.
-- Verify the actual failing behavior before calling a fix complete.
-- API changes: exercise the endpoint or generated contract. UI changes: run the relevant UI or
-  test path. Prisma changes: `pnpm prisma validate` and `pnpm db:generate`.
+- Reproduce the failing behaviour first, and show it fixed through the real entry point (the
+  endpoint, the page or a test that calls them). Prisma changes: `pnpm prisma validate`.
 - If a check can't run, report the exact blocker.
 
 ## Next.js

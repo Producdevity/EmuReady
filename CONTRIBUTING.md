@@ -72,7 +72,8 @@ mobile API docs check and a production build.
 ## Code style
 
 Lint (`oxlint.config.ts`) enforces most of these. Fix what it reports; comments that switch a
-check off are themselves a lint error.
+check off are themselves a lint error. Git hooks reject AI credit trailers in commit messages
+and AI tool names in branch names.
 
 - No `any`, `z.any()`, `@ts-ignore`, `@ts-expect-error`, disable comments or casts that hide a
   type problem.
@@ -87,9 +88,14 @@ check off are themselves a lint error.
 
 ## Comments
 
-Comments are rare, factual and justified. Write one only for a non-obvious external
-constraint, a business rule, or the reason for a choice that would otherwise look wrong, at
-the line it explains. Leave out narration, restated names and history: git has the history.
+Write a comment only for a constraint the code can't show and we don't control: an external
+API's behaviour, a platform limit, a legal requirement. Put it on the line it explains.
+
+If a comment explains our own code, change the code instead: a clearer name, a smaller
+function, or a test that pins the behaviour. A comment that excuses a workaround, an odd name
+or an inconsistency means the code needs fixing. If it can't be fixed now, file a Linear issue
+and write `TODO(EMU-123): ...`. Lint rejects a TODO without an issue, and CI lists every
+comment a pull request adds.
 
 Bad, the comment restates the code:
 
@@ -97,10 +103,16 @@ Bad, the comment restates the code:
 // Map schema sort fields to Prisma orderBy
 ```
 
-Good, the comment states a fact the code cannot show:
+Bad, the comment excuses code we could fix:
 
 ```ts
-// A previous attempt or the user may already have removed the Clerk identity.
+// For now return success, the model doesn't exist yet
+```
+
+Good, the comment states an external fact:
+
+```ts
+// Clerk may already have deleted the identity on a previous attempt.
 ```
 
 ## Documentation
