@@ -38,11 +38,7 @@ export const formatters: Record<DateFormat, (date: Date, locale: Locale) => stri
   year: (date, locale) => format(date, 'yyyy', { locale }),
 }
 
-/**
- * Hook to get locale-aware formatted dates that are hydration-safe
- * Uses English during server rendering and hydration, then follows the browser locale.
- * Use this when you need formatted dates as string values (for aria-labels, dynamic content, etc.)
- */
+/** English during server rendering and hydration, then the browser locale. */
 export function useLocalizedDate() {
   const locale = useSyncExternalStore(subscribeToLocale, getLocale, getServerLocale)
 

@@ -83,13 +83,11 @@ interface Props<TSort extends string> {
   onPin?: (params: { commentId: string; replaceExisting: boolean }) => Promise<void>
   onUnpin?: () => Promise<void>
 
-  // Callbacks
   onRefresh: () => void
   onVote: (commentId: string, isUpvote: boolean) => Promise<unknown>
   onDelete: (commentId: string) => Promise<void>
   onBlockUser?: (user: CommentUser) => void
 
-  // Form component
   renderForm: (props: {
     parentId?: string
     editingComment?: AnyComment
@@ -133,7 +131,6 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
   const isCommentExpanded = (commentId: string, comment: AnyComment) => {
     if (expandedComments[commentId] !== undefined) return expandedComments[commentId]
 
-    // Default to expanded if 3 or fewer replies
     if ('replies' in comment) return comment.replies.length <= 3
 
     return true

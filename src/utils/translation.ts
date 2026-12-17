@@ -11,8 +11,7 @@ interface FrancMinModule {
   francAll: (value?: string, options?: FrancOptions) => TrigramTuple[]
 }
 
-// Language data: franc ISO 639-3 codes mapped to MyMemory-supported ISO 639-1 codes with names
-// Only includes languages that MyMemory API actually supports for translation
+// franc ISO 639-3 codes, limited to the languages MyMemory can translate.
 const SUPPORTED_LANGUAGES: Record<string, { code: string; name: string }> = {
   eng: { code: 'en', name: 'English' },
   spa: { code: 'es', name: 'Spanish' },
