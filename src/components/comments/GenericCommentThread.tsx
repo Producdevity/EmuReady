@@ -37,7 +37,7 @@ export interface CommentUser {
   role?: Role
 }
 
-export interface BaseComment {
+interface BaseComment {
   id: string
   content: string
   createdAt: Date
@@ -54,7 +54,7 @@ export interface CommentWithReplies extends BaseComment {
   replyCount?: number
 }
 
-export type AnyComment = BaseComment | CommentWithReplies
+type AnyComment = BaseComment | CommentWithReplies
 
 export interface PinnedCommentData {
   comment: AnyComment

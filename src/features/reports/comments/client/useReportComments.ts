@@ -8,7 +8,7 @@ import { logger } from '@/lib/logger'
 
 export type CommentSort = z.output<typeof CommentSortSchema>
 
-export const COMMENT_PAGE_SIZE = 20
+const COMMENT_PAGE_SIZE = 20
 
 interface CommentThreadPage {
   comments: CommentWithReplies[]

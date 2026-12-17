@@ -4,7 +4,7 @@ import { api } from '@/lib/api'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
 
-export type PendingReportSortField<THardwareSortField extends string> =
+type PendingReportSortField<THardwareSortField extends string> =
   | 'game.title'
   | 'game.system.name'
   | 'emulator.name'

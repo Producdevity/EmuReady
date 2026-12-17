@@ -6,7 +6,7 @@ import type {
 import type { UseAdminTableReturn } from '@/hooks/admin'
 import type { ApprovalStatus, Role } from '@orm'
 
-export interface ProcessedReportUser {
+interface ProcessedReportUser {
   id: string
   name?: string | null
 }
@@ -27,7 +27,7 @@ export interface ProcessedReportAccessors<TReport> {
   getViewHref: (report: TReport) => string
 }
 
-export interface ProcessedReportOverrideRequest<TReport> {
+interface ProcessedReportOverrideRequest<TReport> {
   report: TReport
   newStatus: ApprovalStatus
   overrideNotes?: string

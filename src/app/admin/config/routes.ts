@@ -51,9 +51,7 @@ export const ADMIN_ROUTES = {
   VOTE_INVESTIGATION: '/admin/vote-investigation',
 } as const
 
-export type AdminRoute = (typeof ADMIN_ROUTES)[keyof typeof ADMIN_ROUTES]
-
-export const APPROVAL_TYPE_ROUTES = {
+const APPROVAL_TYPE_ROUTES = {
   game: ADMIN_ROUTES.GAME_APPROVALS,
   listing: ADMIN_ROUTES.LISTING_APPROVALS,
   pcListing: ADMIN_ROUTES.PC_LISTING_APPROVALS,

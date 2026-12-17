@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** Mirrors the server rule: authors delete their own pending reports, moderators with the permission delete any. */
-export function canDeleteReport(report: Props['report'], viewer: Props['viewer']): boolean {
+function canDeleteReport(report: Props['report'], viewer: Props['viewer']): boolean {
   if (!viewer) return false
   if (hasPermission(viewer.permissions, PERMISSIONS.DELETE_ANY_LISTING)) return true
   return report.authorId === viewer.id && report.status === ApprovalStatus.PENDING
