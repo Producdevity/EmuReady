@@ -13,7 +13,6 @@ import {
   createTRPCRouter,
   manageUserBansProcedure,
   permissionProcedure,
-  publicProcedure,
   viewUserBansProcedure,
 } from '@/server/api/trpc'
 import { recordUserBanned } from '@/server/notifications/events/user-events'
@@ -264,7 +263,7 @@ export const userBansRouter = createTRPCRouter({
     return lifted
   }),
 
-  checkUserBanStatus: publicProcedure
+  checkUserBanStatus: viewUserBansProcedure
     .input(CheckUserBanStatusSchema)
     .query(async ({ ctx, input }) => {
       const repository = new UserBansRepository(ctx.prisma)

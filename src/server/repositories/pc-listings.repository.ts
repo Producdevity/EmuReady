@@ -4,6 +4,7 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import { recordReportPublished } from '@/server/notifications/events/report-events'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import {
   hiddenCommentSubtreeIds,
   threadAuthorIds,
@@ -198,6 +199,29 @@ export function buildPendingPcListingsWhere(
   }
 }
 
+function moderatorListInclude() {
+  return {
+    ...PcListingsRepository.includes.forList,
+    author: {
+      select: {
+        ...USER_PUBLIC_IDENTITY_SELECT,
+        userBans: {
+          where: getActiveUserBanWhere(),
+          select: { id: true, reason: true, bannedAt: true, expiresAt: true },
+        },
+      },
+    },
+  } satisfies Prisma.PcListingInclude
+}
+
+type PcReportListRecord = Prisma.PcListingGetPayload<{
+  include: typeof PcListingsRepository.includes.forList
+}>
+
+type ModeratorPcReportListRecord = Prisma.PcListingGetPayload<{
+  include: ReturnType<typeof moderatorListInclude>
+}>
+
 export class PcListingsRepository extends BaseRepository {
   private readonly userBlocks = createUserBlockService(this.prisma)
 
@@ -216,7 +240,7 @@ export class PcListingsRepository extends BaseRepository {
       game: { select: { id: true, title: true, systemId: true } },
       emulator: { select: { id: true, name: true, logo: true } },
       performance: true,
-      author: { select: { id: true, name: true, profileImage: true } },
+      author: { select: USER_PUBLIC_IDENTITY_SELECT },
       cpu: { include: { brand: true } },
       gpu: { include: { brand: true } },
     } satisfies Prisma.PcListingInclude,
@@ -227,14 +251,7 @@ export class PcListingsRepository extends BaseRepository {
       gpu: { include: { brand: true } },
       emulator: true,
       performance: true,
-      author: {
-        include: {
-          userBans: {
-            where: getActiveUserBanWhere(),
-            select: { id: true, reason: true, bannedAt: true, expiresAt: true },
-          },
-        },
-      },
+      author: { select: USER_PUBLIC_IDENTITY_SELECT },
       customFieldValues: {
         include: {
           customFieldDefinition: {
@@ -262,7 +279,7 @@ export class PcListingsRepository extends BaseRepository {
       game: { include: { system: true } },
       emulator: { select: { id: true, name: true, logo: true } },
       performance: { select: { id: true, label: true, rank: true, description: true } },
-      author: { select: { id: true, name: true, profileImage: true } },
+      author: { select: USER_PUBLIC_IDENTITY_SELECT },
       cpu: { include: { brand: true } },
       gpu: { include: { brand: true } },
       _count: { select: { comments: true, votes: true } },
@@ -274,7 +291,7 @@ export class PcListingsRepository extends BaseRepository {
       gpu: { include: { brand: true } },
       emulator: { include: { customFieldDefinitions: { orderBy: { displayOrder: 'asc' } } } },
       performance: true,
-      author: true,
+      author: { select: USER_PUBLIC_IDENTITY_SELECT },
       developerVerifications: {
         include: { developer: { select: { id: true, name: true } } },
       },
@@ -317,7 +334,7 @@ export class PcListingsRepository extends BaseRepository {
           description: true,
         },
       },
-      author: { select: { id: true, name: true, profileImage: true } },
+      author: { select: USER_PUBLIC_IDENTITY_SELECT },
       cpu: { include: { brand: true } },
       gpu: { include: { brand: true } },
       _count: { select: { comments: true, votes: true } },
@@ -327,7 +344,7 @@ export class PcListingsRepository extends BaseRepository {
       game: { include: { system: true } },
       emulator: { select: { id: true, name: true, logo: true } },
       performance: { select: { id: true, label: true, rank: true, description: true } },
-      author: { select: { id: true, name: true, profileImage: true } },
+      author: { select: USER_PUBLIC_IDENTITY_SELECT },
       cpu: { include: { brand: true } },
       gpu: { include: { brand: true } },
       _count: { select: { comments: true, votes: true } },
@@ -335,9 +352,7 @@ export class PcListingsRepository extends BaseRepository {
   } as const
 
   async list(filters: PcListingFilters): Promise<{
-    pcListings: Prisma.PcListingGetPayload<{
-      include: typeof PcListingsRepository.includes.forList
-    }>[]
+    pcListings: (PcReportListRecord | ModeratorPcReportListRecord)[]
     pagination: {
       total: number
       pages: number
@@ -406,7 +421,9 @@ export class PcListingsRepository extends BaseRepository {
       this.prisma.pcListing.count({ where }),
       this.prisma.pcListing.findMany({
         where,
-        include: PcListingsRepository.includes.forList,
+        include: filters.canSeeBannedUsers
+          ? moderatorListInclude()
+          : PcListingsRepository.includes.forList,
         orderBy,
         skip: actualOffset,
         take: limit,
@@ -913,9 +930,7 @@ export class PcListingsRepository extends BaseRepository {
   }
 
   async getPendingListings(filters: PendingPcListingsFilters = {}): Promise<{
-    pcListings: Prisma.PcListingGetPayload<{
-      include: typeof PcListingsRepository.includes.forList
-    }>[]
+    pcListings: ModeratorPcReportListRecord[]
     pagination: {
       total: number
       pages: number
@@ -941,7 +956,7 @@ export class PcListingsRepository extends BaseRepository {
       this.prisma.pcListing.count({ where }),
       this.prisma.pcListing.findMany({
         where,
-        include: PcListingsRepository.includes.forList,
+        include: moderatorListInclude(),
         orderBy,
         skip: actualOffset,
         take: limit,
@@ -967,18 +982,14 @@ export class PcListingsRepository extends BaseRepository {
   async getPendingListingsByIds(
     pcListingIds: string[],
     filters: PendingPcListingsFilters = {},
-  ): Promise<
-    Prisma.PcListingGetPayload<{
-      include: typeof PcListingsRepository.includes.forList
-    }>[]
-  > {
+  ): Promise<ModeratorPcReportListRecord[]> {
     if (pcListingIds.length === 0) return []
 
     return this.prisma.pcListing.findMany({
       where: {
         AND: [{ id: { in: pcListingIds } }, this.buildPendingListingsWhere(filters)],
       },
-      include: PcListingsRepository.includes.forList,
+      include: moderatorListInclude(),
     })
   }
 

@@ -1,3 +1,4 @@
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import { buildShadowBanFilter } from '@/server/utils/query-builders'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import type { Prisma, Role } from '@orm/client'
@@ -8,7 +9,7 @@ export const pcListingInclude = {
   gpu: { include: { brand: true } },
   emulator: true,
   performance: true,
-  author: true,
+  author: { select: USER_PUBLIC_IDENTITY_SELECT },
   _count: {
     select: {
       reports: true,
@@ -29,12 +30,9 @@ export const pcListingDetailInclude = {
   customFieldValues: { include: { customFieldDefinition: true } },
 } as const
 
-/**
- * PC listing include for admin views (with processed user info)
- */
 export const pcListingAdminInclude = {
   ...pcListingInclude,
-  processedByUser: true,
+  processedByUser: { select: { id: true, name: true } },
 } as const
 
 export function buildPcListingOrderBy(
