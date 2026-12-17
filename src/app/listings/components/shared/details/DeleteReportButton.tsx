@@ -2,23 +2,15 @@
 
 import { Trash2 } from 'lucide-react'
 import { Button, useConfirmDialog } from '@/components/ui'
+import { canDeleteReport } from '@/features/reports/delete/shared/report-delete.rules'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus } from '@orm'
 
 interface Props {
-  report: { authorId: string | null; status: ApprovalStatus }
-  viewer: { id: string; permissions: string[] } | null | undefined
+  report: Parameters<typeof canDeleteReport>[0]
+  viewer: Parameters<typeof canDeleteReport>[1]
   isDeleting: boolean
   onDelete: () => Promise<void>
-}
-
-/** Mirrors the server rule: authors delete their own pending reports, moderators with the permission delete any. */
-function canDeleteReport(report: Props['report'], viewer: Props['viewer']): boolean {
-  if (!viewer) return false
-  if (hasPermission(viewer.permissions, PERMISSIONS.DELETE_ANY_LISTING)) return true
-  return report.authorId === viewer.id && report.status === ApprovalStatus.PENDING
 }
 
 export function DeleteReportButton(props: Props) {

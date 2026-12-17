@@ -1,8 +1,9 @@
 import { ResourceError } from '@/lib/errors'
 import { refreshReportCaches } from '@/server/cache/report-caches'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { assertCanDeleteReport, type DeleteActor } from './report-delete.policy'
+import { assertCanDeleteReport } from './report-delete.policy'
 import { ReportDeleteRepository, type ReportTarget } from './report-delete.repository'
+import { type DeleteActor } from '../shared/report-delete.rules'
 
 export class ReportDeleteService {
   constructor(private readonly repository: ReportDeleteRepository) {}
