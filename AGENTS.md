@@ -28,8 +28,11 @@ setup, pull requests and comment style for everyone.
 - User-facing text says "Compatibility Report", "Handheld Report", "PC Report" or
   "PC Compatibility Report", never "listing".
 - Listings and PC Listings stay behaviorally aligned for voting, comments, moderation, trust
-  effects, notifications and approval flows. Shared behavior belongs in shared utilities, not
-  duplicated implementations.
+  effects, notifications and approval flows. That behavior lives once in
+  `src/features/reports/<module>/` (approval, comments, votes, list, create, edit, delete). A
+  service is written once and gets a store per report kind; only the hardware parts differ. Database tests in
+  `tests/database/report-*.test.ts` run each flow for both kinds with `describe.each`; extend
+  them when a flow changes.
 
 ## Architecture
 
