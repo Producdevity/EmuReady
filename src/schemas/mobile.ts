@@ -509,6 +509,25 @@ export const SearchSuggestionsSchema = z.object({
   limit: z.number().min(1).max(20).default(10),
 })
 
+export const MobileStatsOutputSchema = z.object({
+  totalListings: z.number().int(),
+  totalPcListings: z.number().int(),
+  totalReports: z.number().int(),
+  totalGames: z.number().int(),
+  totalDevices: z.number().int(),
+  totalEmulators: z.number().int(),
+  totalUsers: z.number().int(),
+})
+
+export const SearchSuggestionsOutputSchema = z.array(
+  z.object({
+    id: z.string(),
+    title: z.string(),
+    type: z.enum(['game', 'device', 'emulator']),
+    subtitle: z.string().optional(),
+  }),
+)
+
 export const GetUserVoteSchema = z.object({
   listingId: z.uuid(),
 })

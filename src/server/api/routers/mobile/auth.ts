@@ -6,6 +6,7 @@ import {
   DeleteMobileAccountSchema,
   MobileSessionSchema,
   UpdateMobileProfileSchema,
+  ValidateTokenOutputSchema,
   ValidateTokenSchema,
 } from '@/schemas/mobileAuth'
 import {
@@ -23,33 +24,36 @@ export const mobileAuthRouter = createMobileTRPCRouter({
   /**
    * Validate JWT token
    */
-  validateToken: mobilePublicProcedure.input(ValidateTokenSchema).query(async ({ input }) => {
-    try {
-      const { verifyToken } = await import('@clerk/backend')
-      const payload = await verifyToken(input.token, {
-        secretKey: process.env.CLERK_SECRET_KEY!,
-      })
+  validateToken: mobilePublicProcedure
+    .input(ValidateTokenSchema)
+    .output(ValidateTokenOutputSchema)
+    .query(async ({ input }) => {
+      try {
+        const { verifyToken } = await import('@clerk/backend')
+        const payload = await verifyToken(input.token, {
+          secretKey: process.env.CLERK_SECRET_KEY!,
+        })
 
-      return {
-        valid: true,
-        userId: payload.sub,
-        expiresAt: payload.exp ? new Date(payload.exp * 1000) : null,
-      }
-    } catch (error) {
-      // Log validation failures for security monitoring
-      console.error('[Security] Token validation failed:', {
-        timestamp: new Date().toISOString(),
-        error: getErrorMessage(error),
-        tokenLength: input.token?.length,
-      })
+        return {
+          valid: true,
+          userId: payload.sub,
+          expiresAt: payload.exp ? new Date(payload.exp * 1000) : null,
+        }
+      } catch (error) {
+        // Log validation failures for security monitoring
+        console.error('[Security] Token validation failed:', {
+          timestamp: new Date().toISOString(),
+          error: getErrorMessage(error),
+          tokenLength: input.token?.length,
+        })
 
-      return {
-        valid: false,
-        userId: null,
-        expiresAt: null,
+        return {
+          valid: false,
+          userId: null,
+          expiresAt: null,
+        }
       }
-    }
-  }),
+    }),
   /**
    * Get current user session info
    */

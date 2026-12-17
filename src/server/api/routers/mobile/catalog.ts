@@ -1,4 +1,4 @@
-import { GetDeviceCompatibilitySchema, type DeviceCompatibilityResponse } from '@/schemas/mobile'
+import { DeviceCompatibilityResponseSchema, GetDeviceCompatibilitySchema } from '@/schemas/mobile'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 import { getDeviceCompatibility } from '@/server/services/catalog.service'
 
@@ -22,7 +22,8 @@ export const mobileCatalogRouter = createMobileTRPCRouter({
    */
   getDeviceCompatibility: mobilePublicProcedure
     .input(GetDeviceCompatibilitySchema)
-    .query(async ({ ctx, input }): Promise<DeviceCompatibilityResponse> => {
+    .output(DeviceCompatibilityResponseSchema)
+    .query(async ({ ctx, input }) => {
       return getDeviceCompatibility(input, {
         prisma: ctx.prisma,
         userRole: ctx.session?.user?.role,

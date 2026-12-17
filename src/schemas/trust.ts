@@ -26,3 +26,13 @@ export const ManualTrustAdjustmentSchema = z.object({
 export const GetUserTrustInfoSchema = z.object({
   userId: z.uuid(),
 })
+
+const TrustLevelSchema = z.object({ name: z.string(), minScore: z.number().int() })
+
+export const TrustLevelsOutputSchema = z.array(TrustLevelSchema)
+
+export const UserTrustInfoOutputSchema = z.object({
+  trustScore: z.number().int(),
+  trustLevel: TrustLevelSchema,
+  userName: z.string().nullable(),
+})
