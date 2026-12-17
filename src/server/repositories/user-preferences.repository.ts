@@ -251,7 +251,8 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserDevicePreference')
   }
 
-  async bulkUpdateDevices(userId: string, deviceIds: string[]) {
+  async bulkUpdateDevices(userId: string, requestedDeviceIds: string[]) {
+    const deviceIds = [...new Set(requestedDeviceIds)]
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
@@ -288,7 +289,8 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserDevicePreference')
   }
 
-  async bulkUpdateSocs(userId: string, socIds: string[]) {
+  async bulkUpdateSocs(userId: string, requestedSocIds: string[]) {
+    const socIds = [...new Set(requestedSocIds)]
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
