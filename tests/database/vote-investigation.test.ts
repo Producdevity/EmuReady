@@ -124,13 +124,19 @@ describe('listing a user’s votes', () => {
     await castTitled(voter.id, null, 'Mario', { value: true })
     const nullified = await castTitled(voter.id, null, 'Zelda', { value: true })
     await db.vote.update({ where: { id: nullified.id }, data: { nullifiedAt: new Date() } })
+    const nullifiedPc = await castPcTitled(voter.id, null, 'Doom', { value: true })
+    await db.pcListingVote.update({
+      where: { id: nullifiedPc.id },
+      data: { nullifiedAt: new Date() },
+    })
 
     const hidden = await listVotes(voter.id)
     const included = await listVotes(voter.id, { includeNullified: true })
 
     expect(hidden.items.map((item) => item.id)).not.toContain(nullified.id)
+    expect(hidden.items.map((item) => item.id)).not.toContain(nullifiedPc.id)
     expect(hidden.pagination.total).toBe(1)
-    expect(included.items).toHaveLength(2)
+    expect(included.items).toHaveLength(3)
     expect(included.items.find((item) => item.id === nullified.id)?.nullifiedAt).toBeInstanceOf(
       Date,
     )
@@ -201,6 +207,93 @@ describe('listing a user’s votes', () => {
     expect(result.items.map((item) => item.id)).toEqual([cast[2]?.id, cast[1]?.id])
     expect(result.pagination).toMatchObject({ page: 2, total: 5 })
   })
+
+  it('pages a mix of both kinds, newest first', async () => {
+    const voter = await fixtures.createUser()
+    await castTitled(voter.id, null, 'Delta', { value: true, createdAt: minutesAgo(10) })
+    await castPcTitled(voter.id, null, 'Alpha', { value: false, createdAt: minutesAgo(8) })
+    await castTitled(voter.id, null, 'Charlie', { value: true, createdAt: minutesAgo(6) })
+    await castPcTitled(voter.id, null, 'Bravo', { value: false, createdAt: minutesAgo(4) })
+    await castPcTitled(voter.id, null, 'Echo', { value: true, createdAt: minutesAgo(2) })
+
+    const first = await listVotes(voter.id, { limit: 2 })
+    const third = await listVotes(voter.id, { limit: 2, page: 3 })
+
+    expect(first.items.map((item) => item.listingTitle)).toEqual([title('Echo'), title('Bravo')])
+    expect(first.pagination).toMatchObject({ total: 5, pages: 3 })
+    expect(third.items.map((item) => item.listingTitle)).toEqual([title('Delta')])
+    expect(third.pagination).toMatchObject({ hasNextPage: false, hasPreviousPage: true })
+  })
+
+  it('filters a mix of both kinds by vote direction', async () => {
+    const voter = await fixtures.createUser()
+    await castTitled(voter.id, null, 'Delta', { value: true, createdAt: minutesAgo(10) })
+    await castPcTitled(voter.id, null, 'Alpha', { value: false, createdAt: minutesAgo(8) })
+    await castPcTitled(voter.id, null, 'Echo', { value: true, createdAt: minutesAgo(2) })
+
+    const up = await listVotes(voter.id, { voteType: 'up' })
+
+    expect(up.items.map((item) => item.listingTitle)).toEqual([title('Echo'), title('Delta')])
+    expect(up.pagination.total).toBe(2)
+  })
+
+  it('sorts both kinds together by vote value, downvotes first when ascending', async () => {
+    const voter = await fixtures.createUser()
+    await castTitled(voter.id, null, 'Mario', { value: true })
+    await castPcTitled(voter.id, null, 'Doom', { value: false })
+
+    const result = await listVotes(voter.id, { sortField: 'value', sortDirection: 'asc' })
+
+    expect(result.items.map((item) => item.value)).toEqual([false, true])
+  })
+
+  it.each(['handheld', 'pc'] as const)(
+    'pages %s votes alone and sorts them by title across pages',
+    async (listingType) => {
+      const voter = await fixtures.createUser()
+      const cast = listingType === 'pc' ? castPcTitled : castTitled
+      const otherCast = listingType === 'pc' ? castTitled : castPcTitled
+      for (const name of ['Charlie', 'Alpha', 'Delta', 'Bravo', 'Echo']) {
+        await cast(voter.id, null, name, { value: true })
+      }
+      await otherCast(voter.id, null, 'Foxtrot', { value: true })
+      const options = {
+        listingType,
+        sortField: 'listingTitle',
+        sortDirection: 'asc',
+        limit: 2,
+      } as const
+
+      const first = await listVotes(voter.id, options)
+      const second = await listVotes(voter.id, { ...options, page: 2 })
+
+      expect(first.items.map((item) => item.listingTitle)).toEqual([title('Alpha'), title('Bravo')])
+      expect(second.items.map((item) => item.listingTitle)).toEqual([
+        title('Charlie'),
+        title('Delta'),
+      ])
+      expect(second.items.every((item) => item.type === listingType)).toBe(true)
+      expect(second.pagination).toMatchObject({
+        total: 5,
+        pages: 3,
+        hasNextPage: true,
+        hasPreviousPage: true,
+      })
+    },
+  )
+
+  it('reports a vote on a report without an author', async () => {
+    const voter = await fixtures.createUser()
+    await castTitled(voter.id, null, 'Mario', { value: true })
+    await castPcTitled(voter.id, null, 'Doom', { value: true })
+
+    const result = await listVotes(voter.id)
+
+    expect(result.items).toHaveLength(2)
+    for (const item of result.items) {
+      expect(item).toMatchObject({ authorId: null, authorName: null })
+    }
+  })
 })
 
 describe('listing votes on an author’s reports', () => {
@@ -214,7 +307,10 @@ describe('listing votes on an author’s reports', () => {
     return { author, voterA, voterB, voterC }
   }
 
-  function listOnAuthor(authorId: string, extra: { voterId?: string; limit?: number } = {}) {
+  function listOnAuthor(
+    authorId: string,
+    extra: { voterId?: string; limit?: number; page?: number } = {},
+  ) {
     return getVotesOnAuthorListings(db, { authorId, page: 1, limit: 10, ...extra })
   }
 
@@ -259,6 +355,11 @@ describe('listing votes on an author’s reports', () => {
 
     expect(result.items).toHaveLength(2)
     expect(result.pagination).toMatchObject({ total: 3, pages: 2 })
+
+    const second = await listOnAuthor(author.id, { limit: 2, page: 2 })
+
+    expect(second.items).toHaveLength(1)
+    expect(second.pagination).toMatchObject({ total: 3, pages: 2, hasNextPage: false })
   })
 
   it('narrows to one voter', async () => {
@@ -298,6 +399,19 @@ describe('listing votes on an author’s reports', () => {
 
     expect(result.items).toHaveLength(0)
     expect(result.pagination.total).toBe(0)
+  })
+
+  it('counts only the active votes of a voter who also has nullified ones', async () => {
+    const { author, voterA } = await setup()
+    await castTitled(voterA.id, author.id, 'Mario', { value: true })
+    const nullified = await castTitled(voterA.id, author.id, 'Zelda', { value: true })
+    await db.vote.update({ where: { id: nullified.id }, data: { nullifiedAt: new Date() } })
+
+    const result = await listOnAuthor(author.id)
+
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0]).toMatchObject({ totalVotes: 1, upvotes: 1, downvotes: 0 })
+    expect(result.items[0]?.votes).toHaveLength(1)
   })
 })
 
@@ -388,6 +502,17 @@ describe('analysing voting patterns', () => {
     expect(summary.averageVotesPerDay).toBeCloseTo(1, 1)
   })
 
+  it('averages over at least one day', async () => {
+    const voter = await fixtures.createUser()
+    await fixtures.castHandheldVotes(
+      voter.id,
+      null,
+      votes(3, (index) => ({ value: true, createdAt: minutesAgo(index) })),
+    )
+
+    expect((await analyzeVotePatterns(db, voter.id)).summary.averageVotesPerDay).toBe(3)
+  })
+
   describe('rapid voting', () => {
     it('flags more than 10 votes within 5 minutes', async () => {
       const voter = await fixtures.createUser()
@@ -416,6 +541,29 @@ describe('analysing voting patterns', () => {
       expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'RAPID_VOTING')?.severity).toBe(
         'high',
       )
+    })
+
+    it.each([
+      { count: 10, severity: undefined },
+      { count: 11, severity: 'medium' },
+      { count: 20, severity: 'medium' },
+      { count: 21, severity: 'high' },
+    ] as const)('rates $count votes in five minutes as $severity', async (scenario) => {
+      const voter = await fixtures.createUser()
+      const start = Date.now() - scenario.count * 6_000
+      await fixtures.castHandheldVotes(
+        voter.id,
+        null,
+        votes(scenario.count, (index) => ({
+          value: true,
+          createdAt: new Date(start + index * 6_000),
+        })),
+      )
+
+      const flag = flagsOf(await analyzeVotePatterns(db, voter.id), 'RAPID_VOTING')
+
+      expect(flag?.severity).toBe(scenario.severity)
+      if (flag) expect(flag.description).toBe(`${scenario.count} votes within a 5-minute window`)
     })
 
     it('does not flag votes spread over hours', async () => {
@@ -463,6 +611,46 @@ describe('analysing voting patterns', () => {
       ).toBe('high')
     })
 
+    it('names the share of downvotes aimed at the author', async () => {
+      const voter = await fixtures.createUser()
+      const target = await fixtures.createUser({ name: 'the target' })
+      await fixtures.castHandheldVotes(
+        voter.id,
+        target.id,
+        votes(3, () => ({ value: false })),
+      )
+      await fixtures.castHandheldVotes(
+        voter.id,
+        null,
+        votes(2, () => ({ value: false })),
+      )
+
+      expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'SINGLE_AUTHOR_TARGETING')).toEqual({
+        type: 'SINGLE_AUTHOR_TARGETING',
+        severity: 'medium',
+        description: '60% of downvotes target the target (3/5)',
+      })
+    })
+
+    it('does not flag an even split between two authors', async () => {
+      const voter = await fixtures.createUser()
+      const [first, second] = await authors(2)
+      await fixtures.castHandheldVotes(
+        voter.id,
+        first?.id ?? null,
+        votes(2, () => ({ value: false })),
+      )
+      await fixtures.castHandheldVotes(
+        voter.id,
+        second?.id ?? null,
+        votes(2, () => ({ value: false })),
+      )
+
+      expect(
+        flagsOf(await analyzeVotePatterns(db, voter.id), 'SINGLE_AUTHOR_TARGETING'),
+      ).toBeUndefined()
+    })
+
     it('does not flag two downvotes or fewer', async () => {
       const voter = await fixtures.createUser()
       const [target] = await authors(1)
@@ -493,6 +681,30 @@ describe('analysing voting patterns', () => {
       expect(flagsOf(await analyzeVotePatterns(db, lowShare.id), 'ALL_DOWNVOTES')).toBeUndefined()
       expect(flagsOf(await analyzeVotePatterns(db, highShare.id), 'ALL_DOWNVOTES')).toMatchObject({
         severity: 'medium',
+      })
+    })
+
+    it('does not flag exactly 90 percent downvotes', async () => {
+      const voter = await fixtures.createUser()
+      await fixtures.castHandheldVotes(voter.id, null, [
+        ...votes(9, () => ({ value: false })),
+        { value: true },
+      ])
+
+      expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'ALL_DOWNVOTES')).toBeUndefined()
+    })
+
+    it('describes 10 of 11 downvotes as medium', async () => {
+      const voter = await fixtures.createUser()
+      await fixtures.castHandheldVotes(voter.id, null, [
+        ...votes(10, () => ({ value: false })),
+        { value: true },
+      ])
+
+      expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'ALL_DOWNVOTES')).toEqual({
+        type: 'ALL_DOWNVOTES',
+        severity: 'medium',
+        description: '91% of all votes are downvotes (10/11)',
       })
     })
 
@@ -533,6 +745,25 @@ describe('analysing voting patterns', () => {
 
       expect(flag).toMatchObject({ severity: 'medium' })
       expect(flag?.description).toContain('35 votes')
+    })
+
+    it.each([
+      { count: 30, severity: undefined },
+      { count: 31, severity: 'medium' },
+      { count: 50, severity: 'medium' },
+      { count: 51, severity: 'high' },
+    ] as const)('rates $count votes in a day as $severity', async (scenario) => {
+      const voter = await fixtures.createUser()
+      await fixtures.castHandheldVotes(
+        voter.id,
+        null,
+        votes(scenario.count, (index) => ({ value: true, createdAt: minutesAgo(index * 25) })),
+      )
+
+      const flag = flagsOf(await analyzeVotePatterns(db, voter.id), 'HIGH_VOLUME')
+
+      expect(flag?.severity).toBe(scenario.severity)
+      if (flag) expect(flag.description).toBe(`${scenario.count} votes in the last 24 hours`)
     })
 
     it('rates more than 50 votes as high severity', async () => {

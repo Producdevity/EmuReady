@@ -110,6 +110,16 @@ export function createRepositoryFixtures(name: string) {
     })
   }
 
+  function createComment(listingId: string, userId: string) {
+    return db.comment.create({ data: { listingId, userId, content: nextName('comment') } })
+  }
+
+  function createPcComment(pcListingId: string, userId: string) {
+    return db.pcListingComment.create({
+      data: { pcListingId, userId, content: nextName('comment') },
+    })
+  }
+
   async function createCpu() {
     const brand = await createBrand()
     return db.cpu.create({ data: { brandId: brand.id, modelName: nextName('cpu') } })
@@ -153,6 +163,8 @@ export function createRepositoryFixtures(name: string) {
     createReportCatalog,
     createListing,
     createPcListing,
+    createComment,
+    createPcComment,
     cleanup,
   }
 }

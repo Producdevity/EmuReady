@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { gamesRouter } from '@/server/api/routers/games'
 import { GamesRepository } from '@/server/repositories/games.repository'
+import { PERMISSIONS } from '@/utils/permission-system'
 import { normalizeString } from '@/utils/text'
 import { ApprovalStatus, Role } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
@@ -438,6 +440,21 @@ describe('reading, writing and counting games', () => {
     expect(await db.game.findUnique({ where: { id: created.id } })).toBeNull()
   })
 
+  it('stores the searchable title on create and rename', async () => {
+    const system = await fixtures.createSystem()
+
+    const created = await repository.create({
+      title: `${prefix} Pokémon Café`,
+      system: { connect: { id: system.id } },
+    })
+    const afterCreate = await db.game.findUniqueOrThrow({ where: { id: created.id } })
+    await repository.update(created.id, { title: `${prefix} Él Niño` })
+    const afterRename = await db.game.findUniqueOrThrow({ where: { id: created.id } })
+
+    expect(afterCreate.normalizedTitle).toContain('pokemon cafe')
+    expect(afterRename.normalizedTitle).toContain('el nino')
+  })
+
   it('rejects a second game with the same title on the same system', async () => {
     const system = await fixtures.createSystem()
     await createGame(`${prefix}-twin`, { systemId: system.id })
@@ -602,5 +619,32 @@ describe('looking up games by Steam app', () => {
       fromShown.id,
       anonymous.id,
     ])
+  })
+})
+
+describe('renaming a game through the API', () => {
+  it('keeps the searchable title in step with the new title', async () => {
+    const system = await fixtures.createSystem()
+    const editor = await fixtures.createUser({ role: Role.ADMIN })
+    const game = await createGame(`${prefix} Old Name`, { systemId: system.id })
+    const caller = gamesRouter.createCaller({
+      prisma: db,
+      headers: new Headers(),
+      session: {
+        user: {
+          id: editor.id,
+          name: 'Editor',
+          email: 'editor@example.invalid',
+          role: Role.ADMIN,
+          permissions: [PERMISSIONS.EDIT_GAMES],
+          showNsfw: false,
+        },
+      },
+    })
+
+    await caller.update({ id: game.id, title: `${prefix} Pokémon Café`, systemId: system.id })
+
+    const results = await repository.list({ search: 'pokemon cafe', limit: 10 })
+    expect(results.games.map((found) => found.id)).toContain(game.id)
   })
 })

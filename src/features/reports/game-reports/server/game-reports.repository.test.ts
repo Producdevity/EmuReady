@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
+import { handheldReportListWhere } from '@/server/utils/report-list-where'
 import { Prisma } from '@orm/client'
 import { GameReportsRepository } from './game-reports.repository'
 import { GAME_REPORT_PAGE_SELECT } from './persistence/game-reports.prisma'
@@ -20,7 +20,7 @@ const orderBy = [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.de
 describe('GameReportsRepository.pageByGame', () => {
   const repository = new GameReportsRepository(prisma)
 
-  // buildListWhere reads the clock for the active-block filter, so expected and actual must share it.
+  // The list where reads the clock for the active-block filter, so expected and actual must share it.
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'))
@@ -36,7 +36,7 @@ describe('GameReportsRepository.pageByGame', () => {
     await repository.pageByGame({ gameId, viewerId, hiddenUserIds, after: undefined, take: 21 })
 
     expect(database.listing.findMany).toHaveBeenCalledWith({
-      where: ListingsRepository.buildListWhere({ gameId, userId: viewerId }, hiddenUserIds),
+      where: handheldReportListWhere({ gameId, userId: viewerId }, hiddenUserIds),
       orderBy,
       take: 21,
       select: GAME_REPORT_PAGE_SELECT,
@@ -52,7 +52,7 @@ describe('GameReportsRepository.pageByGame', () => {
       take: 3,
     })
 
-    const visible = ListingsRepository.buildListWhere({ gameId }, [])
+    const visible = handheldReportListWhere({ gameId }, [])
     expect(database.listing.findMany).toHaveBeenCalledWith({
       where: {
         ...visible,

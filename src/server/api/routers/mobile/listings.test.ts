@@ -1,7 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma as database } from '@/server/db'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { paginate } from '@/server/utils/pagination'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { Role } from '@orm/client'
 
@@ -24,7 +22,7 @@ vi.mock('@/server/repositories/api-keys.repository', () => ({
 }))
 
 const models = vi.hoisted(() => ({
-  listing: { findUnique: vi.fn(), findMany: vi.fn() },
+  listing: { findFirst: vi.fn(), findMany: vi.fn() },
   userBlock: { findMany: vi.fn(), findFirst: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: models }))
@@ -34,6 +32,7 @@ const { mobileListingsRouter } = await import('./listings')
 const USER_ID = '00000000-0000-4000-a000-000000000001'
 const AUTHOR_ID = '00000000-0000-4000-a000-000000000002'
 const LISTING_ID = '00000000-0000-4000-a000-000000000010'
+const EMULATOR_ID = '00000000-0000-4000-a000-000000000020'
 function createCaller(viewerId: string | null = USER_ID) {
   return {
     caller: mobileListingsRouter.createCaller({
@@ -63,7 +62,6 @@ describe('mobile handheld report router', () => {
     vi.clearAllMocks()
     models.userBlock.findMany.mockReset().mockResolvedValue([])
     models.userBlock.findFirst.mockReset().mockResolvedValue(null)
-    models.listing.findUnique.mockReset().mockResolvedValue({ authorId: AUTHOR_ID })
   })
 
   describe('getEmulatorConfig block visibility', () => {
@@ -71,12 +69,13 @@ describe('mobile handheld report router', () => {
       id: LISTING_ID,
       authorId: AUTHOR_ID,
       emulator: { name: 'Unsupported Emulator' },
-      game: { id: 'game-1', title: 'Game', system: { name: 'System' } },
+      emulatorId: EMULATOR_ID,
+      game: { title: 'Game', system: { name: 'System' } },
       customFieldValues: [],
     }
 
     beforeEach(() => {
-      models.listing.findUnique.mockReset().mockResolvedValue(listing)
+      models.listing.findFirst.mockReset().mockResolvedValue(listing)
       models.userBlock.findMany.mockResolvedValue([{ blockerId: USER_ID, blockedId: AUTHOR_ID }])
     })
 
@@ -103,18 +102,15 @@ describe('mobile handheld report router', () => {
 
     beforeEach(() => {
       models.userBlock.findMany.mockResolvedValue([])
-      models.listing.findUnique.mockReset().mockResolvedValue({
+      models.listing.findFirst.mockReset().mockResolvedValue({
         id: LISTING_ID,
         authorId: AUTHOR_ID,
+        emulatorId: EMULATOR_ID,
         emulator: { name: 'Eden' },
-        game: { id: 'game-1', title: 'Game', system: { name: 'System' } },
+        game: { title: 'Game', system: { name: 'System' } },
         customFieldValues: [
           {
-            customFieldDefinition: {
-              name: 'dynamic_driver_version',
-              label: 'Driver Version',
-              type: 'DRIVER_VERSION',
-            },
+            customFieldDefinition: { name: 'dynamic_driver_version' },
             value: driver,
           },
         ],
@@ -138,38 +134,13 @@ describe('mobile handheld report router', () => {
     })
   })
 
-  describe('byUser viewer context', () => {
-    beforeEach(() => {
-      vi.spyOn(ListingsRepository.prototype, 'listByUserId').mockResolvedValue({
-        listings: [],
-        pagination: paginate({ total: 0, page: 1, limit: 20 }),
-      })
+  it('asks for a sign-in before listing a profile', async () => {
+    const { caller } = createCaller(null)
+
+    await expect(caller.byUser({ userId: AUTHOR_ID })).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
     })
-
-    afterEach(() => {
-      vi.mocked(ListingsRepository.prototype.listByUserId).mockRestore()
-    })
-
-    it("lists a profile's reports with the signed-in viewer's visibility", async () => {
-      const { caller } = createCaller()
-
-      await caller.byUser({ userId: AUTHOR_ID })
-
-      expect(ListingsRepository.prototype.listByUserId).toHaveBeenCalledWith(AUTHOR_ID, {
-        userId: USER_ID,
-        userRole: Role.USER,
-        showNsfw: false,
-      })
-    })
-
-    it('asks for a sign-in when no user is signed in', async () => {
-      const { caller } = createCaller(null)
-
-      await expect(caller.byUser({ userId: AUTHOR_ID })).rejects.toMatchObject({
-        code: 'UNAUTHORIZED',
-      })
-      expect(ListingsRepository.prototype.listByUserId).not.toHaveBeenCalled()
-    })
+    expect(models.listing.findMany).not.toHaveBeenCalled()
   })
 })
 
@@ -195,31 +166,6 @@ describe('reports by game', () => {
     models.listing.findMany
       .mockReset()
       .mockResolvedValue([record, { ...record, id: OLDER_LISTING_ID }])
-  })
-
-  describe('legacy byGame', () => {
-    const legacyResponse = {
-      listings: [],
-      pagination: paginate({ total: 0, page: 1, limit: 100 }),
-    }
-
-    beforeEach(() => {
-      vi.spyOn(ListingsRepository.prototype, 'listByGameId').mockResolvedValue(legacyResponse)
-    })
-
-    afterEach(() => {
-      vi.mocked(ListingsRepository.prototype.listByGameId).mockRestore()
-    })
-
-    it('keeps the full legacy response when an app 1.1.x client sends a limit', async () => {
-      const { caller } = createCaller()
-
-      const appInput = { gameId: GAME_ID, limit: 50 }
-
-      await expect(caller.byGame(appInput)).resolves.toBe(legacyResponse)
-      expect(ListingsRepository.prototype.listByGameId).toHaveBeenCalledWith(GAME_ID, USER_ID)
-      expect(models.listing.findMany).not.toHaveBeenCalled()
-    })
   })
 
   describe('byGamePaged', () => {

@@ -27,10 +27,7 @@ const database = vi.hoisted(() => ({
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 vi.mock('@/server/utils/query-builders', () => ({ isUserBanned: vi.fn().mockResolvedValue(false) }))
-vi.mock('@/server/utils/vote-counts', () => ({
-  updateListingVoteCounts: vi.fn(),
-  updatePcListingVoteCounts: vi.fn(),
-}))
+vi.mock('@/server/utils/vote-counts', () => ({ updateReportVoteCounts: vi.fn() }))
 vi.mock('@/server/notifications/events/report-events', () => ({
   recordReportVoted: vi.fn(),
 }))

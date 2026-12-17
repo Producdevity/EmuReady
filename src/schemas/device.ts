@@ -81,6 +81,11 @@ export const DevicesOutputSchema = z.object({
   pagination: PaginationResultSchema,
 })
 export const DeviceOutputSchema = DeviceWithCountsSchema
+export const DeviceStatsOutputSchema = z.object({
+  total: z.number().int(),
+  withListings: z.number().int(),
+  withoutListings: z.number().int(),
+})
 export const DeviceOptionsOutputSchema = z.object({
   devices: z.array(
     z.object({

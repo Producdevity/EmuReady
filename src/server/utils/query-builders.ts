@@ -31,44 +31,37 @@ export function buildReportAuthorVisibilityFilter(userRole?: Role | null, userId
   return { OR: [{ authorId: null, status: ApprovalStatus.APPROVED }, { author: authorFilter }] }
 }
 
-type ApprovalStatusFilterObject =
-  { status: ApprovalStatus; [key: string]: unknown } | { status: ApprovalStatus }
+type ReportStatusWhere =
+  { status: ApprovalStatus } | { status: ApprovalStatus; authorId: string | { in: string[] } }
 
-type ApprovalStatusFilter = ApprovalStatusFilterObject | undefined
-
-export function buildApprovalStatusFilter<_T extends { status: ApprovalStatus }>(
+/**
+ * Which approval statuses a viewer may list. Moderators see every status; everyone else sees
+ * approved reports and, when signed in, their own pending or rejected ones.
+ */
+export function buildApprovalStatusFilter(
   userRole?: Role | null,
   userId?: string | null,
   requestedStatus?: ApprovalStatus,
-  authorField = 'authorId',
-): ApprovalStatusFilterObject[] | ApprovalStatusFilter {
-  // Mods can see everything
+): ReportStatusWhere | { OR: ReportStatusWhere[] } | undefined {
   if (userRole && hasRolePermission(userRole, Role.MODERATOR)) {
     return requestedStatus ? { status: requestedStatus } : undefined
   }
 
-  // If specific status requested
+  if (requestedStatus === ApprovalStatus.APPROVED) return { status: ApprovalStatus.APPROVED }
+
   if (requestedStatus) {
-    if (requestedStatus === ApprovalStatus.PENDING && userId) {
-      // Users can only see their own pending items
-      return {
-        status: ApprovalStatus.PENDING,
-        [authorField]: userId,
-      }
-    }
-    return { status: requestedStatus }
+    return { status: requestedStatus, authorId: userId ? userId : { in: [] } }
   }
 
-  // Default visibility rules
   if (userId) {
-    // Authenticated users see approved items + their own pending items
-    return [
-      { status: ApprovalStatus.APPROVED },
-      { status: ApprovalStatus.PENDING, [authorField]: userId },
-    ]
+    return {
+      OR: [
+        { status: ApprovalStatus.APPROVED },
+        { status: ApprovalStatus.PENDING, authorId: userId },
+      ],
+    }
   }
 
-  // Public users only see approved items
   return { status: ApprovalStatus.APPROVED }
 }
 

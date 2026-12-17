@@ -7,19 +7,18 @@ import {
   GetGamePcReportsSchema,
 } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { canUserAutoApprove } from '@/lib/trust/service'
+import { reportDetails as createReportDetails } from '@/server/api/utils/report-reads'
 import { createPrismaClient } from '@/server/prisma-client'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { ActivityService } from '@/server/services/activity.service'
-import { updateListingVoteCounts } from '@/server/utils/vote-counts'
+import { updateReportVoteCounts } from '@/server/utils/vote-counts'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { ApprovalStatus, PcOs, Role, TrustAction } from '@orm/client'
 import { getBackendPid, waitUntilBlockedBy } from './locks'
 
 const db = createPrismaClient()
 const accounts = new AccountDeletionRepository(db)
-const listings = new ListingsRepository(db)
-const pcListings = new PcListingsRepository(db)
+const reportDetails = createReportDetails(db)
+const signedOut = { id: null, role: null }
 const gameReports = createGameReportListService(db)
 const anonymousViewer = { userId: null, role: null, showNsfw: false }
 
@@ -228,8 +227,10 @@ describe('account deletion against PostgreSQL', () => {
     expect(
       await db.userBadge.findFirstOrThrow({ where: { userId: fixtures.other.id } }),
     ).toMatchObject({ assignedBy: null })
-    expect(await listings.byIdWithAccess(fixtures.report.id)).toMatchObject({ author: null })
-    expect(await pcListings.getByIdWithDetails(fixtures.pcReport.id)).toMatchObject({
+    expect(await reportDetails.handheld(fixtures.report.id, signedOut)).toMatchObject({
+      author: null,
+    })
+    expect(await reportDetails.pc(fixtures.pcReport.id, signedOut)).toMatchObject({
       author: null,
     })
     const reportWithoutVotes = await db.pcListing.findUniqueOrThrow({
@@ -354,8 +355,12 @@ describe('account deletion against PostgreSQL', () => {
       successRate: calculateWilsonScore(1, 0),
       downvoteCount: 0,
     })
-    await expect(listings.byIdWithAccess(report.id)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    expect(await pcListings.getByIdWithDetails(pcReport.id)).toBeNull()
+    await expect(reportDetails.handheld(report.id, signedOut)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+    await expect(reportDetails.pc(pcReport.id, signedOut)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
     const reportsOnGamePage = await gameReportIds(fixtures.game.id)
     expect(reportsOnGamePage.handheld).not.toContain(report.id)
     expect(reportsOnGamePage.pc).not.toContain(pcReport.id)
@@ -591,7 +596,10 @@ describe('account deletion against PostgreSQL', () => {
           await tx.vote.create({
             data: { listingId: report.id, userId: fixtures.other.id, value: false },
           })
-          await updateListingVoteCounts(tx, report.id, 'create', false)
+          await updateReportVoteCounts(tx, 'handheld', report.id, {
+            operation: 'create',
+            value: false,
+          })
           writerReady.resolve(await getBackendPid(tx))
           await releaseWriter.promise
         } catch (error) {

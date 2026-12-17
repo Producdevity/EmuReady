@@ -107,6 +107,14 @@ export const EmulatorOutputSchema = EmulatorListItemSchema.extend({
   }),
 })
 
+export const EmulatorStatsOutputSchema = z.object({
+  total: z.number().int(),
+  withListings: z.number().int(),
+  withSystems: z.number().int(),
+})
+
+export const VerifiedDeveloperStatusOutputSchema = z.object({ id: z.string() }).nullable()
+
 export const TrendingEmulatorsOutputSchema = z.array(
   z.object({
     id: z.string(),

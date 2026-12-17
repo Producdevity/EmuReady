@@ -337,7 +337,7 @@ export class GamesRepository extends BaseRepository {
     return this.handleDatabaseOperation(
       () =>
         this.prisma.game.create({
-          data,
+          data: { ...data, normalizedTitle: normalizeString(data.title) },
           include: GamesRepository.includes.minimal,
         }),
       'Game',
@@ -352,7 +352,10 @@ export class GamesRepository extends BaseRepository {
       () =>
         this.prisma.game.update({
           where: { id },
-          data,
+          data: {
+            ...data,
+            ...(typeof data.title === 'string' && { normalizedTitle: normalizeString(data.title) }),
+          },
           include: GamesRepository.includes.minimal,
         }),
       'Game',

@@ -1,5 +1,10 @@
 import { ResourceError } from '@/lib/errors'
 import {
+  createMutationSuccess,
+  EntityIdOutputSchema,
+  MutationSuccessSchema,
+} from '@/schemas/common'
+import {
   GetSystemsSchema,
   GetSystemByIdSchema,
   CreateSystemSchema,
@@ -7,6 +12,7 @@ import {
   DeleteSystemSchema,
   SystemOutputSchema,
   SystemsOutputSchema,
+  SystemStatsOutputSchema,
 } from '@/schemas/system'
 import {
   createTRPCRouter,
@@ -34,24 +40,34 @@ export const systemsRouter = createTRPCRouter({
       return system ?? ResourceError.system.notFound()
     }),
 
-  create: manageSystemsProcedure.input(CreateSystemSchema).mutation(async ({ ctx, input }) => {
-    const repository = new SystemsRepository(ctx.prisma)
-    return repository.create(input)
-  }),
+  create: manageSystemsProcedure
+    .input(CreateSystemSchema)
+    .output(EntityIdOutputSchema)
+    .mutation(async ({ ctx, input }) => {
+      const repository = new SystemsRepository(ctx.prisma)
+      return repository.create(input)
+    }),
 
-  update: manageSystemsProcedure.input(UpdateSystemSchema).mutation(async ({ ctx, input }) => {
-    const repository = new SystemsRepository(ctx.prisma)
-    const { id, ...data } = input
-    return repository.update(id, data)
-  }),
+  update: manageSystemsProcedure
+    .input(UpdateSystemSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      const repository = new SystemsRepository(ctx.prisma)
+      const { id, ...data } = input
+      await repository.update(id, data)
+      return createMutationSuccess()
+    }),
 
-  delete: manageSystemsProcedure.input(DeleteSystemSchema).mutation(async ({ ctx, input }) => {
-    const repository = new SystemsRepository(ctx.prisma)
-    await repository.delete(input.id)
-    return { success: true }
-  }),
+  delete: manageSystemsProcedure
+    .input(DeleteSystemSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      const repository = new SystemsRepository(ctx.prisma)
+      await repository.delete(input.id)
+      return createMutationSuccess()
+    }),
 
-  stats: viewStatisticsProcedure.query(async ({ ctx }) => {
+  stats: viewStatisticsProcedure.output(SystemStatsOutputSchema).query(async ({ ctx }) => {
     const repository = new SystemsRepository(ctx.prisma)
     return repository.stats()
   }),

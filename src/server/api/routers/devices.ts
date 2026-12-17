@@ -1,9 +1,15 @@
 import { ResourceError } from '@/lib/errors'
 import {
+  createMutationSuccess,
+  EntityIdOutputSchema,
+  MutationSuccessSchema,
+} from '@/schemas/common'
+import {
   CreateDeviceSchema,
   DeleteDeviceSchema,
   DeviceOptionsOutputSchema,
   DeviceOutputSchema,
+  DeviceStatsOutputSchema,
   DevicesByIdsOutputSchema,
   DevicesOutputSchema,
   GetDeviceByIdSchema,
@@ -57,29 +63,34 @@ export const devicesRouter = createTRPCRouter({
       return await repository.listByIds(input.ids)
     }),
 
-  create: manageDevicesProcedure.input(CreateDeviceSchema).mutation(async ({ ctx, input }) => {
-    const repository = new DevicesRepository(ctx.prisma)
+  create: manageDevicesProcedure
+    .input(CreateDeviceSchema)
+    .output(EntityIdOutputSchema)
+    .mutation(async ({ ctx, input }) => {
+      const repository = new DevicesRepository(ctx.prisma)
+      return repository.create(input)
+    }),
 
-    // Repository handles all validation (brand exists, SoC exists, no duplicates)
-    return repository.create(input)
-  }),
+  update: manageDevicesProcedure
+    .input(UpdateDeviceSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      const repository = new DevicesRepository(ctx.prisma)
+      const { id, ...data } = input
+      await repository.update(id, data)
+      return createMutationSuccess()
+    }),
 
-  update: manageDevicesProcedure.input(UpdateDeviceSchema).mutation(async ({ ctx, input }) => {
-    const repository = new DevicesRepository(ctx.prisma)
-    const { id, ...data } = input
+  delete: manageDevicesProcedure
+    .input(DeleteDeviceSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      const repository = new DevicesRepository(ctx.prisma)
+      await repository.delete(input.id)
+      return createMutationSuccess()
+    }),
 
-    // Repository handles all validation (device exists, brand exists, SoC exists, no duplicates)
-    return repository.update(id, data)
-  }),
-
-  delete: manageDevicesProcedure.input(DeleteDeviceSchema).mutation(async ({ ctx, input }) => {
-    const repository = new DevicesRepository(ctx.prisma)
-
-    // Repository handles validation (device exists, not in use)
-    return repository.delete(input.id)
-  }),
-
-  stats: viewStatisticsProcedure.query(async ({ ctx }) => {
+  stats: viewStatisticsProcedure.output(DeviceStatsOutputSchema).query(async ({ ctx }) => {
     const repository = new DevicesRepository(ctx.prisma)
     return repository.stats()
   }),

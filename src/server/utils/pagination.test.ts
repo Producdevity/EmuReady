@@ -4,7 +4,6 @@ import {
   paginatedResponse,
   buildOrderBy,
   buildSearchConditions,
-  contains,
   resolvePagination,
 } from './pagination'
 
@@ -232,28 +231,6 @@ describe('pagination utilities', () => {
         { description: { contains: 'test' } },
         { author: { name: { contains: 'test' } } },
       ])
-    })
-  })
-
-  describe('contains', () => {
-    it('should create contains condition for simple field', () => {
-      expect(contains('title', 'test')).toEqual({
-        title: { contains: 'test', mode: 'insensitive' },
-      })
-    })
-
-    it('should create nested contains condition', () => {
-      expect(contains('user.name', 'john')).toEqual({
-        user: { name: { contains: 'john', mode: 'insensitive' } },
-      })
-    })
-
-    it('should handle deeply nested fields', () => {
-      expect(contains('game.system.name', 'Nintendo')).toEqual({
-        game: {
-          system: { name: { contains: 'Nintendo', mode: 'insensitive' } },
-        },
-      })
     })
   })
 })

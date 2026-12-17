@@ -18,14 +18,14 @@ vi.mock('./utils/threeDsGameInit', () => ({ initializeThreeDsGameService: mocks.
 beforeEach(() => {
   vi.resetModules()
   vi.resetAllMocks()
-  Reflect.deleteProperty(globalThis, 'initializationPromise')
-  Reflect.deleteProperty(globalThis, 'serviceStatus')
+  globalThis.serverInitialization = undefined
+  globalThis.serverServiceStatus = undefined
   mocks.notification.mockReturnValue(true)
 })
 
 afterEach(() => {
-  Reflect.deleteProperty(globalThis, 'initializationPromise')
-  Reflect.deleteProperty(globalThis, 'serviceStatus')
+  globalThis.serverInitialization = undefined
+  globalThis.serverServiceStatus = undefined
 })
 
 describe('server startup', () => {

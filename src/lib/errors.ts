@@ -321,7 +321,6 @@ export class ResourceError {
     canOnlyDeletePending: () =>
       AppError.forbidden('You can only delete your report while it is waiting for review'),
     cannotEditRejected: () => AppError.badRequest('Rejected reports cannot be edited'),
-    notAccessible: () => AppError.forbidden('This report is not accessible.'),
     editTimeExpired: (timeLimitMinutes: number) =>
       AppError.badRequest(
         `You can only edit reports within ${timeLimitMinutes} minutes of approval`,
@@ -332,13 +331,10 @@ export class ResourceError {
       AppError.forbidden('You need to be at least a Developer to reject reports'),
     requiresModeratorToUpdate: () =>
       AppError.forbidden('You need to be at least a Moderator to update reports'),
-    requiresAdminOrDeveloper: () => AppError.forbidden('Admin or Developer access required'),
     mustBeVerifiedToApprove: () =>
       AppError.forbidden('You can only approve reports for emulators you are verified for'),
     mustBeVerifiedToReject: () =>
       AppError.forbidden('You can only reject reports for emulators you are verified for'),
-    mustBeVerifiedToViewConfigs: () =>
-      AppError.forbidden('You can only view configs for emulators you are verified for'),
     cannotApproveBannedUser: (banReason: string) =>
       AppError.badRequest(`Cannot approve report: Author is currently banned (${banReason})`),
   }
@@ -466,6 +462,10 @@ export class ResourceError {
       AppError.forbidden('You cannot report your own PC compatibility report'),
     cannotChangeFinalStatus: () =>
       AppError.conflict('PC report has already been resolved or dismissed and cannot be reopened.'),
+  }
+
+  static reportFlag(reportType: 'handheld' | 'pc') {
+    return reportType === 'handheld' ? ResourceError.listingReport : ResourceError.pcListingReport
   }
 
   static userBan = {

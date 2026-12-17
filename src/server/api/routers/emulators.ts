@@ -1,15 +1,22 @@
 import { AppError, ResourceError } from '@/lib/errors'
 import {
+  createMutationSuccess,
+  EntityIdOutputSchema,
+  MutationSuccessSchema,
+} from '@/schemas/common'
+import {
   CreateEmulatorSchema,
   DeleteEmulatorSchema,
   EmulatorOutputSchema,
   EmulatorsOutputSchema,
+  EmulatorStatsOutputSchema,
   GetEmulatorByIdSchema,
   GetEmulatorsSchema,
   GetVerifiedDevelopersForEmulatorSchema,
   TrendingEmulatorsOutputSchema,
   UpdateEmulatorSchema,
   UpdateSupportedSystemsSchema,
+  VerifiedDeveloperStatusOutputSchema,
 } from '@/schemas/emulator'
 import {
   createTRPCRouter,
@@ -25,7 +32,7 @@ import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
 
 export const emulatorsRouter = createTRPCRouter({
-  stats: viewStatisticsProcedure.query(async ({ ctx }) => {
+  stats: viewStatisticsProcedure.output(EmulatorStatsOutputSchema).query(async ({ ctx }) => {
     const repository = new EmulatorsRepository(ctx.prisma)
     return repository.stats()
   }),
@@ -62,88 +69,101 @@ export const emulatorsRouter = createTRPCRouter({
       return emulator ?? ResourceError.emulator.notFound()
     }),
 
-  getForAdmin: accessAdminPanelProcedure.input(GetEmulatorsSchema).query(async ({ ctx, input }) => {
-    const repository = new EmulatorsRepository(ctx.prisma)
-    return repository.list({
-      search: input?.search,
-      systemId: input?.systemId,
-      searchNameOnly: true,
-      limit: input?.limit,
-      offset: input?.offset,
-      page: input?.page,
-      sortField: input?.sortField && input.sortDirection ? input.sortField : undefined,
-      sortDirection: input?.sortDirection,
-      verifiedDeveloperId:
-        ctx.session.user.role === Role.DEVELOPER ? ctx.session.user.id : undefined,
-    })
-  }),
+  getForAdmin: accessAdminPanelProcedure
+    .input(GetEmulatorsSchema)
+    .output(EmulatorsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new EmulatorsRepository(ctx.prisma)
+      return repository.list({
+        search: input?.search,
+        systemId: input?.systemId,
+        searchNameOnly: true,
+        limit: input?.limit,
+        offset: input?.offset,
+        page: input?.page,
+        sortField: input?.sortField && input.sortDirection ? input.sortField : undefined,
+        sortDirection: input?.sortDirection,
+        verifiedDeveloperId:
+          ctx.session.user.role === Role.DEVELOPER ? ctx.session.user.id : undefined,
+      })
+    }),
 
-  getVerifiedDeveloper: protectedProcedure.input(GetVerifiedDevelopersForEmulatorSchema).query(
-    async ({ ctx, input }) =>
-      await ctx.prisma.verifiedDeveloper.findUnique({
+  getVerifiedDeveloper: protectedProcedure
+    .input(GetVerifiedDevelopersForEmulatorSchema)
+    .output(VerifiedDeveloperStatusOutputSchema)
+    .query(({ ctx, input }) =>
+      ctx.prisma.verifiedDeveloper.findUnique({
         where: {
           userId_emulatorId: {
             userId: ctx.session.user.id,
             emulatorId: input.emulatorId,
           },
         },
-        include: {
-          user: { select: { id: true, name: true, profileImage: true } },
-          emulator: { select: { id: true, name: true } },
-        },
+        select: { id: true },
       }),
-  ),
+    ),
 
-  create: manageEmulatorsProcedure.input(CreateEmulatorSchema).mutation(async ({ ctx, input }) => {
-    const repository = new EmulatorsRepository(ctx.prisma)
+  create: manageEmulatorsProcedure
+    .input(CreateEmulatorSchema)
+    .output(EntityIdOutputSchema)
+    .mutation(async ({ ctx, input }) => {
+      const repository = new EmulatorsRepository(ctx.prisma)
 
-    const exists = await repository.existsByName(input.name)
-    if (exists) return ResourceError.emulator.alreadyExists(input.name)
+      const exists = await repository.existsByName(input.name)
+      if (exists) return ResourceError.emulator.alreadyExists(input.name)
 
-    return repository.create(input)
-  }),
+      return repository.create(input)
+    }),
 
-  update: manageEmulatorsProcedure.input(UpdateEmulatorSchema).mutation(async ({ ctx, input }) => {
-    // For developers, verify they can manage this emulator
-    if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
-      const verifiedDeveloper = await ctx.prisma.verifiedDeveloper.findUnique({
-        where: {
-          userId_emulatorId: {
-            userId: ctx.session.user.id,
-            emulatorId: input.id,
+  update: manageEmulatorsProcedure
+    .input(UpdateEmulatorSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      // For developers, verify they can manage this emulator
+      if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
+        const verifiedDeveloper = await ctx.prisma.verifiedDeveloper.findUnique({
+          where: {
+            userId_emulatorId: {
+              userId: ctx.session.user.id,
+              emulatorId: input.id,
+            },
           },
-        },
-      })
+        })
 
-      if (!verifiedDeveloper) {
-        return ResourceError.emulator.canOnlyManageVerified()
+        if (!verifiedDeveloper) {
+          return ResourceError.emulator.canOnlyManageVerified()
+        }
       }
-    }
 
-    const repository = new EmulatorsRepository(ctx.prisma)
-    const { id, ...data } = input
-    return repository.update(id, data)
-  }),
+      const repository = new EmulatorsRepository(ctx.prisma)
+      const { id, ...data } = input
+      await repository.update(id, data)
+      return createMutationSuccess()
+    }),
 
-  delete: manageEmulatorsProcedure.input(DeleteEmulatorSchema).mutation(async ({ ctx, input }) => {
-    // Developers or Moderators can NEVER delete emulators
-    if (!hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
-      return ResourceError.emulator.requiresPermissionToDelete()
-    }
+  delete: manageEmulatorsProcedure
+    .input(DeleteEmulatorSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      // Developers or Moderators can NEVER delete emulators
+      if (!hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
+        return ResourceError.emulator.requiresPermissionToDelete()
+      }
 
-    const repository = new EmulatorsRepository(ctx.prisma)
+      const repository = new EmulatorsRepository(ctx.prisma)
 
-    // Check if emulator is used in any listings
-    const listingsCount = await ctx.prisma.listing.count({ where: { emulatorId: input.id } })
+      // Check if emulator is used in any listings
+      const listingsCount = await ctx.prisma.listing.count({ where: { emulatorId: input.id } })
 
-    if (listingsCount > 0) return ResourceError.emulator.inUse(listingsCount)
+      if (listingsCount > 0) return ResourceError.emulator.inUse(listingsCount)
 
-    await repository.delete(input.id)
-    return { success: true }
-  }),
+      await repository.delete(input.id)
+      return createMutationSuccess()
+    }),
 
   updateSupportedSystems: superAdminProcedure
     .input(UpdateSupportedSystemsSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       const repository = new EmulatorsRepository(ctx.prisma)
 
@@ -163,9 +183,6 @@ export const emulatorsRouter = createTRPCRouter({
 
       await repository.updateSupportedSystems(input.emulatorId, input.systemIds)
 
-      return {
-        success: true,
-        message: 'Supported systems updated successfully.',
-      }
+      return createMutationSuccess()
     }),
 })

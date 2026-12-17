@@ -2,11 +2,11 @@ import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { HumanVerificationTokenSchema } from '@/features/human-verification/shared/schema'
 import { CreatePcCommentSchema } from '@/features/reports/comments/shared/report-comment.schemas'
-import { JsonValueSchema, SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
+import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
 import { CreatePcListingBaseSchema } from '@/schemas/listingCreate'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { REVIEW_RISK_FILTERS, ReviewRiskFilterSchema } from '@/schemas/submissionRisk'
-import { ApprovalStatus, PcOs, ReportReason, ReportStatus } from '@orm'
+import { ApprovalStatus, PcOs } from '@orm'
 
 export const CreatePcListingSchema = CreatePcListingBaseSchema.extend({
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
@@ -236,33 +236,6 @@ export const GetPcPresetsSchema = z.object({
 export const CreatePcListingCommentSchema = CreatePcCommentSchema.extend({
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
 })
-
-export const PcListingReportSortField = z.enum(['createdAt', 'updatedAt', 'status', 'reason'])
-
-export const CreatePcListingReportSchema = z.object({
-  pcListingId: z.uuid(),
-  reason: z.enum(ReportReason),
-  description: z.string().max(1000).optional(),
-})
-
-export const UpdatePcListingReportSchema = z.object({
-  id: z.uuid(),
-  status: z.enum(ReportStatus),
-  reviewNotes: z.string().max(1000).optional(),
-})
-
-export const GetPcListingReportsSchema = z
-  .object({
-    search: z.string().optional(),
-    status: z.enum(ReportStatus).optional(),
-    reason: z.enum(ReportReason).optional(),
-    sortField: PcListingReportSortField.optional(),
-    sortDirection: SortDirectionSchema.optional(),
-    page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(20),
-  })
-  .superRefine(refinePaginationOffset)
-  .optional()
 
 export const RemovePcListingVerificationSchema = z.object({
   verificationId: z.uuid(),

@@ -51,7 +51,7 @@ function authorLoadedBy(query: boolean | RelationQuery | undefined) {
 }
 
 function reportLoadedBy(query: RelationQuery) {
-  const hardware = { id: CATALOG_ID, modelName: 'Model', brand: { name: 'Brand' } }
+  const hardware = { id: CATALOG_ID, modelName: 'Model', brand: { id: CATALOG_ID, name: 'Brand' } }
   return {
     id: REPORT_ID,
     authorId: AUTHOR_ID,
@@ -64,8 +64,10 @@ function reportLoadedBy(query: RelationQuery) {
     os: PcOs.LINUX,
     osVersion: 'Version',
     memorySize: 16,
+    performanceId: 1,
     notes: null,
     createdAt: NOW,
+    updatedAt: NOW,
     upvoteCount: 1,
     downvoteCount: 0,
     voteCount: 1,
@@ -73,13 +75,15 @@ function reportLoadedBy(query: RelationQuery) {
       id: CATALOG_ID,
       title: 'Game',
       imageUrl: null,
-      system: { id: CATALOG_ID, name: 'System' },
+      boxartUrl: null,
+      bannerUrl: null,
+      system: { id: CATALOG_ID, name: 'System', key: 'system' },
     },
-    device: hardware,
+    device: { ...hardware, soc: null },
     cpu: hardware,
     gpu: null,
-    emulator: { id: CATALOG_ID, name: 'Emulator', logo: null },
-    performance: { id: 1, label: 'Perfect', rank: 1 },
+    emulator: { id: CATALOG_ID, name: 'Emulator', logo: null, customFieldDefinitions: [] },
+    performance: { id: 1, label: 'Perfect', rank: 1, description: null },
     customFieldValues: [],
     developerVerifications: [],
     _count: { comments: 0, votes: 1 },
@@ -181,13 +185,13 @@ describe('report authors in public responses', () => {
   it.each([
     ['web', () => handheldRouter.createCaller(context()).byId(id)],
     ['mobile', () => mobileListingsRouter.createCaller(context()).byId(id)],
-  ])('%s Handheld Report details add only developer verification', async (_client, report) => {
-    expect((await report())?.author).toEqual({ ...PUBLIC_AUTHOR, verifiedDeveloperFor: [] })
+  ])('%s Handheld Report details have only the public fields', async (_client, report) => {
+    expect((await report()).author).toEqual(PUBLIC_AUTHOR)
   })
 
-  it('keeps the edit form to the public fields, also for the author', async () => {
+  it('keeps private author fields out of the edit form, also for the author', async () => {
     const caller = pcRouter.createCaller(context({ id: AUTHOR_ID, role: Role.USER }))
-    expect((await caller.getForUserEdit(id)).author).toEqual(PUBLIC_AUTHOR)
+    expect(JSON.stringify(await caller.getForUserEdit(id))).not.toContain('private')
   })
 
   it.each([

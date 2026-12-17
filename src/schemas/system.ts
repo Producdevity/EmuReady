@@ -57,6 +57,12 @@ export const SystemOutputSchema = SystemSchema.extend({
   _count: z.object({ games: z.number().int() }),
 })
 
+export const SystemStatsOutputSchema = z.object({
+  total: z.number().int(),
+  withGames: z.number().int(),
+  withoutGames: z.number().int(),
+})
+
 export const MobileSystemsOutputSchema = z.array(SystemSchema)
 
 export type GetSystemsInput = z.input<typeof GetSystemsSchema>

@@ -1,4 +1,3 @@
-import { CUSTOM_FIELD_FORM_ORDER } from '@/features/emulators/custom-field-definitions/server/persistence/definition.prisma'
 import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
 import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { toHandheldVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
@@ -9,9 +8,17 @@ import {
 } from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import {
+  HandheldReportEditFormSchema,
   ReportEditAccessSchema,
   UpdatedReportSchema,
 } from '@/features/reports/edit/shared/report-edit.schemas'
+import { listViewer } from '@/features/reports/list/server/report-list.service'
+import {
+  CatalogStatisticsSchema,
+  FeaturedHandheldReportsSchema,
+  HandheldReportReviewDetailSchema,
+  HandheldReportsPageSchema,
+} from '@/features/reports/list/shared/report-list.schemas'
 import {
   CreatedReportSchema,
   DeletedReportSchema,
@@ -21,7 +28,6 @@ import {
   ReportVoteResultSchema,
   VoteHandheldReportSchema,
 } from '@/features/reports/votes/shared/report-vote.schemas'
-import { ResourceError } from '@/lib/errors'
 import {
   CreateListingSchema,
   GetListingByIdSchema,
@@ -31,6 +37,7 @@ import {
   UpdateListingUserSchema,
   VerifyListingSchema,
 } from '@/schemas/listing'
+import { PerformanceScalesOutputSchema } from '@/schemas/performanceScale'
 import {
   authorProcedure,
   createListingProcedure,
@@ -39,52 +46,40 @@ import {
   protectedProcedure,
   publicProcedure,
 } from '@/server/api/trpc'
+import { reportDetails, reportLists } from '@/server/api/utils/report-reads'
 import { reportVotes } from '@/server/api/utils/report-votes'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
-import { roleIncludesRole } from '@/utils/permission-system'
-import { ApprovalStatus, Role } from '@orm/client'
+import { PerformanceScalesRepository } from '@/server/repositories/performance-scales.repository'
 
 export const coreRouter = createTRPCRouter({
-  get: publicProcedure.input(GetListingsSchema).query(({ ctx, input }) =>
-    new ListingsRepository(ctx.prisma).list({
-      systemIds: input.systemIds ?? undefined,
-      deviceIds: input.deviceIds ?? undefined,
-      socIds: input.socIds ?? undefined,
-      emulatorIds: input.emulatorIds ?? undefined,
-      performanceIds: input.performanceIds ?? undefined,
-      search: input.searchTerm ?? undefined,
-      page: input.page,
-      limit: input.limit,
-      sortField: input.sortField ?? undefined,
-      sortDirection: input.sortDirection ?? undefined,
-      approvalStatus: input.approvalStatus ?? undefined,
-      myListings: input.myListings ?? undefined,
-      userId: ctx.session?.user?.id,
-      userRole: ctx.session?.user?.role,
-      showNsfw: ctx.session?.user?.showNsfw,
-      canSeeBannedUsers: roleIncludesRole(ctx.session?.user?.role, Role.MODERATOR),
-    }),
-  ),
+  get: publicProcedure
+    .input(GetListingsSchema)
+    .output(HandheldReportsPageSchema)
+    .query(({ ctx, input }) =>
+      reportLists(ctx.prisma).handheldPage(
+        {
+          systemIds: input.systemIds ?? undefined,
+          deviceIds: input.deviceIds ?? undefined,
+          socIds: input.socIds ?? undefined,
+          emulatorIds: input.emulatorIds ?? undefined,
+          performanceIds: input.performanceIds ?? undefined,
+          search: input.searchTerm ?? undefined,
+          approvalStatus: input.approvalStatus ?? undefined,
+          myListings: input.myListings ?? undefined,
+          page: input.page,
+          limit: input.limit,
+          sortField: input.sortField,
+          sortDirection: input.sortDirection,
+        },
+        listViewer(ctx.session),
+      ),
+    ),
 
-  byId: publicProcedure.input(GetListingByIdSchema).query(async ({ ctx, input }) => {
-    const userRole = ctx.session?.user?.role
-    const canSeeBannedUsers = roleIncludesRole(userRole, Role.MODERATOR)
-
-    const repository = new ListingsRepository(ctx.prisma)
-    const listing = await repository.byIdWithAccess(
-      input.id,
-      ctx.session?.user?.id,
-      canSeeBannedUsers,
-    )
-
-    if (!listing) return listing
-    return await attachReviewRiskProfileForViewer({
-      prisma: ctx.prisma,
-      listing,
-      userRole,
-    })
-  }),
+  byId: publicProcedure
+    .input(GetListingByIdSchema)
+    .output(HandheldReportReviewDetailSchema)
+    .query(({ ctx, input }) =>
+      reportDetails(ctx.prisma).handheldForReview(input.id, listViewer(ctx.session)),
+    ),
 
   create: createListingProcedure
     .input(CreateListingSchema)
@@ -117,42 +112,19 @@ export const coreRouter = createTRPCRouter({
       ),
     ),
 
-  performanceScales: publicProcedure.query(async ({ ctx }) =>
-    ctx.prisma.performanceScale.findMany({ orderBy: { rank: 'asc' } }),
-  ),
+  performanceScales: publicProcedure
+    .output(PerformanceScalesOutputSchema)
+    .query(({ ctx }) =>
+      new PerformanceScalesRepository(ctx.prisma).list({ sortField: 'rank', sortDirection: 'asc' }),
+    ),
 
-  statistics: publicProcedure.query(async ({ ctx }) => {
-    const [listingsCount, pcListingsCount, gamesCount, emulatorsCount, devicesCount] =
-      await Promise.all([
-        ctx.prisma.listing.count({
-          where: { status: ApprovalStatus.APPROVED },
-        }),
-        ctx.prisma.pcListing.count({
-          where: { status: ApprovalStatus.APPROVED },
-        }),
-        ctx.prisma.game.count({
-          where: { status: ApprovalStatus.APPROVED },
-        }),
-        ctx.prisma.emulator.count(),
-        ctx.prisma.device.count(),
-      ])
+  statistics: publicProcedure
+    .output(CatalogStatisticsSchema)
+    .query(({ ctx }) => reportLists(ctx.prisma).catalogCounts()),
 
-    return {
-      listings: listingsCount,
-      pcListings: pcListingsCount,
-      totalReports: listingsCount + pcListingsCount,
-      games: gamesCount,
-      emulators: emulatorsCount,
-      devices: devicesCount,
-    }
-  }),
-
-  featured: publicProcedure.query(({ ctx }) =>
-    new ListingsRepository(ctx.prisma).listHomeFeatured({
-      viewerId: ctx.session?.user?.id,
-      showNsfw: ctx.session?.user?.showNsfw,
-    }),
-  ),
+  featured: publicProcedure
+    .output(FeaturedHandheldReportsSchema)
+    .query(({ ctx }) => reportLists(ctx.prisma).newest(listViewer(ctx.session))),
 
   canEdit: protectedProcedure
     .input(GetListingForUserEditSchema)
@@ -170,48 +142,10 @@ export const coreRouter = createTRPCRouter({
 
   getForUserEdit: protectedProcedure
     .input(GetListingForUserEditSchema)
-    .query(async ({ ctx, input }) => {
-      const listing = await ctx.prisma.listing.findUnique({
-        where: { id: input.id },
-        select: {
-          id: true,
-          authorId: true,
-          status: true,
-          processedAt: true,
-          notes: true,
-          performanceId: true,
-          game: { select: { id: true, title: true, system: { select: { id: true, name: true } } } },
-          device: {
-            select: { id: true, modelName: true, brand: { select: { id: true, name: true } } },
-          },
-          emulator: {
-            select: {
-              id: true,
-              name: true,
-              customFieldDefinitions: {
-                orderBy: CUSTOM_FIELD_FORM_ORDER,
-              },
-            },
-          },
-          performance: { select: { id: true, label: true, rank: true } },
-          customFieldValues: {
-            include: { customFieldDefinition: { include: { category: true } } },
-          },
-        },
-      })
-
-      if (!listing) return ResourceError.listing.notFound()
-
-      // Moderators and higher can edit any listing
-      const userRole = ctx.session.user.role
-      const isModerator = roleIncludesRole(userRole, Role.MODERATOR)
-
-      if (!isModerator && listing.authorId !== ctx.session.user.id) {
-        return ResourceError.listing.canOnlyEditOwn()
-      }
-
-      return listing
-    }),
+    .output(HandheldReportEditFormSchema)
+    .query(({ ctx, input }) =>
+      createReportEditService(ctx.prisma).handheldEditForm(input.id, ctx.session.user),
+    ),
 
   verifyListing: developerProcedure
     .input(VerifyListingSchema)

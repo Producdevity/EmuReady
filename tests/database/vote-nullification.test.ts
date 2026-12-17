@@ -308,6 +308,42 @@ describe('nullifying a user’s votes', () => {
       trustAdjustments: 3,
     })
   })
+
+  it('leaves votes that were nullified earlier untouched', async () => {
+    const { voter, admin, authorA } = await createActors()
+    const [reportId] = await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
+    const earlier = new Date('2026-01-01T00:00:00.000Z')
+    await db.vote.updateMany({ where: { userId: voter.id }, data: { nullifiedAt: earlier } })
+
+    const result = await nullify(voter, admin)
+
+    expect(result.handheldVotesNullified).toBe(0)
+    const vote = await db.vote.findUniqueOrThrow({
+      where: { userId_listingId: { userId: voter.id, listingId: reportId ?? '' } },
+    })
+    expect(vote.nullifiedAt?.getTime()).toBe(earlier.getTime())
+  })
+
+  it('changes nothing when the surrounding transaction fails', async () => {
+    const { voter, admin, authorA } = await createActors()
+    await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
+
+    await expect(
+      db.$transaction(async (tx) => {
+        await nullifyUserVotes(tx, {
+          userId: voter.id,
+          adminUserId: admin.id,
+          reason: 'Spam voting',
+          includeCommentVotes: false,
+        })
+        throw new Error('rollback')
+      }),
+    ).rejects.toThrow('rollback')
+
+    expect(await db.vote.count({ where: { userId: voter.id, nullifiedAt: null } })).toBe(1)
+    expect(await trustOf(voter)).toBe(0)
+    expect(await db.auditLog.count({ where: { targetUserId: voter.id } })).toBe(0)
+  })
 })
 
 describe('restoring a user’s votes', () => {
@@ -451,5 +487,19 @@ describe('restoring a user’s votes', () => {
     expect(report).toMatchObject({ upvoteCount: 1, downvoteCount: 1, voteCount: 2 })
     expect(report.successRate).toBeCloseTo(calculateWilsonScore(1, 1))
     expect(await db.vote.count({ where: { userId: voter.id, nullifiedAt: null } })).toBe(1)
+  })
+
+  it('restores only the restored user’s votes and leaves other users’ nullified votes', async () => {
+    const { voter, admin, authorA, other } = await createActors()
+    await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
+    await fixtures.castHandheldVotes(other.id, authorA.id, [{ value: true }])
+    await nullify(voter, admin)
+    await nullify(other, admin)
+
+    const result = await restore(voter, admin)
+
+    expect(result.handheldVotesRestored).toBe(1)
+    expect(await db.vote.count({ where: { userId: other.id, nullifiedAt: { not: null } } })).toBe(1)
+    expect(await trustOf(other)).toBe(-1)
   })
 })

@@ -1,139 +1,65 @@
+import { ResourceError } from '@/lib/errors'
+import { type ListingType } from '@/schemas/common'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { Prisma } from '@orm/client'
 
-export type UpdateVoteOperation = 'create' | 'update' | 'delete'
+export type VoteCountChange =
+  | { operation: 'create'; value: boolean }
+  | { operation: 'update'; value: boolean; previous: boolean }
+  | { operation: 'delete'; previous: boolean }
 
-type VoteCounts = { upvoteCount: number; downvoteCount: number }
-
-type VoteUpdateData = {
-  upvoteCount?: { increment: number }
-  downvoteCount?: { increment: number }
-  voteCount?: { increment: number }
-  successRate?: number
+interface VoteCounts {
+  upvoteCount: number
+  downvoteCount: number
 }
 
-type VoteModelDelegate = {
-  update: (args: { where: { id: string }; data: VoteUpdateData }) => Promise<unknown>
+function voteDeltas(change: VoteCountChange) {
+  switch (change.operation) {
+    case 'create':
+      return { up: change.value ? 1 : 0, down: change.value ? 0 : 1, total: 1 }
+    case 'delete':
+      return { up: change.previous ? -1 : 0, down: change.previous ? 0 : -1, total: -1 }
+    case 'update':
+      if (change.value === change.previous) return { up: 0, down: 0, total: 0 }
+      return { up: change.value ? 1 : -1, down: change.value ? -1 : 1, total: 0 }
+  }
 }
-
-const UPDATE_VOTE_OPERATIONS: UpdateVoteOperation[] = ['create', 'update', 'delete']
 
 /**
- * Generic function to update vote counts on any voteable entity
- * Maintains materialized vote statistics for efficient sorting
- * Uses Wilson Score for confidence-weighted ranking
+ * Keeps a report's stored vote counts and Wilson score in step with one vote change. Counts never
+ * drop below zero.
  */
-async function updateVoteCounts(
+export async function updateReportVoteCounts(
   tx: Prisma.TransactionClient,
-  reportType: 'handheld' | 'pc',
-  entityId: string,
-  operation: UpdateVoteOperation,
-  newValue?: boolean,
-  oldValue?: boolean,
+  reportType: ListingType,
+  reportId: string,
+  change: VoteCountChange,
 ): Promise<void> {
-  // Validate parameters
-  if (operation === 'create' && newValue === undefined) {
-    throw new Error('Create operation requires a value')
-  }
-  if (operation === 'delete' && oldValue === undefined) {
-    throw new Error('Delete operation requires oldValue')
-  }
-  if (operation === 'update' && (newValue === undefined || oldValue === undefined)) {
-    throw new Error('Update operation requires both newValue and oldValue')
-  }
-  if (!UPDATE_VOTE_OPERATIONS.includes(operation)) {
-    throw new Error(`Invalid operation: ${operation}`)
-  }
-
-  // Calculate deltas based on operation
-  let upvoteDelta = 0
-  let downvoteDelta = 0
-  let voteCountDelta = 0
-
-  if (operation === 'create' && newValue !== undefined) {
-    // New vote
-    voteCountDelta = 1
-    if (newValue) {
-      upvoteDelta = 1
-    } else {
-      downvoteDelta = 1
-    }
-  } else if (operation === 'update' && newValue !== undefined && oldValue !== undefined) {
-    // Vote changed
-    if (oldValue !== newValue) {
-      if (newValue) {
-        // Changed from downvote to upvote
-        upvoteDelta = 1
-        downvoteDelta = -1
-      } else {
-        // Changed from upvote to downvote
-        upvoteDelta = -1
-        downvoteDelta = 1
-      }
-    }
-    // No delta if vote value didn't change
-  } else if (operation === 'delete' && oldValue !== undefined) {
-    // Vote removed
-    voteCountDelta = -1
-    if (oldValue) {
-      upvoteDelta = -1
-    } else {
-      downvoteDelta = -1
-    }
-  }
-
-  // Skip update if no changes
-  if (upvoteDelta === 0 && downvoteDelta === 0 && voteCountDelta === 0) return
+  const delta = voteDeltas(change)
+  if (delta.up === 0 && delta.down === 0 && delta.total === 0) return
 
   const table = reportType === 'handheld' ? Prisma.sql`"Listing"` : Prisma.sql`"pc_listings"`
-  const model: VoteModelDelegate = reportType === 'handheld' ? tx.listing : tx.pcListing
   // Serialize counter changes without conflicting with vote-insert foreign key locks.
   const [current] = await tx.$queryRaw<VoteCounts[]>(Prisma.sql`
     SELECT "upvoteCount", "downvoteCount" FROM ${table}
-    WHERE "id" = ${entityId} FOR NO KEY UPDATE
+    WHERE "id" = ${reportId} FOR NO KEY UPDATE
   `)
+  if (!current) return ResourceError.report(reportType).notFound()
 
-  if (!current) throw new Error(`Entity ${entityId} not found`)
-
-  // Calculate new counts and clamp at 0 to avoid negative values
-  const nextUpvoteCount = Math.max(0, current.upvoteCount + upvoteDelta)
-  const nextDownvoteCount = Math.max(0, current.downvoteCount + downvoteDelta)
-
-  // Adjust deltas to reflect clamped values
-  const adjustedUpvoteDelta = nextUpvoteCount - current.upvoteCount
-  const adjustedDownvoteDelta = nextDownvoteCount - current.downvoteCount
-  let adjustedVoteCountDelta = voteCountDelta
-  if (voteCountDelta < 0 && adjustedUpvoteDelta === 0 && adjustedDownvoteDelta === 0) {
-    adjustedVoteCountDelta = 0
+  const upvoteCount = Math.max(0, current.upvoteCount + delta.up)
+  const downvoteCount = Math.max(0, current.downvoteCount + delta.down)
+  const countsChanged =
+    upvoteCount !== current.upvoteCount || downvoteCount !== current.downvoteCount
+  const data = {
+    upvoteCount,
+    downvoteCount,
+    voteCount: { increment: delta.total < 0 && !countsChanged ? 0 : delta.total },
+    successRate: calculateWilsonScore(upvoteCount, downvoteCount),
   }
 
-  await model.update({
-    where: { id: entityId },
-    data: {
-      upvoteCount: { increment: adjustedUpvoteDelta },
-      downvoteCount: { increment: adjustedDownvoteDelta },
-      voteCount: { increment: adjustedVoteCountDelta },
-      successRate: calculateWilsonScore(nextUpvoteCount, nextDownvoteCount),
-    },
-  })
-}
-
-export async function updateListingVoteCounts(
-  tx: Prisma.TransactionClient,
-  listingId: string,
-  operation: UpdateVoteOperation,
-  newValue?: boolean,
-  oldValue?: boolean,
-): Promise<void> {
-  return updateVoteCounts(tx, 'handheld', listingId, operation, newValue, oldValue)
-}
-
-export async function updatePcListingVoteCounts(
-  tx: Prisma.TransactionClient,
-  pcListingId: string,
-  operation: UpdateVoteOperation,
-  newValue?: boolean,
-  oldValue?: boolean,
-): Promise<void> {
-  return updateVoteCounts(tx, 'pc', pcListingId, operation, newValue, oldValue)
+  if (reportType === 'handheld') {
+    await tx.listing.update({ where: { id: reportId }, data })
+  } else {
+    await tx.pcListing.update({ where: { id: reportId }, data })
+  }
 }

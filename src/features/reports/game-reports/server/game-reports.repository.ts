@@ -2,8 +2,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { buildPcListingListWhere } from '@/server/repositories/pc-listings.repository'
+import { handheldReportListWhere, pcReportListWhere } from '@/server/utils/report-list-where'
 import { andWhere } from '@/server/utils/user-block-filters'
 import { Prisma } from '@orm/client'
 import {
@@ -40,7 +39,7 @@ export class GameReportsRepository extends PrismaRepository {
 
   async pageByGame(input: PageByGameInput): Promise<GameReportPageRecord[]> {
     // Same visibility as the legacy listings.byGame query, so both contracts show the same reports.
-    const visible = ListingsRepository.buildListWhere(
+    const visible = handheldReportListWhere(
       { gameId: input.gameId, userId: input.viewerId ?? undefined },
       input.hiddenUserIds,
     )
@@ -55,9 +54,8 @@ export class GameReportsRepository extends PrismaRepository {
 
   async pcPageByGame(input: PageByGameInput): Promise<PcGameReportPageRecord[]> {
     // Same visibility as the website's PC report list for this game.
-    const visible = buildPcListingListWhere(
+    const visible = pcReportListWhere(
       { gameId: input.gameId, userId: input.viewerId ?? undefined },
-      Prisma.QueryMode.insensitive,
       input.hiddenUserIds,
     )
 

@@ -8,7 +8,7 @@ import {
 import { logAudit } from '@/server/services/audit.service'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { handleCommentVoteTrustEffects } from '@/server/utils/vote-trust-effects'
-import { AuditAction, Role } from '@orm'
+import { ApprovalStatus, AuditAction, Role } from '@orm'
 import { listingsRouter } from './listings'
 import { mobileListingsRouter } from './mobile/listings'
 import { mobilePcListingsRouter } from './mobile/pcListings'
@@ -369,6 +369,7 @@ function seedUsers() {
 function seedReport(reportType: ReportType, id = fixtures.REPORT_ID) {
   state.reports[reportType].set(id, {
     id,
+    status: ApprovalStatus.APPROVED,
     authorId: fixtures.AUTHOR_ID,
     emulatorId: fixtures.EMULATOR_ID,
     pinnedCommentId: null,
@@ -560,6 +561,20 @@ describe.each(['web', 'mobile'] as const)('%s report comments', (kind) => {
         expect((await comments.thread(moderator)).comments.map((comment) => comment.id)).toEqual([
           ROOT,
         ])
+      })
+
+      it('shows a pending report only to its author, verified developers and moderators', async () => {
+        state.reports[reportType].get(fixtures.REPORT_ID)!.status = ApprovalStatus.PENDING
+        seedComment(reportType, { id: ROOT, userId: author.id })
+        state.verifiedDevelopers.push({ userId: developer.id, emulatorId: fixtures.EMULATOR_ID })
+
+        await expect(comments.thread(null)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+        await expect(comments.thread(alice)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+        for (const viewer of [author, developer, moderator]) {
+          expect((await comments.thread(viewer)).comments.map((comment) => comment.id)).toEqual([
+            ROOT,
+          ])
+        }
       })
 
       it('refuses the thread to a viewer who blocked the report author', async () => {

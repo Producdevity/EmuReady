@@ -19,13 +19,18 @@ interface SwaggerEndpoint {
   security?: unknown[]
 }
 
+interface SchemaReference {
+  name: string
+  module: string
+}
+
 interface RouterInfo {
   router: string
   procedures: {
     name: string
     type: 'query' | 'mutation'
-    input?: string
-    output?: string
+    input?: SchemaReference
+    output?: SchemaReference
     auth: 'public' | 'protected'
     description?: string
   }[]
@@ -360,6 +365,9 @@ function extractRouterInfo(filePath: string): RouterInfo | null {
     const routerName = filePath.split('/').pop()?.replace('.ts', '') || 'unknown'
 
     const procedures: RouterInfo['procedures'] = []
+    const importedFrom = schemaImports(content)
+    const schemaReference = (name: string | undefined): SchemaReference | undefined =>
+      name ? { name, module: importedFrom.get(name) ?? '' } : undefined
 
     // Extract explicit tRPC procedure chains. The docs generator only trusts schemas declared
     // in .input(...) and .output(...); response examples for uncontracted procedures stay generic.
@@ -425,8 +433,8 @@ function extractRouterInfo(filePath: string): RouterInfo | null {
       procedures.push({
         name,
         type: type as 'query' | 'mutation',
-        input: inputSchema,
-        output: outputSchema,
+        input: schemaReference(inputSchema),
+        output: schemaReference(outputSchema),
         auth: authType === 'mobileProtectedProcedure' ? 'protected' : 'public',
         description,
       })
@@ -440,6 +448,17 @@ function extractRouterInfo(filePath: string): RouterInfo | null {
     console.error(`Error parsing ${filePath}`)
     return null
   }
+}
+
+function schemaImports(content: string): Map<string, string> {
+  const modules = new Map<string, string>()
+  for (const match of content.matchAll(/import\s*\{([^}]+)\}\s*from\s*'([^']+)'/g)) {
+    for (const name of (match[1] ?? '').split(',')) {
+      const trimmed = name.replace(/^\s*type\s+/, '').trim()
+      if (trimmed) modules.set(trimmed, match[2] ?? '')
+    }
+  }
+  return modules
 }
 
 function extractAdjacentJsDoc(content: string, procedureIndex: number): string | undefined {
@@ -593,12 +612,29 @@ function toJsonSchema(schema: z.ZodType, schemaName: string): Record<string, unk
   }
 }
 
+/**
+ * Component names follow the schema's export name. When two modules export different schemas
+ * under one name, the later one is prefixed with its module name.
+ */
+function componentName(
+  components: Map<string, z.ZodType>,
+  reference: SchemaReference,
+  schema: z.ZodType,
+): string {
+  const existing = components.get(reference.name)
+  if (!existing || existing === schema) return reference.name
+  const moduleName = (reference.module.split('/').pop() ?? '').split(/[-.]/)[0] ?? ''
+  return `${moduleName.charAt(0).toUpperCase()}${moduleName.slice(1)}${reference.name}`
+}
+
 function addComponentSchema(
   schemas: Record<string, unknown>,
+  components: Map<string, z.ZodType>,
   schemaName: string,
   schema: z.ZodType,
 ): Record<string, unknown> {
   const jsonSchema = toJsonSchema(schema, schemaName)
+  components.set(schemaName, schema)
   schemas[schemaName] = convertJsonSchemaToOpenApi30(jsonSchema)
   return jsonSchema
 }
@@ -609,6 +645,7 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
 } {
   const endpoints: SwaggerEndpoint[] = []
   const schemas: Record<string, unknown> = {}
+  const components = new Map<string, z.ZodType>()
 
   for (const routerInfo of routerInfos) {
     for (const procedure of routerInfo.procedures) {
@@ -620,11 +657,11 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
       let parameters: unknown[] = []
 
       if (procedure.input) {
-        const schemaName = procedure.input
-        const schema = getMobileApiSchema(schemaName)
+        const schema = getMobileApiSchema(procedure.input.name, procedure.input.module)
 
         if (schema) {
-          const jsonSchema = addComponentSchema(schemas, schemaName, schema)
+          const schemaName = componentName(components, procedure.input, schema)
+          const jsonSchema = addComponentSchema(schemas, components, schemaName, schema)
 
           if (method === 'post') {
             requestBody = {
@@ -660,11 +697,16 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
         }
       }
 
-      const outputSchemaName = procedure.output
-      const outputSchema = outputSchemaName ? getMobileApiSchema(outputSchemaName) : null
+      const outputSchema = procedure.output
+        ? getMobileApiSchema(procedure.output.name, procedure.output.module)
+        : null
+      const outputSchemaName =
+        procedure.output && outputSchema
+          ? componentName(components, procedure.output, outputSchema)
+          : undefined
       const outputJsonSchema =
         outputSchemaName && outputSchema
-          ? addComponentSchema(schemas, outputSchemaName, outputSchema)
+          ? addComponentSchema(schemas, components, outputSchemaName, outputSchema)
           : null
       const responseDataSchema =
         outputSchemaName && outputSchema

@@ -1,0 +1,116 @@
+import { z } from 'zod'
+import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
+import { PcOs, Role } from '@orm'
+
+const PC_REPORT_FILTER_LIMIT = 100
+const PC_REPORT_SEARCH_MAX_LENGTH = 100
+
+const IdListSchema = z.array(z.uuid()).max(PC_REPORT_FILTER_LIMIT).optional()
+
+export const GetMobilePcReportsSchema = z
+  .object({
+    page: z
+      .number()
+      .int()
+      .min(1)
+      .default(1)
+      .nullable()
+      .transform((value) => value ?? 1),
+    limit: z.number().int().min(1).max(50).default(20),
+    gameId: z.uuid().optional(),
+    search: z.string().trim().max(PC_REPORT_SEARCH_MAX_LENGTH).optional(),
+    systemIds: IdListSchema,
+    cpuIds: IdListSchema,
+    gpuIds: IdListSchema,
+    emulatorIds: IdListSchema,
+    performanceIds: z.array(z.number().int().positive()).max(PC_REPORT_FILTER_LIMIT).optional(),
+    osList: z.array(z.enum(PcOs)).max(PC_REPORT_FILTER_LIMIT).optional(),
+  })
+  .superRefine(refinePaginationOffset)
+
+const BrandSchema = z.object({ name: z.string() })
+const HardwareSchema = z.object({
+  id: z.uuid(),
+  modelName: z.string(),
+  brand: BrandSchema,
+})
+
+export const MobilePcReportSchema = z.object({
+  id: z.uuid(),
+  gameId: z.uuid(),
+  cpuId: z.uuid(),
+  gpuId: z.uuid().nullable(),
+  emulatorId: z.uuid(),
+  os: z.enum(PcOs),
+  osVersion: z.string(),
+  memorySize: z.number().int(),
+  notes: z.string().nullable(),
+  createdAt: z.date(),
+  upVotes: z.number().int().min(0),
+  downVotes: z.number().int().min(0),
+  totalVotes: z.number().int().min(0),
+  commentCount: z.number().int().min(0),
+  game: z.object({
+    id: z.uuid(),
+    title: z.string(),
+    imageUrl: z.string().nullable(),
+    system: z.object({ id: z.uuid(), name: z.string() }),
+  }),
+  cpu: HardwareSchema,
+  gpu: HardwareSchema.nullable(),
+  emulator: z.object({ id: z.uuid(), name: z.string(), logo: z.string().nullable() }),
+  performance: z.object({ id: z.number().int(), label: z.string(), rank: z.number().int() }),
+  author: z
+    .object({
+      id: z.uuid(),
+      name: z.string().nullable(),
+      profileImage: z.string().nullable(),
+    })
+    .nullable(),
+  userVote: z.boolean().nullable(),
+  isVerifiedDeveloper: z.boolean(),
+})
+
+export const MobilePcReportsPageSchema = z.object({
+  listings: z.array(MobilePcReportSchema),
+  pagination: PaginationResultSchema,
+})
+
+const CommentUserSchema = z.object({
+  id: z.uuid(),
+  name: z.string().nullable(),
+  profileImage: z.string().nullable(),
+  role: z.enum(Role),
+})
+
+export const MobilePcReportCommentSchema = z.object({
+  id: z.uuid(),
+  content: z.string(),
+  pcListingId: z.uuid(),
+  parentId: z.uuid().nullable(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+  deletedAt: z.date().nullable(),
+  isEdited: z.boolean(),
+  score: z.number().int(),
+  userVote: z.boolean().nullable(),
+  user: CommentUserSchema,
+})
+
+export const MobilePcReportCommentChangeSchema = MobilePcReportCommentSchema.omit({
+  userVote: true,
+})
+
+export const MobilePcReportCommentThreadSchema = z.object({
+  comments: z.array(MobilePcReportCommentSchema),
+  _count: z.object({ comments: z.number().int().min(0) }),
+  pinnedComment: z
+    .object({
+      comment: MobilePcReportCommentSchema,
+      isReply: z.boolean(),
+      parentId: z.uuid().nullable(),
+      pinnedBy: z.object({ id: z.uuid(), name: z.string().nullable() }).nullable(),
+      pinnedAt: z.date().nullable(),
+    })
+    .nullable(),
+})

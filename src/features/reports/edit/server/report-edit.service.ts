@@ -1,7 +1,8 @@
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { refreshReportCaches } from '@/server/cache/report-caches'
-import { type PrismaClient } from '@orm/client'
+import { roleIncludesRole } from '@/utils/permission-system'
+import { type PrismaClient, Role } from '@orm/client'
 import { type ReportEditAccess } from '../shared/report-edit.schemas'
 import { type ReportEditRecord } from './persistence/report-edit.prisma'
 import { EDIT_WINDOW_MINUTES, getReportEditAccess, type EditActor } from './report-edit.policy'
@@ -20,6 +21,15 @@ export class ReportEditService {
 
   async pcAccess(id: string, actor: EditActor) {
     return this.access('pc', await this.repository.findPc(id), actor)
+  }
+
+  /** What the edit form shows. Authors open their own reports; moderators open any. */
+  async handheldEditForm(id: string, actor: EditActor) {
+    return this.editForm('handheld', await this.repository.findHandheldEditForm(id), actor)
+  }
+
+  async pcEditForm(id: string, actor: EditActor) {
+    return this.editForm('pc', await this.repository.findPcEditForm(id), actor)
   }
 
   async updateHandheld(input: HandheldEditInput, actor: EditActor): Promise<{ id: string }> {
@@ -44,6 +54,18 @@ export class ReportEditService {
     })
     await refreshReportCaches([{ ...report, reportType: 'pc' }])
     return { id: report.id }
+  }
+
+  private editForm<Report extends { authorId: string | null }>(
+    reportType: ListingType,
+    report: Report | null,
+    actor: EditActor,
+  ): Report {
+    if (!report) return ResourceError.report(reportType).notFound()
+    if (report.authorId !== actor.id && !roleIncludesRole(actor.role, Role.MODERATOR)) {
+      return ResourceError.report(reportType).canOnlyEditOwn()
+    }
+    return report
   }
 
   private access(

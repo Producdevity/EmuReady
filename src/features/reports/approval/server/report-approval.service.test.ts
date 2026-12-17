@@ -63,7 +63,9 @@ function setup(
   })
   let contribution = initialContribution
   const history: { action: TrustAction; weight: number }[] = []
-  vi.spyOn(trust, 'statusContribution').mockImplementation(async () => contribution)
+  const statusContribution = vi
+    .spyOn(trust, 'statusContribution')
+    .mockImplementation(async () => contribution)
   const append = vi
     .spyOn(trust, 'appendReconciliation')
     .mockImplementation(async (_author, entries) => {
@@ -82,6 +84,7 @@ function setup(
     update,
     recordDecision,
     append,
+    statusContribution,
     history,
     contribution: () => contribution,
     input: {
@@ -136,7 +139,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
       ).resolves.toMatchObject({ status: ApprovalStatus.APPROVED })
       expect(run.update).toHaveBeenCalledOnce()
       expect(run.append).not.toHaveBeenCalled()
-      expect(run.trust.statusContribution).not.toHaveBeenCalled()
+      expect(run.statusContribution).not.toHaveBeenCalled()
       expect(completeReportApproval).toHaveBeenCalledWith(
         expect.objectContaining({ report: expect.objectContaining({ authorId: null }) }),
       )
@@ -144,10 +147,9 @@ for (const reportType of ['handheld', 'pc'] as const) {
 
     it('approves a retained anonymous report in a bulk decision without author trust', async () => {
       const run = setup(reportType, ApprovalStatus.PENDING)
-      vi.mocked(run.repository.pending).mockImplementation(async () => {
+      run.pending.mockImplementation(async () => {
         const report = { ...run.record, authorId: null, author: null }
-        if (report.reportType === 'handheld') return [report]
-        return [report]
+        return report.reportType === 'handheld' ? [report] : [report]
       })
       await expect(
         run.service.reviewPending({
@@ -159,7 +161,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
       ).resolves.toEqual({ approvedCount: 1, rejectedCount: 0, skippedCount: 0 })
       expect(run.update).toHaveBeenCalledOnce()
       expect(run.append).not.toHaveBeenCalled()
-      expect(run.trust.statusContribution).not.toHaveBeenCalled()
+      expect(run.statusContribution).not.toHaveBeenCalled()
     })
 
     it.each([ApprovalStatus.PENDING, ApprovalStatus.REJECTED])(

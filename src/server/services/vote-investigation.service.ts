@@ -82,7 +82,12 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
             },
           },
         },
-        orderBy: sortField === 'value' ? { value: sortDirection } : { createdAt: sortDirection },
+        orderBy:
+          sortField === 'value'
+            ? { value: sortDirection }
+            : sortField === 'listingTitle'
+              ? { listing: { game: { title: sortDirection } } }
+              : { createdAt: sortDirection },
         skip: listingType === 'handheld' ? offset : undefined,
         take: listingType === 'handheld' ? limit : undefined,
       }),
@@ -125,7 +130,12 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
             },
           },
         },
-        orderBy: sortField === 'value' ? { value: sortDirection } : { createdAt: sortDirection },
+        orderBy:
+          sortField === 'value'
+            ? { value: sortDirection }
+            : sortField === 'listingTitle'
+              ? { pcListing: { game: { title: sortDirection } } }
+              : { createdAt: sortDirection },
         skip: listingType === 'pc' ? offset : undefined,
         take: listingType === 'pc' ? limit : undefined,
       }),

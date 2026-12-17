@@ -19,13 +19,12 @@ interface ServiceStatus {
   failureCount: number
 }
 
-// Use global to persist across hot reloads in development
-const globalForServices = globalThis as unknown as {
-  serviceStatus: Record<string, ServiceStatus>
-  initializationPromise?: Promise<void>
+declare global {
+  var serverServiceStatus: Record<string, ServiceStatus> | undefined
+  var serverInitialization: Promise<void> | undefined
 }
 
-const serviceStatus: Record<string, ServiceStatus> = globalForServices.serviceStatus ?? {
+const serviceStatus: Record<string, ServiceStatus> = globalThis.serverServiceStatus ?? {
   switchGame: { initialized: false, lastAttempt: null, failureCount: 0 },
   threeDsGame: { initialized: false, lastAttempt: null, failureCount: 0 },
 }
@@ -33,7 +32,7 @@ const serviceStatus: Record<string, ServiceStatus> = globalForServices.serviceSt
 serviceStatus.switchGame ??= { initialized: false, lastAttempt: null, failureCount: 0 }
 serviceStatus.threeDsGame ??= { initialized: false, lastAttempt: null, failureCount: 0 }
 
-if (process.env.NODE_ENV !== 'production') globalForServices.serviceStatus = serviceStatus
+if (process.env.NODE_ENV !== 'production') globalThis.serverServiceStatus = serviceStatus
 
 const MAX_RETRY_ATTEMPTS = 3
 const RETRY_DELAY_MS = ms.seconds(5)
@@ -147,10 +146,10 @@ export function getServiceStatus() {
 }
 
 export function initializeServerOnce(): Promise<void> {
-  globalForServices.initializationPromise ??= initializeServer().catch((error: unknown) => {
-    globalForServices.initializationPromise = undefined
+  globalThis.serverInitialization ??= initializeServer().catch((error: unknown) => {
+    globalThis.serverInitialization = undefined
     logger.error('[init] Failed to initialize server services', error)
     throw error
   })
-  return globalForServices.initializationPromise
+  return globalThis.serverInitialization
 }

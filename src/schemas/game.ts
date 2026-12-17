@@ -190,6 +190,54 @@ const GameListItemSchema = GameRecordSchema.extend({
   _count: z.object({ listings: z.number(), pcListings: z.number() }),
 })
 
+export const GameStatsOutputSchema = z.object({
+  pending: z.number().int(),
+  approved: z.number().int(),
+  rejected: z.number().int(),
+  total: z.number().int(),
+})
+
+export const GameUpdateOutputSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  imageUrl: z.string().nullable(),
+  boxartUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
+  isErotic: z.boolean(),
+})
+
+export const PendingGamesOutputSchema = z.object({
+  games: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      imageUrl: z.string().nullable(),
+      boxartUrl: z.string().nullable(),
+      bannerUrl: z.string().nullable(),
+      tgdbGameId: z.number().nullable(),
+      metadata: z.unknown(),
+      isErotic: z.boolean(),
+      status: GameApprovalStatusSchema,
+      submittedAt: z.date().nullable(),
+      system: z.object({
+        id: z.string(),
+        name: z.string(),
+        key: z.string().nullable(),
+        tgdbPlatformId: z.number().nullable(),
+      }),
+      submitter: z
+        .object({
+          id: z.string(),
+          name: z.string().nullable(),
+          email: z.string(),
+          profileImage: z.string().nullable(),
+        })
+        .nullable(),
+    }),
+  ),
+  pagination: PaginationResultSchema,
+})
+
 export const GamesListOutputSchema = z.object({
   games: z.array(GameListItemSchema),
   pagination: PaginationResultSchema,

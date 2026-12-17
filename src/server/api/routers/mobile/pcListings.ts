@@ -25,14 +25,14 @@ import {
   GetGameReportsPageSchema,
   PcGameReportsPageSchema,
 } from '@/features/reports/game-reports/shared/game-reports.schemas'
-import { createPcReportsService } from '@/features/reports/pc-reports/server/pc-reports.service'
+import { createPcReportsService } from '@/features/reports/list/server/pc-reports.service'
 import {
   GetMobilePcReportsSchema,
   MobilePcReportCommentChangeSchema,
   MobilePcReportCommentThreadSchema,
-  MobilePcReportDetailSchema,
   MobilePcReportsPageSchema,
-} from '@/features/reports/pc-reports/shared/pc-reports.schemas'
+} from '@/features/reports/list/shared/pc-reports.schemas'
+import { PcReportDetailSchema } from '@/features/reports/list/shared/report-list.schemas'
 import { DeletedReportSchema, ReportIdSchema } from '@/features/reports/shared/report.schemas'
 import {
   ReportVoteResultSchema,
@@ -46,6 +46,7 @@ import {
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
 import { pcReportComments } from '@/server/api/utils/report-comments'
+import { reportDetails } from '@/server/api/utils/report-reads'
 import { reportVotes } from '@/server/api/utils/report-votes'
 
 export const mobilePcListingsRouter = createMobileTRPCRouter({
@@ -55,9 +56,9 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
    */
   byId: mobilePublicProcedure
     .input(GetPcListingByIdSchema)
-    .output(MobilePcReportDetailSchema)
+    .output(PcReportDetailSchema)
     .query(({ ctx, input }) =>
-      createPcReportsService(ctx.prisma).detail(input.id, {
+      reportDetails(ctx.prisma).pc(input.id, {
         id: ctx.viewerId,
         role: ctx.session?.user?.role,
       }),
@@ -152,7 +153,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
    */
   create: mobileProtectedProcedure
     .input(CreatePcListingSchema)
-    .output(MobilePcReportDetailSchema)
+    .output(PcReportDetailSchema)
     .mutation(async ({ ctx, input }) => {
       const user = ctx.session.user
       const created = await createReportCreateService(ctx.prisma).create({
@@ -160,7 +161,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
         author: user,
         report: input,
       })
-      return createPcReportsService(ctx.prisma).detail(created.id, { id: user.id, role: user.role })
+      return reportDetails(ctx.prisma).pc(created.id, { id: user.id, role: user.role })
     }),
 
   /**
@@ -183,11 +184,11 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
    */
   update: mobileProtectedProcedure
     .input(UpdatePcListingSchema)
-    .output(MobilePcReportDetailSchema)
+    .output(PcReportDetailSchema)
     .mutation(async ({ ctx, input }) => {
       const user = ctx.session.user
       await createReportEditService(ctx.prisma).updatePc(input, user)
-      return createPcReportsService(ctx.prisma).detail(input.id, { id: user.id, role: user.role })
+      return reportDetails(ctx.prisma).pc(input.id, { id: user.id, role: user.role })
     }),
 
   /**

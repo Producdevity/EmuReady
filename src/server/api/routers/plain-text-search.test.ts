@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { gamesRouter } from './games'
 import { coreRouter } from './listings/core'
+import type * as ReportReads from '@/server/api/utils/report-reads'
 
 vi.unmock('@orm')
 vi.unmock('@orm/client')
@@ -13,10 +14,9 @@ vi.mock('@/server/repositories/games.repository', () => ({
     list = queries.games
   },
 }))
-vi.mock('@/server/repositories/listings.repository', () => ({
-  ListingsRepository: class {
-    list = queries.reports
-  },
+vi.mock('@/server/api/utils/report-reads', async (importOriginal) => ({
+  ...(await importOriginal<typeof ReportReads>()),
+  reportLists: () => ({ handheldPage: queries.reports }),
 }))
 const emptyPagination = {
   total: 0,
@@ -32,7 +32,7 @@ const context = { prisma, session: null, headers: new Headers() }
 beforeEach(() => {
   vi.clearAllMocks()
   queries.games.mockResolvedValue({ games: [], pagination: emptyPagination })
-  queries.reports.mockResolvedValue({ listings: [], pagination: {} })
+  queries.reports.mockResolvedValue({ listings: [], pagination: emptyPagination })
 })
 
 describe.each(['games', 'handheld reports'] as const)('%s search input', (kind) => {
@@ -42,9 +42,9 @@ describe.each(['games', 'handheld reports'] as const)('%s search input', (kind) 
       if (kind === 'games') await gamesRouter.createCaller(context).get({ search: ` ${search} ` })
       else await coreRouter.createCaller(context).get({ searchTerm: ` ${search} ` })
       const query = kind === 'games' ? queries.games : queries.reports
-      expect(query).toHaveBeenCalledWith(
-        expect.objectContaining({ search: expect.stringContaining(search) }),
-      )
+      const filters = expect.objectContaining({ search: expect.stringContaining(search) })
+      if (kind === 'games') expect(query).toHaveBeenCalledWith(filters)
+      else expect(query).toHaveBeenCalledWith(filters, expect.anything())
     },
   )
 })

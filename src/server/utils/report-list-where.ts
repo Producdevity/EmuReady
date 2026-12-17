@@ -1,0 +1,120 @@
+import {
+  buildApprovalStatusFilter,
+  buildNsfwFilter,
+  buildReportAuthorVisibilityFilter,
+} from '@/server/utils/query-builders'
+import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
+import { ApprovalStatus, type PcOs, type Prisma, type Role } from '@orm/client'
+import { handheldReportSearchWhere, pcReportSearchWhere } from './report-search'
+
+interface ReportListFilters {
+  gameId?: string
+  systemIds?: string[]
+  emulatorIds?: string[]
+  performanceIds?: number[]
+  search?: string
+  approvalStatus?: ApprovalStatus
+  myListings?: boolean
+  authorId?: string
+  userId?: string
+  userRole?: Role
+  showNsfw?: boolean
+}
+
+export interface HandheldReportFilters extends ReportListFilters {
+  deviceIds?: string[]
+  socIds?: string[]
+}
+
+export interface PcReportFilters extends ReportListFilters {
+  cpuIds?: string[]
+  gpuIds?: string[]
+  osFilter?: PcOs[]
+  memoryMin?: number
+  memoryMax?: number
+  /** Lists leave Windows games out; a game's own page shows all of its reports. */
+  includeWindowsGames?: boolean
+}
+
+// PC Reports are about emulation, so Windows games are left out. A system without a key is
+// not Windows, and `not` alone would drop it because SQL never matches NULL.
+const NOT_WINDOWS_SYSTEM = {
+  OR: [{ key: null }, { key: { not: 'microsoft_windows' } }],
+} satisfies Prisma.SystemWhereInput
+
+function nonEmpty<T>(values: readonly T[] | undefined): values is T[] {
+  return values !== undefined && values.length > 0
+}
+
+function authorScope(filters: ReportListFilters): string | undefined {
+  if (filters.authorId) return filters.authorId
+  return filters.myListings ? filters.userId : undefined
+}
+
+/** Conditions every report list applies: catalog filters, visibility, blocks and search. */
+function sharedConditions(filters: ReportListFilters, hiddenUserIds: readonly string[]) {
+  const authorId = authorScope(filters)
+  return [
+    filters.gameId ? { gameId: filters.gameId } : undefined,
+    authorId ? { authorId } : undefined,
+    nonEmpty(filters.emulatorIds) ? { emulatorId: { in: filters.emulatorIds } } : undefined,
+    nonEmpty(filters.performanceIds)
+      ? { performanceId: { in: filters.performanceIds } }
+      : undefined,
+    buildApprovalStatusFilter(filters.userRole, filters.userId, filters.approvalStatus),
+    buildReportAuthorVisibilityFilter(filters.userRole, filters.userId),
+    hiddenAuthorsWhere(hiddenUserIds),
+  ].filter((condition) => condition !== undefined)
+}
+
+function gameWhere(filters: ReportListFilters) {
+  return {
+    status: ApprovalStatus.APPROVED,
+    ...buildNsfwFilter(filters.showNsfw),
+    ...(nonEmpty(filters.systemIds) ? { systemId: { in: filters.systemIds } } : {}),
+  }
+}
+
+export function handheldReportListWhere(
+  filters: HandheldReportFilters,
+  hiddenUserIds: readonly string[] = [],
+): Prisma.ListingWhereInput {
+  const hardware: Prisma.ListingWhereInput[] = [
+    ...(nonEmpty(filters.deviceIds) ? [{ deviceId: { in: filters.deviceIds } }] : []),
+    ...(nonEmpty(filters.socIds) ? [{ device: { socId: { in: filters.socIds } } }] : []),
+  ]
+  const search = handheldReportSearchWhere(filters.search)
+  return {
+    game: gameWhere(filters),
+    AND: [
+      ...sharedConditions(filters, hiddenUserIds),
+      ...(hardware.length > 0 ? [{ OR: hardware }] : []),
+      ...(search ? [search] : []),
+    ],
+  }
+}
+
+export function pcReportListWhere(
+  filters: PcReportFilters,
+  hiddenUserIds: readonly string[] = [],
+): Prisma.PcListingWhereInput {
+  const search = pcReportSearchWhere(filters.search)
+  return {
+    game: {
+      ...gameWhere(filters),
+      ...(filters.includeWindowsGames ? {} : { system: NOT_WINDOWS_SYSTEM }),
+    },
+    ...(nonEmpty(filters.cpuIds) ? { cpuId: { in: filters.cpuIds } } : {}),
+    ...(nonEmpty(filters.gpuIds) ? { gpuId: { in: filters.gpuIds } } : {}),
+    ...(nonEmpty(filters.osFilter) ? { os: { in: filters.osFilter } } : {}),
+    ...(filters.memoryMin || filters.memoryMax
+      ? {
+          memorySize: {
+            ...(filters.memoryMin ? { gte: filters.memoryMin } : {}),
+            ...(filters.memoryMax ? { lte: filters.memoryMax } : {}),
+          },
+        }
+      : {}),
+    AND: [...sharedConditions(filters, hiddenUserIds), ...(search ? [search] : [])],
+  }
+}

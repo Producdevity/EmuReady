@@ -101,11 +101,7 @@ export class DevicesRepository extends BaseRepository {
     })
   }
 
-  async create(data: CreateDeviceInput): Promise<
-    Prisma.DeviceGetPayload<{
-      include: typeof DevicesRepository.includes.withCounts
-    }>
-  > {
+  async create(data: CreateDeviceInput): Promise<{ id: string }> {
     // Check for duplicate
     const exists = await this.existsByModelAndBrand(data.modelName, data.brandId)
     if (exists) throw ResourceError.device.alreadyExists(data.modelName)
@@ -124,20 +120,13 @@ export class DevicesRepository extends BaseRepository {
       () =>
         this.prisma.device.create({
           data: { ...data, socId: data.socId ?? null },
-          include: DevicesRepository.includes.withCounts,
+          select: { id: true },
         }),
       'Device',
     )
   }
 
-  async update(
-    id: string,
-    data: Partial<UpdateDeviceInput>,
-  ): Promise<
-    Prisma.DeviceGetPayload<{
-      include: typeof DevicesRepository.includes.withCounts
-    }>
-  > {
+  async update(id: string, data: Partial<UpdateDeviceInput>): Promise<void> {
     // Check if device exists
     const device = await this.byId(id)
     if (!device) throw ResourceError.device.notFound()
@@ -162,26 +151,22 @@ export class DevicesRepository extends BaseRepository {
       if (!soc) throw ResourceError.soc.notFound()
     }
 
-    return this.handleDatabaseOperation(
+    await this.handleDatabaseOperation(
       () =>
         this.prisma.device.update({
           where: { id },
           data: { ...data, socId: data.socId ?? undefined },
-          include: DevicesRepository.includes.withCounts,
+          select: { id: true },
         }),
       'Device',
     )
   }
 
-  async delete(id: string): Promise<
-    Prisma.DeviceGetPayload<{
-      include: typeof DevicesRepository.includes.withCounts
-    }>
-  > {
+  async delete(id: string): Promise<void> {
     // Check if device exists and has listings
     const device = await this.prisma.device.findUnique({
       where: { id },
-      include: DevicesRepository.includes.withCounts,
+      select: { _count: { select: { listings: true } } },
     })
 
     if (!device) throw ResourceError.device.notFound()
@@ -190,7 +175,6 @@ export class DevicesRepository extends BaseRepository {
     }
 
     await this.handleDatabaseOperation(() => this.prisma.device.delete({ where: { id } }), 'Device')
-    return device
   }
 
   private buildWhere(input: DeviceFilters | DeviceOptionFilters = {}): Prisma.DeviceWhereInput {

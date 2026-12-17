@@ -1,4 +1,5 @@
 import {
+  CommentThreadSchema,
   CommentVoteResultSchema,
   DeletedCommentSchema,
   EditReportCommentSchema,
@@ -6,6 +7,7 @@ import {
   HandheldReportCommentsSchema,
   PinHandheldCommentSchema,
   PinnedCommentResultSchema,
+  ReportCommentSchema,
   ReportCommentIdSchema,
   UnpinnedCommentResultSchema,
   VoteReportCommentSchema,
@@ -15,26 +17,31 @@ import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/
 import { handheldReportComments } from '@/server/api/utils/report-comments'
 
 export const commentsRouter = createTRPCRouter({
-  create: protectedProcedure.input(CreateCommentSchema).mutation(({ ctx, input }) =>
-    handheldReportComments(ctx.prisma).create({
-      reportId: input.listingId,
-      content: input.content,
-      userId: ctx.session.user.id,
-      parentId: input.parentId,
-      challengeMode: 'challenge',
-      humanVerificationToken: input.humanVerificationToken,
-      headers: ctx.headers,
-    }),
-  ),
+  create: protectedProcedure
+    .input(CreateCommentSchema)
+    .output(ReportCommentSchema)
+    .mutation(({ ctx, input }) =>
+      handheldReportComments(ctx.prisma).create({
+        reportId: input.listingId,
+        content: input.content,
+        userId: ctx.session.user.id,
+        parentId: input.parentId,
+        challengeMode: 'challenge',
+        humanVerificationToken: input.humanVerificationToken,
+        headers: ctx.headers,
+      }),
+    ),
 
   getSorted: publicProcedure
     .input(HandheldCommentThreadSchema)
+    .output(CommentThreadSchema)
     .query(({ ctx, input }) =>
       handheldReportComments(ctx.prisma).thread(input.listingId, ctx.session?.user ?? {}, input),
     ),
 
   edit: protectedProcedure
     .input(EditReportCommentSchema)
+    .output(ReportCommentSchema)
     .mutation(({ ctx, input }) =>
       handheldReportComments(ctx.prisma).edit({ ...input, actor: ctx.session.user }),
     ),

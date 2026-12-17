@@ -9,6 +9,8 @@ export const SortDirectionSchema = z.enum(['asc', 'desc'])
 export const MutationSuccessSchema = z.object({
   success: z.literal(true),
 })
+export const EntityIdOutputSchema = z.object({ id: z.string() })
+
 export type MutationSuccess = z.output<typeof MutationSuccessSchema>
 
 export function createMutationSuccess(): MutationSuccess {
@@ -32,6 +34,13 @@ export const JsonValueSchema: z.ZodType<unknown> = z.lazy(() =>
     z.record(z.string(), JsonValueSchema),
   ]),
 )
+
+// Matches USER_PUBLIC_IDENTITY_SELECT: the only user fields a public response may carry.
+export const PublicAuthorSchema = z.object({
+  id: z.uuid(),
+  name: z.string().nullable(),
+  profileImage: z.string().nullable(),
+})
 
 export const ColumnVisibilitySchema = z.array(z.string())
 
