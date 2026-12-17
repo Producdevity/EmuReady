@@ -1,5 +1,4 @@
 import { type z } from 'zod'
-import { ReportViewerStateRepository } from '@/features/reports/list/server/report-viewer-state.repository'
 import { ResourceError } from '@/lib/errors'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
@@ -9,6 +8,7 @@ import { isModerator } from '@/utils/permissions'
 import { ApprovalStatus, type Role } from '@orm/client'
 import { PcReportsRepository } from './pc-reports.repository'
 import { mapMobilePcReport, mapMobilePcReportDetail } from './persistence/pc-reports.prisma'
+import { ReportViewerStateRepository } from './report-viewer-state.repository'
 import type {
   GetMobilePcReportsSchema,
   MobilePcReportDetailSchema,

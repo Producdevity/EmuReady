@@ -25,14 +25,14 @@ import {
   GetGameReportsPageSchema,
   PcGameReportsPageSchema,
 } from '@/features/reports/game-reports/shared/game-reports.schemas'
-import { createPcReportsService } from '@/features/reports/pc-reports/server/pc-reports.service'
+import { createPcReportsService } from '@/features/reports/list/server/pc-reports.service'
 import {
   GetMobilePcReportsSchema,
   MobilePcReportCommentChangeSchema,
   MobilePcReportCommentThreadSchema,
   MobilePcReportDetailSchema,
   MobilePcReportsPageSchema,
-} from '@/features/reports/pc-reports/shared/pc-reports.schemas'
+} from '@/features/reports/list/shared/pc-reports.schemas'
 import { DeletedReportSchema, ReportIdSchema } from '@/features/reports/shared/report.schemas'
 import {
   ReportVoteResultSchema,

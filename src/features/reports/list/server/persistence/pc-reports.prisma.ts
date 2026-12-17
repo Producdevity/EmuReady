@@ -1,7 +1,7 @@
 import { type z } from 'zod'
-import { type WithViewerState } from '@/features/reports/list/server/report-viewer-state.repository'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import { type PcListingsRepository } from '@/server/repositories/pc-listings.repository'
+import { type WithViewerState } from '../report-viewer-state.repository'
 import type {
   MobilePcReportDetailSchema,
   MobilePcReportSchema,
