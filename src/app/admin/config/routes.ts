@@ -40,6 +40,7 @@ export const ADMIN_ROUTES = {
 
   // Listings
   MANAGE_LISTINGS: '/admin/listings',
+  MANAGE_PC_LISTINGS: '/admin/pc-listings',
   PROCESSED_LISTINGS: '/admin/processed-listings',
   PC_PROCESSED_LISTINGS: '/admin/pc-processed-listings',
 
