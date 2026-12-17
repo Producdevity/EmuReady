@@ -1,6 +1,10 @@
 import { AppError } from '@/lib/errors'
 import {
+  BulkGameFollowStatusesOutputSchema,
+  FollowedGamesOutputSchema,
   FollowGameSchema,
+  GameFollowCountOutputSchema,
+  GameFollowStatusOutputSchema,
   GetBulkGameFollowStatusesSchema,
   GetFollowedGamesSchema,
   GetGameFollowCountsSchema,
@@ -25,14 +29,18 @@ export const gameFollowsRouter = createTRPCRouter({
     return { success: true }
   }),
 
-  isFollowing: publicProcedure.input(IsFollowingGameSchema).query(async ({ ctx, input }) => {
-    if (!ctx.session?.user?.id) return { isFollowing: false }
-    const repo = new GameFollowRepository(ctx.prisma)
-    return { isFollowing: await repo.isFollowing(ctx.session.user.id, input.gameId) }
-  }),
+  isFollowing: publicProcedure
+    .input(IsFollowingGameSchema)
+    .output(GameFollowStatusOutputSchema)
+    .query(async ({ ctx, input }) => {
+      if (!ctx.session?.user?.id) return { isFollowing: false }
+      const repo = new GameFollowRepository(ctx.prisma)
+      return { isFollowing: await repo.isFollowing(ctx.session.user.id, input.gameId) }
+    }),
 
   getBulkFollowStatuses: publicProcedure
     .input(GetBulkGameFollowStatusesSchema)
+    .output(BulkGameFollowStatusesOutputSchema)
     .query(async ({ ctx, input }) => {
       if (!ctx.session?.user?.id) return { statuses: {} }
       const repo = new GameFollowRepository(ctx.prisma)
@@ -40,23 +48,27 @@ export const gameFollowsRouter = createTRPCRouter({
       return { statuses }
     }),
 
-  getFollowedGames: publicProcedure.input(GetFollowedGamesSchema).query(async ({ ctx, input }) => {
-    const repo = new GameFollowRepository(ctx.prisma)
-    return repo.list(
-      input.userId,
-      input.page,
-      input.limit,
-      {
-        requestingUserId: ctx.session?.user?.id,
-        requestingUserRole: ctx.session?.user?.role,
-      },
-      input.search,
-      input.systemId,
-    )
-  }),
+  getFollowedGames: publicProcedure
+    .input(GetFollowedGamesSchema)
+    .output(FollowedGamesOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repo = new GameFollowRepository(ctx.prisma)
+      return repo.list(
+        input.userId,
+        input.page,
+        input.limit,
+        {
+          requestingUserId: ctx.session?.user?.id,
+          requestingUserRole: ctx.session?.user?.role,
+        },
+        input.search,
+        input.systemId,
+      )
+    }),
 
   getGameFollowCount: publicProcedure
     .input(GetGameFollowCountsSchema)
+    .output(GameFollowCountOutputSchema)
     .query(async ({ ctx, input }) => {
       const repo = new GameFollowRepository(ctx.prisma)
       return repo.counts(input.userId, {
