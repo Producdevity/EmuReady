@@ -11,6 +11,8 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{js,ts,jsx,tsx}'],
     exclude: [...configDefaults.exclude, 'playwright.config.ts', '**/.agents/**'],
     pool: 'threads',
+    // Unit tests have no database: a query fails on this unreachable address instead of reaching one.
+    env: { DATABASE_URL: 'postgresql://unit-tests@127.0.0.1:1/no-database' },
     // `vitest run --changed` (the pre-push hook) runs the whole suite when one of these changes.
     forceRerunTriggers: [
       '**/package.json',

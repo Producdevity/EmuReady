@@ -11,6 +11,7 @@ import {
   Role,
   TailwindColor,
 } from '@orm'
+import { lockUserRole } from '@orm/sql'
 import { evaluateProfileAccess } from './profile-access.service'
 import { UserRepository } from './user.repository'
 import { createUsersRouter } from './user.router'
@@ -773,9 +774,10 @@ describe('user administration and edits', () => {
     expect(database.$transaction).toHaveBeenLastCalledWith(expect.any(Function), {
       timeout: 15_000,
     })
-    expect(lock.tx.$queryRawTyped).toHaveBeenCalledExactlyOnceWith({
-      sql: 'lockUserRole',
-      params: [targetId],
+    expect(lock.tx.$queryRawTyped).toHaveBeenCalledOnce()
+    expect(lock.tx.$queryRawTyped.mock.calls[0]?.[0]).toMatchObject({
+      sql: lockUserRole(targetId).sql,
+      values: [targetId],
     })
     expect(tx.user.update).toHaveBeenCalledWith({
       where: { id: targetId, role: Role.USER },
