@@ -23,22 +23,22 @@ import { useGameSearch } from './hooks/useGameSearch'
 import { extractBoxartUrl } from './utils/boxartHelpers'
 import { handleGameCreationError } from './utils/gameCreationErrors'
 import NotSignedInMessage from '../components/NotSignedInMessage'
-import type { TGDBGame } from '@/types/tgdb'
+import type { TgdbGame } from '@/schemas/tgdb'
 
 interface TGDBGameResult extends BaseGameResult {
   id: string
-  overview?: string
-  developers?: number[]
-  publishers?: number[]
-  alternates?: string[]
+  overview?: string | null
+  developers?: number[] | null
+  publishers?: number[] | null
+  alternates?: string[] | null
   boxart?: string
 }
 
-interface TGDBGameWithBoxart extends Omit<TGDBGame, 'genres'> {
+interface TGDBGameWithBoxart extends Omit<TgdbGame, 'genres'> {
   boxart?: string
   platform_name?: string
   genre_names?: string[]
-  genres?: number[]
+  genres?: number[] | null
 }
 
 function mapTGDBToBaseGame(game: TGDBGameWithBoxart): TGDBGameResult {
