@@ -1,6 +1,5 @@
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { BlockedUsersOutputSchema } from '@/features/user-blocks/shared/user-block-output.schemas'
-import { AppError } from '@/lib/errors'
 import { createMutationSuccess, MutationSuccessSchema } from '@/schemas/common'
 import {
   ActivityFeedOutputSchema,
@@ -28,17 +27,15 @@ import {
   UnfollowUserSchema,
 } from '@/schemas/social'
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
+import { assertNotShadowBanned } from '@/server/policies/shadow-ban.policy'
 import { SocialRepository } from '@/server/repositories/social.repository'
-import { isUserBanned } from '@/server/utils/query-builders'
 
 export const socialRouter = createTRPCRouter({
   follow: protectedProcedure
     .input(FollowUserSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      if (await isUserBanned(ctx.prisma, ctx.session.user.id)) {
-        return AppError.shadowBanned()
-      }
+      await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
       const repo = new SocialRepository(ctx.prisma)
       await repo.follow(ctx.session.user.id, input.userId)
       return createMutationSuccess()
@@ -127,9 +124,7 @@ export const socialRouter = createTRPCRouter({
     .input(SendFriendRequestSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      if (await isUserBanned(ctx.prisma, ctx.session.user.id)) {
-        return AppError.shadowBanned()
-      }
+      await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
       const repo = new SocialRepository(ctx.prisma)
       await repo.sendFriendRequest(ctx.session.user.id, input.userId)
       return createMutationSuccess()
