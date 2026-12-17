@@ -5,6 +5,7 @@ import { mobileAdminRouter } from '@/server/api/routers/mobile/admin'
 import { mobileListingReportsRouter } from '@/server/api/routers/mobile/listingReports'
 import { mobilePcListingReportsRouter } from '@/server/api/routers/mobile/pcListingReports'
 import { pcListingReportsRouter } from '@/server/api/routers/pcListingReports'
+import { reportFlags } from '@/server/api/utils/report-flags'
 import { refreshReportCaches } from '@/server/cache/report-caches'
 import { PERMISSIONS } from '@/utils/permission-system'
 import {
@@ -582,6 +583,25 @@ describe('flag counts for one author', () => {
     )
 
     expect((await moderate().getUserReportStats({ userId: author.id })).totalReports).toBe(0)
+  })
+})
+
+describe.each(kinds)('$kind flag page without reporter email', (kind) => {
+  it('never loads the reporter email', async () => {
+    const author = await fixtures.createUser()
+    const reporter = await fixtures.createUser()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    const flag = await kind.flag(reporter, reportId)
+
+    const page = await reportFlags(db, kind.kind).pageWithoutReporterEmail({
+      search: reporter.name ?? undefined,
+      page: 1,
+      limit: 10,
+    })
+
+    expect(page.reports.map((item) => item.id)).toEqual([flag.id])
+    expect(page.reports[0]?.reportedBy).toStrictEqual({ id: reporter.id, name: reporter.name })
+    expect(page.pagination.total).toBe(1)
   })
 })
 

@@ -91,8 +91,6 @@ export function adminUserQuery(input: z.output<typeof GetAllUsersSchema>) {
     email: (direction: Prisma.SortOrder) => ({ email: direction }),
     role: (direction: Prisma.SortOrder) => ({ role: direction }),
     createdAt: (direction: Prisma.SortOrder) => ({ createdAt: direction }),
-    listingsCount: (direction: Prisma.SortOrder) => ({ listings: { _count: direction } }),
-    commentsCount: (direction: Prisma.SortOrder) => ({ comments: { _count: direction } }),
     trustScore: (direction: Prisma.SortOrder) => ({ trustScore: direction }),
     followersCount: (direction: Prisma.SortOrder) => ({ followers: { _count: direction } }),
     followingCount: (direction: Prisma.SortOrder) => ({ following: { _count: direction } }),

@@ -16,7 +16,7 @@ import {
 import { paginate, paginatedResponse } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { Prisma, Role } from '@orm'
-import { getAdminUserIdsByVoteCount, lockUserRole } from '@orm/sql'
+import { getAdminUserIdsByActivityCount, lockUserRole } from '@orm/sql'
 import {
   adminUserQuery,
   adminUserSearchPatterns,
@@ -35,6 +35,12 @@ type ProfilePcReportsQuery = ProfileActivityFilters &
   Pick<ProfileQuery, 'pcListingsPage' | 'pcListingsLimit'>
 
 const ROLE_PUBLISH_TIMEOUT_MS = 15_000
+
+type ActivityMetric = 'votes' | 'reports' | 'comments'
+
+const ACTIVITY_SORT_METRICS: Partial<
+  Record<NonNullable<NonNullable<z.output<typeof GetAllUsersSchema>>['sortField']>, ActivityMetric>
+> = { votesCount: 'votes', listingsCount: 'reports', commentsCount: 'comments' }
 
 export class UserRepository extends PrismaWriteRepository<WriteContext> {
   protected translateWriteError(error: unknown, action: WriteContext): never {
@@ -315,9 +321,10 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     const page = input?.page ?? 1
     const limit = input?.limit ?? 20
     const query = adminUserQuery(input)
+    const metric = input?.sortField ? ACTIVITY_SORT_METRICS[input.sortField] : undefined
     const [records, total] = await Promise.all([
-      input?.sortField === 'votesCount'
-        ? this.adminUsersByVoteCount(input, (page - 1) * limit, limit)
+      metric
+        ? this.adminUsersByActivityCount(input, metric, (page - 1) * limit, limit)
         : this.prisma.user.findMany({
             ...query,
             select: selects.USER_ADMIN_LIST_SELECT,
@@ -329,9 +336,9 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     const users = records.map((record) => ({
       ...record,
       _count: {
-        listings: record._count.listings,
+        listings: record._count.listings + record._count.pcListings,
         votes: record._count.votes + record._count.pcListingVotes,
-        comments: record._count.comments,
+        comments: record._count.comments + record._count.pcListingComments,
         followers: record._count.followers,
         following: record._count.following,
       },
@@ -339,14 +346,16 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     return { users, pagination: paginate({ total, page, limit }) }
   }
 
-  private async adminUsersByVoteCount(
+  private async adminUsersByActivityCount(
     input: z.output<typeof GetAllUsersSchema>,
+    metric: ActivityMetric,
     offset: number,
     limit: number,
   ) {
     const page = await this.prisma.$queryRawTyped(
-      getAdminUserIdsByVoteCount(
+      getAdminUserIdsByActivityCount(
         adminUserSearchPatterns(input?.search),
+        metric,
         input?.sortDirection ?? Prisma.SortOrder.desc,
         offset,
         limit,

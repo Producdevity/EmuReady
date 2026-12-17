@@ -120,12 +120,20 @@ export class HandheldFlagStore extends ReportFlagStore<HandheldFlag, HandheldMod
     return groups.map((group) => ({ status: group.status, count: group._count._all }))
   }
 
-  async page(query: FlagPageQuery) {
+  page(query: FlagPageQuery) {
+    return this.pageWith(query, HANDHELD_MODERATION_FLAG_SELECT)
+  }
+
+  pageWithoutReporterEmail(query: FlagPageQuery) {
+    return this.pageWith(query, HANDHELD_FLAG_SELECT)
+  }
+
+  private async pageWith<S extends Prisma.ListingReportSelect>(query: FlagPageQuery, select: S) {
     const where = this.where(query)
     const [flags, total] = await Promise.all([
       this.prisma.listingReport.findMany({
         where,
-        select: HANDHELD_MODERATION_FLAG_SELECT,
+        select,
         orderBy: flagPageOrder(query),
         ...flagPageRange(query),
       }),
@@ -218,12 +226,20 @@ export class PcFlagStore extends ReportFlagStore<PcFlag, PcModerationFlag> {
     return groups.map((group) => ({ status: group.status, count: group._count._all }))
   }
 
-  async page(query: FlagPageQuery) {
+  page(query: FlagPageQuery) {
+    return this.pageWith(query, PC_MODERATION_FLAG_SELECT)
+  }
+
+  pageWithoutReporterEmail(query: FlagPageQuery) {
+    return this.pageWith(query, PC_FLAG_SELECT)
+  }
+
+  private async pageWith<S extends Prisma.PcListingReportSelect>(query: FlagPageQuery, select: S) {
     const where = this.where(query)
     const [flags, total] = await Promise.all([
       this.prisma.pcListingReport.findMany({
         where,
-        select: PC_MODERATION_FLAG_SELECT,
+        select,
         orderBy: flagPageOrder(query),
         ...flagPageRange(query),
       }),

@@ -257,21 +257,17 @@ describe('legacy pagination forwarding', () => {
     },
   )
 
-  it.each(['handheld', 'pc'])(
-    'preserves normal %s pending page-zero normalization and reverse take',
-    async (variant) => {
-      const query = variant === 'handheld' ? handheld.getPending : pc.getPending
-      const model = variant === 'handheld' ? models.listing : models.pcListing
-      await query({ page: 0, limit: 20 })
-      expect(model.findMany).toHaveBeenLastCalledWith(
-        expect.objectContaining({ skip: 0, take: 20 }),
-      )
-      await query({ page: 1, limit: -5 })
-      expect(model.findMany).toHaveBeenLastCalledWith(
-        expect.objectContaining({ skip: -0, take: -5 }),
-      )
-    },
-  )
+  it.each(['handheld', 'pc'])('rejects non-positive %s pending page and limit', async (variant) => {
+    const query = variant === 'handheld' ? handheld.getPending : pc.getPending
+    for (const input of [
+      { page: 0, limit: 20 },
+      { page: 1, limit: -5 },
+      { page: 1, limit: 0 },
+    ]) {
+      await expect(query(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    }
+    expectNoDatabaseCalls()
+  })
 
   it('preserves brand defaults, large safe values and reverse take', async () => {
     await brands.get()
@@ -333,16 +329,13 @@ describe('legacy pagination forwarding', () => {
   })
 
   it.each(['handheld', 'pc'])(
-    'validates the direct %s processed offset including page zero',
+    'rejects non-positive %s processed page and limit',
     async (variant) => {
       const query = variant === 'handheld' ? handheld.getProcessed : pc.getProcessed
       await expect(query({ page: 0, limit: 20 })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
       expectNoDatabaseCalls()
-      await query({ page: 0, limit: 0 })
-      const model = variant === 'handheld' ? models.listing : models.pcListing
-      expect(model.findMany).toHaveBeenLastCalledWith(
-        expect.objectContaining({ skip: -0, take: 0 }),
-      )
+      await expect(query({ page: 1, limit: 0 })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+      expectNoDatabaseCalls()
       expect(
         (variant === 'handheld' ? GetProcessedSchema : GetProcessedPcSchema).parse({}),
       ).toMatchObject({ page: 1, limit: 10 })

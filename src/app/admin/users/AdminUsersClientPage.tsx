@@ -64,7 +64,7 @@ const USERS_COLUMNS: ColumnDefinition[] = [
   { key: 'role', label: 'Role', defaultVisible: true },
   { key: 'trustScore', label: 'Trust Score', defaultVisible: true },
   { key: 'createdAt', label: 'Joined', defaultVisible: true },
-  { key: 'listingsCount', label: 'Handheld Reports', defaultVisible: false },
+  { key: 'listingsCount', label: 'Reports', defaultVisible: false },
   { key: 'votesCount', label: 'Votes', defaultVisible: false },
   { key: 'commentsCount', label: 'Comments', defaultVisible: false },
   { key: 'followersCount', label: 'Followers', defaultVisible: false },
@@ -276,7 +276,7 @@ function AdminUsersClientPage() {
                   )}
                   {columnVisibility.isColumnVisible('listingsCount') && (
                     <SortableHeader
-                      label="Handheld Reports"
+                      label="Reports"
                       field="listingsCount"
                       currentSortField={table.sortField}
                       currentSortDirection={table.sortDirection}

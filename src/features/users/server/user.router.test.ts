@@ -85,6 +85,8 @@ const profile = {
     submittedGames: 0,
     votes: 1,
     pcListingVotes: 0,
+    comments: 0,
+    pcListingComments: 0,
     followers: 0,
     following: 0,
   },
@@ -588,7 +590,11 @@ describe('user administration and edits', () => {
   it('validates admin list, search, and statistics responses', async () => {
     const admin = caller({ permissions: [PERMISSIONS.VIEW_USER_BANS, PERMISSIONS.VIEW_STATISTICS] })
     database.user.findMany.mockResolvedValue([
-      { ...profile, email: 'contributor@example.com', _count: { ...profile._count, comments: 2 } },
+      {
+        ...profile,
+        email: 'contributor@example.com',
+        _count: { ...profile._count, comments: 2, pcListingComments: 3 },
+      },
     ])
     const list = await admin.get({
       page: 2,
@@ -599,6 +605,7 @@ describe('user administration and edits', () => {
     })
     expect(list.users[0]?.name).toBe('Contributor')
     expect(list.users[0]).not.toHaveProperty('bio')
+    expect(list.users[0]?._count).toMatchObject({ listings: 2, comments: 5 })
     expect(database.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         skip: 10,

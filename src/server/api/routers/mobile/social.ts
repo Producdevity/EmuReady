@@ -31,6 +31,7 @@ import {
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
+import { assertNotShadowBanned } from '@/server/policies/shadow-ban.policy'
 import { SocialRepository } from '@/server/repositories/social.repository'
 
 export const mobileSocialRouter = createMobileTRPCRouter({
@@ -38,6 +39,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
     .input(FollowUserSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
+      await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
       const repo = new SocialRepository(ctx.prisma)
       await repo.follow(ctx.session.user.id, input.userId)
       return createMutationSuccess()
@@ -126,6 +128,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
     .input(SendFriendRequestSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
+      await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
       const repo = new SocialRepository(ctx.prisma)
       await repo.sendFriendRequest(ctx.session.user.id, input.userId)
       return createMutationSuccess()
