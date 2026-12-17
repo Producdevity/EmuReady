@@ -5,19 +5,6 @@ import { type ComponentProps } from 'react'
 import { LoadingIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
-export type ButtonSize = 'sm' | 'md' | 'lg'
-export type ButtonVariant =
-  | 'default'
-  | 'destructive'
-  | 'outline'
-  | 'secondary'
-  | 'minimal'
-  | 'ghost'
-  | 'link'
-  | 'fancy'
-  | 'primary'
-  | 'danger'
-
 export const buttonVariants = cva(
   "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors transition-shadow duration-200 ease-in-out disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive overflow-hidden",
   {
@@ -43,30 +30,28 @@ export const buttonVariants = cva(
           'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2',
       },
       size: {
-        default: 'h-9 px-4 py-2 text-base has-[>svg]:px-3',
         sm: 'h-8 rounded-md gap-1.5 px-3 text-sm has-[>svg]:px-2.5',
+        md: 'h-9 px-4 py-2 text-base has-[>svg]:px-3',
         lg: 'h-10 rounded-md px-6 text-base has-[>svg]:px-4',
         icon: 'size-9',
-
-        md: 'h-9 px-4 py-2 text-base has-[>svg]:px-3',
       },
     },
     defaultVariants: {
       variant: 'default',
-      size: 'default',
+      size: 'md',
     },
   },
 )
 
 interface Props {
-  variant?: ButtonVariant
-  size?: ButtonSize
   isLoading?: boolean
   isFullWidth?: boolean
   rounded?: boolean
   asChild?: boolean
   icon?: LucideIcon
 }
+
+export type ButtonVariant = NonNullable<VariantProps<typeof buttonVariants>['variant']>
 
 export type ButtonProps = ComponentProps<'button'> & VariantProps<typeof buttonVariants> & Props
 
@@ -87,12 +72,10 @@ export function Button(props: ButtonProps) {
   } = props
   const Icon = icon
 
-  const mappedSize = size === 'md' ? 'default' : size
-
   const iconClassName = size === 'sm' ? 'size-3.5' : size === 'lg' ? 'size-5 mr-2' : 'size-4 mr-2'
 
   const buttonClassName = cn(
-    buttonVariants({ variant, size: mappedSize, className }),
+    buttonVariants({ variant, size, className }),
     rounded && 'rounded-xl',
     isFullWidth && 'w-full',
     (isLoading || disabled) && 'cursor-not-allowed',
