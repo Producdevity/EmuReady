@@ -25,6 +25,12 @@ Object.defineProperty(window, 'sessionStorage', {
   },
 })
 
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
+}
+
 beforeEach(() => {
   storage.clear()
   query = new URLSearchParams('code=code-one&state=state-one')
@@ -68,7 +74,7 @@ describe('Patreon callback attempts', () => {
         expect(
           screen.getByText('Patreon linked. You now have lifetime downloads!'),
         ).toBeInTheDocument()
-        act(() => vi.advanceTimersByTime(2000))
+        advance(2000)
         expect(navigation.replace).toHaveBeenCalledExactlyOnceWith('/profile?tab=downloads')
       } finally {
         if (descriptor) Object.defineProperty(window, 'sessionStorage', descriptor)
@@ -87,7 +93,7 @@ describe('Patreon callback attempts', () => {
     })
     expect(link).toHaveBeenCalledOnce()
     expect(screen.getByText('Authorization failed')).toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(2000))
+    advance(2000)
     expect(navigation.replace).not.toHaveBeenCalled()
   })
 
@@ -116,7 +122,7 @@ describe('Patreon callback attempts', () => {
     expect(link).toHaveBeenCalledOnce()
     expect(link).toHaveBeenCalledWith({ code: 'code-one', state: 'state-one' })
     expect(screen.getByText('Patreon linked. You now have lifetime downloads!')).toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(2000))
+    advance(2000)
     expect(navigation.replace).toHaveBeenCalledWith('/profile?tab=downloads')
   })
 
@@ -127,7 +133,7 @@ describe('Patreon callback attempts', () => {
     })
     expect(screen.getByText('Patreon linked. You now have lifetime downloads!')).toBeInTheDocument()
     view.unmount()
-    act(() => vi.advanceTimersByTime(2000))
+    advance(2000)
     expect(navigation.replace).not.toHaveBeenCalled()
   })
 
@@ -151,7 +157,7 @@ describe('Patreon callback attempts', () => {
       render(<PatreonCallbackPage />)
     })
     expect(screen.getByText('Authorization failed')).toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(2000))
+    advance(2000)
     expect(navigation.replace).not.toHaveBeenCalled()
     consoleError.mockRestore()
   })

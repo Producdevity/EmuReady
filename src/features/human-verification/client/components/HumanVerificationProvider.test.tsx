@@ -129,7 +129,9 @@ describe('HumanVerificationProvider', () => {
 
     const onToken = options.callback
     if (typeof onToken !== 'function') throw new Error('callback option is not a function')
-    act(() => onToken('verification-token'))
+    act(() => {
+      onToken('verification-token')
+    })
 
     await expect(requests[0]).resolves.toBe('verification-token')
   })

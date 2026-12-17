@@ -408,9 +408,13 @@ describe('useLocalStorage', () => {
     it('updates on matching storage events from another document', () => {
       const { result } = renderHook(() => useLocalStorage('watched', 'initial', StringSchema))
       localStorageMock.setItem('watched', JSON.stringify('another-tab'))
-      act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'unrelated' })))
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: 'unrelated' }))
+      })
       expect(result.current[0]).toBe('initial')
-      act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'watched' })))
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: 'watched' }))
+      })
       expect(result.current[0]).toBe('another-tab')
     })
 

@@ -45,12 +45,17 @@ it.each(['clear', 'variant'] as const)('clears the effective query immediately o
   vi.useFakeTimers()
   try {
     const { result } = renderHook(useBookmarkBrowser)
-    act(() => result.current.changeSearch('Mario'))
-    act(() => vi.advanceTimersByTime(1000))
+    act(() => {
+      result.current.changeSearch('Mario')
+    })
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
     expect(result.current.debouncedSearch).toBe('Mario')
-    act(() =>
-      reset === 'clear' ? result.current.clearFilters() : result.current.changeVariant('pc'),
-    )
+    act(() => {
+      if (reset === 'clear') result.current.clearFilters()
+      else result.current.changeVariant('pc')
+    })
     expect(result.current.debouncedSearch).toBe('')
   } finally {
     vi.useRealTimers()

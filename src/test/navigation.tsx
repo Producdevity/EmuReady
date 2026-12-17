@@ -25,16 +25,18 @@ export function UrlProvider(props: Props) {
   const [search, setSearch] = useState(initialSearch)
 
   useLayoutEffect(() => {
-    const { pushState, replaceState } = window.history
+    const history = window.history
+    const pushState = history.pushState.bind(history)
+    const replaceState = history.replaceState.bind(history)
     function follow() {
       startTransition(() => setSearch(window.location.search))
     }
     window.history.pushState = (...args) => {
-      pushState.apply(window.history, args)
+      pushState(...args)
       follow()
     }
     window.history.replaceState = (...args) => {
-      replaceState.apply(window.history, args)
+      replaceState(...args)
       follow()
     }
     return () => {

@@ -1,4 +1,3 @@
-import axios from 'axios'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tgdbGamesCache, tgdbImagesCache, tgdbPlatformsCache } from '@/server/utils/cache'
 import { getGameImages, getPlatforms, searchGames } from './tgdb'
@@ -8,12 +7,8 @@ import type {
   TGDBPlatformsResponse,
 } from '@/types/tgdb'
 
-vi.mock('axios', () => ({
-  default: {
-    get: vi.fn(),
-    isAxiosError: vi.fn(),
-  },
-}))
+const get = vi.hoisted(() => vi.fn())
+vi.mock('axios', () => ({ default: { get, isAxiosError: vi.fn() } }))
 
 const API_KEY = 'tgdb-test-key'
 
@@ -39,7 +34,7 @@ const baseUrl = {
 }
 
 function respondWith(data: unknown) {
-  vi.mocked(axios.get).mockResolvedValueOnce({ data, status: 200, statusText: 'OK' })
+  get.mockResolvedValueOnce({ data, status: 200, statusText: 'OK' })
 }
 
 describe('TGDB client', () => {

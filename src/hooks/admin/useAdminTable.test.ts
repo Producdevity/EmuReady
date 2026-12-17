@@ -387,7 +387,9 @@ describe('useAdminTable', () => {
         rerender()
         expect(result.current.search).toBe('zel')
 
-        act(() => vi.advanceTimersByTime(500))
+        act(() => {
+          vi.advanceTimersByTime(500)
+        })
         expect(result.current.debouncedSearch).toBe('zel')
         expect(mockReplace).toHaveBeenLastCalledWith('/admin/reports?userId=user-1&search=zel', {
           scroll: false,

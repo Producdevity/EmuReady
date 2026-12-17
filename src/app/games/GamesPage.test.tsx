@@ -39,6 +39,12 @@ function openPage(query: string) {
   return render(<GamesPage />, { wrapper: UrlProvider })
 }
 
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
+}
+
 describe('games library search navigation', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -71,7 +77,9 @@ describe('games library search navigation', () => {
 
   it('follows a search that was opened from elsewhere', () => {
     openPage('search=Zelda')
-    act(() => window.history.replaceState(null, '', '/games?search=Dark+Souls'))
+    act(() => {
+      window.history.replaceState(null, '', '/games?search=Dark+Souls')
+    })
 
     expect(screen.getByLabelText('Game search')).toHaveValue('Dark Souls')
     expect(mocks.queryGames).toHaveBeenLastCalledWith(
@@ -82,14 +90,14 @@ describe('games library search navigation', () => {
   it('searches after a pause in typing, keeps the system and returns to the first page', () => {
     openPage('search=Zelda&systemId=switch&page=3')
     fireEvent.change(screen.getByLabelText('Game search'), { target: { value: 'Mario' } })
-    act(() => vi.advanceTimersByTime(499))
+    advance(499)
 
     expect(screen.getByLabelText('Game search')).toHaveValue('Mario')
     expect(mocks.queryGames).toHaveBeenLastCalledWith(
       expect.objectContaining({ search: 'Zelda', systemId: 'switch', page: 3 }),
     )
 
-    act(() => vi.advanceTimersByTime(1))
+    advance(1)
     expect(window.location.search).toBe('?search=Mario&systemId=switch')
     expect(mocks.queryGames).toHaveBeenLastCalledWith(
       expect.objectContaining({ search: 'Mario', systemId: 'switch', page: 1 }),
@@ -100,7 +108,7 @@ describe('games library search navigation', () => {
     openPage('search=Zelda')
     fireEvent.change(screen.getByLabelText('Game search'), { target: { value: 'Mario' } })
     fireEvent.click(screen.getByRole('button', { name: 'Choose Switch' }))
-    act(() => vi.advanceTimersByTime(500))
+    advance(500)
 
     expect(window.location.search).toBe('?search=Mario&systemId=switch')
   })

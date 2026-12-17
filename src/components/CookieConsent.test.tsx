@@ -22,6 +22,12 @@ Object.defineProperty(window, 'localStorage', {
   },
 })
 
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   storage.clear()
@@ -39,7 +45,7 @@ describe('cookie banner storage updates', () => {
       JSON.stringify({ necessary: true, analytics: false, performance: false }),
     )
     render(<CookieConsent promptForChoice />)
-    act(() => vi.advanceTimersByTime(2000))
+    advance(2000)
     expect(screen.getByRole('heading', { name: 'Cookie Preferences' })).toBeInTheDocument()
   })
 
@@ -53,7 +59,7 @@ describe('cookie banner storage updates', () => {
       })
       try {
         render(<CookieConsent promptForChoice />)
-        act(() => vi.advanceTimersByTime(2000))
+        advance(2000)
         fireEvent.click(screen.getByRole('button', { name: 'Necessary Only' }))
         expect(screen.getByRole('alert')).toHaveTextContent('Please try again')
         expect(toast.warning).not.toHaveBeenCalled()
@@ -77,16 +83,18 @@ describe('cookie banner storage updates', () => {
     )
     render(<CookieConsent promptForChoice />)
     expect(screen.queryByRole('heading', { name: 'Cookie Preferences' })).not.toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(2000))
+    advance(2000)
     expect(screen.getByRole('heading', { name: 'Cookie Preferences' })).toBeInTheDocument()
-    act(() => writer.result.current[1](true))
+    act(() => {
+      writer.result.current[1](true)
+    })
     expect(screen.queryByRole('heading', { name: 'Cookie Preferences' })).not.toBeInTheDocument()
   })
 
   it('does not reopen for a saved consent decision', () => {
     storage.set(storageKeys.cookies.consent, 'true')
     render(<CookieConsent promptForChoice />)
-    act(() => vi.advanceTimersByTime(2500))
+    advance(2500)
     expect(screen.queryByRole('heading', { name: 'Cookie Preferences' })).not.toBeInTheDocument()
   })
 })
@@ -108,7 +116,7 @@ function openSettings() {
 describe('cookie settings', () => {
   it('withdraws accepted cookies after reopening the saved choice', () => {
     renderSite(true)
-    act(() => vi.advanceTimersByTime(2000))
+    advance(2000)
     fireEvent.click(screen.getByRole('button', { name: 'Yeah man, I wanna do it!' }))
     expect(updatePerformanceMonitoringConsent).toHaveBeenLastCalledWith(true)
     expect(screen.queryByRole('heading', { name: 'Cookie Preferences' })).not.toBeInTheDocument()
@@ -131,7 +139,7 @@ describe('cookie settings', () => {
 
   it('opens where the banner does not show by itself', () => {
     renderSite(false)
-    act(() => vi.advanceTimersByTime(2500))
+    advance(2500)
     expect(screen.queryByRole('heading', { name: 'Cookie Preferences' })).not.toBeInTheDocument()
 
     openSettings()
