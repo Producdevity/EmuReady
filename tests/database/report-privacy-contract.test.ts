@@ -107,7 +107,24 @@ function keysOf(value: unknown, keys = new Set<string>()): Set<string> {
   return keys
 }
 
+const PUBLIC_AUTHOR_KEYS = ['id', 'name', 'profileImage']
+
+function authorsIn(value: unknown, authors: object[] = []): object[] {
+  if (Array.isArray(value)) {
+    for (const item of value) authorsIn(item, authors)
+  } else if (value !== null && typeof value === 'object' && !(value instanceof Date)) {
+    for (const [key, nested] of Object.entries(value)) {
+      if (key === 'author' && nested !== null && typeof nested === 'object') authors.push(nested)
+      authorsIn(nested, authors)
+    }
+  }
+  return authors
+}
+
 function expectNoPrivateData(response: unknown) {
+  for (const author of authorsIn(response)) {
+    expect(Object.keys(author).filter((key) => !PUBLIC_AUTHOR_KEYS.includes(key))).toEqual([])
+  }
   const keys = keysOf(response)
   for (const key of PRIVATE_KEYS) expect(keys, key).not.toContain(key)
   const text = JSON.stringify(response)
