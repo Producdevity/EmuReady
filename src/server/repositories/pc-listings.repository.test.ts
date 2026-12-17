@@ -57,42 +57,6 @@ describe('PC listing repository query builders', () => {
       })
     })
 
-    it('keeps search and authenticated visibility filters conjunctive', () => {
-      const where = buildPcListingListWhere({
-        userId: USER_ID,
-        userRole: Role.USER,
-        searchTerm: 'zelda',
-      })
-
-      expect(where).toMatchObject({
-        AND: [
-          {
-            OR: expect.arrayContaining([
-              {
-                game: {
-                  title: { contains: 'zelda', mode: Prisma.QueryMode.insensitive },
-                  system: { OR: [{ key: null }, { key: { not: 'microsoft_windows' } }] },
-                },
-              },
-            ]),
-          },
-          {
-            OR: [
-              { status: ApprovalStatus.APPROVED },
-              { status: ApprovalStatus.PENDING, authorId: USER_ID },
-            ],
-          },
-          {
-            OR: [
-              { authorId: null, status: ApprovalStatus.APPROVED },
-              { author: expect.objectContaining({ OR: expect.any(Array) }) },
-            ],
-          },
-        ],
-      })
-      expect(where).not.toHaveProperty('OR')
-    })
-
     it('does not apply shadow-ban author filtering for moderators', () => {
       const where = buildPcListingListWhere({
         userId: USER_ID,

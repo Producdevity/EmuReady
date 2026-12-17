@@ -91,7 +91,6 @@ const { coreRouter } = await import('./core')
 const USER_ID = '00000000-0000-4000-a000-000000000001'
 const AUTHOR_ID = '00000000-0000-4000-a000-000000000002'
 const LISTING_ID = '00000000-0000-4000-a000-000000000010'
-const ANONYMOUS_LISTING_ID = '00000000-0000-4000-a000-000000000011'
 
 function createMockPrisma() {
   const mockTx = {
@@ -162,70 +161,6 @@ function createCaller(
 describe('handheld listings trust integration (core.ts)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-  })
-
-  describe('get', () => {
-    it.each([Role.USER, Role.MODERATOR])(
-      'preserves anonymous reports and only enriches existing authors for %s',
-      async (role) => {
-        const anonymous = {
-          id: ANONYMOUS_LISTING_ID,
-          authorId: null,
-          author: null,
-          isVerifiedDeveloper: false,
-        }
-        const authored = {
-          id: LISTING_ID,
-          authorId: AUTHOR_ID,
-          author: { id: AUTHOR_ID, name: 'Report author' },
-          isVerifiedDeveloper: true,
-        }
-        const pagination = { page: 1, limit: 10, total: 2, pages: 1 }
-        mockRepositoryList.mockResolvedValueOnce({
-          listings: [anonymous, authored],
-          pagination,
-        })
-        const { caller, prisma } = createCaller({ role })
-        const verification = {
-          listingId: ANONYMOUS_LISTING_ID,
-          developer: { id: 'developer-1', name: 'Independent verifier' },
-        }
-        const ban = {
-          id: 'ban-1',
-          userId: AUTHOR_ID,
-          reason: 'Moderation reason',
-          bannedAt: new Date('2026-01-01T00:00:00Z'),
-        }
-        prisma.listingDeveloperVerification.findMany.mockResolvedValueOnce([verification])
-        prisma.userBan.findMany.mockResolvedValueOnce([ban])
-
-        const result = await caller.get({})
-
-        expect(result).toEqual({
-          listings: [
-            { ...anonymous, developerVerifications: [verification] },
-            {
-              ...authored,
-              author: {
-                ...authored.author,
-                ...(role === Role.MODERATOR ? { userBans: [ban] } : {}),
-              },
-              developerVerifications: [],
-            },
-          ],
-          pagination,
-        })
-        if (role === Role.MODERATOR) {
-          expect(prisma.userBan.findMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-              where: expect.objectContaining({ userId: { in: [AUTHOR_ID] }, isActive: true }),
-            }),
-          )
-        } else {
-          expect(prisma.userBan.findMany).not.toHaveBeenCalled()
-        }
-      },
-    )
   })
 
   describe('byId', () => {

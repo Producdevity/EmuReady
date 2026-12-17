@@ -48,90 +48,26 @@ import { roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, Role, type Vote } from '@orm/client'
 
 export const coreRouter = createTRPCRouter({
-  get: publicProcedure.input(GetListingsSchema).query(async ({ ctx, input }) => {
-    const repository = new ListingsRepository(ctx.prisma)
-    const userRole = ctx.session?.user?.role
-    const userId = ctx.session?.user?.id
-    const canSeeBannedUsers = roleIncludesRole(userRole, Role.MODERATOR)
-
-    // Map input to repository filters (convert null to undefined)
-    const filters = {
-      systemIds: input.systemIds || undefined,
-      deviceIds: input.deviceIds || undefined,
-      socIds: input.socIds || undefined,
-      emulatorIds: input.emulatorIds || undefined,
-      performanceIds: input.performanceIds || undefined,
-      search: input.searchTerm?.trim() || undefined,
+  get: publicProcedure.input(GetListingsSchema).query(({ ctx, input }) =>
+    new ListingsRepository(ctx.prisma).list({
+      systemIds: input.systemIds ?? undefined,
+      deviceIds: input.deviceIds ?? undefined,
+      socIds: input.socIds ?? undefined,
+      emulatorIds: input.emulatorIds ?? undefined,
+      performanceIds: input.performanceIds ?? undefined,
+      search: input.searchTerm ?? undefined,
       page: input.page,
       limit: input.limit,
-      sortField: input.sortField || undefined,
-      sortDirection: input.sortDirection || undefined,
-      approvalStatus: input.approvalStatus || undefined,
-      myListings: input.myListings || undefined,
-      userId,
-      userRole,
+      sortField: input.sortField ?? undefined,
+      sortDirection: input.sortDirection ?? undefined,
+      approvalStatus: input.approvalStatus ?? undefined,
+      myListings: input.myListings ?? undefined,
+      userId: ctx.session?.user?.id,
+      userRole: ctx.session?.user?.role,
       showNsfw: ctx.session?.user?.showNsfw,
-    }
-
-    // Use the repository for the main listing logic
-    const result = await repository.list(filters)
-
-    // Batch fetch additional data to avoid N+1 queries
-    const listingIds = result.listings.map((l) => l.id)
-    const authorIds = [...new Set(result.listings.flatMap((l) => (l.authorId ? [l.authorId] : [])))]
-
-    const [developerVerifications, userBans] = await Promise.all([
-      // Batch fetch developer verifications
-      listingIds.length > 0
-        ? ctx.prisma.listingDeveloperVerification.findMany({
-            where: { listingId: { in: listingIds } },
-            include: { developer: { select: { id: true, name: true } } },
-          })
-        : [],
-      // Batch fetch user ban information (only for moderators)
-      canSeeBannedUsers && authorIds.length > 0
-        ? ctx.prisma.userBan.findMany({
-            where: {
-              userId: { in: authorIds },
-              isActive: true,
-              OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-            },
-            select: { id: true, reason: true, bannedAt: true, userId: true },
-          })
-        : [],
-    ])
-
-    // Create lookup maps for efficient access
-    const devVerificationMap = new Map<string, typeof developerVerifications>()
-    developerVerifications.forEach((dv) => {
-      const existing = devVerificationMap.get(dv.listingId) || []
-      devVerificationMap.set(dv.listingId, [...existing, dv])
-    })
-    const userBanMap = new Map<string, typeof userBans>()
-    userBans.forEach((ban) => {
-      const existing = userBanMap.get(ban.userId) || []
-      userBanMap.set(ban.userId, [...existing, ban])
-    })
-
-    // Enhance listings with batched data
-    const enhancedListings = result.listings.map((listing) => ({
-      ...listing,
-      // isVerifiedDeveloper already provided by repository.list
-      isVerifiedDeveloper: listing.isVerifiedDeveloper,
-      developerVerifications: devVerificationMap.get(listing.id) || [],
-      author: listing.author
-        ? {
-            ...listing.author,
-            ...(canSeeBannedUsers && { userBans: userBanMap.get(listing.author.id) || [] }),
-          }
-        : null,
-    }))
-
-    return {
-      listings: enhancedListings,
-      pagination: result.pagination,
-    }
-  }),
+      canSeeBannedUsers: roleIncludesRole(ctx.session?.user?.role, Role.MODERATOR),
+    }),
+  ),
 
   byId: publicProcedure.input(GetListingByIdSchema).query(async ({ ctx, input }) => {
     const userRole = ctx.session?.user?.role

@@ -49,7 +49,7 @@ import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.r
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { isModerator } from '@/utils/permissions'
-import { ApprovalStatus, Role } from '@orm'
+import { Role } from '@orm'
 
 export const coreRouter = createTRPCRouter({
   get: publicProcedure.input(GetPcListingsSchema).query(async ({ ctx, input }) => {
@@ -63,7 +63,7 @@ export const coreRouter = createTRPCRouter({
       userRole: ctx.session?.user?.role,
       showNsfw: ctx.session?.user?.showNsfw,
       canSeeBannedUsers,
-      approvalStatus: input.approvalStatus || ApprovalStatus.APPROVED,
+      approvalStatus: input.approvalStatus ?? undefined,
     })
 
     return {

@@ -1,4 +1,13 @@
 import { PAGINATION } from '@/data/constants'
+import {
+  moderatorReportAuthorSelect,
+  REPORT_LIST_DEVELOPER_VERIFICATIONS,
+} from '@/features/reports/list/server/persistence/report-list.prisma'
+import { pcReportSearchWhere } from '@/features/reports/list/server/report-search'
+import {
+  ReportViewerStateRepository,
+  type WithViewerState,
+} from '@/features/reports/list/server/report-viewer-state.repository'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { ResourceError } from '@/lib/errors'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
@@ -129,23 +138,10 @@ export function buildPcListingListWhere(
     ...(osFilter?.length ? { os: { in: osFilter } } : {}),
     ...(memoryMin ? { memorySize: { gte: memoryMin } } : {}),
     ...(memoryMax ? { memorySize: { lte: memoryMax } } : {}),
-    ...(searchTerm
-      ? {
-          OR: [
-            {
-              game: {
-                title: { contains: searchTerm, mode },
-                system: NOT_WINDOWS_SYSTEM,
-              },
-            },
-            { cpu: { modelName: { contains: searchTerm, mode } } },
-            { gpu: { modelName: { contains: searchTerm, mode } } },
-            { emulator: { name: { contains: searchTerm, mode } } },
-            { notes: { contains: searchTerm, mode } },
-          ],
-        }
-      : {}),
   }
+
+  const searchFilter = pcReportSearchWhere(searchTerm, mode)
+  if (searchFilter) appendAndCondition(where, searchFilter)
 
   const statusFilter = buildApprovalStatusFilter(userRole, userId, approvalStatus, 'authorId')
   if (statusFilter) {
@@ -197,15 +193,7 @@ export function buildPendingPcListingsWhere(
 function moderatorListInclude() {
   return {
     ...PcListingsRepository.includes.forList,
-    author: {
-      select: {
-        ...USER_PUBLIC_IDENTITY_SELECT,
-        userBans: {
-          where: getActiveUserBanWhere(),
-          select: { id: true, reason: true, bannedAt: true, expiresAt: true },
-        },
-      },
-    },
+    author: { select: moderatorReportAuthorSelect() },
   } satisfies Prisma.PcListingInclude
 }
 
@@ -267,6 +255,7 @@ export class PcListingsRepository extends BaseRepository {
           },
         },
       },
+      developerVerifications: REPORT_LIST_DEVELOPER_VERIFICATIONS,
       _count: { select: { reports: true, votes: true, comments: { where: { deletedAt: null } } } },
     } satisfies Prisma.PcListingInclude,
 
@@ -347,7 +336,7 @@ export class PcListingsRepository extends BaseRepository {
   } as const
 
   async list(filters: PcListingFilters): Promise<{
-    pcListings: (PcReportListRecord | ModeratorPcReportListRecord)[]
+    pcListings: WithViewerState<PcReportListRecord | ModeratorPcReportListRecord>[]
     pagination: {
       total: number
       pages: number
@@ -427,18 +416,18 @@ export class PcListingsRepository extends BaseRepository {
 
     const pagination = paginate({ total, page, limit })
 
-    const transformedListings = pcListings.map((listing) => {
-      const upVotes = listing.upvoteCount
-      const downVotes = listing.downvoteCount
-
-      return {
-        ...listing,
-        upVotes,
-        downVotes,
-        totalVotes: listing.voteCount,
-        successRate: calculateWilsonScore(upVotes, downVotes),
-      }
-    })
+    const annotated = await new ReportViewerStateRepository(this.prisma).annotate(
+      'pc',
+      pcListings,
+      filters.userId,
+    )
+    const transformedListings = annotated.map((listing) => ({
+      ...listing,
+      upVotes: listing.upvoteCount,
+      downVotes: listing.downvoteCount,
+      totalVotes: listing.voteCount,
+      successRate: calculateWilsonScore(listing.upvoteCount, listing.downvoteCount),
+    }))
 
     return {
       pcListings: transformedListings,
