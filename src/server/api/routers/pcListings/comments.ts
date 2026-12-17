@@ -1,4 +1,5 @@
 import {
+  CommentThreadSchema,
   CommentVoteResultSchema,
   DeletedCommentSchema,
   EditReportCommentSchema,
@@ -6,6 +7,7 @@ import {
   PcReportCommentsSchema,
   PinPcCommentSchema,
   PinnedCommentResultSchema,
+  ReportCommentSchema,
   ReportCommentIdSchema,
   UnpinnedCommentResultSchema,
   VoteReportCommentSchema,
@@ -15,26 +17,31 @@ import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/
 import { pcReportComments } from '@/server/api/utils/report-comments'
 
 export const commentsRouter = createTRPCRouter({
-  create: protectedProcedure.input(CreatePcListingCommentSchema).mutation(({ ctx, input }) =>
-    pcReportComments(ctx.prisma).create({
-      reportId: input.pcListingId,
-      content: input.content,
-      userId: ctx.session.user.id,
-      parentId: input.parentId,
-      challengeMode: 'challenge',
-      humanVerificationToken: input.humanVerificationToken,
-      headers: ctx.headers,
-    }),
-  ),
+  create: protectedProcedure
+    .input(CreatePcListingCommentSchema)
+    .output(ReportCommentSchema)
+    .mutation(({ ctx, input }) =>
+      pcReportComments(ctx.prisma).create({
+        reportId: input.pcListingId,
+        content: input.content,
+        userId: ctx.session.user.id,
+        parentId: input.parentId,
+        challengeMode: 'challenge',
+        humanVerificationToken: input.humanVerificationToken,
+        headers: ctx.headers,
+      }),
+    ),
 
   get: publicProcedure
     .input(PcCommentThreadSchema)
+    .output(CommentThreadSchema)
     .query(({ ctx, input }) =>
       pcReportComments(ctx.prisma).thread(input.pcListingId, ctx.session?.user ?? {}, input),
     ),
 
   edit: protectedProcedure
     .input(EditReportCommentSchema)
+    .output(ReportCommentSchema)
     .mutation(({ ctx, input }) =>
       pcReportComments(ctx.prisma).edit({ ...input, actor: ctx.session.user }),
     ),

@@ -2,7 +2,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { buildPcListingListWhere } from '@/server/repositories/pc-listings.repository'
+import { pcReportListWhere } from '@/server/utils/report-list-where'
 import { Prisma, type ApprovalStatus, type PcOs, type Role } from '@orm/client'
 import { MOBILE_PC_REPORT_SELECT, type MobilePcReportRecord } from './persistence/pc-reports.prisma'
 
@@ -19,7 +19,6 @@ export interface PcReportPageQuery {
   viewerId: string | undefined
   viewerRole: Role | undefined
   showNsfw: boolean | undefined
-  canSeeBannedUsers: boolean
   hiddenUserIds: readonly string[]
   skip: number
   take: number
@@ -34,10 +33,10 @@ export class PcReportsRepository extends PrismaRepository {
     query: PcReportPageQuery,
   ): Promise<{ records: MobilePcReportRecord[]; total: number }> {
     // Same visibility rules as the website's PC report list.
-    const where = buildPcListingListWhere(
+    const where = pcReportListWhere(
       {
         gameId: query.gameId,
-        searchTerm: query.search,
+        search: query.search,
         systemIds: query.systemIds,
         cpuIds: query.cpuIds,
         gpuIds: query.gpuIds,
@@ -48,9 +47,7 @@ export class PcReportsRepository extends PrismaRepository {
         userId: query.viewerId,
         userRole: query.viewerRole,
         showNsfw: query.showNsfw,
-        canSeeBannedUsers: query.canSeeBannedUsers,
       },
-      Prisma.QueryMode.insensitive,
       query.hiddenUserIds,
     )
 

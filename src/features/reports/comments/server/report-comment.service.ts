@@ -2,6 +2,7 @@ import { type z } from 'zod'
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
+import { canOpenReport } from '@/server/policies/report-visibility.policy'
 import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { checkSpamContent } from '@/server/utils/spam-check'
@@ -29,7 +30,7 @@ import type {
 
 interface CommentViewer {
   id?: string | null
-  role?: Role
+  role?: Role | null
 }
 
 interface CommentActor {
@@ -259,12 +260,12 @@ export class ReportCommentService<Comment extends ThreadComment> {
   }
 
   private async visibleComments(reportId: string, viewer: CommentViewer) {
-    const report = await this.requireReport(reportId)
+    const report = await this.requireVisibleReport(reportId, viewer)
     const viewerId = viewer.id ?? undefined
     if (viewerId) await this.blocks.assertReportVisible(viewerId, report.authorId)
 
     const [comments, hiddenUserIds, votes] = await Promise.all([
-      this.store.threadComments(reportId, viewer.role),
+      this.store.threadComments(reportId, viewer.role ?? undefined),
       this.blocks.hiddenUserIds(viewerId),
       viewerId ? this.store.viewerVotes(reportId, viewerId) : new Map<string, boolean>(),
     ])
@@ -290,6 +291,18 @@ export class ReportCommentService<Comment extends ThreadComment> {
   private async requireReport(reportId: string): Promise<ReportCommentContext> {
     const report = await this.store.report(reportId)
     return report ?? ResourceError.report(this.reportType).notFound()
+  }
+
+  /** The report, unless the viewer may not open it: then it does not exist for them. */
+  private async requireVisibleReport(
+    reportId: string,
+    viewer: CommentViewer,
+  ): Promise<ReportCommentContext> {
+    const report = await this.requireReport(reportId)
+    const visible = await canOpenReport(report, viewer, (userId) =>
+      this.store.isVerifiedDeveloper(userId, report.emulatorId),
+    )
+    return visible ? report : ResourceError.report(this.reportType).notFound()
   }
 
   private async requireComment(commentId: string): Promise<StoredComment> {

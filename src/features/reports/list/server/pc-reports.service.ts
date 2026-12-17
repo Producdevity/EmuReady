@@ -1,17 +1,13 @@
 import { type z } from 'zod'
-import { ResourceError } from '@/lib/errors'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginate } from '@/server/utils/pagination'
-import { isModerator } from '@/utils/permissions'
 import { ApprovalStatus, type Role } from '@orm/client'
 import { PcReportsRepository } from './pc-reports.repository'
-import { mapMobilePcReport, mapMobilePcReportDetail } from './persistence/pc-reports.prisma'
+import { mapMobilePcReport } from './persistence/pc-reports.prisma'
 import { ReportViewerStateRepository } from './report-viewer-state.repository'
 import type {
   GetMobilePcReportsSchema,
-  MobilePcReportDetailSchema,
   MobilePcReportsPageSchema,
 } from '../shared/pc-reports.schemas'
 
@@ -24,7 +20,6 @@ export interface PcReportViewer {
 export class PcReportsService {
   constructor(
     private readonly repository: PcReportsRepository,
-    private readonly pcListings: PcListingsRepository,
     private readonly userBlocks: UserBlockRepository,
     private readonly viewerState: ReportViewerStateRepository,
   ) {}
@@ -47,7 +42,6 @@ export class PcReportsService {
       viewerId: viewer.id ?? undefined,
       viewerRole: viewer.role,
       showNsfw: viewer.showNsfw,
-      canSeeBannedUsers: viewer.role ? isModerator(viewer.role) : false,
       hiddenUserIds,
       skip: (input.page - 1) * input.limit,
       take: input.limit,
@@ -59,26 +53,11 @@ export class PcReportsService {
       pagination: paginate({ total: result.total, page: input.page, limit: input.limit }),
     }
   }
-
-  async detail(
-    id: string,
-    viewer: Pick<PcReportViewer, 'id' | 'role'>,
-  ): Promise<z.output<typeof MobilePcReportDetailSchema>> {
-    const record = await this.pcListings.getByIdWithDetails(
-      id,
-      viewer.role ? isModerator(viewer.role) : false,
-      viewer.id ?? undefined,
-    )
-    if (!record) return ResourceError.pcListing.notFound()
-
-    return mapMobilePcReportDetail(record)
-  }
 }
 
 export function createPcReportsService(prisma: PrismaRepositoryClient): PcReportsService {
   return new PcReportsService(
     new PcReportsRepository(prisma),
-    new PcListingsRepository(prisma),
     new UserBlockRepository(prisma),
     new ReportViewerStateRepository(prisma),
   )

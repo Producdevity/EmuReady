@@ -3,7 +3,7 @@ import { ReportApprovalService } from '@/features/reports/approval/server/report
 import { refreshReportCaches, type ReportCacheTarget } from '@/server/cache/report-caches'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, Role } from '@orm'
+import { ApprovalStatus, PcOs, Role } from '@orm'
 import { adminRouter as handheldAdmin } from './listings/admin'
 import { adminRouter as pcAdmin } from './pcListings/admin'
 
@@ -74,6 +74,44 @@ function admin(reportType: ReportType, actor: Actor) {
   }
 }
 
+function editRecord(reportType: ReportType) {
+  const id = ids.REPORT_ID
+  const brand = { id, name: 'Brand' }
+  const fields = {
+    id,
+    gameId: id,
+    emulatorId: id,
+    performanceId: 1,
+    authorId: null,
+    notes: null,
+    status: ApprovalStatus.PENDING,
+    createdAt: new Date('2026-12-01T00:00:00Z'),
+    author: null,
+    game: {
+      id,
+      title: 'Game',
+      status: ApprovalStatus.APPROVED,
+      imageUrl: null,
+      boxartUrl: null,
+      system: { id, name: 'System' },
+    },
+    emulator: { id, name: 'Emulator' },
+    customFieldValues: [],
+  }
+  return reportType === 'handheld'
+    ? { ...fields, deviceId: id, device: { id, modelName: 'Device', brand, soc: null } }
+    : {
+        ...fields,
+        cpuId: id,
+        gpuId: null,
+        memorySize: 16,
+        os: PcOs.LINUX,
+        osVersion: '6.12',
+        cpu: { id, modelName: 'CPU', brand },
+        gpu: null,
+      }
+}
+
 function cacheTarget(reportType: ReportType): ReportCacheTarget {
   const fields = {
     id: ids.REPORT_ID,
@@ -93,6 +131,8 @@ beforeEach(() => {
     model.findMany.mockReset().mockResolvedValue([])
     model.findUnique.mockReset().mockResolvedValue({ id: ids.REPORT_ID })
   }
+  db.listing.findUnique.mockResolvedValue(editRecord('handheld'))
+  db.pcListing.findUnique.mockResolvedValue(editRecord('pc'))
 })
 
 describe.each(['handheld', 'pc'] as const)('%s report admin', (reportType) => {

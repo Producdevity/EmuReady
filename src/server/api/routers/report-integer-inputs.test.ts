@@ -34,10 +34,10 @@ const models = vi.hoisted(() => ({
   gpu: { findUnique: vi.fn() },
   user: { findUnique: vi.fn() },
   customFieldDefinition: { findMany: vi.fn() },
-  vote: { findUnique: vi.fn() },
-  pcListingVote: { findUnique: vi.fn(), count: vi.fn() },
+  vote: { findUnique: vi.fn(), findMany: vi.fn() },
+  pcListingVote: { findUnique: vi.fn(), findMany: vi.fn(), count: vi.fn() },
   userBlock: { findMany: vi.fn() },
-  verifiedDeveloper: { findFirst: vi.fn() },
+  verifiedDeveloper: { findFirst: vi.fn(), findMany: vi.fn() },
   listingCustomFieldValue: { createMany: vi.fn() },
   pcListingCustomFieldValue: { createMany: vi.fn() },
 }))
@@ -228,19 +228,39 @@ describe.each(writes)('$name performance input', (write) => {
 })
 
 function mockUpdatedReports() {
-  const relations = { author: null, comments: [] }
+  const brand = { id: gameId, name: 'Brand' }
+  const relations = {
+    updatedAt: date,
+    author: null,
+    game: {
+      id: gameId,
+      title: 'Game',
+      imageUrl: null,
+      boxartUrl: null,
+      bannerUrl: null,
+      system: { id: gameId, name: 'System', key: 'system' },
+    },
+    emulator: { id: emulatorId, name: 'Emulator', logo: null },
+    performance: { id: 2, label: 'Playable', rank: 2, description: null },
+    customFieldValues: [],
+    developerVerifications: [],
+    _count: { comments: 0, votes: 0 },
+  }
   models.userBlock.findMany.mockResolvedValue([])
+  models.vote.findMany.mockResolvedValue([])
+  models.verifiedDeveloper.findMany.mockResolvedValue([])
+  models.pcListingVote.findMany.mockResolvedValue([])
   models.pcListingVote.count.mockResolvedValue(0)
-  models.listing.findFirst.mockResolvedValue({ ...report, ...relations })
+  models.listing.findFirst.mockResolvedValue({
+    ...report,
+    ...relations,
+    device: { id: deviceId, modelName: 'Device', brand, soc: null },
+  })
   models.pcListing.findFirst.mockResolvedValue({
     ...pcReport,
     ...relations,
-    game: { id: gameId, title: 'Game', imageUrl: null, system: { id: gameId, name: 'System' } },
-    cpu: { id: cpuId, modelName: 'CPU', brand: { name: 'Brand' } },
+    cpu: { id: cpuId, modelName: 'CPU', brand },
     gpu: null,
-    emulator: { id: emulatorId, name: 'Emulator', logo: null },
-    performance: { id: 2, label: 'Playable', rank: 2 },
-    customFieldValues: [],
   })
 }
 

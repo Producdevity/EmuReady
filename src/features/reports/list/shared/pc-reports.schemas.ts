@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { JsonValueSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
-import { ApprovalStatus, CustomFieldType, PcOs, Role } from '@orm'
+import { PcOs, Role } from '@orm'
 
 const PC_REPORT_FILTER_LIMIT = 100
 const PC_REPORT_SEARCH_MAX_LENGTH = 100
@@ -49,6 +48,7 @@ export const MobilePcReportSchema = z.object({
   createdAt: z.date(),
   upVotes: z.number().int().min(0),
   downVotes: z.number().int().min(0),
+  totalVotes: z.number().int().min(0),
   commentCount: z.number().int().min(0),
   game: z.object({
     id: z.uuid(),
@@ -74,25 +74,6 @@ export const MobilePcReportSchema = z.object({
 export const MobilePcReportsPageSchema = z.object({
   listings: z.array(MobilePcReportSchema),
   pagination: PaginationResultSchema,
-})
-
-export const MobilePcReportDetailSchema = MobilePcReportSchema.omit({ commentCount: true }).extend({
-  status: z.enum(ApprovalStatus),
-  customFieldValues: z.array(
-    z.object({
-      id: z.uuid(),
-      value: JsonValueSchema,
-      customFieldDefinition: z.object({
-        id: z.uuid(),
-        name: z.string(),
-        label: z.string(),
-        type: z.enum(CustomFieldType),
-        options: JsonValueSchema,
-        rangeUnit: z.string().nullable(),
-        displayOrder: z.number().int(),
-      }),
-    }),
-  ),
 })
 
 const CommentUserSchema = z.object({

@@ -49,7 +49,13 @@ const mobile = mobilePcPresetsRouter.createCaller({ ...context, apiKey: null, vi
 beforeEach(() => {
   vi.clearAllMocks()
   models.userPcPreset.findFirst.mockResolvedValue(null)
-  models.userPcPreset.create.mockResolvedValue({ ...input, userId, id: 'preset-1' })
+  models.userPcPreset.create.mockResolvedValue({
+    ...input,
+    userId,
+    id: '00000000-0000-4000-a000-000000000020',
+    cpu: { id: cpuId, modelName: 'CPU', brand: { id: cpuId, name: 'Brand' } },
+    gpu: { id: gpuId, modelName: 'GPU', brand: { id: gpuId, name: 'Brand' } },
+  })
   models.cpu.findUnique.mockResolvedValue({ id: cpuId })
   models.gpu.findUnique.mockResolvedValue({ id: gpuId })
 })
@@ -71,7 +77,7 @@ describe.each(['web', 'mobile'] as const)('%s PC preset validation', (transport)
   it('takes preset ownership from the session instead of extra input', async () => {
     const data = { ...input, userId: otherUserId }
     const result = transport === 'web' ? web.presets.create(data) : mobile.create(data)
-    await expect(result).resolves.toMatchObject({ userId })
+    await expect(result).resolves.toMatchObject({ name: input.name })
     expect(models.userPcPreset.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: { ...input, userId } }),
     )

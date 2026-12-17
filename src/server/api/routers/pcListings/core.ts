@@ -1,4 +1,3 @@
-import { CUSTOM_FIELD_FORM_ORDER } from '@/features/emulators/custom-field-definitions/server/persistence/definition.prisma'
 import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
 import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { toPcVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
@@ -9,9 +8,21 @@ import {
 } from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import {
+  PcReportEditFormSchema,
   ReportEditAccessSchema,
   UpdatedReportSchema,
 } from '@/features/reports/edit/shared/report-edit.schemas'
+import { listViewer } from '@/features/reports/list/server/report-list.service'
+import {
+  PcReportReviewDetailSchema,
+  PcReportsPageSchema,
+  PcReportVerificationsSchema,
+} from '@/features/reports/list/shared/report-list.schemas'
+import {
+  DeletedPcPresetSchema,
+  PcPresetSchema,
+  PcPresetsSchema,
+} from '@/features/reports/pc-presets/shared/pc-preset.schemas'
 import {
   CreatedReportSchema,
   DeletedReportSchema,
@@ -21,7 +32,6 @@ import {
   ReportVoteResultSchema,
   VotePcReportSchema,
 } from '@/features/reports/votes/shared/report-vote.schemas'
-import { ResourceError } from '@/lib/errors'
 import {
   CreatePcListingSchema,
   CreatePcPresetSchema,
@@ -43,55 +53,28 @@ import {
   protectedProcedure,
   publicProcedure,
 } from '@/server/api/trpc'
-import { pcListingDetailInclude } from '@/server/api/utils/pcListingHelpers'
+import { reportDetails, reportLists } from '@/server/api/utils/report-reads'
 import { reportVotes } from '@/server/api/utils/report-votes'
-import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
-import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
-import { roleIncludesRole } from '@/utils/permission-system'
-import { isModerator } from '@/utils/permissions'
-import { Role } from '@orm'
 
 export const coreRouter = createTRPCRouter({
-  get: publicProcedure.input(GetPcListingsSchema).query(async ({ ctx, input }) => {
-    const repository = new PcListingsRepository(ctx.prisma)
-    const canSeeBannedUsers = ctx.session?.user ? isModerator(ctx.session.user.role) : false
+  get: publicProcedure
+    .input(GetPcListingsSchema)
+    .output(PcReportsPageSchema)
+    .query(({ ctx, input }) => {
+      const { searchTerm, ...filters } = input
+      return reportLists(ctx.prisma).pcPage(
+        { ...filters, search: searchTerm },
+        listViewer(ctx.session),
+      )
+    }),
 
-    const result = await repository.list({
-      ...input,
-      sortDirection: input.sortDirection ?? undefined,
-      userId: ctx.session?.user?.id,
-      userRole: ctx.session?.user?.role,
-      showNsfw: ctx.session?.user?.showNsfw,
-      canSeeBannedUsers,
-      approvalStatus: input.approvalStatus ?? undefined,
-    })
-
-    return {
-      pcListings: result.pcListings,
-      pagination: result.pagination,
-    }
-  }),
-
-  byId: publicProcedure.input(GetPcListingByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new PcListingsRepository(ctx.prisma)
-    const userRole = ctx.session?.user?.role
-    const canSeeBannedUsers = userRole ? isModerator(userRole) : false
-
-    const pcListing = await repository.getByIdWithDetails(
-      input.id,
-      canSeeBannedUsers,
-      ctx.session?.user?.id,
-    )
-
-    if (!pcListing) return ResourceError.pcListing.notFound()
-
-    return await attachReviewRiskProfileForViewer({
-      prisma: ctx.prisma,
-      listing: pcListing,
-      userRole,
-    })
-  }),
+  byId: publicProcedure
+    .input(GetPcListingByIdSchema)
+    .output(PcReportReviewDetailSchema)
+    .query(({ ctx, input }) =>
+      reportDetails(ctx.prisma).pcForReview(input.id, listViewer(ctx.session)),
+    ),
 
   canEdit: protectedProcedure
     .input(GetPcListingForUserEditSchema)
@@ -102,32 +85,10 @@ export const coreRouter = createTRPCRouter({
 
   getForUserEdit: protectedProcedure
     .input(GetPcListingForUserEditSchema)
-    .query(async ({ ctx, input }) => {
-      const pcListing = await ctx.prisma.pcListing.findUnique({
-        where: { id: input.id },
-        include: {
-          ...pcListingDetailInclude,
-          emulator: {
-            include: {
-              customFieldDefinitions: {
-                orderBy: CUSTOM_FIELD_FORM_ORDER,
-              },
-            },
-          },
-        },
-      })
-
-      if (!pcListing) return ResourceError.pcListing.notFound()
-
-      if (
-        pcListing.authorId !== ctx.session.user.id &&
-        !roleIncludesRole(ctx.session.user.role, Role.MODERATOR)
-      ) {
-        return ResourceError.pcListing.canOnlyEditOwn()
-      }
-
-      return pcListing
-    }),
+    .output(PcReportEditFormSchema)
+    .query(({ ctx, input }) =>
+      createReportEditService(ctx.prisma).pcEditForm(input.id, ctx.session.user),
+    ),
 
   create: createListingProcedure
     .input(CreatePcListingSchema)
@@ -168,46 +129,47 @@ export const coreRouter = createTRPCRouter({
     ),
 
   presets: {
-    get: protectedProcedure.input(GetPcPresetsSchema).query(async ({ ctx, input }) => {
-      const repository = new UserPcPresetsRepository(ctx.prisma)
-      const userId = input.userId ?? ctx.session.user.id
+    get: protectedProcedure
+      .input(GetPcPresetsSchema)
+      .output(PcPresetsSchema)
+      .query(({ ctx, input }) =>
+        new UserPcPresetsRepository(ctx.prisma).listByUserId(input.userId ?? ctx.session.user.id, {
+          requestingUserId: ctx.session.user.id,
+          userRole: ctx.session.user.role,
+          limited: true,
+        }),
+      ),
 
-      return await repository.listByUserId(userId, {
-        requestingUserId: ctx.session.user.id,
-        userRole: ctx.session.user.role,
-      })
-    }),
+    create: protectedProcedure
+      .input(CreatePcPresetSchema)
+      .output(PcPresetSchema)
+      .mutation(({ ctx, input }) =>
+        new UserPcPresetsRepository(ctx.prisma).create(
+          { ...input, userId: ctx.session.user.id },
+          { limited: true },
+        ),
+      ),
 
-    create: protectedProcedure.input(CreatePcPresetSchema).mutation(async ({ ctx, input }) => {
-      const repository = new UserPcPresetsRepository(ctx.prisma)
+    update: protectedProcedure
+      .input(UpdatePcPresetSchema)
+      .output(PcPresetSchema)
+      .mutation(({ ctx, input }) => {
+        const { id, ...data } = input
+        return new UserPcPresetsRepository(ctx.prisma).update(id, ctx.session.user.id, data, {
+          requestingUserRole: ctx.session.user.role,
+          limited: true,
+        })
+      }),
 
-      return await repository.create({
-        userId: ctx.session.user.id,
-        name: input.name,
-        cpuId: input.cpuId,
-        gpuId: input.gpuId,
-        memorySize: input.memorySize,
-        os: input.os,
-        osVersion: input.osVersion,
-      })
-    }),
-
-    update: protectedProcedure.input(UpdatePcPresetSchema).mutation(async ({ ctx, input }) => {
-      const { id, ...data } = input
-      const repository = new UserPcPresetsRepository(ctx.prisma)
-
-      return await repository.update(id, ctx.session.user.id, data, {
-        requestingUserRole: ctx.session.user.role,
-      })
-    }),
-
-    delete: protectedProcedure.input(DeletePcPresetSchema).mutation(async ({ ctx, input }) => {
-      const repository = new UserPcPresetsRepository(ctx.prisma)
-      await repository.delete(input.id, ctx.session.user.id, {
-        requestingUserRole: ctx.session.user.role,
-      })
-      return { success: true }
-    }),
+    delete: protectedProcedure
+      .input(DeletePcPresetSchema)
+      .output(DeletedPcPresetSchema)
+      .mutation(async ({ ctx, input }) => {
+        await new UserPcPresetsRepository(ctx.prisma).delete(input.id, ctx.session.user.id, {
+          requestingUserRole: ctx.session.user.role,
+        })
+        return { success: true as const }
+      }),
   },
 
   verify: developerProcedure
@@ -238,13 +200,8 @@ export const coreRouter = createTRPCRouter({
 
   getVerifications: publicProcedure
     .input(GetPcListingVerificationsSchema)
-    .query(async ({ ctx, input }) => {
-      return ctx.prisma.pcListingDeveloperVerification.findMany({
-        where: { pcListingId: input.pcListingId },
-        include: {
-          developer: { select: { id: true, name: true } },
-        },
-        orderBy: { verifiedAt: 'desc' },
-      })
-    }),
+    .output(PcReportVerificationsSchema)
+    .query(({ ctx, input }) =>
+      reportDetails(ctx.prisma).pcVerifications(input.pcListingId, listViewer(ctx.session)),
+    ),
 })

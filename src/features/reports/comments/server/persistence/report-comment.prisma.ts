@@ -9,6 +9,7 @@ export const COMMENT_AUTHOR_SELECT = {
 
 const REPORT_COMMENT_CONTEXT_FIELDS = {
   id: true,
+  status: true,
   authorId: true,
   emulatorId: true,
   pinnedCommentId: true,

@@ -321,7 +321,6 @@ export class ResourceError {
     canOnlyDeletePending: () =>
       AppError.forbidden('You can only delete your report while it is waiting for review'),
     cannotEditRejected: () => AppError.badRequest('Rejected reports cannot be edited'),
-    notAccessible: () => AppError.forbidden('This report is not accessible.'),
     editTimeExpired: (timeLimitMinutes: number) =>
       AppError.badRequest(
         `You can only edit reports within ${timeLimitMinutes} minutes of approval`,

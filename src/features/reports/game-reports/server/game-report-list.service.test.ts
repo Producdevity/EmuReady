@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type UserBlockRepository } from '@/server/repositories/user-block.repository'
+import { prisma } from '@/server/db'
+import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { PcOs, Role } from '@orm/client'
-import { type GameReportListRepository } from './game-report-list.repository'
+import { GameReportListRepository } from './game-report-list.repository'
 import { GameReportListService, type GameReportSession } from './game-report-list.service'
 import { type HandheldReportRecord } from './persistence/game-report-list.prisma'
 import {
@@ -20,24 +21,25 @@ const anonymous: GameReportSession = { userId: null, role: null, showNsfw: false
 const member: GameReportSession = { userId: viewerId, role: Role.USER, showNsfw: false }
 const moderator: GameReportSession = { userId: viewerId, role: Role.MODERATOR, showNsfw: false }
 
-const repository = {
-  handheldPage: vi.fn(),
-  pcPage: vi.fn(),
-  handheldFacetGroups: vi.fn(),
-  pcFacetGroups: vi.fn(),
-  devicesByIds: vi.fn(),
-  cpusByIds: vi.fn(),
-  gpusByIds: vi.fn(),
-  emulatorsByIds: vi.fn(),
-  performanceScalesByIds: vi.fn(),
-  verifiedDeveloperPairs: vi.fn(),
-}
-const userBlocks = { hiddenUserIds: vi.fn() }
+vi.mock('@/server/db', () => ({ prisma: {} }))
 
-const service = new GameReportListService(
-  repository as unknown as GameReportListRepository,
-  userBlocks as unknown as UserBlockRepository,
-)
+const reports = new GameReportListRepository(prisma)
+const blocks = new UserBlockRepository(prisma)
+const repository = {
+  handheldPage: vi.spyOn(reports, 'handheldPage'),
+  pcPage: vi.spyOn(reports, 'pcPage'),
+  handheldFacetGroups: vi.spyOn(reports, 'handheldFacetGroups'),
+  pcFacetGroups: vi.spyOn(reports, 'pcFacetGroups'),
+  devicesByIds: vi.spyOn(reports, 'devicesByIds'),
+  cpusByIds: vi.spyOn(reports, 'cpusByIds'),
+  gpusByIds: vi.spyOn(reports, 'gpusByIds'),
+  emulatorsByIds: vi.spyOn(reports, 'emulatorsByIds'),
+  performanceScalesByIds: vi.spyOn(reports, 'performanceScalesByIds'),
+  verifiedDeveloperPairs: vi.spyOn(reports, 'verifiedDeveloperPairs'),
+}
+const userBlocks = { hiddenUserIds: vi.spyOn(blocks, 'hiddenUserIds') }
+
+const service = new GameReportListService(reports, blocks)
 
 function handheldRecord(index: number, options: { banned?: boolean } = {}): HandheldReportRecord {
   return {

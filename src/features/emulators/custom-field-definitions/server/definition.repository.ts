@@ -1,5 +1,6 @@
 import { TRPCError } from '@trpc/server'
 import { AppError, ResourceError } from '@/lib/errors'
+import { CUSTOM_FIELD_FORM_ORDER } from '@/server/persistence/custom-field.order'
 import {
   PrismaWriteRepository,
   type PrismaRepositoryClient,
@@ -8,7 +9,6 @@ import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { Prisma } from '@orm/client'
 import { toCustomFieldData } from './definition.mapper'
 import {
-  CUSTOM_FIELD_FORM_ORDER,
   CUSTOM_FIELD_LAYOUT_SELECT,
   CUSTOM_FIELD_SELECT,
   MANAGED_CUSTOM_FIELD_SELECT,

@@ -300,7 +300,9 @@ describe('preserved stored integer contracts', () => {
       await mobile.get({ performanceIds: [value] })
       expect(database.listing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ performanceId: { in: [Number(value)] } }),
+          where: expect.objectContaining({
+            AND: expect.arrayContaining([{ performanceId: { in: [Number(value)] } }]),
+          }),
         }),
       )
     },

@@ -1,6 +1,5 @@
 import { type z } from 'zod'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { buildPcListingListWhere } from '@/server/repositories/pc-listings.repository'
+import { handheldReportListWhere, pcReportListWhere } from '@/server/utils/report-list-where'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, Prisma, Role } from '@orm/client'
 import type {
@@ -33,7 +32,7 @@ export function handheldReportsWhere(
   filters: HandheldFilters,
   viewer: GameReportViewer,
 ): Prisma.ListingWhereInput {
-  return ListingsRepository.buildListWhere(
+  return handheldReportListWhere(
     {
       gameId: filters.gameId,
       deviceIds: filters.deviceIds,
@@ -52,7 +51,7 @@ export function pcReportsWhere(
   filters: PcFilters,
   viewer: GameReportViewer,
 ): Prisma.PcListingWhereInput {
-  return buildPcListingListWhere(
+  return pcReportListWhere(
     {
       gameId: filters.gameId,
       cpuIds: filters.cpuIds,
@@ -64,10 +63,8 @@ export function pcReportsWhere(
       userId: viewer.userId ?? undefined,
       userRole: viewer.role ?? undefined,
       showNsfw: viewer.showNsfw,
-      canSeeBannedUsers: canSeeBannedAuthors(viewer),
       includeWindowsGames: true,
     },
-    Prisma.QueryMode.insensitive,
     viewer.hiddenUserIds,
   )
 }
