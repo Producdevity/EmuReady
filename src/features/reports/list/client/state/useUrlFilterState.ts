@@ -6,23 +6,35 @@ import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { PageSizePreferenceSchema } from '@/schemas/preferences'
 import { type SortDirection } from '@/types/api'
-import { parseLimit } from '../utils/pagination'
+import { parseLimit } from './pagination'
 
 const storedPageSizeSchema = PageSizePreferenceSchema.catch(PAGINATION.PUBLIC_DEFAULT_LIMIT)
 
-interface Config {
+interface Config<TSortField extends string> {
   storageKey: string
   maxLimit: number
+  sortFields: readonly TSortField[]
 }
 
-export function useUrlFilterState<TSortField extends string>(config: Config) {
+function isOneOf<TValue extends string>(
+  values: readonly TValue[],
+  value: string | null,
+): value is TValue {
+  return values.some((candidate) => candidate === value)
+}
+
+const SORT_DIRECTIONS: readonly SortDirection[] = ['asc', 'desc']
+
+export function useUrlFilterState<TSortField extends string>(config: Config<TSortField>) {
   const urlParams = useUrlParams()
   const { params, changeParams } = urlParams
   const [searchInput, setSearch, search] = useUrlSearch(urlParams)
 
   const urlPage = Math.floor(Number(params.get('page')))
-  const sortField = (params.get('sortField') as TSortField) ?? null
-  const sortDirection = (params.get('sortDirection') as SortDirection) ?? null
+  const urlSortField = params.get('sortField')
+  const sortField = isOneOf(config.sortFields, urlSortField) ? urlSortField : null
+  const urlSortDirection = params.get('sortDirection')
+  const sortDirection = isOneOf(SORT_DIRECTIONS, urlSortDirection) ? urlSortDirection : null
   const myListings = params.get('myListings') === 'true'
 
   const urlLimit = params.get('limit')
@@ -82,20 +94,6 @@ export function useUrlFilterState<TSortField extends string>(config: Config) {
     [setStoredLimit, updateFilters],
   )
 
-  const setSortField = useCallback(
-    (value: TSortField | null) => {
-      updateFilters({ sortField: value })
-    },
-    [updateFilters],
-  )
-
-  const setSortDirection = useCallback(
-    (value: SortDirection | null) => {
-      updateFilters({ sortDirection: value })
-    },
-    [updateFilters],
-  )
-
   const setMyListings = useCallback(
     (value: boolean) => {
       updateFilters({ myListings: value ? true : null })
@@ -105,6 +103,7 @@ export function useUrlFilterState<TSortField extends string>(config: Config) {
 
   const handleSort = useCallback(
     (field: string) => {
+      if (!isOneOf(config.sortFields, field)) return
       let newSortField: TSortField | null = sortField
       let newSortDirection: SortDirection | null
 
@@ -118,7 +117,7 @@ export function useUrlFilterState<TSortField extends string>(config: Config) {
           newSortDirection = 'asc'
         }
       } else {
-        newSortField = field as TSortField
+        newSortField = field
         newSortDirection = 'asc'
       }
 
@@ -127,7 +126,7 @@ export function useUrlFilterState<TSortField extends string>(config: Config) {
         sortDirection: newSortDirection,
       })
     },
-    [sortDirection, sortField, updateFilters],
+    [config.sortFields, sortDirection, sortField, updateFilters],
   )
 
   const getParam = useCallback((key: string) => params.get(key), [params])
@@ -144,8 +143,6 @@ export function useUrlFilterState<TSortField extends string>(config: Config) {
     setSearch,
     sortField,
     sortDirection,
-    setSortField,
-    setSortDirection,
     handleSort,
     myListings,
     setMyListings,

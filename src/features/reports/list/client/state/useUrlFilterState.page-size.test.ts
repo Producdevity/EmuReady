@@ -16,7 +16,7 @@ const local = {
   removeItem: (key: string) => storage.delete(key),
 }
 Object.defineProperty(window, 'localStorage', { configurable: true, value: local })
-const config = { storageKey: 'page-size', maxLimit: 100 }
+const config = { storageKey: 'page-size', maxLimit: 100, sortFields: ['createdAt'] }
 
 function setQuery(query: Record<string, string>) {
   window.history.replaceState(null, '', `/listings?${new URLSearchParams(query)}`)
@@ -37,7 +37,7 @@ describe.each([
   { name: 'handheld', config, schema: GetListingsSchema },
   {
     name: 'PC',
-    config: { storageKey: 'pc-page-size', maxLimit: 50 },
+    config: { storageKey: 'pc-page-size', maxLimit: 50, sortFields: ['createdAt'] },
     schema: GetPcListingsSchema,
   },
 ])('$name report URL pagination', (catalog) => {

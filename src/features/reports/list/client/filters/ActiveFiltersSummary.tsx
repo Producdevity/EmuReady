@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import { motionPresets } from '@/lib/motionPresets'
 
-interface SummaryItem {
+export interface ActiveFilterItem {
   key: string
   content: string
   colorClass: string
@@ -12,7 +12,7 @@ interface SummaryItem {
 
 interface Props {
   title?: string
-  items: SummaryItem[]
+  items: ActiveFilterItem[]
   showClearAll?: boolean
   onClearAll?: () => void
 }

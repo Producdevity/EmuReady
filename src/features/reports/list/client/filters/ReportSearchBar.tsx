@@ -7,16 +7,16 @@ import { Input } from '@/components/ui'
 interface Props {
   value: string
   onChange: (value: string) => void
-  placeholder?: string
+  placeholder: string
 }
 
-export function ListingsSearchBar(props: Props) {
+export function ReportSearchBar(props: Props) {
   return (
     <Input
       leftIcon={<Search className="w-5 h-5" />}
       type="search"
       aria-label="Search reports"
-      placeholder={props.placeholder ?? 'Search games, devices, emulators...'}
+      placeholder={props.placeholder}
       value={props.value}
       onChange={(ev: ChangeEvent<HTMLInputElement>) => props.onChange(ev.target.value)}
     />

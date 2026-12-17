@@ -7,7 +7,7 @@ import { useUrlFilterState } from './useUrlFilterState'
 
 vi.mock('next/navigation', () => import('@/test/navigation'))
 
-const config = { storageKey: 'test-filters', maxLimit: 100 }
+const config = { storageKey: 'test-filters', maxLimit: 100, sortFields: ['createdAt'] }
 
 function openPage(search: string, slowPage?: Promise<void>) {
   window.history.replaceState(null, '', `/listings${search}`)
@@ -81,5 +81,29 @@ describe('report filters in the address', () => {
     expect(result.current.page).toBe(4)
     expect(scrollTo).toHaveBeenCalledOnce()
     expect(window.history.length).toBe(entries + 1)
+  })
+
+  it('reads only known sort choices from the address', () => {
+    const { result } = openPage('?sortField=password&sortDirection=sideways')
+
+    expect(result.current.sortField).toBeNull()
+    expect(result.current.sortDirection).toBeNull()
+
+    act(() => result.current.handleSort('password'))
+    expect(window.location.search).toBe('?sortField=password&sortDirection=sideways')
+  })
+
+  it('sorts ascending, then descending, then not at all', () => {
+    const { result } = openPage('')
+
+    act(() => result.current.handleSort('createdAt'))
+    expect([result.current.sortField, result.current.sortDirection]).toEqual(['createdAt', 'asc'])
+
+    act(() => result.current.handleSort('createdAt'))
+    expect([result.current.sortField, result.current.sortDirection]).toEqual(['createdAt', 'desc'])
+
+    act(() => result.current.handleSort('createdAt'))
+    expect([result.current.sortField, result.current.sortDirection]).toEqual([null, null])
+    expect(window.location.search).toBe('')
   })
 })
