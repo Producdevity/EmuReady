@@ -333,14 +333,16 @@ export class NotificationWorker {
   }
 }
 
-const globalForWorker = globalThis as unknown as { notificationWorker?: NotificationWorker }
+declare global {
+  var notificationWorker: NotificationWorker | undefined
+}
 
 // Starts the worker unless NOTIFICATIONS_WORKER is "off". Returns whether it runs.
 export function startNotificationWorker(prisma: PrismaClient): boolean {
   if (process.env.NOTIFICATIONS_WORKER === 'off') return false
-  if (!globalForWorker.notificationWorker) {
+  if (!globalThis.notificationWorker) {
     const worker = new NotificationWorker(prisma)
-    globalForWorker.notificationWorker = worker
+    globalThis.notificationWorker = worker
     // Next.js exits on these signals once its HTTP server has closed; stopping keeps the worker
     // from claiming new events meanwhile, and an event cut off by the exit is reclaimed after its
     // lease. When nothing else handles the signal, the default exit runs after the worker stops.
@@ -353,6 +355,6 @@ export function startNotificationWorker(prisma: PrismaClient): boolean {
       })
     }
   }
-  globalForWorker.notificationWorker.start()
+  globalThis.notificationWorker.start()
   return true
 }

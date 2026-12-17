@@ -114,19 +114,3 @@ export function buildSearchConditions<T = unknown>(
 ): T[] {
   return fields.map((fieldConfig) => fieldConfig(searchTerm))
 }
-
-export function contains(field: string, value: string): unknown {
-  const parts = field.split('.')
-
-  let condition: Record<string, unknown> = {
-    contains: value,
-    mode: 'insensitive',
-  }
-
-  // Build nested condition from right to left
-  for (let i = parts.length - 1; i >= 0; i--) {
-    condition = { [parts[i]]: condition }
-  }
-
-  return condition
-}

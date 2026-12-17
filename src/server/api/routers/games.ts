@@ -79,6 +79,7 @@ import {
   getThreeDsGamesStats,
 } from '@/server/utils/threeDsGameSearch'
 import { roleIncludesRole } from '@/utils/permission-system'
+import { normalizeString } from '@/utils/text'
 import { ApprovalStatus, Role, type Prisma } from '@orm/client'
 import type { z } from 'zod'
 
@@ -132,7 +133,7 @@ async function performGameUpdate(
   try {
     return await prisma.game.update({
       where: { id },
-      data,
+      data: { ...data, ...(data.title && { normalizedTitle: normalizeString(data.title) }) },
       include: {
         system: true,
         submitter: { select: { id: true, name: true, email: true } },
@@ -355,6 +356,7 @@ export const gamesRouter = createTRPCRouter({
       const result = await ctx.prisma.game.create({
         data: {
           ...gameData,
+          normalizedTitle: normalizeString(gameData.title),
           metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
           status: isAuthorOrHigher ? ApprovalStatus.APPROVED : ApprovalStatus.PENDING,
           submittedBy: ctx.session.user.id,

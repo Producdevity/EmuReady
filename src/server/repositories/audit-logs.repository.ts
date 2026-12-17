@@ -1,9 +1,4 @@
-import {
-  paginate,
-  calculateOffset,
-  buildSearchConditions,
-  contains,
-} from '@/server/utils/pagination'
+import { paginate, calculateOffset, buildSearchConditions } from '@/server/utils/pagination'
 import { ms } from '@/utils/time'
 import { BaseRepository } from './base.repository'
 import type { Prisma, AuditAction, AuditEntityType } from '@orm/client'
@@ -108,10 +103,10 @@ export class AuditLogsRepository extends BaseRepository {
     if (search && search.trim()) {
       const term = search.trim()
       where.OR = buildSearchConditions<Prisma.AuditLogWhereInput>(term, [
-        (s) => ({ actor: contains('name', s) as never }),
-        (s) => ({ actor: contains('email', s) as never }),
-        (s) => ({ targetUser: contains('name', s) as never }),
-        (s) => ({ targetUser: contains('email', s) as never }),
+        (s) => ({ actor: { name: { contains: s, mode: 'insensitive' } } }),
+        (s) => ({ actor: { email: { contains: s, mode: 'insensitive' } } }),
+        (s) => ({ targetUser: { name: { contains: s, mode: 'insensitive' } } }),
+        (s) => ({ targetUser: { email: { contains: s, mode: 'insensitive' } } }),
         (s) => ({ entityId: { contains: s, mode: 'insensitive' } }),
         (s) => ({ requestId: { contains: s, mode: 'insensitive' } }),
         (s) => ({ ipAddress: { contains: s, mode: 'insensitive' } }),
