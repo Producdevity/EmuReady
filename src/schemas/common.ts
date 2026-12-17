@@ -33,6 +33,13 @@ export const JsonValueSchema: z.ZodType<unknown> = z.lazy(() =>
   ]),
 )
 
+// Matches USER_PUBLIC_IDENTITY_SELECT: the only user fields a public response may carry.
+export const PublicAuthorSchema = z.object({
+  id: z.uuid(),
+  name: z.string().nullable(),
+  profileImage: z.string().nullable(),
+})
+
 export const ColumnVisibilitySchema = z.array(z.string())
 
 export const FilterValueSchema = z.object({
