@@ -162,14 +162,17 @@ const db = vi.hoisted(() => {
         async (args: { where: { userId_commentId: { userId: string; commentId: string } } }) =>
           rows.get(key(args.where)) ?? null,
       ),
-      findMany: vi.fn(async (args: { where: { userId: string; comment: Where } }) =>
-        [...rows.values()].filter((vote) => {
-          const comment = state.comments[kind].get(vote.commentId as string)
-          return (
-            vote.userId === args.where.userId &&
-            comment?.[reportKey[kind]] === args.where.comment[reportKey[kind]]
-          )
-        }),
+      findMany: vi.fn(
+        async (args: {
+          where: { userId: string; comment?: Where; commentId?: { in: string[] } }
+        }) =>
+          [...rows.values()].filter((vote) => {
+            if (vote.userId !== args.where.userId) return false
+            if (args.where.commentId)
+              return args.where.commentId.in.includes(vote.commentId as string)
+            const comment = state.comments[kind].get(vote.commentId as string)
+            return comment?.[reportKey[kind]] === args.where.comment?.[reportKey[kind]]
+          }),
       ),
       create: vi.fn(
         async (args: { data: { userId: string; commentId: string; value: boolean } }) => {
@@ -719,5 +722,23 @@ describe.each(['handheld', 'pc'] as const)('web %s comment pins and paging', (re
 
     const all = await callers(null).page({ sortBy: 'oldest' })
     expect(all.comments.map((comment) => comment.id)).toEqual([ROOT, REPLY])
+  })
+})
+
+describe('mobile handheld getUserCommentVotes', () => {
+  it("maps each asked comment to the caller's vote", async () => {
+    seedReport('handheld')
+    seedComment('handheld', { id: ROOT, userId: bob.id })
+    seedComment('handheld', { id: REPLY, userId: bob.id, parentId: ROOT })
+    await mobileListingsRouter.createCaller(context(alice)).voteComment({
+      commentId: ROOT,
+      value: false,
+    })
+
+    await expect(
+      mobileListingsRouter
+        .createCaller(context(alice))
+        .getUserCommentVotes({ commentIds: [ROOT, REPLY] }),
+    ).resolves.toEqual({ [ROOT]: false, [REPLY]: null })
   })
 })

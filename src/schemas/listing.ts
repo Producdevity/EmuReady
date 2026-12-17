@@ -112,11 +112,6 @@ export const OverrideApprovalStatusSchema = z.object({
   overrideNotes: z.string().nullable().optional(),
 })
 
-export const CreateVoteSchema = z.object({
-  listingId: z.uuid(),
-  value: z.boolean(),
-})
-
 export const CreateCommentSchema = CreateHandheldCommentSchema.extend({
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
 })

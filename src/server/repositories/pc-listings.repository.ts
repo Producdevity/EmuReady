@@ -630,29 +630,6 @@ export class PcListingsRepository extends BaseRepository {
     }
   }
 
-  async getUserVote(userId: string, pcListingId: string): Promise<boolean | null> {
-    const vote = await this.prisma.pcListingVote.findUnique({
-      where: {
-        userId_pcListingId: {
-          userId,
-          pcListingId,
-        },
-      },
-    })
-    return vote ? vote.value : null
-  }
-
-  async getExistingVote(userId: string, pcListingId: string): Promise<{ value: boolean } | null> {
-    return this.prisma.pcListingVote.findUnique({
-      where: {
-        userId_pcListingId: {
-          userId,
-          pcListingId,
-        },
-      },
-    })
-  }
-
   async getPendingListings(filters: PendingPcListingsFilters = {}): Promise<{
     pcListings: ModeratorPcReportListRecord[]
     pagination: {

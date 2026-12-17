@@ -107,6 +107,11 @@ export class ReportCommentService<Comment extends ThreadComment> {
     }
   }
 
+  async votesOn(commentIds: string[], userId: string): Promise<Record<string, boolean | null>> {
+    const votes = await this.store.votesOn(commentIds, userId)
+    return Object.fromEntries(commentIds.map((id) => [id, votes.get(id) ?? null]))
+  }
+
   async create(input: CreateCommentInput): Promise<Comment> {
     const report = await this.requireReport(input.reportId)
     const parentId = input.parentId ?? null

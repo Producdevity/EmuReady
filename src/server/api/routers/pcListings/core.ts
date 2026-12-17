@@ -12,13 +12,15 @@ import {
   ReportEditAccessSchema,
   UpdatedReportSchema,
 } from '@/features/reports/edit/shared/report-edit.schemas'
-import { createPcReportVotesService } from '@/features/reports/pc-reports/server/pc-report-votes.service'
 import {
   CreatedReportSchema,
   DeletedReportSchema,
   ReportIdSchema,
 } from '@/features/reports/shared/report.schemas'
-import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
+import {
+  ReportVoteResultSchema,
+  VotePcReportSchema,
+} from '@/features/reports/votes/shared/report-vote.schemas'
 import { ResourceError } from '@/lib/errors'
 import {
   CreatePcListingSchema,
@@ -26,7 +28,6 @@ import {
   DeletePcPresetSchema,
   GetPcListingByIdSchema,
   GetPcListingForUserEditSchema,
-  GetPcListingUserVoteSchema,
   GetPcListingVerificationsSchema,
   GetPcListingsSchema,
   GetPcPresetsSchema,
@@ -34,7 +35,6 @@ import {
   UpdatePcListingUserSchema,
   UpdatePcPresetSchema,
   VerifyPcListingAdminSchema,
-  VotePcListingSchema,
 } from '@/schemas/pcListing'
 import {
   createListingProcedure,
@@ -44,6 +44,7 @@ import {
   publicProcedure,
 } from '@/server/api/trpc'
 import { pcListingDetailInclude } from '@/server/api/utils/pcListingHelpers'
+import { reportVotes } from '@/server/api/utils/report-votes'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
@@ -156,21 +157,15 @@ export const coreRouter = createTRPCRouter({
       createReportEditService(ctx.prisma).updatePc(input, ctx.session.user),
     ),
 
-  vote: protectedProcedure.input(VotePcListingSchema).mutation(async ({ ctx, input }) => {
-    const outcome = await createPcReportVotesService(
-      ctx.prisma,
-      createUserBlockService(ctx.prisma),
-    ).voteOnReport(input, ctx.session.user.id)
-    return { userVote: outcome.userVote }
-  }),
-
-  getUserVote: protectedProcedure
-    .input(GetPcListingUserVoteSchema)
-    .query(async ({ ctx, input }) => {
-      const repository = new PcListingsRepository(ctx.prisma)
-      const vote = await repository.getUserVote(ctx.session.user.id, input.pcListingId)
-      return { vote }
-    }),
+  vote: protectedProcedure
+    .input(VotePcReportSchema)
+    .output(ReportVoteResultSchema)
+    .mutation(({ ctx, input }) =>
+      reportVotes(ctx.prisma, 'pc').vote(
+        { reportId: input.pcListingId, value: input.value },
+        ctx.session.user.id,
+      ),
+    ),
 
   presets: {
     get: protectedProcedure.input(GetPcPresetsSchema).query(async ({ ctx, input }) => {

@@ -25,7 +25,6 @@ import {
   GetGameReportsPageSchema,
   PcGameReportsPageSchema,
 } from '@/features/reports/game-reports/shared/game-reports.schemas'
-import { createPcReportVotesService } from '@/features/reports/pc-reports/server/pc-report-votes.service'
 import { createPcReportsService } from '@/features/reports/pc-reports/server/pc-reports.service'
 import {
   GetMobilePcReportsSchema,
@@ -33,18 +32,21 @@ import {
   MobilePcReportCommentThreadSchema,
   MobilePcReportDetailSchema,
   MobilePcReportsPageSchema,
-  MobilePcReportVoteResultSchema,
 } from '@/features/reports/pc-reports/shared/pc-reports.schemas'
 import { DeletedReportSchema, ReportIdSchema } from '@/features/reports/shared/report.schemas'
-import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
+import {
+  ReportVoteResultSchema,
+  VotePcReportSchema,
+} from '@/features/reports/votes/shared/report-vote.schemas'
 import { CreatePcListingSchema, UpdatePcListingSchema } from '@/schemas/mobile'
-import { GetPcListingByIdSchema, VotePcListingSchema } from '@/schemas/pcListing'
+import { GetPcListingByIdSchema } from '@/schemas/pcListing'
 import {
   createMobileTRPCRouter,
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
 import { pcReportComments } from '@/server/api/utils/report-comments'
+import { reportVotes } from '@/server/api/utils/report-votes'
 
 export const mobilePcListingsRouter = createMobileTRPCRouter({
   /**
@@ -87,15 +89,14 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
    * Vote on a PC report. Repeating the current vote removes it.
    */
   vote: mobileProtectedProcedure
-    .input(VotePcListingSchema)
-    .output(MobilePcReportVoteResultSchema)
-    .mutation(async ({ ctx, input }) => {
-      const outcome = await createPcReportVotesService(
-        ctx.prisma,
-        createUserBlockService(ctx.prisma),
-      ).voteOnReport(input, ctx.session.user.id)
-      return { userVote: outcome.userVote }
-    }),
+    .input(VotePcReportSchema)
+    .output(ReportVoteResultSchema)
+    .mutation(({ ctx, input }) =>
+      reportVotes(ctx.prisma, 'pc').vote(
+        { reportId: input.pcListingId, value: input.value },
+        ctx.session.user.id,
+      ),
+    ),
 
   /**
    * Get every visible comment of a PC report, oldest first, with parentId for nesting replies.

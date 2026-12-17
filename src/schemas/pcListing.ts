@@ -233,15 +233,6 @@ export const GetPcPresetsSchema = z.object({
   userId: z.uuid().optional(), // For admin access
 })
 
-export const VotePcListingSchema = z.object({
-  pcListingId: z.uuid(),
-  value: z.boolean(), // true = upvote, false = downvote
-})
-
-export const GetPcListingUserVoteSchema = z.object({
-  pcListingId: z.uuid(),
-})
-
 export const CreatePcListingCommentSchema = CreatePcCommentSchema.extend({
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
 })

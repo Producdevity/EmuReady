@@ -590,7 +590,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 10. **vote**
 - **Method**: POST
 - **Path**: `/listings.vote`
-- **Description**: Vote on a listing
+- **Description**: Vote on a Handheld report. Repeating the current vote removes it.
 - **Tags**: listings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json

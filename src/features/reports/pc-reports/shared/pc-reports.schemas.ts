@@ -94,8 +94,6 @@ export const MobilePcReportDetailSchema = MobilePcReportSchema.omit({ commentCou
   ),
 })
 
-export const MobilePcReportVoteResultSchema = z.object({ userVote: z.boolean().nullable() })
-
 const CommentUserSchema = z.object({
   id: z.uuid(),
   name: z.string().nullable(),

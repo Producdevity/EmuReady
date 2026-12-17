@@ -2,9 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma as database } from '@/server/db'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { paginate } from '@/server/utils/pagination'
-import { type handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { calculateWilsonScore } from '@/utils/wilson-score'
-import { type Prisma, Role, type Vote } from '@orm/client'
+import { Role } from '@orm/client'
 
 vi.unmock('@/server/api/trpc')
 vi.unmock('@/server/api/root')
@@ -24,63 +23,17 @@ vi.mock('@/server/repositories/api-keys.repository', () => ({
   }),
 }))
 
-const mockApplyTrustAction = vi.fn().mockResolvedValue(undefined)
-const mockHandleListingVoteTrustEffects = vi
-  .fn<typeof handleListingVoteTrustEffects>()
-  .mockResolvedValue(undefined)
-const mockHandleCommentVoteTrustEffects = vi.fn().mockResolvedValue(undefined)
-const mockLogAction = vi.fn().mockResolvedValue(undefined)
-
-vi.mock('@/lib/trust/service', () => ({
-  applyTrustAction: (...args: unknown[]) => mockApplyTrustAction(...args),
-  TrustService: vi.fn().mockImplementation(function MockTrustService() {
-    return { logAction: mockLogAction }
-  }),
-}))
-
-vi.mock('@/server/utils/vote-trust-effects', () => ({
-  handleListingVoteTrustEffects: (input: Parameters<typeof handleListingVoteTrustEffects>[0]) =>
-    mockHandleListingVoteTrustEffects(input),
-  handleCommentVoteTrustEffects: (...args: unknown[]) => mockHandleCommentVoteTrustEffects(...args),
-}))
-
-vi.mock('@/server/utils/vote-counts', () => ({
-  updateListingVoteCounts: vi.fn().mockResolvedValue(undefined),
-}))
-
 const models = vi.hoisted(() => ({
-  vote: { create: vi.fn(), delete: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
   listing: { findUnique: vi.fn(), findMany: vi.fn() },
   userBlock: { findMany: vi.fn(), findFirst: vi.fn() },
-  userBan: { findFirst: vi.fn() },
-  $transaction: vi.fn(),
 }))
 vi.mock('@/server/db', () => ({ prisma: models }))
-
-const mockRecordReportVoteNotification = vi.fn()
-vi.mock('@/server/notifications/events/report-events', () => ({
-  recordReportVoted: (...args: unknown[]) => mockRecordReportVoteNotification(...args),
-}))
 
 const { mobileListingsRouter } = await import('./listings')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'
 const AUTHOR_ID = '00000000-0000-4000-a000-000000000002'
 const LISTING_ID = '00000000-0000-4000-a000-000000000010'
-// Its own $transaction spy, so a call made with the root client does not match it.
-const transaction: Prisma.TransactionClient = { ...database, $transaction: vi.fn() }
-
-function voteRecord(value: boolean): Vote {
-  return {
-    id: 'vote-1',
-    value,
-    userId: USER_ID,
-    listingId: LISTING_ID,
-    createdAt: new Date('2026-01-01T00:00:00Z'),
-    nullifiedAt: null,
-  }
-}
-
 function createCaller(viewerId: string | null = USER_ID) {
   return {
     caller: mobileListingsRouter.createCaller({
@@ -105,163 +58,12 @@ function createCaller(viewerId: string | null = USER_ID) {
   }
 }
 
-describe('mobile listings trust integration', () => {
+describe('mobile handheld report router', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRecordReportVoteNotification.mockReset().mockResolvedValue(undefined)
-    mockHandleListingVoteTrustEffects.mockReset().mockResolvedValue(undefined)
-    models.$transaction
-      .mockReset()
-      .mockImplementation(async (run: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
-        run(transaction),
-      )
     models.userBlock.findMany.mockReset().mockResolvedValue([])
     models.userBlock.findFirst.mockReset().mockResolvedValue(null)
-    models.userBan.findFirst.mockReset().mockResolvedValue(null)
-    models.vote.findUnique.mockReset().mockResolvedValue(null)
-    models.vote.create.mockReset().mockResolvedValue(voteRecord(true))
-    models.vote.update.mockReset().mockResolvedValue(voteRecord(false))
-    models.vote.delete.mockReset().mockResolvedValue(undefined)
     models.listing.findUnique.mockReset().mockResolvedValue({ authorId: AUTHOR_ID })
-  })
-
-  describe('vote', () => {
-    it('refuses a shadow-banned voter before writing', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.userBan.findFirst.mockResolvedValue({ id: 'ban-1' })
-
-      await expect(caller.vote({ listingId: LISTING_ID, value: true })).rejects.toThrow(
-        'Unable to perform this action',
-      )
-      expect(prisma.$transaction).not.toHaveBeenCalled()
-      expect(prisma.vote.create).not.toHaveBeenCalled()
-    })
-
-    it('calls handleListingVoteTrustEffects with tx on new upvote', async () => {
-      const { caller } = createCaller()
-
-      await caller.vote({ listingId: LISTING_ID, value: true })
-
-      expect(mockHandleListingVoteTrustEffects).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: 'created',
-          currentValue: true,
-          previousValue: null,
-          userId: USER_ID,
-          listingId: LISTING_ID,
-          listingType: 'handheld',
-          authorId: AUTHOR_ID,
-          tx: expect.any(Object),
-        }),
-      )
-    })
-
-    it('calls handleListingVoteTrustEffects with action deleted on vote toggle', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.vote.findUnique.mockResolvedValue(voteRecord(true))
-
-      await caller.vote({ listingId: LISTING_ID, value: true })
-
-      expect(mockHandleListingVoteTrustEffects).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: 'deleted',
-          previousValue: true,
-          listingType: 'handheld',
-          tx: expect.any(Object),
-        }),
-      )
-    })
-
-    it('calls handleListingVoteTrustEffects with action updated on vote change', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.vote.findUnique.mockResolvedValue(voteRecord(true))
-
-      await caller.vote({ listingId: LISTING_ID, value: false })
-
-      expect(mockHandleListingVoteTrustEffects).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: 'updated',
-          currentValue: false,
-          previousValue: true,
-          tx: expect.any(Object),
-        }),
-      )
-    })
-
-    it('runs trust call inside the transaction', async () => {
-      const { caller, prisma } = createCaller()
-
-      await caller.vote({ listingId: LISTING_ID, value: true })
-
-      expect(prisma.$transaction).toHaveBeenCalledTimes(1)
-      expect(mockHandleListingVoteTrustEffects).toHaveBeenCalledWith(
-        expect.objectContaining({ tx: transaction }),
-      )
-    })
-
-    it('records LISTING_VOTED in the vote transaction', async () => {
-      const { caller } = createCaller()
-
-      await caller.vote({ listingId: LISTING_ID, value: true })
-
-      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(transaction, {
-        listingId: LISTING_ID,
-        listingType: 'handheld',
-        userId: USER_ID,
-        action: 'created',
-        value: true,
-      })
-    })
-
-    it('passes the deleted action on toggle-off, which records nothing', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.vote.findUnique.mockResolvedValue(voteRecord(true))
-
-      await caller.vote({ listingId: LISTING_ID, value: true })
-
-      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(
-        transaction,
-        expect.objectContaining({ action: 'deleted' }),
-      )
-    })
-
-    it.each(['created', 'updated', 'deleted'] as const)(
-      'preserves the mobile %s response',
-      async (action) => {
-        const { caller, prisma } = createCaller()
-        const value = action !== 'updated'
-        if (action !== 'created') prisma.vote.findUnique.mockResolvedValue(voteRecord(true))
-
-        const result = await caller.vote({ listingId: LISTING_ID, value })
-
-        expect(result).toEqual(
-          action === 'deleted' ? { id: 'vote-1', value: null, removed: true } : voteRecord(value),
-        )
-      },
-    )
-
-    it('fails the vote when LISTING_VOTED cannot be recorded', async () => {
-      const { caller } = createCaller()
-      const error = new Error('outbox unavailable')
-      mockRecordReportVoteNotification.mockRejectedValueOnce(error)
-
-      await expect(caller.vote({ listingId: LISTING_ID, value: true })).rejects.toThrow(
-        'outbox unavailable',
-      )
-    })
-
-    it('fails the vote when the transaction fails to commit', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.$transaction.mockImplementationOnce(
-        async (run: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
-          await run(transaction)
-          throw new Error('Commit failed')
-        },
-      )
-      await expect(caller.vote({ listingId: LISTING_ID, value: true })).rejects.toThrow(
-        'Commit failed',
-      )
-    })
   })
 
   describe('getEmulatorConfig block visibility', () => {

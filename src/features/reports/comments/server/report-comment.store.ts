@@ -63,6 +63,7 @@ export abstract class ReportCommentStore<Comment extends ThreadComment> extends 
   abstract threadNodes(reportId: string): Promise<ThreadNode[]>
   abstract threadComments(reportId: string, viewerRole: Role | undefined): Promise<Comment[]>
   abstract viewerVotes(reportId: string, viewerId: string): Promise<Map<string, boolean>>
+  abstract votesOn(commentIds: string[], userId: string): Promise<Map<string, boolean>>
   abstract create(comment: NewComment): Promise<Comment>
   abstract updateContent(commentId: string, content: string): Promise<Comment>
   abstract softDelete(commentId: string): Promise<void>

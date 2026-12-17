@@ -7,32 +7,8 @@ import { ApprovalStatus, PcOs, ReportReason, Role } from '@orm'
 vi.unmock('@/server/api/trpc')
 vi.unmock('@/server/api/root')
 
-const mockApplyTrustAction = vi.fn().mockResolvedValue(undefined)
-const mockHandleListingVoteTrustEffects = vi.fn().mockResolvedValue(undefined)
-const mockLogAction = vi.fn().mockResolvedValue(undefined)
 const mockComputeAuthorRiskProfiles = vi.fn().mockResolvedValue(new Map())
 const mockComputeSubmissionRiskProfiles = vi.fn().mockResolvedValue(new Map())
-
-vi.mock('@/lib/trust/service', () => ({
-  applyTrustAction: (...args: unknown[]) => mockApplyTrustAction(...args),
-  TrustService: vi.fn().mockImplementation(function MockTrustService() {
-    return { logAction: mockLogAction }
-  }),
-}))
-
-vi.mock('@/server/utils/vote-trust-effects', () => ({
-  handleListingVoteTrustEffects: (...args: unknown[]) => mockHandleListingVoteTrustEffects(...args),
-  handleVoteTrustEffects: vi.fn(),
-}))
-
-vi.mock('@/server/utils/vote-counts', () => ({
-  updatePcListingVoteCounts: vi.fn().mockResolvedValue(undefined),
-}))
-
-const mockRecordReportVoteNotification = vi.fn().mockResolvedValue(undefined)
-vi.mock('@/server/notifications/events/report-events', () => ({
-  recordReportVoted: (...args: unknown[]) => mockRecordReportVoteNotification(...args),
-}))
 
 const developerVerification = vi.hoisted(() => ({ verify: vi.fn(), unverify: vi.fn() }))
 vi.mock('@/features/reports/developer-verification/server/developer-verification.service', () => ({
@@ -82,10 +58,8 @@ vi.mock('@/server/services/submission-risk.service', () => ({
   computeSubmissionRiskProfiles: (...args: unknown[]) => mockComputeSubmissionRiskProfiles(...args),
 }))
 
-const mockRepositoryCreate = vi.fn()
 const mockRepositoryGetById = vi.fn()
 const mockRepositoryGetByIdWithDetails = vi.fn()
-const mockRepositoryGetExistingVote = vi.fn()
 const mockRepositoryGetPendingListings = vi.fn()
 const mockRepositoryGetPendingListingRiskCandidates = vi.fn()
 const mockRepositoryGetPendingListingsByIds = vi.fn()
@@ -94,16 +68,13 @@ const mockRepositoryGetVerifiedEmulatorIds = vi.fn()
 vi.mock('@/server/repositories/pc-listings.repository', () => ({
   PcListingsRepository: vi.fn().mockImplementation(function MockPcListingsRepository() {
     return {
-      create: mockRepositoryCreate,
       getById: mockRepositoryGetById,
       getByIdWithDetails: mockRepositoryGetByIdWithDetails,
-      getExistingVote: mockRepositoryGetExistingVote,
       getPendingListings: mockRepositoryGetPendingListings,
       getPendingListingRiskCandidates: mockRepositoryGetPendingListingRiskCandidates,
       getPendingListingsByIds: mockRepositoryGetPendingListingsByIds,
       getVerifiedEmulatorIds: mockRepositoryGetVerifiedEmulatorIds,
       list: vi.fn().mockResolvedValue({ pcListings: [], pagination: {} }),
-      getUserVote: vi.fn().mockResolvedValue(null),
     }
   }),
 }))
@@ -133,22 +104,6 @@ const VERIFICATION_ID = '00000000-0000-4000-a000-000000000050'
 
 function createMockPrisma() {
   const mockTx = {
-    trustActionLog: { findMany: vi.fn().mockResolvedValue([{ id: 'first-vote-action' }]) },
-    vote: { count: vi.fn().mockResolvedValue(0) },
-    pcListingVote: {
-      create: vi
-        .fn()
-        .mockResolvedValue({ id: 'vote-1', userId: USER_ID, pcListingId: LISTING_ID, value: true }),
-      delete: vi.fn().mockResolvedValue(undefined),
-      update: vi.fn().mockResolvedValue({
-        id: 'vote-1',
-        userId: USER_ID,
-        pcListingId: LISTING_ID,
-        value: false,
-      }),
-      findUnique: vi.fn().mockResolvedValue(null),
-      count: vi.fn().mockResolvedValue(1),
-    },
     pcListingCustomFieldValue: {
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       createMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -221,10 +176,9 @@ function createCaller(
   }
 }
 
-describe('pcListings trust integration', () => {
+describe('PC report router', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockRepositoryGetExistingVote.mockResolvedValue(null)
     mockRepositoryGetByIdWithDetails.mockResolvedValue(null)
     mockRepositoryGetVerifiedEmulatorIds.mockResolvedValue([])
     mockRepositoryGetPendingListings.mockResolvedValue({
@@ -296,134 +250,6 @@ describe('pcListings trust integration', () => {
         verifiedAt: verification.verifiedAt,
         notes: 'Runs well',
       })
-    })
-  })
-
-  describe('vote', () => {
-    it('calls handleListingVoteTrustEffects with listingType pc on new vote', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
-      await caller.vote({ pcListingId: LISTING_ID, value: true })
-
-      expect(mockHandleListingVoteTrustEffects).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: 'created',
-          currentValue: true,
-          previousValue: null,
-          userId: USER_ID,
-          listingId: LISTING_ID,
-          listingType: 'pc',
-          authorId: AUTHOR_ID,
-          tx: expect.any(Object),
-        }),
-      )
-    })
-
-    it('calls handleListingVoteTrustEffects with action deleted on vote toggle', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
-      // Simulate an existing upvote inside the transaction.
-      prisma.pcListingVote.findUnique.mockResolvedValue({
-        userId: USER_ID,
-        pcListingId: LISTING_ID,
-        value: true,
-      })
-
-      await caller.vote({ pcListingId: LISTING_ID, value: true })
-
-      expect(mockHandleListingVoteTrustEffects).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: 'deleted',
-          previousValue: true,
-          listingType: 'pc',
-        }),
-      )
-    })
-
-    it('fetches existingVote via the transaction client, not the repository', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
-
-      await caller.vote({ pcListingId: LISTING_ID, value: true })
-
-      expect(prisma.pcListingVote.findUnique).toHaveBeenCalledWith({
-        where: { userId_pcListingId: { userId: USER_ID, pcListingId: LISTING_ID } },
-        select: { value: true },
-      })
-      expect(prisma.$transaction.mock.invocationCallOrder[0]).toBeLessThan(
-        prisma.pcListingVote.findUnique.mock.invocationCallOrder[0],
-      )
-      expect(mockRepositoryGetExistingVote).not.toHaveBeenCalled()
-    })
-
-    it('records LISTING_VOTED on a new vote', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
-
-      await caller.vote({ pcListingId: LISTING_ID, value: true })
-
-      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(expect.anything(), {
-        listingId: LISTING_ID,
-        listingType: 'pc',
-        userId: USER_ID,
-        action: 'created',
-        value: true,
-      })
-    })
-
-    it('records LISTING_VOTED on a vote direction change', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
-      prisma.pcListingVote.findUnique.mockResolvedValue({
-        userId: USER_ID,
-        pcListingId: LISTING_ID,
-        value: true,
-      })
-
-      await caller.vote({ pcListingId: LISTING_ID, value: false })
-
-      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ action: 'updated', value: false }),
-      )
-    })
-
-    it('passes the deleted action on toggle-off, which records nothing', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
-      prisma.pcListingVote.findUnique.mockResolvedValue({
-        userId: USER_ID,
-        pcListingId: LISTING_ID,
-        value: true,
-      })
-
-      await caller.vote({ pcListingId: LISTING_ID, value: true })
-
-      expect(mockRecordReportVoteNotification).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ action: 'deleted' }),
-      )
-    })
-
-    it('creates a vote', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
-
-      await expect(caller.vote({ pcListingId: LISTING_ID, value: true })).resolves.toEqual({
-        userVote: true,
-      })
-      expect(prisma.pcListingVote.create).toHaveBeenCalled()
-    })
-
-    it('returns no vote after repeating the current vote', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.pcListing.findUnique.mockResolvedValue({ id: LISTING_ID, authorId: AUTHOR_ID })
-      prisma.pcListingVote.findUnique.mockResolvedValue({ value: false })
-
-      await expect(caller.vote({ pcListingId: LISTING_ID, value: false })).resolves.toEqual({
-        userVote: null,
-      })
-      expect(prisma.pcListingVote.delete).toHaveBeenCalled()
     })
   })
 

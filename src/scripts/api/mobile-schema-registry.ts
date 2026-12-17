@@ -6,6 +6,7 @@ import * as reportCommentSchemas from '@/features/reports/comments/shared/report
 import * as gameReportsSchemas from '@/features/reports/game-reports/shared/game-reports.schemas'
 import * as pcReportsSchemas from '@/features/reports/pc-reports/shared/pc-reports.schemas'
 import * as reportSchemas from '@/features/reports/shared/report.schemas'
+import * as reportVoteSchemas from '@/features/reports/votes/shared/report-vote.schemas'
 import * as commonSchemas from '@/schemas/common'
 import * as mobileSchemas from '@/schemas/mobile'
 import * as mobileAuthSchemas from '@/schemas/mobileAuth'
@@ -25,6 +26,7 @@ const schemaModules: Record<string, unknown>[] = [
   pcReportsSchemas,
   reportCommentSchemas,
   reportSchemas,
+  reportVoteSchemas,
 ]
 
 export function getMobileApiSchema(schemaName: string): z.ZodType | null {

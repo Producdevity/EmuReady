@@ -17,11 +17,13 @@ import {
   DeletedReportSchema,
   ReportIdSchema,
 } from '@/features/reports/shared/report.schemas'
-import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
+import {
+  ReportVoteResultSchema,
+  VoteHandheldReportSchema,
+} from '@/features/reports/votes/shared/report-vote.schemas'
 import { ResourceError } from '@/lib/errors'
 import {
   CreateListingSchema,
-  CreateVoteSchema,
   GetListingByIdSchema,
   GetListingForUserEditSchema,
   GetListingsSchema,
@@ -37,15 +39,11 @@ import {
   protectedProcedure,
   publicProcedure,
 } from '@/server/api/trpc'
-import { recordReportVoted } from '@/server/notifications/events/report-events'
-import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
+import { reportVotes } from '@/server/api/utils/report-votes'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
 import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
-import { isUserBanned } from '@/server/utils/query-builders'
-import { updateListingVoteCounts } from '@/server/utils/vote-counts'
-import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { roleIncludesRole } from '@/utils/permission-system'
-import { ApprovalStatus, Role, type Vote } from '@orm/client'
+import { ApprovalStatus, Role } from '@orm/client'
 
 export const coreRouter = createTRPCRouter({
   get: publicProcedure.input(GetListingsSchema).query(({ ctx, input }) =>
@@ -109,98 +107,15 @@ export const coreRouter = createTRPCRouter({
       ),
     ),
 
-  vote: protectedProcedure.input(CreateVoteSchema).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id
-
-    assertCanVoteOnReports({ isBanned: await isUserBanned(ctx.prisma, userId) })
-
-    const listing = await ctx.prisma.listing.findUnique({
-      where: { id: input.listingId },
-    })
-
-    if (!listing) return ResourceError.listing.notFound()
-
-    const userExists = await ctx.prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true },
-    })
-
-    if (!userExists) return ResourceError.user.notInDatabase(userId)
-
-    // Use a single transaction to avoid race conditions
-    const voteResult = await ctx.prisma.$transaction(async (tx) => {
-      // Check for existing vote with row-level lock (SELECT ... FOR UPDATE equivalent)
-      const existingVote = await tx.vote.findUnique({
-        where: { userId_listingId: { userId, listingId: input.listingId } },
-      })
-      await createUserBlockService(tx).assertCanVote(userId, [listing.authorId], {
-        existing: existingVote?.value ?? null,
-        next: input.value,
-      })
-
-      let result: {
-        vote: Pick<Vote, 'id' | 'value' | 'userId' | 'listingId'> | null
-        action: 'created' | 'updated' | 'deleted'
-        previousValue: boolean | null
-      }
-
-      if (!existingVote) {
-        // Create new vote
-        const newVote = await tx.vote.create({
-          data: { value: input.value, userId, listingId: input.listingId },
-        })
-
-        await updateListingVoteCounts(tx, input.listingId, 'create', input.value)
-
-        result = { vote: newVote, action: 'created', previousValue: null }
-      } else if (existingVote.value === input.value) {
-        await tx.vote.delete({
-          where: { userId_listingId: { userId, listingId: input.listingId } },
-        })
-
-        await updateListingVoteCounts(tx, input.listingId, 'delete', undefined, existingVote.value)
-
-        result = { vote: null, action: 'deleted', previousValue: existingVote.value }
-      } else {
-        const updatedVote = await tx.vote.update({
-          where: { userId_listingId: { userId, listingId: input.listingId } },
-          data: { value: input.value },
-        })
-
-        await updateListingVoteCounts(
-          tx,
-          input.listingId,
-          'update',
-          input.value,
-          existingVote.value,
-        )
-
-        result = { vote: updatedVote, action: 'updated', previousValue: existingVote.value }
-      }
-
-      await handleListingVoteTrustEffects({
-        tx,
-        action: result.action,
-        currentValue: input.value,
-        previousValue: result.previousValue,
-        userId,
-        listingId: input.listingId,
-        listingType: 'handheld',
-        authorId: listing.authorId,
-      })
-      await recordReportVoted(tx, {
-        listingId: input.listingId,
-        listingType: 'handheld',
-        userId,
-        action: result.action,
-        value: input.value,
-      })
-
-      return result
-    })
-
-    return voteResult.vote
-  }),
+  vote: protectedProcedure
+    .input(VoteHandheldReportSchema)
+    .output(ReportVoteResultSchema)
+    .mutation(({ ctx, input }) =>
+      reportVotes(ctx.prisma, 'handheld').vote(
+        { reportId: input.listingId, value: input.value },
+        ctx.session.user.id,
+      ),
+    ),
 
   performanceScales: publicProcedure.query(async ({ ctx }) =>
     ctx.prisma.performanceScale.findMany({ orderBy: { rank: 'asc' } }),

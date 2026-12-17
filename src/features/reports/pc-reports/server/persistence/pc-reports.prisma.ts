@@ -125,5 +125,3 @@ function mapHardware(hardware: {
 }): MobilePcReportRecord['cpu'] {
   return { id: hardware.id, modelName: hardware.modelName, brand: { name: hardware.brand.name } }
 }
-
-export const PC_REPORT_VOTE_TARGET_SELECT = { authorId: true } satisfies Prisma.PcListingSelect

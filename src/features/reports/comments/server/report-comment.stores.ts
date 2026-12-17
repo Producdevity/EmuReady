@@ -72,6 +72,14 @@ export class HandheldCommentStore extends ReportCommentStore<HandheldComment> {
     return new Map(votes.map((vote) => [vote.commentId, vote.value]))
   }
 
+  async votesOn(commentIds: string[], userId: string) {
+    const votes = await this.prisma.commentVote.findMany({
+      where: { userId, commentId: { in: commentIds } },
+      select: { commentId: true, value: true },
+    })
+    return new Map(votes.map((vote) => [vote.commentId, vote.value]))
+  }
+
   create(comment: NewComment) {
     return this.prisma.comment.create({
       data: {
@@ -191,6 +199,14 @@ export class PcCommentStore extends ReportCommentStore<PcComment> {
   async viewerVotes(reportId: string, viewerId: string) {
     const votes = await this.prisma.pcListingCommentVote.findMany({
       where: { userId: viewerId, comment: { pcListingId: reportId } },
+      select: { commentId: true, value: true },
+    })
+    return new Map(votes.map((vote) => [vote.commentId, vote.value]))
+  }
+
+  async votesOn(commentIds: string[], userId: string) {
+    const votes = await this.prisma.pcListingCommentVote.findMany({
+      where: { userId, commentId: { in: commentIds } },
       select: { commentId: true, value: true },
     })
     return new Map(votes.map((vote) => [vote.commentId, vote.value]))

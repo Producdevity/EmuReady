@@ -2061,7 +2061,7 @@
           "id"
         ]
       },
-      "VoteListingSchema": {
+      "VoteHandheldReportSchema": {
         "type": "object",
         "properties": {
           "listingId": {
@@ -2076,6 +2076,18 @@
         "required": [
           "listingId",
           "value"
+        ]
+      },
+      "ReportVoteResultSchema": {
+        "type": "object",
+        "properties": {
+          "userVote": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userVote"
         ]
       },
       "GetUserVoteSchema": {
@@ -3383,7 +3395,7 @@
           "nextCursor"
         ]
       },
-      "VotePcListingSchema": {
+      "VotePcReportSchema": {
         "type": "object",
         "properties": {
           "pcListingId": {
@@ -3398,18 +3410,6 @@
         "required": [
           "pcListingId",
           "value"
-        ]
-      },
-      "MobilePcReportVoteResultSchema": {
-        "type": "object",
-        "properties": {
-          "userVote": {
-            "type": "boolean",
-            "nullable": true
-          }
-        },
-        "required": [
-          "userVote"
         ]
       },
       "PcReportCommentsSchema": {
@@ -11822,8 +11822,8 @@
     },
     "/listings.vote": {
       "post": {
-        "summary": "Vote on a listing",
-        "description": "Vote on a listing",
+        "summary": "Vote on a Handheld report. Repeating the current vote removes it.",
+        "description": "Vote on a Handheld report. Repeating the current vote removes it.",
         "tags": [
           "listings"
         ],
@@ -11833,7 +11833,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VoteListingSchema"
+                "$ref": "#/components/schemas/VoteHandheldReportSchema"
               },
               "example": {
                 "listingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -11856,8 +11856,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from listings.vote"
+                          "$ref": "#/components/schemas/ReportVoteResultSchema"
                         }
                       }
                     }
@@ -11872,16 +11871,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from listings.vote",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
-                          }
+                          "userVote": null
                         }
                       }
                     }
@@ -14430,7 +14420,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VotePcListingSchema"
+                "$ref": "#/components/schemas/VotePcReportSchema"
               },
               "example": {
                 "pcListingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -14453,7 +14443,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/MobilePcReportVoteResultSchema"
+                          "$ref": "#/components/schemas/ReportVoteResultSchema"
                         }
                       }
                     }
