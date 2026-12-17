@@ -85,7 +85,7 @@ describe('listing games', () => {
     expect(titles(onlyPending.games)).toEqual(['mine'])
   })
 
-  it('lets admins see every game and filter by status and submitter, and attaches the submitter', async () => {
+  it('lets admins see every game and filter by status and submitter, with the submitter id and name', async () => {
     const system = await fixtures.createSystem()
     const admin = await fixtures.createUser({ role: Role.ADMIN })
     const submitter = await fixtures.createUser({ name: 'Submitter' })
@@ -108,9 +108,7 @@ describe('listing games', () => {
     expect(titles(all.games)).toEqual(['approved', 'pending', 'rejected'])
     expect(titles(rejected.games)).toEqual(['rejected'])
     expect(titles(bySubmitter.games)).toEqual(['pending'])
-    expect(bySubmitter.games[0]).toMatchObject({
-      submitter: { id: submitter.id, name: 'Submitter', email: submitter.email },
-    })
+    expect(bySubmitter.games[0]?.submitter).toEqual({ id: submitter.id, name: 'Submitter' })
   })
 
   it('does not expose submitters to moderators or regular users', async () => {
