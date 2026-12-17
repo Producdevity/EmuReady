@@ -8,7 +8,7 @@ import { UpdateListingUserSchema } from '@/schemas/listing'
 import { CreateListingBaseSchema, CreatePcListingBaseSchema } from '@/schemas/listingCreate'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { UpdatePcListingUserSchema } from '@/schemas/pcListing'
-import { ReportReason, ReportStatus, PcOs, NotificationType } from '@orm'
+import { ReportStatus, PcOs, NotificationType } from '@orm'
 
 const MOBILE_SEARCH_QUERY_MAX_LENGTH = 100
 const MOBILE_GAME_NAME_MAX_LENGTH = 120
@@ -328,12 +328,6 @@ export const VoteCommentSchema = z.object({
 
 export const GetUserVotesSchema = z.object({
   commentIds: z.array(z.uuid()).min(1).max(100),
-})
-
-export const ReportCommentSchema = z.object({
-  commentId: z.uuid(),
-  reason: z.enum(ReportReason),
-  description: z.string().max(1000).optional(),
 })
 
 export const UpdateProfileSchema = z.object({

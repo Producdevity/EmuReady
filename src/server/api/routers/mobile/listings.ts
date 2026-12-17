@@ -26,7 +26,6 @@ import {
   GetUserVotesSchema,
   MobileDeletedCommentSchema,
   MobileListingCommentSchema,
-  ReportCommentSchema,
   UpdateCommentSchema,
   UpdateListingSchema,
   VoteCommentSchema,
@@ -198,6 +197,9 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     )
   }),
 
+  /**
+   * Delete a Handheld report. Authors can delete their report only while it waits for review.
+   */
   delete: mobileProtectedProcedure
     .input(ReportIdSchema)
     .output(DeletedReportSchema)
@@ -534,33 +536,5 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       votes.forEach((vote) => (voteMap[vote.commentId] = vote.value))
 
       return voteMap
-    }),
-
-  /**
-   * Report a comment
-   */
-  reportComment: mobileProtectedProcedure
-    .input(ReportCommentSchema)
-    .mutation(async ({ ctx, input }) => {
-      // Check if comment exists
-      const comment = await ctx.prisma.comment.findUnique({
-        where: { id: input.commentId },
-        select: { id: true },
-      })
-
-      if (!comment) return ResourceError.comment.notFound()
-
-      // For now, return a success response since we don't have CommentReport model
-      // TODO: Implement when CommentReport model is added to schema
-      return {
-        id: `report-${input.commentId}-${Date.now()}`,
-        commentId: input.commentId,
-        reportedBy: ctx.session.user.id,
-        reason: input.reason,
-        description: input.description,
-        status: 'PENDING',
-        createdAt: new Date(),
-        message: 'Report submitted successfully. Admin will review it shortly.',
-      }
     }),
 })

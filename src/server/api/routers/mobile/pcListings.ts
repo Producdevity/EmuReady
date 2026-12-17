@@ -152,6 +152,9 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       ),
     ),
 
+  /**
+   * Create a PC report and return it as byId does.
+   */
   create: mobileProtectedProcedure
     .input(CreatePcListingSchema)
     .output(MobilePcReportDetailSchema)
@@ -165,6 +168,9 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       return createPcReportsService(ctx.prisma).detail(created.id, { id: user.id, role: user.role })
     }),
 
+  /**
+   * Delete a PC report. Authors can delete their report only while it waits for review.
+   */
   delete: mobileProtectedProcedure
     .input(ReportIdSchema)
     .output(DeletedReportSchema)

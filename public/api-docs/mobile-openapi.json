@@ -2035,7 +2035,20 @@
         ],
         "additionalProperties": false
       },
-      "DeleteListingSchema": {
+      "ReportIdSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "DeletedReportSchema": {
         "type": "object",
         "properties": {
           "id": {
@@ -2305,35 +2318,6 @@
         },
         "required": [
           "commentIds"
-        ]
-      },
-      "ReportCommentSchema": {
-        "type": "object",
-        "properties": {
-          "commentId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "reason": {
-            "type": "string",
-            "enum": [
-              "INAPPROPRIATE_CONTENT",
-              "SPAM",
-              "MISLEADING_INFORMATION",
-              "FAKE_LISTING",
-              "COPYRIGHT_VIOLATION",
-              "OTHER"
-            ]
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "commentId",
-          "reason"
         ]
       },
       "GetNotificationsSchema": {
@@ -11697,8 +11681,8 @@
     },
     "/listings.delete": {
       "post": {
-        "summary": "Delete a listing",
-        "description": "Delete a listing",
+        "summary": "Delete a Handheld report. Authors can delete their report only while it waits for review.",
+        "description": "Delete a Handheld report. Authors can delete their report only while it waits for review.",
         "tags": [
           "listings"
         ],
@@ -11708,7 +11692,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DeleteListingSchema"
+                "$ref": "#/components/schemas/ReportIdSchema"
               },
               "example": {
                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
@@ -11730,8 +11714,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from listings.delete"
+                          "$ref": "#/components/schemas/DeletedReportSchema"
                         }
                       }
                     }
@@ -11746,16 +11729,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from listings.delete",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
-                          }
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
                         }
                       }
                     }
@@ -13126,158 +13100,6 @@
                             "code": "BAD_REQUEST",
                             "httpStatus": 400,
                             "path": "listings.getUserCommentVotes",
-                            "zodError": {
-                              "formErrors": [
-                                "Required"
-                              ],
-                              "fieldErrors": {}
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized - Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TRPCError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden - Insufficient permissions",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TRPCError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found - Resource not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TRPCError"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TRPCError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "ClerkAuth": []
-          }
-        ]
-      }
-    },
-    "/listings.reportComment": {
-      "post": {
-        "summary": "Report a comment",
-        "description": "Report a comment",
-        "tags": [
-          "listings"
-        ],
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReportCommentSchema"
-              },
-              "example": {
-                "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-                "reason": "example"
-              }
-            }
-          },
-          "description": "Input data for mutation procedure."
-        },
-        "responses": {
-          "200": {
-            "description": "Successful tRPC response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "result": {
-                      "type": "object",
-                      "description": "tRPC result wrapper containing the actual response data",
-                      "properties": {
-                        "data": {
-                          "type": "object",
-                          "description": "Response data from listings.reportComment"
-                        }
-                      }
-                    }
-                  },
-                  "required": [
-                    "result"
-                  ]
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Successful response",
-                    "value": {
-                      "result": {
-                        "data": {
-                          "message": "Response from listings.reportComment",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request - Invalid input parameters or malformed JSON",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TRPCError"
-                },
-                "examples": {
-                  "invalidInput": {
-                    "summary": "Invalid input example",
-                    "value": {
-                      "error": {
-                        "json": {
-                          "message": "Input validation failed",
-                          "code": -32600,
-                          "data": {
-                            "code": "BAD_REQUEST",
-                            "httpStatus": 400,
-                            "path": "listings.reportComment",
                             "zodError": {
                               "formErrors": [
                                 "Required"
@@ -15525,8 +15347,8 @@
     },
     "/pcListings.create": {
       "post": {
-        "summary": "Create a new PC listing",
-        "description": "Create a new PC listing",
+        "summary": "Create a PC report and return it as byId does.",
+        "description": "Create a PC report and return it as byId does.",
         "tags": [
           "pcListings"
         ],
@@ -15564,8 +15386,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from pcListings.create"
+                          "$ref": "#/components/schemas/MobilePcReportDetailSchema"
                         }
                       }
                     }
@@ -15580,11 +15401,73 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from pcListings.create",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "gameId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "cpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "gpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "emulatorId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                          "os": "example",
+                          "osVersion": "example",
+                          "memorySize": 1,
+                          "notes": null,
+                          "createdAt": "example",
+                          "upVotes": 1,
+                          "downVotes": 1,
+                          "game": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "title": "example",
+                            "imageUrl": null,
+                            "system": {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "name": "example"
+                            }
+                          },
+                          "cpu": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "modelName": "example",
+                            "brand": {
+                              "name": "example"
+                            }
+                          },
+                          "gpu": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "modelName": "example",
+                            "brand": {
+                              "name": "example"
+                            }
+                          },
+                          "emulator": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": "example",
+                            "logo": null
+                          },
+                          "performance": {
+                            "id": 1,
+                            "label": "example",
+                            "rank": 1
+                          },
+                          "author": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": null,
+                            "profileImage": null
+                          },
+                          "status": "example",
+                          "userVote": null,
+                          "customFieldValues": [
+                            {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "value": "example",
+                              "customFieldDefinition": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "name": "example",
+                                "label": "example",
+                                "type": "example",
+                                "options": "example",
+                                "rangeUnit": null,
+                                "displayOrder": 1
+                              }
+                            }
+                          ]
                         }
                       }
                     }
@@ -15612,6 +15495,147 @@
                             "code": "BAD_REQUEST",
                             "httpStatus": 400,
                             "path": "pcListings.create",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ClerkAuth": []
+          }
+        ]
+      }
+    },
+    "/pcListings.delete": {
+      "post": {
+        "summary": "Delete a PC report. Authors can delete their report only while it waits for review.",
+        "description": "Delete a PC report. Authors can delete their report only while it waits for review.",
+        "tags": [
+          "pcListings"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIdSchema"
+              },
+              "example": {
+                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DeletedReportSchema"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "pcListings.delete",
                             "zodError": {
                               "formErrors": [
                                 "Required"
