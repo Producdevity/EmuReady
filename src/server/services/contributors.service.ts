@@ -9,7 +9,7 @@ export interface ContributionBreakdown {
   listings: number
   pcListings: number
   games: number
-  total: number // listings + pcListings
+  total: number
   lastContributionAt: Date | null
 }
 
@@ -194,11 +194,6 @@ export async function aggregateContributions(
   return contributionMap
 }
 
-/**
- * Get top contributors using TypedSQL.
- * Aggregates listings + pcListings for ranking (games tracked separately).
- * Excludes banned users at the database level.
- */
 export async function getTopContributorsRaw(
   prisma: PrismaRepositoryClient,
   timeframe: ContributorTimeframe,

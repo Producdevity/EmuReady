@@ -61,12 +61,7 @@ interface NullifiableDelegate {
   }) => Promise<{ count: number }>
 }
 
-/**
- * Updates `nullifiedAt` on a set of votes in serial batches of `BATCH_SIZE`.
- * Batching is serial within one delegate (avoids exhausting the connection pool);
- * the caller can run multiple `batchUpdateNullifiedAt` invocations in parallel
- * across different delegates (different tables) via `Promise.all`.
- */
+/** Serial within one table to keep connection-pool pressure bounded; callers run tables in parallel. */
 async function batchUpdateNullifiedAt<T extends VoteIdentifier>(
   delegate: NullifiableDelegate,
   votes: readonly T[],
@@ -210,7 +205,6 @@ export async function nullifyUserVotes(
 ): Promise<NullifyResult> {
   const { userId, adminUserId, reason, includeCommentVotes, headers } = params
 
-  // 1. Fetch all active votes by this user
   const [handheldVotes, pcVotes, commentVotes, pcCommentVotes] = await Promise.all([
     prisma.vote.findMany({
       where: { userId, nullifiedAt: null },
@@ -258,8 +252,6 @@ export async function nullifyUserVotes(
 
   const now = new Date()
 
-  // 2. Batch nullify votes — across different vote types in parallel,
-  //    serially batched within each type to keep connection-pool pressure bounded.
   await Promise.all([
     batchUpdateNullifiedAt(prisma.vote, handheldVotes, now),
     batchUpdateNullifiedAt(prisma.pcListingVote, pcVotes, now),
@@ -267,7 +259,6 @@ export async function nullifyUserVotes(
     batchUpdateNullifiedAt(prisma.pcListingCommentVote, pcCommentVotes, now),
   ])
 
-  // 3. Recalculate listing scores — parallel across distinct tables.
   const handheldListingIds = new Set(handheldVotes.map((v) => v.listingId))
   const pcListingIds = new Set(pcVotes.map((v) => v.pcListingId))
   const handheldCommentIds = new Set(commentVotes.map((v) => v.commentId))
@@ -280,15 +271,12 @@ export async function nullifyUserVotes(
     recalculateCommentScores(prisma, pcCommentIds, 'pc'),
   ])
 
-  // 4. Calculate and apply trust reversals
-  // Trust adjustments map: userId -> total adjustment
   const trustAdjustments = new Map<string, number>()
 
   const addAdjustment = (targetUserId: string, amount: number) => {
     trustAdjustments.set(targetUserId, (trustAdjustments.get(targetUserId) ?? 0) + amount)
   }
 
-  // Reverse listing vote trust for both handheld and PC
   for (const vote of handheldVotes) {
     const voterAction = vote.value ? TrustAction.UPVOTE : TrustAction.DOWNVOTE
     addAdjustment(userId, -TRUST_ACTIONS[voterAction].weight)
@@ -311,7 +299,6 @@ export async function nullifyUserVotes(
     }
   }
 
-  // Reverse comment vote trust for both handheld and PC
   for (const vote of commentVotes) {
     if (vote.comment.userId !== userId) {
       const action = vote.value
@@ -330,7 +317,6 @@ export async function nullifyUserVotes(
     }
   }
 
-  // Apply trust adjustments using TrustService for transaction participation
   const trustService = TrustService.inTransaction(prisma)
   const trustAdjustmentCount = await trustService.applyBulkManualAdjustments({
     adjustments: trustAdjustments,
@@ -338,7 +324,6 @@ export async function nullifyUserVotes(
     adminUserId,
   })
 
-  // 5. Audit log
   await logAudit(prisma, {
     actorId: adminUserId,
     action: AuditAction.NULLIFY_VOTES,
@@ -374,7 +359,6 @@ export async function restoreUserVotes(
 ): Promise<RestoreResult> {
   const { userId, adminUserId, reason, headers } = params
 
-  // 1. Fetch all nullified votes by this user
   const [handheldVotes, pcVotes, commentVotes, pcCommentVotes] = await Promise.all([
     prisma.vote.findMany({
       where: { userId, nullifiedAt: { not: null } },
@@ -416,7 +400,6 @@ export async function restoreUserVotes(
     }
   }
 
-  // 2. Clear nullifiedAt — parallel across vote types, serial batches within each type.
   await Promise.all([
     batchUpdateNullifiedAt(prisma.vote, handheldVotes, null),
     batchUpdateNullifiedAt(prisma.pcListingVote, pcVotes, null),
@@ -424,7 +407,6 @@ export async function restoreUserVotes(
     batchUpdateNullifiedAt(prisma.pcListingCommentVote, pcCommentVotes, null),
   ])
 
-  // 3. Recalculate scores — parallel across distinct tables.
   const handheldListingIds = new Set(handheldVotes.map((v) => v.listingId))
   const pcListingIds = new Set(pcVotes.map((v) => v.pcListingId))
   const handheldCommentIds = new Set(commentVotes.map((v) => v.commentId))
@@ -437,14 +419,12 @@ export async function restoreUserVotes(
     recalculateCommentScores(prisma, pcCommentIds, 'pc'),
   ])
 
-  // 4. Re-apply trust (inverse of nullification reversal = re-application)
   const trustAdjustments = new Map<string, number>()
 
   const addAdjustment = (targetUserId: string, amount: number) => {
     trustAdjustments.set(targetUserId, (trustAdjustments.get(targetUserId) ?? 0) + amount)
   }
 
-  // Re-apply listing vote trust for both handheld and PC
   for (const vote of handheldVotes) {
     const voterAction = vote.value ? TrustAction.UPVOTE : TrustAction.DOWNVOTE
     addAdjustment(userId, TRUST_ACTIONS[voterAction].weight)
@@ -467,7 +447,6 @@ export async function restoreUserVotes(
     }
   }
 
-  // Re-apply comment vote trust for both handheld and PC
   for (const vote of commentVotes) {
     if (vote.comment.userId !== userId) {
       const action = vote.value
@@ -493,7 +472,6 @@ export async function restoreUserVotes(
     adminUserId,
   })
 
-  // 5. Audit log
   await logAudit(prisma, {
     actorId: adminUserId,
     action: AuditAction.RESTORE_VOTES,

@@ -2,7 +2,6 @@ import { buildReportAuthorVisibilityFilter } from '@/server/utils/query-builders
 import { ApprovalStatus, type Prisma, type Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
-/** Approved Handheld Reports for the catalog compatibility scores. */
 export class ListingsRepository extends BaseRepository {
   static readonly includes = {
     forCompatibilityScoring: {
@@ -16,16 +15,6 @@ export class ListingsRepository extends BaseRepository {
     } satisfies Prisma.ListingInclude,
   } as const
 
-  /**
-   * Fetches device compatibility data for catalog integration (RetroCatalog)
-   * Returns all approved listings for a device with complete scoring metadata
-   *
-   * @param deviceId - Device UUID to fetch compatibility data for
-   * @param options - Additional query options
-   * @param options.systemIds - Filter results to specific system IDs
-   * @param options.userRole - User role for shadow ban filtering
-   * @returns Listings with all data needed for compatibility scoring
-   */
   async getDeviceCompatibilityData(
     deviceId: string,
     options?: {
@@ -38,12 +27,10 @@ export class ListingsRepository extends BaseRepository {
       status: ApprovalStatus.APPROVED,
     }
 
-    // Apply system filter if provided
     if (options?.systemIds && options.systemIds.length > 0) {
       where.game = { systemId: { in: options.systemIds } }
     }
 
-    // Apply shadow ban filtering
     const authorVisibility = buildReportAuthorVisibilityFilter(options?.userRole)
     where.AND = [
       authorVisibility ?? { OR: [{ authorId: null }, { author: { trustScore: { gte: 0 } } }] },
@@ -56,17 +43,6 @@ export class ListingsRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Get compatibility data for all devices with a specific SoC
-   * Used for SoC fallback when device-specific data is insufficient
-   *
-   * @param socId - SoC UUID to fetch listings for
-   * @param excludeDeviceId - Device ID to exclude (to avoid duplicate data)
-   * @param options - Additional query options
-   * @param options.systemIds - Filter results to specific system IDs
-   * @param options.userRole - User role for shadow ban filtering
-   * @returns Listings from other devices with the same SoC
-   */
   async getSocCompatibilityData(
     socId: string,
     excludeDeviceId: string,
@@ -83,12 +59,10 @@ export class ListingsRepository extends BaseRepository {
       },
     }
 
-    // Apply system filter if provided
     if (options?.systemIds && options.systemIds.length > 0) {
       where.game = { systemId: { in: options.systemIds } }
     }
 
-    // Apply shadow ban filtering
     const authorVisibility = buildReportAuthorVisibilityFilter(options?.userRole)
     where.AND = [
       authorVisibility ?? { OR: [{ authorId: null }, { author: { trustScore: { gte: 0 } } }] },

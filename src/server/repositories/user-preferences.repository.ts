@@ -23,11 +23,6 @@ const SETTINGS_FIELDS = {
   followedGamesVisible: true,
 } satisfies Prisma.UserSettingsSelect
 
-/**
- * Repository for User Preferences data access.
- * Settings are stored in the UserSettings 1:1 model.
- * Bio and device/soc preferences remain on/associated with User.
- */
 export class UserPreferencesRepository extends BaseRepository {
   static readonly selects = {
     preferences: {
@@ -134,7 +129,6 @@ export class UserPreferencesRepository extends BaseRepository {
 
       if (!user) throw ResourceError.user.notFound()
 
-      // Build settings update data
       const settingsData: Record<string, boolean> = {}
       if (input.defaultToUserDevices !== undefined) {
         settingsData.defaultToUserDevices = input.defaultToUserDevices
@@ -173,7 +167,6 @@ export class UserPreferencesRepository extends BaseRepository {
         settingsData.followedGamesVisible = input.followedGamesVisible
       }
 
-      // Atomic: bio update + settings upsert + re-read in a single transaction
       return this.prisma.$transaction(async (tx) => {
         if (input.bio !== undefined) {
           await tx.user.update({

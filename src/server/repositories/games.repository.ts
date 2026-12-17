@@ -17,7 +17,6 @@ function hasSteamAppId(metadata: unknown): metadata is { steamAppId: string } {
   )
 }
 
-// Repository filters that match the schema plus internal fields
 export interface GameFilters {
   systemId?: string | null
   search?: string | null
@@ -36,7 +35,6 @@ export interface GameFilters {
 }
 
 export class GamesRepository extends BaseRepository {
-  // Static query shapes for this repository
   static readonly includes = {
     minimal: {
       system: { select: { id: true, name: true } },
@@ -161,9 +159,6 @@ export class GamesRepository extends BaseRepository {
       },
     } satisfies Prisma.GameSelect,
   } as const
-
-  // Type aliases for cleaner method signatures - using proper type declarations
-  // These are compile-time only types, not runtime values
 
   async list(filters: GameFilters = {}): Promise<{
     games: (
@@ -448,9 +443,7 @@ export class GamesRepository extends BaseRepository {
   }
 
   /**
-   * Batch lookup games by Steam App IDs with their listings
-   * Optimized for large batches (up to 1000 Steam App IDs)
-   * Uses hybrid matching strategy: metadata → exact name → normalized name
+   * Matches by metadata first, then exact name, then normalized name.
    *
    * @param steamAppIdToName - Map of Steam App ID to Steam App Name
    * @param options - Query options
@@ -470,16 +463,13 @@ export class GamesRepository extends BaseRepository {
   ) {
     const { emulatorName, maxListingsPerGame = 1, showNsfw = false } = options
 
-    // Extract all Steam App names for the WHERE clause
     const steamAppNames = Array.from(steamAppIdToName.values())
 
-    // Normalize Steam app names for fallback matching
     const normalizedNamesMap = new Map<string, string>()
     for (const [appId, name] of steamAppIdToName.entries()) {
       normalizedNamesMap.set(normalizeGameTitle(name), appId)
     }
 
-    // Build WHERE clause for efficient batch query
     // Note: We can't filter by JSON metadata in the WHERE clause efficiently
     // So we'll fetch all games matching names and filter by metadata after
     const where: Prisma.GameWhereInput = {
@@ -490,7 +480,6 @@ export class GamesRepository extends BaseRepository {
       },
     }
 
-    // Build listings filter (for handheld devices only)
     const listingsWhere = andWhere<Prisma.ListingWhereInput>(
       {
         status: ApprovalStatus.APPROVED,
@@ -506,12 +495,11 @@ export class GamesRepository extends BaseRepository {
       hiddenAuthorsWhere(options.hiddenUserIds ?? []),
     )
 
-    // Single optimized query for all games with their listings
     const games = await this.prisma.game.findMany({
       where,
       select: {
         ...GamesRepository.selects.mobile,
-        metadata: true, // Include metadata for Steam App ID extraction
+        metadata: true,
         listings: {
           where: listingsWhere,
           select: {
@@ -580,26 +568,21 @@ export class GamesRepository extends BaseRepository {
       },
     })
 
-    // Create lookup maps for efficient matching
     const gamesBySteamAppId = new Map<string, (typeof games)[0]>()
     const gamesByTitle = new Map<string, (typeof games)[0]>()
     const gamesByNormalizedTitle = new Map<string, (typeof games)[0]>()
 
     for (const game of games) {
-      // Check for Steam App ID in metadata using type guard
       if (hasSteamAppId(game.metadata)) {
         gamesBySteamAppId.set(game.metadata.steamAppId, game)
       }
 
-      // Index by title (exact match)
       gamesByTitle.set(game.title, game)
 
-      // Index by normalized title
       const normalizedTitle = normalizeGameTitle(game.title)
       gamesByNormalizedTitle.set(normalizedTitle, game)
     }
 
-    // Build result array with matched games
     const results: {
       steamAppId: string
       game: (typeof games)[0] | null
@@ -607,7 +590,6 @@ export class GamesRepository extends BaseRepository {
     }[] = []
 
     for (const [steamAppId, steamAppName] of steamAppIdToName.entries()) {
-      // Try Strategy 1: Metadata lookup
       if (gamesBySteamAppId.has(steamAppId)) {
         results.push({
           steamAppId,
@@ -617,7 +599,6 @@ export class GamesRepository extends BaseRepository {
         continue
       }
 
-      // Try Strategy 2: Exact name match
       if (gamesByTitle.has(steamAppName)) {
         results.push({
           steamAppId,
@@ -627,7 +608,6 @@ export class GamesRepository extends BaseRepository {
         continue
       }
 
-      // Try Strategy 3: Normalized name match
       const normalizedName = normalizeGameTitle(steamAppName)
       if (gamesByNormalizedTitle.has(normalizedName)) {
         results.push({
@@ -638,7 +618,6 @@ export class GamesRepository extends BaseRepository {
         continue
       }
 
-      // No match found
       results.push({
         steamAppId,
         game: null,

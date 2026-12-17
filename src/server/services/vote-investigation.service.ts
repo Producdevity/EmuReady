@@ -157,7 +157,6 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
     }
   }
 
-  // Sort combined results
   results.sort((a, b) => {
     const dir = sortDirection === 'asc' ? 1 : -1
     if (sortField === 'listingTitle') {
@@ -176,7 +175,6 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
         ? totalHandheld
         : totalPc
 
-  // For combined results, apply pagination manually
   const paginatedResults = listingType === 'all' ? results.slice(offset, offset + limit) : results
 
   return {
@@ -231,7 +229,6 @@ export async function getVotesOnAuthorListings(
     }),
   ])
 
-  // Group by voter
   const voterMap = new Map<
     string,
     {
@@ -335,7 +332,6 @@ export async function analyzeVotePatterns(
     }),
   ])
 
-  // Unify votes for analysis
   const allVotes: {
     value: boolean
     createdAt: Date
@@ -360,7 +356,6 @@ export async function analyzeVotePatterns(
     })
   }
 
-  // Sort by creation time
   allVotes.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
 
   const now = new Date()
@@ -373,7 +368,6 @@ export async function analyzeVotePatterns(
   const votesLast24h = allVotes.filter((v) => v.createdAt >= oneDayAgo).length
   const votesLast7d = allVotes.filter((v) => v.createdAt >= sevenDaysAgo).length
 
-  // Calculate average votes per day
   let averageVotesPerDay = 0
   if (totalVotes > 0) {
     const firstVoteDate = allVotes[0].createdAt
@@ -384,7 +378,6 @@ export async function analyzeVotePatterns(
     averageVotesPerDay = Math.round((totalVotes / daysSinceFirst) * 100) / 100
   }
 
-  // Analyze targeted authors
   const authorVoteMap = new Map<
     string,
     { authorName: string | null; total: number; downvotes: number }
@@ -412,10 +405,8 @@ export async function analyzeVotePatterns(
     .sort((a, b) => b.downvotes - a.downvotes)
     .slice(0, 20)
 
-  // Detect patterns
   const flags: VotePatternFlag[] = []
 
-  // RAPID_VOTING: >10 votes in a 5-minute window
   if (allVotes.length > 10) {
     const WINDOW_MS = 5 * 60 * 1000
     for (let i = 0; i <= allVotes.length - 11; i++) {
@@ -435,7 +426,6 @@ export async function analyzeVotePatterns(
     }
   }
 
-  // SINGLE_AUTHOR_TARGETING: >50% of downvotes on one author
   if (downvotes > 2) {
     for (const author of targetedAuthors) {
       const downvoteConcentration = downvotes > 0 ? author.downvotes / downvotes : 0
@@ -450,7 +440,6 @@ export async function analyzeVotePatterns(
     }
   }
 
-  // ALL_DOWNVOTES: >90% downvotes AND total > 5
   if (totalVotes > 5) {
     const downvotePercentage = downvotes / totalVotes
     if (downvotePercentage > 0.9) {
@@ -462,7 +451,6 @@ export async function analyzeVotePatterns(
     }
   }
 
-  // HIGH_VOLUME: >30 votes in 24 hours
   if (votesLast24h > 30) {
     flags.push({
       type: 'HIGH_VOLUME',

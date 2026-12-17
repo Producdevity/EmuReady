@@ -16,7 +16,6 @@ export class ReleasesRepository extends BaseRepository {
     sizeBytes: bigint | number
     notes?: string | null
   }) {
-    // Ensure unique (channel, versionCode)
     const dup = await this.prisma.release.findFirst({
       where: { channel: data.channel, versionCode: data.versionCode },
       select: { id: true },

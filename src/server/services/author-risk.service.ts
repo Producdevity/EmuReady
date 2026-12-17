@@ -52,10 +52,6 @@ interface VoteStats {
   votesLast24h: number
 }
 
-/**
- * Counts active reports (PENDING or UNDER_REVIEW) per author across both
- * handheld and PC listing types using a TypedSQL query.
- */
 async function batchGetAuthorReportStats(
   prisma: PrismaClient,
   authorIds: string[],
@@ -71,11 +67,6 @@ async function batchGetAuthorReportStats(
   return reportCountMap
 }
 
-/**
- * Computes vote statistics per author (total votes, downvote ratio, 24h volume)
- * across both handheld and PC listing votes using a TypedSQL query with
- * FILTER clauses for conditional aggregation.
- */
 async function batchCheckVoteFlags(
   prisma: PrismaClient,
   authorIds: string[],
@@ -99,10 +90,6 @@ async function batchCheckVoteFlags(
   return voteStatsMap
 }
 
-/**
- * Identifies authors with no approved listings across both handheld and PC
- * listing types using a TypedSQL query.
- */
 async function batchCheckNewAuthors(
   prisma: PrismaClient,
   authorIds: string[],
@@ -180,7 +167,6 @@ export async function computeAuthorRiskProfiles(
   for (const authorId of uniqueIds) {
     const signals: AuthorRiskSignal[] = []
 
-    // ACTIVE_BAN
     const bans = existingBans.get(authorId)
     if (bans && bans.length > 0) {
       const reason = bans[0].reason
@@ -195,7 +181,6 @@ export async function computeAuthorRiskProfiles(
       )
     }
 
-    // ACTIVE_REPORTS
     const reportCount = reportStats.get(authorId) ?? 0
     if (reportCount >= 6) {
       signals.push(
@@ -226,7 +211,6 @@ export async function computeAuthorRiskProfiles(
       )
     }
 
-    // SUSPICIOUS_VOTING
     const votes = voteStats.get(authorId)
     if (votes) {
       if (votes.totalVotes > 5) {
@@ -272,7 +256,6 @@ export async function computeAuthorRiskProfiles(
       }
     }
 
-    // NEW_AUTHOR
     if (newAuthors.has(authorId)) {
       signals.push(
         createSignal(
@@ -284,7 +267,6 @@ export async function computeAuthorRiskProfiles(
       )
     }
 
-    // NEGATIVE_TRUST_SCORE
     const trustScore = trustScores.get(authorId) ?? 0
     // TODO(EMU-149): calibrate these thresholds against account history.
     if (trustScore < -50) {
@@ -316,7 +298,6 @@ export async function computeAuthorRiskProfiles(
       )
     }
 
-    // PREVIOUSLY_REJECTED
     const rejectedCount = rejectionCounts.get(authorId) ?? 0
     // TODO(EMU-149): weigh rejections against approved contributions.
     if (rejectedCount >= 6) {
