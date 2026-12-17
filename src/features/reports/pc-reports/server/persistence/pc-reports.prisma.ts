@@ -1,4 +1,5 @@
 import { type z } from 'zod'
+import { type WithViewerState } from '@/features/reports/list/server/report-viewer-state.repository'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import { type PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import type {
@@ -12,6 +13,7 @@ const HARDWARE_SELECT = { id: true, modelName: true, brand: { select: { name: tr
 export const MOBILE_PC_REPORT_SELECT = {
   id: true,
   gameId: true,
+  authorId: true,
   cpuId: true,
   gpuId: true,
   emulatorId: true,
@@ -38,7 +40,7 @@ export type MobilePcReportRecord = Prisma.PcListingGetPayload<{
 }>
 
 export function mapMobilePcReport(
-  record: MobilePcReportRecord,
+  record: WithViewerState<MobilePcReportRecord>,
 ): z.output<typeof MobilePcReportSchema> {
   return {
     id: record.id,
@@ -60,6 +62,8 @@ export function mapMobilePcReport(
     emulator: record.emulator,
     performance: record.performance,
     author: record.author,
+    userVote: record.userVote,
+    isVerifiedDeveloper: record.isVerifiedDeveloper,
   }
 }
 
@@ -85,6 +89,7 @@ export function mapMobilePcReportDetail(
     upVotes: record.upVotes,
     downVotes: record.downVotes,
     userVote: record.userVote,
+    isVerifiedDeveloper: record.isVerifiedDeveloper,
     game: {
       id: record.game.id,
       title: record.game.title,

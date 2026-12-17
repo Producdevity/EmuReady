@@ -1,4 +1,5 @@
 import { type z } from 'zod'
+import { ReportViewerStateRepository } from '@/features/reports/list/server/report-viewer-state.repository'
 import { ResourceError } from '@/lib/errors'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
@@ -25,6 +26,7 @@ export class PcReportsService {
     private readonly repository: PcReportsRepository,
     private readonly pcListings: PcListingsRepository,
     private readonly userBlocks: UserBlockRepository,
+    private readonly viewerState: ReportViewerStateRepository,
   ) {}
 
   async page(
@@ -51,8 +53,9 @@ export class PcReportsService {
       take: input.limit,
     })
 
+    const records = await this.viewerState.annotate('pc', result.records, viewer.id)
     return {
-      listings: result.records.map(mapMobilePcReport),
+      listings: records.map(mapMobilePcReport),
       pagination: paginate({ total: result.total, page: input.page, limit: input.limit }),
     }
   }
@@ -77,5 +80,6 @@ export function createPcReportsService(prisma: PrismaRepositoryClient): PcReport
     new PcReportsRepository(prisma),
     new PcListingsRepository(prisma),
     new UserBlockRepository(prisma),
+    new ReportViewerStateRepository(prisma),
   )
 }

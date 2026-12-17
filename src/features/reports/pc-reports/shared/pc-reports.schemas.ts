@@ -67,6 +67,8 @@ export const MobilePcReportSchema = z.object({
       profileImage: z.string().nullable(),
     })
     .nullable(),
+  userVote: z.boolean().nullable(),
+  isVerifiedDeveloper: z.boolean(),
 })
 
 export const MobilePcReportsPageSchema = z.object({
@@ -76,7 +78,6 @@ export const MobilePcReportsPageSchema = z.object({
 
 export const MobilePcReportDetailSchema = MobilePcReportSchema.omit({ commentCount: true }).extend({
   status: z.enum(ApprovalStatus),
-  userVote: z.boolean().nullable(),
   customFieldValues: z.array(
     z.object({
       id: z.uuid(),
