@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import http from '@/rest/http'
 import {
   hasActivePledgeForCampaign,
   hasPaidOnceForCampaign,
@@ -7,7 +6,9 @@ import {
   patreonFetchIdentity,
 } from './patreon.service'
 
-vi.mock('@/rest/http', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
+const httpGet = vi.hoisted(() => vi.fn())
+
+vi.mock('@/rest/http', () => ({ default: { get: httpGet, post: vi.fn() } }))
 
 const CAMPAIGN_ID = 'emuready'
 
@@ -62,7 +63,7 @@ describe('Patreon membership', () => {
 describe('Patreon identity', () => {
   it('returns the identity and its stored copy', async () => {
     const body = { data: { id: 'patron-1', attributes: {} }, ...identityWith(CAMPAIGN_ID, {}) }
-    vi.mocked(http.get).mockResolvedValueOnce({ status: 200, data: body })
+    httpGet.mockResolvedValueOnce({ status: 200, data: body })
 
     const result = await patreonFetchIdentity('token')
 
@@ -73,7 +74,7 @@ describe('Patreon identity', () => {
   it.each([null, 'text', { included: 'none' }])(
     'refuses an identity answer it cannot read: %j',
     async (body) => {
-      vi.mocked(http.get).mockResolvedValueOnce({ status: 200, data: body })
+      httpGet.mockResolvedValueOnce({ status: 200, data: body })
 
       await expect(patreonFetchIdentity('token')).rejects.toBeInstanceOf(PatreonError)
     },
