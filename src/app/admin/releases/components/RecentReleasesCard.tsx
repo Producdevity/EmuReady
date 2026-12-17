@@ -22,7 +22,10 @@ export default function RecentReleasesCard() {
       await utils.adminReleases.list.invalidate({})
     },
   })
-  const publishLatest = api.adminReleases.publishLatest.useMutation()
+  const publishLatest = api.adminReleases.publishLatest.useMutation({
+    onSuccess: () => toast.success('latest.json updated'),
+    onError: (error) => toast.error(`Failed to publish: ${getErrorMessage(error)}`),
+  })
 
   const copyToClipboard = (text: string, label: string, id: string) => {
     navigator.clipboard
@@ -87,18 +90,7 @@ export default function RecentReleasesCard() {
                         variant="outline"
                         size="sm"
                         icon={Rocket}
-                        onClick={() =>
-                          publishLatest
-                            .mutateAsync({
-                              channel: r.channel as 'stable' | 'beta',
-                              versionCode: r.versionCode,
-                              versionName: r.versionName,
-                              fileKey: r.fileKey,
-                              fileSha256: r.fileSha256,
-                              sizeBytes: Number(r.sizeBytes),
-                            })
-                            .catch(console.error)
-                        }
+                        onClick={() => publishLatest.mutate({ id: r.id })}
                         isLoading={publishLatest.isPending}
                       >
                         Publish

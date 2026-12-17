@@ -25,16 +25,9 @@ export const AdminGetUploadUrlSchema = AdminCreateReleaseSchema.pick({
   fileName: z.string().optional(),
 })
 
-export const AdminPublishLatestSchema = AdminCreateReleaseSchema.pick({
-  channel: true,
-  versionCode: true,
-  versionName: true,
-}).extend({
-  fileKey: z.string().min(1),
-  fileSha256: z.string().min(32),
-  sizeBytes: z.number().int().positive(),
-  notesUrl: z.url().optional(),
-})
+export const AdminPublishLatestSchema = z.object({ id: z.uuid() })
+
+export const AdminCreateReleaseOutputSchema = z.object({ id: z.uuid() })
 
 export const AdminDeleteReleaseSchema = z.object({
   id: z.uuid(),
@@ -49,7 +42,4 @@ export const AdminDeleteReleaseOutputSchema = z.object({
 
 export const AdminUploadUrlOutputSchema = z.object({ key: z.string(), url: z.string() })
 
-export const AdminPublishLatestOutputSchema = z.object({
-  ok: z.literal(true),
-  latestUrl: z.string(),
-})
+export const AdminPublishLatestOutputSchema = z.object({ latestUrl: z.string() })

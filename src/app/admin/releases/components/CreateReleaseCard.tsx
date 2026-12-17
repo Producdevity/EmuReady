@@ -88,27 +88,18 @@ export default function CreateReleaseCard() {
 
   const handleCreate = async () => {
     try {
-      const vc = Number(versionCode)
-      const sb = Number(sizeBytes)
-      await createMutation.mutateAsync({
+      const release = await createMutation.mutateAsync({
         channel,
-        versionCode: vc,
+        versionCode: Number(versionCode),
         versionName,
         fileKey,
         fileSha256,
-        sizeBytes: sb,
+        sizeBytes: Number(sizeBytes),
         notes: notes || undefined,
       })
 
       if (autoPublish) {
-        await publishLatest.mutateAsync({
-          channel,
-          versionCode: vc,
-          versionName,
-          fileKey,
-          fileSha256,
-          sizeBytes: sb,
-        })
+        await publishLatest.mutateAsync({ id: release.id })
       }
 
       setVersionCode('')

@@ -29,7 +29,7 @@ vi.mock('@/lib/api', () => ({
       delete: {
         useMutation: () => ({ mutateAsync: mocks.deleteRelease, isPending: false }),
       },
-      publishLatest: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
+      publishLatest: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
     },
   },
 }))
