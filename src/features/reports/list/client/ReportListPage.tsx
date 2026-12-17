@@ -234,7 +234,7 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
 
   if (props.isError) {
     return (
-      <div className="p-8 text-center text-red-500">Failed to load {kind.title.toLowerCase()}.</div>
+      <div className="p-8 text-center text-red-500">Failed to load {kind.title}.</div>
     )
   }
 

@@ -47,6 +47,7 @@ function listedReport() {
 const kinds = [
   {
     kind: 'Handheld',
+    title: 'Handheld Reports',
     page: ListingsPage,
     listPath: 'listings.get',
     listKey: 'listings',
@@ -61,6 +62,7 @@ const kinds = [
   },
   {
     kind: 'PC',
+    title: 'PC Reports',
     page: PcListingsPage,
     listPath: 'pcListings.get',
     listKey: 'pcListings',
@@ -208,5 +210,14 @@ describe.each(kinds)('$kind report list', (kind) => {
     openPage()
 
     expect(await screen.findByText('No reports found matching the criteria.')).toBeInTheDocument()
+  })
+
+  it('says so when the reports cannot be loaded', async () => {
+    list.mockImplementation(() => {
+      throw new Error('Database unavailable')
+    })
+    openPage()
+
+    expect(await screen.findByText(`Failed to load ${kind.title}.`)).toBeInTheDocument()
   })
 })
