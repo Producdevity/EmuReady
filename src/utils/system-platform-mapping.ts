@@ -1,18 +1,3 @@
-/**
- * @fileoverview System to Platform ID Mapping Utilities
- *
- * This module provides functions to map EmuReady gaming system records to external
- * game database platform IDs (IGDB, TGDB, RAWG). It supports both direct key-based
- * mapping and fallback name-based matching for legacy compatibility.
- *
- * The mapping system uses PLATFORM_MAPPINGS constants which define the relationship
- * between EmuReady system keys and external platform IDs. New systems should be
- * added to both the system seeder and PLATFORM_MAPPINGS constants.
- *
- * @see {@link PLATFORM_MAPPINGS} for the complete mapping configuration
- * @see {@link /prisma/seeders/systemsSeeder.ts} for system database records
- */
-
 import { PLATFORM_MAPPINGS, type PlatformKey } from '@/data/constants'
 
 export function systemNameToPlatformKey(systemName: string): PlatformKey | null {
@@ -29,12 +14,10 @@ export function systemNameToPlatformKey(systemName: string): PlatformKey | null 
     return 'pico_8'
   }
 
-  // Microsoft Windows/PC
   if (normalized.includes('windows') || normalized.includes('pc') || normalized === 'win') {
     return 'microsoft_windows'
   }
 
-  // Microsoft Xbox
   if (
     normalized.includes('xbox series') ||
     normalized.includes('series x') ||
@@ -52,7 +35,6 @@ export function systemNameToPlatformKey(systemName: string): PlatformKey | null 
     return 'microsoft_xbox'
   }
 
-  // Nintendo
   if (normalized.includes('switch 2')) {
     return 'nintendo_switch_2'
   }
@@ -101,7 +83,6 @@ export function systemNameToPlatformKey(systemName: string): PlatformKey | null 
     return 'nintendo_gb'
   }
 
-  // Sony PlayStation
   if (normalized.includes('playstation 5') || normalized.includes('ps5')) {
     return 'sony_playstation_5'
   }
@@ -133,7 +114,6 @@ export function systemNameToPlatformKey(systemName: string): PlatformKey | null 
     return 'sony_playstation'
   }
 
-  // Sega
   if (normalized.includes('dreamcast')) {
     return 'sega_dreamcast'
   }
@@ -153,13 +133,11 @@ export function systemNameToPlatformKey(systemName: string): PlatformKey | null 
 export function getIGDBPlatformId(
   systemOrName: string | { key?: string | null; name: string },
 ): number | null {
-  // If it's a system object with a key, use that directly
   if (typeof systemOrName === 'object' && systemOrName.key) {
     const platformKey = systemOrName.key as PlatformKey
     return PLATFORM_MAPPINGS.igdb[platformKey] ?? null
   }
 
-  // Otherwise, use name mapping as fallback
   const systemName = typeof systemOrName === 'string' ? systemOrName : systemOrName.name
   const platformKey = systemNameToPlatformKey(systemName)
   if (!platformKey) return null

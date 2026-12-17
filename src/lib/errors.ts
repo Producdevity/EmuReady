@@ -1,6 +1,3 @@
-/**
- * @documentation /docs/ERROR_HANDLING.md
- */
 import { TRPCError } from '@trpc/server'
 import {
   HUMAN_VERIFICATION_ACTION,
@@ -40,32 +37,26 @@ export type AppErrorCode = (typeof APP_ERROR_CODES)[keyof typeof APP_ERROR_CODES
 export type ErrorCode = keyof typeof ERROR_CODES
 
 export const ERROR_MESSAGES = {
-  // Authentication & Authorization
   FORBIDDEN: 'You do not have permission to perform this action',
   INSUFFICIENT_PERMISSIONS: 'You do not have sufficient permissions',
   NOT_AUTHENTICATED: 'You must be logged in to perform this action',
   UNAUTHORIZED: 'You must be logged in to perform this action',
 
-  // Resource errors
   ALREADY_EXISTS: 'A resource with this identifier already exists',
   NOT_FOUND: 'The requested resource was not found',
 
-  // Validation errors
   INVALID_INPUT: 'The provided input is invalid',
   MISSING_REQUIRED_FIELD: 'A required field is missing',
 
-  // Business logic errors
   OPERATION_NOT_ALLOWED: 'This operation is not allowed',
   RESOURCE_IN_USE: 'Cannot delete resource as it is currently in use',
   TOO_MANY_REQUESTS: 'Rate limit exceeded. Please try again later.',
 
-  // System errors
   DATABASE_ERROR: 'A database error occurred',
   EXTERNAL_SERVICE_ERROR: 'An external service error occurred',
 } as const
 
 export class AppError {
-  // Authentication & Authorization
   static notAuthenticated(message?: string): never {
     throw new TRPCError({
       code: ERROR_CODES.UNAUTHORIZED,
@@ -108,7 +99,6 @@ export class AppError {
     throw new TRPCError({ code: ERROR_CODES.FORBIDDEN, message })
   }
 
-  // Resource errors
   static notFound(resource?: string): never {
     const message = resource ? `${resource} not found` : ERROR_MESSAGES.NOT_FOUND
 
@@ -131,7 +121,6 @@ export class AppError {
     throw new TRPCError({ code: ERROR_CODES.CONFLICT, message, cause })
   }
 
-  // Validation errors
   static badRequest(message?: string, cause?: Record<string, unknown>): never {
     throw new TRPCError({
       code: ERROR_CODES.BAD_REQUEST,
@@ -161,7 +150,6 @@ export class AppError {
     })
   }
 
-  // Business logic errors
   static resourceInUse(resource: string, count?: number): never {
     const message = count
       ? `Cannot delete ${resource} that is used in ${count} records`
@@ -223,7 +211,6 @@ export class AppError {
     })
   }
 
-  // System errors
   static internalError(message?: string, cause?: Error): never {
     throw new TRPCError({
       code: ERROR_CODES.INTERNAL_SERVER_ERROR,
@@ -243,7 +230,6 @@ export class AppError {
     throw new TRPCError({ code: ERROR_CODES.INTERNAL_SERVER_ERROR, message, cause })
   }
 
-  // Generic error thrower with custom code and message
   static custom(code: ErrorCode, message: string): never {
     throw new TRPCError({ code: ERROR_CODES[code], message })
   }

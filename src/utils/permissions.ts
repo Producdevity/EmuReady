@@ -24,9 +24,7 @@ export function canEditComment(
   currentUserId?: string,
 ): boolean {
   if (!currentUserId || !commentUserId) return false
-  // Moderators and above can edit any comment
   if (hasRolePermission(userRole, Role.MODERATOR)) return true
-  // Users can edit their own comments
   return commentUserId === currentUserId
 }
 
@@ -36,9 +34,7 @@ export function canDeleteComment(
   currentUserId?: string,
 ): boolean {
   if (!currentUserId || !commentUserId) return false
-  // Moderators and above can delete any comment (for offensive/inappropriate content)
   if (hasRolePermission(userRole, Role.MODERATOR)) return true
-  // Users can delete their own comments
   return commentUserId === currentUserId
 }
 

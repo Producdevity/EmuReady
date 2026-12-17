@@ -12,12 +12,10 @@ export const localeMap: Record<string, Locale> = {
 }
 
 export function getLocale(): Locale {
-  // Check if we're in browser environment
   if (typeof window !== 'undefined' && navigator?.language) {
     const lang = first(navigator.language.split('-')) ?? 'en'
     return localeMap[lang] ?? localeMap.en
   }
-  // Server fallback
   return localeMap.en
 }
 

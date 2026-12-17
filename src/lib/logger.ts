@@ -1,10 +1,5 @@
 import * as Sentry from '@sentry/nextjs'
 
-/**
- * Centralized logging utility that integrates with Sentry
- * Use this instead of console.log/error for better observability
- */
-
 type LogMessage = Parameters<typeof console.log>[0]
 type LogExtra = Parameters<typeof console.log>[1]
 

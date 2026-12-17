@@ -30,7 +30,6 @@ function getServerSnapshot() {
   return 0
 }
 
-/** The part of the screen that the on-screen keyboard leaves visible. */
 export function useVisibleViewport() {
   return {
     height: useSyncExternalStore(subscribe, getHeight, getServerSnapshot),

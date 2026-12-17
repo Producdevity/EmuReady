@@ -3,7 +3,6 @@ export type CsvCell = string | number | boolean | null | undefined | Date
 function escapeCell(v: CsvCell): string {
   const raw = v instanceof Date ? v.toISOString() : (v ?? '')
   const s = String(raw)
-  // Escape quotes by doubling them; wrap in quotes if it contains comma, quote, or newline
   const needsQuote = /[",\n]/.test(s)
   const escaped = s.replace(/"/g, '""')
   return needsQuote ? `"${escaped}"` : escaped

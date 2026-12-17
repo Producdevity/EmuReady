@@ -2,7 +2,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 
 const KEY_PREFIX = 'ERK'
 const KEY_SEPARATOR = '.'
-const PREFIX_BYTE_LENGTH = 6 // 12 hex characters
+const PREFIX_BYTE_LENGTH = 6
 const SALT_BYTE_LENGTH = 16
 const HASH_LENGTH = 64
 

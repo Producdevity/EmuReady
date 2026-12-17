@@ -28,19 +28,15 @@ describe('useDebouncedValue', () => {
 
       expect(result.current).toBe('initial')
 
-      // Change the value
       rerender({ value: 'updated', delay: 500 })
 
-      // Should still be the old value
       expect(result.current).toBe('initial')
 
-      // Fast forward time but not enough to trigger
       act(() => {
         vi.advanceTimersByTime(300)
       })
       expect(result.current).toBe('initial')
 
-      // Fast forward to trigger debounce
       act(() => {
         vi.advanceTimersByTime(200)
       })
@@ -61,17 +57,14 @@ describe('useDebouncedValue', () => {
         vi.advanceTimersByTime(300)
       })
 
-      // Change again before timer fires
       rerender({ value: 'second', delay: 500 })
 
       act(() => {
         vi.advanceTimersByTime(300)
       })
 
-      // Should still be initial value
       expect(result.current).toBe('initial')
 
-      // Now wait full duration
       act(() => {
         vi.advanceTimersByTime(200)
       })
@@ -91,7 +84,6 @@ describe('useDebouncedValue', () => {
 
       rerender({ value: 'updated', delay: 0 })
 
-      // With zero delay, it should update immediately on next tick
       act(() => {
         vi.advanceTimersByTime(0)
       })
@@ -214,7 +206,7 @@ describe('useDebouncedValue', () => {
         rerender({ value: null, delay: 300 })
       })
 
-      expect(result.current).toBe('initial') // Should still be initial, not debounced yet
+      expect(result.current).toBe('initial')
 
       act(() => {
         vi.advanceTimersByTime(300)
@@ -243,7 +235,6 @@ describe('useDebouncedValue', () => {
         },
       )
 
-      // Simulate rapid typing
       for (let i = 1; i <= 10; i++) {
         rerender({ value: i, delay: 300 })
         act(() => {
@@ -251,10 +242,8 @@ describe('useDebouncedValue', () => {
         })
       }
 
-      // Should still be initial value
       expect(result.current).toBe(0)
 
-      // Wait for debounce to trigger
       act(() => {
         vi.advanceTimersByTime(300)
       })
@@ -272,7 +261,6 @@ describe('useDebouncedValue', () => {
 
       rerender({ value: 'updated', delay: 100 })
 
-      // Wait for the new shorter delay
       act(() => {
         vi.advanceTimersByTime(100)
       })
@@ -290,7 +278,6 @@ describe('useDebouncedValue', () => {
         },
       )
 
-      // Simulate user typing "hello"
       const searchTerms = ['h', 'he', 'hel', 'hell', 'hello']
 
       searchTerms.forEach((term) => {
@@ -300,10 +287,8 @@ describe('useDebouncedValue', () => {
         })
       })
 
-      // Should still be empty (original value)
       expect(result.current).toBe('')
 
-      // Complete the debounce
       act(() => {
         vi.advanceTimersByTime(300)
       })
@@ -318,7 +303,6 @@ describe('useDebouncedValue', () => {
         },
       })
 
-      // Simulate rapid filter changes
       rerender({
         filters: { category: 'electronics', price: { min: 0, max: 100 } },
       })
@@ -339,13 +323,11 @@ describe('useDebouncedValue', () => {
         filters: { category: 'electronics', price: { min: 50, max: 300 } },
       })
 
-      // Should still have original filters
       expect(result.current).toEqual({
         category: 'all',
         price: { min: 0, max: 100 },
       })
 
-      // Wait for debounce
       act(() => {
         vi.advanceTimersByTime(500)
       })

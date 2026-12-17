@@ -211,14 +211,12 @@ describe('filterNullAndEmpty', () => {
 
     const result = filterNullAndEmpty(input)
 
-    // Original object should not be mutated
     expect(input).toEqual({
       name: 'test',
       value: null,
       active: true,
     })
 
-    // Result should be a new object
     expect(result).not.toBe(input)
   })
 })

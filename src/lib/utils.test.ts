@@ -21,7 +21,6 @@ describe('cn utility function', () => {
   })
 
   it('should merge Tailwind classes and resolve conflicts', () => {
-    // twMerge should handle conflicting Tailwind classes
     expect(cn('px-2 py-1', 'px-4')).toBe('py-1 px-4')
     expect(cn('text-red-500', 'text-blue-500')).toBe('text-blue-500')
   })
@@ -66,7 +65,6 @@ describe('cn utility function', () => {
 
   it('should resolve conflicting margin/padding classes', () => {
     expect(cn('m-2', 'm-4')).toBe('m-4')
-    // twMerge keeps all padding classes when they don't conflict
     expect(cn('p-2', 'px-4', 'py-2')).toBe('p-2 px-4 py-2')
   })
 
@@ -85,7 +83,6 @@ describe('cn utility function', () => {
   })
 
   it('should handle duplicate classes', () => {
-    // clsx preserves order and doesn't deduplicate non-conflicting classes
     expect(cn('class1', 'class2', 'class1')).toBe('class1 class2 class1')
   })
 

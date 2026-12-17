@@ -13,7 +13,6 @@ const UserSchema = z.object({ id: z.number(), name: z.string() })
 const NumbersSchema = z.array(z.number())
 const NullishSchema = z.null().optional()
 
-// Mock localStorage
 const localStorageMock = (() => {
   let store: Record<string, string> = {}
 
@@ -194,27 +193,21 @@ describe('useLocalStorage', () => {
 
   describe('error handling', () => {
     it('should handle JSON parse errors gracefully', () => {
-      // Mock console.error to suppress expected error logs
       const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-      // Set invalid JSON in localStorage
       localStorageMock.setItem('test-key', 'invalid-json{')
 
       const { result } = renderHook(() => useLocalStorage('test-key', 'fallback', StringSchema))
 
-      // Should fall back to initial value
       const [value] = result.current
       expect(value).toBe('fallback')
 
-      // Restore console.error
       consoleErrorSpy.mockRestore()
     })
 
     it('should handle localStorage setItem errors', () => {
-      // Mock console.warn to suppress expected error logs
       const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-      // Create a proper spy that can be restored
       const originalSetItem = localStorageMock.setItem
       const setItemSpy = vi.spyOn(localStorageMock, 'setItem')
       setItemSpy.mockImplementation(() => {
@@ -230,17 +223,14 @@ describe('useLocalStorage', () => {
         })
       }).toThrow('localStorage save error')
 
-      // Restore the original implementation
       setItemSpy.mockRestore()
       localStorageMock.setItem = originalSetItem
       consoleWarnSpy.mockRestore()
     })
 
     it('should handle localStorage getItem errors during hydration', () => {
-      // Mock console.error to suppress expected error logs
       const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-      // Create a proper spy that can be restored
       const originalGetItem = localStorageMock.getItem
       const getItemSpy = vi.spyOn(localStorageMock, 'getItem')
       getItemSpy.mockImplementation(() => {
@@ -249,11 +239,9 @@ describe('useLocalStorage', () => {
 
       const { result } = renderHook(() => useLocalStorage('test-key', 'fallback', StringSchema))
 
-      // Should fall back to initial value
       const [value] = result.current
       expect(value).toBe('fallback')
 
-      // Restore the original implementation
       getItemSpy.mockRestore()
       localStorageMock.getItem = originalGetItem
       consoleErrorSpy.mockRestore()
@@ -300,10 +288,8 @@ describe('useLocalStorage', () => {
 
   describe('SSR compatibility', () => {
     it('should handle server-side rendering', () => {
-      // Mock console.error to suppress expected error logs
       const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-      // Test behavior when hook initializes without localStorage access
       const originalLocalStorage = global.localStorage
       Object.defineProperty(global, 'localStorage', {
         value: undefined,
@@ -315,7 +301,6 @@ describe('useLocalStorage', () => {
       const [value] = result.current
       expect(value).toBe('ssr-value')
 
-      // Restore localStorage
       Object.defineProperty(global, 'localStorage', {
         value: originalLocalStorage,
         configurable: true,
@@ -326,7 +311,6 @@ describe('useLocalStorage', () => {
 
   describe('hydration behavior', () => {
     it('should update value after hydration if localStorage has different value', () => {
-      // Clear any existing mocks
       vi.clearAllMocks()
       localStorageMock.clear()
 
@@ -336,7 +320,6 @@ describe('useLocalStorage', () => {
         useLocalStorage('test-key', 'initial-value', StringSchema),
       )
 
-      // Force re-render to trigger hydration effect
       rerender()
 
       const [value] = result.current
@@ -344,10 +327,8 @@ describe('useLocalStorage', () => {
     })
 
     it('should handle hydration with corrupted localStorage data', () => {
-      // Mock console.error to suppress expected error logs
       const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-      // Clear any existing mocks
       vi.clearAllMocks()
       localStorageMock.clear()
 
@@ -381,7 +362,6 @@ describe('useLocalStorage', () => {
 
       const [value] = result.current
 
-      // TypeScript should enforce the correct type
       expect(value.id).toBe(1)
       expect(value.name).toBe('John')
 

@@ -279,7 +279,6 @@ export async function translateText(
   const target = toLang ?? getUserLocale()
   const source = fromLang ?? (await detectLanguage(text)).detectedLanguage
 
-  // No need to request if languages already match
   if (source === target) {
     return {
       translatedText: text,
@@ -349,15 +348,12 @@ export async function shouldShowTranslation(text: string): Promise<boolean> {
   const detection = await detectLanguage(text)
   const userLocale = getUserLocale()
 
-  // Only show translation for high-confidence non-English detection
-  // AND when the detected language is different from user's locale
   return (
     !detection.isEnglish && detection.confidence > 0.8 && detection.detectedLanguage !== userLocale
   )
 }
 
 export function getLanguageName(isoCode: string): string {
-  // Find the language name by looking for the ISO code in our supported languages
   const languageEntry = Object.values(SUPPORTED_LANGUAGES).find(
     ({ code }) => code === isoCode.toLowerCase(),
   )
