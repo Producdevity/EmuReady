@@ -10,6 +10,7 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import {
   ApprovalStatus,
   NotificationEventType,
+  NotificationSubjectType,
   ReportReason,
   ReportStatus,
   Role,
@@ -104,6 +105,7 @@ async function createPcReport(authorId: string, status: ApprovalStatus) {
 const kinds = [
   {
     kind: 'handheld' as const,
+    subjectType: NotificationSubjectType.LISTING,
     reportIdKey: 'listingId',
     createReport: createHandheldReport,
     flag: (user: User, reportId: string, description?: string) =>
@@ -126,6 +128,7 @@ const kinds = [
   },
   {
     kind: 'pc' as const,
+    subjectType: NotificationSubjectType.PC_LISTING,
     reportIdKey: 'pcListingId',
     createReport: createPcReport,
     flag: (user: User, reportId: string, description?: string) =>
@@ -297,6 +300,41 @@ describe.each(kinds)('$kind report flags', (kind) => {
         status: ApprovalStatus.APPROVED,
       }),
     ])
+  })
+
+  it('notifies about the rejection and the resolved flag with their details', async () => {
+    const { reporter, reportId, flagId } = await flaggedReport()
+
+    await kind.moderate(moderator).updateStatus({
+      id: flagId,
+      status: ReportStatus.RESOLVED,
+      reviewNotes: 'Fabricated results',
+    })
+
+    const events = await db.notificationEvent.findMany({
+      where: { subjectId: reportId },
+      select: { type: true, actorId: true, subjectType: true, params: true },
+    })
+    expect(events).toEqual(
+      expect.arrayContaining([
+        {
+          type: NotificationEventType.LISTING_REJECTED,
+          actorId: moderator.id,
+          subjectType: kind.subjectType,
+          params: { reason: 'Fabricated results' },
+        },
+        {
+          type: NotificationEventType.ABUSE_REPORT_RESOLVED,
+          actorId: moderator.id,
+          subjectType: kind.subjectType,
+          params: {
+            abuseReportId: flagId,
+            reporterId: reporter.id,
+            status: ReportStatus.RESOLVED,
+          },
+        },
+      ]),
+    )
   })
 
   it('keeps the rejection when the cache refresh fails', async () => {
@@ -488,6 +526,62 @@ describe('flags against one author', () => {
         .createCaller(appContext(null))
         .checkUserHasReports({ userId: reporter.id }),
     ).toEqual({ hasReports: false, reportCount: 0 })
+  })
+})
+
+describe('flag counts for one author', () => {
+  const moderate = () => listingReportsRouter.createCaller(moderation(moderator))
+
+  it('is zero for an author nobody flagged', async () => {
+    const author = await fixtures.createUser()
+    await createHandheldReport(author.id, ApprovalStatus.APPROVED)
+
+    expect(await moderate().getUserReportStats({ userId: author.id })).toEqual({
+      totalReports: 0,
+      reportedListingsCount: 0,
+    })
+    expect(
+      await listingReportsRouter.createCaller(context(author)).checkUserHasReports({
+        userId: author.id,
+      }),
+    ).toEqual({ hasReports: false, reportCount: 0 })
+  })
+
+  it('counts flags on PC Reports when no Handheld Report was flagged', async () => {
+    const author = await fixtures.createUser()
+    const reportId = await createPcReport(author.id, ApprovalStatus.APPROVED)
+    for (let index = 0; index < 4; index += 1) {
+      await kinds[1].flag(await fixtures.createUser(), reportId)
+    }
+
+    expect(await moderate().getUserReportStats({ userId: author.id })).toEqual({
+      totalReports: 4,
+      reportedListingsCount: 1,
+    })
+  })
+
+  it.each(Object.values(ReportStatus))('counts a flag that is %s', async (status) => {
+    const author = await fixtures.createUser()
+    const reportId = await createHandheldReport(author.id, ApprovalStatus.APPROVED)
+    const flag = await kinds[0].flag(await fixtures.createUser(), reportId)
+    if (status !== ReportStatus.PENDING) await moderate().updateStatus({ id: flag.id, status })
+
+    expect(await moderate().getUserReportStats({ userId: author.id })).toEqual({
+      totalReports: 1,
+      reportedListingsCount: 1,
+    })
+  })
+
+  it("ignores flags on other authors' reports", async () => {
+    const author = await fixtures.createUser()
+    const other = await fixtures.createUser()
+    await createHandheldReport(author.id, ApprovalStatus.APPROVED)
+    await kinds[0].flag(
+      await fixtures.createUser(),
+      await createHandheldReport(other.id, ApprovalStatus.APPROVED),
+    )
+
+    expect((await moderate().getUserReportStats({ userId: author.id })).totalReports).toBe(0)
   })
 })
 
