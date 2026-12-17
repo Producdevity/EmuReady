@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://www.emuready.com">
-    <img src="https://img.shields.io/badge/🌐_Visit-EmuReady.com-blue?style=for-the-badge" alt="Visit EmuReady">
+    <img src="https://img.shields.io/badge/Visit-EmuReady.com-blue?style=for-the-badge" alt="Visit EmuReady">
   </a>
   <a href="https://discord.gg/CYhCzApXav">
     <img src="https://img.shields.io/badge/Discord-Join_Community-7289DA?style=for-the-badge&logo=discord&logoColor=white" alt="Discord">
@@ -21,7 +21,7 @@
     <img src="https://img.shields.io/github/actions/workflow/status/Producdevity/emuready/ci.yml?style=flat-square&logo=github&label=CI/CD" alt="CI/CD Status">
   </a>
   <!-- Code Quality -->
-  <a href="https://github.com/Producdevity/emuready/blob/main/LICENSE">
+  <a href="https://github.com/Producdevity/emuready/blob/staging/LICENSE">
     <img src="https://img.shields.io/github/license/Producdevity/emuready?style=flat-square&label=License" alt="License">
   </a>
   <a href="https://github.com/Producdevity/emuready/search?l=typescript">
@@ -88,7 +88,7 @@ Production site: [www.emuready.com](https://www.emuready.com)
 
 ---
 
-**Compatibility Listings Page Screenshot**
+**Compatibility Reports Page Screenshot**
 
 <img src="https://github.com/user-attachments/assets/400c48d4-6340-4a60-8d86-f996a35f1bf4" width="48%">&nbsp;&nbsp;&nbsp;<img src="https://github.com/user-attachments/assets/4ca1c1de-3616-4c25-81b9-ad80f8a69458" width="48%">
 
