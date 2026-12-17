@@ -245,7 +245,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       handheldReportComments(ctx.prisma).create({
         reportId: input.listingId,
         content: input.content,
-        userId: ctx.session.user.id,
+        actor: ctx.session.user,
         parentId: input.parentId,
         challengeMode: 'block',
         headers: ctx.headers,
@@ -288,9 +288,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   voteComment: mobileProtectedProcedure
     .input(VoteReportCommentSchema)
     .output(CommentVoteResultSchema)
-    .mutation(({ ctx, input }) =>
-      handheldReportComments(ctx.prisma).vote(input, ctx.session.user.id),
-    ),
+    .mutation(({ ctx, input }) => handheldReportComments(ctx.prisma).vote(input, ctx.session.user)),
 
   /**
    * Get user votes for multiple comments

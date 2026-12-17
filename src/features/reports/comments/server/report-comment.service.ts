@@ -41,7 +41,7 @@ interface CommentActor {
 interface CreateCommentInput {
   reportId: string
   content: string
-  userId: string
+  actor: CommentActor
   parentId?: string | null
   challengeMode: 'challenge' | 'block'
   humanVerificationToken?: string
@@ -114,7 +114,8 @@ export class ReportCommentService<Comment extends ThreadComment> {
   }
 
   async create(input: CreateCommentInput): Promise<Comment> {
-    const report = await this.requireReport(input.reportId)
+    const report = await this.requireVisibleReport(input.reportId, input.actor)
+    const userId = input.actor.id
     const parentId = input.parentId ?? null
     let replyChainAuthorIds: string[] = []
     if (parentId) {
@@ -123,13 +124,13 @@ export class ReportCommentService<Comment extends ThreadComment> {
       replyChainAuthorIds = threadAuthorIds(await this.store.threadNodes(input.reportId), parentId)
     }
 
-    await this.blocks.assertCanInteract(input.userId, [report.authorId, ...replyChainAuthorIds])
-    if (!(await this.store.userExists(input.userId))) {
-      return ResourceError.user.notInDatabase(input.userId)
+    await this.blocks.assertCanInteract(userId, [report.authorId, ...replyChainAuthorIds])
+    if (!(await this.store.userExists(userId))) {
+      return ResourceError.user.notInDatabase(userId)
     }
     await checkSpamContent({
       prisma: this.prisma,
-      userId: input.userId,
+      userId,
       content: input.content,
       entityType: this.store.spamEntityType,
       challengeMode: input.challengeMode,
@@ -139,7 +140,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
 
     const comment = {
       reportId: input.reportId,
-      userId: input.userId,
+      userId,
       content: input.content,
       parentId,
     }
@@ -193,7 +194,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
     if (comment.reportId !== input.reportId) {
       return AppError.badRequest('Comment does not belong to this report')
     }
-    const report = await this.requireReport(input.reportId)
+    const report = await this.requireVisibleReport(input.reportId, input.actor)
     if (!(await this.canManagePins(input.actor, report))) {
       return ResourceError.comment.noPermission('pin')
     }
@@ -213,7 +214,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
   }
 
   async unpin(input: { reportId: string; actor: CommentActor }): Promise<{ success: true }> {
-    const report = await this.requireReport(input.reportId)
+    const report = await this.requireVisibleReport(input.reportId, input.actor)
     if (!report.pinnedCommentId) return ResourceError.comment.notPinned()
     if (!(await this.canManagePins(input.actor, report))) {
       return ResourceError.comment.noPermission('unpin')
@@ -231,11 +232,12 @@ export class ReportCommentService<Comment extends ThreadComment> {
 
   async vote(
     input: { commentId: string; value: boolean | null },
-    voterId: string,
+    voter: CommentActor,
   ): Promise<z.output<typeof CommentVoteResultSchema>> {
+    const voterId = voter.id
     assertCanVoteOnReports({ isBanned: await this.store.isBanned(voterId) })
     const comment = await this.requireComment(input.commentId)
-    const report = await this.requireReport(comment.reportId)
+    const report = await this.requireVisibleReport(comment.reportId, voter)
 
     return this.store.transaction(async (store) => {
       const replyChainAuthorIds = threadAuthorIds(await store.threadNodes(report.id), comment.id)

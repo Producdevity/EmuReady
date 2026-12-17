@@ -119,7 +119,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
       pcReportComments(ctx.prisma).create({
         reportId: input.pcListingId,
         content: input.content,
-        userId: ctx.session.user.id,
+        actor: ctx.session.user,
         parentId: input.parentId,
         challengeMode: 'block',
         headers: ctx.headers,
@@ -146,7 +146,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
   voteComment: mobileProtectedProcedure
     .input(VoteReportCommentSchema)
     .output(CommentVoteResultSchema)
-    .mutation(({ ctx, input }) => pcReportComments(ctx.prisma).vote(input, ctx.session.user.id)),
+    .mutation(({ ctx, input }) => pcReportComments(ctx.prisma).vote(input, ctx.session.user)),
 
   /**
    * Create a PC report and return it as byId does.

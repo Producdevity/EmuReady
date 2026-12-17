@@ -477,6 +477,28 @@ describe.each(['web', 'mobile'] as const)('%s report comments', (kind) => {
         ).rejects.toThrow('Cannot interact with this user')
       })
 
+      it('lets only the author and moderators comment on a pending report', async () => {
+        state.reports[reportType].get(fixtures.REPORT_ID)!.status = ApprovalStatus.PENDING
+
+        await expect(comments.create(alice, { content: 'Works' })).rejects.toMatchObject({
+          code: 'NOT_FOUND',
+        })
+        expect(checkSpamContent).not.toHaveBeenCalled()
+        await expect(comments.create(author, { content: 'Works' })).resolves.toBeDefined()
+        await expect(comments.create(moderator, { content: 'Works' })).resolves.toBeDefined()
+      })
+
+      it('lets only moderators comment on a rejected report', async () => {
+        state.reports[reportType].get(fixtures.REPORT_ID)!.status = ApprovalStatus.REJECTED
+
+        for (const actor of [alice, author]) {
+          await expect(comments.create(actor, { content: 'Works' })).rejects.toMatchObject({
+            code: 'NOT_FOUND',
+          })
+        }
+        await expect(comments.create(moderator, { content: 'Works' })).resolves.toBeDefined()
+      })
+
       it('refuses a comment on a report that does not exist', async () => {
         state.reports[reportType].clear()
 
@@ -628,6 +650,13 @@ describe.each(['web', 'mobile'] as const)('%s report comments', (kind) => {
           action: 'created',
           value: true,
         })
+      })
+
+      it('treats a comment on a report the voter may not open as missing', async () => {
+        state.reports[reportType].get(fixtures.REPORT_ID)!.status = ApprovalStatus.REJECTED
+
+        await expect(comments.vote(alice, ROOT, true)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+        expect(state.votes[reportType].size).toBe(0)
       })
 
       it('refuses a shadow-banned voter before writing', async () => {

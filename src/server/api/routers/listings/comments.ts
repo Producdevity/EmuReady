@@ -24,7 +24,7 @@ export const commentsRouter = createTRPCRouter({
       handheldReportComments(ctx.prisma).create({
         reportId: input.listingId,
         content: input.content,
-        userId: ctx.session.user.id,
+        actor: ctx.session.user,
         parentId: input.parentId,
         challengeMode: 'challenge',
         humanVerificationToken: input.humanVerificationToken,
@@ -56,9 +56,7 @@ export const commentsRouter = createTRPCRouter({
   vote: protectedProcedure
     .input(VoteReportCommentSchema)
     .output(CommentVoteResultSchema)
-    .mutation(({ ctx, input }) =>
-      handheldReportComments(ctx.prisma).vote(input, ctx.session.user.id),
-    ),
+    .mutation(({ ctx, input }) => handheldReportComments(ctx.prisma).vote(input, ctx.session.user)),
 
   pinComment: protectedProcedure
     .input(PinHandheldCommentSchema)
