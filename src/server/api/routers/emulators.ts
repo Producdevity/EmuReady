@@ -2,9 +2,12 @@ import { AppError, ResourceError } from '@/lib/errors'
 import {
   CreateEmulatorSchema,
   DeleteEmulatorSchema,
+  EmulatorOutputSchema,
+  EmulatorsOutputSchema,
   GetEmulatorByIdSchema,
   GetEmulatorsSchema,
   GetVerifiedDevelopersForEmulatorSchema,
+  TrendingEmulatorsOutputSchema,
   UpdateEmulatorSchema,
   UpdateSupportedSystemsSchema,
 } from '@/schemas/emulator'
@@ -27,31 +30,37 @@ export const emulatorsRouter = createTRPCRouter({
     return repository.stats()
   }),
 
-  trending: publicProcedure.query(async ({ ctx }) => {
+  trending: publicProcedure.output(TrendingEmulatorsOutputSchema).query(async ({ ctx }) => {
     const repository = new EmulatorsRepository(ctx.prisma)
     return repository.getTrending(8)
   }),
 
-  get: publicProcedure.input(GetEmulatorsSchema).query(async ({ ctx, input }) => {
-    const repository = new EmulatorsRepository(ctx.prisma)
-    return repository.list({
-      search: input?.search,
-      systemId: input?.systemId,
-      hasPcReports: input?.hasPcReports,
-      limit: input?.limit,
-      offset: input?.offset,
-      page: input?.page,
-      sortField: input?.sortField,
-      sortDirection: input?.sortDirection,
-    })
-  }),
+  get: publicProcedure
+    .input(GetEmulatorsSchema)
+    .output(EmulatorsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new EmulatorsRepository(ctx.prisma)
+      return repository.list({
+        search: input?.search,
+        systemId: input?.systemId,
+        hasPcReports: input?.hasPcReports,
+        limit: input?.limit,
+        offset: input?.offset,
+        page: input?.page,
+        sortField: input?.sortField,
+        sortDirection: input?.sortDirection,
+      })
+    }),
 
-  byId: publicProcedure.input(GetEmulatorByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new EmulatorsRepository(ctx.prisma)
-    const emulator = await repository.byId(input.id)
+  byId: publicProcedure
+    .input(GetEmulatorByIdSchema)
+    .output(EmulatorOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new EmulatorsRepository(ctx.prisma)
+      const emulator = await repository.byId(input.id)
 
-    return emulator ?? ResourceError.emulator.notFound()
-  }),
+      return emulator ?? ResourceError.emulator.notFound()
+    }),
 
   getForAdmin: accessAdminPanelProcedure.input(GetEmulatorsSchema).query(async ({ ctx, input }) => {
     const repository = new EmulatorsRepository(ctx.prisma)

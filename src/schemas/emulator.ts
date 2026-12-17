@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { SortDirectionSchema } from '@/schemas/common'
-import { refinePaginationOffset } from '@/schemas/pagination'
+import { CustomFieldDefinitionRecordSchema } from '@/schemas/customFieldDefinition'
+import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 
 export const EmulatorSortField = z.enum(['name', 'systemCount', 'listingCount'])
 
@@ -49,3 +50,76 @@ export const UpdateSupportedSystemsSchema = z.object({
   emulatorId: z.uuid(),
   systemIds: z.array(z.uuid()),
 })
+
+const EmulatorRecordSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  logo: z.string().nullable(),
+  description: z.string().nullable(),
+  repositoryUrl: z.string().nullable(),
+  officialUrl: z.string().nullable(),
+  androidGithubRepoUrl: z.string().nullable(),
+})
+
+const EmulatorSystemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  key: z.string().nullable(),
+})
+
+const VerifiedDeveloperSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  user: z.object({
+    id: z.string(),
+    name: z.string().nullable(),
+    profileImage: z.string().nullable(),
+  }),
+})
+
+const EmulatorListItemSchema = EmulatorRecordSchema.extend({
+  systems: z.array(EmulatorSystemSchema),
+  verifiedDevelopers: z.array(VerifiedDeveloperSchema),
+  _count: z.object({ listings: z.number().int(), systems: z.number().int() }),
+})
+
+// The input accepts any integer limit and page, so the derived values are unbounded too.
+const EmulatorPaginationResultSchema = PaginationResultSchema.extend({
+  pages: z.number().int(),
+  page: z.number().int(),
+  offset: z.number().int(),
+  limit: z.number().int(),
+})
+
+export const EmulatorsOutputSchema = z.object({
+  emulators: z.array(EmulatorListItemSchema),
+  pagination: EmulatorPaginationResultSchema,
+})
+
+export const EmulatorOutputSchema = EmulatorListItemSchema.extend({
+  customFieldDefinitions: z.array(CustomFieldDefinitionRecordSchema),
+  _count: z.object({
+    listings: z.number().int(),
+    systems: z.number().int(),
+    customFieldDefinitions: z.number().int(),
+  }),
+})
+
+export const TrendingEmulatorsOutputSchema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    logo: z.string().nullable(),
+    description: z.string().nullable(),
+    systems: z.array(z.string()),
+    listingCount: z.number().int(),
+  }),
+)
+
+const MobileEmulatorSchema = EmulatorRecordSchema.extend({
+  systems: z.array(EmulatorSystemSchema),
+  _count: z.object({ listings: z.number().int() }),
+})
+
+export const MobileEmulatorsOutputSchema = z.array(MobileEmulatorSchema)
+export const MobileEmulatorOutputSchema = MobileEmulatorSchema.nullable()

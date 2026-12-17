@@ -45,6 +45,14 @@ export class EmulatorsRepository extends BaseRepository {
     select: { id: true, name: true, key: true },
   } as const
 
+  private static readonly VERIFIED_DEVELOPER_SELECTION = {
+    select: {
+      id: true,
+      userId: true,
+      user: { select: { id: true, name: true, profileImage: true } },
+    },
+  } as const
+
   static readonly includes = {
     default: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
@@ -59,20 +67,12 @@ export class EmulatorsRepository extends BaseRepository {
 
     withDevelopers: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
-      verifiedDevelopers: {
-        include: {
-          user: { select: { id: true, name: true, profileImage: true } },
-        },
-      },
+      verifiedDevelopers: EmulatorsRepository.VERIFIED_DEVELOPER_SELECTION,
     } satisfies Prisma.EmulatorInclude,
 
     withDevelopersAndCounts: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
-      verifiedDevelopers: {
-        include: {
-          user: { select: { id: true, name: true, profileImage: true } },
-        },
-      },
+      verifiedDevelopers: EmulatorsRepository.VERIFIED_DEVELOPER_SELECTION,
       _count: { select: { listings: true, systems: true } },
     } satisfies Prisma.EmulatorInclude,
 
@@ -91,11 +91,7 @@ export class EmulatorsRepository extends BaseRepository {
 
     detail: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
-      verifiedDevelopers: {
-        include: {
-          user: { select: { id: true, name: true, profileImage: true } },
-        },
-      },
+      verifiedDevelopers: EmulatorsRepository.VERIFIED_DEVELOPER_SELECTION,
       customFieldDefinitions: {
         orderBy: { displayOrder: 'asc' as const },
       },
