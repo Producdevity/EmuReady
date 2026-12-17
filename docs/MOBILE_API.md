@@ -271,7 +271,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 36. **checkUserHasReports**
 - **Method**: GET
 - **Path**: `/listingReports.checkUserHasReports`
-- **Description**: Check if a user has reports (for showing warnings)
+- **Description**: Whether a user's reports have been flagged, so the app can show a warning.
 - **Tags**: listingReports
 
 
@@ -334,7 +334,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 45. **getEmulatorConfig**
 - **Method**: GET
 - **Path**: `/listings.getEmulatorConfig`
-- **Description**: Get emulator configuration for a listing Returns the configuration file content that the mobile app can use to launch the game with the correct settings
+- **Description**: The settings the app starts the game with, for a report the viewer may open.
 - **Tags**: listings
 
 
@@ -549,7 +549,8 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Path**: `/listingReports.create`
 - **Description**: create - listingReports
 - **Tags**: listingReports
-
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
 #### 6. **byUser**
