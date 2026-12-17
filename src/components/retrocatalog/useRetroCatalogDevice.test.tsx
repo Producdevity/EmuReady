@@ -14,16 +14,20 @@ const device = {
   url: 'https://retrocatalog.com/retro-handhelds/retroid-pocket-5',
 }
 
-function createLookup() {
+function createWrapper() {
   const queryClient = new QueryClient()
 
-  function Wrapper(props: PropsWithChildren) {
+  return function Wrapper(props: PropsWithChildren) {
     return <QueryClientProvider client={queryClient}>{props.children}</QueryClientProvider>
   }
+}
+
+function createLookup() {
+  const wrapper = createWrapper()
 
   return () =>
     renderHook(() => useRetroCatalogDevice({ brandName: 'Retroid', modelName: 'Pocket 5' }), {
-      wrapper: Wrapper,
+      wrapper,
     })
 }
 
@@ -63,5 +67,36 @@ describe('useRetroCatalogDevice', () => {
     expect(second.result.current.isLoading).toBe(false)
     expect(second.result.current.exists).toBe(exists)
     expect(http.get).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for the device by its encoded brand and model', async () => {
+    vi.mocked(http.get).mockResolvedValue({ data: [device] })
+
+    const lookup = renderHook(
+      () => useRetroCatalogDevice({ brandName: 'AYN & Co', modelName: 'Odin 2/Pro' }),
+      { wrapper: createWrapper() },
+    )
+
+    await waitFor(() => expect(lookup.result.current.exists).toBe(true))
+    expect(http.get).toHaveBeenCalledExactlyOnceWith(
+      '/api/retrocatalog/AYN%20%26%20Co/Odin%202%2FPro',
+    )
+    expect(lookup.result.current.deviceId).toBe(device.id)
+  })
+
+  it.each([
+    ['is disabled', { brandName: 'Retroid', modelName: 'Pocket 5', enabled: false }],
+    ['has no brand', { brandName: '', modelName: 'Pocket 5' }],
+    ['has no model', { brandName: 'Retroid', modelName: '' }],
+  ])('does not look up a device that %s', async (_name, options) => {
+    const lookup = renderHook(() => useRetroCatalogDevice(options), { wrapper: createWrapper() })
+
+    expect(lookup.result.current).toEqual({
+      exists: false,
+      url: null,
+      isLoading: false,
+      deviceId: null,
+    })
+    expect(http.get).not.toHaveBeenCalled()
   })
 })
