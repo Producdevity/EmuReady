@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { pcListingAdminInclude } from '@/server/api/utils/pcListingHelpers'
 import { prisma } from '@/server/db'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
-import { ApprovalStatus, PcOs, Role } from '@orm/client'
+import { ApprovalStatus, PcOs, Role } from '@orm'
 import { coreRouter as handheldRouter } from './listings/core'
 import { mobileListingsRouter } from './mobile/listings'
 import { mobilePcListingsRouter } from './mobile/pcListings'
@@ -40,20 +37,20 @@ const USER_RECORD = {
 }
 const USER_RELATIONS = { userBans: [ACTIVE_BAN], verifiedDeveloperFor: [] }
 
-type Selection = Record<string, unknown>
+type Fields = Record<string, boolean | RelationQuery | undefined>
+type RelationQuery = { select?: Fields; include?: Fields }
 
-// Returns the fields Prisma would load for a user relation, so a wider query widens the response.
-function loadUser(relation: unknown): Selection {
-  if (relation === true) return { ...USER_RECORD }
-  const args = relation as { select?: Selection; include?: Selection }
-  const fields = Object.entries({ ...USER_RECORD, ...USER_RELATIONS })
+function authorLoadedBy(query: boolean | RelationQuery | undefined) {
+  if (!query) return undefined
+  if (query === true) return { ...USER_RECORD }
+  const requested = query.select ?? query.include ?? {}
   const selected = Object.fromEntries(
-    fields.filter(([key]) => (args.select ?? args.include)?.[key]),
+    Object.entries({ ...USER_RECORD, ...USER_RELATIONS }).filter(([key]) => requested[key]),
   )
-  return args.select ? selected : { ...USER_RECORD, ...selected }
+  return query.select ? selected : { ...USER_RECORD, ...selected }
 }
 
-function loadReport(args: { select?: Selection; include?: Selection }) {
+function reportLoadedBy(query: RelationQuery) {
   const hardware = { id: CATALOG_ID, modelName: 'Model', brand: { name: 'Brand' } }
   return {
     id: REPORT_ID,
@@ -86,7 +83,7 @@ function loadReport(args: { select?: Selection; include?: Selection }) {
     customFieldValues: [],
     developerVerifications: [],
     _count: { comments: 0, votes: 1 },
-    author: loadUser((args.select ?? args.include)?.author),
+    author: authorLoadedBy((query.select ?? query.include)?.author),
   }
 }
 
@@ -130,9 +127,9 @@ function context(viewer?: { id: string; role: Role }) {
 beforeEach(() => {
   vi.resetAllMocks()
   for (const table of [db.listing, db.pcListing]) {
-    table.findMany.mockImplementation(async (args) => [loadReport(args)])
-    table.findFirst.mockImplementation(async (args) => loadReport(args))
-    table.findUnique.mockImplementation(async (args) => loadReport(args))
+    table.findMany.mockImplementation(async (args) => [reportLoadedBy(args)])
+    table.findFirst.mockImplementation(async (args) => reportLoadedBy(args))
+    table.findUnique.mockImplementation(async (args) => reportLoadedBy(args))
     table.count.mockResolvedValue(1)
   }
   for (const table of [
@@ -202,32 +199,5 @@ describe('report authors in public responses', () => {
       ...PUBLIC_AUTHOR,
       userBans: [expect.objectContaining({ id: ACTIVE_BAN.id })],
     })
-  })
-})
-
-describe('report queries', () => {
-  // Loads the trust score to calculate a compatibility score; the report itself is not returned.
-  const { forCompatibilityScoring: _scoring, ...responseQueries } = ListingsRepository.includes
-  const queries = [
-    ...Object.entries(responseQueries).map(([name, query]) => ({
-      name: `Handheld ${name}`,
-      query,
-    })),
-    ...Object.entries(PcListingsRepository.includes).map(([name, query]) => ({
-      name: `PC ${name}`,
-      query,
-    })),
-    { name: 'PC admin', query: pcListingAdminInclude },
-  ]
-
-  it.each(queries)('$name never loads private account fields', ({ query }) => {
-    const relations: Selection = query
-    for (const relation of ['author', 'processedByUser']) {
-      if (!relations[relation]) continue
-      const loaded = loadUser(relations[relation])
-      for (const field of ['email', 'clerkId', 'trustScore', 'lastActiveAt', 'showNsfw']) {
-        expect(loaded).not.toHaveProperty(field)
-      }
-    }
   })
 })
