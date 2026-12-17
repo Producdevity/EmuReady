@@ -1,4 +1,5 @@
 import { type z } from 'zod'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import { type PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import type {
   MobilePcReportDetailSchema,
@@ -28,7 +29,7 @@ export const MOBILE_PC_REPORT_SELECT = {
   gpu: { select: HARDWARE_SELECT },
   emulator: { select: { id: true, name: true, logo: true } },
   performance: { select: { id: true, label: true, rank: true } },
-  author: { select: { id: true, name: true, profileImage: true } },
+  author: { select: USER_PUBLIC_IDENTITY_SELECT },
   _count: { select: { comments: { where: { deletedAt: null } } } },
 } satisfies Prisma.PcListingSelect
 

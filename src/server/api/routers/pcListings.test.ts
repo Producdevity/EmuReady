@@ -1021,7 +1021,7 @@ describe('pcListings trust integration', () => {
             { notes: { contains: 'steam deck', mode: 'insensitive' } },
           ],
         },
-        include: expect.objectContaining({ processedByUser: true }),
+        include: expect.objectContaining({ processedByUser: { select: { id: true, name: true } } }),
         orderBy: [{ cpu: { brand: { name: 'asc' } } }, { cpu: { modelName: 'asc' } }],
         skip: 10,
         take: 10,
