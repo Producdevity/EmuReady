@@ -1,20 +1,9 @@
 'use client'
 
+import { type FieldBinding } from '@/app/listings/components/shared/field-binding'
 import { Input, Select } from '@/components/ui'
 import { PC_OS_OPTIONS } from '@/data/pc-os'
 import { type PcOs } from '@orm'
-import type { RefCallBack } from 'react-hook-form'
-
-interface FieldBinding<TValue> {
-  field: {
-    name: string
-    value: TValue
-    onChange: (...event: unknown[]) => void
-    onBlur: () => void
-    ref: RefCallBack
-  }
-  fieldState: { error?: { message?: string } }
-}
 
 interface Props {
   idPrefix: string
