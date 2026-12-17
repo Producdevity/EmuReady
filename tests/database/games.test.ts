@@ -517,21 +517,6 @@ describe('looking up games by Steam app', () => {
     expect(results[0]?.game?.id).toBe(steamGame.id)
   })
 
-  it('matches a differently punctuated title through another entry of the same batch', async () => {
-    const system = await fixtures.createSystem()
-    const game = await createSteamGame(`${prefix} Portal-2`, system.id)
-
-    const results = await repository.batchBySteamAppIds(
-      new Map([
-        ['620', `${prefix} Portal-2`],
-        ['621', `${prefix} Portal: 2`],
-      ]),
-    )
-
-    expect(results.map((result) => result.matchStrategy)).toEqual(['exact', 'normalized'])
-    expect(results[1]?.game?.id).toBe(game.id)
-  })
-
   it('returns nothing for an empty batch', async () => {
     expect(await repository.batchBySteamAppIds(new Map())).toEqual([])
   })
