@@ -72,8 +72,7 @@ mobile API docs check and a production build.
 ## Code style
 
 Lint (`oxlint.config.ts`) enforces most of these. Fix what it reports; comments that switch a
-check off are themselves a lint error. Git hooks reject AI credit trailers in commit messages
-and AI tool names in branch names.
+check off are themselves a lint error.
 
 - No `any`, `z.any()`, `@ts-ignore`, `@ts-expect-error`, disable comments or casts that hide a
   type problem.

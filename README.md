@@ -16,11 +16,9 @@
 </p>
 
 <p align="center">
-  <!-- Build & Deploy -->
   <a href="https://github.com/Producdevity/emuready/actions">
     <img src="https://img.shields.io/github/actions/workflow/status/Producdevity/emuready/ci.yml?style=flat-square&logo=github&label=CI/CD" alt="CI/CD Status">
   </a>
-  <!-- Code Quality -->
   <a href="https://github.com/Producdevity/emuready/blob/staging/LICENSE">
     <img src="https://img.shields.io/github/license/Producdevity/emuready?style=flat-square&label=License" alt="License">
   </a>
@@ -30,7 +28,6 @@
 </p>
 
 <p align="center">
-  <!-- Community -->
   <a href="https://github.com/Producdevity/emuready/stargazers">
     <img src="https://img.shields.io/github/stars/Producdevity/emuready?style=flat-square&logo=github" alt="GitHub Stars">
   </a>
@@ -46,7 +43,6 @@
 </p>
 
 <p align="center">
-  <!-- Tech Stack -->
   <a href="https://nextjs.org">
     <img src="https://img.shields.io/badge/Next.js-black?style=flat-square&logo=next.js" alt="Next.js">
   </a>
@@ -62,7 +58,6 @@
 </p>
 
 <p align="center">
-  <!-- Project Stats -->
   <img src="https://img.shields.io/github/repo-size/Producdevity/emuready?style=flat-square&label=Repo%20Size" alt="Repo Size">
   <img src="https://img.shields.io/github/last-commit/Producdevity/emuready?style=flat-square&label=Last%20Commit" alt="Last Commit">
   <img src="https://img.shields.io/github/commit-activity/m/Producdevity/emuready?style=flat-square&label=Commits" alt="Commit Activity">

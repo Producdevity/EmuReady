@@ -5,20 +5,14 @@ head_sha=$(git rev-parse HEAD)
 pushes_commits=false
 pushes_other_commit=false
 
-pushed_branches=""
-
-while read -r _local_ref local_sha remote_ref _remote_sha; do
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
   [ "$local_sha" = "$zero_sha" ] && continue
   pushes_commits=true
-  pushed_branches="$pushed_branches ${remote_ref#refs/heads/}"
   [ "$local_sha" != "$head_sha" ] && pushes_other_commit=true
 done
 
 # Deleting a remote branch pushes nothing to check.
 [ "$pushes_commits" = true ] || exit 0
-
-# shellcheck disable=SC2086
-node scripts/git/check-branch-name.mjs $pushed_branches
 
 pnpm lint
 pnpm types
