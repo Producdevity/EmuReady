@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { HumanVerificationTokenSchema } from '@/features/human-verification/shared/schema'
 import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
-import { refinePaginationOffset } from '@/schemas/pagination'
+import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { ApprovalStatus } from '@orm'
 
 export const GameSortField = z.enum([
@@ -161,3 +161,54 @@ export const GetBestThreeDsTitleIdSchema = z.object({
 
 export const GetThreeDsGamesStatsSchema = z.object({}).optional()
 export type ApproveGameInput = z.infer<typeof ApproveGameSchema>
+
+const GameRecordSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  normalizedTitle: z.string().nullable(),
+  systemId: z.string(),
+  imageUrl: z.string().nullable(),
+  boxartUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
+  tgdbGameId: z.number().nullable(),
+  metadata: z.unknown(),
+  isErotic: z.boolean(),
+  ageRating: z.string().nullable(),
+  status: GameApprovalStatusSchema,
+  submittedBy: z.string().nullable(),
+  submittedAt: z.date().nullable(),
+  approvedBy: z.string().nullable(),
+  approvedAt: z.date().nullable(),
+  createdAt: z.date(),
+})
+
+const GameSubmitterSchema = z.object({ id: z.string(), name: z.string().nullable() })
+
+const GameListItemSchema = GameRecordSchema.extend({
+  system: z.object({ id: z.string(), name: z.string() }),
+  submitter: GameSubmitterSchema.nullable().optional(),
+  _count: z.object({ listings: z.number(), pcListings: z.number() }),
+})
+
+export const GamesListOutputSchema = z.object({
+  games: z.array(GameListItemSchema),
+  pagination: PaginationResultSchema,
+})
+
+export const GameDetailsOutputSchema = GameRecordSchema.extend({
+  system: z.object({
+    id: z.string(),
+    name: z.string(),
+    key: z.string().nullable(),
+    tgdbPlatformId: z.number().nullable(),
+    emulators: z.array(z.object({ id: z.string(), name: z.string() })),
+  }),
+  submitter: GameSubmitterSchema.nullable(),
+})
+
+export const ExistingGamesByTgdbIdOutputSchema = z.record(
+  z.string(),
+  z.object({ id: z.string(), title: z.string(), systemName: z.string() }),
+)
+
+export const ExistingGamesByNameAndSystemOutputSchema = z.record(z.string(), z.string())

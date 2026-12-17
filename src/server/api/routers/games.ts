@@ -13,6 +13,10 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import {
   ApproveGameSchema,
+  ExistingGamesByNameAndSystemOutputSchema,
+  ExistingGamesByTgdbIdOutputSchema,
+  GameDetailsOutputSchema,
+  GamesListOutputSchema,
   CheckExistingByTgdbIdsSchema,
   CheckExistingByNamesAndSystemsSchema,
   CreateGameSchema,
@@ -31,6 +35,12 @@ import {
   GetThreeDsGamesStatsSchema,
   OverrideGameStatusSchema,
 } from '@/schemas/game'
+import {
+  BestTitleIdOutputSchema,
+  FindSwitchTitleIdOutputSchema,
+  FindThreeDsTitleIdOutputSchema,
+  GamesCacheStatsOutputSchema,
+} from '@/schemas/gameLookup'
 import { createGameMetadata, getTgdbGameId } from '@/schemas/gameMetadata'
 import {
   approveGamesProcedure,
@@ -140,30 +150,33 @@ async function performGameUpdate(
 }
 
 export const gamesRouter = createTRPCRouter({
-  get: publicProcedure.input(GetGamesSchema).query(async ({ ctx, input }) => {
-    const repository = new GamesRepository(ctx.prisma)
+  get: publicProcedure
+    .input(GetGamesSchema)
+    .output(GamesListOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new GamesRepository(ctx.prisma)
 
-    // Handle backward compatibility for hideGamesWithNoListings
-    const effectiveListingFilter =
-      input?.listingFilter ?? (input?.hideGamesWithNoListings ? 'withListings' : 'all')
+      // Handle backward compatibility for hideGamesWithNoListings
+      const effectiveListingFilter =
+        input?.listingFilter ?? (input?.hideGamesWithNoListings ? 'withListings' : 'all')
 
-    const limit = input?.limit ?? PAGINATION.DEFAULT_LIMIT
+      const limit = input?.limit ?? PAGINATION.DEFAULT_LIMIT
 
-    // For empty search with offset 0, we can optimize by returning fewer results initially
-    const effectiveLimit =
-      !input?.search && input?.offset === 0 && !input?.page ? Math.min(limit, 50) : limit
+      // For empty search with offset 0, we can optimize by returning fewer results initially
+      const effectiveLimit =
+        !input?.search && input?.offset === 0 && !input?.page ? Math.min(limit, 50) : limit
 
-    const filters = {
-      ...input,
-      search: input?.search?.trim() || undefined,
-      listingFilter: effectiveListingFilter,
-      limit: effectiveLimit,
-      userRole: ctx.session?.user?.role,
-      userId: ctx.session?.user?.id,
-    }
+      const filters = {
+        ...input,
+        search: input?.search?.trim() || undefined,
+        listingFilter: effectiveListingFilter,
+        limit: effectiveLimit,
+        userRole: ctx.session?.user?.role,
+        userId: ctx.session?.user?.id,
+      }
 
-    return repository.list(filters)
-  }),
+      return repository.list(filters)
+    }),
 
   stats: viewStatisticsProcedure.query(async ({ ctx }) => {
     const cached = gameStatsCache.get(GAME_STATS_CACHE_KEY)
@@ -177,25 +190,29 @@ export const gamesRouter = createTRPCRouter({
     return stats
   }),
 
-  byId: publicProcedure.input(GetGameByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new GamesRepository(ctx.prisma)
-    const game = await repository.byId(input.id)
+  byId: publicProcedure
+    .input(GetGameByIdSchema)
+    .output(GameDetailsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new GamesRepository(ctx.prisma)
+      const game = await repository.byId(input.id)
 
-    if (!game) return ResourceError.game.notFound()
+      if (!game) return ResourceError.game.notFound()
 
-    // Admins and moderators can always see all games
-    const isAdmin = roleIncludesRole(ctx.session?.user?.role, Role.ADMIN)
+      // Admins and moderators can always see all games
+      const isAdmin = roleIncludesRole(ctx.session?.user?.role, Role.ADMIN)
 
-    // For regular users, check NSFW preference
-    if (!isAdmin && !ctx.session?.user?.showNsfw && game.isErotic) {
-      return ResourceError.game.notFound()
-    }
+      // For regular users, check NSFW preference
+      if (!isAdmin && !ctx.session?.user?.showNsfw && game.isErotic) {
+        return ResourceError.game.notFound()
+      }
 
-    return game
-  }),
+      return game
+    }),
 
   checkExistingByTgdbIds: publicProcedure
     .input(CheckExistingByTgdbIdsSchema)
+    .output(ExistingGamesByTgdbIdOutputSchema)
     .query(async ({ ctx, input }) => {
       // Check both tgdbGameId field and metadata.tgdbId for backward compatibility
       const existingGames = await ctx.prisma.game.findMany({
@@ -220,27 +237,19 @@ export const gamesRouter = createTRPCRouter({
         },
       })
 
-      // Return a map for easy lookup using the helper function
-      return existingGames.reduce(
-        (acc, game) => {
+      return Object.fromEntries(
+        existingGames.flatMap((game) => {
           const tgdbId = getTgdbGameId(game)
-          return !tgdbId
-            ? acc
-            : {
-                ...acc,
-                [tgdbId]: {
-                  id: game.id,
-                  title: game.title,
-                  systemName: game.system.name,
-                },
-              }
-        },
-        {} as Record<number, { id: string; title: string; systemName: string }>,
+          return tgdbId
+            ? [[tgdbId, { id: game.id, title: game.title, systemName: game.system.name }]]
+            : []
+        }),
       )
     }),
 
   checkExistingByNamesAndSystems: publicProcedure
     .input(CheckExistingByNamesAndSystemsSchema)
+    .output(ExistingGamesByNameAndSystemOutputSchema)
     .query(async ({ ctx, input }) => {
       // Build where clause that includes approval status filtering
       const where: Prisma.GameWhereInput = {
@@ -274,13 +283,8 @@ export const gamesRouter = createTRPCRouter({
         select: { id: true, title: true, systemId: true },
       })
 
-      // Return a map with composite key for easy lookup
-      return existingGames.reduce(
-        (acc, game) => {
-          const key = `${game.title}_${game.systemId}`
-          return { ...acc, [key]: game.id }
-        },
-        {} as Record<string, string>,
+      return Object.fromEntries(
+        existingGames.map((game) => [`${game.title}_${game.systemId}`, game.id]),
       )
     }),
 
@@ -595,25 +599,29 @@ export const gamesRouter = createTRPCRouter({
     }),
 
   // Nintendo Switch Title ID lookup endpoints
-  findSwitchTitleId: publicProcedure.input(FindSwitchTitleIdSchema).query(async ({ input }) => {
-    const { gameName, maxResults } = input
+  findSwitchTitleId: publicProcedure
+    .input(FindSwitchTitleIdSchema)
+    .output(FindSwitchTitleIdOutputSchema)
+    .query(async ({ input }) => {
+      const { gameName, maxResults } = input
 
-    try {
-      const results = await findTitleIdForGameName(gameName, maxResults)
-      return {
-        success: true,
-        results,
-        query: gameName,
-        totalResults: results.length,
+      try {
+        const results = await findTitleIdForGameName(gameName, maxResults)
+        return {
+          success: true,
+          results,
+          query: gameName,
+          totalResults: results.length,
+        }
+      } catch (error) {
+        console.error('Error finding Switch title ID:', error)
+        return AppError.internalError('Failed to search for Switch title ID')
       }
-    } catch (error) {
-      console.error('Error finding Switch title ID:', error)
-      return AppError.internalError('Failed to search for Switch title ID')
-    }
-  }),
+    }),
 
   getBestSwitchTitleId: publicProcedure
     .input(GetBestSwitchTitleIdSchema)
+    .output(BestTitleIdOutputSchema)
     .query(async ({ input }) => {
       const { gameName } = input
 
@@ -631,39 +639,46 @@ export const gamesRouter = createTRPCRouter({
       }
     }),
 
-  getSwitchGamesStats: publicProcedure.input(GetSwitchGamesStatsSchema).query(async () => {
-    try {
-      const stats = await getSwitchGamesStats()
-      return {
-        success: true,
-        ...stats,
+  getSwitchGamesStats: publicProcedure
+    .input(GetSwitchGamesStatsSchema)
+    .output(GamesCacheStatsOutputSchema)
+    .query(async () => {
+      try {
+        const stats = await getSwitchGamesStats()
+        return {
+          success: true,
+          ...stats,
+        }
+      } catch (error) {
+        console.error('Error getting Switch games stats:', error)
+        return AppError.internalError('Failed to get Switch games statistics')
       }
-    } catch (error) {
-      console.error('Error getting Switch games stats:', error)
-      return AppError.internalError('Failed to get Switch games statistics')
-    }
-  }),
+    }),
 
   // Nintendo 3DS Title ID lookup endpoints
-  findThreeDsTitleId: publicProcedure.input(FindThreeDsTitleIdSchema).query(async ({ input }) => {
-    const { gameName, maxResults } = input
+  findThreeDsTitleId: publicProcedure
+    .input(FindThreeDsTitleIdSchema)
+    .output(FindThreeDsTitleIdOutputSchema)
+    .query(async ({ input }) => {
+      const { gameName, maxResults } = input
 
-    try {
-      const results = await findThreeDsTitleIdForGameName(gameName, maxResults)
-      return {
-        success: true,
-        results,
-        query: gameName,
-        totalResults: results.length,
+      try {
+        const results = await findThreeDsTitleIdForGameName(gameName, maxResults)
+        return {
+          success: true,
+          results,
+          query: gameName,
+          totalResults: results.length,
+        }
+      } catch (error) {
+        console.error('Error finding 3DS title ID:', error)
+        return AppError.internalError('Failed to search for 3DS title ID')
       }
-    } catch (error) {
-      console.error('Error finding 3DS title ID:', error)
-      return AppError.internalError('Failed to search for 3DS title ID')
-    }
-  }),
+    }),
 
   getBestThreeDsTitleId: publicProcedure
     .input(GetBestThreeDsTitleIdSchema)
+    .output(BestTitleIdOutputSchema)
     .query(async ({ input }) => {
       const { gameName } = input
 
@@ -681,18 +696,21 @@ export const gamesRouter = createTRPCRouter({
       }
     }),
 
-  getThreeDsGamesStats: publicProcedure.input(GetThreeDsGamesStatsSchema).query(async () => {
-    try {
-      const stats = await getThreeDsGamesStats()
-      return {
-        success: true,
-        ...stats,
+  getThreeDsGamesStats: publicProcedure
+    .input(GetThreeDsGamesStatsSchema)
+    .output(GamesCacheStatsOutputSchema)
+    .query(async () => {
+      try {
+        const stats = await getThreeDsGamesStats()
+        return {
+          success: true,
+          ...stats,
+        }
+      } catch (error) {
+        console.error('Error getting 3DS games stats:', error)
+        return AppError.internalError('Failed to get 3DS games statistics')
       }
-    } catch (error) {
-      console.error('Error getting 3DS games stats:', error)
-      return AppError.internalError('Failed to get 3DS games statistics')
-    }
-  }),
+    }),
 
   // SUPER_ADMIN only: Override game status regardless of current state
   overrideStatus: superAdminProcedure

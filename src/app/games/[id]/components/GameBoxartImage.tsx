@@ -14,7 +14,7 @@ import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role, type Game } from '@orm'
 
 interface Props {
-  game: Game & {
+  game: Pick<Game, 'id' | 'title' | 'systemId' | 'status' | 'submittedBy' | ImageField> & {
     system?: { name: string; tgdbPlatformId?: number | null }
   }
   width?: number
