@@ -464,6 +464,10 @@ export class ResourceError {
       AppError.conflict('PC report has already been resolved or dismissed and cannot be reopened.'),
   }
 
+  static reportFlag(reportType: 'handheld' | 'pc') {
+    return reportType === 'handheld' ? ResourceError.listingReport : ResourceError.pcListingReport
+  }
+
   static userBan = {
     notFound: () => AppError.notFound('User ban'),
     alreadyBanned: () => AppError.conflict('User already has an active ban'),

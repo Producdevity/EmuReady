@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { createReportCommentService } from '@/features/reports/comments/server/report-comment.service'
 import { ReportCreateRepository } from '@/features/reports/create/server/report-create.repository'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
+import { reportFlags } from '@/server/api/utils/report-flags'
 import {
   recordCommentCreated,
   recordCommentVoted,
 } from '@/server/notifications/events/comment-events'
-import { ReportModerationService } from '@/server/services/report-moderation.service'
 import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
 import { liftActiveUserBan } from '@/server/services/user-ban-lift.service'
 import {
@@ -279,25 +279,21 @@ describe('producers', () => {
         reason: ReportReason.SPAM,
       },
     })
-    const moderation = new ReportModerationService(db)
+    const handheldFlags = reportFlags(db, 'handheld')
 
-    await moderation.updateListingReportStatus({
-      id: listingReport.id,
-      status: ReportStatus.RESOLVED,
-      reviewNotes: 'Wrong game',
-      reviewerId: moderator.id,
-    })
-    await moderation.updatePcListingReportStatus({
-      reportId: pcListingReport.id,
-      status: ReportStatus.RESOLVED,
-      reviewerId: moderator.id,
-    })
+    await handheldFlags.changeStatus(
+      { id: listingReport.id, status: ReportStatus.RESOLVED, reviewNotes: 'Wrong game' },
+      moderator.id,
+    )
+    await reportFlags(db, 'pc').changeStatus(
+      { id: pcListingReport.id, status: ReportStatus.RESOLVED },
+      moderator.id,
+    )
     await expect(
-      moderation.updateListingReportStatus({
-        id: listingReport.id,
-        status: ReportStatus.DISMISSED,
-        reviewerId: moderator.id,
-      }),
+      handheldFlags.changeStatus(
+        { id: listingReport.id, status: ReportStatus.DISMISSED },
+        moderator.id,
+      ),
     ).rejects.toThrow()
 
     // Events of one transaction share a timestamp, so they are compared as sets.

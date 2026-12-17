@@ -3,6 +3,8 @@ import {
   MobileNotificationPreferenceTypeSchema,
   NotificationIdSchema,
 } from '@/features/notifications/shared/notifications.schemas'
+import { ReportStatsSchema } from '@/features/reports/approval/shared/report-review.schemas'
+import { FlagStatsSchema } from '@/features/reports/flag/shared/report-flag.schemas'
 import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
 import { UpdateListingUserSchema } from '@/schemas/listing'
 import { CreateListingBaseSchema, CreatePcListingBaseSchema } from '@/schemas/listingCreate'
@@ -627,6 +629,17 @@ export const MobileAdminApproveGameSchema = z.object({
 export const MobileAdminRejectGameSchema = z.object({
   gameId: z.uuid(),
   notes: z.string().min(1).max(500).optional(),
+})
+
+export const MobileAdminStatsSchema = z.object({
+  listings: ReportStatsSchema,
+  games: ReportStatsSchema,
+  reports: FlagStatsSchema,
+  users: z.object({
+    total: z.number().int().min(0),
+    active: z.number().int().min(0),
+    banned: z.number().int().min(0),
+  }),
 })
 
 export const MobileAdminGetReportsSchema = z

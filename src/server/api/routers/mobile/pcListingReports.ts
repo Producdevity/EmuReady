@@ -1,18 +1,18 @@
-import { CreatePcListingReportSchema } from '@/schemas/pcListing'
+import {
+  CreatePcFlagSchema,
+  FlagCreatedSchema,
+} from '@/features/reports/flag/shared/report-flag.schemas'
 import { createMobileTRPCRouter, mobileProtectedProcedure } from '@/server/api/mobileContext'
-import { ReportSubmissionService } from '@/server/services/report-submission.service'
+import { reportFlags } from '@/server/api/utils/report-flags'
 
 export const mobilePcListingReportsRouter = createMobileTRPCRouter({
   create: mobileProtectedProcedure
-    .input(CreatePcListingReportSchema)
-    .mutation(async ({ ctx, input }) => {
-      const report = await new ReportSubmissionService(ctx.prisma).createPcListingReport({
-        pcListingId: input.pcListingId,
-        reportedById: ctx.session.user.id,
-        reason: input.reason,
-        description: input.description,
-      })
-
-      return { id: report.id, success: true, message: 'Report submitted successfully' }
-    }),
+    .input(CreatePcFlagSchema)
+    .output(FlagCreatedSchema)
+    .mutation(({ ctx, input }) =>
+      reportFlags(ctx.prisma, 'pc').create(
+        { reportId: input.pcListingId, reason: input.reason, description: input.description },
+        ctx.session.user.id,
+      ),
+    ),
 })
