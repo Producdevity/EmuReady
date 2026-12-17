@@ -9,10 +9,7 @@ interface Props {
 
 export function PickerStatus(props: Props) {
   return (
-    <div
-      role="status"
-      className="text-sm text-gray-600 *:px-4 *:py-3 empty:hidden dark:text-gray-400"
-    >
+    <output className="block text-sm text-gray-600 *:px-4 *:py-3 empty:hidden dark:text-gray-400">
       {getMessage(props)}
       {props.results.notice && <p>{props.results.notice}</p>}
       {props.results.hasError && (
@@ -27,7 +24,7 @@ export function PickerStatus(props: Props) {
           </button>
         </div>
       )}
-    </div>
+    </output>
   )
 }
 

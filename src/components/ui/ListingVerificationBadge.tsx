@@ -40,14 +40,13 @@ export function ListingVerificationBadge(props: Props) {
   const ariaLabel = `Verified by ${formatCountLabel('developer', verificationCount)}. Last verified ${formatTimeAgo(latestVerification.verifiedAt)} by ${latestVerification.developer.name ?? 'Unknown Developer'}`
 
   const badgeContent = (
-    <div
+    <output
       className={cn(
         'inline-flex items-center gap-1',
         size === 'sm' ? 'text-xs' : 'text-sm',
         props.className,
       )}
       aria-label={ariaLabel}
-      role="status"
     >
       <Shield
         className={cn(
@@ -66,7 +65,7 @@ export function ListingVerificationBadge(props: Props) {
           {verificationCount}
         </span>
       )}
-    </div>
+    </output>
   )
 
   if (!showTooltip) {
