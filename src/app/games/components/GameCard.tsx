@@ -11,7 +11,7 @@ import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { type Game, ApprovalStatus } from '@orm'
 
 interface Props {
-  game: Game & {
+  game: Pick<Game, 'id' | 'title' | 'status' | 'imageUrl' | 'boxartUrl' | 'bannerUrl'> & {
     system?: { name: string } | null
     _count: { listings: number; pcListings: number }
   }

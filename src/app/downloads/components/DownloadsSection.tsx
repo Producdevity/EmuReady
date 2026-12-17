@@ -1,6 +1,6 @@
 'use client'
 
-import { Download, Link as LinkIcon, Hash, HardDrive, Layers } from 'lucide-react'
+import { Download, Hash, HardDrive, Layers } from 'lucide-react'
 import {
   Badge,
   Button,
@@ -132,15 +132,6 @@ export default function DownloadsSection() {
                   ? 'You’re not yet eligible to download. Use the actions below to verify your purchase or link Patreon (one paid month unlocks lifetime downloads).'
                   : 'You’re not yet eligible to download. Use the actions below to link Patreon (one paid month unlocks lifetime downloads).'}
               </div>
-            )}
-
-            {latest?.notesUrl && (
-              <a
-                href={latest.notesUrl}
-                className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700"
-              >
-                <LinkIcon className="w-4 h-4" /> Release notes
-              </a>
             )}
           </div>
         </div>

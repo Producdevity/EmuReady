@@ -1,44 +1,46 @@
 import { env } from '@/lib/env'
 import { AppError } from '@/lib/errors'
-import { GetLatestReleaseSchema, SignDownloadSchema } from '@/schemas/releases'
+import {
+  GetLatestReleaseSchema,
+  LatestReleaseOutputSchema,
+  SignDownloadSchema,
+} from '@/schemas/releases'
 import { createTRPCRouter, publicProcedure, protectedProcedure } from '@/server/api/trpc'
 import { EntitlementsRepository } from '@/server/repositories/entitlements.repository'
 import { ReleasesRepository } from '@/server/repositories/releases.repository'
 import { presignGetObject } from '@/server/services/r2.service'
 
 export const releasesRouter = createTRPCRouter({
-  latest: publicProcedure.input(GetLatestReleaseSchema).query(async ({ ctx, input }) => {
-    if (!env.ENABLE_ANDROID_DOWNLOADS) return undefined
+  latest: publicProcedure
+    .input(GetLatestReleaseSchema)
+    .output(LatestReleaseOutputSchema)
+    .query(async ({ ctx, input }) => {
+      if (!env.ENABLE_ANDROID_DOWNLOADS) return null
 
-    const repo = new ReleasesRepository(ctx.prisma)
-    // Try selected channel if provided; otherwise prefer stable, then beta
-    const tryChannels = input?.channel ? [input.channel] : (['stable', 'beta'] as const)
-    let latest: Awaited<ReturnType<typeof repo.latest>> | null = null
-    for (const ch of tryChannels) {
-      const found = await repo.latest(ch)
-      if (found) {
-        latest = found
-        break
+      const repo = new ReleasesRepository(ctx.prisma)
+      // Try selected channel if provided; otherwise prefer stable, then beta
+      const tryChannels = input?.channel ? [input.channel] : (['stable', 'beta'] as const)
+      let latest: Awaited<ReturnType<typeof repo.latest>> | null = null
+      for (const ch of tryChannels) {
+        const found = await repo.latest(ch)
+        if (found) {
+          latest = found
+          break
+        }
       }
-    }
-    if (latest) {
-      // If DB has a record, build the CDN URL directly from the stored fileKey
+      if (!latest) return null
+
       const publicBase = process.env.R2_PUBLIC_BASE_URL
-      const apkUrl = publicBase ? `${publicBase}/${latest.fileKey}` : env.ANDROID_LATEST_APK_URL
       return {
-        channel: latest.channel as 'stable' | 'beta',
+        channel: latest.channel,
         versionCode: latest.versionCode,
         versionName: latest.versionName,
-        apkUrl,
+        apkUrl: publicBase ? `${publicBase}/${latest.fileKey}` : env.ANDROID_LATEST_APK_URL,
         sha256: latest.fileSha256,
         sizeBytes: Number(latest.sizeBytes),
-        notesUrl: undefined,
         id: latest.id,
       }
-    }
-    // No DB release → return null to hide download UI
-    return null as unknown as undefined
-  }),
+    }),
 
   // Records a download (and could issue a signed URL in the future)
   signDownload: protectedProcedure.input(SignDownloadSchema).mutation(async ({ ctx, input }) => {

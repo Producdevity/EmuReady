@@ -8,7 +8,7 @@ import { UpdateListingUserSchema } from '@/schemas/listing'
 import { CreateListingBaseSchema, CreatePcListingBaseSchema } from '@/schemas/listingCreate'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { UpdatePcListingUserSchema } from '@/schemas/pcListing'
-import { ReportReason, ReportStatus, PcOs, NotificationType } from '@orm'
+import { ApprovalStatus, ReportReason, ReportStatus, PcOs, NotificationType } from '@orm'
 
 const MOBILE_SEARCH_QUERY_MAX_LENGTH = 100
 const MOBILE_GAME_NAME_MAX_LENGTH = 120
@@ -410,19 +410,21 @@ export const GetGamesSchema = z
   .optional()
 
 export const GameMobileSchema = z.object({
-  id: z.uuid(),
+  id: z.string(),
   title: z.string(),
-  systemId: z.uuid(),
+  normalizedTitle: z.string().nullable(),
+  systemId: z.string(),
   imageUrl: z.string().nullable(),
   boxartUrl: z.string().nullable(),
   bannerUrl: z.string().nullable(),
   tgdbGameId: z.number().nullable(),
   metadata: z.unknown(),
   isErotic: z.boolean(),
-  status: z.string(),
+  ageRating: z.string().nullable(),
+  status: z.enum(ApprovalStatus),
   createdAt: z.date(),
   system: z.object({
-    id: z.uuid(),
+    id: z.string(),
     name: z.string(),
     key: z.string().nullable(),
   }),
@@ -430,6 +432,8 @@ export const GameMobileSchema = z.object({
     listings: z.number(),
   }),
 })
+
+export const GameMobileListSchema = z.array(GameMobileSchema)
 
 export const GetGamesResponseSchema = z.object({
   games: z.array(GameMobileSchema),

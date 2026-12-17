@@ -18,11 +18,20 @@ vi.mock('@/server/repositories/listings.repository', () => ({
     list = queries.reports
   },
 }))
+const emptyPagination = {
+  total: 0,
+  pages: 0,
+  page: 1,
+  offset: 0,
+  limit: 20,
+  hasNextPage: false,
+  hasPreviousPage: false,
+}
 const context = { prisma, session: null, headers: new Headers() }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  queries.games.mockResolvedValue({ games: [], pagination: {} })
+  queries.games.mockResolvedValue({ games: [], pagination: emptyPagination })
   queries.reports.mockResolvedValue({ listings: [], pagination: {} })
 })
 

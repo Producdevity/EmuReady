@@ -41,11 +41,6 @@ export class GamesRepository extends BaseRepository {
     minimal: {
       system: { select: { id: true, name: true } },
     } satisfies Prisma.GameInclude,
-
-    full: {
-      system: { include: { emulators: true } },
-      submitter: { select: { id: true, name: true } },
-    } satisfies Prisma.GameInclude,
   } as const
 
   static readonly selects = {
@@ -110,8 +105,38 @@ export class GamesRepository extends BaseRepository {
       approvedAt: true,
       createdAt: true,
       system: { select: { id: true, name: true } },
-      submitter: { select: { id: true, name: true, email: true } },
+      submitter: { select: { id: true, name: true } },
       _count: { select: { listings: true, pcListings: true } },
+    } satisfies Prisma.GameSelect,
+
+    details: {
+      id: true,
+      title: true,
+      normalizedTitle: true,
+      systemId: true,
+      imageUrl: true,
+      boxartUrl: true,
+      bannerUrl: true,
+      tgdbGameId: true,
+      metadata: true,
+      isErotic: true,
+      ageRating: true,
+      status: true,
+      submittedBy: true,
+      submittedAt: true,
+      approvedBy: true,
+      approvedAt: true,
+      createdAt: true,
+      system: {
+        select: {
+          id: true,
+          name: true,
+          key: true,
+          tgdbPlatformId: true,
+          emulators: { select: { id: true, name: true } },
+        },
+      },
+      submitter: { select: { id: true, name: true } },
     } satisfies Prisma.GameSelect,
 
     mobile: {
@@ -297,8 +322,8 @@ export class GamesRepository extends BaseRepository {
 
   async byId(
     id: string,
-  ): Promise<Prisma.GameGetPayload<{ include: typeof GamesRepository.includes.full }> | null> {
-    return this.prisma.game.findUnique({ where: { id }, include: GamesRepository.includes.full })
+  ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.details }> | null> {
+    return this.prisma.game.findUnique({ where: { id }, select: GamesRepository.selects.details })
   }
 
   async exists(title: string, systemId: string): Promise<boolean> {

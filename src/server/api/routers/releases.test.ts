@@ -44,7 +44,7 @@ describe('releases router', () => {
   })
 
   it('does not expose release metadata when Android downloads are disabled', async () => {
-    await expect(createCaller().latest({})).resolves.toBeUndefined()
+    await expect(createCaller().latest({})).resolves.toBeNull()
     expect(releaseFindFirst).not.toHaveBeenCalled()
   })
 
