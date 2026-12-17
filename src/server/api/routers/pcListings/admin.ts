@@ -1,10 +1,12 @@
 import { ReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
 import { ReportApprovalRepository } from '@/features/reports/approval/server/report-approval.repository'
 import { ReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
+import { ReportReviewRepository } from '@/features/reports/approval/server/report-review.repository'
+import { cachedReportStats } from '@/features/reports/approval/server/report-stats'
 import {
   ReportApprovalResultSchema,
-  PcBulkApprovalResultSchema,
-  PcBulkRejectionResultSchema,
+  BulkApprovalResultSchema,
+  BulkRejectionResultSchema,
 } from '@/features/reports/approval/shared/report-approval.schemas'
 import { ResourceError } from '@/lib/errors'
 import {
@@ -23,6 +25,7 @@ import {
 import {
   adminProcedure,
   createTRPCRouter,
+  developerProcedure,
   moderatorProcedure,
   permissionProcedure,
   protectedProcedure,
@@ -32,11 +35,9 @@ import {
 import {
   buildPcListingOrderBy,
   buildPcListingWhere,
-  buildProcessedPcListingOrderBy,
   pcListingAdminInclude,
   pcListingDetailInclude,
 } from '@/server/api/utils/pcListingHelpers'
-import { REPORT_STATS_CACHE_KEYS } from '@/server/cache/report-caches'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { autoRejectRiskyPcReports } from '@/server/services/review-risk-auto-reject.service'
 import {
@@ -45,7 +46,6 @@ import {
   getAutoRejectableReviewRiskPreviewForCandidates,
   getRiskOnlyReviewPage,
 } from '@/server/services/review-risk.service'
-import { listingStatsCache } from '@/server/utils/cache'
 import { paginate } from '@/server/utils/pagination'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
@@ -53,14 +53,7 @@ import { ApprovalStatus, Role } from '@orm'
 import { type Prisma } from '@orm/client'
 
 export const adminRouter = createTRPCRouter({
-  getPending: protectedProcedure.input(GetPendingPcListingsSchema).query(async ({ ctx, input }) => {
-    const isModerator = hasRolePermission(ctx.session.user.role, Role.MODERATOR)
-    const isDeveloper = hasRolePermission(ctx.session.user.role, Role.DEVELOPER)
-
-    if (!isModerator && !isDeveloper) {
-      return ResourceError.pcListing.requiresDeveloperToView()
-    }
-
+  getPending: developerProcedure.input(GetPendingPcListingsSchema).query(async ({ ctx, input }) => {
     const repository = new PcListingsRepository(ctx.prisma)
     const {
       search,
@@ -73,7 +66,7 @@ export const adminRouter = createTRPCRouter({
     const filterRiskyListings = riskFilter === 'risky'
 
     let emulatorIds: string[] | undefined
-    if (!isModerator && isDeveloper) {
+    if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
       emulatorIds = await repository.getVerifiedEmulatorIds(ctx.session.user.id)
 
       if (emulatorIds.length === 0) {
@@ -167,51 +160,9 @@ export const adminRouter = createTRPCRouter({
       }),
     ),
 
-  getProcessed: superAdminProcedure.input(GetProcessedPcSchema).query(async ({ ctx, input }) => {
-    const { page, limit, filterStatus, search, sortField, sortDirection } = input
-    const skip = (page - 1) * limit
-
-    const baseWhere: Prisma.PcListingWhereInput = {
-      NOT: { status: ApprovalStatus.PENDING },
-      ...(filterStatus ? { status: filterStatus } : {}),
-    }
-
-    const searchWhere: Prisma.PcListingWhereInput = search
-      ? {
-          OR: [
-            { game: { title: { contains: search, mode: 'insensitive' } } },
-            { game: { system: { name: { contains: search, mode: 'insensitive' } } } },
-            { cpu: { modelName: { contains: search, mode: 'insensitive' } } },
-            { cpu: { brand: { name: { contains: search, mode: 'insensitive' } } } },
-            { gpu: { modelName: { contains: search, mode: 'insensitive' } } },
-            { gpu: { brand: { name: { contains: search, mode: 'insensitive' } } } },
-            { emulator: { name: { contains: search, mode: 'insensitive' } } },
-            { author: { name: { contains: search, mode: 'insensitive' } } },
-            { processedNotes: { contains: search, mode: 'insensitive' } },
-            { notes: { contains: search, mode: 'insensitive' } },
-          ],
-        }
-      : {}
-
-    const where = buildPcListingWhere({ ...baseWhere, ...searchWhere }, true)
-    const orderBy = buildProcessedPcListingOrderBy(sortField, sortDirection)
-
-    const [pcListings, total] = await Promise.all([
-      ctx.prisma.pcListing.findMany({
-        where,
-        include: pcListingAdminInclude,
-        orderBy,
-        skip,
-        take: limit,
-      }),
-      ctx.prisma.pcListing.count({ where }),
-    ])
-
-    return {
-      pcListings,
-      pagination: paginate({ total, page, limit }),
-    }
-  }),
+  getProcessed: superAdminProcedure
+    .input(GetProcessedPcSchema)
+    .query(({ ctx, input }) => new ReportReviewRepository(ctx.prisma).processedPc(input)),
 
   overrideStatus: superAdminProcedure
     .input(OverridePcApprovalStatusSchema)
@@ -229,34 +180,26 @@ export const adminRouter = createTRPCRouter({
 
   bulkApprove: protectedProcedure
     .input(BulkApprovePcListingsSchema)
-    .output(PcBulkApprovalResultSchema)
-    .mutation(async ({ ctx, input }) => {
-      const result = await new ReportApprovalService(
-        new ReportApprovalRepository(ctx.prisma),
-      ).reviewPending({
+    .output(BulkApprovalResultSchema)
+    .mutation(({ ctx, input }) =>
+      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).bulkApprove({
         reportIds: input.pcListingIds,
         reportType: 'pc',
-        newStatus: ApprovalStatus.APPROVED,
         actor: ctx.session.user,
-      })
-      return { count: result.approvedCount, autoRejectedCount: result.rejectedCount }
-    }),
+      }),
+    ),
 
   bulkReject: protectedProcedure
     .input(BulkRejectPcListingsSchema)
-    .output(PcBulkRejectionResultSchema)
-    .mutation(async ({ ctx, input }) => {
-      const result = await new ReportApprovalService(
-        new ReportApprovalRepository(ctx.prisma),
-      ).reviewPending({
+    .output(BulkRejectionResultSchema)
+    .mutation(({ ctx, input }) =>
+      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).bulkReject({
         reportIds: input.pcListingIds,
         reportType: 'pc',
-        newStatus: ApprovalStatus.REJECTED,
         actor: ctx.session.user,
         notes: input.notes,
-      })
-      return { count: result.rejectedCount }
-    }),
+      }),
+    ),
 
   autoRejectRiskyPreview: adminProcedure.query(async ({ ctx }) => {
     const repository = new PcListingsRepository(ctx.prisma)
@@ -358,14 +301,7 @@ export const adminRouter = createTRPCRouter({
       ),
     ),
 
-  stats: viewStatisticsProcedure.query(async ({ ctx }) => {
-    const cached = listingStatsCache.get(REPORT_STATS_CACHE_KEYS.pc)
-    if (cached) return cached
-
-    const repository = new PcListingsRepository(ctx.prisma)
-    const stats = await repository.stats()
-
-    listingStatsCache.set(REPORT_STATS_CACHE_KEYS.pc, stats)
-    return stats
-  }),
+  stats: viewStatisticsProcedure.query(({ ctx }) =>
+    cachedReportStats(new ReportReviewRepository(ctx.prisma), 'pc'),
+  ),
 })

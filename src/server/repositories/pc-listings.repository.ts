@@ -610,26 +610,6 @@ export class PcListingsRepository extends BaseRepository {
     })
   }
 
-  async stats(): Promise<{
-    total: number
-    pending: number
-    approved: number
-    rejected: number
-  }> {
-    const [pending, approved, rejected] = await Promise.all([
-      this.prisma.pcListing.count({ where: { status: ApprovalStatus.PENDING } }),
-      this.prisma.pcListing.count({ where: { status: ApprovalStatus.APPROVED } }),
-      this.prisma.pcListing.count({ where: { status: ApprovalStatus.REJECTED } }),
-    ])
-
-    return {
-      total: pending + approved + rejected,
-      pending,
-      approved,
-      rejected,
-    }
-  }
-
   async getPendingListings(filters: PendingPcListingsFilters = {}): Promise<{
     pcListings: ModeratorPcReportListRecord[]
     pagination: {

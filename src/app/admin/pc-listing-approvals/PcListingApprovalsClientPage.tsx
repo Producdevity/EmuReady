@@ -178,9 +178,7 @@ function PcListingApprovalsClientPage() {
 
   const bulkApproveMutation = api.pcListings.bulkApprove.useMutation({
     onSuccess: async (result) => {
-      toast.success(
-        `Approved ${result.count} PC report(s).${result.autoRejectedCount > 0 ? ` ${result.autoRejectedCount} automatically rejected due to banned authors.` : ''}`,
-      )
+      toast.success(result.message)
 
       await invalidateQueries()
       setSelectedListingIds([])
@@ -194,7 +192,7 @@ function PcListingApprovalsClientPage() {
 
   const bulkRejectMutation = api.pcListings.bulkReject.useMutation({
     onSuccess: async (result) => {
-      toast.success(`Rejected ${result.count} PC reports`)
+      toast.success(result.message)
 
       await invalidateQueries()
       setSelectedListingIds([])

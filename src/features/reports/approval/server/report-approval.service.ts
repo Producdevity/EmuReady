@@ -1,5 +1,6 @@
 import { chunk } from 'remeda'
-import { ResourceError } from '@/lib/errors'
+import { type z } from 'zod'
+import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { ApprovalStatus } from '@orm'
 import { type ApprovalTrustRepository } from './approval-trust.repository'
@@ -11,6 +12,10 @@ import {
   type ApprovalActor,
 } from './report-approval.policy'
 import { type ReportApprovalRepository } from './report-approval.repository'
+import {
+  type BulkApprovalResultSchema,
+  type BulkRejectionResultSchema,
+} from '../shared/report-approval.schemas'
 
 type ChangeStatusInput = {
   reportId: string
@@ -75,6 +80,42 @@ export class ReportApprovalService {
       rejectedCount: changes.filter((change) => change.updated.status === ApprovalStatus.REJECTED)
         .length,
       skippedCount: reportIds.length - changes.length,
+    }
+  }
+
+  async bulkApprove(
+    input: Omit<Parameters<ReportApprovalService['reviewPending']>[0], 'newStatus' | 'notes'>,
+  ): Promise<z.output<typeof BulkApprovalResultSchema>> {
+    const result = await this.reviewPending({ ...input, newStatus: ApprovalStatus.APPROVED })
+    if (result.approvedCount + result.rejectedCount === 0)
+      return AppError.badRequest(
+        'No valid pending reports found to approve. The reports may have already been processed.',
+      )
+    const autoRejected =
+      result.rejectedCount > 0
+        ? ` ${result.rejectedCount} automatically rejected due to banned authors.`
+        : ''
+    return {
+      success: true,
+      ...result,
+      message: `Successfully approved ${result.approvedCount} report(s).${autoRejected}${skippedMessage(result.skippedCount)}`,
+      hasReportedUsers: result.rejectedCount > 0,
+    }
+  }
+
+  async bulkReject(
+    input: Omit<Parameters<ReportApprovalService['reviewPending']>[0], 'newStatus'>,
+  ): Promise<z.output<typeof BulkRejectionResultSchema>> {
+    const result = await this.reviewPending({ ...input, newStatus: ApprovalStatus.REJECTED })
+    if (result.rejectedCount === 0)
+      return AppError.badRequest(
+        'No valid pending reports found to reject. The reports may have already been processed.',
+      )
+    return {
+      success: true,
+      rejectedCount: result.rejectedCount,
+      skippedCount: result.skippedCount,
+      message: `Successfully rejected ${result.rejectedCount} report(s).${skippedMessage(result.skippedCount)}`,
     }
   }
 
@@ -178,4 +219,8 @@ export class ReportApprovalService {
     }
     return { report, updated, changed: true, banReason: ban?.reason ?? null, notes }
   }
+}
+
+function skippedMessage(skippedCount: number): string {
+  return skippedCount > 0 ? ` ${skippedCount} skipped because they were already processed.` : ''
 }

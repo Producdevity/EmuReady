@@ -564,14 +564,15 @@ describe('PC report router', () => {
       )
     })
 
-    it('preserves the PC bulk result count', async () => {
+    it('returns the shared bulk approval result', async () => {
       const review = vi
         .spyOn(ReportApprovalService.prototype, 'reviewPending')
         .mockResolvedValueOnce({ approvedCount: 2, rejectedCount: 1, skippedCount: 1 })
       const { caller } = createCaller({ userId: ADMIN_ID, role: Role.MODERATOR })
-      await expect(caller.bulkApprove({ pcListingIds: [LISTING_ID] })).resolves.toEqual({
-        count: 2,
-        autoRejectedCount: 1,
+      await expect(caller.bulkApprove({ pcListingIds: [LISTING_ID] })).resolves.toMatchObject({
+        approvedCount: 2,
+        rejectedCount: 1,
+        skippedCount: 1,
       })
       expect(review).toHaveBeenCalledWith(
         expect.objectContaining({

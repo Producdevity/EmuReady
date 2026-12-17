@@ -344,8 +344,6 @@ export class ResourceError {
       AppError.forbidden('You need to be at least a Developer to approve reports'),
     requiresDeveloperToReject: () =>
       AppError.forbidden('You need to be at least a Developer to reject reports'),
-    requiresModeratorToEdit: () =>
-      AppError.forbidden('You need to be at least a Moderator to edit reports'),
     requiresModeratorToUpdate: () =>
       AppError.forbidden('You need to be at least a Moderator to update reports'),
     requiresAdminOrDeveloper: () => AppError.forbidden('Admin or Developer access required'),
@@ -376,8 +374,6 @@ export class ResourceError {
       AppError.badRequest(
         `You can only edit PC reports within ${timeLimitMinutes} minutes of approval`,
       ),
-    requiresDeveloperToView: () =>
-      AppError.forbidden('You need to be at least a Developer to view pending PC reports'),
     requiresDeveloperToApprove: () =>
       AppError.forbidden('You need to be at least a Developer to approve PC reports'),
     requiresDeveloperToReject: () =>
