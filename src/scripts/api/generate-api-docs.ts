@@ -311,7 +311,6 @@ function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown
 
   const example: Record<string, unknown> = {}
 
-  // Handle direct properties
   const properties = resolvedSchema.properties as
     Record<string, Record<string, unknown>> | undefined
   const required = resolvedSchema.required as string[] | undefined
@@ -323,7 +322,6 @@ function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown
     const propSchema = isRequired ? firstUnionOption(declaredSchema) : declaredSchema
     const propType = propSchema.type as string
 
-    // Only include required fields and some common optional ones in examples
     if (isRequired && Array.isArray(propSchema.type) && propSchema.type.includes('null')) {
       example[propName] = null
       continue
@@ -369,14 +367,12 @@ function extractRouterInfo(filePath: string): RouterInfo | null {
       /(\w+):\s*(mobilePublicProcedure|mobileProtectedProcedure)([\s\S]*?)\.(query|mutation)\s*\(/g
     let match
 
-    // First, find where nested routers are defined
     const nestedRouterPattern = /(\w+):\s*createMobileTRPCRouter\s*\(/g
     const nestedRouters: { name: string; startIndex: number; endIndex: number }[] = []
     let nestedMatch
 
     while ((nestedMatch = nestedRouterPattern.exec(content)) !== null) {
       const startIndex = nestedMatch.index
-      // Find the closing brace for this nested router
       let braceCount = 0
       let foundStart = false
       let endIndex = -1
@@ -389,7 +385,6 @@ function extractRouterInfo(filePath: string): RouterInfo | null {
         } else if (foundStart && content[i] === '}') {
           braceCount--
           if (braceCount === 0) {
-            // Look for the closing parenthesis after the brace
             for (let j = i; j < content.length && j < i + 10; j++) {
               if (content[j] === ')') {
                 endIndex = j
@@ -415,7 +410,6 @@ function extractRouterInfo(filePath: string): RouterInfo | null {
       const inputSchema = procedureChain.match(/\.input\((\w+)\)/)?.[1]
       const outputSchema = procedureChain.match(/\.output\((\w+)\)/)?.[1]
 
-      // Check if this procedure is inside a nested router
       let isInNestedRouter = false
       for (const nested of nestedRouters) {
         if (match.index > nested.startIndex && match.index < nested.endIndex) {
@@ -424,7 +418,6 @@ function extractRouterInfo(filePath: string): RouterInfo | null {
         }
       }
 
-      // Skip procedures that are inside nested routers
       if (isInNestedRouter) continue
 
       const description = extractAdjacentJsDoc(content, match.index)
@@ -473,10 +466,6 @@ function extractAdjacentJsDoc(content: string, procedureIndex: number): string |
   return description
 }
 
-/**
- * Convert JSON Schema Draft 7 to OpenAPI 3.0 compatible format
- * Handles nullable types properly for OpenAPI 3.0
- */
 function convertJsonSchemaToOpenApi30(schema: Record<string, unknown>): Record<string, unknown> {
   const cloned = cloneJsonSchema(schema)
   const definitions = isRecord(cloned.definitions) ? cloned.definitions : {}
@@ -494,19 +483,15 @@ function convertJsonSchemaToOpenApi30(schema: Record<string, unknown>): Record<s
     convertExclusiveBound(obj, 'minimum', 'exclusiveMinimum')
     convertExclusiveBound(obj, 'maximum', 'exclusiveMaximum')
 
-    // Handle array type format (OpenAPI 3.1) to nullable format (OpenAPI 3.0)
     if (obj.type && Array.isArray(obj.type)) {
       const types = obj.type as string[]
       const nullIndex = types.indexOf('null')
       if (nullIndex !== -1) {
-        // Remove null from types array
         types.splice(nullIndex, 1)
-        // If only one type left, use it directly with nullable
         if (types.length === 1) {
           obj.type = types[0]
           obj.nullable = true
         } else {
-          // Multiple types besides null - use oneOf
           obj.oneOf = types.map((t) => ({ type: t }))
           delete obj.type
           obj.nullable = true
@@ -514,11 +499,9 @@ function convertJsonSchemaToOpenApi30(schema: Record<string, unknown>): Record<s
       }
     }
 
-    // Recursively process nested schemas
     for (const [key, value] of Object.entries(obj)) {
       if (value && typeof value === 'object') {
         if (key === 'properties' && !Array.isArray(value)) {
-          // Process each property
           for (const propValue of Object.values(value)) {
             if (propValue && typeof propValue === 'object' && !Array.isArray(propValue)) {
               processSchema(propValue as Record<string, unknown>)
@@ -633,7 +616,6 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
       const method = procedure.type === 'mutation' ? 'post' : 'get'
       const path = `/${routerInfo.router}.${procedure.name}`
 
-      // Get input schema if available
       let requestBody: unknown = undefined
       let parameters: unknown[] = []
 
@@ -645,7 +627,6 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
           const jsonSchema = addComponentSchema(schemas, schemaName, schema)
 
           if (method === 'post') {
-            // Mutations use POST with request body
             requestBody = {
               required: true,
               content: {
@@ -657,7 +638,6 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
               description: `Input data for ${procedure.type} procedure.`,
             }
           } else {
-            // Queries use GET with input query parameter containing JSON string
             const schemaExample = generateExampleFromSchema(jsonSchema)
             const resolvedInputSchema = resolveReferencedSchema(jsonSchema)
             const hasRequiredFields =
@@ -699,7 +679,6 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
           ? generateExampleFromSchema(outputJsonSchema)
           : createGenericResponse(routerInfo.router, procedure.name))
 
-      // Build security requirement
       const security = procedure.auth === 'protected' ? [{ ClerkAuth: [] }] : []
 
       const endpoint: SwaggerEndpoint = {
@@ -815,7 +794,6 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
 }
 
 function generateOpenAPISpec(endpoints: SwaggerEndpoint[], schemas: Record<string, unknown>) {
-  // Group endpoints by path for OpenAPI spec
   const paths: Record<string, unknown> = {}
 
   for (const endpoint of endpoints) {
@@ -834,7 +812,6 @@ function generateOpenAPISpec(endpoints: SwaggerEndpoint[], schemas: Record<strin
     }
   }
 
-  // Get unique tags
   const tags = Array.from(new Set(endpoints.flatMap((e) => e.tags))).map((tag) => ({
     name: tag,
     description: `${tag.charAt(0).toUpperCase() + tag.slice(1)} related endpoints`,
@@ -968,7 +945,6 @@ This API provides endpoints for:
         },
       },
       schemas: {
-        // Add common response schemas matching actual tRPC error format
         TRPCError: {
           type: 'object',
           description: 'tRPC error response format',
@@ -1207,7 +1183,6 @@ async function main() {
   console.log(`  - Total Endpoints: ${endpoints.length}`)
   console.log(`  - Tags: ${openApiSpec.tags.length}`)
 
-  // Group endpoints by router for summary
   const endpointsByRouter = endpoints.reduce(
     (acc, endpoint) => {
       const router = endpoint.tags[0]
