@@ -16,9 +16,10 @@ import {
 import { paginate, paginatedResponse } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { Prisma, Role } from '@orm'
-import { lockUserRole } from '@orm/sql'
+import { getAdminUserIdsByVoteCount, lockUserRole } from '@orm/sql'
 import {
   adminUserQuery,
+  adminUserSearchPatterns,
   profileActivityWhere,
   userSearchWhere,
   type ProfileActivityFilters,
@@ -314,16 +315,50 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     const page = input?.page ?? 1
     const limit = input?.limit ?? 20
     const query = adminUserQuery(input)
-    const [users, total] = await Promise.all([
-      this.prisma.user.findMany({
-        ...query,
-        select: selects.USER_ADMIN_LIST_SELECT,
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
+    const [records, total] = await Promise.all([
+      input?.sortField === 'votesCount'
+        ? this.adminUsersByVoteCount(input, (page - 1) * limit, limit)
+        : this.prisma.user.findMany({
+            ...query,
+            select: selects.USER_ADMIN_LIST_SELECT,
+            skip: (page - 1) * limit,
+            take: limit,
+          }),
       this.prisma.user.count({ where: query.where }),
     ])
+    const users = records.map((record) => ({
+      ...record,
+      _count: {
+        listings: record._count.listings,
+        votes: record._count.votes + record._count.pcListingVotes,
+        comments: record._count.comments,
+        followers: record._count.followers,
+        following: record._count.following,
+      },
+    }))
     return { users, pagination: paginate({ total, page, limit }) }
+  }
+
+  private async adminUsersByVoteCount(
+    input: z.output<typeof GetAllUsersSchema>,
+    offset: number,
+    limit: number,
+  ) {
+    const page = await this.prisma.$queryRawTyped(
+      getAdminUserIdsByVoteCount(
+        adminUserSearchPatterns(input?.search),
+        input?.sortDirection ?? Prisma.SortOrder.desc,
+        offset,
+        limit,
+      ),
+    )
+    const ids = page.map((row) => row.id)
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: ids } },
+      select: selects.USER_ADMIN_LIST_SELECT,
+    })
+    const byId = new Map(users.map((user) => [user.id, user]))
+    return ids.flatMap((id) => byId.get(id) ?? [])
   }
 
   async statistics() {

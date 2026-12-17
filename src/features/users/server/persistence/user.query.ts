@@ -92,7 +92,6 @@ export function adminUserQuery(input: z.output<typeof GetAllUsersSchema>) {
     role: (direction: Prisma.SortOrder) => ({ role: direction }),
     createdAt: (direction: Prisma.SortOrder) => ({ createdAt: direction }),
     listingsCount: (direction: Prisma.SortOrder) => ({ listings: { _count: direction } }),
-    votesCount: (direction: Prisma.SortOrder) => ({ votes: { _count: direction } }),
     commentsCount: (direction: Prisma.SortOrder) => ({ comments: { _count: direction } }),
     trustScore: (direction: Prisma.SortOrder) => ({ trustScore: direction }),
     followersCount: (direction: Prisma.SortOrder) => ({ followers: { _count: direction } }),
@@ -106,6 +105,15 @@ export function adminUserQuery(input: z.output<typeof GetAllUsersSchema>) {
     { createdAt: Prisma.SortOrder.desc },
   )
   return { where, orderBy }
+}
+
+export function adminUserSearchPatterns(search: string | null | undefined): string[] {
+  const trimmed = search?.trim()
+  if (!trimmed) return []
+  const words = trimmed.includes(' ')
+    ? trimmed.split(/\s+/).filter((word) => word.length >= 2)
+    : [trimmed]
+  return words.map((word) => `%${word}%`)
 }
 
 export function userSearchWhere(input: z.output<typeof SearchUsersSchema>): Prisma.UserWhereInput {

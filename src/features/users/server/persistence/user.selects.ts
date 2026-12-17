@@ -201,6 +201,7 @@ export const USER_ADMIN_LIST_SELECT = {
     select: {
       listings: true,
       votes: true,
+      pcListingVotes: true,
       comments: true,
       followers: true,
       following: true,
