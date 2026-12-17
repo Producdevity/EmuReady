@@ -40,54 +40,52 @@ import * as userPreferencesSchemas from '@/schemas/userPreferences'
 import * as verifiedDeveloperSchemas from '@/schemas/verifiedDeveloper'
 import * as voteInvestigationSchemas from '@/schemas/voteInvestigation'
 
-const schemaModules: Record<string, unknown>[] = [
-  driverVersionSchemas,
-  cpuSchemas,
-  gpuSchemas,
-  notificationsSchemas,
-  reportApprovalSchemas,
-  reportReviewSchemas,
-  reportCommentSchemas,
-  reportConfigSchemas,
-  developerVerificationSchemas,
-  reportFlagSchemas,
-  gameReportsSchemas,
-  pcReportsSchemas,
-  reportListSchemas,
-  reportSchemas,
-  reportVoteSchemas,
-  userBlockOutputSchemas,
-  userOutputSchemas,
-  userSchemas,
-  commonSchemas,
-  customFieldDefinitionSchemas,
-  deviceSchemas,
-  deviceBrandSchemas,
-  emulatorSchemas,
-  gameLookupSchemas,
-  igdbSchemas,
-  listingSchemas,
-  mobileSchemas,
-  mobileAuthSchemas,
-  notificationSchemas,
-  pcListingSchemas,
-  performanceScaleSchemas,
-  rawgSchemas,
-  socSchemas,
-  socialSchemas,
-  systemSchemas,
-  tgdbSchemas,
-  trustSchemas,
-  userPreferencesSchemas,
-  verifiedDeveloperSchemas,
-  voteInvestigationSchemas,
-]
+const schemaModules: Record<string, Record<string, unknown>> = {
+  '@/features/custom-fields/driver/shared/driver-version.schemas': driverVersionSchemas,
+  '@/features/hardware/cpu/shared/cpu.schemas': cpuSchemas,
+  '@/features/hardware/gpu/shared/gpu.schemas': gpuSchemas,
+  '@/features/notifications/shared/notifications.schemas': notificationsSchemas,
+  '@/features/reports/approval/shared/report-approval.schemas': reportApprovalSchemas,
+  '@/features/reports/approval/shared/report-review.schemas': reportReviewSchemas,
+  '@/features/reports/comments/shared/report-comment.schemas': reportCommentSchemas,
+  '@/features/reports/config/shared/report-config.schemas': reportConfigSchemas,
+  '@/features/reports/developer-verification/shared/developer-verification.schemas':
+    developerVerificationSchemas,
+  '@/features/reports/flag/shared/report-flag.schemas': reportFlagSchemas,
+  '@/features/reports/game-reports/shared/game-reports.schemas': gameReportsSchemas,
+  '@/features/reports/list/shared/pc-reports.schemas': pcReportsSchemas,
+  '@/features/reports/list/shared/report-list.schemas': reportListSchemas,
+  '@/features/reports/shared/report.schemas': reportSchemas,
+  '@/features/reports/votes/shared/report-vote.schemas': reportVoteSchemas,
+  '@/features/user-blocks/shared/user-block-output.schemas': userBlockOutputSchemas,
+  '@/features/users/shared/user-output.schemas': userOutputSchemas,
+  '@/features/users/shared/user.schemas': userSchemas,
+  '@/schemas/common': commonSchemas,
+  '@/schemas/customFieldDefinition': customFieldDefinitionSchemas,
+  '@/schemas/device': deviceSchemas,
+  '@/schemas/deviceBrand': deviceBrandSchemas,
+  '@/schemas/emulator': emulatorSchemas,
+  '@/schemas/gameLookup': gameLookupSchemas,
+  '@/schemas/igdb': igdbSchemas,
+  '@/schemas/listing': listingSchemas,
+  '@/schemas/mobile': mobileSchemas,
+  '@/schemas/mobileAuth': mobileAuthSchemas,
+  '@/schemas/notification': notificationSchemas,
+  '@/schemas/pcListing': pcListingSchemas,
+  '@/schemas/performanceScale': performanceScaleSchemas,
+  '@/schemas/rawg': rawgSchemas,
+  '@/schemas/soc': socSchemas,
+  '@/schemas/social': socialSchemas,
+  '@/schemas/system': systemSchemas,
+  '@/schemas/tgdb': tgdbSchemas,
+  '@/schemas/trust': trustSchemas,
+  '@/schemas/userPreferences': userPreferencesSchemas,
+  '@/schemas/verifiedDeveloper': verifiedDeveloperSchemas,
+  '@/schemas/voteInvestigation': voteInvestigationSchemas,
+}
 
-export function getMobileApiSchema(schemaName: string): z.ZodType | null {
-  for (const schemaModule of schemaModules) {
-    const schema = schemaModule[schemaName]
-    if (schema instanceof z.ZodType) return schema
-  }
-
-  return null
+/** The schema an app router imports as `schemaName` from `modulePath`. */
+export function getMobileApiSchema(schemaName: string, modulePath: string): z.ZodType | null {
+  const schema = schemaModules[modulePath]?.[schemaName]
+  return schema instanceof z.ZodType ? schema : null
 }
