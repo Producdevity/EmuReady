@@ -8,6 +8,15 @@ import {
   MobilePcListingGpuResponseSchema,
   MobilePcListingGpusSchema,
 } from '@/features/hardware/gpu/shared/gpu.schemas'
+import {
+  CommentVoteResultSchema,
+  CreatePcCommentSchema,
+  DeletedCommentSchema,
+  EditReportCommentSchema,
+  PcReportCommentsSchema,
+  ReportCommentIdSchema,
+  VoteReportCommentSchema,
+} from '@/features/reports/comments/shared/report-comment.schemas'
 import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
 import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
@@ -19,33 +28,23 @@ import {
 import { createPcReportVotesService } from '@/features/reports/pc-reports/server/pc-report-votes.service'
 import { createPcReportsService } from '@/features/reports/pc-reports/server/pc-reports.service'
 import {
-  CreateMobilePcReportCommentSchema,
-  GetMobilePcReportCommentsSchema,
   GetMobilePcReportsSchema,
   MobilePcReportCommentChangeSchema,
   MobilePcReportCommentThreadSchema,
   MobilePcReportDetailSchema,
   MobilePcReportsPageSchema,
   MobilePcReportVoteResultSchema,
-  PcReportCommentVoteResultSchema,
 } from '@/features/reports/pc-reports/shared/pc-reports.schemas'
 import { DeletedReportSchema, ReportIdSchema } from '@/features/reports/shared/report.schemas'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import {
-  CreatePcListingSchema,
-  DeleteCommentSchema,
-  MobileDeletedCommentSchema,
-  UpdateCommentSchema,
-  UpdatePcListingSchema,
-  VoteCommentSchema,
-} from '@/schemas/mobile'
+import { CreatePcListingSchema, UpdatePcListingSchema } from '@/schemas/mobile'
 import { GetPcListingByIdSchema, VotePcListingSchema } from '@/schemas/pcListing'
 import {
   createMobileTRPCRouter,
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
-import { ReportCommentService } from '@/server/services/report-comment.service'
+import { pcReportComments } from '@/server/api/utils/report-comments'
 
 export const mobilePcListingsRouter = createMobileTRPCRouter({
   /**
@@ -102,20 +101,20 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
    * Get every visible comment of a PC report, oldest first, with parentId for nesting replies.
    */
   comments: mobilePublicProcedure
-    .input(GetMobilePcReportCommentsSchema)
+    .input(PcReportCommentsSchema)
     .output(MobilePcReportCommentThreadSchema)
     .query(({ ctx, input }) =>
-      createPcReportsService(ctx.prisma).commentThread(input.pcListingId, {
+      pcReportComments(ctx.prisma).flatThread(input.pcListingId, {
         id: ctx.viewerId,
         role: ctx.session?.user?.role,
       }),
     ),
 
   createComment: mobileProtectedProcedure
-    .input(CreateMobilePcReportCommentSchema)
+    .input(CreatePcCommentSchema)
     .output(MobilePcReportCommentChangeSchema)
     .mutation(({ ctx, input }) =>
-      new ReportCommentService(ctx.prisma).createPc({
+      pcReportComments(ctx.prisma).create({
         reportId: input.pcListingId,
         content: input.content,
         userId: ctx.session.user.id,
@@ -126,31 +125,26 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     ),
 
   updateComment: mobileProtectedProcedure
-    .input(UpdateCommentSchema)
+    .input(EditReportCommentSchema)
     .output(MobilePcReportCommentChangeSchema)
     .mutation(({ ctx, input }) =>
-      new ReportCommentService(ctx.prisma).editPc({ ...input, actor: ctx.session.user }),
+      pcReportComments(ctx.prisma).edit({ ...input, actor: ctx.session.user }),
     ),
 
   deleteComment: mobileProtectedProcedure
-    .input(DeleteCommentSchema)
-    .output(MobileDeletedCommentSchema)
+    .input(ReportCommentIdSchema)
+    .output(DeletedCommentSchema)
     .mutation(({ ctx, input }) =>
-      new ReportCommentService(ctx.prisma).deletePc({ ...input, actor: ctx.session.user }),
+      pcReportComments(ctx.prisma).delete({ ...input, actor: ctx.session.user }),
     ),
 
   /**
    * Vote on a PC report comment. Repeating the current vote, or voting null, removes it.
    */
   voteComment: mobileProtectedProcedure
-    .input(VoteCommentSchema)
-    .output(PcReportCommentVoteResultSchema)
-    .mutation(({ ctx, input }) =>
-      createPcReportVotesService(ctx.prisma, createUserBlockService(ctx.prisma)).voteOnComment(
-        input,
-        ctx.session.user.id,
-      ),
-    ),
+    .input(VoteReportCommentSchema)
+    .output(CommentVoteResultSchema)
+    .mutation(({ ctx, input }) => pcReportComments(ctx.prisma).vote(input, ctx.session.user.id)),
 
   /**
    * Create a PC report and return it as byId does.

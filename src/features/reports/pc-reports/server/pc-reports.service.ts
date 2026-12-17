@@ -1,6 +1,5 @@
 import { type z } from 'zod'
 import { ResourceError } from '@/lib/errors'
-import { flatCommentThread } from '@/server/api/utils/comment-thread'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
@@ -11,7 +10,6 @@ import { PcReportsRepository } from './pc-reports.repository'
 import { mapMobilePcReport, mapMobilePcReportDetail } from './persistence/pc-reports.prisma'
 import type {
   GetMobilePcReportsSchema,
-  MobilePcReportCommentThreadSchema,
   MobilePcReportDetailSchema,
   MobilePcReportsPageSchema,
 } from '../shared/pc-reports.schemas'
@@ -71,42 +69,6 @@ export class PcReportsService {
     if (!record) return ResourceError.pcListing.notFound()
 
     return mapMobilePcReportDetail(record)
-  }
-
-  /** Every visible comment, oldest first, with `parentId` for the client to nest replies. */
-  async commentThread(
-    pcListingId: string,
-    viewer: Pick<PcReportViewer, 'id' | 'role'>,
-  ): Promise<z.output<typeof MobilePcReportCommentThreadSchema>> {
-    const [pin, thread] = await Promise.all([
-      this.pcListings.commentThreadPinContext(pcListingId),
-      this.pcListings.listCommentThread(pcListingId, {
-        viewerRole: viewer.role,
-        viewerId: viewer.id ?? undefined,
-      }),
-    ])
-    if (!pin) return ResourceError.pcListing.notFound()
-
-    const comments = flatCommentThread(thread)
-    const pinned = pin.pinnedCommentId
-      ? comments.find((comment) => comment.id === pin.pinnedCommentId)
-      : undefined
-
-    return {
-      comments,
-      _count: { comments: comments.length },
-      pinnedComment: pinned
-        ? {
-            comment: pinned,
-            isReply: pinned.parentId !== null,
-            parentId: pinned.parentId,
-            pinnedBy: pin.pinnedByUser
-              ? { id: pin.pinnedByUser.id, name: pin.pinnedByUser.name }
-              : null,
-            pinnedAt: pin.pinnedAt,
-          }
-        : null,
-    }
   }
 }
 

@@ -2091,7 +2091,7 @@
           "listingId"
         ]
       },
-      "GetListingCommentsSchema": {
+      "HandheldReportCommentsSchema": {
         "type": "object",
         "properties": {
           "listingId": {
@@ -2104,7 +2104,7 @@
           "listingId"
         ]
       },
-      "CreateCommentSchema": {
+      "CreateHandheldCommentSchema": {
         "type": "object",
         "properties": {
           "listingId": {
@@ -2115,7 +2115,7 @@
           "content": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1000
+            "maxLength": 2000
           },
           "parentId": {
             "type": "string",
@@ -2209,7 +2209,7 @@
           "user"
         ]
       },
-      "UpdateCommentSchema": {
+      "EditReportCommentSchema": {
         "type": "object",
         "properties": {
           "commentId": {
@@ -2220,7 +2220,7 @@
           "content": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1000
+            "maxLength": 2000
           }
         },
         "required": [
@@ -2228,7 +2228,7 @@
           "content"
         ]
       },
-      "DeleteCommentSchema": {
+      "ReportCommentIdSchema": {
         "type": "object",
         "properties": {
           "commentId": {
@@ -2241,7 +2241,7 @@
           "commentId"
         ]
       },
-      "MobileDeletedCommentSchema": {
+      "DeletedCommentSchema": {
         "type": "object",
         "properties": {
           "id": {
@@ -2284,7 +2284,7 @@
           "listingId"
         ]
       },
-      "VoteCommentSchema": {
+      "VoteReportCommentSchema": {
         "type": "object",
         "properties": {
           "commentId": {
@@ -2300,6 +2300,24 @@
         "required": [
           "commentId",
           "value"
+        ]
+      },
+      "CommentVoteResultSchema": {
+        "type": "object",
+        "properties": {
+          "userVote": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "score": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "userVote",
+          "score"
         ]
       },
       "GetUserVotesSchema": {
@@ -3394,7 +3412,7 @@
           "userVote"
         ]
       },
-      "GetMobilePcReportCommentsSchema": {
+      "PcReportCommentsSchema": {
         "type": "object",
         "properties": {
           "pcListingId": {
@@ -3673,7 +3691,7 @@
           "pinnedComment"
         ]
       },
-      "CreateMobilePcReportCommentSchema": {
+      "CreatePcCommentSchema": {
         "type": "object",
         "properties": {
           "pcListingId": {
@@ -3684,7 +3702,7 @@
           "content": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1000
+            "maxLength": 2000
           },
           "parentId": {
             "type": "string",
@@ -3788,24 +3806,6 @@
           "isEdited",
           "score",
           "user"
-        ]
-      },
-      "PcReportCommentVoteResultSchema": {
-        "type": "object",
-        "properties": {
-          "userVote": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "score": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          }
-        },
-        "required": [
-          "userVote",
-          "score"
         ]
       },
       "CreatePcListingSchema": {
@@ -12123,8 +12123,8 @@
     },
     "/listings.comments": {
       "get": {
-        "summary": "Get listing comments",
-        "description": "Get listing comments",
+        "summary": "Get every visible comment of a Handheld report, oldest first, with parentId for nesting replies.",
+        "description": "Get every visible comment of a Handheld report, oldest first, with parentId for nesting replies.",
         "tags": [
           "listings"
         ],
@@ -12137,7 +12137,7 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching GetListingCommentsSchema schema. See components/schemas/GetListingCommentsSchema for structure.",
+            "description": "SuperJSON wrapped input matching HandheldReportCommentsSchema schema. See components/schemas/HandheldReportCommentsSchema for structure.",
             "example": "{\"json\":{\"listingId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
           }
         ],
@@ -12279,7 +12279,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateCommentSchema"
+                "$ref": "#/components/schemas/CreateHandheldCommentSchema"
               },
               "example": {
                 "listingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -12434,7 +12434,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateCommentSchema"
+                "$ref": "#/components/schemas/EditReportCommentSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -12589,7 +12589,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DeleteCommentSchema"
+                "$ref": "#/components/schemas/ReportCommentIdSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
@@ -12611,7 +12611,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/MobileDeletedCommentSchema"
+                          "$ref": "#/components/schemas/DeletedCommentSchema"
                         }
                       }
                     }
@@ -12864,8 +12864,8 @@
     },
     "/listings.voteComment": {
       "post": {
-        "summary": "Vote on a comment",
-        "description": "Vote on a comment",
+        "summary": "Vote on a Handheld report comment. Repeating the current vote, or voting null, removes it.",
+        "description": "Vote on a Handheld report comment. Repeating the current vote, or voting null, removes it.",
         "tags": [
           "listings"
         ],
@@ -12875,7 +12875,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VoteCommentSchema"
+                "$ref": "#/components/schemas/VoteReportCommentSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -12898,8 +12898,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from listings.voteComment"
+                          "$ref": "#/components/schemas/CommentVoteResultSchema"
                         }
                       }
                     }
@@ -12914,16 +12913,8 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from listings.voteComment",
-                          "data": {
-                            "id": "uuid-listing",
-                            "gameId": "uuid-game",
-                            "deviceId": "uuid-device",
-                            "emulatorId": "uuid-emulator",
-                            "performanceId": 1,
-                            "notes": "Runs perfectly at 60fps",
-                            "status": "APPROVED"
-                          }
+                          "userVote": null,
+                          "score": 1
                         }
                       }
                     }
@@ -14584,7 +14575,7 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching GetMobilePcReportCommentsSchema schema. See components/schemas/GetMobilePcReportCommentsSchema for structure.",
+            "description": "SuperJSON wrapped input matching PcReportCommentsSchema schema. See components/schemas/PcReportCommentsSchema for structure.",
             "example": "{\"json\":{\"pcListingId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
           }
         ],
@@ -14764,7 +14755,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateMobilePcReportCommentSchema"
+                "$ref": "#/components/schemas/CreatePcCommentSchema"
               },
               "example": {
                 "pcListingId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -14919,7 +14910,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateCommentSchema"
+                "$ref": "#/components/schemas/EditReportCommentSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -15074,7 +15065,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DeleteCommentSchema"
+                "$ref": "#/components/schemas/ReportCommentIdSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
@@ -15096,7 +15087,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/MobileDeletedCommentSchema"
+                          "$ref": "#/components/schemas/DeletedCommentSchema"
                         }
                       }
                     }
@@ -15215,7 +15206,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VoteCommentSchema"
+                "$ref": "#/components/schemas/VoteReportCommentSchema"
               },
               "example": {
                 "commentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -15238,7 +15229,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/PcReportCommentVoteResultSchema"
+                          "$ref": "#/components/schemas/CommentVoteResultSchema"
                         }
                       }
                     }

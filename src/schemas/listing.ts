@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { HumanVerificationTokenSchema } from '@/features/human-verification/shared/schema'
+import { CreateHandheldCommentSchema } from '@/features/reports/comments/shared/report-comment.schemas'
 import { JsonValueSchema, ListingType, SignedInt32Schema } from '@/schemas/common'
 import { CreateListingBaseSchema } from '@/schemas/listingCreate'
 import { refinePaginationOffset } from '@/schemas/pagination'
@@ -116,37 +117,8 @@ export const CreateVoteSchema = z.object({
   value: z.boolean(),
 })
 
-export const CreateVoteComment = z.object({
-  commentId: z.uuid(),
-  value: z.boolean(), // true = upvote, false = downvote
-})
-export const CreateCommentSchema = z.object({
-  listingId: z.uuid(),
-  content: z.string().min(1).max(1000),
-  parentId: z.uuid().nullable().optional(),
+export const CreateCommentSchema = CreateHandheldCommentSchema.extend({
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
-})
-
-export const EditCommentSchema = z.object({
-  commentId: z.uuid(),
-  content: z.string().min(1).max(1000),
-})
-
-export const GetSortedCommentsSchema = z.object({
-  listingId: z.uuid(),
-  sortBy: z.enum(['newest', 'oldest', 'popular']).default('newest'),
-})
-
-export const DeleteCommentSchema = z.object({ commentId: z.uuid() })
-
-export const PinCommentSchema = z.object({
-  listingId: z.uuid(),
-  commentId: z.uuid(),
-  replaceExisting: z.boolean().default(false),
-})
-
-export const UnpinCommentSchema = z.object({
-  listingId: z.uuid(),
 })
 
 export const ResetListingToPendingSchema = z.object({ listingId: z.uuid() })

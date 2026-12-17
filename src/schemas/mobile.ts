@@ -264,16 +264,6 @@ export type BatchGameResult = z.output<typeof BatchSteamFullResultSchema>
 export type MinimalGameResult = z.output<typeof BatchSteamMinimalResultSchema>
 export type BatchBySteamAppIdsResponse = z.output<typeof BatchBySteamAppIdsResponseSchema>
 
-export const GetListingCommentsSchema = z.object({
-  listingId: z.uuid(),
-})
-
-export const CreateCommentSchema = z.object({
-  listingId: z.uuid(),
-  content: z.string().min(1).max(1000),
-  parentId: z.uuid().nullable().optional(),
-})
-
 export const VoteListingSchema = z.object({
   listingId: z.uuid(),
   value: z.boolean(),
@@ -293,15 +283,6 @@ export const UpdateListingSchema = UpdateListingUserSchema.partial({
   performanceId: true,
 }).strict()
 
-export const UpdateCommentSchema = z.object({
-  commentId: z.uuid(),
-  content: z.string().min(1).max(1000),
-})
-
-export const DeleteCommentSchema = z.object({
-  commentId: z.uuid(),
-})
-
 export const MobileListingCommentSchema = z.object({
   id: z.uuid(),
   content: z.string(),
@@ -317,13 +298,6 @@ export const MobileListingCommentSchema = z.object({
     name: z.string().nullable(),
     profileImage: z.string().nullable(),
   }),
-})
-
-export const MobileDeletedCommentSchema = z.object({ id: z.uuid() })
-
-export const VoteCommentSchema = z.object({
-  commentId: z.uuid(),
-  value: z.union([z.boolean(), z.null()]), // true = upvote, false = downvote, null = remove vote
 })
 
 export const GetUserVotesSchema = z.object({

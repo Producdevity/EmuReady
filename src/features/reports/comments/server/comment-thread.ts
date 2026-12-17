@@ -18,7 +18,7 @@ interface CommentPin<TUser> {
 }
 
 interface ThreadOptions<TUser> {
-  sortBy: 'newest' | 'oldest' | 'popular' | 'score'
+  sortBy: 'newest' | 'oldest' | 'popular'
   pin: CommentPin<TUser>
 }
 
@@ -86,7 +86,6 @@ function compareBy(sortBy: ThreadOptions<unknown>['sortBy']) {
       case 'oldest':
         return a.createdAt.getTime() - b.createdAt.getTime()
       case 'popular':
-      case 'score':
         return b.score - a.score
       case 'newest':
         return b.createdAt.getTime() - a.createdAt.getTime()

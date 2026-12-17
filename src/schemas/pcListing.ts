@@ -1,6 +1,7 @@
 import { z } from 'zod'
-import { PAGINATION, CHAR_LIMITS } from '@/data/constants'
+import { PAGINATION } from '@/data/constants'
 import { HumanVerificationTokenSchema } from '@/features/human-verification/shared/schema'
+import { CreatePcCommentSchema } from '@/features/reports/comments/shared/report-comment.schemas'
 import { JsonValueSchema, SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
 import { CreatePcListingBaseSchema } from '@/schemas/listingCreate'
 import { refinePaginationOffset } from '@/schemas/pagination'
@@ -241,42 +242,8 @@ export const GetPcListingUserVoteSchema = z.object({
   pcListingId: z.uuid(),
 })
 
-export const GetPcListingCommentsSchema = z.object({
-  pcListingId: z.uuid(),
-  sortBy: z.enum(['newest', 'oldest', 'score']).default('newest'),
-  limit: z.number().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.LARGE_BATCH_SIZE),
-  offset: z.number().min(0).default(0),
-})
-
-export const CreatePcListingCommentSchema = z.object({
-  pcListingId: z.uuid(),
-  content: z.string().min(1).max(CHAR_LIMITS.COMMENT),
-  parentId: z.uuid().optional(),
+export const CreatePcListingCommentSchema = CreatePcCommentSchema.extend({
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
-})
-
-export const UpdatePcListingCommentSchema = z.object({
-  commentId: z.uuid(),
-  content: z.string().min(1).max(CHAR_LIMITS.COMMENT),
-})
-
-export const DeletePcListingCommentSchema = z.object({
-  commentId: z.uuid(),
-})
-
-export const VotePcListingCommentSchema = z.object({
-  commentId: z.uuid(),
-  value: z.boolean(), // true = upvote, false = downvote
-})
-
-export const PinPcListingCommentSchema = z.object({
-  pcListingId: z.uuid(),
-  commentId: z.uuid(),
-  replaceExisting: z.boolean().default(false),
-})
-
-export const UnpinPcListingCommentSchema = z.object({
-  pcListingId: z.uuid(),
 })
 
 export const PcListingReportSortField = z.enum(['createdAt', 'updatedAt', 'status', 'reason'])

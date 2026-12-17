@@ -12,15 +12,9 @@ import { createUserBlockService } from '@/features/user-blocks/server/user-block
 import { ResourceError } from '@/lib/errors'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
-import {
-  hiddenCommentSubtreeIds,
-  threadAuthorIds,
-  withoutDeletedText,
-} from '@/server/utils/comment-visibility'
 import { computeVoteCounts } from '@/server/utils/moderator-info'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import {
-  buildShadowBanFilter,
   buildApprovalStatusFilter,
   buildNsfwFilter,
   buildReportAuthorVisibilityFilter,
@@ -505,136 +499,6 @@ export class PcListingsRepository extends BaseRepository {
       successRate: calculateWilsonScore(upvotes, downvotes),
       isVerifiedDeveloper: !!verified,
     }
-  }
-
-  async commentThreadPinContext(pcListingId: string) {
-    return this.prisma.pcListing.findUnique({
-      where: { id: pcListingId },
-      select: {
-        id: true,
-        emulatorId: true,
-        pinnedCommentId: true,
-        pinnedAt: true,
-        pinnedByUser: { select: { id: true, name: true, profileImage: true, role: true } },
-      },
-    })
-  }
-
-  async listCommentThread(
-    pcListingId: string,
-    options: { viewerRole?: Role; viewerId?: string } = {},
-  ) {
-    const viewerId = options.viewerId
-    const [comments, hiddenUserIds, votes] = await Promise.all([
-      this.prisma.pcListingComment.findMany({
-        where: { pcListingId, user: buildShadowBanFilter(options.viewerRole) },
-        include: { user: { select: { id: true, name: true, profileImage: true, role: true } } },
-      }),
-      this.userBlocks.hiddenUserIds(viewerId),
-      viewerId
-        ? this.prisma.pcListingCommentVote.findMany({
-            where: { userId: viewerId, comment: { pcListingId } },
-            select: { commentId: true, value: true },
-          })
-        : Promise.resolve([]),
-      this.assertThreadVisible(pcListingId, viewerId),
-    ])
-
-    const hiddenCommentIds =
-      hiddenUserIds.length === 0
-        ? new Set<string>()
-        : hiddenCommentSubtreeIds(await this.commentThreadSkeleton(pcListingId), hiddenUserIds)
-    const votesByComment = new Map(votes.map((vote) => [vote.commentId, vote.value]))
-    return comments
-      .filter((comment) => !hiddenCommentIds.has(comment.id))
-      .map((comment) => ({
-        ...withoutDeletedText(comment),
-        userVote: votesByComment.get(comment.id) ?? null,
-      }))
-  }
-
-  // A block that hides the report also hides its comments.
-  private async assertThreadVisible(pcListingId: string, viewerId: string | undefined) {
-    if (!viewerId) return
-    const report = await this.prisma.pcListing.findUnique({
-      where: { id: pcListingId },
-      select: { authorId: true },
-    })
-    await this.userBlocks.assertReportVisible(viewerId, report?.authorId ?? null)
-  }
-
-  async commentTargets(pcListingId: string, parentId?: string | null) {
-    const [pcListing, parent, authorIds] = await Promise.all([
-      this.prisma.pcListing.findUnique({ where: { id: pcListingId }, select: { authorId: true } }),
-      parentId
-        ? this.prisma.pcListingComment.findUnique({
-            where: { id: parentId },
-            select: { pcListingId: true, userId: true },
-          })
-        : Promise.resolve(null),
-      parentId ? this.replyChainAuthorIds(pcListingId, parentId) : Promise.resolve([]),
-    ])
-    return {
-      pcListing,
-      parent,
-      threadAuthorIds: authorIds,
-    }
-  }
-
-  createComment(input: {
-    content: string
-    userId: string
-    pcListingId: string
-    parentId?: string | null
-  }) {
-    return this.prisma.pcListingComment.create({
-      data: {
-        content: input.content,
-        userId: input.userId,
-        pcListingId: input.pcListingId,
-        parentId: input.parentId ?? null,
-      },
-      include: { user: { select: { id: true, name: true, profileImage: true, role: true } } },
-    })
-  }
-
-  async commentById(id: string) {
-    return this.prisma.pcListingComment.findUnique({
-      where: { id },
-      select: { userId: true, deletedAt: true, pcListingId: true },
-    })
-  }
-
-  /** Fails when the comment is deleted. */
-  async updateCommentContent(id: string, content: string) {
-    return this.prisma.pcListingComment.update({
-      where: { id, deletedAt: null },
-      data: { content, isEdited: true },
-      include: { user: { select: { id: true, name: true, profileImage: true, role: true } } },
-    })
-  }
-
-  // The row stays as a placeholder for its replies. Returns whether the comment was pinned.
-  async deleteAndUnpinComment(id: string): Promise<boolean> {
-    await this.prisma.pcListingComment.update({ where: { id }, data: { deletedAt: new Date() } })
-    const unpinned = await this.prisma.pcListing.updateMany({
-      where: { pinnedCommentId: id },
-      data: { pinnedCommentId: null, pinnedByUserId: null, pinnedAt: null },
-    })
-    return unpinned.count > 0
-  }
-
-  /** Authors of `commentId` and every comment above it. */
-  async replyChainAuthorIds(pcListingId: string, commentId: string) {
-    return threadAuthorIds(await this.commentThreadSkeleton(pcListingId), commentId)
-  }
-
-  // The whole thread: list queries drop banned authors' comments.
-  private commentThreadSkeleton(pcListingId: string) {
-    return this.prisma.pcListingComment.findMany({
-      where: { pcListingId },
-      select: { id: true, parentId: true, userId: true },
-    })
   }
 
   async getTopBySuccessRate(

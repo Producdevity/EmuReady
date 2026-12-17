@@ -53,32 +53,11 @@ function setup() {
   const userBlocks = new UserBlockRepository(prisma)
   const page = vi.spyOn(repository, 'page').mockResolvedValue({ records: [record], total: 41 })
   const hiddenUserIds = vi.spyOn(userBlocks, 'hiddenUserIds').mockResolvedValue([HIDDEN_ID])
-  const pinContext = vi.spyOn(pcListings, 'commentThreadPinContext')
-  const thread = vi.spyOn(pcListings, 'listCommentThread')
   return {
     service: new PcReportsService(repository, pcListings, userBlocks),
     pcListings,
     page,
     hiddenUserIds,
-    pinContext,
-    thread,
-  }
-}
-
-function comment(id: string, parentId: string | null, minutes: number) {
-  return {
-    id,
-    content: `Comment ${id}`,
-    pcListingId: PC_LISTING_ID,
-    parentId,
-    userId: AUTHOR_ID,
-    createdAt: new Date(createdAt.getTime() + minutes * 60_000),
-    updatedAt: createdAt,
-    deletedAt: null,
-    isEdited: false,
-    score: 0,
-    userVote: null,
-    user: { id: AUTHOR_ID, name: 'Author', profileImage: null, role: Role.USER },
   }
 }
 
@@ -142,47 +121,6 @@ describe('PcReportsService.page', () => {
       cpu: { modelName: 'Ryzen 7 7800X3D' },
       gpu: null,
     })
-  })
-})
-
-describe('PcReportsService.commentThread', () => {
-  it('returns comments oldest first with the pinned reply', async () => {
-    const run = setup()
-    const root = comment('00000000-0000-4000-e000-000000000001', null, 2)
-    const reply = comment('00000000-0000-4000-e000-000000000002', root.id, 3)
-    const older = comment('00000000-0000-4000-e000-000000000003', null, 1)
-    run.pinContext.mockResolvedValue({
-      id: PC_LISTING_ID,
-      emulatorId: EMULATOR_ID,
-      pinnedCommentId: reply.id,
-      pinnedAt: createdAt,
-      pinnedByUser: { id: AUTHOR_ID, name: 'Author', profileImage: null, role: Role.USER },
-    })
-    run.thread.mockResolvedValue([root, reply, older])
-
-    const thread = await run.service.commentThread(PC_LISTING_ID, {
-      id: VIEWER_ID,
-      role: Role.USER,
-    })
-
-    expect(thread.comments.map((item) => item.id)).toEqual([older.id, root.id, reply.id])
-    expect(thread._count.comments).toBe(3)
-    expect(thread.pinnedComment).toMatchObject({
-      comment: { id: reply.id },
-      isReply: true,
-      parentId: root.id,
-      pinnedBy: { id: AUTHOR_ID, name: 'Author' },
-    })
-  })
-
-  it('rejects a report that does not exist', async () => {
-    const run = setup()
-    run.pinContext.mockResolvedValue(null)
-    run.thread.mockResolvedValue([])
-
-    await expect(
-      run.service.commentThread(PC_LISTING_ID, { id: null, role: undefined }),
-    ).rejects.toThrow()
   })
 })
 

@@ -327,7 +327,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 44. **comments**
 - **Method**: GET
 - **Path**: `/listings.comments`
-- **Description**: Get listing comments
+- **Description**: Get every visible comment of a Handheld report, oldest first, with parentId for nesting replies.
 - **Tags**: listings
 
 
@@ -634,7 +634,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 15. **voteComment**
 - **Method**: POST
 - **Path**: `/listings.voteComment`
-- **Description**: Vote on a comment
+- **Description**: Vote on a Handheld report comment. Repeating the current vote, or voting null, removes it.
 - **Tags**: listings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json

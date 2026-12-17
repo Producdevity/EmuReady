@@ -1,20 +1,15 @@
 import { type z } from 'zod'
 import { ResourceError } from '@/lib/errors'
-import { type VoteCommentSchema } from '@/schemas/mobile'
 import { type VotePcListingSchema } from '@/schemas/pcListing'
 import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
-import { commentVoteChange } from '@/server/utils/comment-vote-change'
 import { PcReportVotesRepository } from './pc-report-votes.repository'
-import type { PcReportCommentVoteResultSchema } from '../shared/pc-reports.schemas'
 
 export interface PcReportVoteOutcome {
   action: VoteAction
   userVote: boolean | null
 }
-
-export type PcReportCommentVoteOutcome = z.output<typeof PcReportCommentVoteResultSchema>
 
 /** Blocks between the voter and the people whose content they vote on. */
 export interface VoteBlockGuard {
@@ -83,51 +78,6 @@ export class PcReportVotesService {
       })
 
       return { action, userVote: action === 'deleted' ? null : input.value }
-    })
-  }
-
-  /** Repeating the current vote, or voting `null`, removes it. */
-  async voteOnComment(
-    input: z.output<typeof VoteCommentSchema>,
-    userId: string,
-  ): Promise<PcReportCommentVoteOutcome> {
-    assertCanVoteOnReports({ isBanned: await this.repository.isBanned(userId) })
-    const comment = await this.repository.commentVoteTarget(input.commentId)
-    if (!comment) return ResourceError.comment.notFound()
-
-    return this.repository.transaction(async (repository) => {
-      const replyChainAuthorIds = await repository.replyChainAuthorIds(
-        comment.pcListingId,
-        comment.id,
-      )
-      const existing = await repository.findCommentVote(userId, comment.id)
-      const previousValue = existing?.value ?? null
-      await this.blocks.assertCanVote(
-        userId,
-        [comment.pcListing.authorId, ...replyChainAuthorIds],
-        { existing: previousValue, next: input.value },
-      )
-
-      const change = commentVoteChange(previousValue, input.value)
-      if (!change) return { userVote: null, score: comment.score }
-
-      const score = await repository.changeCommentScore(comment.id, change.scoreChange)
-      if (change.action === 'created') {
-        await repository.createCommentVote(userId, comment.id, change.value)
-      } else if (change.action === 'updated') {
-        await repository.changeCommentVote(userId, comment.id, change.value)
-      } else {
-        await repository.deleteCommentVote(userId, comment.id)
-      }
-      await repository.applyCommentVoteEffects({
-        ...change,
-        previousValue,
-        comment,
-        voterId: userId,
-        score,
-      })
-
-      return { userVote: change.action === 'deleted' ? null : change.value, score }
     })
   }
 }

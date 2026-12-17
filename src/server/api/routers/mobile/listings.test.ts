@@ -50,8 +50,6 @@ vi.mock('@/server/utils/vote-counts', () => ({
 
 const models = vi.hoisted(() => ({
   vote: { create: vi.fn(), delete: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
-  commentVote: { create: vi.fn(), delete: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
-  comment: { findUnique: vi.fn(), update: vi.fn() },
   listing: { findUnique: vi.fn(), findMany: vi.fn() },
   userBlock: { findMany: vi.fn(), findFirst: vi.fn() },
   userBan: { findFirst: vi.fn() },
@@ -59,46 +57,16 @@ const models = vi.hoisted(() => ({
 }))
 vi.mock('@/server/db', () => ({ prisma: models }))
 
-const mockReplyChainAuthorIds = vi.hoisted(() => vi.fn())
-vi.mock('@/server/repositories/comments.repository', () => ({
-  CommentsRepository: vi.fn().mockImplementation(function MockCommentsRepository() {
-    return {
-      listThread: vi.fn().mockResolvedValue([]),
-      replyChainAuthorIds: mockReplyChainAuthorIds,
-    }
-  }),
-}))
-
 const mockRecordReportVoteNotification = vi.fn()
-const mockRecordCommentVoted = vi.fn()
-const mockRecordCommentCreated = vi.fn()
 vi.mock('@/server/notifications/events/report-events', () => ({
   recordReportVoted: (...args: unknown[]) => mockRecordReportVoteNotification(...args),
-}))
-vi.mock('@/server/notifications/events/comment-events', () => ({
-  recordCommentVoted: (...args: unknown[]) => mockRecordCommentVoted(...args),
-  recordCommentCreated: (...args: unknown[]) => mockRecordCommentCreated(...args),
-}))
-
-const mockCreateHandheldComment = vi.hoisted(() => vi.fn())
-const mockEditHandheldComment = vi.hoisted(() => vi.fn())
-const mockDeleteHandheldComment = vi.hoisted(() => vi.fn())
-vi.mock('@/server/services/report-comment.service', () => ({
-  ReportCommentService: class {
-    createHandheld = mockCreateHandheldComment
-    editHandheld = mockEditHandheldComment
-    deleteHandheld = mockDeleteHandheldComment
-  },
 }))
 
 const { mobileListingsRouter } = await import('./listings')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'
 const AUTHOR_ID = '00000000-0000-4000-a000-000000000002'
-const REPORT_AUTHOR_ID = '00000000-0000-4000-a000-000000000003'
-const REPLIER_ID = '00000000-0000-4000-a000-000000000004'
 const LISTING_ID = '00000000-0000-4000-a000-000000000010'
-const COMMENT_ID = '00000000-0000-4000-a000-000000000020'
 // Its own $transaction spy, so a call made with the root client does not match it.
 const transaction: Prisma.TransactionClient = { ...database, $transaction: vi.fn() }
 
@@ -141,8 +109,6 @@ describe('mobile listings trust integration', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockRecordReportVoteNotification.mockReset().mockResolvedValue(undefined)
-    mockRecordCommentVoted.mockReset().mockResolvedValue(undefined)
-    mockRecordCommentCreated.mockReset().mockResolvedValue(undefined)
     mockHandleListingVoteTrustEffects.mockReset().mockResolvedValue(undefined)
     models.$transaction
       .mockReset()
@@ -156,18 +122,7 @@ describe('mobile listings trust integration', () => {
     models.vote.create.mockReset().mockResolvedValue(voteRecord(true))
     models.vote.update.mockReset().mockResolvedValue(voteRecord(false))
     models.vote.delete.mockReset().mockResolvedValue(undefined)
-    models.commentVote.findUnique.mockReset().mockResolvedValue(null)
-    models.commentVote.create
-      .mockReset()
-      .mockResolvedValue({ userId: USER_ID, commentId: COMMENT_ID, value: true })
-    models.commentVote.update
-      .mockReset()
-      .mockResolvedValue({ userId: USER_ID, commentId: COMMENT_ID, value: false })
-    models.commentVote.delete.mockReset().mockResolvedValue(undefined)
-    models.comment.update.mockReset().mockResolvedValue({ id: COMMENT_ID, score: 1 })
-    models.comment.findUnique.mockReset()
     models.listing.findUnique.mockReset().mockResolvedValue({ authorId: AUTHOR_ID })
-    mockReplyChainAuthorIds.mockReset().mockResolvedValue([AUTHOR_ID])
   })
 
   describe('vote', () => {
@@ -309,197 +264,6 @@ describe('mobile listings trust integration', () => {
     })
   })
 
-  describe('voteComment', () => {
-    it('refuses a shadow-banned voter before writing', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.userBan.findFirst.mockResolvedValue({ id: 'ban-1' })
-
-      await expect(caller.voteComment({ commentId: COMMENT_ID, value: true })).rejects.toThrow(
-        'Unable to perform this action',
-      )
-      expect(prisma.comment.findUnique).not.toHaveBeenCalled()
-      expect(prisma.commentVote.create).not.toHaveBeenCalled()
-    })
-
-    it('calls handleCommentVoteTrustEffects with listingType handheld on new upvote', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.comment.findUnique.mockResolvedValue({
-        id: COMMENT_ID,
-        userId: AUTHOR_ID,
-        listingId: LISTING_ID,
-        listing: { authorId: AUTHOR_ID },
-      })
-      prisma.commentVote.findUnique.mockResolvedValue(null)
-
-      await caller.voteComment({ commentId: COMMENT_ID, value: true })
-
-      expect(mockHandleCommentVoteTrustEffects).toHaveBeenCalledWith(
-        expect.objectContaining({
-          trustAction: 'upvote',
-          newValue: true,
-          commentAuthorId: AUTHOR_ID,
-          voterId: USER_ID,
-          commentId: COMMENT_ID,
-          parentEntityId: LISTING_ID,
-          listingType: 'handheld',
-        }),
-      )
-    })
-
-    it('calls handleCommentVoteTrustEffects with change action on vote flip', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.comment.findUnique.mockResolvedValue({
-        id: COMMENT_ID,
-        userId: AUTHOR_ID,
-        listingId: LISTING_ID,
-        listing: { authorId: AUTHOR_ID },
-      })
-      prisma.commentVote.findUnique.mockResolvedValue({
-        userId: USER_ID,
-        commentId: COMMENT_ID,
-        value: true,
-      })
-
-      await caller.voteComment({ commentId: COMMENT_ID, value: false })
-
-      expect(mockHandleCommentVoteTrustEffects).toHaveBeenCalledWith(
-        expect.objectContaining({
-          trustAction: 'change',
-          newValue: false,
-          previousValue: true,
-          listingType: 'handheld',
-        }),
-      )
-    })
-
-    it('calls handleCommentVoteTrustEffects with remove action on vote toggle', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.comment.findUnique.mockResolvedValue({
-        id: COMMENT_ID,
-        userId: AUTHOR_ID,
-        listingId: LISTING_ID,
-        listing: { authorId: AUTHOR_ID },
-      })
-      prisma.commentVote.findUnique.mockResolvedValue({
-        userId: USER_ID,
-        commentId: COMMENT_ID,
-        value: true,
-      })
-
-      await caller.voteComment({ commentId: COMMENT_ID, value: true })
-
-      expect(mockHandleCommentVoteTrustEffects).toHaveBeenCalledWith(
-        expect.objectContaining({
-          trustAction: 'remove',
-          listingType: 'handheld',
-        }),
-      )
-    })
-
-    it('passes a new vote to the COMMENT_VOTED rule', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.comment.findUnique.mockResolvedValue({
-        id: COMMENT_ID,
-        userId: AUTHOR_ID,
-        listingId: LISTING_ID,
-        listing: { authorId: AUTHOR_ID },
-      })
-      prisma.commentVote.findUnique.mockResolvedValue(null)
-
-      await caller.voteComment({ commentId: COMMENT_ID, value: true })
-
-      expect(mockRecordCommentVoted).toHaveBeenCalledWith(transaction, {
-        listingType: 'handheld',
-        commentId: COMMENT_ID,
-        userId: USER_ID,
-        action: 'created',
-        value: true,
-      })
-    })
-
-    it('passes a removed vote to the COMMENT_VOTED rule', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.comment.findUnique.mockResolvedValue({
-        id: COMMENT_ID,
-        userId: AUTHOR_ID,
-        listingId: LISTING_ID,
-        listing: { authorId: AUTHOR_ID },
-      })
-      prisma.commentVote.findUnique.mockResolvedValue({
-        userId: USER_ID,
-        commentId: COMMENT_ID,
-        value: true,
-      })
-
-      await caller.voteComment({ commentId: COMMENT_ID, value: true })
-
-      expect(mockRecordCommentVoted).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ action: 'deleted' }),
-      )
-    })
-
-    it('does nothing when asked to remove a vote that does not exist', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.comment.findUnique.mockResolvedValue({
-        id: COMMENT_ID,
-        userId: AUTHOR_ID,
-        listingId: LISTING_ID,
-        listing: { authorId: AUTHOR_ID },
-      })
-      prisma.commentVote.findUnique.mockResolvedValue(null)
-
-      await caller.voteComment({ commentId: COMMENT_ID, value: null })
-
-      expect(prisma.commentVote.create).not.toHaveBeenCalled()
-      expect(prisma.comment.update).not.toHaveBeenCalled()
-      expect(mockRecordCommentVoted).not.toHaveBeenCalled()
-    })
-
-    it('rejects a vote on a reply below a block partner comment', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.comment.findUnique.mockResolvedValue({
-        id: COMMENT_ID,
-        userId: REPLIER_ID,
-        listingId: LISTING_ID,
-        listing: { authorId: REPORT_AUTHOR_ID },
-      })
-      mockReplyChainAuthorIds.mockResolvedValue([REPLIER_ID, AUTHOR_ID])
-      prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' })
-
-      await expect(caller.voteComment({ commentId: COMMENT_ID, value: true })).rejects.toThrow(
-        'Cannot interact with this user',
-      )
-
-      expect(mockReplyChainAuthorIds).toHaveBeenCalledWith(LISTING_ID, COMMENT_ID)
-      expect(prisma.userBlock.findFirst).toHaveBeenCalledWith({
-        where: {
-          OR: [
-            { blockerId: USER_ID, blockedId: { in: [REPORT_AUTHOR_ID, REPLIER_ID, AUTHOR_ID] } },
-            { blockedId: USER_ID, blockerId: { in: [REPORT_AUTHOR_ID, REPLIER_ID, AUTHOR_ID] } },
-          ],
-        },
-        select: { id: true },
-      })
-      expect(prisma.commentVote.create).not.toHaveBeenCalled()
-    })
-
-    it('fetches existingVote inside the $transaction callback', async () => {
-      const { caller, prisma } = createCaller()
-      prisma.comment.findUnique.mockResolvedValue({
-        id: COMMENT_ID,
-        userId: AUTHOR_ID,
-        listingId: LISTING_ID,
-        listing: { authorId: AUTHOR_ID },
-      })
-      prisma.commentVote.findUnique.mockResolvedValue(null)
-
-      await caller.voteComment({ commentId: COMMENT_ID, value: true })
-
-      expect(prisma.$transaction).toHaveBeenCalledBefore(prisma.commentVote.findUnique)
-    })
-  })
-
   describe('getEmulatorConfig block visibility', () => {
     const listing = {
       id: LISTING_ID,
@@ -603,75 +367,6 @@ describe('mobile listings trust integration', () => {
         code: 'UNAUTHORIZED',
       })
       expect(ListingsRepository.prototype.listByUserId).not.toHaveBeenCalled()
-    })
-  })
-})
-
-function commentRecord(content: string) {
-  return {
-    id: COMMENT_ID,
-    content,
-    userId: USER_ID,
-    listingId: LISTING_ID,
-    parentId: null,
-    createdAt: new Date('2026-01-01T00:00:00Z'),
-    updatedAt: new Date('2026-01-01T00:00:00Z'),
-    deletedAt: null,
-    isEdited: false,
-    score: 0,
-    user: { id: USER_ID, name: 'Test User', profileImage: null },
-  }
-}
-
-describe('mobile comment creation', () => {
-  it('creates a Handheld Report comment through the shared service without a challenge', async () => {
-    const comment = commentRecord('Runs well with these settings')
-    mockCreateHandheldComment.mockResolvedValue(comment)
-    const { caller } = createCaller()
-
-    const result = await caller.createComment({
-      listingId: LISTING_ID,
-      content: 'Runs well with these settings',
-    })
-
-    expect(mockCreateHandheldComment).toHaveBeenCalledExactlyOnceWith({
-      reportId: LISTING_ID,
-      content: 'Runs well with these settings',
-      userId: USER_ID,
-      parentId: undefined,
-      challengeMode: 'block',
-      headers: expect.any(Headers),
-    })
-    const { userId: _userId, ...response } = comment
-    expect(result).toEqual(response)
-  })
-})
-
-describe('mobile comment changes', () => {
-  const actor = expect.objectContaining({ id: USER_ID, role: Role.USER })
-
-  it('edits and deletes through the service the website uses', async () => {
-    const { caller } = createCaller()
-    mockEditHandheldComment.mockResolvedValue({
-      ...commentRecord('Runs at 60 FPS'),
-      isEdited: true,
-    })
-    mockDeleteHandheldComment.mockResolvedValue({ id: COMMENT_ID })
-
-    const edited = await caller.updateComment({ commentId: COMMENT_ID, content: 'Runs at 60 FPS' })
-    expect(edited).toMatchObject({ id: COMMENT_ID, content: 'Runs at 60 FPS', isEdited: true })
-    expect(mockEditHandheldComment).toHaveBeenCalledExactlyOnceWith({
-      commentId: COMMENT_ID,
-      content: 'Runs at 60 FPS',
-      actor,
-    })
-
-    await expect(caller.deleteComment({ commentId: COMMENT_ID })).resolves.toEqual({
-      id: COMMENT_ID,
-    })
-    expect(mockDeleteHandheldComment).toHaveBeenCalledExactlyOnceWith({
-      commentId: COMMENT_ID,
-      actor,
     })
   })
 })

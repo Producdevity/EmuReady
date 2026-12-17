@@ -14,7 +14,7 @@ import { Role } from '@orm'
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
   { value: 'oldest', label: 'Oldest' },
-  { value: 'score', label: 'Popular' },
+  { value: 'popular', label: 'Popular' },
 ] as const
 
 type SortBy = (typeof SORT_OPTIONS)[number]['value']
