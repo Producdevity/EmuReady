@@ -1,7 +1,11 @@
 import { z } from 'zod'
 import { LOOKUP_PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
-import { LookupPaginationInputSchema, refinePaginationOffset } from '@/schemas/pagination'
+import {
+  LookupPaginationInputSchema,
+  PaginationResultSchema,
+  refinePaginationOffset,
+} from '@/schemas/pagination'
 
 export const SoCSortField = z.enum(['name', 'manufacturer', 'devicesCount'])
 
@@ -48,6 +52,40 @@ export const DeleteSoCSchema = z.object({
 export const GetSoCsByIdsSchema = z.object({
   ids: z.array(z.uuid()).min(1).max(LOOKUP_PAGINATION.MAX_LIMIT),
 })
+
+export const SoCOptionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  manufacturer: z.string(),
+})
+
+export const SoCSchema = SoCOptionSchema.extend({
+  architecture: z.string().nullable(),
+  processNode: z.string().nullable(),
+  cpuCores: z.number().int().nullable(),
+  gpuModel: z.string().nullable(),
+  createdAt: z.date(),
+})
+
+export const SoCWithCountsSchema = SoCSchema.extend({
+  _count: z.object({ devices: z.number().int() }),
+})
+
+export const SoCsOutputSchema = z.object({
+  socs: z.array(SoCWithCountsSchema),
+  pagination: PaginationResultSchema,
+})
+export const MobileSoCsOutputSchema = z.object({
+  socs: z.array(SoCSchema),
+  pagination: PaginationResultSchema,
+})
+export const SoCOptionsOutputSchema = z.object({
+  socs: z.array(SoCOptionSchema),
+  hasMore: z.boolean(),
+})
+export const SoCOptionListOutputSchema = z.array(SoCOptionSchema)
+export const SoCOutputSchema = SoCSchema
+export const SoCManufacturersOutputSchema = z.array(z.string())
 
 export type GetSoCsInput = z.input<typeof GetSoCsSchema>
 export type GetSoCOptionsInput = z.input<typeof GetSoCOptionsSchema>

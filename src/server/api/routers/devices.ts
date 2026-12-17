@@ -2,11 +2,17 @@ import { ResourceError } from '@/lib/errors'
 import {
   CreateDeviceSchema,
   DeleteDeviceSchema,
+  DeviceOptionsOutputSchema,
+  DeviceOutputSchema,
+  DevicesByIdsOutputSchema,
+  DevicesOutputSchema,
   GetDeviceByIdSchema,
   GetDeviceOptionsSchema,
   GetDevicesByIdsSchema,
   GetDevicesSchema,
   GetTrendingDevicesSummarySchema,
+  TrendingDevicesOutputSchema,
+  TrendingDevicesSummaryOutputSchema,
   UpdateDeviceSchema,
 } from '@/schemas/device'
 import {
@@ -18,26 +24,38 @@ import {
 import { DevicesRepository } from '@/server/repositories/devices.repository'
 
 export const devicesRouter = createTRPCRouter({
-  get: publicProcedure.input(GetDevicesSchema).query(async ({ ctx, input }) => {
-    const repository = new DevicesRepository(ctx.prisma)
-    return repository.list(input ?? {})
-  }),
+  get: publicProcedure
+    .input(GetDevicesSchema)
+    .output(DevicesOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new DevicesRepository(ctx.prisma)
+      return repository.list(input ?? {})
+    }),
 
-  options: publicProcedure.input(GetDeviceOptionsSchema).query(async ({ ctx, input }) => {
-    const repository = new DevicesRepository(ctx.prisma)
-    return repository.options(input ?? {})
-  }),
+  options: publicProcedure
+    .input(GetDeviceOptionsSchema)
+    .output(DeviceOptionsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new DevicesRepository(ctx.prisma)
+      return repository.options(input ?? {})
+    }),
 
-  byId: publicProcedure.input(GetDeviceByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new DevicesRepository(ctx.prisma)
-    const device = await repository.byIdWithCounts(input.id)
-    return device ?? ResourceError.device.notFound()
-  }),
+  byId: publicProcedure
+    .input(GetDeviceByIdSchema)
+    .output(DeviceOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new DevicesRepository(ctx.prisma)
+      const device = await repository.byIdWithCounts(input.id)
+      return device ?? ResourceError.device.notFound()
+    }),
 
-  getByIds: publicProcedure.input(GetDevicesByIdsSchema).query(async ({ ctx, input }) => {
-    const repository = new DevicesRepository(ctx.prisma)
-    return await repository.listByIds(input.ids)
-  }),
+  getByIds: publicProcedure
+    .input(GetDevicesByIdsSchema)
+    .output(DevicesByIdsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new DevicesRepository(ctx.prisma)
+      return await repository.listByIds(input.ids)
+    }),
 
   create: manageDevicesProcedure.input(CreateDeviceSchema).mutation(async ({ ctx, input }) => {
     const repository = new DevicesRepository(ctx.prisma)
@@ -66,13 +84,14 @@ export const devicesRouter = createTRPCRouter({
     return repository.stats()
   }),
 
-  trending: publicProcedure.query(async ({ ctx }) => {
+  trending: publicProcedure.output(TrendingDevicesOutputSchema).query(async ({ ctx }) => {
     const repository = new DevicesRepository(ctx.prisma)
     return repository.getTrendingDevices()
   }),
 
   trendingSummary: publicProcedure
     .input(GetTrendingDevicesSummarySchema)
+    .output(TrendingDevicesSummaryOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
       return repository.getTrendingDevicesSummary(input.limit)

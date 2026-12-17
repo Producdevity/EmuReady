@@ -8,6 +8,8 @@ import { getTrendingDevices } from '@orm/sql'
 import { BaseRepository } from './base.repository'
 import type { TimeRangeId } from '@/app/home/components/TimeRangeTabs'
 import type {
+  TrendingDevice,
+  TrendingDevicesSummary,
   GetDevicesInput,
   GetDeviceOptionsInput,
   CreateDeviceInput,
@@ -16,25 +18,27 @@ import type {
 } from '@/schemas/device'
 import type { PaginationResult } from '@/schemas/pagination'
 
-export interface TrendingDevice {
-  id: string
-  modelName: string
-  brandName: string
-  brandId: string
-  socName: string | null
-  recentListingCount: number
-}
-
-export interface TrendingDevicesSummary {
-  allTime: TrendingDevice[]
-  thisMonth: TrendingDevice[]
-  thisWeek: TrendingDevice[]
-}
-
 const trendingDevicesSummaryCache = new LRUCache<string, TrendingDevicesSummary>({
   ttl: CACHE_DURATIONS.LOOKUP,
   max: 20,
 })
+
+const BRAND_SELECTION = {
+  select: { id: true, name: true, createdAt: true },
+} satisfies Prisma.DeviceInclude['brand']
+
+const SOC_SELECTION = {
+  select: {
+    id: true,
+    name: true,
+    manufacturer: true,
+    architecture: true,
+    processNode: true,
+    cpuCores: true,
+    gpuModel: true,
+    createdAt: true,
+  },
+} satisfies Prisma.DeviceInclude['soc']
 
 type DeviceFilters = NonNullable<GetDevicesInput>
 type DeviceOptionFilters = NonNullable<GetDeviceOptionsInput>
@@ -42,8 +46,8 @@ type DeviceOptionFilters = NonNullable<GetDeviceOptionsInput>
 export class DevicesRepository extends BaseRepository {
   static readonly includes = {
     default: {
-      brand: true,
-      soc: true,
+      brand: BRAND_SELECTION,
+      soc: SOC_SELECTION,
     } satisfies Prisma.DeviceInclude,
 
     limited: {
@@ -52,8 +56,8 @@ export class DevicesRepository extends BaseRepository {
     } satisfies Prisma.DeviceInclude,
 
     withCounts: {
-      brand: true,
-      soc: true,
+      brand: BRAND_SELECTION,
+      soc: SOC_SELECTION,
       _count: { select: { listings: true } },
     } satisfies Prisma.DeviceInclude,
 

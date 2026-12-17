@@ -7,6 +7,11 @@ import {
   GetSoCsSchema,
   UpdateSoCSchema,
   GetSoCsByIdsSchema,
+  SoCManufacturersOutputSchema,
+  SoCOptionListOutputSchema,
+  SoCOptionsOutputSchema,
+  SoCOutputSchema,
+  SoCsOutputSchema,
 } from '@/schemas/soc'
 import {
   createTRPCRouter,
@@ -17,26 +22,38 @@ import {
 import { SoCsRepository } from '@/server/repositories/socs.repository'
 
 export const socsRouter = createTRPCRouter({
-  get: publicProcedure.input(GetSoCsSchema).query(async ({ ctx, input }) => {
-    const repository = new SoCsRepository(ctx.prisma)
-    return repository.list(input ?? {})
-  }),
+  get: publicProcedure
+    .input(GetSoCsSchema)
+    .output(SoCsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new SoCsRepository(ctx.prisma)
+      return repository.list(input ?? {})
+    }),
 
-  options: publicProcedure.input(GetSoCOptionsSchema).query(async ({ ctx, input }) => {
-    const repository = new SoCsRepository(ctx.prisma)
-    return repository.options(input ?? {})
-  }),
+  options: publicProcedure
+    .input(GetSoCOptionsSchema)
+    .output(SoCOptionsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new SoCsRepository(ctx.prisma)
+      return repository.options(input ?? {})
+    }),
 
-  byId: publicProcedure.input(GetSoCByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new SoCsRepository(ctx.prisma)
-    const soc = await repository.byId(input.id)
-    return soc ?? ResourceError.soc.notFound()
-  }),
+  byId: publicProcedure
+    .input(GetSoCByIdSchema)
+    .output(SoCOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new SoCsRepository(ctx.prisma)
+      const soc = await repository.byId(input.id)
+      return soc ?? ResourceError.soc.notFound()
+    }),
 
-  getByIds: publicProcedure.input(GetSoCsByIdsSchema).query(async ({ ctx, input }) => {
-    const repository = new SoCsRepository(ctx.prisma)
-    return await repository.listByIds(input.ids)
-  }),
+  getByIds: publicProcedure
+    .input(GetSoCsByIdsSchema)
+    .output(SoCOptionListOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new SoCsRepository(ctx.prisma)
+      return await repository.listByIds(input.ids)
+    }),
 
   create: manageDevicesProcedure.input(CreateSoCSchema).mutation(async ({ ctx, input }) => {
     const repository = new SoCsRepository(ctx.prisma)
@@ -55,7 +72,7 @@ export const socsRouter = createTRPCRouter({
     return { success: true }
   }),
 
-  getManufacturers: publicProcedure.query(async ({ ctx }) => {
+  getManufacturers: publicProcedure.output(SoCManufacturersOutputSchema).query(async ({ ctx }) => {
     const repository = new SoCsRepository(ctx.prisma)
     return repository.listManufacturers()
   }),

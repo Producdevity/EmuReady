@@ -18,6 +18,7 @@ function createMockPrisma() {
           processNode: '4nm',
           cpuCores: 8,
           gpuModel: 'Adreno 750',
+          createdAt: new Date('2025-01-01T00:00:00.000Z'),
           _count: { devices: 3 },
         },
       ]),

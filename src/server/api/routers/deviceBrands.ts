@@ -5,6 +5,8 @@ import {
   CreateDeviceBrandSchema,
   UpdateDeviceBrandSchema,
   DeleteDeviceBrandSchema,
+  DeviceBrandOutputSchema,
+  DeviceBrandsOutputSchema,
 } from '@/schemas/deviceBrand'
 import {
   createTRPCRouter,
@@ -15,16 +17,22 @@ import {
 import { DeviceBrandsRepository } from '@/server/repositories/device-brands.repository'
 
 export const deviceBrandsRouter = createTRPCRouter({
-  get: publicProcedure.input(GetDeviceBrandsSchema).query(async ({ ctx, input }) => {
-    const repository = new DeviceBrandsRepository(ctx.prisma)
-    return repository.list(input ?? {})
-  }),
+  get: publicProcedure
+    .input(GetDeviceBrandsSchema)
+    .output(DeviceBrandsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new DeviceBrandsRepository(ctx.prisma)
+      return repository.list(input ?? {})
+    }),
 
-  byId: publicProcedure.input(GetDeviceBrandByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new DeviceBrandsRepository(ctx.prisma)
-    const brand = await repository.byId(input.id)
-    return brand || ResourceError.deviceBrand.notFound()
-  }),
+  byId: publicProcedure
+    .input(GetDeviceBrandByIdSchema)
+    .output(DeviceBrandOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new DeviceBrandsRepository(ctx.prisma)
+      const brand = await repository.byId(input.id)
+      return brand || ResourceError.deviceBrand.notFound()
+    }),
 
   create: manageDevicesProcedure.input(CreateDeviceBrandSchema).mutation(async ({ ctx, input }) => {
     const repository = new DeviceBrandsRepository(ctx.prisma)
