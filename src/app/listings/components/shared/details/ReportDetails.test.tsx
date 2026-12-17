@@ -5,7 +5,12 @@ import { ConfirmDialogProvider } from '@/components/ui'
 import { createApiWrapper } from '@/test/api'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, Role } from '@orm'
-import { HandheldReportDetails, PcReportDetails } from './ReportDetails'
+import {
+  type HandheldReport,
+  HandheldReportDetails,
+  type PcReport,
+  PcReportDetails,
+} from './ReportDetails'
 import type { ReactNode } from 'react'
 
 const navigation = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn() }))
@@ -30,55 +35,126 @@ vi.mock('@/lib/dynamic-imports', async () => ({
 }))
 
 const authorId = '00000000-0000-4000-a000-000000000002'
+const reportId = '00000000-0000-4000-a000-000000000001'
+const emulatorId = '00000000-0000-4000-a000-000000000003'
+const createdAt = new Date('2026-12-01T10:00:00Z')
+
 function part(name: string) {
-  return { id: `${name}-id`, modelName: name, brand: { name: 'Brand' } }
+  return {
+    id: `${name}-id`,
+    createdAt,
+    brandId: 'brand-id',
+    modelName: name,
+    brand: { id: 'brand-id', createdAt, name: 'Brand' },
+  }
 }
 
 function baseReport(status: ApprovalStatus) {
   return {
-    id: '00000000-0000-4000-a000-000000000001',
+    id: reportId,
     status,
+    createdAt,
+    gameId: 'game-id',
+    emulatorId,
+    performanceId: 1,
+    notes: 'Runs at full speed',
     authorId,
-    author: { id: authorId, name: 'Report Author', profileImage: null, userBans: [] },
-    emulatorId: '00000000-0000-4000-a000-000000000003',
-    emulator: { id: '00000000-0000-4000-a000-000000000003', name: 'Eden', logo: null },
+    processedAt: null,
+    processedNotes: null,
+    processedByUserId: null,
+    pinnedCommentId: null,
+    pinnedByUserId: null,
+    pinnedAt: null,
+    upvoteCount: 3,
+    downvoteCount: 1,
+    voteCount: 4,
+    successRate: 75,
+    userVote: null,
+    isVerifiedDeveloper: false,
+    upVotes: 3,
+    downVotes: 1,
     game: {
       id: 'game-id',
+      status: ApprovalStatus.APPROVED,
       title: 'Test Game',
+      createdAt,
+      normalizedTitle: null,
+      systemId: 'system-id',
       imageUrl: null,
       boxartUrl: null,
       bannerUrl: null,
-      system: { id: 'system-id', name: 'Nintendo Switch', key: 'nintendo_switch' },
+      tgdbGameId: null,
+      metadata: null,
+      isErotic: false,
+      ageRating: null,
+      submittedBy: null,
+      submittedAt: null,
+      approvedBy: null,
+      approvedAt: null,
+      system: {
+        id: 'system-id',
+        name: 'Nintendo Switch',
+        key: 'nintendo_switch',
+        tgdbPlatformId: null,
+      },
+    },
+    emulator: {
+      id: emulatorId,
+      name: 'Eden',
+      description: null,
+      logo: null,
+      repositoryUrl: null,
+      officialUrl: null,
+      androidGithubRepoUrl: null,
+      customFieldDefinitions: [],
     },
     performance: { id: 1, label: 'Perfect', rank: 1, description: null },
-    notes: 'Runs at full speed',
     customFieldValues: [],
     developerVerifications: [],
-    isVerifiedDeveloper: false,
-    userVote: null,
-    createdAt: new Date('2026-12-01T10:00:00Z'),
+    authorRiskProfile: null,
+    submissionRiskProfile: null,
   }
 }
 
-function handheld(status: ApprovalStatus) {
+function handheld(status: ApprovalStatus): HandheldReport {
   return {
     ...baseReport(status),
-    device: { ...part('Odin 2'), soc: { id: 'soc-id', name: 'Snapdragon 8 Gen 2' } },
-    upVotes: 3,
+    deviceId: 'Odin 2-id',
     totalVotes: 4,
+    author: { id: authorId, name: 'Report Author', profileImage: null, verifiedDeveloperFor: [] },
+    device: {
+      ...part('Odin 2'),
+      socId: 'soc-id',
+      soc: {
+        id: 'soc-id',
+        createdAt,
+        name: 'Snapdragon 8 Gen 2',
+        manufacturer: 'Qualcomm',
+        architecture: null,
+        processNode: null,
+        cpuCores: null,
+        gpuModel: null,
+      },
+    },
+    _count: { votes: 4, comments: 0 },
   }
 }
 
-function pc(status: ApprovalStatus) {
+function pc(status: ApprovalStatus): PcReport {
   return {
     ...baseReport(status),
+    updatedAt: createdAt,
+    author: { id: authorId, name: 'Report Author', profileImage: null },
+    cpuId: 'Ryzen 7-id',
     cpu: part('Ryzen 7'),
+    gpuId: null,
     gpu: null,
     memorySize: 32,
     os: PcOs.LINUX,
     osVersion: 'Fedora 41',
     upvotes: 3,
     downvotes: 1,
+    _count: { reports: 0, votes: 4, comments: 0 },
   }
 }
 
@@ -152,7 +228,7 @@ describe.each(kinds)('$kind report details', (kind) => {
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(kind.listHref))
-    expect(remove).toHaveBeenCalledWith({ id: '00000000-0000-4000-a000-000000000001' })
+    expect(remove).toHaveBeenCalledWith({ id: reportId })
   })
 
   it('hides delete from the author once the report is approved', async () => {
@@ -181,7 +257,7 @@ describe.each(kinds)('$kind report details', (kind) => {
 
     await waitFor(() =>
       expect(vote).toHaveBeenCalledWith({
-        [kind.reportKey]: '00000000-0000-4000-a000-000000000001',
+        [kind.reportKey]: reportId,
         value: true,
       }),
     )

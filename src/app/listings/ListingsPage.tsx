@@ -122,7 +122,7 @@ function ListingsPage() {
 
   const systemsQuery = api.systems.get.useQuery()
   const emulatorsQuery = api.emulators.get.useQuery({ limit: 100 })
-  const performanceScalesQuery = api.listings.performanceScales.useQuery()
+  const performanceScalesQuery = api.performanceScales.get.useQuery()
 
   const filterParams: RouterInput['listings']['get'] = {
     page: listingsState.page,

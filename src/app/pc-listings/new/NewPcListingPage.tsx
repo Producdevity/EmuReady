@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Controller, useController, useForm, useWatch } from 'react-hook-form'
 import {
   CustomFieldsFormSection,
   FormValidationSummary,
@@ -16,8 +16,9 @@ import { PerformanceSelector } from '@/app/listings/components/shared/selectors/
 import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import { useFormKeyDown } from '@/app/listings/hooks/useFormKeyDown'
 import { useReportTarget } from '@/app/listings/hooks/useReportTarget'
-import { Autocomplete, Button, Input, LoadingSpinner, Select } from '@/components/ui'
-import { PC_OS_LABELS, PC_OS_OPTIONS } from '@/data/pc-os'
+import { PcSystemFields } from '@/app/pc-listings/components/PcSystemFields'
+import { Autocomplete, Button, LoadingSpinner } from '@/components/ui'
+import { PC_OS_LABELS } from '@/data/pc-os'
 import { useCpuOptions } from '@/features/hardware/cpu/client/hooks/useCpuOptions'
 import { getCpuLabel } from '@/features/hardware/cpu/shared/cpu-format'
 import { useGpuOptions } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
@@ -78,6 +79,9 @@ function AddPcListingPage() {
       customFieldValues: [],
     },
   })
+  const memorySizeField = useController({ control: form.control, name: 'memorySize' })
+  const osField = useController({ control: form.control, name: 'os' })
+  const osVersionField = useController({ control: form.control, name: 'osVersion' })
 
   const selectedEmulatorId = useWatch({ control: form.control, name: 'emulatorId' })
   const customFields = useEmulatorCustomFields(selectedEmulatorId)
@@ -381,86 +385,12 @@ function AddPcListingPage() {
                   )}
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="pc-memory"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-                  >
-                    RAM (GB) *
-                  </label>
-                  <Controller
-                    control={form.control}
-                    name="memorySize"
-                    render={({ field }) => (
-                      <Input
-                        id="pc-memory"
-                        type="number"
-                        {...field}
-                        min="1"
-                        max="256"
-                        placeholder="e.g., 16"
-                        className="w-full"
-                      />
-                    )}
-                  />
-                  {form.formState.errors.memorySize && (
-                    <p className="mt-1 text-sm text-red-600">
-                      {form.formState.errors.memorySize.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="pc-os"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-                  >
-                    Operating System *
-                  </label>
-                  <Controller
-                    control={form.control}
-                    name="os"
-                    render={({ field }) => (
-                      <Select
-                        id="pc-os"
-                        label="Operating System"
-                        hideLabel
-                        options={PC_OS_OPTIONS}
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    )}
-                  />
-                  {form.formState.errors.os && (
-                    <p className="mt-1 text-sm text-red-600">{form.formState.errors.os.message}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="pc-os-version"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-                  >
-                    OS Version *
-                  </label>
-                  <Controller
-                    control={form.control}
-                    name="osVersion"
-                    render={({ field }) => (
-                      <Input
-                        id="pc-os-version"
-                        {...field}
-                        placeholder="e.g., Windows 11 Pro, Ubuntu 22.04, macOS Sonoma"
-                        className="w-full"
-                      />
-                    )}
-                  />
-                  {form.formState.errors.osVersion && (
-                    <p className="mt-1 text-sm text-red-600">
-                      {form.formState.errors.osVersion.message}
-                    </p>
-                  )}
-                </div>
+                <PcSystemFields
+                  idPrefix="pc"
+                  memorySize={memorySizeField}
+                  os={osField}
+                  osVersion={osVersionField}
+                />
               </div>
             )}
 

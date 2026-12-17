@@ -187,7 +187,7 @@ function AddListingPage() {
     result.warnings.forEach((warning) => toast.warning(warning))
   }
 
-  const performanceScalesQuery = api.listings.performanceScales.useQuery()
+  const performanceScalesQuery = api.performanceScales.get.useQuery()
 
   const {
     importFile: importEmulatorConfig,
