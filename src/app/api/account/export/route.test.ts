@@ -5,8 +5,19 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   listInbox: vi.fn(),
   findUser: vi.fn(),
-  findMany: vi.fn(),
+  rows: {} as Record<string, unknown[]>,
 }))
+
+const models = [
+  'listing',
+  'pcListing',
+  'comment',
+  'pcListingComment',
+  'vote',
+  'pcListingVote',
+  'commentVote',
+  'pcListingCommentVote',
+] as const
 
 vi.mock('next/server', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('next/server')
@@ -24,11 +35,16 @@ vi.mock('@/features/notifications/server/inbox/notification-inbox.service', () =
 vi.mock('@/server/db', () => ({
   prisma: {
     user: { findUnique: mocks.findUser },
-    listing: { findMany: mocks.findMany },
-    pcListing: { findMany: mocks.findMany },
-    comment: { findMany: mocks.findMany },
-    vote: { findMany: mocks.findMany },
-    commentVote: { findMany: mocks.findMany },
+    ...Object.fromEntries(
+      models.map((model) => [
+        model,
+        {
+          findMany: vi.fn(async (args: { where: Record<string, string> }) =>
+            Object.values(args.where).includes('user-1') ? (mocks.rows[model] ?? []) : [],
+          ),
+        },
+      ]),
+    ),
   },
 }))
 
@@ -41,7 +57,7 @@ describe('GET /api/account/export', () => {
     vi.clearAllMocks()
     mocks.auth.mockResolvedValue({ userId: 'user_clerk' })
     mocks.findUser.mockResolvedValue({ id: 'user-1', clerkId: 'user_clerk' })
-    mocks.findMany.mockResolvedValue([])
+    mocks.rows = {}
     mocks.listInbox.mockResolvedValue({
       notifications: [
         {
@@ -77,6 +93,28 @@ describe('GET /api/account/export', () => {
         createdAt: createdAt.toISOString(),
       },
     ])
+  })
+
+  it('exports Handheld and PC Report content, comments, votes and comment votes', async () => {
+    mocks.rows = Object.fromEntries(models.map((model) => [model, [{ id: `${model}-1` }]]))
+
+    const body = await (await GET()).json()
+
+    expect(body.content).toMatchObject({
+      listings: [{ id: 'listing-1' }],
+      pcListings: [{ id: 'pcListing-1' }],
+      comments: [{ id: 'comment-1' }],
+      pcComments: [{ id: 'pcListingComment-1' }],
+      votes: [{ id: 'vote-1' }],
+      pcVotes: [{ id: 'pcListingVote-1' }],
+      commentVotes: [{ id: 'commentVote-1' }],
+      pcCommentVotes: [{ id: 'pcListingCommentVote-1' }],
+    })
+    expect(body.userData.statistics).toMatchObject({
+      totalPcComments: 1,
+      totalPcVotes: 1,
+      totalPcCommentVotes: 1,
+    })
   })
 
   it('reads no notifications for an unknown user', async () => {
