@@ -360,49 +360,41 @@ export class GamesRepository extends BaseRepository {
 
   private buildWhereClause(filters: GameFilters): Prisma.GameWhereInput {
     const { systemId, search, status, submittedBy, listingFilter, userRole, userId } = filters
+    const conditions: Prisma.GameWhereInput[] = []
 
-    const where: Prisma.GameWhereInput = {}
+    if (systemId) conditions.push({ systemId })
 
-    if (systemId) where.systemId = systemId
-
-    // Handle listing filter (consider both handheld and PC listings)
     if (listingFilter === 'withListings') {
-      where.OR = [{ listings: { some: {} } }, { pcListings: { some: {} } }]
+      conditions.push({ OR: [{ listings: { some: {} } }, { pcListings: { some: {} } }] })
     } else if (listingFilter === 'noListings') {
-      where.AND = [{ listings: { none: {} } }, { pcListings: { none: {} } }]
+      conditions.push({ listings: { none: {} } }, { pcListings: { none: {} } })
     }
 
-    // Handle game approval status filtering
     if (hasRolePermission(userRole, Role.ADMIN)) {
-      // Admins can see all games
-      if (status) where.status = status
-      if (submittedBy) where.submittedBy = submittedBy
+      if (status) conditions.push({ status })
+      if (submittedBy) conditions.push({ submittedBy })
     } else if (userId) {
-      // Authenticated users see approved games + their own pending games
       if (status === ApprovalStatus.PENDING) {
-        where.status = ApprovalStatus.PENDING
-        where.submittedBy = userId
+        conditions.push({ status: ApprovalStatus.PENDING, submittedBy: userId })
       } else {
-        where.OR = [
-          { status: ApprovalStatus.APPROVED },
-          { status: ApprovalStatus.PENDING, submittedBy: userId },
-        ]
+        conditions.push({
+          OR: [
+            { status: ApprovalStatus.APPROVED },
+            { status: ApprovalStatus.PENDING, submittedBy: userId },
+          ],
+        })
       }
     } else {
-      // Public users only see approved games
-      where.status = ApprovalStatus.APPROVED
+      conditions.push({ status: ApprovalStatus.APPROVED })
     }
 
-    // Search: all words must appear in normalizedTitle (accent-insensitive)
     if (search?.trim()) {
-      const normalizedSearch = normalizeString(search)
-      const searchWords = normalizedSearch.split(/\s+/)
-      where.AND = searchWords.map((word) => ({
-        normalizedTitle: { contains: word, mode: this.mode },
-      }))
+      for (const word of normalizeString(search).split(/\s+/)) {
+        conditions.push({ normalizedTitle: { contains: word, mode: this.mode } })
+      }
     }
 
-    return where
+    return conditions.length > 0 ? { AND: conditions } : {}
   }
 
   private buildOrderBy(
