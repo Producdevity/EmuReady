@@ -3,11 +3,7 @@ import { logger } from '@/lib/logger'
 import { prisma } from '@/server/db'
 import type { Role } from '@orm/client'
 
-/**
- * Copies a stored role to Clerk publicMetadata. The database is the source of truth for roles.
- * Takes the Clerk ID instead of reading it, so callers holding the user's row lock need no
- * second connection.
- */
+/** Takes the Clerk ID instead of reading it, so callers holding the user's row lock need no second connection. */
 export async function publishRoleToClerk(clerkId: string, role: Role): Promise<void> {
   try {
     const clerk = await clerkClient()
@@ -19,10 +15,6 @@ export async function publishRoleToClerk(clerkId: string, role: Role): Promise<v
   }
 }
 
-/**
- * Syncs all user roles from database to Clerk
- * Useful for initial setup or bulk operations
- */
 export async function syncAllRolesToClerk(): Promise<void> {
   try {
     const users = await prisma.user.findMany({

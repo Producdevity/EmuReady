@@ -33,22 +33,6 @@ export interface GetDeviceCompatibilityContext {
 
 const CATALOG_COMPATIBILITY_CACHE_SECONDS = 900
 
-/**
- * Get device compatibility scores aggregated by system
- *
- * Returns aggregated compatibility scores (0-100) for each system tested on a device.
- * Scores are calculated from:
- * - Performance ratings from authors
- * - Community votes (Wilson score) - only when votes exist
- * - User trust scores (positive impact only)
- * - Developer verifications
- *
- * SoC Fallback:
- * - When a system has < MINIMUM_DEVICE_LISTINGS (5) on the device,
- *   data from other devices with the same SoC is included
- *
- * Results are cached for 15 minutes to reduce server load.
- */
 export async function getDeviceCompatibility(
   input: GetDeviceCompatibilityInput,
   ctx: GetDeviceCompatibilityContext,

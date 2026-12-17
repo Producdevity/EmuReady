@@ -1,11 +1,11 @@
 import crypto from 'node:crypto'
 
 type Payload = {
-  sub: string // userId
+  sub: string
   iat: number
   exp: number
-  n: string // nonce
-  ru?: string // redirectUri used when initiating oauth
+  n: string
+  ru?: string
 }
 
 function base64url(input: Buffer | string) {

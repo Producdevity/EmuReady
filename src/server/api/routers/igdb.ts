@@ -24,12 +24,10 @@ export const igdbRouter = createTRPCRouter({
         input.includeAllCategories,
       )
 
-      // Helper function to ensure URL has protocol
       const ensureAbsoluteUrl = (url: string): string => {
         return url && url.startsWith('//') ? `https:${url}` : url
       }
 
-      // Map the results to include our processed image URLs and NSFW detection
       const processedGames = result.games.map((game) => {
         const images = igdb.extractGameImages(game)
         const isErotic = igdb.isAdultContent(game)
@@ -104,16 +102,13 @@ export const igdbRouter = createTRPCRouter({
       }
     }),
 
-  // For moderator image selector
   getGameImages: protectedProcedure.input(GetGameImagesSchema).query(async ({ ctx, input }) => {
-    // Check if user is a moderator
     if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
       return AppError.insufficientRole(Role.MODERATOR)
     }
 
     const images = await igdb.getGameImages(input.gameId)
 
-    // Format for the image selector component
     return images.map((img) => ({
       url: img.url,
       type: img.type,
@@ -123,9 +118,7 @@ export const igdbRouter = createTRPCRouter({
     }))
   }),
 
-  // Search for platforms (useful for admin platform mapping)
   searchPlatforms: protectedProcedure.input(SearchPlatformsSchema).query(async ({ ctx, input }) => {
-    // Check if user is an admin
     if (!hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
       return AppError.insufficientRole(Role.ADMIN)
     }

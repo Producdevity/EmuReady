@@ -19,29 +19,22 @@ export const mobileSocsRouter = createMobileTRPCRouter({
     .query(async ({ ctx, input }) => {
       const { search, limit = 20, offset = 0, page, sortField, sortDirection } = input ?? {}
 
-      // Calculate actual offset based on page or use provided offset
       const actualOffset = page ? (page - 1) * limit : (offset ?? 0)
 
-      // Build where clause for filtering with more restrictive search
       const where: Prisma.SoCWhereInput = search
         ? {
             OR: [
-              // Exact name match (highest priority)
               { name: { equals: search, mode: 'insensitive' as const } },
-              // Exact manufacturer match
               {
                 manufacturer: { equals: search, mode: 'insensitive' as const },
               },
-              // Name starts with search term
               { name: { startsWith: search, mode: 'insensitive' as const } },
-              // Manufacturer starts with search term
               {
                 manufacturer: {
                   startsWith: search,
                   mode: 'insensitive' as const,
                 },
               },
-              // Only allow contains search for longer terms (3+ characters)
               ...(search.length >= 3
                 ? [
                     {
@@ -72,7 +65,6 @@ export const mobileSocsRouter = createMobileTRPCRouter({
         }
       }
 
-      // Default ordering if no sort specified
       if (!orderBy.length) {
         orderBy.push({ manufacturer: 'asc' }, { name: 'asc' })
       }

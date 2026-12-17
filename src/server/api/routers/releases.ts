@@ -19,7 +19,6 @@ export const releasesRouter = createTRPCRouter({
       if (!env.ENABLE_ANDROID_DOWNLOADS) return null
 
       const repo = new ReleasesRepository(ctx.prisma)
-      // Try selected channel if provided; otherwise prefer stable, then beta
       const tryChannels = input?.channel ? [input.channel] : (['stable', 'beta'] as const)
       let latest: Awaited<ReturnType<typeof repo.latest>> | null = null
       for (const ch of tryChannels) {
@@ -43,7 +42,6 @@ export const releasesRouter = createTRPCRouter({
       }
     }),
 
-  // Records a download (and could issue a signed URL in the future)
   signDownload: protectedProcedure.input(SignDownloadSchema).mutation(async ({ ctx, input }) => {
     if (!env.ENABLE_ANDROID_DOWNLOADS) {
       return AppError.operationNotAllowed('Android downloads are disabled')

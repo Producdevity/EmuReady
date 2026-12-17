@@ -11,7 +11,7 @@ export const EntitlementStatusEnum = z.enum(EntitlementStatus)
 
 export const ListEntitlementsSchema = z
   .object({
-    search: z.string().trim().max(200).optional(), // matches user email/name or referenceId
+    search: z.string().trim().max(200).optional(),
     source: EntitlementSourceEnum.optional(),
     status: EntitlementStatusEnum.optional(),
     page: z.number().int().min(1).default(1),

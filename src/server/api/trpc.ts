@@ -18,7 +18,7 @@ type User = {
   email: string | null
   name: string | null
   role: Role
-  permissions: string[] // permission keys
+  permissions: string[]
   showNsfw: boolean
 }
 
@@ -34,19 +34,13 @@ function createInnerTRPCContext(opts: CreateContextOptions & { headers?: Headers
   return { prisma, session: opts.session, headers: opts.headers }
 }
 
-/**
- * Creates a session from a Clerk user ID, with auto-creation fallback
- */
 async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Session>> {
   const sessionUsers = new SessionUsersRepository(prisma)
-  // Find user in database - they should exist due to webhook sync
   let user = await sessionUsers.findByClerkId(userId)
 
-  // If the user doesn't exist, create them automatically
   // This handles cases where webhooks aren't configured or during development
   if (!user) {
     try {
-      // Get user info from Clerk
       const clerkUser = await fetch(`https://api.clerk.com/v1/users/${userId}`, {
         headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
       })
@@ -73,7 +67,6 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
       console.error('Failed to auto-create user:', error)
     }
 
-    // If we still don't have a user, show appropriate warning
     if (!user) {
       if (process.env.NODE_ENV === 'development') {
         console.warn(
@@ -90,7 +83,6 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
 
   if (!user) return null
 
-  // Fetch user permissions based on their role
   const rolePermissions = await prisma.rolePermission.findMany({
     where: { role: user.role },
     include: { permission: { select: { key: true } } },
@@ -123,9 +115,6 @@ export async function createTRPCContext(opts: CreateNextContextOptions) {
   })
 }
 
-/**
- * App Router version of context creation (for /api/trpc/[trpc]/route.ts)
- */
 export async function createAppRouterTRPCContext(opts?: FetchCreateContextFnOptions) {
   const { userId } = await auth()
 

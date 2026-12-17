@@ -16,10 +16,7 @@ interface ListingVoteTrustParams {
   authorId: string | null
 }
 
-/**
- * Applies or reverses trust effects when a listing vote is created, updated, or deleted.
- * Works for both handheld and PC listings. Must be called within a transaction — pass `tx`.
- */
+/** Must run inside the vote's transaction. */
 export async function handleListingVoteTrustEffects(params: ListingVoteTrustParams): Promise<void> {
   const { tx, action, currentValue, previousValue, userId, listingId, listingType, authorId } =
     params
@@ -98,10 +95,6 @@ interface CommentVoteTrustParams {
   scoreChange: number
 }
 
-/**
- * Applies trust effects when a comment vote is created, changed, or removed.
- * Works for both handheld and PC listing comments.
- */
 export async function handleCommentVoteTrustEffects(params: CommentVoteTrustParams): Promise<void> {
   const {
     tx,
@@ -139,7 +132,6 @@ export async function handleCommentVoteTrustEffects(params: CommentVoteTrustPara
     })
   } else if (trustAction === 'change') {
     if (newValue) {
-      // Changed from downvote to upvote: reverse downvote, apply upvote
       await trustService.reverseLogAction({
         userId: commentAuthorId,
         originalAction: TrustAction.COMMENT_RECEIVED_DOWNVOTE,
@@ -153,7 +145,6 @@ export async function handleCommentVoteTrustEffects(params: CommentVoteTrustPara
         metadata: baseMeta,
       })
     } else {
-      // Changed from upvote to downvote: reverse upvote, apply downvote
       await trustService.reverseLogAction({
         userId: commentAuthorId,
         originalAction: TrustAction.COMMENT_RECEIVED_UPVOTE,
@@ -179,7 +170,6 @@ export async function handleCommentVoteTrustEffects(params: CommentVoteTrustPara
     })
   }
 
-  // Helpful comment bonus when crossing the threshold
   const previousScore = updatedScore - scoreChange
   if (
     previousScore < TRUST_CONFIG.HELPFUL_COMMENT_THRESHOLD &&

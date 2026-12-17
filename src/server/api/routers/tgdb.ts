@@ -20,7 +20,6 @@ export const tgdbRouter = createTRPCRouter({
     .query(async ({ input }) => {
       const result = await tgdb.searchGameImages(input.query, input.systemKey)
 
-      // Convert Map to a plain object for serialization
       const serializedResult: Record<string, GameImageOption[]> = {}
       result.forEach((images, gameId) => {
         serializedResult[gameId.toString()] = images
@@ -33,11 +32,9 @@ export const tgdbRouter = createTRPCRouter({
     .input(SearchGamesSchema)
     .output(TgdbSearchGamesOutputSchema)
     .query(async ({ input }) => {
-      // Just return the search results with boxart included - no additional API calls
       return tgdb.searchGames(input.query, input.systemKey, input.page)
     }),
 
-  // New endpoint for getting banner images when a game is selected
   getGameImageUrls: publicProcedure
     .input(GetGameImageUrlsSchema)
     .output(TgdbGameImageUrlsOutputSchema)

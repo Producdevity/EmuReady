@@ -119,7 +119,6 @@ export const emulatorsRouter = createTRPCRouter({
     .input(UpdateEmulatorSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      // For developers, verify they can manage this emulator
       if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
         const verifiedDeveloper = await ctx.prisma.verifiedDeveloper.findUnique({
           where: {
@@ -152,7 +151,6 @@ export const emulatorsRouter = createTRPCRouter({
 
       const repository = new EmulatorsRepository(ctx.prisma)
 
-      // Check if emulator is used in any listings
       const listingsCount = await ctx.prisma.listing.count({ where: { emulatorId: input.id } })
 
       if (listingsCount > 0) return ResourceError.emulator.inUse(listingsCount)

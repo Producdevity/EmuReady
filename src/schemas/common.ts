@@ -51,7 +51,6 @@ export const FilterValueSchema = z.object({
 
 export type FilterValue = z.output<typeof FilterValueSchema>
 
-// Listing type: handheld vs PC
 export const ListingType = z.enum(['handheld', 'pc'])
 export type ListingType = z.output<typeof ListingType>
 

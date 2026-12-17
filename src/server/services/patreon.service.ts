@@ -67,19 +67,15 @@ export class PatreonError extends Error {
   }
 }
 
-// Cached campaign id discovered via creator token (server-side only)
 let cachedCampaignId: string | null | undefined
 let discoverPromise: Promise<string | null> | null = null
 
 export async function getPatreonCampaignId(): Promise<string | null> {
-  // 1) Explicit env wins
   const explicit = process.env.PATREON_CAMPAIGN_ID
   if (explicit && explicit.trim()) return explicit.trim()
 
-  // 2) Cached discovery
   if (typeof cachedCampaignId !== 'undefined') return cachedCampaignId
 
-  // 3) In-flight discovery
   if (discoverPromise) return discoverPromise
 
   const creatorToken = process.env.PATREON_CREATOR_TOKEN
@@ -142,11 +138,9 @@ export async function patreonExchangeCode(code: string, redirectUri: string) {
   const postOnce = async () =>
     http.post<unknown>(url, form.toString(), {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      // Patreon can be slow; keep default axios timeout from http client
       validateStatus: () => true,
     })
 
-  // Minimal retry for transient 429s
   let res = await postOnce()
   if (res.status === 429) {
     await new Promise((r) => setTimeout(r, 400))

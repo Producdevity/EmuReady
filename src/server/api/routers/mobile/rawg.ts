@@ -24,7 +24,6 @@ export const mobileRawgRouter = createMobileTRPCRouter({
       try {
         const rawgImagesMap = await searchGameImages(query)
 
-        // If includeScreenshots is false, filter out screenshots
         if (!includeScreenshots) {
           const filteredEntries = Array.from(rawgImagesMap.entries())
             .map(([gameId, images]) => {
@@ -36,7 +35,6 @@ export const mobileRawgRouter = createMobileTRPCRouter({
           return Object.fromEntries(filteredEntries)
         }
 
-        // Convert Map to a plain object for JSON serialization using functional approach
         return Object.fromEntries(
           Array.from(rawgImagesMap.entries()).map(([gameId, images]) => [
             gameId.toString(),

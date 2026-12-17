@@ -69,7 +69,6 @@ export const mobileGeneralRouter = createMobileTRPCRouter({
     .query(async ({ ctx, input }) => {
       const { query, limit } = input
 
-      // Calculate how many results to get from each category
       const perCategory = Math.ceil(limit / 3)
 
       const [games, devices, emulators] = await Promise.all([

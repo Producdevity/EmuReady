@@ -67,7 +67,6 @@ export async function searchGames(query: string, page = 1, pageSize = 10): Promi
     throw new RawgError('Search query cannot be empty')
   }
 
-  // Fetch more results from RAWG to have more data to sort
   const fetchSize = Math.max(pageSize * 3, 20)
 
   const rawResponse = await makeRequest<RawgGameResponse>('/games', {
@@ -76,19 +75,16 @@ export async function searchGames(query: string, page = 1, pageSize = 10): Promi
     page_size: fetchSize.toString(),
   })
 
-  // Score and sort the results
   const scoredResults = rawResponse.results.map((game, originalIndex) => ({
     game,
     score: scoreGameMatch(game.name, query.trim()),
     originalIndex, // Preserve original RAWG ordering for ties
   }))
 
-  // Sort by score (descending), then by original index (ascending) for ties
   scoredResults.sort((a, b) =>
     b.score !== a.score ? b.score - a.score : a.originalIndex - b.originalIndex,
   )
 
-  // Calculate pagination for the sorted results
   const startIndex = (page - 1) * pageSize
   const endIndex = startIndex + pageSize
   const paginatedResults = scoredResults.slice(startIndex, endIndex).map((item) => item.game)
@@ -115,7 +111,6 @@ export async function getGameImages(gameId: number, gameName: string): Promise<G
   const images: GameImageOption[] = []
 
   try {
-    // Get game details for background image
     const gameDetails = await getGameDetails(gameId)
 
     if (gameDetails.background_image && isValidImageUrl(gameDetails.background_image)) {
@@ -157,7 +152,7 @@ export async function getGameImages(gameId: number, gameName: string): Promise<G
 
 export async function searchGameImages(query: string): Promise<Map<number, GameImageOption[]>> {
   try {
-    const searchResults = await searchGames(query, 1, 5) // Limit to 5 games for performance
+    const searchResults = await searchGames(query, 1, 5)
     const imageMap = new Map<number, GameImageOption[]>()
 
     await Promise.all(

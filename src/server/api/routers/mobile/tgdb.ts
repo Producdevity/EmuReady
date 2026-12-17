@@ -23,7 +23,6 @@ export const mobileTgdbRouter = createMobileTRPCRouter({
     .query(async ({ input }) => {
       const result = await tgdb.searchGameImages(input.query, input.systemKey)
 
-      // Convert Map to a plain object for serialization
       const serializedResult: Record<string, GameImageOption[]> = {}
       result.forEach((images, gameId) => {
         serializedResult[gameId.toString()] = images
@@ -39,7 +38,6 @@ export const mobileTgdbRouter = createMobileTRPCRouter({
     .input(SearchGamesSchema)
     .output(TgdbSearchGamesOutputSchema)
     .query(async ({ input }) => {
-      // Just return the search results with boxart included - no additional API calls
       return tgdb.searchGames(input.query, input.systemKey, input.page)
     }),
 

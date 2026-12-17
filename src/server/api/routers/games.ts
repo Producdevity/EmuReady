@@ -97,7 +97,6 @@ async function validateGameConflicts(
   data: { title?: string; systemId?: string },
   existingGame: { title: string; systemId: string; system: { name: string } },
 ) {
-  // If changing system, check for title conflicts
   if (data.systemId && data.systemId !== existingGame.systemId) {
     const systemConflict = await prisma.game.findFirst({
       where: {
@@ -116,7 +115,6 @@ async function validateGameConflicts(
     }
   }
 
-  // If changing title, check for conflicts within the same system
   if (data.title && data.title !== existingGame.title) {
     const titleConflict = await prisma.game.findFirst({
       where: {
@@ -178,7 +176,6 @@ export const gamesRouter = createTRPCRouter({
 
       const limit = input?.limit ?? PAGINATION.DEFAULT_LIMIT
 
-      // For empty search with offset 0, we can optimize by returning fewer results initially
       const effectiveLimit =
         !input?.search && input?.offset === 0 && !input?.page ? Math.min(limit, 50) : limit
 
@@ -215,10 +212,8 @@ export const gamesRouter = createTRPCRouter({
 
       if (!game) return ResourceError.game.notFound()
 
-      // Admins and moderators can always see all games
       const isAdmin = roleIncludesRole(ctx.session?.user?.role, Role.ADMIN)
 
-      // For regular users, check NSFW preference
       if (!isAdmin && !ctx.session?.user?.showNsfw && game.isErotic) {
         return ResourceError.game.notFound()
       }
@@ -267,7 +262,6 @@ export const gamesRouter = createTRPCRouter({
     .input(CheckExistingByNamesAndSystemsSchema)
     .output(ExistingGamesByNameAndSystemOutputSchema)
     .query(async ({ ctx, input }) => {
-      // Build where clause that includes approval status filtering
       const where: Prisma.GameWhereInput = {
         OR: input.games.map((game) => ({
           title: game.name,
@@ -275,11 +269,8 @@ export const gamesRouter = createTRPCRouter({
         })),
       }
 
-      // Apply same approval logic as the get query
       if (roleIncludesRole(ctx.session?.user?.role, Role.ADMIN)) {
-        // Admins can see all games including pending/rejected
       } else if (ctx.session?.user) {
-        // Authenticated users see approved games + their own pending games
         where.AND = {
           OR: [
             { status: ApprovalStatus.APPROVED },
@@ -290,7 +281,6 @@ export const gamesRouter = createTRPCRouter({
           ],
         }
       } else {
-        // Public users only see approved games
         where.status = ApprovalStatus.APPROVED
       }
 
@@ -327,8 +317,6 @@ export const gamesRouter = createTRPCRouter({
 
       if (!system) return ResourceError.system.notFound()
 
-      // Check submission balance for non-AUTHOR users
-      // Users can only submit games up to a buffer limit compared to their listings count
       const isAuthorOrHigher = roleIncludesRole(ctx.session.user.role, Role.AUTHOR)
       if (!isAuthorOrHigher) {
         const balance = await getSubmissionBalance(ctx.prisma, ctx.session.user.id)
@@ -341,7 +329,6 @@ export const gamesRouter = createTRPCRouter({
         }
       }
 
-      // Check if game with same title already exists for this system
       const existingGame = await ctx.prisma.game.findFirst({
         where: { title: gameInput.title, systemId: gameInput.systemId },
       })
@@ -365,7 +352,6 @@ export const gamesRouter = createTRPCRouter({
       try {
         const { igdbGameId, ...gameData } = gameInput
 
-        // Build metadata object for external provider IDs
         const metadata = createGameMetadata({
           ...(gameData.tgdbGameId && { tgdbId: gameData.tgdbGameId }),
           ...(igdbGameId && { igdbId: igdbGameId }),
@@ -389,7 +375,6 @@ export const gamesRouter = createTRPCRouter({
 
         gameStatsCache.delete(GAME_STATS_CACHE_KEY)
 
-        // Queue SEO cache invalidation (non-blocking)
         if (result.status === ApprovalStatus.APPROVED) {
           Promise.all([
             invalidateListPages(),
@@ -416,7 +401,6 @@ export const gamesRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const { id, ...data } = input
 
-      // Check if game exists
       const existingGame = await ctx.prisma.game.findUnique({
         where: { id },
         include: { system: true },
@@ -430,7 +414,6 @@ export const gamesRouter = createTRPCRouter({
 
       const result = await performGameUpdate(ctx.prisma, id, data, existingGame!)
 
-      // Queue SEO cache invalidation (non-blocking)
       Promise.all([
         invalidateGame(id),
         invalidateListPages(),
@@ -450,7 +433,6 @@ export const gamesRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const { id, ...data } = input
 
-      // Check if game exists and user owns it
       const existingGame = await ctx.prisma.game.findUnique({
         where: { id },
         include: { system: true },
@@ -466,7 +448,6 @@ export const gamesRouter = createTRPCRouter({
 
       const result = await performGameUpdate(ctx.prisma, id, data, existingGame)
 
-      // Queue SEO cache invalidation (non-blocking)
       Promise.all([
         invalidateGame(id),
         invalidateListPages(),
@@ -509,7 +490,6 @@ export const gamesRouter = createTRPCRouter({
       }
     }),
 
-  // endpoints for an approval system
   getPendingGames: approveGamesProcedure
     .input(GetPendingGamesSchema)
     .output(PendingGamesOutputSchema)
@@ -615,7 +595,6 @@ export const gamesRouter = createTRPCRouter({
       }
     }),
 
-  // Nintendo Switch Title ID lookup endpoints
   findSwitchTitleId: publicProcedure
     .input(FindSwitchTitleIdSchema)
     .output(FindSwitchTitleIdOutputSchema)
@@ -672,7 +651,6 @@ export const gamesRouter = createTRPCRouter({
       }
     }),
 
-  // Nintendo 3DS Title ID lookup endpoints
   findThreeDsTitleId: publicProcedure
     .input(FindThreeDsTitleIdSchema)
     .output(FindThreeDsTitleIdOutputSchema)
@@ -729,7 +707,6 @@ export const gamesRouter = createTRPCRouter({
       }
     }),
 
-  // SUPER_ADMIN only: Override game status regardless of current state
   overrideStatus: superAdminProcedure
     .input(OverrideGameStatusSchema)
     .output(GameModerationResultSchema)
@@ -740,7 +717,6 @@ export const gamesRouter = createTRPCRouter({
       return { status: game.status }
     }),
 
-  // ADMIN and SUPER_ADMIN: Update game status (same as override but with role check)
   updateStatus: approveGamesProcedure
     .input(OverrideGameStatusSchema)
     .output(GameModerationResultSchema)

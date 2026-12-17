@@ -4,7 +4,6 @@ import { BaseRepository } from './base.repository'
 import type { GetSystemsInput, CreateSystemInput, UpdateSystemInput } from '@/schemas/system'
 
 export class SystemsRepository extends BaseRepository {
-  // Static query shapes for this repository
   static readonly includes = {
     default: {} satisfies Prisma.SystemInclude,
 
@@ -54,7 +53,6 @@ export class SystemsRepository extends BaseRepository {
       }),
     }
 
-    // Map schema sort fields to Prisma orderBy
     const orderBy: Prisma.SystemOrderByWithRelationInput =
       sortField === 'gamesCount'
         ? { games: { _count: sortDirection } }
@@ -92,7 +90,6 @@ export class SystemsRepository extends BaseRepository {
   }
 
   async create(data: CreateSystemInput): Promise<{ id: string }> {
-    // Check for duplicate name
     const exists = await this.existsByName(data.name)
     if (exists) throw ResourceError.system.alreadyExists(data.name)
 
@@ -103,11 +100,9 @@ export class SystemsRepository extends BaseRepository {
   }
 
   async update(id: string, data: Partial<UpdateSystemInput>): Promise<void> {
-    // Check if system exists
     const system = await this.byId(id)
     if (!system) throw ResourceError.system.notFound()
 
-    // Check for duplicate name if being updated
     if (data.name) {
       const exists = await this.existsByName(data.name, id)
       if (exists) throw ResourceError.system.alreadyExists(data.name)
@@ -120,7 +115,6 @@ export class SystemsRepository extends BaseRepository {
   }
 
   async delete(id: string): Promise<void> {
-    // Check if system exists and has games
     const system = await this.byId(id)
     if (!system) throw ResourceError.system.notFound()
 

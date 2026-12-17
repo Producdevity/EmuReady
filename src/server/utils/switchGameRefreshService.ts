@@ -2,9 +2,9 @@ import { ms } from '@/utils/time'
 import { refreshSwitchGamesData, getSwitchGamesStats } from './switchGameSearch'
 
 export interface RefreshConfig {
-  refreshIntervalMs: number // How often to check for refresh (default: 1 hour)
-  autoRefreshEnabled: boolean // Whether auto-refresh is enabled
-  refreshOnStartup: boolean // Whether to refresh data on service startup
+  refreshIntervalMs: number
+  autoRefreshEnabled: boolean
+  refreshOnStartup: boolean
 }
 
 export interface RefreshStatus {
@@ -33,7 +33,7 @@ export class SwitchGameRefreshService {
 
   async initialize(): Promise<void> {
     if (this.isInitialized) {
-      return // Already initialized, skip
+      return
     }
 
     this.isInitialized = true
@@ -43,20 +43,18 @@ export class SwitchGameRefreshService {
       console.log('Switch game refresh service initialized with config:', this.config)
     } catch (error) {
       console.error('Failed to initialize Switch game refresh service:', error)
-      this.isInitialized = false // Reset on failure
+      this.isInitialized = false
       throw error
     }
   }
 
   private async initializeService(): Promise<void> {
     try {
-      // Refresh on startup if enabled
       if (this.config.refreshOnStartup) {
         console.log('Switch game refresh service: Initial data refresh...')
         await this.performRefresh()
       }
 
-      // Start periodic refresh timer if enabled
       if (this.config.autoRefreshEnabled) {
         this.startRefreshTimer()
         console.log(
@@ -119,7 +117,7 @@ export class SwitchGameRefreshService {
 
   setAutoRefresh(enabled: boolean): void {
     if (enabled === this.config.autoRefreshEnabled) {
-      return // No change
+      return
     }
 
     this.config.autoRefreshEnabled = enabled
@@ -172,9 +170,7 @@ export class SwitchGameRefreshService {
   }
 }
 
-// Singleton instance - configure for production use
 // Refresh every 12 hours since the data updates weekly
-// Disable auto-refresh during tests to improve performance
 const isTest =
   process.env.NODE_ENV === 'test' ||
   process.env.CI === 'true' ||

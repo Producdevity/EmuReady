@@ -5,7 +5,6 @@ export const UpdateUserPreferencesSchema = z.object({
   defaultToUserSocs: z.boolean().optional(),
   showNsfw: z.boolean().optional(),
   bio: z.string().max(500).optional(), // Bio field with XSS protection handled in server
-  // Privacy preferences
   profilePublic: z.boolean().optional(),
   showActivityInFeed: z.boolean().optional(),
   showVotingActivity: z.boolean().optional(),

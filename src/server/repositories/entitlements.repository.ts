@@ -81,7 +81,6 @@ export class EntitlementsRepository extends BaseRepository {
     const canAdmin = hasRolePermission(options?.requestingUserRole, Role.ADMIN)
     if (!canAdmin) return AppError.forbidden('You do not have permission to restore entitlements')
 
-    // Ensure there is no other ACTIVE entitlement with the same referenceId+source
     if (exists.referenceId) {
       const conflict = await this.prisma.entitlement.findFirst({
         where: {

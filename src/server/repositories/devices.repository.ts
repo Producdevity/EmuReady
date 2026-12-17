@@ -102,15 +102,12 @@ export class DevicesRepository extends BaseRepository {
   }
 
   async create(data: CreateDeviceInput): Promise<{ id: string }> {
-    // Check for duplicate
     const exists = await this.existsByModelAndBrand(data.modelName, data.brandId)
     if (exists) throw ResourceError.device.alreadyExists(data.modelName)
 
-    // Validate brand exists
     const brand = await this.prisma.deviceBrand.findUnique({ where: { id: data.brandId } })
     if (!brand) throw ResourceError.deviceBrand.notFound()
 
-    // Validate SoC if provided
     if (data.socId) {
       const soc = await this.prisma.soC.findUnique({ where: { id: data.socId } })
       if (!soc) throw ResourceError.soc.notFound()
@@ -127,11 +124,9 @@ export class DevicesRepository extends BaseRepository {
   }
 
   async update(id: string, data: Partial<UpdateDeviceInput>): Promise<void> {
-    // Check if device exists
     const device = await this.byId(id)
     if (!device) throw ResourceError.device.notFound()
 
-    // Check for duplicate if model/brand being updated
     if (data.modelName || data.brandId) {
       const modelName = data.modelName ?? device.modelName
       const brandId = data.brandId ?? device.brandId
@@ -139,13 +134,11 @@ export class DevicesRepository extends BaseRepository {
       if (exists && exists !== id) throw ResourceError.device.alreadyExists(modelName)
     }
 
-    // Validate brand if being updated
     if (data.brandId) {
       const brand = await this.prisma.deviceBrand.findUnique({ where: { id: data.brandId } })
       if (!brand) throw ResourceError.deviceBrand.notFound()
     }
 
-    // Validate SoC if being updated
     if (data.socId) {
       const soc = await this.prisma.soC.findUnique({ where: { id: data.socId } })
       if (!soc) throw ResourceError.soc.notFound()
@@ -163,7 +156,6 @@ export class DevicesRepository extends BaseRepository {
   }
 
   async delete(id: string): Promise<void> {
-    // Check if device exists and has listings
     const device = await this.prisma.device.findUnique({
       where: { id },
       select: { _count: { select: { listings: true } } },
@@ -186,7 +178,6 @@ export class DevicesRepository extends BaseRepository {
       const searchWords = input.search.trim().split(/\s+/).filter(Boolean)
 
       if (searchWords.length > 0) {
-        // Each word must appear in either brand or model name
         where.AND = searchWords.map((word) => ({
           OR: [
             { modelName: { contains: word, mode: this.mode } },
@@ -294,10 +285,6 @@ export class DevicesRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Find device by model name and brand name (for catalog integration)
-   * Case-insensitive search
-   */
   async findByModelAndBrandName(
     modelName: string,
     brandName: string,
