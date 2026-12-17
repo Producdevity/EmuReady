@@ -35,6 +35,7 @@
     "format": "prettier --write .",
     "lint": "oxlint && node scripts/checks/todo-issues.mjs",
     "lint:fix": "oxlint --fix",
+    "preinstall": "node scripts/checks/require-pnpm.mjs",
     "prepare": "husky",
     "prepare-deploy": "pnpm format && pnpm lint && pnpm types && pnpm test && pnpm build",
     "deploy": "tsx scripts/deploy-manually.ts",
