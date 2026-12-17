@@ -21,47 +21,51 @@ function ReportDetailsModal(props: Props) {
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
             Report Information
           </h3>
-          <div className="grid grid-cols-2 gap-4">
+          <dl className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Reason
-              </label>
-              <Badge variant="danger">{report.reason.replace(/_/g, ' ')}</Badge>
+              </dt>
+              <dd>
+                <Badge variant="danger">{report.reason.replace(/_/g, ' ')}</Badge>
+              </dd>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Status
-              </label>
-              <Badge>{report.status.replace(/_/g, ' ')}</Badge>
+              </dt>
+              <dd>
+                <Badge>{report.status.replace(/_/g, ' ')}</Badge>
+              </dd>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Reported On
-              </label>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              </dt>
+              <dd className="text-sm text-gray-600 dark:text-gray-400">
                 <LocalizedDate date={report.createdAt} format="dateTime" />
-              </p>
+              </dd>
             </div>
             {report.reviewedAt && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Reviewed On
-                </label>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
+                </dt>
+                <dd className="text-sm text-gray-600 dark:text-gray-400">
                   <LocalizedDate date={report.reviewedAt} format="dateTime" />
-                </p>
+                </dd>
               </div>
             )}
-          </div>
+          </dl>
           {report.description && (
-            <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <dl className="mt-4">
+              <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Description
-              </label>
-              <p className="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 p-3 rounded">
+              </dt>
+              <dd className="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 p-3 rounded">
                 {report.description}
-              </p>
-            </div>
+              </dd>
+            </dl>
           )}
         </div>
 
@@ -86,50 +90,50 @@ function ReportDetailsModal(props: Props) {
             Reported Compatibility Report
           </h3>
           <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded">
-            <div className="grid grid-cols-2 gap-4">
+            <dl className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Type
-                </label>
-                <p className="text-sm text-gray-900 dark:text-white">
+                </dt>
+                <dd className="text-sm text-gray-900 dark:text-white">
                   {report.compatibilityReport.reportLabel}
-                </p>
+                </dd>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Game
-                </label>
-                <p className="text-sm text-gray-900 dark:text-white">
+                </dt>
+                <dd className="text-sm text-gray-900 dark:text-white">
                   {report.compatibilityReport.gameTitle}
-                </p>
+                </dd>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   {report.compatibilityReport.hardwareFieldLabel}
-                </label>
-                <p className="text-sm text-gray-900 dark:text-white">
+                </dt>
+                <dd className="text-sm text-gray-900 dark:text-white">
                   {report.compatibilityReport.hardwareLabel}
-                </p>
+                </dd>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Emulator
-                </label>
-                <p className="text-sm text-gray-900 dark:text-white">
+                </dt>
+                <dd className="text-sm text-gray-900 dark:text-white">
                   {report.compatibilityReport.emulatorName}
-                </p>
+                </dd>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Author
-                </label>
-                <p className="text-sm text-gray-900 dark:text-white">
+                </dt>
+                <dd className="text-sm text-gray-900 dark:text-white">
                   {report.compatibilityReport.author
                     ? report.compatibilityReport.author.name || 'Unknown'
                     : 'Anonymous'}
-                </p>
+                </dd>
               </div>
-            </div>
+            </dl>
           </div>
         </div>
 

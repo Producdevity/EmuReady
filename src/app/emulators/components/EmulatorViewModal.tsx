@@ -25,11 +25,11 @@ function EmulatorViewModal(props: Props) {
   return (
     <Modal isOpen={props.isOpen} onClose={props.onClose} title="Emulator Details" size="2xl">
       <div className="space-y-6">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <dl>
+          <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Emulator
-          </label>
-          <div className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-4 rounded-md">
+          </dt>
+          <dd className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-4 rounded-md">
             <div className="flex items-center gap-3">
               {props.emulatorData.logo ? (
                 <EmulatorIcon
@@ -84,15 +84,15 @@ function EmulatorViewModal(props: Props) {
                 )}
               </div>
             </div>
-          </div>
-        </div>
+          </dd>
+        </dl>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <dl className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Supported Systems
-            </label>
-            <div className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
+            </dt>
+            <dd className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
               <div className="flex items-center justify-between mb-2">
                 <span className="font-medium">
                   {'systems' in props.emulatorData._count
@@ -114,14 +114,14 @@ function EmulatorViewModal(props: Props) {
               ) : (
                 <p className="text-gray-500 dark:text-gray-400 text-xs">No systems configured</p>
               )}
-            </div>
+            </dd>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Verified Developers
-            </label>
-            <div className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
+            </dt>
+            <dd className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
               <div className="flex items-center justify-between mb-2">
                 <span className="font-medium">
                   <Users className="w-4 h-4 inline mr-1" />
@@ -161,26 +161,26 @@ function EmulatorViewModal(props: Props) {
               ) : (
                 <p className="text-gray-500 dark:text-gray-400 text-xs">No verified developers</p>
               )}
-            </div>
+            </dd>
           </div>
-        </div>
+        </dl>
 
         {props.emulatorData.description && (
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <dl>
+            <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Description
-            </label>
-            <div className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-4 rounded-md">
+            </dt>
+            <dd className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-4 rounded-md">
               <TranslatableMarkdown content={props.emulatorData.description} />
-            </div>
-          </div>
+            </dd>
+          </dl>
         )}
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <dl>
+          <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Compatibility Reports
-          </label>
-          <div className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
+          </dt>
+          <dd className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
             <div className="flex items-center justify-between">
               <span className="font-medium">
                 {formatCountLabel('compatibility report', props.emulatorData._count?.listings ?? 0)}
@@ -195,8 +195,8 @@ function EmulatorViewModal(props: Props) {
                 </Link>
               )}
             </div>
-          </div>
-        </div>
+          </dd>
+        </dl>
 
         <div className="flex justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
           <button

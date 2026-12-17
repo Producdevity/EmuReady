@@ -137,12 +137,12 @@ export default function RecentReleasesCard() {
                   </div>
 
                   {isExpanded && (
-                    <div className="mt-4 pt-4 border-t space-y-3">
+                    <dl className="mt-4 pt-4 border-t space-y-3">
                       <div>
-                        <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
+                        <dt className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
                           File Key
-                        </label>
-                        <div className="flex items-center gap-2">
+                        </dt>
+                        <dd className="flex items-center gap-2">
                           <code className="flex-1 text-xs bg-gray-100 dark:bg-gray-900 px-3 py-1.5 rounded font-mono break-all">
                             {r.fileKey}
                           </code>
@@ -152,14 +152,14 @@ export default function RecentReleasesCard() {
                             icon={copiedId === `key-${r.id}` ? Check : Copy}
                             onClick={() => copyToClipboard(r.fileKey, 'Key', `key-${r.id}`)}
                           />
-                        </div>
+                        </dd>
                       </div>
 
                       <div>
-                        <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
+                        <dt className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
                           SHA-256
-                        </label>
-                        <div className="flex items-center gap-2">
+                        </dt>
+                        <dd className="flex items-center gap-2">
                           <code className="flex-1 text-xs bg-gray-100 dark:bg-gray-900 px-3 py-1.5 rounded font-mono break-all">
                             {r.fileSha256}
                           </code>
@@ -169,14 +169,14 @@ export default function RecentReleasesCard() {
                             icon={copiedId === `sha-${r.id}` ? Check : Copy}
                             onClick={() => copyToClipboard(r.fileSha256, 'SHA-256', `sha-${r.id}`)}
                           />
-                        </div>
+                        </dd>
                       </div>
 
                       <div>
-                        <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
+                        <dt className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
                           CDN URL
-                        </label>
-                        <div className="flex items-center gap-2">
+                        </dt>
+                        <dd className="flex items-center gap-2">
                           <code className="flex-1 text-xs bg-gray-100 dark:bg-gray-900 px-3 py-1.5 rounded font-mono break-all">
                             {process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL
                               ? `${process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL}/${r.fileKey}`
@@ -194,9 +194,9 @@ export default function RecentReleasesCard() {
                             }}
                             disabled={!process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL}
                           />
-                        </div>
+                        </dd>
                       </div>
-                    </div>
+                    </dl>
                   )}
                 </div>
               )
