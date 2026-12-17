@@ -171,6 +171,14 @@ export class ReportFlagService<Flag, ModerationFlag> {
     }
   }
 
+  async pageWithoutReporterEmail(query: FlagPageQuery) {
+    const result = await this.store.pageWithoutReporterEmail(query)
+    return {
+      reports: result.flags,
+      pagination: paginate({ total: result.total, page: query.page, limit: query.limit }),
+    }
+  }
+
   async find(id: string): Promise<Flag> {
     const flag = await this.store.find(id)
     return flag ?? ResourceError.reportFlag(this.store.reportType).notFound()

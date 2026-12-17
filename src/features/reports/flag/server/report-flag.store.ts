@@ -107,6 +107,7 @@ export abstract class ReportFlagStore<Flag, ModerationFlag> extends PrismaReposi
   protected abstract remove(id: string): Promise<{ id: string }>
   abstract countByStatus(): Promise<{ status: ReportStatus; count: number }[]>
   abstract page(query: FlagPageQuery): Promise<{ flags: ModerationFlag[]; total: number }>
+  abstract pageWithoutReporterEmail(query: FlagPageQuery): Promise<{ flags: Flag[]; total: number }>
   abstract find(id: string): Promise<Flag | null>
 
   transaction<T>(operation: FlagOperation<Flag, ModerationFlag, T>): Promise<T> {

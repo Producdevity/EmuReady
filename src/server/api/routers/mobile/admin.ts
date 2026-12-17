@@ -180,7 +180,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
     .input(MobileAdminGetReportsSchema)
     .output(HandheldFlagPageSchema)
     .query(({ ctx, input }) =>
-      reportFlags(ctx.prisma, 'handheld').page({
+      reportFlags(ctx.prisma, 'handheld').pageWithoutReporterEmail({
         status: input?.status,
         page: input?.page ?? 1,
         limit: input?.limit ?? 20,

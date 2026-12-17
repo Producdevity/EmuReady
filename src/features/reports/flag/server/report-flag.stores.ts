@@ -134,6 +134,20 @@ export class HandheldFlagStore extends ReportFlagStore<HandheldFlag, HandheldMod
     return { flags, total }
   }
 
+  async pageWithoutReporterEmail(query: FlagPageQuery) {
+    const where = this.where(query)
+    const [flags, total] = await Promise.all([
+      this.prisma.listingReport.findMany({
+        where,
+        select: HANDHELD_FLAG_SELECT,
+        orderBy: flagPageOrder(query),
+        ...flagPageRange(query),
+      }),
+      this.prisma.listingReport.count({ where }),
+    ])
+    return { flags, total }
+  }
+
   find(id: string) {
     return this.prisma.listingReport.findUnique({ where: { id }, select: HANDHELD_FLAG_SELECT })
   }
@@ -224,6 +238,20 @@ export class PcFlagStore extends ReportFlagStore<PcFlag, PcModerationFlag> {
       this.prisma.pcListingReport.findMany({
         where,
         select: PC_MODERATION_FLAG_SELECT,
+        orderBy: flagPageOrder(query),
+        ...flagPageRange(query),
+      }),
+      this.prisma.pcListingReport.count({ where }),
+    ])
+    return { flags, total }
+  }
+
+  async pageWithoutReporterEmail(query: FlagPageQuery) {
+    const where = this.where(query)
+    const [flags, total] = await Promise.all([
+      this.prisma.pcListingReport.findMany({
+        where,
+        select: PC_FLAG_SELECT,
         orderBy: flagPageOrder(query),
         ...flagPageRange(query),
       }),
