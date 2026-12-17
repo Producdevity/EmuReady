@@ -10,7 +10,7 @@ import {
   ChevronRight,
   Shield,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { type z } from 'zod'
 import { Button, Card, Input, LoadingSpinner, TextArea, useConfirmDialog } from '@/components/ui'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
@@ -27,6 +27,8 @@ const localHosts = ['localhost', '127.0.0.1']
 const allowedHosts = [...localHosts, 'staging.emuready.com', 'dev.emuready.com']
 
 export default function TestingPage() {
+  const testerNameInputId = useId()
+  const testingDateInputId = useId()
   const [today] = useState(() => new Date().toLocaleDateString())
   const [session, setSession] = useLocalStorage(
     'emuready-test-results',
@@ -255,24 +257,29 @@ export default function TestingPage() {
         <Card className="p-6 mb-6">
           <div className="grid md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Tester Name</label>
+              <label htmlFor={testerNameInputId} className="block text-sm font-medium mb-2">
+                Tester Name
+              </label>
               <Input
+                id={testerNameInputId}
                 value={testerName}
                 onChange={(e) => updateSession({ testerName: e.target.value })}
                 placeholder="Enter your name"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2">Testing Date</label>
-              <Input value={today} disabled />
+              <label htmlFor={testingDateInputId} className="block text-sm font-medium mb-2">
+                Testing Date
+              </label>
+              <Input id={testingDateInputId} value={today} disabled />
             </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Overall Progress</label>
-              <div className="text-2xl font-bold">{progress.percentage}%</div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">
+            <dl>
+              <dt className="block text-sm font-medium mb-2">Overall Progress</dt>
+              <dd className="text-2xl font-bold">{progress.percentage}%</dd>
+              <dd className="text-sm text-gray-600 dark:text-gray-400">
                 {progress.checked} of {progress.total} tests
-              </div>
-            </div>
+              </dd>
+            </dl>
           </div>
 
           <div className="flex gap-2 mt-4">
@@ -340,27 +347,31 @@ export default function TestingPage() {
           <div className="space-y-4">
             {currentRole.categories.map((category) => (
               <Card key={category.id} className="overflow-hidden">
-                <div
-                  className="p-4 cursor-pointer flex items-center justify-between bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800"
-                  onClick={() => toggleCategory(`${selectedRole}-${category.id}`)}
-                >
-                  <h3 className="font-semibold flex items-center gap-2">
-                    {expandedCategories.has(`${selectedRole}-${category.id}`) ? (
-                      <ChevronDown className="w-5 h-5" />
-                    ) : (
-                      <ChevronRight className="w-5 h-5" />
-                    )}
-                    <span>{category.name}</span>
-                  </h3>
-                  <span className="text-sm text-gray-500">
-                    {
-                      category.scenarios.filter(
-                        (s) => testResults[selectedRole]?.[category.id]?.[s.id]?.checked,
-                      ).length
-                    }{' '}
-                    / {category.scenarios.length}
-                  </span>
-                </div>
+                <h3 className="font-semibold">
+                  <button
+                    type="button"
+                    aria-expanded={expandedCategories.has(`${selectedRole}-${category.id}`)}
+                    className="p-4 w-full text-left cursor-pointer flex items-center justify-between bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    onClick={() => toggleCategory(`${selectedRole}-${category.id}`)}
+                  >
+                    <span className="flex items-center gap-2">
+                      {expandedCategories.has(`${selectedRole}-${category.id}`) ? (
+                        <ChevronDown className="w-5 h-5" />
+                      ) : (
+                        <ChevronRight className="w-5 h-5" />
+                      )}
+                      <span>{category.name}</span>
+                    </span>
+                    <span className="text-sm font-normal text-gray-500">
+                      {
+                        category.scenarios.filter(
+                          (s) => testResults[selectedRole]?.[category.id]?.[s.id]?.checked,
+                        ).length
+                      }{' '}
+                      / {category.scenarios.length}
+                    </span>
+                  </button>
+                </h3>
 
                 {expandedCategories.has(`${selectedRole}-${category.id}`) && (
                   <div className="p-4 space-y-3">

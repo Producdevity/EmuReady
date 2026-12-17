@@ -216,15 +216,16 @@ function EmulatorsPage() {
                             showLogo={true}
                             size="md"
                           />
-                          <div
-                            className="text-sm font-medium text-gray-900 dark:text-white"
+                          <button
+                            type="button"
+                            className="text-left text-sm font-medium text-gray-900 dark:text-white"
                             onClick={(ev) => {
                               ev.stopPropagation()
                               openModal(emulator)
                             }}
                           >
                             {emulator.name}
-                          </div>
+                          </button>
                         </div>
                       </td>
                     )}
