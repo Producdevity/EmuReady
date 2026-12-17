@@ -54,8 +54,8 @@ export const GetListingModeratorInfoSchema = z.object({
 export const GetPendingListingsSchema = z
   .object({
     search: z.string().nullable().optional(),
-    page: z.number().int().default(1),
-    limit: z.number().int().default(PAGINATION.DEFAULT_LIMIT),
+    page: z.number().int().positive().default(1),
+    limit: z.number().int().positive().default(PAGINATION.DEFAULT_LIMIT),
     sortField: z
       .enum([
         'game.title',
@@ -83,8 +83,8 @@ export const GetPendingListingsSchema = z
 
 export const GetProcessedSchema = z
   .object({
-    page: z.number().int().default(1),
-    limit: z.number().int().default(10),
+    page: z.number().int().positive().default(1),
+    limit: z.number().int().positive().default(10),
     filterStatus: z.enum(ApprovalStatus).nullable().optional(),
     search: z.string().nullable().optional(),
     sortField: z

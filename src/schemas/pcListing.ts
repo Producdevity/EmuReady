@@ -53,8 +53,8 @@ export const GetPcListingByIdSchema = z.object({ id: z.uuid() })
 export const GetPendingPcListingsSchema = z
   .object({
     search: z.string().optional(),
-    page: z.number().int().default(1),
-    limit: z.number().int().default(20),
+    page: z.number().int().positive().default(1),
+    limit: z.number().int().positive().default(20),
     sortField: z
       .enum([
         'game.title',
@@ -82,8 +82,8 @@ export const GetPendingPcListingsSchema = z
 
 export const GetProcessedPcSchema = z
   .object({
-    page: z.number().int().default(1),
-    limit: z.number().int().default(10),
+    page: z.number().int().positive().default(1),
+    limit: z.number().int().positive().default(10),
     filterStatus: z.enum(ApprovalStatus).nullable().optional(),
     search: z.string().nullable().optional(),
     sortField: z
