@@ -18,12 +18,14 @@ import {
   ProcessedPcReportsPageSchema,
   ReportStatsSchema,
 } from '@/features/reports/approval/shared/report-review.schemas'
+import { ReportConfigFileSchema } from '@/features/reports/config/shared/report-config.schemas'
 import { ResourceError } from '@/lib/errors'
 import {
   ApprovePcListingSchema,
   BulkApprovePcListingsSchema,
   BulkRejectPcListingsSchema,
   GetAllPcListingsAdminSchema,
+  GetPcListingByIdSchema,
   RejectPcListingSchema,
   GetPcListingForAdminEditSchema,
   GetPendingPcListingsSchema,
@@ -42,6 +44,7 @@ import {
   superAdminProcedure,
   viewStatisticsProcedure,
 } from '@/server/api/trpc'
+import { reportConfigs } from '@/server/api/utils/report-reads'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus } from '@orm'
 
@@ -149,6 +152,13 @@ export const adminRouter = createTRPCRouter({
     .input(GetAllPcListingsAdminSchema)
     .output(AdminPcReportsPageSchema)
     .query(({ ctx, input }) => new ReportReviewRepository(ctx.prisma).adminPcPage(input)),
+
+  getConfig: protectedProcedure
+    .input(GetPcListingByIdSchema)
+    .output(ReportConfigFileSchema)
+    .query(({ ctx, input }) =>
+      reportConfigs(ctx.prisma, 'pc').configFile(input.id, ctx.session.user),
+    ),
 
   getForEdit: permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)
     .input(GetPcListingForAdminEditSchema)

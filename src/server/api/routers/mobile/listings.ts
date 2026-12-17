@@ -278,7 +278,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   getEmulatorConfig: mobilePublicProcedure
     .input(GetListingEmulatorConfigSchema)
     .output(LaunchConfigSchema)
-    .query(({ ctx, input }) => reportConfigs(ctx.prisma).launchConfig(input, mobileViewer(ctx))),
+    .query(({ ctx, input }) => reportConfigs(ctx.prisma, 'handheld').launchConfig(input, mobileViewer(ctx))),
 
   /**
    * Vote on a Handheld report comment. Repeating the current vote, or voting null, removes it.

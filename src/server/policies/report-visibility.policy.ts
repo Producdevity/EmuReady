@@ -7,7 +7,7 @@ export interface ReportViewer {
   role: Role | null | undefined
 }
 
-type ReportWhere = Prisma.ListingWhereInput & Prisma.PcListingWhereInput
+export type ReportWhere = Prisma.ListingWhereInput & Prisma.PcListingWhereInput
 
 /**
  * Which single Handheld and PC Reports a viewer may open: approved ones, their own pending ones

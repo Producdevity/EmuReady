@@ -331,13 +331,10 @@ export class ResourceError {
       AppError.forbidden('You need to be at least a Developer to reject reports'),
     requiresModeratorToUpdate: () =>
       AppError.forbidden('You need to be at least a Moderator to update reports'),
-    requiresAdminOrDeveloper: () => AppError.forbidden('Admin or Developer access required'),
     mustBeVerifiedToApprove: () =>
       AppError.forbidden('You can only approve reports for emulators you are verified for'),
     mustBeVerifiedToReject: () =>
       AppError.forbidden('You can only reject reports for emulators you are verified for'),
-    mustBeVerifiedToViewConfigs: () =>
-      AppError.forbidden('You can only view configs for emulators you are verified for'),
     cannotApproveBannedUser: (banReason: string) =>
       AppError.badRequest(`Cannot approve report: Author is currently banned (${banReason})`),
   }

@@ -188,5 +188,5 @@ export const adminRouter = createTRPCRouter({
   getListingConfig: protectedProcedure
     .input(GetListingByIdSchema)
     .output(ReportConfigFileSchema)
-    .query(({ ctx, input }) => reportConfigs(ctx.prisma).configFile(input.id, ctx.session.user)),
+    .query(({ ctx, input }) => reportConfigs(ctx.prisma, 'handheld').configFile(input.id, ctx.session.user)),
 })

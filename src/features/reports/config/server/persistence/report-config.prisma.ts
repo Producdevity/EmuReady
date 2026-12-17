@@ -1,6 +1,6 @@
 import { type Prisma } from '@orm/client'
 
-export const HANDHELD_CONFIG_SELECT = {
+export const REPORT_CONFIG_SELECT = {
   id: true,
   authorId: true,
   emulatorId: true,
@@ -9,4 +9,6 @@ export const HANDHELD_CONFIG_SELECT = {
   customFieldValues: {
     select: { value: true, customFieldDefinition: { select: { name: true } } },
   },
-} satisfies Prisma.ListingSelect
+} satisfies Prisma.ListingSelect & Prisma.PcListingSelect
+
+export type ReportConfigRecord = Prisma.ListingGetPayload<{ select: typeof REPORT_CONFIG_SELECT }>
