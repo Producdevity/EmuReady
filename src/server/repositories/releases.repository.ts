@@ -41,6 +41,10 @@ export class ReleasesRepository extends BaseRepository {
     )
   }
 
+  async findById(id: string) {
+    return this.prisma.release.findUnique({ where: { id } })
+  }
+
   async latest(channel: string) {
     return this.prisma.release.findFirst({
       where: { channel },

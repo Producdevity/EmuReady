@@ -1,4 +1,5 @@
 import axios, { type AxiosResponse } from 'axios'
+import { logger } from '@/lib/logger'
 import { isValidImageUrl } from '@/lib/rawg-utils'
 import scoreGameMatch from '@/server/utils/scoreGameMatch'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -167,8 +168,9 @@ export async function searchGameImages(query: string): Promise<Map<number, GameI
             imageMap.set(game.id, images)
           }
         } catch (error) {
-          // Log but don't fail the entire operation for one game
-          console.warn(`Failed to fetch images for game ${game.name}:`, error)
+          logger.warn(`Failed to fetch images for game ${game.name}`, {
+            error: getErrorMessage(error),
+          })
         }
       }),
     )

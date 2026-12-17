@@ -38,5 +38,18 @@ export const AdminPublishLatestSchema = AdminCreateReleaseSchema.pick({
 
 export const AdminDeleteReleaseSchema = z.object({
   id: z.uuid(),
-  deleteFromR2: z.boolean().optional(),
+  deleteFile: z.boolean(),
+})
+
+export const AdminDeleteReleaseOutputSchema = z.object({
+  id: z.uuid(),
+  fileDeleted: z.boolean(),
+  latestRepublished: z.boolean().nullable(),
+})
+
+export const AdminUploadUrlOutputSchema = z.object({ key: z.string(), url: z.string() })
+
+export const AdminPublishLatestOutputSchema = z.object({
+  ok: z.literal(true),
+  latestUrl: z.string(),
 })

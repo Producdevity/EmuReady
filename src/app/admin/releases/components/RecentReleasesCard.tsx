@@ -108,21 +108,33 @@ export default function RecentReleasesCard() {
                         onClick={async () => {
                           const ok = await confirm({
                             title: 'Delete release',
-                            description:
-                              'This will remove the release and its download logs. The APK in R2 is not deleted.',
+                            description: 'This will remove the release and its download logs.',
                             confirmText: 'Delete',
                           })
                           if (!ok) return
-                          await deleteMutation.mutateAsync({ id: r.id })
-                          const alsoDelete = await confirm({
+                          const deleteFile = await confirm({
                             title: 'Also delete file from R2?',
                             description:
                               'Optional: Remove the APK object from Cloudflare R2. This cannot be undone.',
                             confirmText: 'Delete file from R2',
                           })
-                          if (alsoDelete) {
-                            await deleteMutation.mutateAsync({ id: r.id, deleteFromR2: true })
-                            toast.success('File deleted from R2')
+                          try {
+                            const result = await deleteMutation.mutateAsync({
+                              id: r.id,
+                              deleteFile,
+                            })
+                            toast.success('Release deleted')
+                            if (deleteFile) {
+                              if (result.fileDeleted) toast.success('File deleted from R2')
+                              else toast.error('The file could not be deleted from R2')
+                            }
+                            if (result.latestRepublished === false) {
+                              toast.warning(
+                                'latest.json could not be updated and may still point to the deleted release',
+                              )
+                            }
+                          } catch (error) {
+                            toast.error(`Failed to delete release: ${getErrorMessage(error)}`)
                           }
                         }}
                         isLoading={deleteMutation.isPending}
