@@ -70,6 +70,36 @@ const GAMES_COLUMNS: ColumnDefinition[] = [
   { key: 'actions', label: 'Actions', alwaysVisible: true },
 ]
 
+interface Props {
+  game: Game
+  onClick: (game: Game) => void
+}
+
+function GameThumbnail(props: Props) {
+  return (
+    <div className="flex-shrink-0 h-16 w-16 flex justify-center items-center relative">
+      <button
+        type="button"
+        onClick={() => props.onClick(props.game)}
+        className="group relative block"
+      >
+        <ImageRenderer
+          src={getGameImageUrl(props.game)}
+          alt={props.game.title}
+          width={64}
+          height={64}
+          className="rounded-md object-cover max-h-16 cursor-pointer hover:opacity-80 transition-opacity"
+          style={{ width: 'auto', height: 'auto' }}
+          unoptimized
+        />
+        <div className="absolute -bottom-1 -right-1">
+          <ImageIndicators game={props.game} />
+        </div>
+      </button>
+    </div>
+  )
+}
+
 function AdminGamesClientPage() {
   const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false)
   const [selectedGameForImagePreview, setSelectedGameForImagePreview] = useState<Game | null>(null)
@@ -364,26 +394,7 @@ function AdminGamesClientPage() {
                       {columnVisibility.isColumnVisible('game') && (
                         <td className="px-6 py-4">
                           <div className="flex items-center">
-                            <div className="flex-shrink-0 h-16 w-16 flex justify-center items-center relative">
-                              <button
-                                type="button"
-                                onClick={() => handleImageClick(game)}
-                                className="group relative block"
-                              >
-                                <ImageRenderer
-                                  src={getGameImageUrl(game)}
-                                  alt={game.title}
-                                  width={64}
-                                  height={64}
-                                  className="rounded-md object-cover max-h-16 cursor-pointer hover:opacity-80 transition-opacity"
-                                  style={{ width: 'auto', height: 'auto' }}
-                                  unoptimized
-                                />
-                                <div className="absolute -bottom-1 -right-1">
-                                  <ImageIndicators game={game} />
-                                </div>
-                              </button>
-                            </div>
+                            <GameThumbnail game={game} onClick={handleImageClick} />
                             <div className="ml-4">
                               {game.title.length > 30 ? (
                                 <Tooltip>

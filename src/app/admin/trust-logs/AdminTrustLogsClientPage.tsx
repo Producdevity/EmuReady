@@ -262,16 +262,14 @@ function AdminTrustLogsClientPage() {
                   <tr key={log.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     {columnVisibility.isColumnVisible('user') && (
                       <td className="px-6 py-4">
-                        <div>
-                          <Link
-                            href={`/admin/users?userId=${log.user.id}`}
-                            className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
-                          >
-                            {log.user.name || 'Unknown User'}
-                          </Link>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">
-                            {log.user.email}
-                          </div>
+                        <Link
+                          href={`/admin/users?userId=${log.user.id}`}
+                          className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                        >
+                          {log.user.name || 'Unknown User'}
+                        </Link>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          {log.user.email}
                         </div>
                       </td>
                     )}
