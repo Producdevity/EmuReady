@@ -22,6 +22,9 @@ const clerkClient = createClerkClient({
 })
 
 export const mobileAuthRouter = createMobileTRPCRouter({
+  /**
+   * Validate JWT token
+   */
   validateToken: mobilePublicProcedure
     .input(ValidateTokenSchema)
     .output(ValidateTokenOutputSchema)
@@ -50,6 +53,9 @@ export const mobileAuthRouter = createMobileTRPCRouter({
         }
       }
     }),
+  /**
+   * Get current user session info
+   */
   getSession: mobileProtectedProcedure
     .input(MobileSessionSchema.optional())
     .query(async ({ ctx }) => {
@@ -77,6 +83,9 @@ export const mobileAuthRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Update mobile profile
+   */
   updateProfile: mobileProtectedProcedure
     .input(UpdateMobileProfileSchema)
     .mutation(async ({ ctx, input }) => {
@@ -104,6 +113,9 @@ export const mobileAuthRouter = createMobileTRPCRouter({
       })
     }),
 
+  /**
+   * Delete account
+   */
   deleteAccount: mobileProtectedProcedure
     .input(DeleteMobileAccountSchema)
     .mutation(async ({ ctx }) => {
