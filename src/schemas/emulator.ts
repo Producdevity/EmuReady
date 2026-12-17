@@ -70,6 +70,8 @@ const EmulatorSystemSchema = z.object({
 const VerifiedDeveloperSchema = z.object({
   id: z.string(),
   userId: z.string(),
+  emulatorId: z.string(),
+  verifiedAt: z.date(),
   user: z.object({
     id: z.string(),
     name: z.string().nullable(),

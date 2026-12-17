@@ -28,11 +28,11 @@ describe('RAWG API', () => {
   })
 
   describe('searchGames', () => {
-    it('should search for games successfully', async () => {
+    it('returns the ranked results without the pagination URLs that carry the API key', async () => {
       const mockResponse: RawgGameResponse = {
         count: 1,
-        next: null,
-        previous: null,
+        next: 'https://api.rawg.io/api/games?key=test-api-key&page=2',
+        previous: 'https://api.rawg.io/api/games?key=test-api-key&page=1',
         results: [
           {
             id: 1,
@@ -65,7 +65,8 @@ describe('RAWG API', () => {
           },
         }),
       )
-      expect(result).toEqual(mockResponse)
+      expect(result).toEqual({ count: 1, results: mockResponse.results })
+      expect(JSON.stringify(result)).not.toContain('test-api-key')
     })
 
     it('should prioritize exact matches in search results', async () => {

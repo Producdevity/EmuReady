@@ -34,6 +34,9 @@ export interface RawgGameResponse {
   results: RawgGame[]
 }
 
+// RAWG pagination URLs carry our API key.
+export type RawgGameSearch = Pick<RawgGameResponse, 'count' | 'results'>
+
 export interface RawgGameDetails extends RawgGame {
   description: string | null
   website: string | null

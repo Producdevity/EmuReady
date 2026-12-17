@@ -1,5 +1,6 @@
 import { PAGINATION } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
 import { ApprovalStatus, Prisma } from '@orm/client'
@@ -49,7 +50,9 @@ export class EmulatorsRepository extends BaseRepository {
     select: {
       id: true,
       userId: true,
-      user: { select: { id: true, name: true, profileImage: true } },
+      emulatorId: true,
+      verifiedAt: true,
+      user: { select: USER_PUBLIC_IDENTITY_SELECT },
     },
   } as const
 
