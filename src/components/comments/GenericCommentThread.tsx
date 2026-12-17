@@ -15,6 +15,7 @@ import {
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import {
+  Button,
   RoleBadge,
   useConfirmDialog,
   TranslatableMarkdown,
@@ -68,10 +69,15 @@ interface Props<TSort extends string> {
   sortBy: TSort
   onSortChange: (sortBy: TSort) => void
   comments: CommentWithReplies[]
+  /** Top-level comments across all pages, not counting a pinned one. */
+  totalCount: number
   isLoading: boolean
+  hasMore?: boolean
+  isLoadingMore?: boolean
+  onLoadMore?: () => void
   userRole?: Role
   currentUserId?: string
-  entityOwnerId?: string // ID of the listing/PC listing owner
+  entityOwnerId?: string
   pinnedComment?: PinnedCommentData | null
   canPin?: boolean
   onPin?: (params: { commentId: string; replaceExisting: boolean }) => Promise<void>
@@ -135,7 +141,7 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
 
   const viewerCanSeePinnedMeta = hasRolePermission(props.userRole, Role.MODERATOR)
   const totalTopLevelCount =
-    props.comments.length + (props.pinnedComment && !props.pinnedComment.isReply ? 1 : 0)
+    props.totalCount + (props.pinnedComment && !props.pinnedComment.isReply ? 1 : 0)
 
   const renderComment = (
     comment: AnyComment,
@@ -504,6 +510,20 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
           </div>
         ) : null}
       </div>
+
+      {props.hasMore && props.onLoadMore && (
+        <div className="flex justify-center">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={props.onLoadMore}
+            isLoading={props.isLoadingMore}
+            disabled={props.isLoadingMore}
+          >
+            Show more comments
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
