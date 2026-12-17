@@ -489,7 +489,7 @@ export class SocialRepository extends BaseRepository {
 
     const hiddenFilter = excludeUserIds(await this.blocks.hiddenUserIds(currentUserId))
     const activityFilter = {
-      author: { settings: { showActivityInFeed: true } },
+      author: { is: { NOT: { settings: { showActivityInFeed: false } } } },
       ...(hiddenFilter ? { AND: [{ authorId: hiddenFilter }] } : {}),
     }
 
