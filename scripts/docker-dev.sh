@@ -34,7 +34,7 @@ check_env_file() {
     if [ ! -f ".env.docker" ]; then
         print_warning ".env.docker file not found!"
         print_status "Creating .env.docker from template..."
-        cp env.docker.example .env.docker
+        cp .env.docker.example .env.docker
         print_warning "Please edit .env.docker with your actual configuration values"
         print_status "At minimum, you need to set:"
         echo "  - NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"

@@ -5,7 +5,7 @@ Docker runs the app, a local PostgreSQL 15 database and Prisma Studio, with hot 
 ## Start
 
 1. Install Docker and make sure it is running.
-2. Create the env file. The script's built-in copy step looks for a file that does not exist, so do it yourself:
+2. Create the env file (`./scripts/docker-dev.sh` does this on first run):
 
    ```bash
    cp .env.docker.example .env.docker
