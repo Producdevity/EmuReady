@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   rolePermissions: vi.fn(),
 }))
 
-vi.unmock('./trpc')
 vi.mock('@clerk/nextjs/server', () => ({ auth: mocks.auth }))
 vi.mock('@/server/db', () => ({
   prisma: {

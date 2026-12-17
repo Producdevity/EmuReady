@@ -7,10 +7,6 @@ import { mobileListingsRouter as mobileReports } from '../api/routers/mobile/lis
 import { commentsRouter as pcComments } from '../api/routers/pcListings/comments'
 import { coreRouter as pcReports } from '../api/routers/pcListings/core'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const database = vi.hoisted(() => ({
   $transaction: vi.fn(),
   user: { findUnique: vi.fn(), update: vi.fn() },

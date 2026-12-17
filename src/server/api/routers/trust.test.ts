@@ -2,9 +2,7 @@ import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { TRUST_LEVELS } from '@/lib/trust/config'
 import { prisma } from '@/server/db'
 import { Role, TrustAction } from '@orm'
-
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
+import { trustRouter } from './trust'
 
 const mockPayMonthlyBonus = vi.fn().mockResolvedValue({ processedUsers: 0, errors: [] })
 const mockApplyManualAdjustment = vi.fn().mockResolvedValue(undefined)
@@ -38,8 +36,6 @@ vi.mock('@/server/db', () => ({
     },
   },
 }))
-
-const { trustRouter } = await import('./trust')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'
 const TARGET_USER_ID = '00000000-0000-4000-a000-000000000002'

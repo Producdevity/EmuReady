@@ -29,10 +29,6 @@ import { userBansRouter } from './userBans'
 import { verifiedDevelopersRouter } from './verifiedDevelopers'
 import { voteInvestigationRouter } from './voteInvestigation'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const models = vi.hoisted(() => ({
   deviceBrand: { findMany: vi.fn(), count: vi.fn() },
   emulator: { findMany: vi.fn(), count: vi.fn() },

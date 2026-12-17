@@ -18,10 +18,6 @@ import { mobileListingsRouter } from './mobile/listings'
 import { coreRouter as pcRouter } from './pcListings/core'
 import { performanceScalesRouter } from './performanceScales'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const database = vi.hoisted(() => ({
   performanceScale: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
   customFieldCategory: {

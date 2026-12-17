@@ -28,10 +28,6 @@ import { mobilePcListingsRouter } from './mobile/pcListings'
 import { socialRouter } from './social'
 import { socsRouter } from './socs'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const db = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), findMany: vi.fn(), count: vi.fn() },
   userFollow: { findMany: vi.fn(), count: vi.fn() },

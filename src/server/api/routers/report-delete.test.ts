@@ -9,11 +9,6 @@ import { mobileListingsRouter } from './mobile/listings'
 import { mobilePcListingsRouter } from './mobile/pcListings'
 import { coreRouter as pcRouter } from './pcListings/core'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-vi.unmock('@/server/api/mobileContext')
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 const REPORT_ID = '00000000-0000-4000-a000-000000000001'

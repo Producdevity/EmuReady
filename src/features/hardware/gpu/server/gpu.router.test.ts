@@ -2,9 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm/client'
-
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
+import { gpuRouter } from './gpu.router'
 
 const mockPrisma = vi.hoisted(() => ({
   gpu: {
@@ -19,8 +17,6 @@ const mockPrisma = vi.hoisted(() => ({
 }))
 
 vi.mock('@/server/db', () => ({ prisma: mockPrisma }))
-
-const { gpuRouter } = await import('./gpu.router')
 
 const USER_ID = '00000000-0000-4000-a000-000000000010'
 const GPU_ID = '00000000-0000-4000-a000-000000000001'

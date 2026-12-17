@@ -11,10 +11,6 @@ import { mobilePcListingsRouter } from './mobile/pcListings'
 import { adminRouter as pcAdminRouter } from './pcListings/admin'
 import { coreRouter as pcRouter } from './pcListings/core'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const transaction = vi.hoisted(() =>
   vi.fn<(run: (client: Prisma.TransactionClient) => Promise<unknown>) => Promise<unknown>>(),
 )

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { prisma } from '@/server/db'
 import { Role } from '@orm/client'
-
-vi.unmock('@/server/api/mobileContext')
+import { mobileSocialRouter } from './social'
 
 vi.mock('@/schemas/apiAccess', () => ({
   GetApiKeyUsageSchema: {},
@@ -29,9 +29,6 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/server/db', () => ({ prisma: mocks.db }))
-
-const { prisma } = await import('@/server/db')
-const { mobileSocialRouter } = await import('./social')
 
 const VIEWER_ID = '00000000-0000-4000-a000-000000000002'
 const BLOCKED_ID = '00000000-0000-4000-a000-000000000003'

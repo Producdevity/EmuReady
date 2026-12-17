@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GPU_MOBILE_LIST_SELECT } from '@/features/hardware/gpu/server/persistence/gpu.prisma'
 import { prisma } from '@/server/db'
-
-vi.unmock('@/server/api/mobileContext')
+import { mobileGpusRouter } from './gpus'
 
 const mockPrisma = vi.hoisted(() => ({
   gpu: {
@@ -27,8 +26,6 @@ vi.mock('@/server/repositories/api-keys.repository', () => ({
     return {}
   }),
 }))
-
-const { mobileGpusRouter } = await import('./gpus')
 
 const GPU_ID = '00000000-0000-4000-a000-000000000001'
 const BRAND_ID = '00000000-0000-4000-a000-000000000002'

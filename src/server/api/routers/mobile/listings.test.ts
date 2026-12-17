@@ -2,9 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma as database } from '@/server/db'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { Role } from '@orm/client'
-
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
+import { mobileListingsRouter } from './listings'
 
 // Stub the api-keys schema so it doesn't pull unmocked enums from @orm
 vi.mock('@/schemas/apiAccess', () => ({
@@ -26,8 +24,6 @@ const models = vi.hoisted(() => ({
   userBlock: { findMany: vi.fn(), findFirst: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: models }))
-
-const { mobileListingsRouter } = await import('./listings')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'
 const AUTHOR_ID = '00000000-0000-4000-a000-000000000002'

@@ -6,8 +6,6 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, Role } from '@orm'
 import { pcListingsRouter } from './pcListings'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 vi.mock('@/server/db', () => ({ prisma: {} }))
 
 const developerVerification = vi.hoisted(() => ({ verify: vi.fn(), unverify: vi.fn() }))

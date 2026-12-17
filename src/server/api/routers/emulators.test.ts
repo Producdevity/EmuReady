@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, Prisma, Role } from '@orm'
+import { emulatorsRouter } from './emulators'
 
-vi.unmock('@/server/api/trpc')
 const database = vi.hoisted(() => ({
   emulator: {
     findMany: vi.fn(),
@@ -15,8 +15,6 @@ const database = vi.hoisted(() => ({
   verifiedDeveloper: { findUnique: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
-
-const { emulatorsRouter } = await import('./emulators')
 
 function caller(role: Role, permissions: string[]) {
   return emulatorsRouter.createCaller({

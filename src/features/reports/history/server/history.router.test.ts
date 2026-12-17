@@ -5,9 +5,6 @@ import { ApprovalStatus, Role } from '@orm'
 import { reportHistoryRouter } from './history.router'
 import { GetReportHistorySchema } from '../shared/history.schemas'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-
 const database = vi.hoisted(() => ({
   listing: { findMany: vi.fn(), count: vi.fn() },
   pcListing: { findMany: vi.fn(), count: vi.fn() },

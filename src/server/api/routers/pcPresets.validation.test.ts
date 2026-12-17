@@ -4,12 +4,6 @@ import { PcOs, Role } from '@orm'
 import { mobilePcPresetsRouter } from './mobile/pcPresets'
 import { coreRouter } from './pcListings/core'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-vi.unmock('@/server/api/mobileContext')
-
 const models = vi.hoisted(() => ({
   userPcPreset: { findFirst: vi.fn(), create: vi.fn() },
   cpu: { findUnique: vi.fn() },

@@ -4,14 +4,11 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import { CustomFieldType, Role } from '@orm'
 import { toConfigSnapshot } from './config.mapper'
 import { CustomFieldConfigRepository } from './config.repository'
+import { customFieldConfigRouter } from './config.router'
 import { CustomFieldConfigService } from './config.service'
 import { configRecord, TARGET_ID } from '../tests/fixtures'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@orm/client')
 vi.mock('@/server/db', () => ({ prisma: {} }))
-
-const { customFieldConfigRouter } = await import('./config.router')
 
 function caller(permissions: string[] = [PERMISSIONS.MANAGE_CUSTOM_FIELDS]) {
   return customFieldConfigRouter.createCaller({

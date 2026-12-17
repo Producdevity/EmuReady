@@ -5,7 +5,6 @@ import { CustomFieldConfigRepository } from './config.repository'
 import { ConfigFieldSchema } from '../shared/config.schemas'
 import { CATEGORY_ID, FIELD_ID, TARGET_ID } from '../tests/fixtures'
 
-vi.unmock('@orm/client')
 const database = vi.hoisted(() => ({
   $transaction: vi.fn(),
   customFieldDefinition: { update: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },

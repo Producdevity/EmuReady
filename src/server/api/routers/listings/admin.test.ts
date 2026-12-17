@@ -4,7 +4,6 @@ import { prisma } from '@/server/db'
 import { ApprovalStatus, Role } from '@orm'
 import { adminRouter } from './admin'
 
-vi.unmock('@/server/api/trpc')
 vi.mock('@/server/db', () => ({ prisma: {} }))
 
 const ADMIN_ID = '00000000-0000-4000-a000-000000000001'

@@ -8,10 +8,6 @@ import { type Prisma } from '@orm/client'
 import { userBansRouter } from './userBans'
 import { voteInvestigationRouter } from './voteInvestigation'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const root = vi.hoisted(() => ({
   $transaction: vi.fn(),
   user: { findUnique: vi.fn() },

@@ -1,10 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { appRouter } from './root'
-
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-vi.unmock('@orm')
-vi.unmock('@orm/client')
 
 const ROUTERS_WITH_OUTPUT_CONTRACTS = [
   'devices',

@@ -12,11 +12,6 @@ import { mobilePcListingsRouter } from './mobile/pcListings'
 import { coreRouter as pcRouter } from './pcListings/core'
 import type * as TrustService from '@/lib/trust/service'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-vi.unmock('@/server/api/mobileContext')
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock('@/server/utils/spam-check', () => ({ checkSpamContent: vi.fn() }))
 vi.mock('@/server/notifications/events/report-events', () => ({ recordReportPublished: vi.fn() }))

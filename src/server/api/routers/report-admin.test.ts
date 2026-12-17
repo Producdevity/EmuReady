@@ -7,10 +7,6 @@ import { ApprovalStatus, PcOs, Role } from '@orm'
 import { adminRouter as handheldAdmin } from './listings/admin'
 import { adminRouter as pcAdmin } from './pcListings/admin'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock('@/server/cache/invalidation', () => ({ invalidateReportsSeo: vi.fn() }))
 

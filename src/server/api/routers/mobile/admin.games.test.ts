@@ -11,10 +11,6 @@ import {
 } from '@orm/client'
 import { mobileAdminRouter } from './admin'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const root = vi.hoisted(() => ({
   $transaction: vi.fn(),
   game: { findUnique: vi.fn(), update: vi.fn() },

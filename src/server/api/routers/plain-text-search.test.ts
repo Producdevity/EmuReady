@@ -4,10 +4,6 @@ import { gamesRouter } from './games'
 import { coreRouter } from './listings/core'
 import type * as ReportReads from '@/server/api/utils/report-reads'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const queries = vi.hoisted(() => ({ games: vi.fn(), reports: vi.fn() }))
 vi.mock('@/server/repositories/games.repository', () => ({
   GamesRepository: class {

@@ -14,11 +14,6 @@ import { mobileListingsRouter } from './mobile/listings'
 import { mobilePcListingsRouter } from './mobile/pcListings'
 import { pcListingsRouter } from './pcListings'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-vi.unmock('@/server/api/mobileContext')
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock('@/server/utils/spam-check', () => ({ checkSpamContent: vi.fn() }))
 vi.mock('@/server/services/audit.service', () => ({ logAudit: vi.fn() }))

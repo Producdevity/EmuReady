@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { prisma as database } from '@/server/db'
+import { socsRouter } from './socs'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
+const mocks = vi.hoisted(() => ({ db: {} }))
 
-const { socsRouter } = await import('./socs')
+vi.mock('@/server/db', () => ({ prisma: mocks.db }))
 
 function createMockPrisma() {
   return {
@@ -26,13 +27,12 @@ function createMockPrisma() {
   }
 }
 
-type MockPrisma = ReturnType<typeof createMockPrisma>
-
-function createCaller(prisma: MockPrisma = createMockPrisma()) {
+function createCaller() {
+  const prisma = Object.assign(mocks.db, createMockPrisma())
   return {
     caller: socsRouter.createCaller({
       session: null,
-      prisma: prisma as never,
+      prisma: database,
       headers: new Headers(),
     }),
     prisma,

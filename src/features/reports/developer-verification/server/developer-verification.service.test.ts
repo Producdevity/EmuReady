@@ -10,8 +10,6 @@ import {
 import { DeveloperVerificationService } from './developer-verification.service'
 import { type VerificationTarget } from './persistence/developer-verification.prisma'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
 vi.mock('@/server/db', () => ({ prisma: {} }))
 
 const REPORT_ID = 'report-1'

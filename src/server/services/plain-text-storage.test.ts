@@ -3,8 +3,6 @@ import { ReportCreateRepository } from '@/features/reports/create/server/report-
 import { prisma } from '@/server/db'
 import { ApprovalStatus, PcOs, Role } from '@orm'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
 const database = vi.hoisted(() => {
   const client = {
     $transaction: vi.fn((operation: (tx: unknown) => Promise<unknown>) => operation(client)),

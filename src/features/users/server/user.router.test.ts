@@ -17,9 +17,6 @@ import { UserRepository } from './user.repository'
 import { createUsersRouter } from './user.router'
 import { UserService } from './user.service'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-
 const deleteAccount = vi.fn<ConstructorParameters<typeof UserService>[1]>()
 const usersRouter = createUsersRouter(
   (client) =>
