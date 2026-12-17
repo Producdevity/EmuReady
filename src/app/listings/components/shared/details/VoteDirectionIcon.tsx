@@ -6,7 +6,7 @@ interface Props {
 
 export function VoteDirectionIcon(props: Props) {
   return (
-    <span className="inline-flex">
+    <span className="relative inline-flex">
       {props.value ? (
         <ArrowUp className="h-4 w-4 text-green-600 dark:text-green-400" aria-hidden="true" />
       ) : (

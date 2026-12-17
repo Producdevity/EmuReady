@@ -19,7 +19,7 @@ export function SuccessRateBar(props: Props) {
   const barColor = getSuccessRateBarColor(roundedRate)
 
   return (
-    <div className={cn('flex flex-col gap-1', compact ? 'w-20' : 'w-full')}>
+    <div className={cn('relative flex flex-col gap-1', compact ? 'w-20' : 'w-full')}>
       <progress
         className="sr-only"
         aria-label="Report success rate"

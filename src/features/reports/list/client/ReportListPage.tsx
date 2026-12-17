@@ -63,6 +63,7 @@ const KIND = {
   handheld: {
     title: 'Handheld Reports',
     newHref: '/listings/new',
+    addLabel: 'Add Report',
     reportHref: (id: string) => `/listings/${id}`,
     editHref: (id: string) => `/admin/listings/${id}/edit`,
     searchPlaceholder: 'Search games, devices, emulators...',
@@ -72,6 +73,7 @@ const KIND = {
   pc: {
     title: 'PC Reports',
     newHref: '/pc-listings/new',
+    addLabel: 'Add PC Report',
     reportHref: (id: string) => `/pc-listings/${id}`,
     editHref: (id: string) => `/admin/pc-listings/${id}/edit`,
     searchPlaceholder: 'Search games, CPUs, GPUs, emulators...',
@@ -288,7 +290,7 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
                 </Button>
               )}
               <Button asChild size="sm" variant="fancy">
-                <Link href={kind.newHref}>Add Report</Link>
+                <Link href={kind.newHref}>{kind.addLabel}</Link>
               </Button>
               <div className="flex items-center gap-2">
                 <DisplayToggleButton
@@ -629,7 +631,7 @@ function ViewerVote(props: { vote: boolean | null }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span>
+        <span className="relative">
           <Icon
             aria-hidden
             className={cn(

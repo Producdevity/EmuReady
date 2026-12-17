@@ -64,7 +64,7 @@ test.describe('Listing Approval Workflow Tests - Requires Admin Role', () => {
     const table = page.locator('table').first()
     await expect(table).toBeVisible()
 
-    const viewLinks = page.locator('tbody a:has(button[title="View Details"])')
+    const viewLinks = page.locator('tbody').getByRole('link', { name: 'View Handheld Report' })
     await expect(viewLinks.first()).toBeVisible()
 
     const href = await viewLinks.first().getAttribute('href')

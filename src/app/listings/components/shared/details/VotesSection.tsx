@@ -31,7 +31,7 @@ export function VotesSection(props: Props) {
                 <th className="pb-2 pr-3">User</th>
                 <th className="pb-2 pr-3">Trust</th>
                 <th className="pb-2 pr-3">When</th>
-                <th className="pb-2">
+                <th className="relative pb-2">
                   <span className="sr-only">Status</span>
                 </th>
               </tr>
