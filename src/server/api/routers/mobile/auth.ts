@@ -2,6 +2,7 @@ import { createClerkClient } from '@clerk/backend'
 import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { AccountDeletionService } from '@/features/accounts/server/account-deletion.service'
 import { ResourceError } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 import {
   DeleteMobileAccountSchema,
   MobileSessionSchema,
@@ -17,13 +18,10 @@ import {
 import getErrorMessage from '@/utils/getErrorMessage'
 
 const clerkClient = createClerkClient({
-  secretKey: process.env.CLERK_SECRET_KEY!,
+  secretKey: process.env.CLERK_SECRET_KEY,
 })
 
 export const mobileAuthRouter = createMobileTRPCRouter({
-  /**
-   * Validate JWT token
-   */
   validateToken: mobilePublicProcedure
     .input(ValidateTokenSchema)
     .output(ValidateTokenOutputSchema)
@@ -31,7 +29,7 @@ export const mobileAuthRouter = createMobileTRPCRouter({
       try {
         const { verifyToken } = await import('@clerk/backend')
         const payload = await verifyToken(input.token, {
-          secretKey: process.env.CLERK_SECRET_KEY!,
+          secretKey: process.env.CLERK_SECRET_KEY,
         })
 
         return {
@@ -40,9 +38,7 @@ export const mobileAuthRouter = createMobileTRPCRouter({
           expiresAt: payload.exp ? new Date(payload.exp * 1000) : null,
         }
       } catch (error) {
-        // Log validation failures for security monitoring
-        console.error('[Security] Token validation failed:', {
-          timestamp: new Date().toISOString(),
+        logger.warn('[mobile.auth] token validation failed', {
           error: getErrorMessage(error),
           tokenLength: input.token?.length,
         })
@@ -54,9 +50,6 @@ export const mobileAuthRouter = createMobileTRPCRouter({
         }
       }
     }),
-  /**
-   * Get current user session info
-   */
   getSession: mobileProtectedProcedure
     .input(MobileSessionSchema.optional())
     .query(async ({ ctx }) => {
@@ -85,9 +78,6 @@ export const mobileAuthRouter = createMobileTRPCRouter({
       }
     }),
 
-  /**
-   * Update mobile profile
-   */
   updateProfile: mobileProtectedProcedure
     .input(UpdateMobileProfileSchema)
     .mutation(async ({ ctx, input }) => {
@@ -115,9 +105,6 @@ export const mobileAuthRouter = createMobileTRPCRouter({
       })
     }),
 
-  /**
-   * Delete account
-   */
   deleteAccount: mobileProtectedProcedure
     .input(DeleteMobileAccountSchema)
     .mutation(async ({ ctx }) => {

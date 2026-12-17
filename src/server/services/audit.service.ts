@@ -57,7 +57,6 @@ export async function logAudit(prisma: PrismaLike, params: Params): Promise<void
       requestId: meta.requestId ?? null,
     })
   } catch (err) {
-    // Never block the main flow on audit failures
     logger.error('[audit.service] failed to write audit log', err)
   }
 }
