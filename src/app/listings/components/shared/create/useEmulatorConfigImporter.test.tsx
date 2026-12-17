@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { useEmulatorConfigImporter } from '../useEmulatorConfigImporter'
+import { useEmulatorConfigImporter } from './useEmulatorConfigImporter'
 
 const fields = [{ id: 'cache', name: 'disk_shader_cache', label: 'Disk shader cache' }]
 

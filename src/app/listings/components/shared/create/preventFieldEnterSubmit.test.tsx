@@ -1,11 +1,10 @@
 import { createEvent, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { useFormKeyDown } from './useFormKeyDown'
+import { preventFieldEnterSubmit } from './preventFieldEnterSubmit'
 
 function Form() {
-  const { handleKeyDown } = useFormKeyDown()
   return (
-    <form onKeyDown={handleKeyDown}>
+    <form ref={preventFieldEnterSubmit}>
       <input aria-label="Title" />
       <select aria-label="Performance" />
       <textarea aria-label="Notes" />
@@ -21,7 +20,7 @@ function pressEnter(name: string) {
   return event
 }
 
-describe('useFormKeyDown', () => {
+describe('preventFieldEnterSubmit', () => {
   it.each(['Title', 'Performance'])('does not send the form from %s', (name) => {
     render(<Form />)
     expect(pressEnter(name).defaultPrevented).toBe(true)
