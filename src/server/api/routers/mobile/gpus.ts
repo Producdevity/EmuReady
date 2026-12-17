@@ -8,11 +8,17 @@ import {
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 
 export const mobileGpusRouter = createMobileTRPCRouter({
+  /**
+   * Get GPUs with search, filtering, and pagination.
+   */
   get: mobilePublicProcedure
     .input(MobileGetGpusSchema)
     .output(MobileGpuListResponseSchema)
     .query(async ({ ctx, input }) => createGpuService(ctx.prisma).listMobileCompatibility(input)),
 
+  /**
+   * Get GPU by ID.
+   */
   getById: mobilePublicProcedure
     .input(GetGpuByIdSchema)
     .output(MobileGpuListItemSchema)

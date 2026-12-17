@@ -8,6 +8,9 @@ import {
 } from '@/server/api/mobileContext'
 
 export const mobileTrustRouter = createMobileTRPCRouter({
+  /**
+   * Get current user's trust score and level
+   */
   myInfo: mobileProtectedProcedure.query(async ({ ctx }) => {
     const user = await ctx.prisma.user.findUnique({
       where: { id: ctx.session.user.id },
@@ -22,6 +25,9 @@ export const mobileTrustRouter = createMobileTRPCRouter({
     }
   }),
 
+  /**
+   * Get trust info for a specific user (public)
+   */
   userInfo: mobilePublicProcedure
     .input(GetUserTrustInfoSchema)
     .output(UserTrustInfoOutputSchema)

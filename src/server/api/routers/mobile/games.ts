@@ -46,6 +46,9 @@ import {
 } from '@/server/utils/threeDsGameSearch'
 
 export const mobileGamesRouter = createMobileTRPCRouter({
+  /**
+   * Get games with search and filtering
+   */
   get: mobilePublicProcedure
     .input(GetGamesSchema)
     .output(GetGamesResponseSchema)
@@ -57,11 +60,17 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       })
     }),
 
+  /**
+   * Get popular games
+   */
   getPopularGames: mobilePublicProcedure.output(GameMobileListSchema).query(async ({ ctx }) => {
     const repository = new GamesRepository(ctx.prisma)
     return repository.listPopularMobile(ctx.session?.user?.showNsfw ?? false)
   }),
 
+  /**
+   * Search games
+   */
   searchGames: mobilePublicProcedure
     .input(SearchGamesSchema)
     .output(GameMobileListSchema)
@@ -70,6 +79,9 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       return repository.listSearchMobile(input.query, ctx.session?.user?.showNsfw ?? false)
     }),
 
+  /**
+   * Get game by ID
+   */
   byId: mobilePublicProcedure
     .input(GetGameByIdSchema)
     .output(GameMobileSchema.nullable())
@@ -78,6 +90,9 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       return repository.byIdMobile(input.id)
     }),
 
+  /**
+   * Find Nintendo Switch title IDs by game name (fuzzy search)
+   */
   findSwitchTitleId: mobilePublicProcedure
     .input(FindSwitchTitleIdMobileSchema)
     .output(FindSwitchTitleIdOutputSchema)
@@ -98,6 +113,9 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Get the best matching Nintendo Switch title ID for a game name
+   */
   getBestSwitchTitleId: mobilePublicProcedure
     .input(GetBestSwitchTitleIdMobileSchema)
     .output(BestTitleIdOutputSchema)
@@ -118,6 +136,9 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Get Nintendo Switch games cache statistics
+   */
   getSwitchGamesStats: mobilePublicProcedure
     .input(GetSwitchGamesStatsMobileSchema)
     .output(GamesCacheStatsOutputSchema)
@@ -134,6 +155,9 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Find Nintendo 3DS title IDs by game name (fuzzy search)
+   */
   findThreeDsTitleId: mobilePublicProcedure
     .input(FindThreeDsTitleIdMobileSchema)
     .output(FindThreeDsTitleIdOutputSchema)
@@ -154,6 +178,9 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Get the best matching Nintendo 3DS title ID for a game name
+   */
   getBestThreeDsTitleId: mobilePublicProcedure
     .input(GetBestThreeDsTitleIdMobileSchema)
     .output(BestTitleIdOutputSchema)
@@ -174,6 +201,9 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Get Nintendo 3DS games cache statistics
+   */
   getThreeDsGamesStats: mobilePublicProcedure
     .input(GetThreeDsGamesStatsMobileSchema)
     .output(GamesCacheStatsOutputSchema)
@@ -190,6 +220,9 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Find Steam App IDs by game name (fuzzy search)
+   */
   findSteamAppId: mobilePublicProcedure
     .input(FindSteamAppIdMobileSchema)
     .output(FindSteamAppIdOutputSchema)
@@ -210,6 +243,9 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Get the best matching Steam App ID for a game name
+   */
   getBestSteamAppId: mobilePublicProcedure
     .input(GetBestSteamAppIdMobileSchema)
     .output(BestSteamAppIdOutputSchema)
@@ -230,6 +266,9 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Get Steam games cache statistics
+   */
   getSteamGamesStats: mobilePublicProcedure
     .input(GetSteamGamesStatsMobileSchema)
     .output(GamesCacheStatsOutputSchema)
@@ -246,6 +285,12 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Batch lookup games by Steam App IDs
+   * Optimized for large batches (up to 1000 Steam App IDs)
+   * Returns games with their listings filtered by emulator if specified
+   * Results cached for 15 minutes to optimize repeated queries
+   */
   batchBySteamAppIds: mobilePublicProcedure
     .input(BatchBySteamAppIdsSchema)
     .output(BatchBySteamAppIdsResponseSchema)

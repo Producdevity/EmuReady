@@ -11,6 +11,9 @@ import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobi
 import { ApprovalStatus } from '@orm/client'
 
 export const mobileGeneralRouter = createMobileTRPCRouter({
+  /**
+   * Get app statistics
+   */
   stats: mobilePublicProcedure.output(MobileStatsOutputSchema).query(async ({ ctx }) => {
     const [totalListings, totalPcListings, totalGames, totalDevices, totalEmulators, totalUsers] =
       await Promise.all([
@@ -35,6 +38,9 @@ export const mobileGeneralRouter = createMobileTRPCRouter({
     }
   }),
 
+  /**
+   * Get all systems
+   */
   systems: mobilePublicProcedure.output(MobileSystemsOutputSchema).query(async ({ ctx }) => {
     return await ctx.prisma.system.findMany({
       select: { id: true, name: true, key: true, tgdbPlatformId: true },
@@ -42,6 +48,9 @@ export const mobileGeneralRouter = createMobileTRPCRouter({
     })
   }),
 
+  /**
+   * Get performance scales
+   */
   performanceScales: mobilePublicProcedure
     .output(MobilePerformanceScalesOutputSchema)
     .query(async ({ ctx }) => {
@@ -51,6 +60,9 @@ export const mobileGeneralRouter = createMobileTRPCRouter({
       })
     }),
 
+  /**
+   * Get search suggestions
+   */
   searchSuggestions: mobilePublicProcedure
     .input(SearchSuggestionsSchema)
     .output(SearchSuggestionsOutputSchema)
@@ -132,6 +144,9 @@ export const mobileGeneralRouter = createMobileTRPCRouter({
       return suggestions.slice(0, limit)
     }),
 
+  /**
+   * Get trust levels (for mobile trust system integration)
+   */
   trustLevels: mobilePublicProcedure.output(TrustLevelsOutputSchema).query(() => {
     return [...TRUST_LEVELS]
   }),

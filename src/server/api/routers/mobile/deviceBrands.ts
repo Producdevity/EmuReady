@@ -9,6 +9,9 @@ import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobi
 import { DeviceBrandsRepository } from '@/server/repositories/device-brands.repository'
 
 export const mobileDeviceBrandsRouter = createMobileTRPCRouter({
+  /**
+   * Get device brands with search and sorting
+   */
   get: mobilePublicProcedure
     .input(GetDeviceBrandsSchema)
     .output(DeviceBrandsOutputSchema)
@@ -17,6 +20,9 @@ export const mobileDeviceBrandsRouter = createMobileTRPCRouter({
       return repository.list(input ?? {})
     }),
 
+  /**
+   * Get device brand by ID
+   */
   getById: mobilePublicProcedure
     .input(GetDeviceBrandByIdSchema)
     .output(DeviceBrandWithCountsOutputSchema)

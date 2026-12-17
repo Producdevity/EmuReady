@@ -6,6 +6,9 @@ import {
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 
 export const mobileDriverVersionsRouter = createMobileTRPCRouter({
+  /**
+   * Search graphics drivers by name or file, one page at a time
+   */
   search: mobilePublicProcedure
     .input(SearchDriverVersionsSchema)
     .output(DriverVersionsPageSchema)

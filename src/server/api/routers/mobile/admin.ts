@@ -112,6 +112,9 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }),
     ),
 
+  /**
+   * Get pending games for approval
+   */
   getPendingGames: mobileApproveGamesProcedure
     .input(MobileAdminGetPendingGamesSchema)
     .query(async ({ ctx, input }) => {
@@ -149,6 +152,9 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Approve a game
+   */
   approveGame: mobileApproveGamesProcedure
     .input(MobileAdminApproveGameSchema)
     .mutation(({ ctx, input }) =>
@@ -158,6 +164,9 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       ),
     ),
 
+  /**
+   * Reject a game
+   */
   rejectGame: mobileApproveGamesProcedure
     .input(MobileAdminRejectGameSchema)
     .mutation(({ ctx, input }) =>
@@ -188,6 +197,9 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       ),
     ),
 
+  /**
+   * Get user bans
+   */
   getUserBans: mobileManageUsersProcedure
     .input(MobileAdminGetUserBansSchema)
     .query(async ({ ctx, input }) => {
@@ -218,6 +230,9 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Create a user ban
+   */
   createUserBan: mobileManageUsersProcedure
     .input(MobileAdminCreateUserBanSchema)
     .mutation(async ({ ctx, input }) => {
@@ -283,6 +298,9 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       return created
     }),
 
+  /**
+   * Update a user ban
+   */
   updateUserBan: mobileManageUsersProcedure
     .input(MobileAdminUpdateUserBanSchema)
     .mutation(async ({ ctx, input }) => {

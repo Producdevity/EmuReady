@@ -8,11 +8,17 @@ import {
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 
 export const mobileCpusRouter = createMobileTRPCRouter({
+  /**
+   * Get CPUs with search, filtering, and pagination.
+   */
   get: mobilePublicProcedure
     .input(MobileGetCpusSchema)
     .output(MobileCpuListResponseSchema)
     .query(async ({ ctx, input }) => createCpuService(ctx.prisma).listMobileCompatibility(input)),
 
+  /**
+   * Get CPU by ID.
+   */
   getById: mobilePublicProcedure
     .input(GetCpuByIdSchema)
     .output(MobileCpuListItemSchema)

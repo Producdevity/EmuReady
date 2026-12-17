@@ -12,6 +12,9 @@ import { searchGameImages, searchGames, getGameImages, RawgError } from '@/serve
 import type { GameImageOption } from '@/types/rawg'
 
 export const mobileRawgRouter = createMobileTRPCRouter({
+  /**
+   * Search for game images in RAWG database
+   */
   searchGameImages: mobilePublicProcedure
     .input(SearchGameImagesSchema)
     .output(RawgGameImagesByGameOutputSchema)
@@ -45,6 +48,9 @@ export const mobileRawgRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Search for games in RAWG database
+   */
   searchGames: mobilePublicProcedure
     .input(SearchGamesSchema)
     .output(RawgSearchGamesOutputSchema)
@@ -58,6 +64,9 @@ export const mobileRawgRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Get game images by ID
+   */
   getGameImages: mobilePublicProcedure
     .input(GetGameImagesSchema)
     .output(RawgGameImagesOutputSchema)

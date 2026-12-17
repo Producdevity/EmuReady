@@ -10,6 +10,9 @@ import { paginate } from '@/server/utils/pagination'
 import type { Prisma } from '@orm/client'
 
 export const mobileSocsRouter = createMobileTRPCRouter({
+  /**
+   * Get SoCs with search, filtering, and pagination
+   */
   get: mobilePublicProcedure
     .input(GetSoCsSchema)
     .output(MobileSoCsOutputSchema)
@@ -88,6 +91,9 @@ export const mobileSocsRouter = createMobileTRPCRouter({
       }
     }),
 
+  /**
+   * Get SoC by ID
+   */
   getById: mobilePublicProcedure
     .input(GetSoCByIdSchema)
     .output(SoCOutputSchema)
