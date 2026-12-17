@@ -233,9 +233,7 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
   )
 
   if (props.isError) {
-    return (
-      <div className="p-8 text-center text-red-500">Failed to load {kind.title}.</div>
-    )
+    return <div className="p-8 text-center text-red-500">Failed to load {kind.title}.</div>
   }
 
   function sortHeader(label: string, field: string) {
