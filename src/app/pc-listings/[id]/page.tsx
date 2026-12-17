@@ -19,10 +19,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     return generatePageMetadata('PC Compatibility Report Not Found')
   }
 
-  const description = `${listing.game.title} running on ${listing.cpu.modelName}${listing.gpu ? ` with ${listing.gpu.modelName}` : ''}. Performance: ${listing.performance.label}`
+  const description = `${listing.game.title} running on ${listing.emulator.name} using ${listing.cpu.modelName}${listing.gpu ? ` with ${listing.gpu.modelName}` : ''}. Performance: ${listing.performance.label}`
 
   return generatePageMetadata(
-    `${listing.game.title} PC Performance`,
+    `${listing.game.title} on ${listing.emulator.name}`,
     description,
     `/pc-listings/${listing.id}`,
     listing.game.imageUrl || undefined,
@@ -47,7 +47,7 @@ async function PcListingPageContent(props: Props) {
 
   const structuredData = generateStructuredData('Review', {
     gameName: listing.game.title,
-    emulatorName: 'PC',
+    emulatorName: listing.emulator.name,
     deviceName: `${listing.cpu.modelName}${listing.gpu ? ` / ${listing.gpu.modelName}` : ''}`,
     authorName: listing.author?.name || 'Anonymous',
     datePublished: listing.createdAt.toISOString(),

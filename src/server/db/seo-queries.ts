@@ -75,6 +75,7 @@ export async function getPcListingForSEO(id: string) {
       gameId: true,
       cpuId: true,
       gpuId: true,
+      emulatorId: true,
       notes: true,
       createdAt: true,
       game: { select: { title: true, imageUrl: true } },
@@ -90,6 +91,7 @@ export async function getPcListingForSEO(id: string) {
           brand: { select: { name: true } },
         },
       },
+      emulator: { select: { name: true } },
       performance: { select: { label: true, rank: true } },
       author: { select: { name: true } },
     },
@@ -97,7 +99,11 @@ export async function getPcListingForSEO(id: string) {
 
   cacheTag('pc-listings', `pc-listing-${id}`)
   if (listing) {
-    const tags = [`game-${listing.gameId}`, `cpu-${listing.cpuId}`]
+    const tags = [
+      `game-${listing.gameId}`,
+      `cpu-${listing.cpuId}`,
+      `emulator-${listing.emulatorId}`,
+    ]
     if (listing.gpuId) tags.push(`gpu-${listing.gpuId}`)
     cacheTag(...tags)
   }
