@@ -6,7 +6,7 @@ import {
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { isUserBanned } from '@/server/utils/query-builders'
-import { type UpdateVoteOperation } from '@/server/utils/vote-counts'
+import { updateReportVoteCounts, type VoteCountChange } from '@/server/utils/vote-counts'
 import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 
 export abstract class ReportVoteStore extends PrismaRepository {
@@ -23,12 +23,10 @@ export abstract class ReportVoteStore extends PrismaRepository {
   abstract createVote(userId: string, reportId: string, value: boolean): Promise<void>
   abstract changeVote(userId: string, reportId: string, value: boolean): Promise<void>
   abstract deleteVote(userId: string, reportId: string): Promise<void>
-  abstract updateCounts(
-    reportId: string,
-    operation: UpdateVoteOperation,
-    next: boolean | undefined,
-    previous: boolean | undefined,
-  ): Promise<void>
+
+  updateCounts(reportId: string, change: VoteCountChange): Promise<void> {
+    return updateReportVoteCounts(this.prisma, this.reportType, reportId, change)
+  }
 
   transaction<T>(operation: (store: ReportVoteStore) => Promise<T>): Promise<T> {
     return this.inTransaction((tx) => operation(this.withClient(tx)))

@@ -1,10 +1,5 @@
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import {
-  type UpdateVoteOperation,
-  updateListingVoteCounts,
-  updatePcListingVoteCounts,
-} from '@/server/utils/vote-counts'
-import {
   HANDHELD_VOTE_TARGET_SELECT,
   PC_VOTE_TARGET_SELECT,
   VOTE_VALUE_SELECT,
@@ -47,15 +42,6 @@ export class HandheldVoteStore extends ReportVoteStore {
   async deleteVote(userId: string, listingId: string) {
     await this.prisma.vote.delete({ where: { userId_listingId: { userId, listingId } } })
   }
-
-  updateCounts(
-    listingId: string,
-    operation: UpdateVoteOperation,
-    next: boolean | undefined,
-    previous: boolean | undefined,
-  ) {
-    return updateListingVoteCounts(this.prisma, listingId, operation, next, previous)
-  }
 }
 
 export class PcVoteStore extends ReportVoteStore {
@@ -95,14 +81,5 @@ export class PcVoteStore extends ReportVoteStore {
     await this.prisma.pcListingVote.delete({
       where: { userId_pcListingId: { userId, pcListingId } },
     })
-  }
-
-  updateCounts(
-    pcListingId: string,
-    operation: UpdateVoteOperation,
-    next: boolean | undefined,
-    previous: boolean | undefined,
-  ) {
-    return updatePcListingVoteCounts(this.prisma, pcListingId, operation, next, previous)
   }
 }

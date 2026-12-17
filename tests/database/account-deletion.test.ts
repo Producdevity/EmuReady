@@ -10,7 +10,7 @@ import { canUserAutoApprove } from '@/lib/trust/service'
 import { reportDetails as createReportDetails } from '@/server/api/utils/report-reads'
 import { createPrismaClient } from '@/server/prisma-client'
 import { ActivityService } from '@/server/services/activity.service'
-import { updateListingVoteCounts } from '@/server/utils/vote-counts'
+import { updateReportVoteCounts } from '@/server/utils/vote-counts'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { ApprovalStatus, PcOs, Role, TrustAction } from '@orm/client'
 import { getBackendPid, waitUntilBlockedBy } from './locks'
@@ -596,7 +596,10 @@ describe('account deletion against PostgreSQL', () => {
           await tx.vote.create({
             data: { listingId: report.id, userId: fixtures.other.id, value: false },
           })
-          await updateListingVoteCounts(tx, report.id, 'create', false)
+          await updateReportVoteCounts(tx, 'handheld', report.id, {
+            operation: 'create',
+            value: false,
+          })
           writerReady.resolve(await getBackendPid(tx))
           await releaseWriter.promise
         } catch (error) {

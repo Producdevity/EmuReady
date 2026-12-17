@@ -38,15 +38,19 @@ export class ReportVoteService {
       let action: VoteAction
       if (previousValue === null) {
         await store.createVote(voterId, input.reportId, input.value)
-        await store.updateCounts(input.reportId, 'create', input.value, undefined)
+        await store.updateCounts(input.reportId, { operation: 'create', value: input.value })
         action = 'created'
       } else if (previousValue === input.value) {
         await store.deleteVote(voterId, input.reportId)
-        await store.updateCounts(input.reportId, 'delete', undefined, previousValue)
+        await store.updateCounts(input.reportId, { operation: 'delete', previous: previousValue })
         action = 'deleted'
       } else {
         await store.changeVote(voterId, input.reportId, input.value)
-        await store.updateCounts(input.reportId, 'update', input.value, previousValue)
+        await store.updateCounts(input.reportId, {
+          operation: 'update',
+          value: input.value,
+          previous: previousValue,
+        })
         action = 'updated'
       }
 
