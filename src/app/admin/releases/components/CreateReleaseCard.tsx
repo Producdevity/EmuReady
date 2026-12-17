@@ -6,6 +6,7 @@ import { digestSha256 } from '@/app/admin/releases/utils/digestSha256'
 import { Card, Button, Input, Select, type SelectChoice, TextArea, Toggle } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import getErrorMessage from '@/utils/getErrorMessage'
 import { bytesToHuman } from '@/utils/text'
 
 type Channel = 'stable' | 'beta'
@@ -68,11 +69,12 @@ export default function CreateReleaseCard() {
       const size = file.size
       const sha256 = await digestSha256(file)
       const res = await getUploadUrl.mutateAsync({ channel, versionName, fileName: file.name })
-      await fetch(res.url, {
+      const upload = await fetch(res.url, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/vnd.android.package-archive' },
         body: file,
       })
+      if (!upload.ok) throw new Error(`R2 upload failed with status ${upload.status}`)
       setFileKey(res.key)
       setFileSha256(sha256)
       setSizeBytes(String(size))
@@ -116,7 +118,9 @@ export default function CreateReleaseCard() {
       setSizeBytes('')
       setNotes('')
       setFile(null)
-    } catch {}
+    } catch (error) {
+      toast.error(getErrorMessage(error))
+    }
   }
 
   const handleDragOver = useCallback((ev: DragEvent<HTMLDivElement>) => {

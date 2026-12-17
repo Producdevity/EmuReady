@@ -30,7 +30,7 @@ interface Props {
   >[]
   isSubmitting: boolean
   onClose: () => void
-  onSubmit: (state: QuotaFormState) => Promise<void>
+  onSubmit: (state: QuotaFormState) => Promise<boolean>
 }
 
 export function AdminQuotaDialog(props: Props) {
@@ -125,13 +125,11 @@ function QuotaForm(props: FormProps) {
                 return
               }
 
-              try {
-                await props.onSubmit({
-                  ...state,
-                  expiresAt: normalizedExpiration.iso,
-                })
-                props.onClose()
-              } catch {}
+              const saved = await props.onSubmit({
+                ...state,
+                expiresAt: normalizedExpiration.iso,
+              })
+              if (saved) props.onClose()
             }}
             disabled={props.isSubmitting}
           >

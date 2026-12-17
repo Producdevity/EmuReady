@@ -36,7 +36,7 @@ interface AdminCreateFormState {
 interface Props {
   isSubmitting: boolean
   canCreateSystemKey: boolean
-  onSubmit: (state: AdminCreateFormState) => Promise<void>
+  onSubmit: (state: AdminCreateFormState) => Promise<boolean>
 }
 
 const DEFAULT_ADMIN_FORM_STATE: FormState = {
@@ -123,12 +123,10 @@ export function AdminCreateKeyForm(props: Props) {
       payload.burstQuota = formState.burstQuota
     }
 
-    try {
-      await props.onSubmit(payload)
-      setFormState(DEFAULT_ADMIN_FORM_STATE)
-      setSavedQuotas(DEFAULT_SAVED_QUOTAS)
-      setDateError(null)
-    } catch {}
+    if (!(await props.onSubmit(payload))) return
+    setFormState(DEFAULT_ADMIN_FORM_STATE)
+    setSavedQuotas(DEFAULT_SAVED_QUOTAS)
+    setDateError(null)
   }
 
   return (
