@@ -121,10 +121,9 @@ async function resolveApiKey(headers: Headers): Promise<ApiKeyWithUser | null> {
 
   if (credential.source === 'authorization') AppError.unauthorized('Invalid API key')
 
-  // Temporary EmuReadyApp compatibility: shipped clients may send a stale x-api-key
-  // together with Bearer auth. Treat it as absent so auth can fall through to
-  // Bearer/anonymous access, then remove this after the mobile app stops sending it.
-  // Until then, x-api-key must not be treated as an access-control boundary here.
+  // Installed EmuReadyApp builds send a stale x-api-key next to Bearer auth, so an unknown key falls
+  // through to Bearer or anonymous access and is never an access boundary. Remove once the minimum
+  // supported app version no longer sends it.
   return null
 }
 

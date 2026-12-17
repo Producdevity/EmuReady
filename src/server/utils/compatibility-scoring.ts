@@ -48,9 +48,7 @@ export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = {
   developerVerification: 0.2,
 }
 
-/**
- * Scoring configuration (wip, still doesn't feel right)
- */
+// TODO(EMU-149): settle these weights.
 export const SCORING_CONFIG = {
   verification: {
     authorIsVerifiedDeveloper: 10,
