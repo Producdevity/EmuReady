@@ -20,17 +20,19 @@ export function SuccessRateBar(props: Props) {
 
   return (
     <div className={cn('flex flex-col gap-1', compact ? 'w-20' : 'w-full')}>
-      <div
-        role="progressbar"
+      <progress
+        className="sr-only"
         aria-label="Report success rate"
-        aria-valuenow={roundedRate}
-        aria-valuemin={0}
-        aria-valuemax={100}
+        value={roundedRate}
+        max={100}
         aria-valuetext={
           voteCount > 0
             ? `${roundedRate}% based on ${formatCountLabel('vote', voteCount)}`
             : `${roundedRate}%`
         }
+      />
+      <div
+        aria-hidden="true"
         className={cn(
           'w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden',
           compact ? 'h-1.5' : 'h-2',

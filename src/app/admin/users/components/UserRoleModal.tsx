@@ -73,7 +73,7 @@ function UserRoleModal(props: Props) {
             <p id={labelId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
               User Role
             </p>
-            <div role="group" aria-labelledby={labelId} className="grid grid-cols-3 gap-2">
+            <fieldset aria-labelledby={labelId} className="grid min-w-0 grid-cols-3 gap-2">
               {roles.map((option) => (
                 <UserRoleButton
                   key={option}
@@ -82,7 +82,7 @@ function UserRoleModal(props: Props) {
                   onClick={() => setRole(option)}
                 />
               ))}
-            </div>
+            </fieldset>
 
             {role === Role.DEVELOPER && (
               <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">

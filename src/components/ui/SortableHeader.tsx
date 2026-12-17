@@ -18,11 +18,15 @@ export function SortableHeader(props: Props) {
 
   return (
     <th
-      className={`px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase cursor-pointer select-none group ${props.className ?? ''}`}
-      onClick={() => props.onSort(props.field)}
+      aria-sort={getAriaSort(isActive ? props.currentSortDirection : null)}
+      className={`p-0 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase select-none group ${props.className ?? ''}`}
     >
-      <div className="flex items-center gap-1">
-        <span>{props.label}</span>
+      <button
+        type="button"
+        onClick={() => props.onSort(props.field)}
+        className="flex w-full cursor-pointer items-center gap-1 px-4 py-2 text-left uppercase"
+      >
+        {props.label}
         <div className="flex flex-col opacity-70">
           {isActive && props.currentSortDirection === 'asc' ? (
             <ChevronUp className="w-4 h-4 text-blue-500" />
@@ -34,7 +38,13 @@ export function SortableHeader(props: Props) {
             </div>
           )}
         </div>
-      </div>
+      </button>
     </th>
   )
+}
+
+function getAriaSort(direction: SortDirection) {
+  if (direction === 'asc') return 'ascending'
+  if (direction === 'desc') return 'descending'
+  return undefined
 }

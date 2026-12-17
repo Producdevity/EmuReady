@@ -22,15 +22,20 @@ export function Code(props: Props) {
     : stringifiedLabel
 
   const Content = (
-    <code
+    <button
+      type="button"
       onClick={() => copyToClipboard(props.value ?? props.label)}
-      className={cn(
-        'text-xs text-gray-900 dark:text-gray-100 bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded cursor-pointer',
-        props.className,
-      )}
+      className="cursor-pointer text-left"
     >
-      {label}
-    </code>
+      <code
+        className={cn(
+          'text-xs text-gray-900 dark:text-gray-100 bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded cursor-pointer',
+          props.className,
+        )}
+      >
+        {label}
+      </code>
+    </button>
   )
 
   return props.hideTooltip ? (

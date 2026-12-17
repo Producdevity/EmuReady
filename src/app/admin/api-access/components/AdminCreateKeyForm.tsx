@@ -1,4 +1,4 @@
-import { type SubmitEvent, useMemo, useState } from 'react'
+import { type SubmitEvent, useId, useMemo, useState } from 'react'
 import { Autocomplete, Button, Input, Toggle } from '@/components/ui'
 import { API_KEY_LIMITS } from '@/data/constants'
 import { useUserOptions } from '@/features/users/client/hooks/useUserOptions'
@@ -57,6 +57,8 @@ const DEFAULT_SAVED_QUOTAS: SavedQuotas = {
 
 export function AdminCreateKeyForm(props: Props) {
   const userOptions = useUserOptions()
+  const labelInputId = useId()
+  const expirationInputId = useId()
   const [formState, setFormState] = useState<FormState>(DEFAULT_ADMIN_FORM_STATE)
   const [savedQuotas, setSavedQuotas] = useState<SavedQuotas>(DEFAULT_SAVED_QUOTAS)
   const [dateError, setDateError] = useState<string | null>(null)
@@ -150,8 +152,14 @@ export function AdminCreateKeyForm(props: Props) {
       />
 
       <div className="grid gap-2">
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Label</label>
+        <label
+          htmlFor={labelInputId}
+          className="text-sm font-medium text-gray-700 dark:text-gray-300"
+        >
+          Label
+        </label>
         <Input
+          id={labelInputId}
           value={formState.name ?? ''}
           onChange={(event) =>
             setFormState((prev) => ({ ...prev, name: event.target.value || undefined }))
@@ -189,10 +197,14 @@ export function AdminCreateKeyForm(props: Props) {
       ) : null}
 
       <div className="grid gap-2">
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+        <label
+          htmlFor={expirationInputId}
+          className="text-sm font-medium text-gray-700 dark:text-gray-300"
+        >
           Expiration (optional)
         </label>
         <Input
+          id={expirationInputId}
           type="datetime-local"
           value={formState.expiresAt ?? ''}
           onChange={(event) => {

@@ -84,9 +84,9 @@ function AdminVerifiedDevelopersClientPage() {
 
   const removeVerifiedDeveloperMutation =
     api.verifiedDevelopers.removeVerifiedDeveloper.useMutation({
-      onSuccess: (result) => {
+      onSuccess: async (result) => {
         toast.success(result.message)
-        utils.verifiedDevelopers.getVerifiedDevelopers.invalidate()
+        await utils.verifiedDevelopers.getVerifiedDevelopers.invalidate()
       },
       onError: (err) => {
         toast.error(`Failed to remove verified developer: ${getErrorMessage(err)}`)

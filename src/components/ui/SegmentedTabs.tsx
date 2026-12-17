@@ -26,7 +26,7 @@ export function SegmentedTabs(props: Props) {
   const size = props.size ?? 'md'
   const containerRef = useRef<HTMLDivElement>(null)
 
-  const handleKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
+  const handleKeyDown = useCallback((e: KeyboardEvent<HTMLButtonElement>) => {
     const container = containerRef.current
     if (!container) return
 
@@ -66,7 +66,6 @@ export function SegmentedTabs(props: Props) {
         props.className,
       )}
       role="tablist"
-      onKeyDown={handleKeyDown}
     >
       {props.tabs.map((tab) => {
         const isActive = props.activeTab === tab.id
@@ -79,6 +78,7 @@ export function SegmentedTabs(props: Props) {
             aria-selected={isActive}
             tabIndex={isActive ? 0 : -1}
             onClick={() => props.onTabChange(tab.id)}
+            onKeyDown={handleKeyDown}
             className={cn(
               'relative flex flex-1 items-center justify-center gap-2 rounded-lg font-semibold transition-colors select-none',
               size === 'sm' ? 'min-h-[36px] px-3 py-1.5 text-xs' : 'min-h-[40px] px-4 py-2 text-sm',

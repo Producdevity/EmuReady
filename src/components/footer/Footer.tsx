@@ -158,10 +158,9 @@ function Footer() {
                   Built with{' '}
                   <Heart
                     className="inline size-4 align-[-0.15em] fill-red-500 text-red-500"
-                    role="img"
-                    aria-label="love"
-                  />{' '}
-                  by your mom
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">love</span> by your mom
                 </span>
               </div>
             </div>

@@ -227,72 +227,78 @@ export function IGDBImageSelector(props: Props) {
               <div
                 key={index}
                 className={cn(
-                  'relative group cursor-pointer rounded-lg overflow-hidden border-2 transition-all',
+                  'relative group rounded-lg overflow-hidden border-2 transition-all',
                   selectedImage?.url === image.url
                     ? 'border-blue-500 ring-2 ring-blue-500 ring-opacity-50'
                     : 'border-gray-200 dark:border-gray-700 hover:border-gray-400 dark:hover:border-gray-500',
                 )}
-                onClick={() => handleImageSelect(image)}
               >
-                <div className="aspect-[3/4] bg-gray-100 dark:bg-gray-800 relative">
-                  <OptimizedImage
-                    src={getImageUrl(image.url)}
-                    alt={image.label}
-                    width={250}
-                    height={300}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
+                <button
+                  type="button"
+                  onClick={() => handleImageSelect(image)}
+                  aria-pressed={selectedImage?.url === image.url}
+                  className="block w-full cursor-pointer text-left"
+                >
+                  <div className="aspect-[3/4] bg-gray-100 dark:bg-gray-800 relative">
+                    <OptimizedImage
+                      src={getImageUrl(image.url)}
+                      alt={image.label}
+                      width={250}
+                      height={300}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
 
-                  <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-50 transition-opacity" />
+                    <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-50 transition-opacity" />
+                  </div>
 
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      icon={Eye}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity pointer-events-auto"
-                      onClick={(ev) => {
-                        ev.stopPropagation()
-                        setPreviewImage(image)
-                      }}
+                  <div className="absolute top-2 left-2">
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-white rounded',
+                        getImageTypeClassName(image.type),
+                      )}
                     >
-                      Preview
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="absolute top-2 left-2">
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-white rounded',
-                      getImageTypeClassName(image.type),
-                    )}
-                  >
-                    {image.type}
-                  </span>
-                </div>
-
-                {selectedImage?.url === image.url && (
-                  <div className="absolute top-2 right-2">
-                    <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
-                      <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path
-                          fillRule="evenodd"
-                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    </div>
-                  </div>
-                )}
-
-                {image.width && image.height && (
-                  <div className="absolute bottom-2 left-2">
-                    <span className="text-xs text-white bg-black bg-opacity-60 px-1 py-0.5 rounded">
-                      {image.width}×{image.height}
+                      {image.type}
                     </span>
                   </div>
-                )}
+
+                  {selectedImage?.url === image.url && (
+                    <div className="absolute top-2 right-2">
+                      <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
+                        <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                          <path
+                            fillRule="evenodd"
+                            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                      </div>
+                    </div>
+                  )}
+
+                  {image.width && image.height && (
+                    <div className="absolute bottom-2 left-2">
+                      <span className="text-xs text-white bg-black bg-opacity-60 px-1 py-0.5 rounded">
+                        {image.width}×{image.height}
+                      </span>
+                    </div>
+                  )}
+                </button>
+
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={Eye}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity pointer-events-auto"
+                    onClick={(ev) => {
+                      ev.stopPropagation()
+                      setPreviewImage(image)
+                    }}
+                  >
+                    Preview
+                  </Button>
+                </div>
               </div>
             ))}
           </div>

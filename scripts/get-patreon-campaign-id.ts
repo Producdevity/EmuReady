@@ -72,4 +72,4 @@ async function getPatreonCampaignId() {
   }
 }
 
-getPatreonCampaignId()
+void getPatreonCampaignId()

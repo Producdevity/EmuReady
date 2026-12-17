@@ -190,17 +190,17 @@ export default function IGDBGamePreviewModal(props: Props) {
             )}
 
             {props.currentSystemId && (
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+              <dl>
+                <dt className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
                   Selected System
-                </label>
-                <div className="px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                </dt>
+                <dd className="px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg">
                   <span className="text-sm font-medium">
                     {props.systems.find((s) => s.id === props.currentSystemId)?.name ||
                       'Unknown System'}
                   </span>
-                </div>
-              </div>
+                </dd>
+              </dl>
             )}
 
             {game.isErotic && (
