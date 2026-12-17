@@ -148,7 +148,6 @@ function TGDBSearchContent() {
 
   const handleGamePreview = useCallback(
     (game: BaseGameResult) => {
-      // Find the original TGDB game for the modal
       const tgdbGame = searchResults?.games.find((g) => g.id === game.id)
       if (tgdbGame) {
         const originalGame: TGDBGameWithBoxart = {
@@ -189,7 +188,6 @@ function TGDBSearchContent() {
           }),
         )
 
-        // Invalidate the existing games cache to ensure the new game is reflected
         await utils.games.checkExistingByNamesAndSystems.invalidate()
 
         toast.success('Game added successfully!')

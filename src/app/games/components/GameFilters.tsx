@@ -45,7 +45,6 @@ function GameFilters(props: Props) {
     },
   ]
 
-  // Convert between old checkbox and new filter value
   const currentFilter: ListingFilterValue =
     props.listingFilter || (props.hideGamesWithNoListings ? 'withListings' : 'all')
 

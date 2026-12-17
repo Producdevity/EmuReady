@@ -9,7 +9,6 @@ export function extractBoxartUrl(
 
   if (!boxartImages || boxartImages.length === 0) return null
 
-  // Get the first boxart image
   const boxart = boxartImages[0]
   if (!boxart) return null
 

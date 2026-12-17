@@ -166,7 +166,6 @@ export default function TestingPage() {
       })
     })
 
-    // Add general notes section
     markdown += `## Issues and Observations\n\n`
     testScenarios.forEach((role) => {
       role.categories.forEach((category) => {
@@ -179,7 +178,6 @@ export default function TestingPage() {
       })
     })
 
-    // Download the file
     const blob = new Blob([markdown], { type: 'text/markdown' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -205,12 +203,10 @@ export default function TestingPage() {
     selectedRole === 'user' || (isMounted && localHosts.includes(window.location.hostname))
   const currentAccount = hasTestAccount ? testAccounts[selectedRole] : undefined
 
-  // Show loading while checking environment
   if (!isMounted) {
     return <LoadingSpinner size="lg" text="Checking environment..." />
   }
 
-  // Block access on production
   if (!isAllowed) {
     return (
       <div className="container mx-auto px-4 py-16 max-w-2xl text-center">

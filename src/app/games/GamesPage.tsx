@@ -15,7 +15,7 @@ import { Role } from '@orm'
 import GameCard from './components/GameCard'
 import GameFilters from './components/GameFilters'
 
-const ABOVE_FOLD_IMAGE_COUNT = 4 // First row on largest grid (xl:grid-cols-4)
+const FIRST_GRID_ROW_IMAGE_COUNT = 4
 
 function GamesContent() {
   const { user } = useUser()
@@ -48,11 +48,9 @@ function GamesContent() {
     if (urlFilter && ['all', 'withListings', 'noListings'].includes(urlFilter)) {
       return urlFilter
     }
-    // Default based on old hideNoListings parameter
     return getInitialHideGames() ? 'withListings' : 'all'
   }
 
-  // Get values from URL
   const page = getInitialPage()
   const systemId = getInitialSystemId()
   const hideGamesWithNoListings = getInitialHideGames()
@@ -130,7 +128,6 @@ function GamesContent() {
     })
   }
 
-  // Moderators can add games manually, others use IGDB search
   const addGameHref = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
     ? '/games/new'
     : '/games/new/search/v2'
@@ -166,7 +163,11 @@ function GamesContent() {
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {games.map((game, index) => (
-                <GameCard key={game.id} game={game} eagerLoad={index < ABOVE_FOLD_IMAGE_COUNT} />
+                <GameCard
+                  key={game.id}
+                  game={game}
+                  eagerLoad={index < FIRST_GRID_ROW_IMAGE_COUNT}
+                />
               ))}
             </div>
 

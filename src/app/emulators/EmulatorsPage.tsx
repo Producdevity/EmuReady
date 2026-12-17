@@ -58,17 +58,14 @@ function EmulatorsPage() {
   )
   const pagination = emulatorsQuery.data?.pagination
 
-  // Get emulatorId from URL params
   const emulatorIdFromUrl = searchParams.get('emulatorId')
   const modalOpen = !!emulatorIdFromUrl
 
-  // Check if emulator is in current page
   const emulatorInCurrentPage = useMemo(
     () => emulators.find((e) => e.id === emulatorIdFromUrl),
     [emulators, emulatorIdFromUrl],
   )
 
-  // Fetch single emulator if it's in URL but not in current page
   const singleEmulatorQuery = api.emulators.byId.useQuery(
     { id: emulatorIdFromUrl ?? '' },
     {
@@ -90,14 +87,12 @@ function EmulatorsPage() {
       : null)
 
   const openModal = (emulator: EmulatorData) => {
-    // Update URL with emulator ID
     const params = new URLSearchParams(searchParams.toString())
     params.set('emulatorId', emulator.id)
     router.replace(`/emulators?${params.toString()}`)
   }
 
   const closeModal = () => {
-    // Remove emulatorId from URL
     const params = new URLSearchParams(searchParams.toString())
     params.delete('emulatorId')
     const query = params.toString()

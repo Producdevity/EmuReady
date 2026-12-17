@@ -7,16 +7,13 @@ export async function GET() {
   await connection()
 
   try {
-    // Get authenticated user
     const { userId } = await auth()
 
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Fetch all user data
-    const [user, listings, pcListings, comments, votes, commentVotes, devices] = await Promise.all([
-      // User profile
+    const [user, listings, pcListings, comments, votes, commentVotes] = await Promise.all([
       prisma.user.findUnique({
         where: { clerkId: userId },
         select: {
@@ -29,10 +26,8 @@ export async function GET() {
           bio: true,
           createdAt: true,
           trustScore: true,
-          // Don't include sensitive data like permissions
         },
       }),
-      // User's listings
       prisma.listing.findMany({
         where: { author: { clerkId: userId } },
         include: {
@@ -42,7 +37,6 @@ export async function GET() {
           performance: { select: { label: true, rank: true } },
         },
       }),
-      // User's PC listings
       prisma.pcListing.findMany({
         where: { author: { clerkId: userId } },
         include: {
@@ -51,7 +45,6 @@ export async function GET() {
           performance: { select: { label: true, rank: true } },
         },
       }),
-      // User's comments
       prisma.comment.findMany({
         where: { user: { clerkId: userId } },
         select: {
@@ -62,7 +55,6 @@ export async function GET() {
           listing: { select: { id: true, game: { select: { title: true } } } },
         },
       }),
-      // User's votes on listings
       prisma.vote.findMany({
         where: { user: { clerkId: userId } },
         select: {
@@ -71,7 +63,6 @@ export async function GET() {
           listing: { select: { id: true, game: { select: { title: true } } } },
         },
       }),
-      // User's votes on comments
       prisma.commentVote.findMany({
         where: { user: { clerkId: userId } },
         select: {
@@ -81,16 +72,12 @@ export async function GET() {
           comment: { select: { id: true, content: true } },
         },
       }),
-      // User's devices - Note: Device model doesn't have an addedBy field
-      // so we'll skip this for now
-      Promise.resolve([]),
     ])
 
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    // The 100 most recent, rendered as in the inbox: newer notifications store only params.
     const inbox = await new NotificationInboxService(prisma).list(user.id, { limit: 100 })
     const notifications = inbox.notifications.map((notification) => ({
       id: notification.id,
@@ -102,7 +89,6 @@ export async function GET() {
       createdAt: notification.createdAt,
     }))
 
-    // Compile all data into a structured format
     const exportData = {
       exportDate: new Date().toISOString(),
       userData: {
@@ -113,7 +99,6 @@ export async function GET() {
           totalComments: comments.length,
           totalVotes: votes.length,
           totalCommentVotes: commentVotes.length,
-          totalDevicesAdded: devices.length,
         },
       },
       content: {
@@ -122,12 +107,10 @@ export async function GET() {
         comments,
         votes,
         commentVotes,
-        devicesAdded: devices,
         notifications,
       },
     }
 
-    // Return as JSON file download
     return new NextResponse(JSON.stringify(exportData, null, 2), {
       status: 200,
       headers: {

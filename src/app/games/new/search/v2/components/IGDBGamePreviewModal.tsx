@@ -48,7 +48,6 @@ export default function IGDBGamePreviewModal(props: Props) {
   const systemIdToUse = props.currentSystemId || selectedSystemId
   const existingGameId = systemIdToUse ? props.existingGames[`${game.name}_${systemIdToUse}`] : null
 
-  // Helper function to ensure URL has protocol
   const ensureAbsoluteUrl = (url: string): string => {
     if (url.startsWith('//')) {
       return `https:${url}`
@@ -56,7 +55,6 @@ export default function IGDBGamePreviewModal(props: Props) {
     return url
   }
 
-  // Collect all available images
   const allImages: { url: string; type: string }[] = []
   if (game.boxartUrl) allImages.push({ url: ensureAbsoluteUrl(game.boxartUrl), type: 'Cover' })
   if (game.bannerUrl) allImages.push({ url: ensureAbsoluteUrl(game.bannerUrl), type: 'Banner' })

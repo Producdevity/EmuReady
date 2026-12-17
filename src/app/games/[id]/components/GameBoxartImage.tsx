@@ -74,7 +74,6 @@ function GameBoxartContent(props: Props) {
       } catch (error) {
         console.error('Failed to invalidate game cache', error)
       }
-      // Keep modal open for further edits
     },
     onError: (error) => {
       toast.error(`Failed to update game image: ${error.message}`)
@@ -100,7 +99,6 @@ function GameBoxartContent(props: Props) {
     }
 
     if (applyToAll) {
-      // Apply the same image to all three fields
       updateData.imageUrl = url
       updateData.boxartUrl = url
       updateData.bannerUrl = url
@@ -339,7 +337,6 @@ function GameBoxartContent(props: Props) {
             tgdbPlatformId={props.game.system?.tgdbPlatformId || undefined}
             selectedImageUrl={selectedUrl || getFieldValue(activeImageType)}
             onImageSelect={(url) => {
-              // Do not auto-apply; let the user choose an action
               setSelectedUrl(url)
             }}
             onError={(error: string) => toast.error(error)}

@@ -95,20 +95,16 @@ export function GameDetailsPageSkeleton() {
     <main className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4" aria-busy="true">
       <output className="sr-only">Loading game details</output>
       <div className="max-w-6xl mx-auto animate-pulse">
-        {/* Back button */}
         <div className="mb-4 md:mb-6">
           <div className="h-8 w-24 rounded-md bg-gray-200 dark:bg-gray-700" />
         </div>
 
-        {/* Game header card */}
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8">
           <div className="flex flex-col md:flex-row gap-8">
-            {/* Image placeholder */}
             <div className="w-full md:w-1/4 md:min-w-[300px] md:flex-none flex-shrink-0">
               <div className="w-full h-64 md:h-[400px] rounded-lg bg-gray-200 dark:bg-gray-700" />
             </div>
 
-            {/* Content placeholder */}
             <div className="flex-1 min-w-0">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                 <div className="space-y-3">

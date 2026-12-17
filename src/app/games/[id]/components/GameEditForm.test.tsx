@@ -59,7 +59,6 @@ async function openForm(role: Role = Role.MODERATOR) {
     }),
   })
   fireEvent.click(await screen.findByRole('button', { name: 'Edit Game' }))
-  // The role arrives after the form opens and decides how it saves.
   if (role === Role.MODERATOR) await screen.findByRole('checkbox')
 }
 

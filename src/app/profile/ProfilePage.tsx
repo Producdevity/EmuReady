@@ -121,7 +121,6 @@ function ProfilePage() {
 
   if (userQuery.error && !userQuery.data) return <ProfilePageError />
 
-  // Filter tabs based on user permissions
   const visibleTabs = baseTabs.filter((tab) =>
     tab.id === 'admin' ? hasRolePermission(userQuery.data?.role, Role.MODERATOR) : true,
   )

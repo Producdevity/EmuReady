@@ -108,7 +108,6 @@ function NotificationsPage() {
     enabled: isAuthenticated,
   })
 
-  // Mutations
   const markAsReadMutation = api.notifications.markAsRead.useMutation({
     onSuccess: async () => {
       await invalidateQueries()
@@ -209,7 +208,6 @@ function NotificationsPage() {
       notification.message.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
-  // Only what is on screen: a search or another page can hide a selected notification.
   const selectedNotifications = filteredNotifications.filter((item) => selectedIds.has(item.id))
 
   if (!isLoaded) return <NotificationsLoading />

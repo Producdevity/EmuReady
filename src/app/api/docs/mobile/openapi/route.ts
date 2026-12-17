@@ -10,7 +10,7 @@ export async function GET() {
     return NextResponse.json(openApiSpec, {
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': 'public, max-age=3600', // Cache for 1 hour
+        'Cache-Control': 'public, max-age=3600',
       },
     })
   } catch (error) {
