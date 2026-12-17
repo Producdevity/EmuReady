@@ -91,15 +91,18 @@ export class SystemsRepository extends BaseRepository {
     return this.prisma.system.findUnique({ where: { name } })
   }
 
-  async create(data: CreateSystemInput): Promise<System> {
+  async create(data: CreateSystemInput): Promise<{ id: string }> {
     // Check for duplicate name
     const exists = await this.existsByName(data.name)
     if (exists) throw ResourceError.system.alreadyExists(data.name)
 
-    return this.handleDatabaseOperation(() => this.prisma.system.create({ data }), 'System')
+    return this.handleDatabaseOperation(
+      () => this.prisma.system.create({ data, select: { id: true } }),
+      'System',
+    )
   }
 
-  async update(id: string, data: Partial<UpdateSystemInput>): Promise<System> {
+  async update(id: string, data: Partial<UpdateSystemInput>): Promise<void> {
     // Check if system exists
     const system = await this.byId(id)
     if (!system) throw ResourceError.system.notFound()
@@ -110,8 +113,8 @@ export class SystemsRepository extends BaseRepository {
       if (exists) throw ResourceError.system.alreadyExists(data.name)
     }
 
-    return this.handleDatabaseOperation(
-      () => this.prisma.system.update({ where: { id }, data }),
+    await this.handleDatabaseOperation(
+      () => this.prisma.system.update({ where: { id }, data, select: { id: true } }),
       'System',
     )
   }

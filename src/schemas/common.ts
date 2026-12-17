@@ -9,6 +9,8 @@ export const SortDirectionSchema = z.enum(['asc', 'desc'])
 export const MutationSuccessSchema = z.object({
   success: z.literal(true),
 })
+export const EntityIdOutputSchema = z.object({ id: z.string() })
+
 export type MutationSuccess = z.output<typeof MutationSuccessSchema>
 
 export function createMutationSuccess(): MutationSuccess {

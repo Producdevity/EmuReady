@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
+import { PublicAuthorSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { Role } from '@orm'
 
@@ -133,4 +134,61 @@ export const BulkFollowStatusesOutputSchema = z.object({
 export const RelationshipStatusOutputSchema = z.object({
   isFriend: z.boolean(),
   pendingRequest: z.object({ id: z.string(), direction: z.enum(['sent', 'received']) }).nullable(),
+})
+
+const FriendshipListOutputSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      createdAt: z.date(),
+      sender: SocialUserSchema,
+      receiver: SocialUserSchema,
+    }),
+  ),
+  pagination: PaginationResultSchema,
+})
+
+export const FriendRequestsOutputSchema = FriendshipListOutputSchema
+export const FriendsOutputSchema = FriendshipListOutputSchema
+
+const FeedGameSchema = z.object({
+  title: z.string(),
+  system: z.object({ id: z.string(), name: z.string(), key: z.string().nullable() }),
+})
+
+const FeedReportBaseSchema = z.object({
+  id: z.string(),
+  createdAt: z.date(),
+  author: PublicAuthorSchema.nullable(),
+  game: FeedGameSchema,
+  emulator: z.object({ name: z.string() }),
+  performance: z.object({
+    label: z.string(),
+    rank: z.number().int(),
+    description: z.string().nullable(),
+  }),
+})
+
+const FeedHardwareSchema = z.object({
+  modelName: z.string(),
+  brand: z.object({ name: z.string() }),
+})
+
+export const ActivityFeedOutputSchema = z.object({
+  items: z.array(
+    z.discriminatedUnion('type', [
+      z.object({
+        type: z.literal('listing'),
+        data: FeedReportBaseSchema.extend({ device: FeedHardwareSchema }),
+      }),
+      z.object({
+        type: z.literal('pcListing'),
+        data: FeedReportBaseSchema.extend({
+          cpu: FeedHardwareSchema,
+          gpu: FeedHardwareSchema.nullable(),
+        }),
+      }),
+    ]),
+  ),
+  pagination: PaginationResultSchema,
 })

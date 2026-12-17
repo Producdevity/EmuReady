@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { ActivityFeedOutputSchema, FriendsOutputSchema } from '@/schemas/social'
 import { SocialRepository } from '@/server/repositories/social.repository'
 import { type VisibilityContext } from '@/server/repositories/types'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
@@ -494,6 +495,15 @@ describe('listing friends', () => {
     expect(result.pagination.total).toBe(2)
   })
 
+  it('returns a friends list that matches the published output', async () => {
+    const [me, friend] = await createUsers(2)
+    await relate(me, friend, RelationshipStatus.ACCEPTED)
+
+    const result = await repository.getFriends(me.id, 1, 10)
+
+    expect(FriendsOutputSchema.parse(result).items).toHaveLength(1)
+  })
+
   it('pages the friends', async () => {
     const [me, ...others] = await createUsers(4)
     for (const [index, other] of others.entries()) {
@@ -593,6 +603,21 @@ describe('activity feed', () => {
     expect(feed.items.map((item) => item.type)).toEqual(['listing', 'pcListing', 'listing'])
     expect(feed.pagination.total).toBe(3)
     expect(feed.items[0]?.data.author).toMatchObject({ id: followedA.id })
+  })
+
+  it('exposes only the public identity of an author and matches the published output', async () => {
+    const [viewer, author] = await createUsers(2)
+    await followAt(viewer, author)
+    await handheldReport(author, minutesAgo(2))
+    await pcReport(author, minutesAgo(1))
+
+    const feed = await repository.getActivityFeed(viewer.id, 1, 10)
+
+    expect(feed.items.map((item) => Object.keys(item.data.author ?? {}).sort())).toEqual([
+      ['id', 'name', 'profileImage'],
+      ['id', 'name', 'profileImage'],
+    ])
+    expect(ActivityFeedOutputSchema.parse(feed).items).toHaveLength(2)
   })
 
   it('is empty when the viewer follows nobody', async () => {
