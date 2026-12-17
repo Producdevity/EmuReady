@@ -18,11 +18,10 @@ function SpecFieldRowSkeleton() {
 export function ListingDetailSkeleton(props: Props) {
   return (
     <div
-      role="status"
       aria-busy="true"
       className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 dark:from-gray-900 dark:to-indigo-950 py-4 lg:py-10 px-4 overflow-x-hidden"
     >
-      <span className="sr-only">Loading...</span>
+      <output className="sr-only">Loading...</output>
       <div className="mx-auto w-full max-w-5xl">
         {/* Back button */}
         <div className="mb-6">
