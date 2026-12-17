@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { SortDirectionSchema } from '@/schemas/common'
+import { JsonValueSchema, SortDirectionSchema } from '@/schemas/common'
 
 export const SystemSortField = z.enum(['name', 'key', 'gamesCount'])
 
@@ -25,6 +25,39 @@ export const UpdateSystemSchema = z.object({
 })
 
 export const DeleteSystemSchema = z.object({ id: z.uuid() })
+
+export const SystemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  key: z.string().nullable(),
+  tgdbPlatformId: z.number().int().nullable(),
+})
+
+export const SystemsOutputSchema = z.array(
+  SystemSchema.extend({ _count: z.object({ games: z.number().int() }) }),
+)
+
+export const SystemOutputSchema = SystemSchema.extend({
+  games: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      normalizedTitle: z.string().nullable(),
+      systemId: z.string(),
+      imageUrl: z.string().nullable(),
+      boxartUrl: z.string().nullable(),
+      bannerUrl: z.string().nullable(),
+      tgdbGameId: z.number().int().nullable(),
+      metadata: JsonValueSchema,
+      isErotic: z.boolean(),
+      ageRating: z.string().nullable(),
+      createdAt: z.date(),
+    }),
+  ),
+  _count: z.object({ games: z.number().int() }),
+})
+
+export const MobileSystemsOutputSchema = z.array(SystemSchema)
 
 export type GetSystemsInput = z.input<typeof GetSystemsSchema>
 export type CreateSystemInput = z.infer<typeof CreateSystemSchema>

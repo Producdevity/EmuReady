@@ -119,6 +119,28 @@
           "token"
         ]
       },
+      "ValidateTokenOutputSchema": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "userId": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "valid",
+          "userId",
+          "expiresAt"
+        ]
+      },
       "UpdateMobileProfileSchema": {
         "type": "object",
         "properties": {
@@ -195,6 +217,260 @@
           }
         },
         "description": "Fetch device compatibility scores aggregated by system"
+      },
+      "DeviceCompatibilityResponseSchema": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "Device UUID"
+              },
+              "modelName": {
+                "type": "string",
+                "description": "Device model name"
+              },
+              "brandName": {
+                "type": "string",
+                "description": "Device brand name"
+              },
+              "socId": {
+                "description": "System-on-Chip UUID",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "nullable": true
+              },
+              "socName": {
+                "description": "System-on-Chip name",
+                "type": "string",
+                "nullable": true
+              },
+              "socManufacturer": {
+                "description": "System-on-Chip manufacturer",
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "modelName",
+              "brandName",
+              "socId",
+              "socName",
+              "socManufacturer"
+            ]
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "System UUID"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "System name (e.g., \"Nintendo Switch\")"
+                },
+                "key": {
+                  "type": "string",
+                  "description": "System key identifier (e.g., \"nintendo_switch\")"
+                },
+                "compatibilityScore": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Overall compatibility score for this system (0-100)"
+                },
+                "confidence": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high"
+                  ],
+                  "description": "Confidence level based on data quantity and quality"
+                },
+                "dataSource": {
+                  "type": "string",
+                  "enum": [
+                    "device",
+                    "soc"
+                  ],
+                  "description": "Indicates if score is based on device-specific data or SoC fallback data"
+                },
+                "dataSourceInfo": {
+                  "description": "Detailed breakdown of data sources used for scoring",
+                  "type": "object",
+                  "properties": {
+                    "deviceListingCount": {
+                      "type": "number",
+                      "description": "Number of listings from this specific device"
+                    },
+                    "socListingCount": {
+                      "type": "number",
+                      "description": "Number of listings from SoC fallback (other devices)"
+                    },
+                    "otherDevicesUsed": {
+                      "type": "number",
+                      "description": "Number of other devices that contributed SoC data"
+                    }
+                  },
+                  "required": [
+                    "deviceListingCount",
+                    "socListingCount",
+                    "otherDevicesUsed"
+                  ]
+                },
+                "metrics": {
+                  "type": "object",
+                  "properties": {
+                    "totalListings": {
+                      "type": "number",
+                      "description": "Total number of approved listings"
+                    },
+                    "uniqueGames": {
+                      "type": "number",
+                      "description": "Number of unique games tested"
+                    },
+                    "avgPerformanceRank": {
+                      "type": "number",
+                      "description": "Average performance rank across all listings"
+                    },
+                    "avgSuccessRate": {
+                      "description": "Average success rate from votes, null if no votes",
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "developerVerifiedCount": {
+                      "type": "number",
+                      "description": "Number of developer-verified listings"
+                    },
+                    "totalVotes": {
+                      "type": "number",
+                      "description": "Total community votes"
+                    },
+                    "authoredByDeveloperCount": {
+                      "type": "number",
+                      "description": "Listings created by verified developers for this emulator"
+                    }
+                  },
+                  "required": [
+                    "totalListings",
+                    "uniqueGames",
+                    "avgPerformanceRank",
+                    "avgSuccessRate",
+                    "developerVerifiedCount",
+                    "totalVotes",
+                    "authoredByDeveloperCount"
+                  ]
+                },
+                "emulators": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "Emulator UUID"
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": "Emulator name"
+                      },
+                      "key": {
+                        "type": "string",
+                        "description": "Emulator key identifier"
+                      },
+                      "emulatorLogo": {
+                        "description": "Emulator logo filename",
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "listingCount": {
+                        "type": "number",
+                        "description": "Number of listings for this emulator"
+                      },
+                      "avgCompatibilityScore": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "description": "Average compatibility score (0-100)"
+                      },
+                      "avgPerformanceRank": {
+                        "type": "number",
+                        "description": "Average performance rank (1=best, 8=worst)"
+                      },
+                      "avgSuccessRate": {
+                        "description": "Average success rate from community votes (0-1), null if no votes",
+                        "type": "number",
+                        "nullable": true
+                      },
+                      "developerVerifiedCount": {
+                        "type": "number",
+                        "description": "Count of developer-verified listings"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "key",
+                      "emulatorLogo",
+                      "listingCount",
+                      "avgCompatibilityScore",
+                      "avgPerformanceRank",
+                      "avgSuccessRate",
+                      "developerVerifiedCount"
+                    ]
+                  },
+                  "description": "Per-emulator compatibility breakdown"
+                },
+                "lastUpdated": {
+                  "description": "Most recent listing timestamp",
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "key",
+                "compatibilityScore",
+                "confidence",
+                "dataSource",
+                "metrics",
+                "emulators",
+                "lastUpdated"
+              ]
+            },
+            "description": "System compatibility data"
+          },
+          "generatedAt": {
+            "description": "Timestamp when this data was generated",
+            "type": "string",
+            "format": "date-time"
+          },
+          "cacheExpiresIn": {
+            "type": "number",
+            "description": "Seconds until cache expires"
+          }
+        },
+        "required": [
+          "device",
+          "systems",
+          "generatedAt",
+          "cacheExpiresIn"
+        ]
       },
       "MobileGetCpusSchema": {
         "type": "object",
@@ -433,6 +709,214 @@
           "_count"
         ]
       },
+      "GetCustomFieldDefinitionsByEmulatorSchema": {
+        "type": "object",
+        "properties": {
+          "emulatorId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "emulatorId"
+        ]
+      },
+      "MobileCustomFieldDefinitionsOutputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "emulatorId": {
+              "type": "string"
+            },
+            "categoryId": {
+              "type": "string",
+              "nullable": true
+            },
+            "name": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "TEXT",
+                "TEXTAREA",
+                "URL",
+                "BOOLEAN",
+                "SELECT",
+                "RANGE"
+              ]
+            },
+            "options": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {}
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              ]
+            },
+            "defaultValue": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {}
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              ]
+            },
+            "placeholder": {
+              "type": "string",
+              "nullable": true
+            },
+            "rangeMin": {
+              "type": "number",
+              "nullable": true
+            },
+            "rangeMax": {
+              "type": "number",
+              "nullable": true
+            },
+            "rangeUnit": {
+              "type": "string",
+              "nullable": true
+            },
+            "rangeDecimals": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "nullable": true
+            },
+            "isRequired": {
+              "type": "boolean"
+            },
+            "displayOrder": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "categoryOrder": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "emulator": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "category": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "emulatorId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "displayOrder": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "emulatorId",
+                "name",
+                "displayOrder",
+                "createdAt",
+                "updatedAt"
+              ],
+              "nullable": true
+            }
+          },
+          "required": [
+            "id",
+            "emulatorId",
+            "categoryId",
+            "name",
+            "label",
+            "type",
+            "options",
+            "defaultValue",
+            "placeholder",
+            "rangeMin",
+            "rangeMax",
+            "rangeUnit",
+            "rangeDecimals",
+            "isRequired",
+            "displayOrder",
+            "categoryOrder",
+            "createdAt",
+            "updatedAt",
+            "emulator",
+            "category"
+          ]
+        }
+      },
       "IsVerifiedDeveloperSchema": {
         "type": "object",
         "properties": {
@@ -450,6 +934,125 @@
         "required": [
           "userId",
           "emulatorId"
+        ]
+      },
+      "GetDeviceBrandsSchema": {
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "gpu"
+            ]
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sortField": {
+            "type": "string",
+            "enum": [
+              "name",
+              "devicesCount"
+            ]
+          },
+          "sortDirection": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          }
+        }
+      },
+      "DeviceBrandsOutputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "_count": {
+              "type": "object",
+              "properties": {
+                "devices": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "devices"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "createdAt",
+            "_count"
+          ]
+        }
+      },
+      "GetDeviceBrandByIdSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "DeviceBrandWithCountsOutputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "_count": {
+            "type": "object",
+            "properties": {
+              "devices": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "devices"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "_count"
         ]
       },
       "GetDevicesSchema": {
@@ -475,6 +1078,223 @@
             "maximum": 1000
           }
         }
+      },
+      "MobileDevicesOutputSchema": {
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "modelName": {
+                  "type": "string"
+                },
+                "brandName": {
+                  "type": "string"
+                },
+                "socName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "listingsCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "id",
+                "modelName",
+                "brandName",
+                "socName",
+                "listingsCount"
+              ]
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pages": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "page": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "limit": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "hasNextPage": {
+                "type": "boolean"
+              },
+              "hasPreviousPage": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "total",
+              "pages",
+              "page",
+              "offset",
+              "limit",
+              "hasNextPage",
+              "hasPreviousPage"
+            ]
+          }
+        },
+        "required": [
+          "devices",
+          "pagination"
+        ]
+      },
+      "DeviceBrandRefsOutputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "SoCOptionListOutputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "manufacturer": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "manufacturer"
+          ]
+        }
+      },
+      "GetDeviceByIdSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "MobileDeviceOutputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "brandId": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "socId": {
+            "type": "string",
+            "nullable": true
+          },
+          "brand": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "soc": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "manufacturer": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "manufacturer"
+            ],
+            "nullable": true
+          },
+          "_count": {
+            "type": "object",
+            "properties": {
+              "listings": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "listings"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "brandId",
+          "modelName",
+          "socId",
+          "brand",
+          "soc",
+          "_count"
+        ]
       },
       "SearchDriverVersionsSchema": {
         "default": {},
@@ -556,6 +1376,87 @@
           }
         }
       },
+      "MobileEmulatorsOutputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "logo": {
+              "type": "string",
+              "nullable": true
+            },
+            "description": {
+              "type": "string",
+              "nullable": true
+            },
+            "repositoryUrl": {
+              "type": "string",
+              "nullable": true
+            },
+            "officialUrl": {
+              "type": "string",
+              "nullable": true
+            },
+            "androidGithubRepoUrl": {
+              "type": "string",
+              "nullable": true
+            },
+            "systems": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "key"
+                ]
+              }
+            },
+            "_count": {
+              "type": "object",
+              "properties": {
+                "listings": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "listings"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "logo",
+            "description",
+            "repositoryUrl",
+            "officialUrl",
+            "androidGithubRepoUrl",
+            "systems",
+            "_count"
+          ]
+        }
+      },
       "GetEmulatorByIdSchema": {
         "type": "object",
         "properties": {
@@ -568,6 +1469,85 @@
         "required": [
           "id"
         ]
+      },
+      "MobileEmulatorOutputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "logo": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "repositoryUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "officialUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "androidGithubRepoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "key"
+              ]
+            }
+          },
+          "_count": {
+            "type": "object",
+            "properties": {
+              "listings": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "listings"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "logo",
+          "description",
+          "repositoryUrl",
+          "officialUrl",
+          "androidGithubRepoUrl",
+          "systems",
+          "_count"
+        ],
+        "nullable": true
       },
       "GetGamesSchema": {
         "type": "object",
@@ -1331,6 +2311,111 @@
         ],
         "additionalProperties": {}
       },
+      "MobileStatsOutputSchema": {
+        "type": "object",
+        "properties": {
+          "totalListings": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "totalPcListings": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "totalReports": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "totalGames": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "totalDevices": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "totalEmulators": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "totalUsers": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "totalListings",
+          "totalPcListings",
+          "totalReports",
+          "totalGames",
+          "totalDevices",
+          "totalEmulators",
+          "totalUsers"
+        ]
+      },
+      "MobileSystemsOutputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string",
+              "nullable": true
+            },
+            "tgdbPlatformId": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "nullable": true
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "key",
+            "tgdbPlatformId"
+          ]
+        }
+      },
+      "MobilePerformanceScalesOutputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "label": {
+              "type": "string"
+            },
+            "rank": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "rank"
+          ]
+        }
+      },
       "SearchSuggestionsSchema": {
         "type": "object",
         "properties": {
@@ -1349,6 +2434,56 @@
         "required": [
           "query"
         ]
+      },
+      "SearchSuggestionsOutputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "game",
+                "device",
+                "emulator"
+              ]
+            },
+            "subtitle": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "type"
+          ]
+        }
+      },
+      "TrustLevelsOutputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "minScore": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "name",
+            "minScore"
+          ]
+        }
       },
       "MobileGetGpusSchema": {
         "type": "object",
@@ -4381,6 +5516,897 @@
             "type": "string"
           }
         }
+      },
+      "FollowUserSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "UnfollowUserSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "RemoveFollowerSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "GetFollowersSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "search": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "FollowersOutputSchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "visibility": {
+                "type": "string",
+                "enum": [
+                  "hidden"
+                ]
+              }
+            },
+            "required": [
+              "visibility"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "visibility": {
+                "type": "string",
+                "enum": [
+                  "visible"
+                ]
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "follower": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "profileImage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "USER",
+                            "AUTHOR",
+                            "DEVELOPER",
+                            "MODERATOR",
+                            "ADMIN",
+                            "SUPER_ADMIN"
+                          ]
+                        },
+                        "trustScore": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "profileImage",
+                        "role",
+                        "trustScore"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "follower"
+                  ]
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "pages": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "page": {
+                    "type": "integer",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0
+                  },
+                  "hasNextPage": {
+                    "type": "boolean"
+                  },
+                  "hasPreviousPage": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "total",
+                  "pages",
+                  "page",
+                  "offset",
+                  "limit",
+                  "hasNextPage",
+                  "hasPreviousPage"
+                ]
+              }
+            },
+            "required": [
+              "visibility",
+              "items",
+              "pagination"
+            ]
+          }
+        ]
+      },
+      "GetFollowingSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "search": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "FollowingOutputSchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "visibility": {
+                "type": "string",
+                "enum": [
+                  "hidden"
+                ]
+              }
+            },
+            "required": [
+              "visibility"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "visibility": {
+                "type": "string",
+                "enum": [
+                  "visible"
+                ]
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "following": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "profileImage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "USER",
+                            "AUTHOR",
+                            "DEVELOPER",
+                            "MODERATOR",
+                            "ADMIN",
+                            "SUPER_ADMIN"
+                          ]
+                        },
+                        "trustScore": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "profileImage",
+                        "role",
+                        "trustScore"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "following"
+                  ]
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "pages": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "page": {
+                    "type": "integer",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0
+                  },
+                  "hasNextPage": {
+                    "type": "boolean"
+                  },
+                  "hasPreviousPage": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "total",
+                  "pages",
+                  "page",
+                  "offset",
+                  "limit",
+                  "hasNextPage",
+                  "hasPreviousPage"
+                ]
+              }
+            },
+            "required": [
+              "visibility",
+              "items",
+              "pagination"
+            ]
+          }
+        ]
+      },
+      "IsFollowingOutputSchema": {
+        "type": "object",
+        "properties": {
+          "isFollowing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isFollowing"
+        ]
+      },
+      "FollowCountsOutputSchema": {
+        "type": "object",
+        "properties": {
+          "followersCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "followingCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "followersCount",
+          "followingCount"
+        ]
+      },
+      "GetBulkFollowStatusesSchema": {
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": [
+          "userIds"
+        ]
+      },
+      "BulkFollowStatusesOutputSchema": {
+        "type": "object",
+        "properties": {
+          "statuses": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          }
+        },
+        "required": [
+          "statuses"
+        ]
+      },
+      "SendFriendRequestSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "RespondFriendRequestSchema": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "accept": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "requestId",
+          "accept"
+        ]
+      },
+      "GetFriendRequestsSchema": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "received"
+            ]
+          },
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "direction"
+        ]
+      },
+      "GetFriendsSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "search": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "RelationshipStatusOutputSchema": {
+        "type": "object",
+        "properties": {
+          "isFriend": {
+            "type": "boolean"
+          },
+          "pendingRequest": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "sent",
+                  "received"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "direction"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "isFriend",
+          "pendingRequest"
+        ]
+      },
+      "BlockUserSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "UnblockUserSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "GetBlockedUsersSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "search": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
+      "GetActivityFeedSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "scope": {
+            "default": "following",
+            "type": "string",
+            "enum": [
+              "following",
+              "community"
+            ]
+          },
+          "type": {
+            "default": "all",
+            "type": "string",
+            "enum": [
+              "all",
+              "listing",
+              "pcListing"
+            ]
+          }
+        }
+      },
+      "GetSoCsSchema": {
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "page": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sortField": {
+            "type": "string",
+            "enum": [
+              "name",
+              "manufacturer",
+              "devicesCount"
+            ]
+          },
+          "sortDirection": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          }
+        }
+      },
+      "MobileSoCsOutputSchema": {
+        "type": "object",
+        "properties": {
+          "socs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "manufacturer": {
+                  "type": "string"
+                },
+                "architecture": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "processNode": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "cpuCores": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "gpuModel": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "manufacturer",
+                "architecture",
+                "processNode",
+                "cpuCores",
+                "gpuModel",
+                "createdAt"
+              ]
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pages": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "page": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "limit": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "hasNextPage": {
+                "type": "boolean"
+              },
+              "hasPreviousPage": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "total",
+              "pages",
+              "page",
+              "offset",
+              "limit",
+              "hasNextPage",
+              "hasPreviousPage"
+            ]
+          }
+        },
+        "required": [
+          "socs",
+          "pagination"
+        ]
+      },
+      "GetSoCByIdSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "SoCOutputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "architecture": {
+            "type": "string",
+            "nullable": true
+          },
+          "processNode": {
+            "type": "string",
+            "nullable": true
+          },
+          "cpuCores": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "gpuModel": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "manufacturer",
+          "architecture",
+          "processNode",
+          "cpuCores",
+          "gpuModel",
+          "createdAt"
+        ]
+      },
+      "GetUserTrustInfoSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "UserTrustInfoOutputSchema": {
+        "type": "object",
+        "properties": {
+          "trustScore": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "trustLevel": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "minScore": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "name",
+              "minScore"
+            ]
+          },
+          "userName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "trustScore",
+          "trustLevel",
+          "userName"
+        ]
       }
     }
   },
@@ -4520,8 +6546,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from auth.validateToken"
+                          "$ref": "#/components/schemas/ValidateTokenOutputSchema"
                         }
                       }
                     }
@@ -4536,12 +6561,9 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from auth.validateToken",
-                          "data": {
-                            "id": "uuid-user",
-                            "email": "user@example.com",
-                            "name": "John Doe"
-                          }
+                          "valid": false,
+                          "userId": null,
+                          "expiresAt": "example"
                         }
                       }
                     }
@@ -5086,8 +7108,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from catalog.getDeviceCompatibility"
+                          "$ref": "#/components/schemas/DeviceCompatibilityResponseSchema"
                         }
                       }
                     }
@@ -5102,11 +7123,49 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from catalog.getDeviceCompatibility",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "device": {
+                            "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "modelName": "example",
+                            "brandName": "example",
+                            "socId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "socName": null,
+                            "socManufacturer": null
+                          },
+                          "systems": [
+                            {
+                              "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "name": "example",
+                              "key": "example",
+                              "compatibilityScore": 1,
+                              "confidence": "example",
+                              "dataSource": "example",
+                              "metrics": {
+                                "totalListings": 1,
+                                "uniqueGames": 1,
+                                "avgPerformanceRank": 1,
+                                "avgSuccessRate": null,
+                                "developerVerifiedCount": 1,
+                                "totalVotes": 1,
+                                "authoredByDeveloperCount": 1
+                              },
+                              "emulators": [
+                                {
+                                  "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                  "name": "example",
+                                  "key": "example",
+                                  "emulatorLogo": null,
+                                  "listingCount": 1,
+                                  "avgCompatibilityScore": 1,
+                                  "avgPerformanceRank": 1,
+                                  "avgSuccessRate": null,
+                                  "developerVerifiedCount": 1
+                                }
+                              ],
+                              "lastUpdated": "example"
+                            }
+                          ],
+                          "generatedAt": "example",
+                          "cacheExpiresIn": 1
                         }
                       }
                     }
@@ -5503,7 +7562,19 @@
         "tags": [
           "customFieldDefinitions"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetCustomFieldDefinitionsByEmulatorSchema schema. See components/schemas/GetCustomFieldDefinitionsByEmulatorSchema for structure.",
+            "example": "{\"json\":{\"emulatorId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -5517,8 +7588,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from customFieldDefinitions.getByEmulator"
+                          "$ref": "#/components/schemas/MobileCustomFieldDefinitionsOutputSchema"
                         }
                       }
                     }
@@ -5532,13 +7602,40 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from customFieldDefinitions.getByEmulator",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                        "data": [
+                          {
+                            "id": "example",
+                            "emulatorId": "example",
+                            "categoryId": null,
+                            "name": "example",
+                            "label": "example",
+                            "type": "example",
+                            "options": "example",
+                            "defaultValue": "example",
+                            "placeholder": null,
+                            "rangeMin": null,
+                            "rangeMax": null,
+                            "rangeUnit": null,
+                            "rangeDecimals": 1,
+                            "isRequired": false,
+                            "displayOrder": 1,
+                            "categoryOrder": 1,
+                            "createdAt": "example",
+                            "updatedAt": "example",
+                            "emulator": {
+                              "id": "example",
+                              "name": "example"
+                            },
+                            "category": {
+                              "id": "example",
+                              "emulatorId": "example",
+                              "name": "example",
+                              "displayOrder": 1,
+                              "createdAt": "example",
+                              "updatedAt": "example"
+                            }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -5775,7 +7872,19 @@
         "tags": [
           "deviceBrands"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetDeviceBrandsSchema schema. See components/schemas/GetDeviceBrandsSchema for structure.",
+            "example": "{\"json\":{\"search\":\"mario\",\"limit\":10}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -5789,8 +7898,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from deviceBrands.get"
+                          "$ref": "#/components/schemas/DeviceBrandsOutputSchema"
                         }
                       }
                     }
@@ -5804,13 +7912,16 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from deviceBrands.get",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                        "data": [
+                          {
+                            "id": "example",
+                            "name": "example",
+                            "createdAt": "example",
+                            "_count": {
+                              "devices": 1
+                            }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -5903,7 +8014,19 @@
         "tags": [
           "deviceBrands"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetDeviceBrandByIdSchema schema. See components/schemas/GetDeviceBrandByIdSchema for structure.",
+            "example": "{\"json\":{\"id\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -5917,8 +8040,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from deviceBrands.getById"
+                          "$ref": "#/components/schemas/DeviceBrandWithCountsOutputSchema"
                         }
                       }
                     }
@@ -5933,10 +8055,11 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from deviceBrands.getById",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                          "id": "example",
+                          "name": "example",
+                          "createdAt": "example",
+                          "_count": {
+                            "devices": 1
                           }
                         }
                       }
@@ -6057,8 +8180,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from devices.get"
+                          "$ref": "#/components/schemas/MobileDevicesOutputSchema"
                         }
                       }
                     }
@@ -6073,12 +8195,23 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from devices.get",
-                          "data": {
-                            "id": "uuid-device",
-                            "brandId": "uuid-brand",
-                            "modelName": "Steam Deck",
-                            "socId": "uuid-soc"
+                          "devices": [
+                            {
+                              "id": "example",
+                              "modelName": "example",
+                              "brandName": "example",
+                              "socName": null,
+                              "listingsCount": 1
+                            }
+                          ],
+                          "pagination": {
+                            "total": 1,
+                            "pages": 1,
+                            "page": 1,
+                            "offset": 1,
+                            "limit": 10,
+                            "hasNextPage": false,
+                            "hasPreviousPage": false
                           }
                         }
                       }
@@ -6187,8 +8320,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from devices.brands"
+                          "$ref": "#/components/schemas/DeviceBrandRefsOutputSchema"
                         }
                       }
                     }
@@ -6202,15 +8334,12 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from devices.brands",
-                          "data": {
-                            "id": "uuid-device",
-                            "brandId": "uuid-brand",
-                            "modelName": "Steam Deck",
-                            "socId": "uuid-soc"
+                        "data": [
+                          {
+                            "id": "example",
+                            "name": "example"
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -6317,8 +8446,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from devices.socs"
+                          "$ref": "#/components/schemas/SoCOptionListOutputSchema"
                         }
                       }
                     }
@@ -6332,15 +8460,13 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from devices.socs",
-                          "data": {
-                            "id": "uuid-device",
-                            "brandId": "uuid-brand",
-                            "modelName": "Steam Deck",
-                            "socId": "uuid-soc"
+                        "data": [
+                          {
+                            "id": "example",
+                            "name": "example",
+                            "manufacturer": "example"
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -6433,7 +8559,19 @@
         "tags": [
           "devices"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetDeviceByIdSchema schema. See components/schemas/GetDeviceByIdSchema for structure.",
+            "example": "{\"json\":{\"id\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -6447,8 +8585,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from devices.byId"
+                          "$ref": "#/components/schemas/MobileDeviceOutputSchema"
                         }
                       }
                     }
@@ -6463,12 +8600,21 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from devices.byId",
-                          "data": {
-                            "id": "uuid-device",
-                            "brandId": "uuid-brand",
-                            "modelName": "Steam Deck",
-                            "socId": "uuid-soc"
+                          "id": "example",
+                          "brandId": "example",
+                          "modelName": "example",
+                          "socId": null,
+                          "brand": {
+                            "id": "example",
+                            "name": "example"
+                          },
+                          "soc": {
+                            "id": "example",
+                            "name": "example",
+                            "manufacturer": "example"
+                          },
+                          "_count": {
+                            "listings": 1
                           }
                         }
                       }
@@ -6731,8 +8877,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from emulators.get"
+                          "$ref": "#/components/schemas/MobileEmulatorsOutputSchema"
                         }
                       }
                     }
@@ -6746,14 +8891,27 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from emulators.get",
-                          "data": {
-                            "id": "uuid-emulator",
-                            "name": "RetroArch",
-                            "logo": "retroarch.png"
+                        "data": [
+                          {
+                            "id": "example",
+                            "name": "example",
+                            "logo": null,
+                            "description": null,
+                            "repositoryUrl": null,
+                            "officialUrl": null,
+                            "androidGithubRepoUrl": null,
+                            "systems": [
+                              {
+                                "id": "example",
+                                "name": "example",
+                                "key": null
+                              }
+                            ],
+                            "_count": {
+                              "listings": 1
+                            }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -6872,8 +9030,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from emulators.byId"
+                          "$ref": "#/components/schemas/MobileEmulatorOutputSchema"
                         }
                       }
                     }
@@ -6887,14 +9044,7 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from emulators.byId",
-                          "data": {
-                            "id": "uuid-emulator",
-                            "name": "RetroArch",
-                            "logo": "retroarch.png"
-                          }
-                        }
+                        "data": {}
                       }
                     }
                   }
@@ -9046,8 +11196,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from general.stats"
+                          "$ref": "#/components/schemas/MobileStatsOutputSchema"
                         }
                       }
                     }
@@ -9062,11 +11211,13 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from general.stats",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "totalListings": 1,
+                          "totalPcListings": 1,
+                          "totalReports": 1,
+                          "totalGames": 1,
+                          "totalDevices": 1,
+                          "totalEmulators": 1,
+                          "totalUsers": 1
                         }
                       }
                     }
@@ -9174,8 +11325,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from general.systems"
+                          "$ref": "#/components/schemas/MobileSystemsOutputSchema"
                         }
                       }
                     }
@@ -9189,13 +11339,14 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from general.systems",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                        "data": [
+                          {
+                            "id": "example",
+                            "name": "example",
+                            "key": null,
+                            "tgdbPlatformId": 1
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -9302,8 +11453,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from general.performanceScales"
+                          "$ref": "#/components/schemas/MobilePerformanceScalesOutputSchema"
                         }
                       }
                     }
@@ -9317,13 +11467,13 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from general.performanceScales",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                        "data": [
+                          {
+                            "id": 1,
+                            "label": "example",
+                            "rank": 1
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -9442,8 +11592,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from general.searchSuggestions"
+                          "$ref": "#/components/schemas/SearchSuggestionsOutputSchema"
                         }
                       }
                     }
@@ -9457,13 +11606,13 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from general.searchSuggestions",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                        "data": [
+                          {
+                            "id": "example",
+                            "title": "example",
+                            "type": "example"
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -9570,8 +11719,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from general.trustLevels"
+                          "$ref": "#/components/schemas/TrustLevelsOutputSchema"
                         }
                       }
                     }
@@ -9585,13 +11733,12 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from general.trustLevels",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                        "data": [
+                          {
+                            "name": "example",
+                            "minScore": 1
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -18441,6 +20588,20 @@
           "social"
         ],
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUserSchema"
+              },
+              "example": {
+                "userId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -18572,6 +20733,20 @@
           "social"
         ],
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnfollowUserSchema"
+              },
+              "example": {
+                "userId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -18703,6 +20878,20 @@
           "social"
         ],
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveFollowerSchema"
+              },
+              "example": {
+                "userId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -18833,7 +21022,19 @@
         "tags": [
           "social"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetFollowersSchema schema. See components/schemas/GetFollowersSchema for structure.",
+            "example": "{\"json\":{\"userId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\",\"page\":1,\"limit\":10,\"search\":\"mario\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -18847,8 +21048,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from social.getFollowers"
+                          "$ref": "#/components/schemas/FollowersOutputSchema"
                         }
                       }
                     }
@@ -18862,13 +21062,7 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from social.getFollowers",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
-                        }
+                        "data": {}
                       }
                     }
                   }
@@ -18960,7 +21154,19 @@
         "tags": [
           "social"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetFollowingSchema schema. See components/schemas/GetFollowingSchema for structure.",
+            "example": "{\"json\":{\"userId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\",\"page\":1,\"limit\":10,\"search\":\"mario\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -18974,8 +21180,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from social.getFollowing"
+                          "$ref": "#/components/schemas/FollowingOutputSchema"
                         }
                       }
                     }
@@ -18989,13 +21194,7 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from social.getFollowing",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
-                        }
+                        "data": {}
                       }
                     }
                   }
@@ -19087,7 +21286,19 @@
         "tags": [
           "social"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching FollowUserSchema schema. See components/schemas/FollowUserSchema for structure.",
+            "example": "{\"json\":{\"userId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -19101,8 +21312,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from social.isFollowing"
+                          "$ref": "#/components/schemas/IsFollowingOutputSchema"
                         }
                       }
                     }
@@ -19117,11 +21327,7 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from social.isFollowing",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "isFollowing": false
                         }
                       }
                     }
@@ -19214,7 +21420,19 @@
         "tags": [
           "social"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching FollowUserSchema schema. See components/schemas/FollowUserSchema for structure.",
+            "example": "{\"json\":{\"userId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -19228,8 +21446,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from social.getFollowCounts"
+                          "$ref": "#/components/schemas/FollowCountsOutputSchema"
                         }
                       }
                     }
@@ -19244,11 +21461,8 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from social.getFollowCounts",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "followersCount": 1,
+                          "followingCount": 1
                         }
                       }
                     }
@@ -19341,7 +21555,19 @@
         "tags": [
           "social"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetBulkFollowStatusesSchema schema. See components/schemas/GetBulkFollowStatusesSchema for structure.",
+            "example": "{\"json\":{\"userIds\":[\"00000000-0000-4000-8000-000000000011\",\"00000000-0000-4000-8000-000000000012\"]}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -19355,8 +21581,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from social.getBulkFollowStatuses"
+                          "$ref": "#/components/schemas/BulkFollowStatusesOutputSchema"
                         }
                       }
                     }
@@ -19370,13 +21595,7 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from social.getBulkFollowStatuses",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
-                        }
+                        "data": {}
                       }
                     }
                   }
@@ -19469,6 +21688,20 @@
           "social"
         ],
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendFriendRequestSchema"
+              },
+              "example": {
+                "userId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -19600,6 +21833,21 @@
           "social"
         ],
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespondFriendRequestSchema"
+              },
+              "example": {
+                "requestId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                "accept": false
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -19730,7 +21978,19 @@
         "tags": [
           "social"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetFriendRequestsSchema schema. See components/schemas/GetFriendRequestsSchema for structure.",
+            "example": "{\"json\":{\"direction\":\"example\",\"page\":1,\"limit\":10}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -19861,7 +22121,19 @@
         "tags": [
           "social"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetFriendsSchema schema. See components/schemas/GetFriendsSchema for structure.",
+            "example": "{\"json\":{\"userId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\",\"page\":1,\"limit\":10,\"search\":\"mario\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -19992,7 +22264,19 @@
         "tags": [
           "social"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching FollowUserSchema schema. See components/schemas/FollowUserSchema for structure.",
+            "example": "{\"json\":{\"userId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -20006,8 +22290,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from social.getRelationshipStatus"
+                          "$ref": "#/components/schemas/RelationshipStatusOutputSchema"
                         }
                       }
                     }
@@ -20022,10 +22305,10 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from social.getRelationshipStatus",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                          "isFriend": false,
+                          "pendingRequest": {
+                            "id": "example",
+                            "direction": "example"
                           }
                         }
                       }
@@ -20120,6 +22403,20 @@
           "social"
         ],
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockUserSchema"
+              },
+              "example": {
+                "userId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -20246,6 +22543,20 @@
           "social"
         ],
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnblockUserSchema"
+              },
+              "example": {
+                "userId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              }
+            }
+          },
+          "description": "Input data for mutation procedure."
+        },
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -20371,7 +22682,19 @@
         "tags": [
           "social"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetBlockedUsersSchema schema. See components/schemas/GetBlockedUsersSchema for structure.",
+            "example": "{\"json\":{\"page\":1,\"limit\":10,\"search\":\"mario\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -20502,7 +22825,19 @@
         "tags": [
           "social"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetActivityFeedSchema schema. See components/schemas/GetActivityFeedSchema for structure.",
+            "example": "{\"json\":{\"page\":1,\"limit\":10}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -20634,7 +22969,19 @@
         "tags": [
           "socs"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetSoCsSchema schema. See components/schemas/GetSoCsSchema for structure.",
+            "example": "{\"json\":{\"search\":\"mario\",\"limit\":10,\"page\":1}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -20648,8 +22995,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from socs.get"
+                          "$ref": "#/components/schemas/MobileSoCsOutputSchema"
                         }
                       }
                     }
@@ -20664,10 +23010,26 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from socs.get",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                          "socs": [
+                            {
+                              "id": "example",
+                              "name": "example",
+                              "manufacturer": "example",
+                              "architecture": null,
+                              "processNode": null,
+                              "cpuCores": 1,
+                              "gpuModel": null,
+                              "createdAt": "example"
+                            }
+                          ],
+                          "pagination": {
+                            "total": 1,
+                            "pages": 1,
+                            "page": 1,
+                            "offset": 1,
+                            "limit": 10,
+                            "hasNextPage": false,
+                            "hasPreviousPage": false
                           }
                         }
                       }
@@ -20762,7 +23124,19 @@
         "tags": [
           "socs"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetSoCByIdSchema schema. See components/schemas/GetSoCByIdSchema for structure.",
+            "example": "{\"json\":{\"id\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -20776,8 +23150,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from socs.getById"
+                          "$ref": "#/components/schemas/SoCOutputSchema"
                         }
                       }
                     }
@@ -20792,11 +23165,14 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from socs.getById",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "id": "example",
+                          "name": "example",
+                          "manufacturer": "example",
+                          "architecture": null,
+                          "processNode": null,
+                          "cpuCores": 1,
+                          "gpuModel": null,
+                          "createdAt": "example"
                         }
                       }
                     }
@@ -21674,7 +24050,19 @@
         "tags": [
           "trust"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetUserTrustInfoSchema schema. See components/schemas/GetUserTrustInfoSchema for structure.",
+            "example": "{\"json\":{\"userId\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful tRPC response",
@@ -21688,8 +24076,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from trust.userInfo"
+                          "$ref": "#/components/schemas/UserTrustInfoOutputSchema"
                         }
                       }
                     }
@@ -21704,11 +24091,12 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from trust.userInfo",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
+                          "trustScore": 1,
+                          "trustLevel": {
+                            "name": "example",
+                            "minScore": 1
+                          },
+                          "userName": null
                         }
                       }
                     }

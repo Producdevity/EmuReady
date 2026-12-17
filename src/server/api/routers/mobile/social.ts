@@ -3,6 +3,10 @@ import { BlockedUsersOutputSchema } from '@/features/user-blocks/shared/user-blo
 import { createMutationSuccess, MutationSuccessSchema } from '@/schemas/common'
 import {
   BlockUserSchema,
+  BulkFollowStatusesOutputSchema,
+  FollowCountsOutputSchema,
+  FollowersOutputSchema,
+  FollowingOutputSchema,
   FollowUserSchema,
   GetActivityFeedSchema,
   GetBlockedUsersSchema,
@@ -11,6 +15,8 @@ import {
   GetFollowingSchema,
   GetFriendRequestsSchema,
   GetFriendsSchema,
+  IsFollowingOutputSchema,
+  RelationshipStatusOutputSchema,
   RemoveFollowerSchema,
   RespondFriendRequestSchema,
   SendFriendRequestSchema,
@@ -45,47 +51,60 @@ export const mobileSocialRouter = createMobileTRPCRouter({
       return { success: true }
     }),
 
-  getFollowers: mobilePublicProcedure.input(GetFollowersSchema).query(async ({ ctx, input }) => {
-    const repo = new SocialRepository(ctx.prisma)
-    return repo.getFollowers(
-      input.userId,
-      input.page,
-      input.limit,
-      {
-        requestingUserId: ctx.viewerId ?? undefined,
-        requestingUserRole: ctx.session?.user?.role,
-      },
-      input.search,
-    )
-  }),
+  getFollowers: mobilePublicProcedure
+    .input(GetFollowersSchema)
+    .output(FollowersOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repo = new SocialRepository(ctx.prisma)
+      return repo.getFollowers(
+        input.userId,
+        input.page,
+        input.limit,
+        {
+          requestingUserId: ctx.viewerId ?? undefined,
+          requestingUserRole: ctx.session?.user?.role,
+        },
+        input.search,
+      )
+    }),
 
-  getFollowing: mobilePublicProcedure.input(GetFollowingSchema).query(async ({ ctx, input }) => {
-    const repo = new SocialRepository(ctx.prisma)
-    return repo.getFollowing(
-      input.userId,
-      input.page,
-      input.limit,
-      {
-        requestingUserId: ctx.viewerId ?? undefined,
-        requestingUserRole: ctx.session?.user?.role,
-      },
-      input.search,
-    )
-  }),
+  getFollowing: mobilePublicProcedure
+    .input(GetFollowingSchema)
+    .output(FollowingOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repo = new SocialRepository(ctx.prisma)
+      return repo.getFollowing(
+        input.userId,
+        input.page,
+        input.limit,
+        {
+          requestingUserId: ctx.viewerId ?? undefined,
+          requestingUserRole: ctx.session?.user?.role,
+        },
+        input.search,
+      )
+    }),
 
-  isFollowing: mobilePublicProcedure.input(FollowUserSchema).query(async ({ ctx, input }) => {
-    if (!ctx.session?.user?.id) return { isFollowing: false }
-    const repo = new SocialRepository(ctx.prisma)
-    return { isFollowing: await repo.isFollowing(ctx.session.user.id, input.userId) }
-  }),
+  isFollowing: mobilePublicProcedure
+    .input(FollowUserSchema)
+    .output(IsFollowingOutputSchema)
+    .query(async ({ ctx, input }) => {
+      if (!ctx.session?.user?.id) return { isFollowing: false }
+      const repo = new SocialRepository(ctx.prisma)
+      return { isFollowing: await repo.isFollowing(ctx.session.user.id, input.userId) }
+    }),
 
-  getFollowCounts: mobilePublicProcedure.input(FollowUserSchema).query(async ({ ctx, input }) => {
-    const repo = new SocialRepository(ctx.prisma)
-    return repo.getFollowCounts(input.userId)
-  }),
+  getFollowCounts: mobilePublicProcedure
+    .input(FollowUserSchema)
+    .output(FollowCountsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repo = new SocialRepository(ctx.prisma)
+      return repo.getFollowCounts(input.userId)
+    }),
 
   getBulkFollowStatuses: mobilePublicProcedure
     .input(GetBulkFollowStatusesSchema)
+    .output(BulkFollowStatusesOutputSchema)
     .query(async ({ ctx, input }) => {
       if (!ctx.session?.user?.id) return { statuses: {} }
       const repo = new SocialRepository(ctx.prisma)
@@ -132,6 +151,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
 
   getRelationshipStatus: mobilePublicProcedure
     .input(FollowUserSchema)
+    .output(RelationshipStatusOutputSchema)
     .query(async ({ ctx, input }) => {
       if (!ctx.session?.user?.id) {
         return { isFriend: false, pendingRequest: null }

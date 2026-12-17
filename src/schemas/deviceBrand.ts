@@ -27,6 +27,19 @@ export const UpdateDeviceBrandSchema = z.object({
 
 export const DeleteDeviceBrandSchema = z.object({ id: z.uuid() })
 
+export const DeviceBrandRefSchema = z.object({ id: z.string(), name: z.string() })
+
+export const DeviceBrandSchema = DeviceBrandRefSchema.extend({ createdAt: z.date() })
+
+export const DeviceBrandWithCountsSchema = DeviceBrandSchema.extend({
+  _count: z.object({ devices: z.number().int() }),
+})
+
+export const DeviceBrandsOutputSchema = z.array(DeviceBrandWithCountsSchema)
+export const DeviceBrandOutputSchema = DeviceBrandSchema
+export const DeviceBrandWithCountsOutputSchema = DeviceBrandWithCountsSchema
+export const DeviceBrandRefsOutputSchema = z.array(DeviceBrandRefSchema)
+
 export type GetDeviceBrandsInput = z.input<typeof GetDeviceBrandsSchema>
 export type CreateDeviceBrandInput = z.infer<typeof CreateDeviceBrandSchema>
 export type UpdateDeviceBrandInput = z.infer<typeof UpdateDeviceBrandSchema>

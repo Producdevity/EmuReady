@@ -5,6 +5,8 @@ import {
   CreateSystemSchema,
   UpdateSystemSchema,
   DeleteSystemSchema,
+  SystemOutputSchema,
+  SystemsOutputSchema,
 } from '@/schemas/system'
 import {
   createTRPCRouter,
@@ -15,16 +17,22 @@ import {
 import { SystemsRepository } from '@/server/repositories/systems.repository'
 
 export const systemsRouter = createTRPCRouter({
-  get: publicProcedure.input(GetSystemsSchema).query(async ({ ctx, input }) => {
-    const repository = new SystemsRepository(ctx.prisma)
-    return repository.list(input ?? {})
-  }),
+  get: publicProcedure
+    .input(GetSystemsSchema)
+    .output(SystemsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new SystemsRepository(ctx.prisma)
+      return repository.list(input ?? {})
+    }),
 
-  byId: publicProcedure.input(GetSystemByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new SystemsRepository(ctx.prisma)
-    const system = await repository.byId(input.id)
-    return system ?? ResourceError.system.notFound()
-  }),
+  byId: publicProcedure
+    .input(GetSystemByIdSchema)
+    .output(SystemOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new SystemsRepository(ctx.prisma)
+      const system = await repository.byIdWithApprovedGames(input.id)
+      return system ?? ResourceError.system.notFound()
+    }),
 
   create: manageSystemsProcedure.input(CreateSystemSchema).mutation(async ({ ctx, input }) => {
     const repository = new SystemsRepository(ctx.prisma)

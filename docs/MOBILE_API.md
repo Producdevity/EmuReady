@@ -880,7 +880,8 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Path**: `/social.follow`
 - **Description**: follow - social
 - **Tags**: social
-
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
 #### 44. **unfollow**
@@ -888,7 +889,8 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Path**: `/social.unfollow`
 - **Description**: unfollow - social
 - **Tags**: social
-
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
 #### 45. **removeFollower**
@@ -896,7 +898,8 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Path**: `/social.removeFollower`
 - **Description**: removeFollower - social
 - **Tags**: social
-
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
 #### 46. **sendFriendRequest**
@@ -904,7 +907,8 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Path**: `/social.sendFriendRequest`
 - **Description**: sendFriendRequest - social
 - **Tags**: social
-
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
 #### 47. **respondFriendRequest**
@@ -912,7 +916,8 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Path**: `/social.respondFriendRequest`
 - **Description**: respondFriendRequest - social
 - **Tags**: social
-
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
 #### 48. **getFriendRequests**
@@ -936,7 +941,8 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Path**: `/social.blockUser`
 - **Description**: blockUser - social
 - **Tags**: social
-
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
 #### 51. **unblockUser**
@@ -944,7 +950,8 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 - **Path**: `/social.unblockUser`
 - **Description**: unblockUser - social
 - **Tags**: social
-
+- **Request Body**: JSON object required
+- **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
 #### 52. **getBlockedUsers**

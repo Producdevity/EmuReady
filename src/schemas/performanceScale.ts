@@ -36,6 +36,24 @@ export const DeletePerformanceScaleSchema = z
     path: ['replacementId'],
   })
 
+export const PerformanceScaleSchema = z.object({
+  id: z.number().int(),
+  label: z.string(),
+  rank: z.number().int(),
+  description: z.string().nullable(),
+})
+
+export const PerformanceScalesOutputSchema = z.array(PerformanceScaleSchema)
+export const PerformanceScalesWithCountsOutputSchema = z.array(
+  PerformanceScaleSchema.extend({
+    _count: z.object({ listings: z.number().int(), pcListings: z.number().int() }),
+  }),
+)
+export const PerformanceScaleOutputSchema = PerformanceScaleSchema
+export const MobilePerformanceScalesOutputSchema = z.array(
+  PerformanceScaleSchema.pick({ id: true, label: true, rank: true }),
+)
+
 export type GetPerformanceScalesInput = z.input<typeof GetPerformanceScalesSchema>
 export type CreatePerformanceScaleInput = z.infer<typeof CreatePerformanceScaleSchema>
 export type UpdatePerformanceScaleInput = z.infer<typeof UpdatePerformanceScaleSchema>

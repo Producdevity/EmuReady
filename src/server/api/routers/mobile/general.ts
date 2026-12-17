@@ -1,4 +1,12 @@
-import { SearchSuggestionsSchema } from '@/schemas/mobile'
+import { TRUST_LEVELS } from '@/lib/trust/config'
+import {
+  MobileStatsOutputSchema,
+  SearchSuggestionsOutputSchema,
+  SearchSuggestionsSchema,
+} from '@/schemas/mobile'
+import { MobilePerformanceScalesOutputSchema } from '@/schemas/performanceScale'
+import { MobileSystemsOutputSchema } from '@/schemas/system'
+import { TrustLevelsOutputSchema } from '@/schemas/trust'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 import { ApprovalStatus } from '@orm/client'
 
@@ -6,7 +14,7 @@ export const mobileGeneralRouter = createMobileTRPCRouter({
   /**
    * Get app statistics
    */
-  stats: mobilePublicProcedure.query(async ({ ctx }) => {
+  stats: mobilePublicProcedure.output(MobileStatsOutputSchema).query(async ({ ctx }) => {
     const [totalListings, totalPcListings, totalGames, totalDevices, totalEmulators, totalUsers] =
       await Promise.all([
         ctx.prisma.listing.count({ where: { status: ApprovalStatus.APPROVED } }),
@@ -33,7 +41,7 @@ export const mobileGeneralRouter = createMobileTRPCRouter({
   /**
    * Get all systems
    */
-  systems: mobilePublicProcedure.query(async ({ ctx }) => {
+  systems: mobilePublicProcedure.output(MobileSystemsOutputSchema).query(async ({ ctx }) => {
     return await ctx.prisma.system.findMany({
       select: { id: true, name: true, key: true, tgdbPlatformId: true },
       orderBy: { name: 'asc' },
@@ -43,18 +51,21 @@ export const mobileGeneralRouter = createMobileTRPCRouter({
   /**
    * Get performance scales
    */
-  performanceScales: mobilePublicProcedure.query(async ({ ctx }) => {
-    return await ctx.prisma.performanceScale.findMany({
-      select: { id: true, label: true, rank: true },
-      orderBy: { rank: 'asc' },
-    })
-  }),
+  performanceScales: mobilePublicProcedure
+    .output(MobilePerformanceScalesOutputSchema)
+    .query(async ({ ctx }) => {
+      return await ctx.prisma.performanceScale.findMany({
+        select: { id: true, label: true, rank: true },
+        orderBy: { rank: 'asc' },
+      })
+    }),
 
   /**
    * Get search suggestions
    */
   searchSuggestions: mobilePublicProcedure
     .input(SearchSuggestionsSchema)
+    .output(SearchSuggestionsOutputSchema)
     .query(async ({ ctx, input }) => {
       const { query, limit } = input
 
@@ -137,8 +148,7 @@ export const mobileGeneralRouter = createMobileTRPCRouter({
   /**
    * Get trust levels (for mobile trust system integration)
    */
-  trustLevels: mobilePublicProcedure.query(async () => {
-    const { TRUST_LEVELS } = await import('@/lib/trust/config')
-    return TRUST_LEVELS
+  trustLevels: mobilePublicProcedure.output(TrustLevelsOutputSchema).query(() => {
+    return [...TRUST_LEVELS]
   }),
 })

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
-import { refinePaginationOffset } from '@/schemas/pagination'
+import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
+import { Role } from '@orm'
 
 export const FollowUserSchema = z.object({
   userId: z.uuid(),
@@ -89,3 +90,47 @@ export const GetBlockedUsersSchema = z
     search: z.string().max(100).optional(),
   })
   .superRefine(refinePaginationOffset)
+
+const SocialUserSchema = z.object({
+  id: z.string(),
+  name: z.string().nullable(),
+  profileImage: z.string().nullable(),
+  role: z.enum(Role),
+  trustScore: z.number().int(),
+})
+
+const HiddenListSchema = z.object({ visibility: z.literal('hidden') })
+
+export const FollowersOutputSchema = z.discriminatedUnion('visibility', [
+  HiddenListSchema,
+  z.object({
+    visibility: z.literal('visible'),
+    items: z.array(z.object({ id: z.string(), createdAt: z.date(), follower: SocialUserSchema })),
+    pagination: PaginationResultSchema,
+  }),
+])
+
+export const FollowingOutputSchema = z.discriminatedUnion('visibility', [
+  HiddenListSchema,
+  z.object({
+    visibility: z.literal('visible'),
+    items: z.array(z.object({ id: z.string(), createdAt: z.date(), following: SocialUserSchema })),
+    pagination: PaginationResultSchema,
+  }),
+])
+
+export const IsFollowingOutputSchema = z.object({ isFollowing: z.boolean() })
+
+export const FollowCountsOutputSchema = z.object({
+  followersCount: z.number().int(),
+  followingCount: z.number().int(),
+})
+
+export const BulkFollowStatusesOutputSchema = z.object({
+  statuses: z.record(z.string(), z.boolean()),
+})
+
+export const RelationshipStatusOutputSchema = z.object({
+  isFriend: z.boolean(),
+  pendingRequest: z.object({ id: z.string(), direction: z.enum(['sent', 'received']) }).nullable(),
+})

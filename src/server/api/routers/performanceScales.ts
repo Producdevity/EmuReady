@@ -2,6 +2,9 @@ import { ResourceError } from '@/lib/errors'
 import {
   GetPerformanceScalesSchema,
   GetPerformanceScaleByIdSchema,
+  PerformanceScaleOutputSchema,
+  PerformanceScalesOutputSchema,
+  PerformanceScalesWithCountsOutputSchema,
   CreatePerformanceScaleSchema,
   UpdatePerformanceScaleSchema,
   DeletePerformanceScaleSchema,
@@ -20,21 +23,30 @@ export const performanceScalesRouter = createTRPCRouter({
     return repository.stats()
   }),
 
-  get: publicProcedure.input(GetPerformanceScalesSchema).query(async ({ ctx, input }) => {
-    const repository = new PerformanceScalesRepository(ctx.prisma)
-    return repository.list(input ?? {})
-  }),
+  get: publicProcedure
+    .input(GetPerformanceScalesSchema)
+    .output(PerformanceScalesOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new PerformanceScalesRepository(ctx.prisma)
+      return repository.list(input ?? {})
+    }),
 
-  getWithCounts: publicProcedure.input(GetPerformanceScalesSchema).query(async ({ ctx, input }) => {
-    const repository = new PerformanceScalesRepository(ctx.prisma)
-    return repository.listWithCounts(input ?? {})
-  }),
+  getWithCounts: publicProcedure
+    .input(GetPerformanceScalesSchema)
+    .output(PerformanceScalesWithCountsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new PerformanceScalesRepository(ctx.prisma)
+      return repository.listWithCounts(input ?? {})
+    }),
 
-  byId: publicProcedure.input(GetPerformanceScaleByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new PerformanceScalesRepository(ctx.prisma)
-    const scale = await repository.byNumericId(input.id)
-    return scale ? scale : ResourceError.performanceScale.notFound()
-  }),
+  byId: publicProcedure
+    .input(GetPerformanceScaleByIdSchema)
+    .output(PerformanceScaleOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new PerformanceScalesRepository(ctx.prisma)
+      const scale = await repository.byNumericId(input.id)
+      return scale ? scale : ResourceError.performanceScale.notFound()
+    }),
 
   create: manageSystemsProcedure
     .input(CreatePerformanceScaleSchema)
