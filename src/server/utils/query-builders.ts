@@ -76,11 +76,9 @@ export function buildSearchFilter(
   const trimmedSearch = searchTerm.trim()
   const searchConditions: SearchCondition[] = []
 
-  // For multi-word searches, ensure all words are present
   if (trimmedSearch.includes(' ')) {
     const words = trimmedSearch.split(/\s+/).filter((word) => word.length >= 2)
 
-    // Each field should contain all words
     fields.forEach((field) => {
       const condition = {
         AND: words.map((word) => createNestedContains(field, word)),
@@ -88,7 +86,6 @@ export function buildSearchFilter(
       searchConditions.push(condition)
     })
   } else {
-    // Simple single-word search
     fields.forEach((field) => {
       searchConditions.push(createNestedContains(field, trimmedSearch))
     })
@@ -97,10 +94,6 @@ export function buildSearchFilter(
   return searchConditions.length > 0 ? searchConditions : undefined
 }
 
-/**
- * Create nested contains condition for dot-notation fields
- * e.g., 'user.name' becomes { user: { name: { contains: value } } }
- */
 function createNestedContains(field: string, value: string): SearchCondition {
   const parts = field.split('.')
   let condition: Record<string, unknown> = {
@@ -108,7 +101,6 @@ function createNestedContains(field: string, value: string): SearchCondition {
     mode: 'insensitive',
   }
 
-  // Build nested structure from right to left
   for (let i = parts.length - 1; i >= 0; i--) {
     condition = { [parts[i]]: condition }
   }
@@ -130,10 +122,6 @@ export function buildArrayFilter<T>(
   return !values || values.length === 0 ? undefined : { [fieldName]: { in: values } }
 }
 
-/**
- * Checks if a user has an active ban (shadow or explicit).
- * Used to block banned users from performing actions like voting.
- */
 export async function isUserBanned(
   prisma: PrismaClient | Prisma.TransactionClient,
   userId: string,

@@ -51,7 +51,6 @@ function authorScope(filters: ReportListFilters): string | undefined {
   return filters.myListings ? filters.userId : undefined
 }
 
-/** Conditions every report list applies: catalog filters, visibility, blocks and search. */
 function sharedConditions(filters: ReportListFilters, hiddenUserIds: readonly string[]) {
   const authorId = authorScope(filters)
   return [

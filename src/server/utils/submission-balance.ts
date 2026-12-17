@@ -1,11 +1,3 @@
-/**
- * Utility functions for checking user submission balance.
- *
- * Users can only add a limited number of games compared to their total listings.
- * This encourages users to contribute compatibility reports rather than just adding games.
- * AUTHOR role and above are exempt from this limit.
- */
-
 import { GAME_SUBMISSION_LIMITS } from '@/data/constants'
 import { type PrismaClient } from '@orm/client'
 
@@ -33,7 +25,6 @@ export async function getSubmissionBalance(
   const buffer = GAME_SUBMISSION_LIMITS.BUFFER
   const difference = gamesCount - totalListingsCount
 
-  // User can submit if their games count doesn't exceed listings + buffer
   const canSubmitGame = difference < buffer
   const reportsNeeded = canSubmitGame ? 0 : difference - buffer + 1
 

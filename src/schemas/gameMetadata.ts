@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-// Schema for external game IDs stored in the metadata field
 export const GameMetadataSchema = z.object({
   tgdbId: z.number().optional(),
   rawgId: z.number().optional(),

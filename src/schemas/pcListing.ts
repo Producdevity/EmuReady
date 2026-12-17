@@ -230,7 +230,7 @@ export const UpdatePcPresetSchema = z.object({
 export const DeletePcPresetSchema = z.object({ id: z.uuid() })
 
 export const GetPcPresetsSchema = z.object({
-  userId: z.uuid().optional(), // For admin access
+  userId: z.uuid().optional(),
 })
 
 export const CreatePcListingCommentSchema = CreatePcCommentSchema.extend({

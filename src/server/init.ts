@@ -1,10 +1,4 @@
-/**
- * Server-side initialization that runs once on startup
- * This file should be imported at the top of instrumentation.ts
- *
- * Services are initialized with retry logic to handle transient failures.
- * If a service fails to initialize, it will be retried on next access.
- */
+/** Imported at the top of instrumentation.ts. A service that fails to initialize is retried on next access. */
 
 import { startNotificationWorker } from '@/features/notifications/server/worker/notification.worker'
 import { logger } from '@/lib/logger'
@@ -51,19 +45,15 @@ function startNotifications(): void {
 async function initSwitchGameServiceWithRetry(): Promise<boolean> {
   const status = serviceStatus.switchGame
 
-  // Skip if already initialized
   if (status.initialized) return true
 
-  // Skip if we've exceeded max retries recently
   if (status.failureCount >= MAX_RETRY_ATTEMPTS) {
     const timeSinceLastAttempt = status.lastAttempt
       ? Date.now() - status.lastAttempt.getTime()
       : Infinity
 
-    // Only retry after delay if we've failed too many times
     if (timeSinceLastAttempt < RETRY_DELAY_MS) return false
 
-    // Reset failure count after delay for another round of attempts
     status.failureCount = 0
   }
 
