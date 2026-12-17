@@ -43,3 +43,9 @@ export const DeviceBrandRefsOutputSchema = z.array(DeviceBrandRefSchema)
 export type GetDeviceBrandsInput = z.input<typeof GetDeviceBrandsSchema>
 export type CreateDeviceBrandInput = z.infer<typeof CreateDeviceBrandSchema>
 export type UpdateDeviceBrandInput = z.infer<typeof UpdateDeviceBrandSchema>
+
+export const DeviceBrandStatsOutputSchema = z.object({
+  total: z.number().int(),
+  withDevices: z.number().int(),
+  withoutDevices: z.number().int(),
+})

@@ -313,3 +313,18 @@ describe('writing SoCs', () => {
     expect(await repository.existsByName(`${prefix}-del-used`, used.id)).toBe(false)
   })
 })
+
+describe('SoC statistics', () => {
+  it('counts SoCs with and without devices', async () => {
+    const before = await repository.stats()
+    const withDevice = await createSoc('stats-with')
+    await createSoc('stats-without')
+    await fixtures.createDevice({ socId: withDevice.id })
+
+    const after = await repository.stats()
+
+    expect(after.withDevices - before.withDevices).toBe(1)
+    expect(after.withoutDevices - before.withoutDevices).toBe(1)
+    expect(after.total - before.total).toBe(2)
+  })
+})

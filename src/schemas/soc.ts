@@ -85,6 +85,11 @@ export const SoCOptionsOutputSchema = z.object({
 })
 export const SoCOptionListOutputSchema = z.array(SoCOptionSchema)
 export const SoCOutputSchema = SoCSchema
+export const SoCStatsOutputSchema = z.object({
+  total: z.number().int(),
+  withDevices: z.number().int(),
+  withoutDevices: z.number().int(),
+})
 export const SoCManufacturersOutputSchema = z.array(z.string())
 
 export type GetSoCsInput = z.input<typeof GetSoCsSchema>

@@ -229,7 +229,7 @@ describe('preserved stored integer contracts', () => {
         where: { id: value },
       })
       database.performanceScale.create.mockResolvedValue(scale)
-      expect(await performance.create({ label: 'Test', rank: value })).toEqual(scale)
+      expect(await performance.create({ label: 'Test', rank: value })).toEqual({ id: value })
       expect(database.performanceScale.create).toHaveBeenCalledWith({
         data: { label: 'Test', rank: value },
       })

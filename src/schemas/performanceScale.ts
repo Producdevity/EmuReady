@@ -50,6 +50,11 @@ export const PerformanceScalesWithCountsOutputSchema = z.array(
   }),
 )
 export const PerformanceScaleOutputSchema = PerformanceScaleSchema
+export const PerformanceScaleStatsOutputSchema = z.object({
+  total: z.number().int(),
+  withListings: z.number().int(),
+  withoutListings: z.number().int(),
+})
 export const MobilePerformanceScalesOutputSchema = z.array(
   PerformanceScaleSchema.pick({ id: true, label: true, rank: true }),
 )

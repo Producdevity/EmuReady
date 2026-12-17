@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { appRouter } from './root'
 
 const ROUTERS_WITH_OUTPUT_CONTRACTS = [
+  'deviceBrands',
   'devices',
   'emulators',
   'games',
@@ -9,7 +10,9 @@ const ROUTERS_WITH_OUTPUT_CONTRACTS = [
   'listings',
   'pcListingReports',
   'pcListings',
+  'performanceScales',
   'social',
+  'socs',
   'systems',
   'mobile.devices',
   'mobile.emulators',

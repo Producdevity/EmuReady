@@ -137,6 +137,14 @@ export class SoCsRepository extends BaseRepository {
     await this.handleDatabaseOperation(() => this.prisma.soC.delete({ where: { id } }), 'SoC')
   }
 
+  async stats(): Promise<{ total: number; withDevices: number; withoutDevices: number }> {
+    const [withDevices, withoutDevices] = await Promise.all([
+      this.prisma.soC.count({ where: { devices: { some: {} } } }),
+      this.prisma.soC.count({ where: { devices: { none: {} } } }),
+    ])
+    return { total: withDevices + withoutDevices, withDevices, withoutDevices }
+  }
+
   async count(filters: SoCFilters = {}): Promise<number> {
     return this.prisma.soC.count({ where: this.buildWhere(filters) })
   }
