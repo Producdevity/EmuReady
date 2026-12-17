@@ -45,12 +45,10 @@ export function TGDBImageSelector(props: Props) {
   const [useCustomUrl, setUseCustomUrl] = useState(false)
   const [customUrl, setCustomUrl] = useState('')
 
-  // Debounced search to avoid API spam
   const debouncedSearchTerm = useDebouncedValue(searchTerm, 300)
 
   const getSearchQuery = () => {
     const baseQuery = { query: debouncedSearchTerm }
-    // Only add platformId if it's a valid number greater than 0
     return props.tgdbPlatformId && props.tgdbPlatformId > 0
       ? { ...baseQuery, tgdbPlatformId: props.tgdbPlatformId }
       : baseQuery
@@ -78,7 +76,6 @@ export function TGDBImageSelector(props: Props) {
       })
   }, [searchQuery.data, includeAllTypes])
 
-  // Handle search errors
   useEffect(() => {
     if (!searchQuery.error || !onError) return
     onError(searchQuery.error.message || 'Failed to search for images')
@@ -106,7 +103,7 @@ export function TGDBImageSelector(props: Props) {
   }
 
   const handlePreviewImage = (ev: MouseEvent<HTMLButtonElement>, image: GameImageOption) => {
-    ev.stopPropagation() // Prevent selecting the image when clicking preview
+    ev.stopPropagation()
     ev.preventDefault()
     setPreviewImage(image)
   }
@@ -126,12 +123,10 @@ export function TGDBImageSelector(props: Props) {
   const handleToggleCustomUrl = (checked: boolean) => {
     setUseCustomUrl(checked)
 
-    // If switching to custom URL, and we have an existing selection, populate the field
     if (checked && selectedImage) {
       setCustomUrl(selectedImage.url)
     }
 
-    // If switching back to TGDB search, and we have a custom URL, create a custom image option
     if (!checked && customUrl.trim()) {
       applyCustomUrl()
     }
@@ -140,7 +135,6 @@ export function TGDBImageSelector(props: Props) {
   const applyCustomUrl = () => {
     if (!customUrl.trim()) return
 
-    // Create a custom image object
     const customImage: GameImageOption = {
       id: 'custom-url',
       url: customUrl,

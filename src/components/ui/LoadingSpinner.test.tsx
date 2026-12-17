@@ -8,8 +8,8 @@ describe('LoadingSpinner', () => {
 
     const svgElement = container.querySelector('svg')!
     expect(svgElement).toBeInTheDocument()
-    expect(svgElement).toHaveClass('h-8', 'w-8') // md size by default
-    expect(svgElement).toHaveClass('animate-spin') // default animation
+    expect(svgElement).toHaveClass('h-8', 'w-8')
+    expect(svgElement).toHaveClass('animate-spin')
   })
 
   it('renders with small size', () => {
@@ -35,7 +35,6 @@ describe('LoadingSpinner', () => {
   it('does not render text when not provided', () => {
     render(<LoadingSpinner />)
 
-    // Should not have any text content
     expect(screen.queryByText(/loading/i)).not.toBeInTheDocument()
   })
 
@@ -45,11 +44,9 @@ describe('LoadingSpinner', () => {
     const svgElement = container.querySelector('svg')!
     expect(svgElement).toHaveAttribute('viewBox', '0 0 24 24')
 
-    // should be exactly two circles
     const circles = container.querySelectorAll('circle')
     expect(circles).toHaveLength(2)
 
-    // The component actually uses circles, not a path
     const paths = container.querySelectorAll('path')
     expect(paths).toHaveLength(0)
   })

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 const sizeClasses = {
   sm: 'h-8 text-xs pointer-coarse:h-11 pointer-coarse:text-sm',
-  md: 'h-11 text-sm', // Match the height of other filter elements
+  md: 'h-11 text-sm',
   lg: 'h-12 text-base',
 }
 

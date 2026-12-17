@@ -30,15 +30,12 @@ export function RawgImageSelector(props: Props) {
   const [useCustomUrl, setUseCustomUrl] = useState(false)
   const [customUrl, setCustomUrl] = useState('')
 
-  // Create a combined search query that includes the game title and system name if available
   const getSearchQuery = () => {
     if (!debouncedSearchTerm) return ''
 
     const query = debouncedSearchTerm.trim()
 
-    // If system name is provided, append it to improve search accuracy
     if (props.systemName) {
-      // Don't add system name if it's already part of the search term
       if (!query.toLowerCase().includes(props.systemName.toLowerCase())) {
         return `${query} ${props.systemName}`
       }
@@ -47,7 +44,6 @@ export function RawgImageSelector(props: Props) {
     return query
   }
 
-  // Debounced search to avoid API spam
   const debouncedSearchTerm = useDebouncedValue(searchTerm, 300)
 
   const searchQuery = api.rawg.searchGameImages.useQuery(
@@ -72,7 +68,6 @@ export function RawgImageSelector(props: Props) {
     [searchQuery.data],
   )
 
-  // Handle search errors
   useEffect(() => {
     if (searchQuery.error && onError) {
       onError(searchQuery.error.message || 'Failed to search for images')
@@ -98,7 +93,7 @@ export function RawgImageSelector(props: Props) {
   }
 
   const handlePreviewImage = (ev: MouseEvent, image: GameImageOption) => {
-    ev.stopPropagation() // Prevent selecting the image when clicking preview
+    ev.stopPropagation()
     setPreviewImage(image)
   }
 
@@ -109,7 +104,6 @@ export function RawgImageSelector(props: Props) {
   const handleToggleScreenshots = (checked: boolean) => {
     setIncludeScreenshots(checked)
     if (searchTerm.trim().length >= 2) {
-      // Re-fetch results with the new setting
       searchQuery.refetch().catch(console.error)
     }
   }
@@ -124,12 +118,10 @@ export function RawgImageSelector(props: Props) {
   const handleToggleCustomUrl = (checked: boolean) => {
     setUseCustomUrl(checked)
 
-    // If switching to custom URL, and we have an existing selection, populate the field
     if (checked && selectedImage) {
       setCustomUrl(selectedImage.url)
     }
 
-    // If switching back to RAWG search, and we have a custom URL, create a custom image option
     if (!checked && customUrl.trim()) {
       applyCustomUrl()
     }
@@ -137,7 +129,6 @@ export function RawgImageSelector(props: Props) {
 
   const applyCustomUrl = () => {
     if (!customUrl.trim()) return
-    // Create a custom image object
     const customImage: GameImageOption = {
       id: 'custom-url',
       url: customUrl,
@@ -315,10 +306,7 @@ export function RawgImageSelector(props: Props) {
                                 Screenshot
                               </span>
                             )}
-                            <span
-                              className="text-xs truncate"
-                              title={image.gameName} // Tooltip for full game name
-                            >
+                            <span className="text-xs truncate" title={image.gameName}>
                               {image.gameName}
                             </span>
                           </div>

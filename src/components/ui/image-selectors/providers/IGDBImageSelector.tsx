@@ -41,10 +41,8 @@ export function IGDBImageSelector(props: Props) {
   const [previewImage, setPreviewImage] = useState<IGDBImage | null>(null)
   const [selectedGameId, setSelectedGameId] = useState<number | null>(props.igdbGameId ?? null)
 
-  // Debounced search to avoid API spam
   const debouncedSearchTerm = useDebouncedValue(searchTerm, 300)
 
-  // Search for games
   const searchQuery = api.igdb.searchGames.useQuery(
     { query: debouncedSearchTerm, limit: 10 },
     {
@@ -53,7 +51,6 @@ export function IGDBImageSelector(props: Props) {
     },
   )
 
-  // Get images for selected game
   const imagesQuery = api.igdb.getGameImages.useQuery(
     { gameId: selectedGameId! },
     {
@@ -76,13 +73,11 @@ export function IGDBImageSelector(props: Props) {
 
   const allImages = selectedGameId ? (imagesQuery.data ?? []) : []
 
-  // Handle search errors
   useEffect(() => {
     if (!searchQuery.error || !onError) return
     onError(searchQuery.error.message || 'Failed to search for games')
   }, [searchQuery.error, onError])
 
-  // Handle images fetch errors
   useEffect(() => {
     if (!imagesQuery.error || !onError) return
     onError(imagesQuery.error.message || 'Failed to fetch game images')

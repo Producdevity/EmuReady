@@ -9,10 +9,6 @@ interface Props {
   className?: string
 }
 
-/**
- * Client component that renders dates with proper localization
- * Prevents hydration mismatches by rendering English first, then user's locale
- */
 export function LocalizedDate(props: Props) {
   const mounted = useMounted()
   const locale = mounted ? getLocale() : localeMap.en
@@ -26,7 +22,7 @@ export function LocalizedDate(props: Props) {
       aria-label={formatted}
       dateTime={dateObj.toISOString()}
       className={props.className}
-      suppressHydrationWarning // handle any edge cases
+      suppressHydrationWarning
     >
       {formatted}
     </time>

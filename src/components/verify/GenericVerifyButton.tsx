@@ -48,7 +48,6 @@ export default function GenericVerifyButton(props: Props) {
   const isPcListing = props.type === 'pcListing'
   const reportName = isPcListing ? 'PC report' : 'handheld report'
 
-  // Regular listings mutations
   const verifyListingMutation = api.listings.verifyListing.useMutation({
     onSuccess: () => {
       toast.success('Report verified')
@@ -72,7 +71,6 @@ export default function GenericVerifyButton(props: Props) {
     },
   })
 
-  // PC listings mutations
   const verifyPcListingMutation = api.pcListings.verify.useMutation({
     onSuccess: () => {
       toast.success('Report verified')
