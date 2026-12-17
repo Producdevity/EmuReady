@@ -15,7 +15,7 @@ function PrivacyPolicyPage() {
         <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-8">Privacy Policy</h1>
 
         <p className="text-gray-600 dark:text-gray-400 mb-8">
-          <strong>Last updated:</strong> December 13, 2026
+          <strong>Last updated:</strong> December 17, 2026
         </p>
 
         <div className="space-y-8">
@@ -248,7 +248,8 @@ function PrivacyPolicyPage() {
                 <strong>Correction:</strong> Update or correct inaccurate information
               </li>
               <li>
-                <strong>Deletion:</strong> Request deletion of your account and associated data
+                <strong>Deletion:</strong> Delete your account and associated data. Your
+                Compatibility Reports stay on EmuReady without your name (see Data Retention).
               </li>
               <li>
                 <strong>Portability:</strong> Export your data in a common format
@@ -308,8 +309,11 @@ function PrivacyPolicyPage() {
               We retain your personal information for as long as necessary to provide our services
               and comply with legal obligations. Account data is retained while your account is
               active. You can request deletion of your account and associated data at any time
-              through your account settings or by contacting us. Some information may be retained in
-              anonymized form for analytics purposes.
+              through your account settings or by contacting us. When you delete your account, we
+              delete your profile, comments and votes. Your Compatibility Reports stay available
+              without your name, because other players rely on them. Notes you wrote in a report are
+              kept as written; if they contain personal details, contact us and we will remove them.
+              Some information may be retained in anonymized form for analytics purposes.
             </p>
           </section>
 
