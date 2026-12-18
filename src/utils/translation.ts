@@ -178,7 +178,7 @@ async function translateBySegments({
   return anyTranslated ? translatedSegments.join('') : null
 }
 
-export function getUserLocale(): string {
+function getUserLocale(): string {
   const locale = typeof navigator !== 'undefined' ? navigator.language.split('-')[0] : 'en'
   return SUPPORTED_LANGUAGE_CODES.has(locale) ? locale : 'en'
 }

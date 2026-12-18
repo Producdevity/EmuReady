@@ -3,7 +3,7 @@ import { CHAR_LIMITS, PAGINATION } from '@/data/constants'
 import { PublicAuthorSchema } from '@/schemas/common'
 import { Role } from '@orm'
 
-export const ReportCommentContentSchema = z.string().trim().min(1).max(CHAR_LIMITS.COMMENT)
+const ReportCommentContentSchema = z.string().trim().min(1).max(CHAR_LIMITS.COMMENT)
 
 export const CommentSortSchema = z.enum(['newest', 'oldest', 'popular'])
 
@@ -59,7 +59,7 @@ export const UnpinnedCommentResultSchema = z.object({ success: z.literal(true) }
 
 export const DeletedCommentSchema = z.object({ id: z.uuid() })
 
-export const CommentAuthorSchema = PublicAuthorSchema.extend({ role: z.enum(Role) })
+const CommentAuthorSchema = PublicAuthorSchema.extend({ role: z.enum(Role) })
 
 const CommentFields = {
   id: z.uuid(),

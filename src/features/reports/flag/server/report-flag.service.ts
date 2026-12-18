@@ -63,7 +63,7 @@ function reporterTrustAction(status: ReportStatus) {
   return null
 }
 
-export class ReportFlagService<Flag, ModerationFlag> {
+class ReportFlagService<Flag, ModerationFlag> {
   constructor(
     private readonly store: ReportFlagStore<Flag, ModerationFlag>,
     private readonly reconcileRejectionTrust: RejectionTrustReconciler,

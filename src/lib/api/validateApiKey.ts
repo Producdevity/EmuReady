@@ -3,7 +3,7 @@ import { prisma } from '@/server/db'
 import { ApiAccessService } from '@/server/services/api-access.service'
 import type { NextRequest } from 'next/server'
 
-export function extractApiKeyFromRequest(request: NextRequest): string | null {
+function extractApiKeyFromRequest(request: NextRequest): string | null {
   const xApiKey = request.headers.get('x-api-key')
   if (xApiKey) return xApiKey.trim()
 

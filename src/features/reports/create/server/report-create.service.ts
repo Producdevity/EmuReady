@@ -8,7 +8,7 @@ interface SpamChallenge {
   headers?: Headers
 }
 
-export class ReportCreateService {
+class ReportCreateService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly repository: ReportCreateRepository,

@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import { type KeyboardEvent, type ReactNode, useCallback, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
-export interface SegmentedTab {
+interface SegmentedTab {
   id: string
   label: string
   icon?: ReactNode

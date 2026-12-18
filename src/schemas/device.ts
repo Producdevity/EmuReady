@@ -9,7 +9,7 @@ import {
 } from '@/schemas/pagination'
 import { SoCOptionSchema, SoCSchema } from '@/schemas/soc'
 
-export const DeviceSortField = z.enum(['brand', 'modelName', 'soc', 'listings'])
+const DeviceSortField = z.enum(['brand', 'modelName', 'soc', 'listings'])
 
 export const GetDevicesSchema = z
   .object({
@@ -70,17 +70,16 @@ const DeviceWithRefsSchema = DeviceRecordSchema.extend({
   soc: SoCOptionSchema.nullable(),
 })
 
-export const DeviceWithCountsSchema = DeviceRecordSchema.extend({
+export const DeviceOutputSchema = DeviceRecordSchema.extend({
   brand: DeviceBrandSchema,
   soc: SoCSchema.nullable(),
   _count: z.object({ listings: z.number().int() }),
 })
 
 export const DevicesOutputSchema = z.object({
-  devices: z.array(DeviceWithCountsSchema),
+  devices: z.array(DeviceOutputSchema),
   pagination: PaginationResultSchema,
 })
-export const DeviceOutputSchema = DeviceWithCountsSchema
 export const DeviceStatsOutputSchema = z.object({
   total: z.number().int(),
   withListings: z.number().int(),
@@ -99,7 +98,7 @@ export const DeviceOptionsOutputSchema = z.object({
 })
 export const DevicesByIdsOutputSchema = z.array(DeviceWithRefsSchema)
 
-export const TrendingDeviceSchema = z.object({
+const TrendingDeviceSchema = z.object({
   id: z.string(),
   modelName: z.string(),
   brandName: z.string(),

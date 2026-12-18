@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const GameMetadataSchema = z.object({
+const GameMetadataSchema = z.object({
   tgdbId: z.number().optional(),
   rawgId: z.number().optional(),
   igdbId: z.number().optional(),

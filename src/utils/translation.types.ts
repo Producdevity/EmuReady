@@ -12,7 +12,7 @@ export interface MyMemoryTranslationResponse {
   matches: MyMemoryMatch[]
 }
 
-export interface MyMemoryMatch {
+interface MyMemoryMatch {
   id: string
   segment: string
   translation: string

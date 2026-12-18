@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { JsonValueSchema, SortDirectionSchema } from '@/schemas/common'
 
-export const SystemSortField = z.enum(['name', 'key', 'gamesCount'])
+const SystemSortField = z.enum(['name', 'key', 'gamesCount'])
 
 export const GetSystemsSchema = z
   .object({
@@ -26,7 +26,7 @@ export const UpdateSystemSchema = z.object({
 
 export const DeleteSystemSchema = z.object({ id: z.uuid() })
 
-export const SystemSchema = z.object({
+const SystemSchema = z.object({
   id: z.string(),
   name: z.string(),
   key: z.string().nullable(),

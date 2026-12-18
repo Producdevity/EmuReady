@@ -259,7 +259,7 @@ export function attachHiddenReviewRiskProfiles<
   }
 }
 
-export async function attachReviewRiskProfile<
+async function attachReviewRiskProfile<
   TListing extends { id: string; authorId: string | null },
   TCandidate extends ReviewRiskCandidate,
 >(

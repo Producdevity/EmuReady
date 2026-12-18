@@ -8,7 +8,7 @@ function escapeCell(v: CsvCell): string {
   return needsQuote ? `"${escaped}"` : escaped
 }
 
-export function buildCsvString(header: string[], rows: CsvCell[][]): string {
+function buildCsvString(header: string[], rows: CsvCell[][]): string {
   const head = header.map(escapeCell).join(',')
   const body = rows.map((r) => r.map(escapeCell).join(',')).join('\n')
   return [head, body].filter(Boolean).join('\n')

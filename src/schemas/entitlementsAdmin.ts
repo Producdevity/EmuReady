@@ -6,8 +6,8 @@ export const ListEntitlementsByUserSchema = z.object({
   userId: z.uuid(),
 })
 
-export const EntitlementSourceEnum = z.enum(EntitlementSource)
-export const EntitlementStatusEnum = z.enum(EntitlementStatus)
+const EntitlementSourceEnum = z.enum(EntitlementSource)
+const EntitlementStatusEnum = z.enum(EntitlementStatus)
 
 export const ListEntitlementsSchema = z
   .object({

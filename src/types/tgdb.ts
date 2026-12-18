@@ -1,11 +1,11 @@
-export interface TGDBBaseApiResponse {
+interface TGDBBaseApiResponse {
   code: number
   status: string
   remaining_monthly_allowance: number
   extra_allowance: number
 }
 
-export interface TGDBPaginatedApiResponse extends TGDBBaseApiResponse {
+interface TGDBPaginatedApiResponse extends TGDBBaseApiResponse {
   pages: {
     previous: string
     current: string
@@ -13,7 +13,7 @@ export interface TGDBPaginatedApiResponse extends TGDBBaseApiResponse {
   }
 }
 
-export interface TGDBPlatform {
+interface TGDBPlatform {
   id: number
   name: string
   alias: string
@@ -24,7 +24,7 @@ export interface TGDBPlatform {
   overview?: string
 }
 
-export interface TGDBGame {
+interface TGDBGame {
   id: number
   game_title: string
   release_date?: string
@@ -47,7 +47,7 @@ export interface TGDBGame {
   alternates?: string[]
 }
 
-export interface TGDBGameImage {
+interface TGDBGameImage {
   id: number
   type: string
   side?: string
@@ -55,7 +55,7 @@ export interface TGDBGameImage {
   resolution?: string
 }
 
-export interface TGDBImageBaseUrlMeta {
+interface TGDBImageBaseUrlMeta {
   original: string
   small: string
   thumb: string

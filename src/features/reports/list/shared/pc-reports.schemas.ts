@@ -83,7 +83,7 @@ const CommentUserSchema = z.object({
   role: z.enum(Role),
 })
 
-export const MobilePcReportCommentSchema = z.object({
+const MobilePcReportCommentSchema = z.object({
   id: z.uuid(),
   content: z.string(),
   pcListingId: z.uuid(),

@@ -1,10 +1,5 @@
 import { ResourceError } from '@/lib/errors'
-import {
-  GetSoCsSchema,
-  GetSoCByIdSchema,
-  MobileSoCsOutputSchema,
-  SoCOutputSchema,
-} from '@/schemas/soc'
+import { GetSoCsSchema, GetSoCByIdSchema, MobileSoCsOutputSchema, SoCSchema } from '@/schemas/soc'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 import { paginate } from '@/server/utils/pagination'
 import type { Prisma } from '@orm/client'
@@ -96,7 +91,7 @@ export const mobileSocsRouter = createMobileTRPCRouter({
    */
   getById: mobilePublicProcedure
     .input(GetSoCByIdSchema)
-    .output(SoCOutputSchema)
+    .output(SoCSchema)
     .query(async ({ ctx, input }) => {
       const soc = await ctx.prisma.soC.findUnique({ where: { id: input.id } })
 

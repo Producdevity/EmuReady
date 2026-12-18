@@ -4,7 +4,7 @@ import { PAGINATION, UI_CONSTANTS } from '@/data/constants'
 import { AdminTableParamsSchema } from '@/schemas/common'
 import { validateClientData } from '@/utils/client-validation'
 
-export type SortDirection = 'asc' | 'desc' | null
+type SortDirection = 'asc' | 'desc' | null
 
 export interface UseAdminTableOptions<TSortField extends string> {
   defaultLimit?: number

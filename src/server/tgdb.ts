@@ -21,7 +21,7 @@ import type {
   GameImageOption,
 } from '@/types/tgdb'
 
-export class TGDBError extends Error {
+class TGDBError extends Error {
   constructor(
     message: string,
     public statusCode?: number,

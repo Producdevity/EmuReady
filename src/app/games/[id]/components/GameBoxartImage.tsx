@@ -356,5 +356,3 @@ function GameBoxartContent(props: Props) {
     </div>
   )
 }
-
-export default GameBoxartImage

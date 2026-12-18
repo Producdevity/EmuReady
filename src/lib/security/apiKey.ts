@@ -46,7 +46,7 @@ export function parseApiKey(rawKey: string): ParsedApiKey | null {
   return { prefix, payload }
 }
 
-export function hashApiKeyPayload(payload: string, salt: string): string {
+function hashApiKeyPayload(payload: string, salt: string): string {
   const derived = scryptSync(payload, salt, HASH_LENGTH)
   return derived.toString('hex')
 }
@@ -67,6 +67,6 @@ export function maskApiKey(rawKey: string): string {
   return reconstructFromPrefix(parsed.prefix, maskedPayload)
 }
 
-export function reconstructFromPrefix(prefix: string, payload: string): string {
+function reconstructFromPrefix(prefix: string, payload: string): string {
   return [KEY_PREFIX, prefix, payload].join(KEY_SEPARATOR)
 }

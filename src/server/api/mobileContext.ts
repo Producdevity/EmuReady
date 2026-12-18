@@ -260,7 +260,7 @@ export const mobileDeveloperProcedure = mt.procedure
     })
   })
 
-export function mobilePermissionProcedure(requiredPermission: string) {
+function mobilePermissionProcedure(requiredPermission: string) {
   return mobileProtectedProcedure.use(({ ctx, next }) => {
     return hasPermission(ctx.session.user.permissions, requiredPermission)
       ? next({ ctx: { ...ctx, session: { ...ctx.session, user: ctx.session.user } } })

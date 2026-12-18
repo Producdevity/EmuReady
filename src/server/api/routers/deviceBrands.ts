@@ -10,7 +10,7 @@ import {
   CreateDeviceBrandSchema,
   UpdateDeviceBrandSchema,
   DeleteDeviceBrandSchema,
-  DeviceBrandOutputSchema,
+  DeviceBrandSchema,
   DeviceBrandsOutputSchema,
   DeviceBrandStatsOutputSchema,
 } from '@/schemas/deviceBrand'
@@ -33,7 +33,7 @@ export const deviceBrandsRouter = createTRPCRouter({
 
   byId: publicProcedure
     .input(GetDeviceBrandByIdSchema)
-    .output(DeviceBrandOutputSchema)
+    .output(DeviceBrandSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DeviceBrandsRepository(ctx.prisma)
       const brand = await repository.byId(input.id)

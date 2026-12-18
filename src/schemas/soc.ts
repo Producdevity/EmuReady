@@ -7,7 +7,7 @@ import {
   refinePaginationOffset,
 } from '@/schemas/pagination'
 
-export const SoCSortField = z.enum(['name', 'manufacturer', 'devicesCount'])
+const SoCSortField = z.enum(['name', 'manufacturer', 'devicesCount'])
 
 export const GetSoCsSchema = z
   .object({
@@ -67,7 +67,7 @@ export const SoCSchema = SoCOptionSchema.extend({
   createdAt: z.date(),
 })
 
-export const SoCWithCountsSchema = SoCSchema.extend({
+const SoCWithCountsSchema = SoCSchema.extend({
   _count: z.object({ devices: z.number().int() }),
 })
 
@@ -84,7 +84,6 @@ export const SoCOptionsOutputSchema = z.object({
   hasMore: z.boolean(),
 })
 export const SoCOptionListOutputSchema = z.array(SoCOptionSchema)
-export const SoCOutputSchema = SoCSchema
 export const SoCStatsOutputSchema = z.object({
   total: z.number().int(),
   withDevices: z.number().int(),

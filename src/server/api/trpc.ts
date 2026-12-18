@@ -1,7 +1,6 @@
 import { auth } from '@clerk/nextjs/server'
 import { initTRPC } from '@trpc/server'
 import { type FetchCreateContextFnOptions } from '@trpc/server/adapters/fetch'
-import { type CreateNextContextOptions } from '@trpc/server/adapters/next'
 import superjson from 'superjson'
 import { z, ZodError } from 'zod'
 import { getSerializableAppError } from '@/lib/app-error-cause'
@@ -102,19 +101,6 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
   }
 }
 
-export async function createTRPCContext(opts: CreateNextContextOptions) {
-  const { userId } = await auth()
-
-  let session: Nullable<Session> = null
-
-  if (userId) session = await createSessionFromClerkUserId(userId)
-
-  return createInnerTRPCContext({
-    session,
-    headers: new Headers(opts.req.headers as Record<string, string>),
-  })
-}
-
 export async function createAppRouterTRPCContext(opts?: FetchCreateContextFnOptions) {
   const { userId } = await auth()
 
@@ -128,9 +114,9 @@ export async function createAppRouterTRPCContext(opts?: FetchCreateContextFnOpti
   })
 }
 
-export type TRPCContext = ReturnType<typeof createInnerTRPCContext>
+type TRPCContext = ReturnType<typeof createInnerTRPCContext>
 
-const t = initTRPC.context<typeof createTRPCContext>().create({
+const t = initTRPC.context<TRPCContext>().create({
   transformer: superjson,
   errorFormatter(ctx) {
     return {
@@ -220,7 +206,6 @@ export const approveGamesProcedure = permissionProcedure(PERMISSIONS.APPROVE_GAM
 export const manageDevicesProcedure = permissionProcedure(PERMISSIONS.MANAGE_DEVICES)
 
 export const manageSystemsProcedure = permissionProcedure(PERMISSIONS.MANAGE_SYSTEMS)
-export const deleteAnyListingProcedure = permissionProcedure(PERMISSIONS.DELETE_ANY_LISTING)
 export const manageEmulatorVerifiedDevelopersProcedure = permissionProcedure(
   PERMISSIONS.MANAGE_EMULATOR_VERIFIED_DEVELOPERS,
 )

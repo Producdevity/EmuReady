@@ -26,7 +26,7 @@ export async function invalidateGame(gameId: string) {
   }
 }
 
-export async function invalidateListing(listingId: string) {
+async function invalidateListing(listingId: string) {
   try {
     revalidatePath(`/listings/${listingId}`)
     revalidateTag(`listing-${listingId}`, 'max')

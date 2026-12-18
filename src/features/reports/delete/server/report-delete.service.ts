@@ -5,7 +5,7 @@ import { assertCanDeleteReport } from './report-delete.policy'
 import { ReportDeleteRepository, type ReportTarget } from './report-delete.repository'
 import { type DeleteActor } from '../shared/report-delete.rules'
 
-export class ReportDeleteService {
+class ReportDeleteService {
   constructor(private readonly repository: ReportDeleteRepository) {}
 
   async delete(target: ReportTarget, actor: DeleteActor): Promise<{ id: string }> {

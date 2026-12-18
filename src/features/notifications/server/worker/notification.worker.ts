@@ -30,7 +30,7 @@ export const MAX_ATTEMPTS = 6
 const RETRY_DELAYS_SECONDS = [10, 60, 300, 1800, 7200]
 // Params this build cannot parse come from a newer build during a rolling deploy, which ends well
 // within this window. Older events with bad params are failed.
-export const PARAMS_SKEW_MAX_AGE_MS = ms.hours(6)
+const PARAMS_SKEW_MAX_AGE_MS = ms.hours(6)
 const DELIVERY_CHUNK_SIZE = 1000
 const DELIVERY_CLEAR_BATCH_SIZE = 5000
 const RETENTION_INTERVAL_MS = ms.hours(1)
@@ -49,7 +49,7 @@ const BULK_EVENT_TYPES: readonly NotificationEventType[] = [
   NotificationEventType.RELEASE_PUBLISHED,
 ]
 const KNOWN_EVENT_TYPES = Object.values(NotificationEventType)
-export const CLAIM_LANES = {
+const CLAIM_LANES = {
   standard: KNOWN_EVENT_TYPES.filter((type) => !BULK_EVENT_TYPES.includes(type)),
   bulk: KNOWN_EVENT_TYPES.filter((type) => BULK_EVENT_TYPES.includes(type)),
 } as const satisfies Record<string, NotificationEventType[]>

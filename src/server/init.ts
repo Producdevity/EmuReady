@@ -108,7 +108,7 @@ async function initThreeDsGameServiceWithRetry(): Promise<boolean> {
   }
 }
 
-export async function initializeServer(): Promise<void> {
+async function initializeServer(): Promise<void> {
   logger.info('[init] Initializing server services')
 
   startNotifications()

@@ -39,13 +39,13 @@ const ReportDetailFields = {
   customFieldValues: z.array(ReportCustomFieldValueSchema),
 }
 
-export const HandheldReportSummarySchema = z.object({
+const HandheldReportSummarySchema = z.object({
   ...ReportSummaryFields,
   deviceId: z.uuid(),
   device: ReportDeviceSchema,
 })
 
-export const PcReportSummarySchema = z.object({
+const PcReportSummarySchema = z.object({
   ...ReportSummaryFields,
   cpuId: z.uuid(),
   gpuId: z.uuid().nullable(),
@@ -87,10 +87,5 @@ export const CatalogStatisticsSchema = z.object({
   emulators: z.number().int().min(0),
   devices: z.number().int().min(0),
 })
-
-export type HandheldReportSummary = z.output<typeof HandheldReportSummarySchema>
-export type PcReportSummary = z.output<typeof PcReportSummarySchema>
-export type HandheldReportDetail = z.output<typeof HandheldReportDetailSchema>
-export type PcReportDetail = z.output<typeof PcReportDetailSchema>
 
 export const PcReportVerificationsSchema = z.array(ReportVerificationSchema)

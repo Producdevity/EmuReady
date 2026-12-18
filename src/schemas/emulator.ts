@@ -4,7 +4,7 @@ import { SortDirectionSchema } from '@/schemas/common'
 import { CustomFieldDefinitionRecordSchema } from '@/schemas/customFieldDefinition'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 
-export const EmulatorSortField = z.enum(['name', 'systemCount', 'listingCount'])
+const EmulatorSortField = z.enum(['name', 'systemCount', 'listingCount'])
 
 export const GetEmulatorsSchema = z
   .object({

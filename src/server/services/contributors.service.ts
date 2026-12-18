@@ -28,7 +28,7 @@ export interface RawContributor {
   breakdown: ContributionBreakdown
 }
 
-export interface ContributorSummary {
+interface ContributorSummary {
   rank: number
   id: string
   name: string | null
@@ -63,7 +63,7 @@ export interface ContributorUserDetails {
   createdAt: Date
 }
 
-export function resolveContributorTimeframe(timeframe: ContributorTimeframe): Date | undefined {
+function resolveContributorTimeframe(timeframe: ContributorTimeframe): Date | undefined {
   if (timeframe === 'all_time') return undefined
 
   const now = new Date()
@@ -217,7 +217,7 @@ export async function getTopContributorsRaw(
     }))
 }
 
-export function formatContributors(
+function formatContributors(
   entries: RawContributor[],
   limit: number,
   userMap: Map<string, ContributorUserDetails>,

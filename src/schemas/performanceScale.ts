@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
 
-export const PerformanceScaleSortField = z.enum(['label', 'rank'])
+const PerformanceScaleSortField = z.enum(['label', 'rank'])
 
 export const GetPerformanceScalesSchema = z
   .object({
@@ -36,27 +36,26 @@ export const DeletePerformanceScaleSchema = z
     path: ['replacementId'],
   })
 
-export const PerformanceScaleSchema = z.object({
+export const PerformanceScaleOutputSchema = z.object({
   id: z.number().int(),
   label: z.string(),
   rank: z.number().int(),
   description: z.string().nullable(),
 })
 
-export const PerformanceScalesOutputSchema = z.array(PerformanceScaleSchema)
+export const PerformanceScalesOutputSchema = z.array(PerformanceScaleOutputSchema)
 export const PerformanceScalesWithCountsOutputSchema = z.array(
-  PerformanceScaleSchema.extend({
+  PerformanceScaleOutputSchema.extend({
     _count: z.object({ listings: z.number().int(), pcListings: z.number().int() }),
   }),
 )
-export const PerformanceScaleOutputSchema = PerformanceScaleSchema
 export const PerformanceScaleStatsOutputSchema = z.object({
   total: z.number().int(),
   withListings: z.number().int(),
   withoutListings: z.number().int(),
 })
 export const MobilePerformanceScalesOutputSchema = z.array(
-  PerformanceScaleSchema.pick({ id: true, label: true, rank: true }),
+  PerformanceScaleOutputSchema.pick({ id: true, label: true, rank: true }),
 )
 
 export type GetPerformanceScalesInput = z.input<typeof GetPerformanceScalesSchema>

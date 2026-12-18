@@ -1,13 +1,13 @@
 import { ms } from '@/utils/time'
 import { refreshSwitchGamesData, getSwitchGamesStats } from './switchGameSearch'
 
-export interface RefreshConfig {
+interface RefreshConfig {
   refreshIntervalMs: number
   autoRefreshEnabled: boolean
   refreshOnStartup: boolean
 }
 
-export interface RefreshStatus {
+interface RefreshStatus {
   lastRefresh: Date | null
   nextRefresh: Date | null
   isRefreshing: boolean
@@ -15,7 +15,7 @@ export interface RefreshStatus {
   autoRefreshEnabled: boolean
 }
 
-export class SwitchGameRefreshService {
+class SwitchGameRefreshService {
   private refreshTimer: NodeJS.Timeout | null = null
   private isRefreshing = false
   private lastRefresh: Date | null = null

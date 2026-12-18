@@ -8,7 +8,7 @@ import type {
   IGDBPlatformCategory,
 } from '@/types/igdb'
 
-export class IGDBError extends Error {
+class IGDBError extends Error {
   constructor(
     message: string,
     public statusCode?: number,
@@ -155,7 +155,7 @@ async function makeRequest<T>(endpoint: string, body: string): Promise<T> {
   }
 }
 
-export function buildImageUrl(
+function buildImageUrl(
   imageId: string,
   size:
     | 'thumb'

@@ -1,6 +1,6 @@
 import { type Prisma } from '@orm/client'
 
-export const COMMENT_AUTHOR_SELECT = {
+const COMMENT_AUTHOR_SELECT = {
   id: true,
   name: true,
   profileImage: true,

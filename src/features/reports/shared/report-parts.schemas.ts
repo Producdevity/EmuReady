@@ -33,7 +33,7 @@ export const ReportPerformanceSchema = z.object({
   description: z.string().nullable(),
 })
 
-export const ActiveUserBanSchema = z.object({
+const ActiveUserBanSchema = z.object({
   id: z.uuid(),
   reason: z.string(),
   bannedAt: z.date(),

@@ -15,7 +15,7 @@ import {
   SoCManufacturersOutputSchema,
   SoCOptionListOutputSchema,
   SoCOptionsOutputSchema,
-  SoCOutputSchema,
+  SoCSchema,
   SoCStatsOutputSchema,
   SoCsOutputSchema,
 } from '@/schemas/soc'
@@ -46,7 +46,7 @@ export const socsRouter = createTRPCRouter({
 
   byId: publicProcedure
     .input(GetSoCByIdSchema)
-    .output(SoCOutputSchema)
+    .output(SoCSchema)
     .query(async ({ ctx, input }) => {
       const repository = new SoCsRepository(ctx.prisma)
       const soc = await repository.byId(input.id)

@@ -53,7 +53,7 @@ export function canonicalNotificationType(type: NotificationType): NotificationT
   return CANONICAL_TYPE_BY_ALIAS[type] ?? type
 }
 
-export type NotificationPreferenceAudience = 'everyone' | 'staff'
+type NotificationPreferenceAudience = 'everyone' | 'staff'
 
 export interface NotificationPreferenceItem {
   type: NotificationType

@@ -75,19 +75,6 @@ export const PC_REPORT_DETAIL_SELECT = {
   ...REPORT_DETAIL_FIELDS,
 } satisfies Prisma.PcListingSelect
 
-export type HandheldReportSummaryRecord = Prisma.ListingGetPayload<{
-  select: typeof HANDHELD_REPORT_SUMMARY_SELECT
-}>
-export type PcReportSummaryRecord = Prisma.PcListingGetPayload<{
-  select: typeof PC_REPORT_SUMMARY_SELECT
-}>
-export type HandheldReportDetailRecord = Prisma.ListingGetPayload<{
-  select: typeof HANDHELD_REPORT_DETAIL_SELECT
-}>
-export type PcReportDetailRecord = Prisma.PcListingGetPayload<{
-  select: typeof PC_REPORT_DETAIL_SELECT
-}>
-
 interface VoteColumns {
   upvoteCount: number
   downvoteCount: number

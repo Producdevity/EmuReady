@@ -240,7 +240,7 @@ export const BatchSteamFullResultSchema = z
   })
   .loose()
 
-export const BatchSteamMinimalResultSchema = z
+const BatchSteamMinimalResultSchema = z
   .object({
     game_id: z.string().nullable(),
     steam_app_id: z.string(),
@@ -400,8 +400,6 @@ export const GetGamesResponseSchema = z.object({
   games: z.array(GameMobileSchema),
   pagination: PaginationResultSchema,
 })
-
-export type GetGamesResponse = z.infer<typeof GetGamesResponseSchema>
 
 export const GetDevicesSchema = z
   .object({
@@ -720,7 +718,7 @@ export const GetDeviceCompatibilitySchema = z
   })
   .describe('Fetch device compatibility scores aggregated by system')
 
-export const EmulatorCompatibilitySchema = z.object({
+const EmulatorCompatibilitySchema = z.object({
   id: z.uuid().describe('Emulator UUID'),
   name: z.string().describe('Emulator name'),
   key: z.string().describe('Emulator key identifier'),
@@ -735,7 +733,7 @@ export const EmulatorCompatibilitySchema = z.object({
   developerVerifiedCount: z.number().describe('Count of developer-verified listings'),
 })
 
-export const SystemCompatibilitySchema = z.object({
+const SystemCompatibilitySchema = z.object({
   id: z.uuid().describe('System UUID'),
   name: z.string().describe('System name (e.g., "Nintendo Switch")'),
   key: z.string().describe('System key identifier (e.g., "nintendo_switch")'),

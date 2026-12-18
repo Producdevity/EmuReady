@@ -9,7 +9,7 @@ import type {
 
 export const MINIMUM_DEVICE_LISTINGS = 5
 
-export interface ScoringListing {
+interface ScoringListing {
   id: string
   performanceId: number
   successRate: number
@@ -42,14 +42,14 @@ export interface ScoreWeights {
 }
 
 /** Must sum to 1.0. */
-export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = {
+const DEFAULT_SCORE_WEIGHTS: ScoreWeights = {
   performance: 0.5,
   voteConfidence: 0.3,
   developerVerification: 0.2,
 }
 
 // TODO(EMU-149): settle these weights.
-export const SCORING_CONFIG = {
+const SCORING_CONFIG = {
   verification: {
     authorIsVerifiedDeveloper: 10,
     perExplicitVerification: 5,
@@ -71,7 +71,7 @@ export const SCORING_CONFIG = {
   },
 } as const
 
-export const PERFORMANCE_RANK_TO_QUALITY: Record<number, number> = {
+const PERFORMANCE_RANK_TO_QUALITY: Record<number, number> = {
   1: 100, // Perfect - Plays perfectly
   2: 85, // Great - Very few non-game-breaking issues
   3: 70, // Playable - Minor issues or frame drops
@@ -87,7 +87,7 @@ export interface ConfidenceThresholds {
   mediumToHigh: { listings: number; votes: number }
 }
 
-export const DEFAULT_CONFIDENCE_THRESHOLDS: ConfidenceThresholds = {
+const DEFAULT_CONFIDENCE_THRESHOLDS: ConfidenceThresholds = {
   lowToMedium: { listings: 3, votes: 5 },
   mediumToHigh: { listings: 10, votes: 20 },
 }
@@ -158,7 +158,7 @@ export interface AggregationWeights {
   recency: number
 }
 
-export const DEFAULT_AGGREGATION_WEIGHTS: AggregationWeights = {
+const DEFAULT_AGGREGATION_WEIGHTS: AggregationWeights = {
   voteCount: 1.0,
   recency: 0.0,
 }
