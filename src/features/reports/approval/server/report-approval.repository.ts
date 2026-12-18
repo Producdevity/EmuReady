@@ -227,9 +227,7 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
 
   protected translateWriteError(error: unknown, target: Target): never {
     if (isPrismaError(error, PRISMA_ERROR_CODES.RECORD_NOT_FOUND)) {
-      return target.reportType === 'handheld'
-        ? ResourceError.listing.notFound()
-        : ResourceError.pcListing.notFound()
+      return ResourceError.report(target.reportType).notFound()
     }
     throw error
   }

@@ -28,7 +28,7 @@ export function assertCanChangeReportStatus(
     return
   }
   if (!hasRolePermission(actor.role, Role.DEVELOPER)) {
-    const errors = reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
+    const errors = ResourceError.report(reportType)
     return newStatus === ApprovalStatus.REJECTED
       ? errors.requiresDeveloperToReject()
       : errors.requiresDeveloperToApprove()

@@ -46,8 +46,7 @@ export class ReportApprovalService {
     assertCanChangeReportStatus(input.actor, input.intent, input.reportType, input.newStatus)
     const result = await this.repository.transaction(async (repository, trustRepository) => {
       const report = await repository.find(input)
-      const errors =
-        input.reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
+      const errors = ResourceError.report(input.reportType)
       if (!report) return errors.notFound()
       return this.persistDecision(input, report, repository, trustRepository)
     })
@@ -156,7 +155,7 @@ export class ReportApprovalService {
     repository: ReportApprovalRepository,
     trustRepository: ApprovalTrustRepository,
   ) {
-    const errors = input.reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
+    const errors = ResourceError.report(input.reportType)
     const reviewing = input.intent === 'review' || input.intent === 'permission-review'
     if (reviewing && report.status !== ApprovalStatus.PENDING) return errors.notPending()
     if (input.intent === 'reset' && report.status === ApprovalStatus.PENDING)
