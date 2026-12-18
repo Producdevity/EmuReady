@@ -1,6 +1,7 @@
 import { AppError, ResourceError } from '@/lib/errors'
+import { isRetryableTransactionError } from '@/server/utils/prisma-errors'
 import { hasRolePermission } from '@/utils/permissions'
-import { type Prisma, EntitlementStatus, type EntitlementSource, Role } from '@orm/client'
+import { EntitlementSource, EntitlementStatus, Prisma, Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 export class EntitlementsRepository extends BaseRepository {
@@ -52,6 +53,41 @@ export class EntitlementsRepository extends BaseRepository {
           },
         }),
       'Entitlement',
+    )
+  }
+
+  /** One order unlocks one account, once: a revoked order cannot be claimed again. */
+  async claimPlayOrder(userId: string, orderId: string) {
+    try {
+      return await this.claimPlayOrderOnce(userId, orderId)
+    } catch (error) {
+      if (!isRetryableTransactionError(error)) throw error
+      // A concurrent claim of the same order committed first; rerunning sees it.
+      return this.claimPlayOrderOnce(userId, orderId)
+    }
+  }
+
+  private claimPlayOrderOnce(userId: string, orderId: string) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const claims = await tx.entitlement.findMany({
+          where: { source: EntitlementSource.PLAY, referenceId: orderId },
+          select: { id: true, userId: true, status: true },
+        })
+        if (claims.some((claim) => claim.userId !== userId)) {
+          return AppError.conflict('This order is already linked to another account')
+        }
+        const active = claims.find((claim) => claim.status === EntitlementStatus.ACTIVE)
+        if (active) return active
+        if (claims.length > 0) {
+          return AppError.forbidden('Access from this order was revoked. Contact support.')
+        }
+        return tx.entitlement.create({
+          data: { userId, source: EntitlementSource.PLAY, referenceId: orderId },
+          select: { id: true, userId: true, status: true },
+        })
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     )
   }
 
