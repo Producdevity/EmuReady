@@ -111,13 +111,11 @@ export const CommentThreadSchema = z.object({
   hasMore: z.boolean(),
 })
 
-const AppCommentSchema = ViewedCommentSchema.extend({ user: PublicAuthorSchema })
-
 export const FlatCommentThreadSchema = z.object({
-  comments: z.array(AppCommentSchema),
+  comments: z.array(ViewedCommentSchema),
   _count: z.object({ comments: z.number().int().min(0) }),
   pinnedComment: pinnedCommentSchema(
-    AppCommentSchema,
+    ViewedCommentSchema,
     CommentAuthorSchema.pick({ id: true, name: true }),
   ),
 })
