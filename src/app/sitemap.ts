@@ -1,4 +1,5 @@
 import { type MetadataRoute } from 'next'
+import { connection } from 'next/server'
 import {
   getApprovedGamesForSitemap,
   getApprovedListingsForSitemap,
@@ -8,6 +9,9 @@ import {
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.emuready.com'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // The image is built against an empty database, so a sitemap prerendered at build time lists no games or reports.
+  await connection()
+
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: appUrl,
