@@ -386,7 +386,7 @@ describe('user profile transport', () => {
       const result = await caller(viewer).getUserById({ userId: targetId, votesSearch: 'Mario' })
       const listing = {
         ...(viewer.role === Role.MODERATOR ? {} : { NOT: { status: ApprovalStatus.REJECTED } }),
-        ...(viewer.showNsfw ? {} : { game: { isErotic: false } }),
+        game: viewer.showNsfw ? {} : { isErotic: false },
       }
       expect(database.user.findUnique).toHaveBeenCalledWith(
         expect.objectContaining({

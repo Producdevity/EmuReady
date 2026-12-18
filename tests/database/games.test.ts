@@ -389,10 +389,21 @@ describe('mobile game lists', () => {
     const system = await fixtures.createSystem()
     const game = await createGame(`${prefix}-mobile-one`, { systemId: system.id })
 
-    const found = await repository.byIdMobile(game.id)
+    const found = await repository.byIdMobile(game.id, false)
 
     expect(found).toMatchObject({ id: game.id, title: game.title, _count: { listings: 0 } })
-    expect(await repository.byIdMobile(crypto.randomUUID())).toBeNull()
+    expect(await repository.byIdMobile(crypto.randomUUID(), false)).toBeNull()
+  })
+
+  it('loads an adult game for mobile only when adult games are shown', async () => {
+    const system = await fixtures.createSystem()
+    const adult = await createGame(`${prefix}-mobile-adult`, {
+      systemId: system.id,
+      isErotic: true,
+    })
+
+    expect(await repository.byIdMobile(adult.id, false)).toBeNull()
+    expect(await repository.byIdMobile(adult.id, true)).toMatchObject({ id: adult.id })
   })
 })
 

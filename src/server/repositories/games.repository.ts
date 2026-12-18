@@ -1,4 +1,5 @@
 import { PAGINATION } from '@/data/constants'
+import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
@@ -220,7 +221,7 @@ export class GamesRepository extends BaseRepository {
     const where: Prisma.GameWhereInput = {
       status: ApprovalStatus.APPROVED,
       ...(systemId && { systemId }),
-      ...(!showNsfw && { isErotic: false }),
+      ...adultGamesWhere(showNsfw),
     }
 
     if (search?.trim()) {
@@ -265,7 +266,7 @@ export class GamesRepository extends BaseRepository {
   ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]> {
     const where: Prisma.GameWhereInput = {
       status: ApprovalStatus.APPROVED,
-      ...(!showNsfw && { isErotic: false }),
+      ...adultGamesWhere(showNsfw),
     }
 
     return this.prisma.game.findMany({
@@ -282,7 +283,7 @@ export class GamesRepository extends BaseRepository {
   ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]> {
     const where: Prisma.GameWhereInput = {
       status: ApprovalStatus.APPROVED,
-      ...(!showNsfw && { isErotic: false }),
+      ...adultGamesWhere(showNsfw),
     }
 
     if (query?.trim()) {
@@ -307,9 +308,10 @@ export class GamesRepository extends BaseRepository {
 
   async byIdMobile(
     id: string,
+    showAdultGames: boolean,
   ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }> | null> {
-    return this.prisma.game.findUnique({
-      where: { id },
+    return this.prisma.game.findFirst({
+      where: { id, ...adultGamesWhere(showAdultGames) },
       select: GamesRepository.selects.mobile,
     })
   }
@@ -381,8 +383,9 @@ export class GamesRepository extends BaseRepository {
   }
 
   private buildWhereClause(filters: GameFilters): Prisma.GameWhereInput {
-    const { systemId, search, status, submittedBy, listingFilter, userRole, userId } = filters
-    const conditions: Prisma.GameWhereInput[] = []
+    const { systemId, search, status, submittedBy, listingFilter, userRole, userId, showNsfw } =
+      filters
+    const conditions: Prisma.GameWhereInput[] = [adultGamesWhere(showNsfw)]
 
     if (systemId) conditions.push({ systemId })
 
@@ -464,7 +467,7 @@ export class GamesRepository extends BaseRepository {
     // So we'll fetch all games matching names and filter by metadata after
     const where: Prisma.GameWhereInput = {
       status: ApprovalStatus.APPROVED,
-      ...(!showNsfw && { isErotic: false }),
+      ...adultGamesWhere(showNsfw),
       title: {
         in: steamAppNames,
       },

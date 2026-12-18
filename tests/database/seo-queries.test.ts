@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
+  getApprovedGamesForSitemap,
   getApprovedListingsForSitemap,
+  getGameForSEO,
   getApprovedPcListingsForSitemap,
   getListingForSEO,
   getPcListingForSEO,
@@ -28,8 +30,11 @@ afterAll(fixtures.cleanup)
 const kinds = [
   {
     kind: 'handheld',
-    async createReport(authorId: string, status: ApprovalStatus) {
-      const [game, device] = await Promise.all([fixtures.createGame(), fixtures.createDevice()])
+    async createReport(authorId: string, status: ApprovalStatus, isErotic = false) {
+      const [game, device] = await Promise.all([
+        fixtures.createGame({ isErotic }),
+        fixtures.createDevice(),
+      ])
       return fixtures.createListing(
         catalog,
         { gameId: game.id, deviceId: device.id },
@@ -41,8 +46,11 @@ const kinds = [
   },
   {
     kind: 'pc',
-    async createReport(authorId: string, status: ApprovalStatus) {
-      const [game, cpu] = await Promise.all([fixtures.createGame(), fixtures.createCpu()])
+    async createReport(authorId: string, status: ApprovalStatus, isErotic = false) {
+      const [game, cpu] = await Promise.all([
+        fixtures.createGame({ isErotic }),
+        fixtures.createCpu(),
+      ])
       return fixtures.createPcListing(
         catalog,
         { gameId: game.id, cpuId: cpu.id },
@@ -81,5 +89,39 @@ describe.each(kinds)('$kind report SEO queries', (report) => {
 
     expect(await report.detail(id)).toBeNull()
     expect(await sitemapIds()).not.toContain(id)
+  })
+
+  it('keeps the title and box art of an adult game out of the preview and the sitemap', async () => {
+    const { id } = await report.createReport(author.id, ApprovalStatus.APPROVED, true)
+
+    expect(await report.detail(id)).toMatchObject({
+      id,
+      game: { title: 'Adult game', imageUrl: null },
+    })
+    expect(await sitemapIds()).not.toContain(id)
+  })
+})
+
+describe('game SEO queries', () => {
+  it('shows a game with its title and box art', async () => {
+    const game = await fixtures.createGame({ imageUrl: 'https://example.invalid/box.png' })
+
+    expect(await getGameForSEO(game.id)).toMatchObject({
+      title: game.title,
+      imageUrl: 'https://example.invalid/box.png',
+    })
+    expect((await getApprovedGamesForSitemap(100_000)).map((entry) => entry.id)).toContain(game.id)
+  })
+
+  it('keeps the title and box art of an adult game out of the preview and the sitemap', async () => {
+    const game = await fixtures.createGame({
+      isErotic: true,
+      imageUrl: 'https://example.invalid/box.png',
+    })
+
+    expect(await getGameForSEO(game.id)).toMatchObject({ title: 'Adult game', imageUrl: null })
+    expect((await getApprovedGamesForSitemap(100_000)).map((entry) => entry.id)).not.toContain(
+      game.id,
+    )
   })
 })
