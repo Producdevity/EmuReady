@@ -27,6 +27,7 @@ import {
   BatchBySteamAppIdsResponseSchema,
 } from '@/schemas/mobile'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
+import { canSeeAdultGames } from '@/server/policies/game-visibility.policy'
 import { GamesRepository } from '@/server/repositories/games.repository'
 import { lookupGamesBySteamAppIds } from '@/server/services/steam-batch-lookup.service'
 import {
@@ -87,7 +88,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
     .output(GameMobileSchema.nullable())
     .query(async ({ ctx, input }) => {
       const repository = new GamesRepository(ctx.prisma)
-      return repository.byIdMobile(input.id)
+      return repository.byIdMobile(input.id, canSeeAdultGames(ctx.session?.user))
     }),
 
   /**

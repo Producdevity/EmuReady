@@ -4,7 +4,7 @@ import {
   reportStatusWhere,
   type ReportViewer,
 } from '@/features/reports/server/report-visibility.policy'
-import { buildNsfwFilter } from '@/server/utils/query-builders'
+import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, type PcOs, type Prisma } from '@orm/client'
 import { handheldReportSearchWhere, pcReportSearchWhere } from './report-search'
@@ -74,7 +74,7 @@ function sharedConditions(filters: ReportListFilters, hiddenUserIds: readonly st
 function gameWhere(filters: ReportListFilters) {
   return {
     status: ApprovalStatus.APPROVED,
-    ...buildNsfwFilter(filters.showNsfw),
+    ...adultGamesWhere(filters.showNsfw),
     ...(nonEmpty(filters.systemIds) ? { systemId: { in: filters.systemIds } } : {}),
   }
 }

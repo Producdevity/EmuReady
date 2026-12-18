@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from 'next/cache'
 import { publicReportsWhere } from '@/features/reports/server/report-visibility.policy'
 import { prisma } from '@/server/db'
+import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { ApprovalStatus } from '@orm/client'
 
 const SEO_CACHE_PROFILE = {
@@ -10,6 +11,19 @@ const SEO_CACHE_PROFILE = {
   MISS: 'seo-miss',
 } as const
 
+const ADULT_GAME_TITLE = 'Adult game'
+
+const SEO_GAME_SELECT = { title: true, imageUrl: true, isErotic: true } as const
+
+/** Link previews and search results look the same to every viewer, so adult games stay generic. */
+function withoutAdultDetails<
+  Game extends { title: string; imageUrl: string | null; isErotic: boolean },
+>({ isErotic, ...game }: Game) {
+  return isErotic ? { ...game, title: ADULT_GAME_TITLE, imageUrl: null } : game
+}
+
+const NO_ADULT_GAMES = adultGamesWhere(false)
+
 export async function getGameForSEO(id: string) {
   'use cache'
 
@@ -17,15 +31,14 @@ export async function getGameForSEO(id: string) {
     where: { id },
     select: {
       id: true,
-      title: true,
-      imageUrl: true,
+      ...SEO_GAME_SELECT,
       system: { select: { name: true } },
     },
   })
 
   cacheTag('games', `game-${id}`)
   cacheLife(game ? SEO_CACHE_PROFILE.RECORD : SEO_CACHE_PROFILE.MISS)
-  return game
+  return game && withoutAdultDetails(game)
 }
 
 export async function getListingForSEO(id: string) {
@@ -40,7 +53,7 @@ export async function getListingForSEO(id: string) {
       emulatorId: true,
       notes: true,
       createdAt: true,
-      game: { select: { title: true, imageUrl: true } },
+      game: { select: SEO_GAME_SELECT },
       device: {
         select: {
           modelName: true,
@@ -63,7 +76,7 @@ export async function getListingForSEO(id: string) {
   }
 
   cacheLife(listing ? SEO_CACHE_PROFILE.REPORT : SEO_CACHE_PROFILE.MISS)
-  return listing
+  return listing && { ...listing, game: withoutAdultDetails(listing.game) }
 }
 
 export async function getPcListingForSEO(id: string) {
@@ -79,7 +92,7 @@ export async function getPcListingForSEO(id: string) {
       emulatorId: true,
       notes: true,
       createdAt: true,
-      game: { select: { title: true, imageUrl: true } },
+      game: { select: SEO_GAME_SELECT },
       cpu: {
         select: {
           modelName: true,
@@ -110,7 +123,7 @@ export async function getPcListingForSEO(id: string) {
   }
 
   cacheLife(listing ? SEO_CACHE_PROFILE.REPORT : SEO_CACHE_PROFILE.MISS)
-  return listing
+  return listing && { ...listing, game: withoutAdultDetails(listing.game) }
 }
 
 export async function getUserForSEO(id: string) {
@@ -130,7 +143,7 @@ export async function getApprovedGamesForSitemap(limit = 1000) {
   'use cache'
 
   const games = await prisma.game.findMany({
-    where: { status: ApprovalStatus.APPROVED },
+    where: { status: ApprovalStatus.APPROVED, ...NO_ADULT_GAMES },
     select: { id: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -145,7 +158,7 @@ export async function getApprovedListingsForSitemap(limit = 500) {
   'use cache'
 
   const listings = await prisma.listing.findMany({
-    where: publicReportsWhere(),
+    where: { ...publicReportsWhere(), game: NO_ADULT_GAMES },
     select: { id: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -160,7 +173,7 @@ export async function getApprovedPcListingsForSitemap(limit = 500) {
   'use cache'
 
   const listings = await prisma.pcListing.findMany({
-    where: publicReportsWhere(),
+    where: { ...publicReportsWhere(), game: NO_ADULT_GAMES },
     select: { id: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
     take: limit,

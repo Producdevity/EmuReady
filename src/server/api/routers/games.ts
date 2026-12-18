@@ -66,9 +66,11 @@ import {
   invalidateListPages,
   invalidateSitemap,
   revalidateByTag,
+  withdrawGameFromPublicCaches,
 } from '@/server/cache/invalidation'
 import { assertCanEditOwnPendingGame } from '@/server/policies/game-edit.policy'
 import { assertGameImageUrlsAllowed } from '@/server/policies/game-image-url.policy'
+import { canSeeAdultGames } from '@/server/policies/game-visibility.policy'
 import { GamesRepository } from '@/server/repositories/games.repository'
 import { gameStatsCache } from '@/server/utils/cache'
 import { buildOrderBy, paginate } from '@/server/utils/pagination'
@@ -182,6 +184,7 @@ export const gamesRouter = createTRPCRouter({
         limit: effectiveLimit,
         userRole: ctx.session?.user?.role,
         userId: ctx.session?.user?.id,
+        showNsfw: canSeeAdultGames(ctx.session?.user),
       }
 
       return repository.list(filters)
@@ -206,11 +209,7 @@ export const gamesRouter = createTRPCRouter({
       const repository = new GamesRepository(ctx.prisma)
       const game = await repository.byId(input.id)
 
-      if (!game) return ResourceError.game.notFound()
-
-      const isAdmin = roleIncludesRole(ctx.session?.user?.role, Role.ADMIN)
-
-      if (!isAdmin && !ctx.session?.user?.showNsfw && game.isErotic) {
+      if (!game || (game.isErotic && !canSeeAdultGames(ctx.session?.user))) {
         return ResourceError.game.notFound()
       }
 
@@ -409,11 +408,15 @@ export const gamesRouter = createTRPCRouter({
 
       const result = await performGameUpdate(ctx.prisma, id, data, existingGame!)
 
+      if (result.isErotic !== existingGame.isErotic) {
+        await withdrawGameFromPublicCaches(id)
+      } else {
+        await invalidateGame(id)
+      }
+
       Promise.all([
-        invalidateGame(id),
         invalidateListPages(),
         revalidateByTag('games'),
-        revalidateByTag(`game-${id}`),
         revalidateByTag(`system-${result.systemId}`),
       ]).catch((error) => {
         console.error('[Games Router] Cache invalidation failed after update:', error)

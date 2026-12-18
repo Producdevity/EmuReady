@@ -62,6 +62,18 @@ export async function invalidateSitemap() {
   }
 }
 
+/** Expires at once: a stale-while-revalidate read would show the old title, cover or sitemap entry once more. */
+export async function withdrawGameFromPublicCaches(gameId: string) {
+  try {
+    revalidatePath(`/games/${gameId}`)
+    revalidatePath('/sitemap.xml')
+    revalidateTag(`game-${gameId}`, { expire: 0 })
+    revalidateTag('sitemap', { expire: 0 })
+  } catch (error) {
+    console.error(`Failed to withdraw game from public caches: ${gameId}`, error)
+  }
+}
+
 export async function invalidateListPages() {
   try {
     revalidatePath('/games')

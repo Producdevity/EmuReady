@@ -73,13 +73,6 @@ function createNestedContains(field: string, value: string): SearchCondition {
   return condition
 }
 
-export function buildNsfwFilter(
-  showNsfw: boolean | null = false,
-  fieldName = 'isErotic',
-): Record<string, boolean> | undefined {
-  return showNsfw === true ? undefined : { [fieldName]: false }
-}
-
 export function buildArrayFilter<T>(
   values: T[] | undefined | null,
   fieldName: string,

@@ -4,7 +4,6 @@ import {
   buildShadowBanFilter,
   buildSearchFilter,
   escapeLikePattern,
-  buildNsfwFilter,
   buildArrayFilter,
 } from './query-builders'
 
@@ -114,28 +113,6 @@ describe('query-builders', () => {
           ],
         },
       ])
-    })
-  })
-
-  describe('buildNsfwFilter', () => {
-    it('should return filter when showNsfw is false', () => {
-      expect(buildNsfwFilter(false)).toEqual({ isErotic: false })
-    })
-
-    it('should return filter by default', () => {
-      expect(buildNsfwFilter()).toEqual({ isErotic: false })
-    })
-
-    it('should return filter when showNsfw is null', () => {
-      expect(buildNsfwFilter(null)).toEqual({ isErotic: false })
-    })
-
-    it('should return undefined when showNsfw is true', () => {
-      expect(buildNsfwFilter(true)).toBeUndefined()
-    })
-
-    it('should support custom field names', () => {
-      expect(buildNsfwFilter(false, 'isAdult')).toEqual({ isAdult: false })
     })
   })
 

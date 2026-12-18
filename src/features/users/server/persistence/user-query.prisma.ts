@@ -5,6 +5,7 @@ import {
   type GetAllUsersSchema,
   type SearchUsersSchema,
 } from '@/features/users/shared/user.schemas'
+import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { buildOrderBy } from '@/server/utils/pagination'
 import { buildSearchFilter, escapeLikePattern } from '@/server/utils/query-builders'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
@@ -29,7 +30,7 @@ export function profileActivityWhere(input: ProfileActivityFilters, visibility: 
     : visibility.isOwner
       ? { in: [ApprovalStatus.APPROVED, ApprovalStatus.PENDING] }
       : ApprovalStatus.APPROVED
-  const game = visibility.showNsfw ? undefined : { isErotic: false }
+  const game = adultGamesWhere(visibility.showNsfw)
   const listings: Prisma.ListingWhereInput = {
     authorId: input.userId,
     status,
@@ -55,7 +56,7 @@ export function profileActivityWhere(input: ProfileActivityFilters, visibility: 
   }
   const votedReport = {
     ...(visibility.canViewBannedUsers ? {} : { NOT: { status: ApprovalStatus.REJECTED } }),
-    ...(game ? { game } : {}),
+    game,
   }
   const votes: Prisma.VoteWhereInput = {
     userId: input.userId,
