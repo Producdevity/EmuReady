@@ -89,6 +89,21 @@ describe('test checklist persistence', () => {
     expect(JSON.parse(storage.get(key) ?? '{}')).toMatchObject({ results: {}, testerName: '' })
   })
 
+  it('ticks a scenario, counts it and saves it', () => {
+    render(<TestingPage />)
+    fireEvent.click(screen.getByRole('button', { name: /^Reports/ }))
+    const scenario = screen.getByRole('button', { name: 'Create a report' })
+    expect(scenario).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(scenario)
+
+    expect(scenario).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('1 of 1 tests')).toBeInTheDocument()
+    expect(JSON.parse(storage.get(key) ?? '{}')).toMatchObject({
+      results: { user: { reports: { create: { checked: true } } } },
+    })
+  })
+
   it('falls back safely when stored data is invalid', () => {
     storage.set(key, JSON.stringify({ results: 'invalid' }))
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -108,20 +123,19 @@ describe('test accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: role }))
   }
 
-  it('offers every test account on a local setup', () => {
-    openRole('localhost', 'Admin')
-    expect(screen.getByText('admin@example.invalid')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Quick Sign In as Admin' })).toBeInTheDocument()
+  it.each([
+    ['User', 'tester@example.invalid'],
+    ['Admin', 'admin@example.invalid'],
+  ])('offers the %s seed account on localhost', (role, email) => {
+    openRole('localhost', role)
+    expect(screen.getByText(email)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: `Quick Sign In as ${role}` })).toBeInTheDocument()
   })
 
-  it('offers only the normal test account on staging', () => {
-    openRole('staging.emuready.com', 'User')
-    expect(screen.getByText('tester@example.invalid')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Admin' }))
-    expect(screen.queryByText('admin@example.invalid')).not.toBeInTheDocument()
+  it.each(['User', 'Admin'])('offers no seed account for %s on staging', (role) => {
+    openRole('staging.emuready.com', role)
+    expect(screen.queryByText(/@example\.invalid/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Quick Sign In/ })).not.toBeInTheDocument()
-    expect(screen.getByText(/There is no shared test account/)).toBeInTheDocument()
   })
 
   it('stays closed on the live site', () => {

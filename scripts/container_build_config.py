@@ -14,17 +14,16 @@ def build_arguments(config, ref, dockerfile):
     if any(not isinstance(value, str) or value != value.strip() or any(c in value for c in '\r\n\0') for value in config.values()):
         raise ValueError('Build values must be trimmed single-line strings')
     expected = {
-        'refs/heads/master': ('https://www.emuready.com', 'production', 'pk_live_'),
-        'refs/heads/staging': ('https://staging.emuready.com', 'staging', 'pk_test_'),
+        'refs/heads/master': ('https://www.emuready.com', 'production', 'pk_live_Y2xlcmsuZW11cmVhZHkuY29tJA'),
+        'refs/heads/staging': ('https://staging.emuready.com', 'staging', 'pk_live_Y2xlcmsuc3RhZ2luZy5lbXVyZWFkeS5jb20k'),
     }
     if ref not in expected:
         raise ValueError('Container images may only be built from master or staging')
-    url, environment, clerk_prefix = expected[ref]
+    url, environment, clerk_key = expected[ref]
     if config.get('NEXT_PUBLIC_APP_URL') != url or config.get('NEXT_PUBLIC_APP_ENV') != environment:
         raise ValueError('Public URL and environment must match the selected branch')
-    clerk_key = config.get('NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY', '')
-    if not clerk_key.startswith(clerk_prefix) or len(clerk_key) == len(clerk_prefix):
-        raise ValueError('Supply a full Clerk publishable key for the selected environment')
+    if config.get('NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY') != clerk_key:
+        raise ValueError('Supply the Clerk publishable key of the selected environment')
     return [item for key, value in sorted(config.items()) for item in ('--build-arg', f'{key}={value}')]
 
 

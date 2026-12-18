@@ -199,9 +199,8 @@ export default function TestingPage() {
 
   const progress = getProgress()
   const currentRole = testScenarios.find((r) => r.id === selectedRole)
-  const hasTestAccount =
-    selectedRole === 'user' || (isMounted && localHosts.includes(window.location.hostname))
-  const currentAccount = hasTestAccount ? testAccounts[selectedRole] : undefined
+  const isLocalHost = isMounted && localHosts.includes(window.location.hostname)
+  const currentAccount = isLocalHost ? testAccounts[selectedRole] : undefined
 
   if (!isMounted) {
     return <LoadingSpinner size="lg" text="Checking environment..." />
@@ -325,8 +324,8 @@ export default function TestingPage() {
             <Card className="p-4 mb-6 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
               <p className="text-sm flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
-                There is no shared test account for this role. Sign in with your own account and ask
-                an administrator for the role.
+                Seed accounts only work on localhost. Here, sign in to this role&apos;s test account
+                with a sign-in link from an administrator.
               </p>
             </Card>
           )}
@@ -384,6 +383,9 @@ export default function TestingPage() {
                         >
                           <div className="flex items-start gap-3">
                             <button
+                              type="button"
+                              aria-label={scenario.description}
+                              aria-pressed={result.checked}
                               onClick={() =>
                                 updateTestResult(selectedRole, category.id, scenario.id, {
                                   ...result,
@@ -399,11 +401,9 @@ export default function TestingPage() {
                               )}
                             </button>
                             <div className="flex-1">
-                              <label
-                                className={`block cursor-pointer ${result.checked ? 'line-through opacity-60' : ''}`}
-                              >
+                              <p className={cn(result.checked && 'line-through opacity-60')}>
                                 {scenario.description}
-                              </label>
+                              </p>
                               {(!result.checked || hasNotes) && (
                                 <div className="mt-2">
                                   <TextArea

@@ -40,6 +40,8 @@
     "deploy": "tsx scripts/deploy-manually.ts",
     "release:android": "tsx scripts/upload-android-release.ts",
     "shadcn": "tsx ./scripts/shadcn.ts",
+    "staging:users:create": "tsx scripts/staging-test-users.ts create",
+    "staging:users:sign-in-link": "tsx scripts/staging-test-users.ts sign-in-link",
     "start": "next start",
     "test": "vitest run",
     "test:watch": "vitest watch",
