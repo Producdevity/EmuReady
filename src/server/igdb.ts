@@ -1,23 +1,21 @@
-import axios, { type AxiosResponse } from 'axios'
-import { IGDB_ADULT_THEME_IDS, IGDBGameCategory } from '@/types/igdb'
+import axios from 'axios'
+import { z } from 'zod'
+import { AppError } from '@/lib/errors'
+import { logger } from '@/lib/logger'
+import {
+  IGDB_ADULT_THEME_IDS,
+  IGDBGameCategory,
+  IGDBGameSchema,
+  IGDBPlatformSchema,
+} from '@/types/igdb'
 import getErrorMessage from '@/utils/getErrorMessage'
 import type {
   IGDBGame,
+  IGDBPlatform,
   IGDBSearchResponse,
   GameImageOption,
   IGDBPlatformCategory,
 } from '@/types/igdb'
-
-class IGDBError extends Error {
-  constructor(
-    message: string,
-    public statusCode?: number,
-    public endpoint?: string,
-  ) {
-    super(message)
-    this.name = 'IGDBError'
-  }
-}
 
 const IGDB_BASE_URL = 'https://api.igdb.com/v4'
 const IGDB_IMAGE_BASE_URL = 'https://images.igdb.com/igdb/image/upload'
@@ -34,8 +32,27 @@ export const DEFAULT_ALLOWED_GAME_TYPES = [
   IGDBGameCategory.PACK,
 ] as const
 
-const GAME_SEARCH_FIELDS =
-  ' fields id,name,cover.*,artworks.*,screenshots.*,platforms.*,genres.*,themes.*,summary,storyline,first_release_date,category;'
+const IMAGE_FIELDS = ['id', 'image_id', 'url', 'width', 'height']
+
+const GAME_FIELDS = [
+  'id',
+  'name',
+  'summary',
+  'storyline',
+  'first_release_date',
+  'category',
+  ...['cover', 'artworks', 'screenshots'].flatMap((image) =>
+    IMAGE_FIELDS.map((field) => `${image}.${field}`),
+  ),
+  'platforms.id',
+  'platforms.name',
+  'platforms.abbreviation',
+  'platforms.category',
+  'genres.id',
+  'genres.name',
+  'themes.id',
+  'themes.name',
+].join(',')
 
 interface BuildGamesSearchQueryOptions {
   query: string
@@ -44,14 +61,13 @@ interface BuildGamesSearchQueryOptions {
   includeAllCategories: boolean
 }
 
-function escapeQuery(value: string): string {
-  return value.trim().replace(/"/g, '\\"')
+// The backslash goes first so the one added for a quote is not escaped again.
+export function escapeApicalypseString(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
 
 export function buildGamesSearchQuery(options: BuildGamesSearchQueryOptions): string {
-  const sanitizedQuery = escapeQuery(options.query)
-  let igdbQuery = `search "${sanitizedQuery}";`
-  igdbQuery += GAME_SEARCH_FIELDS
+  let igdbQuery = `search "${escapeApicalypseString(options.query.trim())}"; fields ${GAME_FIELDS};`
 
   const whereConditions: string[] = []
 
@@ -75,7 +91,7 @@ export function buildGamesSearchQuery(options: BuildGamesSearchQueryOptions): st
 function getClientId(): string {
   const clientId = process.env.NEXT_PUBLIC_IGDB_CLIENT_ID
   if (!clientId) {
-    throw new Error('NEXT_PUBLIC_IGDB_CLIENT_ID environment variable is required')
+    AppError.internalError('NEXT_PUBLIC_IGDB_CLIENT_ID environment variable is required')
   }
   return clientId
 }
@@ -83,7 +99,7 @@ function getClientId(): string {
 function getClientSecret(): string {
   const clientSecret = process.env.IGDB_CLIENT_KEY
   if (!clientSecret) {
-    throw new Error('IGDB_CLIENT_KEY environment variable is required')
+    AppError.internalError('IGDB_CLIENT_KEY environment variable is required')
   }
   return clientSecret
 }
@@ -91,11 +107,17 @@ function getClientSecret(): string {
 let accessToken: string | null = null
 let tokenExpiry: number | null = null
 
+const tokenResponseSchema = z.object({
+  access_token: z.string(),
+  expires_in: z.number(),
+})
+
 async function getAccessToken(): Promise<string> {
   if (accessToken && tokenExpiry && Date.now() < tokenExpiry) {
     return accessToken
   }
 
+  let data: unknown
   try {
     const response = await axios.post('https://id.twitch.tv/oauth2/token', null, {
       params: {
@@ -104,26 +126,34 @@ async function getAccessToken(): Promise<string> {
         grant_type: 'client_credentials',
       },
     })
-
-    accessToken = response.data.access_token
-    // Set expiry to 5 minutes before actual expiry for safety
-    tokenExpiry = Date.now() + (response.data.expires_in - 300) * 1000
-
-    return accessToken!
+    data = response.data
   } catch (error) {
-    throw new IGDBError(
-      `Failed to get IGDB access token: ${getErrorMessage(error)}`,
-      undefined,
-      'oauth/token',
-    )
+    logger.error('IGDB access token request failed', error)
+    return AppError.internalError(`Failed to get IGDB access token: ${getErrorMessage(error)}`)
   }
+
+  const token = tokenResponseSchema.safeParse(data)
+  if (!token.success) {
+    logger.error('IGDB access token response was malformed', token.error)
+    return AppError.internalError('IGDB returned an unexpected access token response')
+  }
+
+  accessToken = token.data.access_token
+  // Set expiry to 5 minutes before actual expiry for safety
+  tokenExpiry = Date.now() + (token.data.expires_in - 300) * 1000
+
+  return accessToken
 }
 
-async function makeRequest<T>(endpoint: string, body: string): Promise<T> {
-  try {
-    const token = await getAccessToken()
+async function postToIgdb(
+  endpoint: string,
+  body: string,
+  retryOnExpiredToken = true,
+): Promise<unknown> {
+  const token = await getAccessToken()
 
-    const response: AxiosResponse<T> = await axios.post(`${IGDB_BASE_URL}${endpoint}`, body, {
+  try {
+    const response = await axios.post<unknown>(`${IGDB_BASE_URL}${endpoint}`, body, {
       headers: {
         'Client-ID': getClientId(),
         Authorization: `Bearer ${token}`,
@@ -135,24 +165,45 @@ async function makeRequest<T>(endpoint: string, body: string): Promise<T> {
   } catch (error) {
     if (axios.isAxiosError(error)) {
       const status = error.response?.status
-      const statusText = error.response?.statusText ?? 'Unknown error'
-      const payload = error.response?.data ? JSON.stringify(error.response.data) : ''
 
-      if (status === 401 && accessToken) {
+      if (status === 401 && retryOnExpiredToken) {
         accessToken = null
         tokenExpiry = null
-        return makeRequest<T>(endpoint, body)
+        return postToIgdb(endpoint, body, false)
       }
 
-      throw new IGDBError(`IGDB API error: ${status} ${statusText} – ${payload}`, status, endpoint)
+      logger.error('IGDB request failed', error, {
+        endpoint,
+        status,
+        payload: error.response?.data,
+      })
+
+      if (status === 429) return AppError.tooManyRequests('IGDB rate limit reached.')
+
+      return AppError.internalError(
+        `IGDB API error on ${endpoint}: ${status ?? 'no response'} ${error.response?.statusText ?? ''}`.trim(),
+      )
     }
 
-    throw new IGDBError(
-      `Failed to fetch from IGDB API: ${getErrorMessage(error)}`,
-      undefined,
-      endpoint,
-    )
+    logger.error('IGDB request failed', error, { endpoint })
+    return AppError.internalError(`Failed to fetch from IGDB API: ${getErrorMessage(error)}`)
   }
+}
+
+async function makeRequest<T extends z.ZodType>(
+  endpoint: string,
+  body: string,
+  schema: T,
+): Promise<z.output<T>> {
+  const data = await postToIgdb(endpoint, body)
+  const parsed = schema.safeParse(data)
+
+  if (!parsed.success) {
+    logger.error('IGDB response did not match the expected shape', parsed.error, { endpoint })
+    return AppError.internalError('IGDB returned an unexpected response', parsed.error)
+  }
+
+  return parsed.data
 }
 
 function buildImageUrl(
@@ -228,7 +279,7 @@ export async function searchGames(
   limit = 20,
   includeAllCategories = false,
 ): Promise<IGDBSearchResponse> {
-  if (!query.trim()) throw new IGDBError('Search query cannot be empty')
+  if (!query.trim()) return AppError.badRequest('Search query cannot be empty')
 
   const igdbQuery = buildGamesSearchQuery({
     query,
@@ -237,7 +288,7 @@ export async function searchGames(
     includeAllCategories,
   })
 
-  const games = await makeRequest<IGDBGame[]>('/games', igdbQuery)
+  const games = await makeRequest('/games', igdbQuery, z.array(IGDBGameSchema))
 
   return {
     games,
@@ -246,9 +297,9 @@ export async function searchGames(
 }
 
 export async function getGameById(gameId: number): Promise<IGDBGame | null> {
-  const query = `fields *,cover.*,artworks.*,screenshots.*,platforms.*,genres.*,themes.*; where id = ${gameId};`
+  const query = `fields ${GAME_FIELDS}; where id = ${gameId};`
 
-  const games = await makeRequest<IGDBGame[]>('/games', query)
+  const games = await makeRequest('/games', query, z.array(IGDBGameSchema))
 
   return games.length > 0 ? games[0] : null
 }
@@ -298,22 +349,23 @@ export async function getGameImages(gameId: number): Promise<GameImageOption[]> 
   return images
 }
 
-export interface IGDBPlatform {
-  id: number
-  name: string
-  abbreviation?: string
-  category?: IGDBPlatformCategory
+export function buildPlatformsSearchQuery(query: string, category?: IGDBPlatformCategory): string {
+  let igdbQuery = `search "${escapeApicalypseString(query.trim())}"; fields id,name,abbreviation,category;`
+
+  if (category !== null && category !== undefined) {
+    igdbQuery += ` where category = ${category};`
+  }
+
+  return `${igdbQuery} limit 50;`
 }
 
 export async function searchPlatforms(
   query: string,
   category?: IGDBPlatformCategory,
 ): Promise<IGDBPlatform[]> {
-  let igdbQuery = `search "${query}"; fields id,name,abbreviation,category; limit 50;`
-
-  if (category !== null && category !== undefined) {
-    igdbQuery = `search "${query}"; fields id,name,abbreviation,category; where category = ${category}; limit 50;`
-  }
-
-  return await makeRequest<IGDBPlatform[]>('/platforms', igdbQuery)
+  return makeRequest(
+    '/platforms',
+    buildPlatformsSearchQuery(query, category),
+    z.array(IGDBPlatformSchema),
+  )
 }
