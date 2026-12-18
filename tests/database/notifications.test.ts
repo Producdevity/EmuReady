@@ -60,6 +60,7 @@ import {
   setupNotificationDatabase,
   trackActorlessEvent,
   holdTransaction,
+  databaseNow,
 } from './notifications.fixtures'
 
 setupNotificationDatabase()
@@ -1109,7 +1110,7 @@ describe('worker', () => {
     const [claimed] = (await events.claim(claimArgs())).filter((event) => event.id === pending.id)
     expect(claimed?.attempts).toBe(1)
 
-    const before = Date.now()
+    const before = await databaseNow()
     expect(await events.reschedule(pending.id, 1, 300, 'timeout')).toBe(true)
     const rescheduled = await db.notificationEvent.findUniqueOrThrow({ where: { id: pending.id } })
     expect(rescheduled).toMatchObject({

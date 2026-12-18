@@ -22,6 +22,7 @@ import {
   trackActorlessEvent,
   vote,
   worker,
+  databaseNow,
 } from './notifications.fixtures'
 
 setupNotificationDatabase()
@@ -103,7 +104,7 @@ describe('processing events', () => {
     const { event, author } = await pendingVote()
     await db.notificationEvent.update({ where: { id: event.id }, data: { attempts: 1 } })
     failPlanFor(event.id, new Error('deadlock'))
-    const before = Date.now()
+    const before = await databaseNow()
 
     await worker.runOnce()
 
@@ -145,7 +146,7 @@ describe('processing events', () => {
     const recent = await createInvalidEvent(new Date())
     const old = await createInvalidEvent(new Date(Date.now() - ms.hours(7)))
     const logged = silenceLogger()
-    const before = Date.now()
+    const before = await databaseNow()
 
     await worker.runOnce()
 
