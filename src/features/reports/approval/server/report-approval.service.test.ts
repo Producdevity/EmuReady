@@ -261,24 +261,20 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.append).not.toHaveBeenCalled()
     })
 
-    it('rejects the report of a banned author like any other rejection', async () => {
+    it('rejects the report of a banned author, tells the moderator and does not notify the author', async () => {
       const run = setup(reportType, ApprovalStatus.PENDING)
       run.record.author.userBans.push({ reason: 'Spam', expiresAt: null })
-      const result = await run.service.changeStatus({
-        ...run.input,
-        intent: 'review',
-        newStatus: ApprovalStatus.APPROVED,
-      })
-      expect(result.status).toBe(ApprovalStatus.REJECTED)
+      await expect(
+        run.service.changeStatus({
+          ...run.input,
+          intent: 'review',
+          newStatus: ApprovalStatus.APPROVED,
+        }),
+      ).rejects.toThrow(/rejected instead: its author is currently banned \(Spam\)/)
       expect(run.record.status).toBe(ApprovalStatus.REJECTED)
       expect(run.contribution()).toBe(-8)
       expect(completeReportApproval).toHaveBeenCalledOnce()
-      expect(run.recordDecision).toHaveBeenCalledWith(
-        expect.objectContaining({
-          status: ApprovalStatus.REJECTED,
-          reason: 'Automatically rejected: User is currently banned (Spam)',
-        }),
-      )
+      expect(run.recordDecision).not.toHaveBeenCalled()
     })
 
     it('ignores expired bans', async () => {

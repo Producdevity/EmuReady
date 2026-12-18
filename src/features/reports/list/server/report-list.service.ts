@@ -82,7 +82,6 @@ export class ReportListService {
     }
   }
 
-  /** Banned authors stay hidden here even for moderators. */
   async newest(viewer: ListViewer) {
     return this.featured(viewer, {
       orderBy: [{ createdAt: 'desc' }],
@@ -90,7 +89,6 @@ export class ReportListService {
     })
   }
 
-  /** Banned authors stay hidden here even for moderators. */
   async bestRated(viewer: ListViewer, limit: number) {
     return this.featured(viewer, {
       extra: { successRate: { gte: FEATURED_MIN_SUCCESS_RATE }, voteCount: { gte: 1 } },
@@ -108,6 +106,7 @@ export class ReportListService {
     return handheldReportListWhere({ ...input, ...viewerFilters(viewer) }, hiddenUserIds)
   }
 
+  /** Featured lists show everyone, moderators included, what members see: no banned authors. */
   private async featured(
     viewer: ListViewer,
     query: {
@@ -116,9 +115,10 @@ export class ReportListService {
       take: number
     },
   ) {
+    const asMember = { ...viewer, role: null, permissions: null }
     const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
     const visible = handheldReportListWhere(
-      { approvalStatus: ApprovalStatus.APPROVED, ...viewerFilters(viewer) },
+      { approvalStatus: ApprovalStatus.APPROVED, ...viewerFilters(asMember) },
       hiddenUserIds,
     )
     const records = await this.repository.handheldFeatured({
@@ -126,11 +126,7 @@ export class ReportListService {
       orderBy: query.orderBy,
       take: query.take,
     })
-    return presentReports(this.viewerState, 'handheld', records, {
-      id: viewer.id,
-      role: null,
-      permissions: null,
-    })
+    return presentReports(this.viewerState, 'handheld', records, asMember)
   }
 }
 

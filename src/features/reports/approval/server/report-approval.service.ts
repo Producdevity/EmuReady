@@ -53,6 +53,9 @@ export class ReportApprovalService {
     if (result.changed) {
       await completeReportApproval(result)
     }
+    if (result.banReason !== null) {
+      return ResourceError.report(input.reportType).cannotApproveBannedUser(result.banReason)
+    }
     return {
       id: result.updated.id,
       status: result.updated.status,
@@ -188,7 +191,7 @@ export class ReportApprovalService {
               input.actor.id,
             )
           : report
-      return { report, updated, changed: false, notes }
+      return { report, updated, changed: false, banReason: null, notes }
     }
     const updated = await repository.setStatus({
       ...input,
@@ -206,14 +209,17 @@ export class ReportApprovalService {
       newStatus,
       reason: notes ?? 'Report status changed',
     })
-    await repository.recordDecision({
-      reportType: input.reportType,
-      reportId: input.reportId,
-      actorId: input.actor.id,
-      status: newStatus,
-      reason: notes,
-    })
-    return { report, updated, changed: true, notes }
+    // The ban notice already told the author, and banned users get no notifications.
+    if (!ban) {
+      await repository.recordDecision({
+        reportType: input.reportType,
+        reportId: input.reportId,
+        actorId: input.actor.id,
+        status: newStatus,
+        reason: notes,
+      })
+    }
+    return { report, updated, changed: true, banReason: ban?.reason ?? null, notes }
   }
 }
 

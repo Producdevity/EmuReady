@@ -276,6 +276,29 @@ describe('moderators', () => {
   )
 })
 
+describe('featured Handheld Reports', () => {
+  const featured = {
+    web: () => listingsRouter.createCaller(context(moderator)).featured(),
+    app: () => mobileListingsRouter.createCaller(context(moderator)).featured(),
+  }
+
+  it.each(['web', 'app'] as const)(
+    'leave banned authors out on the %s even for moderators',
+    async (transport) => {
+      const { approved, bannedAuthor } = reports.handheld
+      await db.listing.updateMany({
+        where: { id: { in: [approved, bannedAuthor] } },
+        data: { successRate: 1, voteCount: 1 },
+      })
+
+      const ids = (await featured[transport]()).map((report) => report.id)
+
+      expect(ids).toContain(approved)
+      expect(ids).not.toContain(bannedAuthor)
+    },
+  )
+})
+
 describe('vote fields', () => {
   it.each(['web', 'app'] as const)(
     'carry the same names for handheld and PC reports (%s)',

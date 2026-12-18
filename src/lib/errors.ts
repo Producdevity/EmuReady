@@ -334,7 +334,7 @@ export class ResourceError {
     mustBeVerifiedToReject: () =>
       AppError.forbidden('You can only reject reports for emulators you are verified for'),
     cannotApproveBannedUser: (banReason: string) =>
-      AppError.badRequest(`Cannot approve report: Author is currently banned (${banReason})`),
+      AppError.badRequest(`Report rejected instead: its author is currently banned (${banReason})`),
   }
 
   static report(reportType: 'handheld' | 'pc') {
@@ -363,7 +363,9 @@ export class ResourceError {
     mustBeVerifiedToReject: () =>
       AppError.forbidden('You can only reject PC reports for emulators you are verified for'),
     cannotApproveBannedUser: (banReason: string) =>
-      AppError.badRequest(`Cannot approve PC report: Author is currently banned (${banReason})`),
+      AppError.badRequest(
+        `PC Report rejected instead: its author is currently banned (${banReason})`,
+      ),
   }
 
   static notification = {
