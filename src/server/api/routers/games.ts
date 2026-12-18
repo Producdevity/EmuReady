@@ -66,6 +66,7 @@ import {
   invalidateListPages,
   invalidateSitemap,
   revalidateByTag,
+  withdrawGameFromPublicCaches,
 } from '@/server/cache/invalidation'
 import { assertCanEditOwnPendingGame } from '@/server/policies/game-edit.policy'
 import { assertGameImageUrlsAllowed } from '@/server/policies/game-image-url.policy'
@@ -406,6 +407,8 @@ export const gamesRouter = createTRPCRouter({
       await validateGameConflicts(ctx.prisma, id, data, existingGame!)
 
       const result = await performGameUpdate(ctx.prisma, id, data, existingGame!)
+
+      if (result.isErotic !== existingGame.isErotic) await withdrawGameFromPublicCaches(id)
 
       Promise.all([
         invalidateGame(id),
