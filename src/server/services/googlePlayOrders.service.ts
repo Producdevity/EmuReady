@@ -5,11 +5,11 @@ import { logger } from '@/lib/logger'
 
 const GoogleTokenResponseSchema = z.object({ access_token: z.string().min(1) })
 
+// https://developers.google.com/android-publisher/api-ref/rest/v3/orders
 const PlayOrderSchema = z.object({
   orderId: z.string(),
   state: z.string().optional(),
-  lineItems: z.array(z.unknown()).optional(),
-  paidAppDetails: z.unknown().optional(),
+  lineItems: z.array(z.object({ paidAppDetails: z.object({}).optional() })).optional(),
 })
 
 export type PlayOrder = z.infer<typeof PlayOrderSchema>
@@ -61,6 +61,9 @@ export async function fetchPlayOrder(packageName: string, orderId: string): Prom
     packageName,
   )}/orders/${encodeURIComponent(orderId)}`
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+  if (res.status === HTTP_NOT_FOUND) {
+    return AppError.badRequest('Google Play has no EmuReady order with this number')
+  }
   if (!res.ok) {
     const detail = await res.text().catch(() => '')
     logger.error('[googlePlayOrders] orders.get failed', { status: res.status, detail })
@@ -69,7 +72,17 @@ export async function fetchPlayOrder(packageName: string, orderId: string): Prom
   return PlayOrderSchema.parse(await res.json())
 }
 
-export function isPaidAppOrder(order: PlayOrder): boolean {
-  if (order.paidAppDetails) return true
-  return !!(order.lineItems && order.lineItems.length > 0)
+const HTTP_NOT_FOUND = 404
+
+/** Only a completed purchase of the paid app unlocks downloads, not a pending, cancelled or refunded one. */
+export function assertPaidAppPurchase(order: PlayOrder): void {
+  if (!order.lineItems?.some((item) => item.paidAppDetails !== undefined)) {
+    return AppError.badRequest('This order is not a purchase of the paid EmuReady app')
+  }
+  if (order.state === 'PENDING') {
+    return AppError.badRequest('Google Play is still processing this order. Try again later.')
+  }
+  if (order.state !== 'PROCESSED') {
+    return AppError.badRequest('This order was cancelled or refunded')
+  }
 }

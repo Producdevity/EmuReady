@@ -8,7 +8,7 @@ import {
 } from '@/schemas/entitlements'
 import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc'
 import { EntitlementsRepository } from '@/server/repositories/entitlements.repository'
-import { fetchPlayOrder, isPaidAppOrder } from '@/server/services/googlePlayOrders.service'
+import { assertPaidAppPurchase, fetchPlayOrder } from '@/server/services/googlePlayOrders.service'
 import { oauthState } from '@/server/services/oauthState.service'
 import {
   patreonExchangeCode,
@@ -40,10 +40,9 @@ export const entitlementsRouter = createTRPCRouter({
 
       const packageName = process.env.ANDROID_PACKAGE_NAME
       if (!packageName) return AppError.internalError('ANDROID_PACKAGE_NAME missing')
-      const order = await fetchPlayOrder(packageName, input.orderId)
-      if (!isPaidAppOrder(order)) return AppError.badRequest('Order not recognized as paid app')
+      assertPaidAppPurchase(await fetchPlayOrder(packageName, input.orderId))
       const repo = new EntitlementsRepository(ctx.prisma)
-      await repo.grant(ctx.session.user.id, EntitlementSource.PLAY, { referenceId: input.orderId })
+      await repo.claimPlayOrder(ctx.session.user.id, input.orderId)
       return { ok: true }
     }),
 

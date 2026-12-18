@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { logger } from '@/lib/logger'
-import { fetchPlayOrder, isPaidAppOrder } from './googlePlayOrders.service'
+import { assertPaidAppPurchase, fetchPlayOrder } from './googlePlayOrders.service'
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }))
 
@@ -54,15 +54,24 @@ describe('fetchPlayOrder', () => {
   })
 
   it('logs a failed lookup and keeps the Google response out of the error', async () => {
-    serve(new Response('order belongs to another developer', { status: 404 }))
+    serve(new Response('order belongs to another developer', { status: 403 }))
 
     const failure = fetchPlayOrder('com.emuready', 'GPA.1')
 
     await expect(failure).rejects.toThrow('Could not verify the Google Play order')
     await expect(failure).rejects.not.toThrow('another developer')
     expect(logger.error).toHaveBeenCalledWith('[googlePlayOrders] orders.get failed', {
-      status: 404,
+      status: 403,
       detail: 'order belongs to another developer',
+    })
+  })
+
+  it('tells the user when Google Play has no such order', async () => {
+    serve(new Response('not found', { status: 404 }))
+
+    await expect(fetchPlayOrder('com.emuready', 'GPA.1')).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: 'Google Play has no EmuReady order with this number',
     })
   })
 
@@ -77,13 +86,26 @@ describe('fetchPlayOrder', () => {
   })
 })
 
-describe('isPaidAppOrder', () => {
+describe('assertPaidAppPurchase', () => {
+  const paidApp = [{ paidAppDetails: {} }]
+
+  it('accepts a processed purchase of the paid app', () => {
+    expect(() =>
+      assertPaidAppPurchase({ orderId: 'a', state: 'PROCESSED', lineItems: paidApp }),
+    ).not.toThrow()
+  })
+
   it.each([
-    [{ orderId: 'a', paidAppDetails: {} }, true],
-    [{ orderId: 'b', lineItems: [{}] }, true],
-    [{ orderId: 'c', lineItems: [] }, false],
-    [{ orderId: 'd' }, false],
-  ])('classifies %o as paid: %s', (order, paid) => {
-    expect(isPaidAppOrder(order)).toBe(paid)
+    [{ orderId: 'b', state: 'PROCESSED', lineItems: [{}] }, 'not a purchase of the paid'],
+    [{ orderId: 'c', state: 'PROCESSED', lineItems: [] }, 'not a purchase of the paid'],
+    [{ orderId: 'd', state: 'PROCESSED' }, 'not a purchase of the paid'],
+    [{ orderId: 'e', state: 'PENDING', lineItems: paidApp }, 'still processing'],
+    [{ orderId: 'f', state: 'CANCELED', lineItems: paidApp }, 'cancelled or refunded'],
+    [{ orderId: 'g', state: 'PENDING_REFUND', lineItems: paidApp }, 'cancelled or refunded'],
+    [{ orderId: 'h', state: 'PARTIALLY_REFUNDED', lineItems: paidApp }, 'cancelled or refunded'],
+    [{ orderId: 'i', state: 'REFUNDED', lineItems: paidApp }, 'cancelled or refunded'],
+    [{ orderId: 'j', lineItems: paidApp }, 'cancelled or refunded'],
+  ])('refuses %o', (order, reason) => {
+    expect(() => assertPaidAppPurchase(order)).toThrow(reason)
   })
 })

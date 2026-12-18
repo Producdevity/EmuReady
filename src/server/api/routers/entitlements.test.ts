@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
-import { EntitlementSource, Role } from '@orm'
+import { Role } from '@orm'
 import { entitlementsRouter } from './entitlements'
+import type * as playOrders from '@/server/services/googlePlayOrders.service'
 
 const entitlementMocks = vi.hoisted(() => ({
   fetchPlayOrder: vi.fn(),
-  isPaidAppOrder: vi.fn(),
-  grant: vi.fn(),
+  claimPlayOrder: vi.fn(),
   listActiveByUser: vi.fn(),
 }))
 const TEST_ORDER_ID = 'GPA.1234-5678'
@@ -19,14 +19,14 @@ const TEST_USER = {
   showNsfw: false,
 }
 
-vi.mock('@/server/services/googlePlayOrders.service', () => ({
+vi.mock('@/server/services/googlePlayOrders.service', async (importOriginal) => ({
+  ...(await importOriginal<typeof playOrders>()),
   fetchPlayOrder: entitlementMocks.fetchPlayOrder,
-  isPaidAppOrder: entitlementMocks.isPaidAppOrder,
 }))
 
 vi.mock('@/server/repositories/entitlements.repository', () => ({
   EntitlementsRepository: class MockEntitlementsRepository {
-    grant = entitlementMocks.grant
+    claimPlayOrder = entitlementMocks.claimPlayOrder
     listActiveByUser = entitlementMocks.listActiveByUser
   },
 }))
@@ -71,15 +71,18 @@ describe('entitlements router', () => {
       message: 'Operation not allowed: Android entitlement verification is disabled',
     })
     expect(entitlementMocks.fetchPlayOrder).not.toHaveBeenCalled()
-    expect(entitlementMocks.grant).not.toHaveBeenCalled()
+    expect(entitlementMocks.claimPlayOrder).not.toHaveBeenCalled()
   })
 
-  it('grants an entitlement for a paid Google Play order when verification is enabled', async () => {
+  it('grants an entitlement for a processed paid app order when verification is enabled', async () => {
     vi.stubEnv('ENABLE_ANDROID_ENTITLEMENT_VERIFICATION', 'true')
     vi.stubEnv('ANDROID_PACKAGE_NAME', 'com.example.emuready')
-    entitlementMocks.fetchPlayOrder.mockResolvedValueOnce({ orderId: TEST_ORDER_ID })
-    entitlementMocks.isPaidAppOrder.mockReturnValueOnce(true)
-    entitlementMocks.grant.mockResolvedValueOnce({})
+    entitlementMocks.fetchPlayOrder.mockResolvedValueOnce({
+      orderId: TEST_ORDER_ID,
+      state: 'PROCESSED',
+      lineItems: [{ paidAppDetails: {} }],
+    })
+    entitlementMocks.claimPlayOrder.mockResolvedValueOnce({})
 
     await expect(createCaller().claimPlayOrder({ orderId: TEST_ORDER_ID })).resolves.toEqual({
       ok: true,
@@ -88,21 +91,20 @@ describe('entitlements router', () => {
       'com.example.emuready',
       TEST_ORDER_ID,
     )
-    expect(entitlementMocks.grant).toHaveBeenCalledWith(TEST_USER.id, EntitlementSource.PLAY, {
-      referenceId: TEST_ORDER_ID,
-    })
+    expect(entitlementMocks.claimPlayOrder).toHaveBeenCalledWith(TEST_USER.id, TEST_ORDER_ID)
   })
 
-  it('rejects a Google Play order that is not recognized as paid', async () => {
+  it.each([
+    ['an in-app purchase', { state: 'PROCESSED', lineItems: [{}] }],
+    ['a refunded order', { state: 'REFUNDED', lineItems: [{ paidAppDetails: {} }] }],
+  ])('does not grant anything for %s', async (_, order) => {
     vi.stubEnv('ENABLE_ANDROID_ENTITLEMENT_VERIFICATION', 'true')
     vi.stubEnv('ANDROID_PACKAGE_NAME', 'com.example.emuready')
-    entitlementMocks.fetchPlayOrder.mockResolvedValueOnce({ orderId: TEST_ORDER_ID })
-    entitlementMocks.isPaidAppOrder.mockReturnValueOnce(false)
+    entitlementMocks.fetchPlayOrder.mockResolvedValueOnce({ orderId: TEST_ORDER_ID, ...order })
 
     await expect(createCaller().claimPlayOrder({ orderId: TEST_ORDER_ID })).rejects.toMatchObject({
       code: 'BAD_REQUEST',
-      message: 'Order not recognized as paid app',
     })
-    expect(entitlementMocks.grant).not.toHaveBeenCalled()
+    expect(entitlementMocks.claimPlayOrder).not.toHaveBeenCalled()
   })
 })
