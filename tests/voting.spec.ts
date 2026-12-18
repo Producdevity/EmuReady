@@ -114,6 +114,8 @@ test.describe('Voting Functionality Tests', () => {
     const numericValue = Number(valueNow)
     expect(numericValue).toBeGreaterThanOrEqual(0)
     expect(numericValue).toBeLessThanOrEqual(100)
-    await expect(page.getByText(`${numericValue}%`, { exact: true })).toBeVisible()
+    await expect(
+      page.locator('#vote-section').getByText(`${numericValue}%`, { exact: true }),
+    ).toBeVisible()
   })
 })
