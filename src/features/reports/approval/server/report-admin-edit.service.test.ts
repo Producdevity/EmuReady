@@ -5,6 +5,7 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, Role, type UserBan } from '@orm'
 import { ApprovalTrustRepository } from './approval-trust.repository'
 import { ReportAdminEditService } from './report-admin-edit.service'
+import { type ApprovalActor } from './report-approval.policy'
 import { ReportApprovalRepository } from './report-approval.repository'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
@@ -255,25 +256,30 @@ describe('admin report edits', () => {
     },
   )
 
-  it('rejects unauthorized handheld edits before writing', async () => {
-    const run = setup()
-    await expect(
-      run.service.updateHandheld(
-        { ...run.input, deviceId: 'device-1' },
-        { id: 'user-1', role: Role.USER },
-      ),
-    ).rejects.toThrow(/Moderator/)
-    expect(run.updateHandheld).not.toHaveBeenCalled()
-  })
-
-  it('requires the existing explicit permission for PC edits', async () => {
-    const run = setup()
-    await expect(
-      run.service.updatePc(
-        { ...run.input, cpuId: 'cpu-1', os: PcOs.WINDOWS, osVersion: '11', memorySize: 16 },
-        { id: 'user-1', role: Role.USER },
-      ),
-    ).rejects.toThrow(/permission/i)
-    expect(run.updatePc).not.toHaveBeenCalled()
-  })
+  it.each([
+    [
+      'handheld',
+      (run: ReturnType<typeof setup>, actor: ApprovalActor) =>
+        run.service.updateHandheld({ ...run.input, deviceId: 'device-1' }, actor),
+      'updateHandheld',
+    ],
+    [
+      'pc',
+      (run: ReturnType<typeof setup>, actor: ApprovalActor) =>
+        run.service.updatePc(
+          { ...run.input, cpuId: 'cpu-1', os: PcOs.WINDOWS, osVersion: '11', memorySize: 16 },
+          actor,
+        ),
+      'updatePc',
+    ],
+  ] as const)(
+    'requires APPROVE_LISTINGS for %s edits, whatever the role',
+    async (_, update, write) => {
+      const run = setup()
+      await expect(update(run, { id: 'user-1', role: Role.SUPER_ADMIN })).rejects.toThrow(
+        /permission/i,
+      )
+      expect(run[write]).not.toHaveBeenCalled()
+    },
+  )
 })

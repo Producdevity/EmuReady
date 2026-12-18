@@ -329,8 +329,6 @@ export class ResourceError {
       AppError.forbidden('You need to be at least a Developer to approve reports'),
     requiresDeveloperToReject: () =>
       AppError.forbidden('You need to be at least a Developer to reject reports'),
-    requiresModeratorToUpdate: () =>
-      AppError.forbidden('You need to be at least a Moderator to update reports'),
     mustBeVerifiedToApprove: () =>
       AppError.forbidden('You can only approve reports for emulators you are verified for'),
     mustBeVerifiedToReject: () =>
@@ -366,8 +364,6 @@ export class ResourceError {
       AppError.forbidden('You can only reject PC reports for emulators you are verified for'),
     cannotApproveBannedUser: (banReason: string) =>
       AppError.badRequest(`Cannot approve PC report: Author is currently banned (${banReason})`),
-    bulkAlreadyProcessed: () =>
-      AppError.conflict('Some selected PC reports were already processed. Refresh and try again.'),
   }
 
   static notification = {

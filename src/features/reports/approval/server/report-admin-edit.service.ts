@@ -6,8 +6,7 @@ import { type UpdatePcListingAdminSchema } from '@/schemas/pcListing'
 import { assertAnswersFit } from '@/server/utils/validate-custom-fields'
 import { getAnsweredCustomFields } from '@/utils/custom-fields'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
-import { ApprovalStatus, Role } from '@orm'
+import { ApprovalStatus } from '@orm'
 import { type PrismaClient } from '@orm/client'
 import { ApprovalTrustService } from './approval-trust.service'
 import { type ApprovalActor } from './report-approval.policy'
@@ -52,8 +51,6 @@ export class ReportAdminEditService {
   constructor(private readonly repository: ReportApprovalRepository) {}
 
   async updateHandheld(input: z.output<typeof UpdateListingAdminSchema>, actor: ApprovalActor) {
-    if (!hasRolePermission(actor.role, Role.MODERATOR))
-      return ResourceError.listing.requiresModeratorToUpdate()
     return this.updateReport(
       { ...input, reportId: input.id, reportType: 'handheld' },
       actor,
@@ -62,8 +59,6 @@ export class ReportAdminEditService {
   }
 
   async updatePc(input: z.output<typeof UpdatePcListingAdminSchema>, actor: ApprovalActor) {
-    if (!hasPermission(actor.permissions, PERMISSIONS.APPROVE_LISTINGS))
-      return AppError.insufficientPermissions([PERMISSIONS.APPROVE_LISTINGS])
     return this.updateReport(
       { ...input, reportId: input.id, reportType: 'pc' },
       actor,
@@ -79,10 +74,11 @@ export class ReportAdminEditService {
       previous: ApprovalRecord,
     ) => Promise<ApprovalRecord>,
   ) {
+    if (!hasPermission(actor.permissions, PERMISSIONS.APPROVE_LISTINGS))
+      return AppError.insufficientPermissions([PERMISSIONS.APPROVE_LISTINGS])
     const result = await this.repository.transaction(async (repository, trust) => {
       const previous = await repository.find(target)
-      const errors =
-        target.reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
+      const errors = ResourceError.report(target.reportType)
       if (!previous) return errors.notFound()
       if (
         previous.status !== ApprovalStatus.APPROVED &&
