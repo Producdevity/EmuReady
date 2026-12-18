@@ -8,7 +8,7 @@ import {
   CreateDeviceSchema,
   DeleteDeviceSchema,
   DeviceOptionsOutputSchema,
-  DeviceOutputSchema,
+  DeviceWithCountsOutputSchema,
   DeviceStatsOutputSchema,
   DevicesByIdsOutputSchema,
   DevicesOutputSchema,
@@ -48,7 +48,7 @@ export const devicesRouter = createTRPCRouter({
 
   byId: publicProcedure
     .input(GetDeviceByIdSchema)
-    .output(DeviceOutputSchema)
+    .output(DeviceWithCountsOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
       const device = await repository.byIdWithCounts(input.id)

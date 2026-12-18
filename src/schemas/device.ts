@@ -70,14 +70,14 @@ const DeviceWithRefsSchema = DeviceRecordSchema.extend({
   soc: SoCOptionSchema.nullable(),
 })
 
-export const DeviceOutputSchema = DeviceRecordSchema.extend({
+export const DeviceWithCountsOutputSchema = DeviceRecordSchema.extend({
   brand: DeviceBrandSchema,
   soc: SoCSchema.nullable(),
   _count: z.object({ listings: z.number().int() }),
 })
 
 export const DevicesOutputSchema = z.object({
-  devices: z.array(DeviceOutputSchema),
+  devices: z.array(DeviceWithCountsOutputSchema),
   pagination: PaginationResultSchema,
 })
 export const DeviceStatsOutputSchema = z.object({
