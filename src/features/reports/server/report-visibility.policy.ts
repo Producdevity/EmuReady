@@ -58,6 +58,11 @@ export function reportStatusWhere(
   if (requestedStatus) {
     return { status: requestedStatus, authorId: viewer.id ? viewer.id : { in: [] } }
   }
+  return approvedOrOwnPendingWhere(viewer)
+}
+
+/** Lists without a status badge, such as the app's game lists, show reviewers no more than anyone. */
+export function approvedOrOwnPendingWhere(viewer: ReportViewer): ReportWhere {
   if (!viewer.id) return { status: ApprovalStatus.APPROVED }
   return {
     OR: [

@@ -43,7 +43,12 @@ export class GameReportsRepository extends PrismaRepository {
 
   async pageByGame(input: PageByGameInput): Promise<GameReportPageRecord[]> {
     const visible = handheldReportListWhere(
-      { gameId: input.gameId, viewer: input.viewer, showNsfw: input.viewer.showNsfw ?? undefined },
+      {
+        gameId: input.gameId,
+        approvedOrOwnPending: true,
+        viewer: input.viewer,
+        showNsfw: input.viewer.showNsfw ?? undefined,
+      },
       input.hiddenUserIds,
     )
 
@@ -57,7 +62,12 @@ export class GameReportsRepository extends PrismaRepository {
 
   async pcPageByGame(input: PageByGameInput): Promise<PcGameReportPageRecord[]> {
     const visible = pcReportListWhere(
-      { gameId: input.gameId, viewer: input.viewer, showNsfw: input.viewer.showNsfw ?? undefined },
+      {
+        gameId: input.gameId,
+        approvedOrOwnPending: true,
+        viewer: input.viewer,
+        showNsfw: input.viewer.showNsfw ?? undefined,
+      },
       input.hiddenUserIds,
     )
 

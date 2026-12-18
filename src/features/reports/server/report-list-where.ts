@@ -1,4 +1,5 @@
 import {
+  approvedOrOwnPendingWhere,
   reportAuthorVisibilityWhere,
   reportStatusWhere,
   type ReportViewer,
@@ -15,6 +16,8 @@ interface ReportListFilters {
   performanceIds?: number[]
   search?: string
   approvalStatus?: ApprovalStatus
+  /** For lists that cannot show a report's status. Ignores `approvalStatus`. */
+  approvedOrOwnPending?: boolean
   myListings?: boolean
   authorId?: string
   viewer: ReportViewer
@@ -60,7 +63,9 @@ function sharedConditions(filters: ReportListFilters, hiddenUserIds: readonly st
     nonEmpty(filters.performanceIds)
       ? { performanceId: { in: filters.performanceIds } }
       : undefined,
-    reportStatusWhere(filters.viewer, filters.approvalStatus),
+    filters.approvedOrOwnPending
+      ? approvedOrOwnPendingWhere(filters.viewer)
+      : reportStatusWhere(filters.viewer, filters.approvalStatus),
     reportAuthorVisibilityWhere(filters.viewer),
     hiddenAuthorsWhere(hiddenUserIds),
   ].filter((condition) => condition !== undefined)

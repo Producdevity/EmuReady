@@ -125,7 +125,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .output(MobileHandheldReportsPageSchema)
     .query(({ ctx, input }) =>
       reportLists(ctx.prisma).handheldDetailPage(
-        { gameId: input.gameId, page: 1, limit: 100 },
+        { gameId: input.gameId, approvedOrOwnPending: true, page: 1, limit: 100 },
         reportViewer(ctx.session),
       ),
     ),

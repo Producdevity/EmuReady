@@ -313,3 +313,36 @@ describe('app Handheld Report lists by profile and game', () => {
     expectNoPrivateData(page)
   })
 })
+
+describe.each(['handheld', 'pc'] as const)('app %s game lists', (reportType) => {
+  async function gameList(user: User | null) {
+    const page =
+      reportType === 'handheld'
+        ? await mobileListingsRouter.createCaller(context(user)).byGamePaged({ gameId })
+        : await mobilePcListingsRouter.createCaller(context(user)).byGamePaged({ gameId })
+    return page.items.map((report) => report.id)
+  }
+
+  it('show the author their own pending report next to the approved ones', async () => {
+    const ids = reports[reportType]
+    const list = await gameList(author)
+    expect(list).toEqual(expect.arrayContaining([ids.approved, ids.pending]))
+    expect(list).not.toContain(ids.rejected)
+  })
+
+  it("show moderators no one else's pending or rejected reports", async () => {
+    const ids = reports[reportType]
+    const list = await gameList(moderator)
+    expect(list).toContain(ids.approved)
+    expect(list).not.toContain(ids.pending)
+    expect(list).not.toContain(ids.rejected)
+  })
+})
+
+it("app legacy game list shows moderators no one else's pending or rejected reports", async () => {
+  const page = await mobileListingsRouter.createCaller(context(moderator)).byGame({ gameId })
+  const ids = page.listings.map((report) => report.id)
+  expect(ids).toContain(reports.handheld.approved)
+  expect(ids).not.toContain(reports.handheld.pending)
+  expect(ids).not.toContain(reports.handheld.rejected)
+})
