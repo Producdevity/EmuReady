@@ -1,7 +1,6 @@
 import { canReviewAnyReport } from '@/features/reports/approval/server/report-approval.policy'
 import { buildShadowBanFilter } from '@/server/utils/query-builders'
-import { roleIncludesRole } from '@/utils/permission-system'
-import { ApprovalStatus, type Prisma, Role } from '@orm/client'
+import { ApprovalStatus, type Prisma, type Role } from '@orm/client'
 
 export interface ReportViewer {
   id: string | null | undefined
@@ -72,20 +71,15 @@ export function publicReportsWhere(): ReportWhere {
   return { status: ApprovalStatus.APPROVED, ...reportAuthorVisibilityWhere(ANONYMOUS_VIEWER) }
 }
 
+/** Pending reports are public by link so authors can share them; only reviewers open rejected ones. */
 export function reportDetailWhere(id: string, viewer: ReportViewer): ReportWhere {
   if (canReviewAnyReport(viewer)) return { id }
-
-  const statuses: ReportWhere[] = [{ status: ApprovalStatus.APPROVED }]
-  if (viewer.id) {
-    statuses.push({ status: ApprovalStatus.PENDING, authorId: viewer.id })
-    if (roleIncludesRole(viewer.role, Role.DEVELOPER)) {
-      statuses.push({
-        status: ApprovalStatus.PENDING,
-        emulator: { verifiedDevelopers: { some: { userId: viewer.id } } },
-      })
-    }
-  }
-
   const authorVisibility = reportAuthorVisibilityWhere(viewer)
-  return { id, AND: [{ OR: statuses }, ...(authorVisibility ? [authorVisibility] : [])] }
+  return {
+    id,
+    AND: [
+      { status: { in: [ApprovalStatus.APPROVED, ApprovalStatus.PENDING] } },
+      ...(authorVisibility ? [authorVisibility] : []),
+    ],
+  }
 }

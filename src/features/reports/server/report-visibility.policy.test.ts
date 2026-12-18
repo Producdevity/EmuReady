@@ -24,23 +24,12 @@ describe('reportDetailWhere', () => {
     expect(reportDetailWhere('report', grantedApprover)).toEqual({ id: 'report' })
   })
 
-  it('limits visitors to approved reports', () => {
-    expect(reportDetailWhere('report', visitor).AND).toContainEqual({
-      OR: [{ status: ApprovalStatus.APPROVED }],
-    })
-  })
-
-  it('adds pending reports of verified emulators for developers', () => {
-    expect(reportDetailWhere('report', developer).AND).toContainEqual({
-      OR: [
-        { status: ApprovalStatus.APPROVED },
-        { status: ApprovalStatus.PENDING, authorId: 'developer' },
-        {
-          status: ApprovalStatus.PENDING,
-          emulator: { verifiedDevelopers: { some: { userId: 'developer' } } },
-        },
-      ],
-    })
+  it('lets everyone else open approved and pending reports by link, never rejected ones', () => {
+    for (const viewer of [visitor, member, developer]) {
+      expect(reportDetailWhere('report', viewer).AND).toContainEqual({
+        status: { in: [ApprovalStatus.APPROVED, ApprovalStatus.PENDING] },
+      })
+    }
   })
 })
 

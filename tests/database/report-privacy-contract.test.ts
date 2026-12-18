@@ -200,14 +200,25 @@ describe.each(['web', 'app'] as const)('%s report responses', (transport) => {
       expectNoPrivateData(detail)
     })
 
-    it("keep another user's pending and rejected reports out of reach", async () => {
+    it("open another user's pending report by link but keep it out of their lists", async () => {
       const ids = reports[reportType]
       for (const viewer of [null, otherUser]) {
         const client = reportClient(transport, reportType, viewer)
-        for (const id of [ids.pending, ids.rejected]) {
-          await expect(client.byId(id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
-        }
+        const detail = await client.byId(ids.pending)
+        expect(detail.id).toBe(ids.pending)
+        expectNoPrivateData(detail)
         expect((await client.list()).map((report) => report.id)).not.toContain(ids.pending)
+      }
+    })
+
+    it("keep another user's rejected report out of reach", async () => {
+      const ids = reports[reportType]
+      for (const viewer of [null, otherUser]) {
+        await expect(
+          reportClient(transport, reportType, viewer).byId(ids.rejected),
+        ).rejects.toMatchObject({
+          code: 'NOT_FOUND',
+        })
       }
     })
 

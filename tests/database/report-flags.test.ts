@@ -250,16 +250,19 @@ describe.each(kinds)('$kind report flags', (kind) => {
     await expect(kind.flag(reporter, randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 
-  it.each([ApprovalStatus.PENDING, ApprovalStatus.REJECTED])(
-    'refuses a flag on someone else’s %s report it cannot open',
-    async (status) => {
-      const author = await fixtures.createUser()
-      const reporter = await fixtures.createUser()
-      const reportId = await kind.createReport(author.id, status)
+  it('accepts a flag on someone else’s pending report, which is public by link', async () => {
+    const [author, reporter] = await Promise.all([fixtures.createUser(), fixtures.createUser()])
+    const reportId = await kind.createReport(author.id, ApprovalStatus.PENDING)
 
-      await expect(kind.flag(reporter, reportId)).rejects.toMatchObject({ code: 'NOT_FOUND' })
-    },
-  )
+    await expect(kind.flag(reporter, reportId)).resolves.toBeDefined()
+  })
+
+  it('refuses a flag on someone else’s rejected report it cannot open', async () => {
+    const [author, reporter] = await Promise.all([fixtures.createUser(), fixtures.createUser()])
+    const reportId = await kind.createReport(author.id, ApprovalStatus.REJECTED)
+
+    await expect(kind.flag(reporter, reportId)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
 
   it('moves a flag under review without trust effects or events', async () => {
     const { reporter, reportId, flagId } = await flaggedReport()

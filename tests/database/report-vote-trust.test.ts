@@ -106,18 +106,22 @@ describe.each(kinds)('$kind report vote trust', (report) => {
     expect(await trustOf(author.id)).toBe(weight(TrustAction.UPVOTE))
   })
 
-  it.each([ApprovalStatus.PENDING, ApprovalStatus.REJECTED])(
-    'refuses a vote on someone else’s %s report',
-    async (status) => {
-      const { voter, author, vote } = await reportVote()
-      await report.setStatus(author.id, status)
+  it('refuses a vote on someone else’s rejected report', async () => {
+    const { voter, author, vote } = await reportVote()
+    await report.setStatus(author.id, ApprovalStatus.REJECTED)
 
-      await expect(vote(true)).rejects.toThrow()
+    await expect(vote(true)).rejects.toThrow()
 
-      expect(await trustOf(voter.id)).toBe(0)
-      expect(await trustOf(author.id)).toBe(0)
-    },
-  )
+    expect(await trustOf(voter.id)).toBe(0)
+    expect(await trustOf(author.id)).toBe(0)
+  })
+
+  it('accepts a vote on someone else’s pending report, which is public by link', async () => {
+    const { author, vote } = await reportVote()
+    await report.setStatus(author.id, ApprovalStatus.PENDING)
+
+    await expect(vote(true)).resolves.toBeDefined()
+  })
 
   describe('comment votes', () => {
     async function commentVote(startScore = 0) {

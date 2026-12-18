@@ -502,15 +502,12 @@ describe.each(['web', 'mobile'] as const)('%s report comments', (kind) => {
         ).rejects.toThrow('Cannot interact with this user')
       })
 
-      it('lets only the author and moderators comment on a pending report', async () => {
+      it('lets anyone comment on a pending report, which is public by link', async () => {
         state.reports[reportType].get(fixtures.REPORT_ID)!.status = ApprovalStatus.PENDING
 
-        await expect(comments.create(alice, { content: 'Works' })).rejects.toMatchObject({
-          code: 'NOT_FOUND',
-        })
-        expect(checkSpamContent).not.toHaveBeenCalled()
-        await expect(comments.create(author, { content: 'Works' })).resolves.toBeDefined()
-        await expect(comments.create(moderator, { content: 'Works' })).resolves.toBeDefined()
+        for (const actor of [alice, author, moderator]) {
+          await expect(comments.create(actor, { content: 'Works' })).resolves.toBeDefined()
+        }
       })
 
       it('lets only moderators comment on a rejected report', async () => {
@@ -610,14 +607,11 @@ describe.each(['web', 'mobile'] as const)('%s report comments', (kind) => {
         ])
       })
 
-      it('shows a pending report only to its author, verified developers and moderators', async () => {
+      it('shows the thread of a pending report to anyone with the link', async () => {
         state.reports[reportType].get(fixtures.REPORT_ID)!.status = ApprovalStatus.PENDING
         seedComment(reportType, { id: ROOT, userId: author.id })
-        state.verifiedDevelopers.push({ userId: developer.id, emulatorId: fixtures.EMULATOR_ID })
 
-        await expect(comments.thread(null)).rejects.toMatchObject({ code: 'NOT_FOUND' })
-        await expect(comments.thread(alice)).rejects.toMatchObject({ code: 'NOT_FOUND' })
-        for (const viewer of [author, developer, moderator]) {
+        for (const viewer of [null, alice, author, moderator]) {
           expect((await comments.thread(viewer)).comments.map((comment) => comment.id)).toEqual([
             ROOT,
           ])

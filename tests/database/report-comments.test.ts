@@ -93,9 +93,18 @@ describe.each(kinds)('$kind report comments', (kind) => {
     })
   })
 
-  it('refuses a comment on someone else’s pending report', async () => {
+  it('accepts a comment on someone else’s pending report, which is public by link', async () => {
     const [author, commenter] = await Promise.all([fixtures.createUser(), fixtures.createUser()])
     const reportId = await kind.createReport(author.id, ApprovalStatus.PENDING)
+
+    await expect(kind.comment(commenter, reportId)).resolves.toMatchObject({
+      content: 'Runs well at 2x.',
+    })
+  })
+
+  it('refuses a comment on someone else’s rejected report', async () => {
+    const [author, commenter] = await Promise.all([fixtures.createUser(), fixtures.createUser()])
+    const reportId = await kind.createReport(author.id, ApprovalStatus.REJECTED)
 
     await expect(kind.comment(commenter, reportId)).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
