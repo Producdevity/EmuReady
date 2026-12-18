@@ -1,4 +1,5 @@
 import { AppError, ResourceError } from '@/lib/errors'
+import { PLAY_CLAIM_SELECT, playOrderClaimsWhere } from '@/server/persistence/entitlements.prisma'
 import { isRetryableTransactionError } from '@/server/utils/prisma-errors'
 import { hasRolePermission } from '@/utils/permissions'
 import { EntitlementSource, EntitlementStatus, Prisma, Role } from '@orm/client'
@@ -71,8 +72,8 @@ export class EntitlementsRepository extends BaseRepository {
     return this.prisma.$transaction(
       async (tx) => {
         const claims = await tx.entitlement.findMany({
-          where: { source: EntitlementSource.PLAY, referenceId: orderId },
-          select: { id: true, userId: true, status: true },
+          where: playOrderClaimsWhere(orderId),
+          select: PLAY_CLAIM_SELECT,
         })
         if (claims.some((claim) => claim.userId !== userId)) {
           return AppError.conflict('This order is already linked to another account')
@@ -84,7 +85,7 @@ export class EntitlementsRepository extends BaseRepository {
         }
         return tx.entitlement.create({
           data: { userId, source: EntitlementSource.PLAY, referenceId: orderId },
-          select: { id: true, userId: true, status: true },
+          select: PLAY_CLAIM_SELECT,
         })
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
