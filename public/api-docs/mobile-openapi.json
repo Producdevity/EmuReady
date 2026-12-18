@@ -5409,12 +5409,24 @@
                     "profileImage": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "USER",
+                        "AUTHOR",
+                        "DEVELOPER",
+                        "MODERATOR",
+                        "ADMIN",
+                        "SUPER_ADMIN"
+                      ]
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "profileImage"
+                    "profileImage",
+                    "role"
                   ]
                 },
                 "userVote": {
@@ -5505,12 +5517,24 @@
                       "profileImage": {
                         "type": "string",
                         "nullable": true
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "USER",
+                          "AUTHOR",
+                          "DEVELOPER",
+                          "MODERATOR",
+                          "ADMIN",
+                          "SUPER_ADMIN"
+                        ]
                       }
                     },
                     "required": [
                       "id",
                       "name",
-                      "profileImage"
+                      "profileImage",
+                      "role"
                     ]
                   },
                   "userVote": {
@@ -19899,7 +19923,8 @@
                               "user": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "role": "example"
                               },
                               "userVote": null
                             }
@@ -19920,7 +19945,8 @@
                               "user": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "role": "example"
                               },
                               "userVote": null
                             },
