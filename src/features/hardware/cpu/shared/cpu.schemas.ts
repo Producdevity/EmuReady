@@ -67,7 +67,7 @@ export const UpdateCpuSchema = z.object({
 
 export const DeleteCpuSchema = z.object({ id: z.uuid() })
 
-export const CpuBrandSchema = z.object({
+const CpuBrandSchema = z.object({
   id: z.uuid(),
   name: z.string(),
 })
@@ -106,7 +106,7 @@ export const MobileCpuListResponseSchema = z.object({
   pagination: PaginationResultSchema,
 })
 
-export const MobilePcListingCpuSchema = z.object({
+const MobilePcListingCpuSchema = z.object({
   id: z.uuid(),
   brandId: z.uuid(),
   modelName: z.string(),

@@ -11,7 +11,6 @@ export type {
   GpuDeleteGuardRecord,
   GpuDetailRecord,
   GpuMobileListRecord,
-  GpuMobilePcListingRecord,
   GpuModelNameConflictRecord,
   GpuSummaryRecord,
 } from './persistence/gpu.prisma'

@@ -6,7 +6,7 @@ const reportTypeSchema = z.enum(['handheld', 'pc'])
 
 // Stored in Notification.params: ids plus a snapshot of the display text, read from the report
 // when the worker delivers the event, not when the event was recorded.
-export const reportSnapshotSchema = z.object({
+const reportSnapshotSchema = z.object({
   reportType: reportTypeSchema,
   id: z.string(),
   gameTitle: z.string(),
@@ -16,7 +16,7 @@ export const reportSnapshotSchema = z.object({
 })
 
 // What a grouped new-report notice is about: a followed game, or a device or SoC the user owns.
-export const newReportTargetSchema = z.object({
+const newReportTargetSchema = z.object({
   kind: z.enum(['game', 'device', 'soc']),
   id: z.string(),
   name: z.string(),

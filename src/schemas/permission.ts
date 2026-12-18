@@ -3,9 +3,9 @@ import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { Role, PermissionActionType } from '@orm'
 
-export const PermissionSortField = z.enum(['label', 'key', 'category', 'createdAt', 'updatedAt'])
+const PermissionSortField = z.enum(['label', 'key', 'category', 'createdAt', 'updatedAt'])
 
-export const PermissionCategory = z.enum(['CONTENT', 'MODERATION', 'USER_MANAGEMENT', 'SYSTEM'])
+const PermissionCategory = z.enum(['CONTENT', 'MODERATION', 'USER_MANAGEMENT', 'SYSTEM'])
 
 export const GetAllPermissionsSchema = z
   .object({
@@ -66,7 +66,7 @@ export const BulkUpdateRolePermissionsSchema = z.object({
   permissionIds: z.array(z.uuid()),
 })
 
-export const PermissionLogSortField = z.enum(['createdAt', 'action', 'userId', 'targetRole'])
+const PermissionLogSortField = z.enum(['createdAt', 'action', 'userId', 'targetRole'])
 
 export const GetPermissionLogsSchema = z
   .object({

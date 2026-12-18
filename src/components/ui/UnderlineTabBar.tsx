@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 
-export interface UnderlineTab {
+interface UnderlineTab {
   id: string
   label: string
   count?: number

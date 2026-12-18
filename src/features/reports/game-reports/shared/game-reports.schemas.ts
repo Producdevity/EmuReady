@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { PcOs } from '@orm'
 
-export const GAME_REPORTS_PAGE_SIZE = { default: 20, max: 50 } as const
+const GAME_REPORTS_PAGE_SIZE = { default: 20, max: 50 } as const
 
 const CURSOR_SEPARATOR = '_'
 

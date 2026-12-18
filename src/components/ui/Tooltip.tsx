@@ -47,4 +47,4 @@ function TooltipContent(props: ComponentProps<typeof TooltipPrimitive.Content>) 
   )
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+export { Tooltip, TooltipTrigger, TooltipContent }

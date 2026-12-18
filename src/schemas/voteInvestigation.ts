@@ -2,9 +2,9 @@ import { z } from 'zod'
 import { ListingType, SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 
-export const VoteTypeFilter = z.enum(['all', 'up', 'down'])
-export const ListingTypeFilter = z.enum(['all', ...ListingType.options])
-export const VoteSortField = z.enum(['createdAt', 'value', 'listingTitle'])
+const VoteTypeFilter = z.enum(['all', 'up', 'down'])
+const ListingTypeFilter = z.enum(['all', ...ListingType.options])
+const VoteSortField = z.enum(['createdAt', 'value', 'listingTitle'])
 
 export const GetUserVotesSchema = z
   .object({

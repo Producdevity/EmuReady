@@ -2,13 +2,13 @@ import { logger } from '@/lib/logger'
 import { ms } from '@/utils/time'
 import { refreshThreeDsGamesData, getThreeDsGamesStats } from './threeDsGameSearch'
 
-export interface ThreeDsRefreshConfig {
+interface ThreeDsRefreshConfig {
   refreshIntervalMs: number
   autoRefreshEnabled: boolean
   refreshOnStartup: boolean
 }
 
-export interface ThreeDsRefreshStatus {
+interface ThreeDsRefreshStatus {
   lastRefresh: Date | null
   nextRefresh: Date | null
   isRefreshing: boolean
@@ -16,7 +16,7 @@ export interface ThreeDsRefreshStatus {
   autoRefreshEnabled: boolean
 }
 
-export class ThreeDsGameRefreshService {
+class ThreeDsGameRefreshService {
   private refreshTimer: NodeJS.Timeout | null = null
   private isRefreshing = false
   private lastRefresh: Date | null = null

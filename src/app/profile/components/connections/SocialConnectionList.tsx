@@ -8,9 +8,9 @@ import type { RouterOutput } from '@/types/trpc'
 
 type VisibleFollowers = Extract<RouterOutput['social']['getFollowers'], { visibility: 'visible' }>
 export type SocialUser = VisibleFollowers['items'][number]['follower']
-export type PaginationMeta = VisibleFollowers['pagination']
+type PaginationMeta = VisibleFollowers['pagination']
 
-export function EmptyState(props: { message: string }) {
+function EmptyState(props: { message: string }) {
   return (
     <div className="text-center py-8">
       <Users className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
