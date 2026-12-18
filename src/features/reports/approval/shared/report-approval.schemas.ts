@@ -7,7 +7,7 @@ export const ReportApprovalResultSchema = z.object({
   processedAt: z.date().nullable(),
 })
 
-export const HandheldBulkApprovalResultSchema = z.object({
+export const BulkApprovalResultSchema = z.object({
   success: z.boolean(),
   approvedCount: z.number().int().nonnegative(),
   rejectedCount: z.number().int().nonnegative(),
@@ -16,11 +16,7 @@ export const HandheldBulkApprovalResultSchema = z.object({
   hasReportedUsers: z.boolean(),
 })
 
-export const HandheldBulkRejectionResultSchema = HandheldBulkApprovalResultSchema.omit({
+export const BulkRejectionResultSchema = BulkApprovalResultSchema.omit({
   approvedCount: true,
   hasReportedUsers: true,
-})
-export const PcBulkRejectionResultSchema = z.object({ count: z.number().int().nonnegative() })
-export const PcBulkApprovalResultSchema = PcBulkRejectionResultSchema.extend({
-  autoRejectedCount: z.number().int().nonnegative(),
 })

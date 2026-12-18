@@ -27,9 +27,9 @@ describe('bookmark actions', () => {
   it('toggles without activating the report row navigation', () => {
     const navigate = vi.fn()
     render(
-      <div onClick={navigate} onAuxClick={navigate}>
+      <a href="#report" onClick={navigate} onAuxClick={navigate}>
         <BookmarkButton type="listing" listingId={id} />
-      </div>,
+      </a>,
     )
     const button = screen.getByRole('button', { name: 'Remove bookmark' })
     expect(button).toHaveAttribute('aria-pressed', 'true')
@@ -61,7 +61,8 @@ describe('bookmark actions', () => {
             createdAt: new Date(),
             status: ApprovalStatus.APPROVED,
             successRate: 0,
-            _count: { votes: 0, comments: 0 },
+            voteCount: 0,
+            _count: { comments: 0 },
             author: { id, name: 'Tester', profileImage: null },
             game: {
               id,

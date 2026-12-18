@@ -34,7 +34,6 @@ function Navbar() {
   const pathname = usePathname()
   const authReady = mounted && isLoaded
 
-  // Handle scroll effect for navbar
   useEffect(() => {
     function handleScroll() {
       setScrolled(window.scrollY > 20)

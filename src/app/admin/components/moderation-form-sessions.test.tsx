@@ -48,7 +48,7 @@ describe('quota form sessions', () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-11-01T12:00:00Z').getTime())
     process.env.TZ = 'America/New_York'
     try {
-      const onSubmit = vi.fn().mockResolvedValue(undefined)
+      const onSubmit = vi.fn().mockResolvedValue(true)
       const onClose = vi.fn()
       render(
         <AdminQuotaDialog
@@ -81,6 +81,39 @@ describe('quota form sessions', () => {
     }
   })
 
+  it('closes the dialog after a saved change and keeps it open when saving fails', async () => {
+    const onClose = vi.fn()
+    const keys = [
+      { id: 'k', name: 'Key', expiresAt: null, monthlyQuota: 100, weeklyQuota: 20, burstQuota: 5 },
+    ]
+    const failing = vi.fn().mockResolvedValue(false)
+    const view = render(
+      <AdminQuotaDialog
+        keyId="k"
+        keys={keys}
+        isSubmitting={false}
+        onSubmit={failing}
+        onClose={onClose}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(failing).toHaveBeenCalled())
+    expect(onClose).not.toHaveBeenCalled()
+
+    const saving = vi.fn().mockResolvedValue(true)
+    view.rerender(
+      <AdminQuotaDialog
+        keyId="k"
+        keys={keys}
+        isSubmitting={false}
+        onSubmit={saving}
+        onClose={onClose}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+
   const key = {
     id: 'key-1',
     name: 'First key',
@@ -89,7 +122,11 @@ describe('quota form sessions', () => {
     burstQuota: 5,
     expiresAt: null,
   }
-  const callbacks = { onClose: vi.fn(), onSubmit: vi.fn(), isSubmitting: false }
+  const callbacks = {
+    onClose: vi.fn(),
+    onSubmit: vi.fn().mockResolvedValue(true),
+    isSubmitting: false,
+  }
 
   it('keeps a draft during a refetch and resets it after closing', () => {
     const view = render(<AdminQuotaDialog {...callbacks} keyId={key.id} keys={[key]} />)

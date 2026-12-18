@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { isEmpty } from 'remeda'
+import ImageIndicators from '@/app/admin/components/ImageIndicators'
 import { ImagePreviewModal } from '@/app/admin/games/components/ImagePreviewModal'
 import {
   AdminPageLayout,
@@ -69,6 +70,36 @@ const GAME_APPROVALS_COLUMNS: ColumnDefinition[] = [
   { key: 'actions', label: 'Actions', alwaysVisible: true },
 ]
 
+interface Props {
+  game: Game
+  onClick: (game: Game) => void
+}
+
+function GameThumbnail(props: Props) {
+  return (
+    <div className="flex-shrink-0 h-16 w-20 flex justify-center items-center relative">
+      <button
+        type="button"
+        onClick={() => props.onClick(props.game)}
+        className="group relative block"
+      >
+        <div className="h-16 w-20 rounded-md overflow-hidden relative">
+          <ImageRenderer
+            src={getGameImageUrl(props.game)}
+            alt={props.game.title}
+            fill
+            className="object-cover cursor-pointer hover:opacity-80 transition-opacity"
+            unoptimized
+          />
+        </div>
+        <div className="absolute -bottom-1 -right-1">
+          <ImageIndicators game={props.game} />
+        </div>
+      </button>
+    </div>
+  )
+}
+
 function GameApprovalsClientPage() {
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -82,11 +113,9 @@ function GameApprovalsClientPage() {
   })
   const confirm = useConfirmDialog()
 
-  // Image preview state
   const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false)
   const [selectedGameForImagePreview, setSelectedGameForImagePreview] = useState<Game | null>(null)
 
-  // Bulk selection state
   const [selectedGameIds, setSelectedGameIds] = useState<string[]>([])
 
   const table = useAdminTable<GameSortField>({
@@ -118,7 +147,6 @@ function GameApprovalsClientPage() {
   const userQuery = api.users.me.useQuery()
   const isSuperAdmin = hasRolePermission(userQuery.data?.role, Role.SUPER_ADMIN)
 
-  // Mutation for approving/rejecting games
   const utils = api.useUtils()
   const approveGameMutation = api.games.approveGame.useMutation({
     onSuccess: async (data) => {
@@ -167,7 +195,6 @@ function GameApprovalsClientPage() {
     },
   })
 
-  // Bulk selection handlers
   const handleSelectAllGames = (selected: boolean) => {
     setSelectedGameIds(selected ? filteredGames.map((g) => g.id) : [])
   }
@@ -232,7 +259,6 @@ function GameApprovalsClientPage() {
             : ApprovalStatus.REJECTED,
       })
     } catch (error) {
-      // Error handling is done in onError callback
       console.error('Error processing game approval/rejection:', error)
     }
   }
@@ -411,43 +437,7 @@ function GameApprovalsClientPage() {
                       {columnVisibility.isColumnVisible('game') && (
                         <td className="px-6 py-4">
                           <div className="flex items-center">
-                            <div className="flex-shrink-0 h-16 w-20 flex justify-center items-center relative">
-                              <button
-                                type="button"
-                                onClick={() => handleImageClick(game)}
-                                className="group relative block"
-                              >
-                                <div className="h-16 w-20 rounded-md overflow-hidden relative">
-                                  <ImageRenderer
-                                    src={getGameImageUrl(game)}
-                                    alt={game.title}
-                                    fill
-                                    className="object-cover cursor-pointer hover:opacity-80 transition-opacity"
-                                    unoptimized
-                                  />
-                                </div>
-                                <div className="absolute -bottom-1 -right-1 flex gap-0.5">
-                                  {game.boxartUrl && (
-                                    <div
-                                      className="w-1.5 h-1.5 bg-blue-500 rounded-full"
-                                      title="Box Art available"
-                                    />
-                                  )}
-                                  {game.bannerUrl && (
-                                    <div
-                                      className="w-1.5 h-1.5 bg-green-500 rounded-full"
-                                      title="Banner available"
-                                    />
-                                  )}
-                                  {game.imageUrl && (
-                                    <div
-                                      className="w-1.5 h-1.5 bg-purple-500 rounded-full"
-                                      title="Main Image available"
-                                    />
-                                  )}
-                                </div>
-                              </button>
-                            </div>
+                            <GameThumbnail game={game} onClick={handleImageClick} />
                             <div className="ml-4 flex-1 min-w-0">
                               {game.title.length > 30 ? (
                                 <Tooltip>

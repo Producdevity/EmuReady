@@ -1,6 +1,3 @@
-/**
- * @documentation /docs/ERROR_HANDLING.md
- */
 import { TRPCError } from '@trpc/server'
 import {
   HUMAN_VERIFICATION_ACTION,
@@ -40,32 +37,26 @@ export type AppErrorCode = (typeof APP_ERROR_CODES)[keyof typeof APP_ERROR_CODES
 export type ErrorCode = keyof typeof ERROR_CODES
 
 export const ERROR_MESSAGES = {
-  // Authentication & Authorization
   FORBIDDEN: 'You do not have permission to perform this action',
   INSUFFICIENT_PERMISSIONS: 'You do not have sufficient permissions',
   NOT_AUTHENTICATED: 'You must be logged in to perform this action',
   UNAUTHORIZED: 'You must be logged in to perform this action',
 
-  // Resource errors
   ALREADY_EXISTS: 'A resource with this identifier already exists',
   NOT_FOUND: 'The requested resource was not found',
 
-  // Validation errors
   INVALID_INPUT: 'The provided input is invalid',
   MISSING_REQUIRED_FIELD: 'A required field is missing',
 
-  // Business logic errors
   OPERATION_NOT_ALLOWED: 'This operation is not allowed',
   RESOURCE_IN_USE: 'Cannot delete resource as it is currently in use',
   TOO_MANY_REQUESTS: 'Rate limit exceeded. Please try again later.',
 
-  // System errors
   DATABASE_ERROR: 'A database error occurred',
   EXTERNAL_SERVICE_ERROR: 'An external service error occurred',
 } as const
 
 export class AppError {
-  // Authentication & Authorization
   static notAuthenticated(message?: string): never {
     throw new TRPCError({
       code: ERROR_CODES.UNAUTHORIZED,
@@ -108,7 +99,6 @@ export class AppError {
     throw new TRPCError({ code: ERROR_CODES.FORBIDDEN, message })
   }
 
-  // Resource errors
   static notFound(resource?: string): never {
     const message = resource ? `${resource} not found` : ERROR_MESSAGES.NOT_FOUND
 
@@ -131,7 +121,6 @@ export class AppError {
     throw new TRPCError({ code: ERROR_CODES.CONFLICT, message, cause })
   }
 
-  // Validation errors
   static badRequest(message?: string, cause?: Record<string, unknown>): never {
     throw new TRPCError({
       code: ERROR_CODES.BAD_REQUEST,
@@ -161,7 +150,6 @@ export class AppError {
     })
   }
 
-  // Business logic errors
   static resourceInUse(resource: string, count?: number): never {
     const message = count
       ? `Cannot delete ${resource} that is used in ${count} records`
@@ -223,7 +211,6 @@ export class AppError {
     })
   }
 
-  // System errors
   static internalError(message?: string, cause?: Error): never {
     throw new TRPCError({
       code: ERROR_CODES.INTERNAL_SERVER_ERROR,
@@ -243,7 +230,6 @@ export class AppError {
     throw new TRPCError({ code: ERROR_CODES.INTERNAL_SERVER_ERROR, message, cause })
   }
 
-  // Generic error thrower with custom code and message
   static custom(code: ErrorCode, message: string): never {
     throw new TRPCError({ code: ERROR_CODES[code], message })
   }
@@ -328,13 +314,13 @@ export class ResourceError {
 
   static listing = {
     notFound: () => AppError.notFound('Report'),
-    alreadyExists: () =>
-      AppError.conflict('A report for this game, device, and emulator combination already exists'),
     notPending: () => AppError.notFound('Pending report not found or already processed'),
     alreadyPending: () => AppError.badRequest('Report is already in pending status'),
     canOnlyEditOwn: () => AppError.forbidden('You can only edit your own report'),
+    canOnlyDeleteOwn: () => AppError.forbidden('You can only delete your own reports'),
+    canOnlyDeletePending: () =>
+      AppError.forbidden('You can only delete your report while it is waiting for review'),
     cannotEditRejected: () => AppError.badRequest('Rejected reports cannot be edited'),
-    notAccessible: () => AppError.forbidden('This report is not accessible.'),
     editTimeExpired: (timeLimitMinutes: number) =>
       AppError.badRequest(
         `You can only edit reports within ${timeLimitMinutes} minutes of approval`,
@@ -343,38 +329,31 @@ export class ResourceError {
       AppError.forbidden('You need to be at least a Developer to approve reports'),
     requiresDeveloperToReject: () =>
       AppError.forbidden('You need to be at least a Developer to reject reports'),
-    requiresModeratorToEdit: () =>
-      AppError.forbidden('You need to be at least a Moderator to edit reports'),
-    requiresModeratorToUpdate: () =>
-      AppError.forbidden('You need to be at least a Moderator to update reports'),
-    requiresAdminOrDeveloper: () => AppError.forbidden('Admin or Developer access required'),
     mustBeVerifiedToApprove: () =>
       AppError.forbidden('You can only approve reports for emulators you are verified for'),
     mustBeVerifiedToReject: () =>
       AppError.forbidden('You can only reject reports for emulators you are verified for'),
-    mustBeVerifiedToViewConfigs: () =>
-      AppError.forbidden('You can only view configs for emulators you are verified for'),
     cannotApproveBannedUser: (banReason: string) =>
-      AppError.badRequest(`Cannot approve report: Author is currently banned (${banReason})`),
+      AppError.badRequest(`Report rejected instead: its author is currently banned (${banReason})`),
+  }
+
+  static report(reportType: 'handheld' | 'pc') {
+    return reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
   }
 
   static pcListing = {
     notFound: () => AppError.notFound('PC Report'),
-    alreadyExists: () =>
-      AppError.conflict(
-        'A PC report for this game, CPU, GPU, and emulator combination already exists',
-      ),
     notPending: () => AppError.notFound('Pending PC report not found or already processed'),
     alreadyPending: () => AppError.badRequest('PC report is already in pending status'),
     canOnlyEditOwn: () => AppError.forbidden('You can only edit your own PC report'),
     canOnlyDeleteOwn: () => AppError.forbidden('You can only delete your own PC reports'),
+    canOnlyDeletePending: () =>
+      AppError.forbidden('You can only delete your PC report while it is waiting for review'),
     cannotEditRejected: () => AppError.badRequest('Rejected PC reports cannot be edited'),
     editTimeExpired: (timeLimitMinutes: number) =>
       AppError.badRequest(
         `You can only edit PC reports within ${timeLimitMinutes} minutes of approval`,
       ),
-    requiresDeveloperToView: () =>
-      AppError.forbidden('You need to be at least a Developer to view pending PC reports'),
     requiresDeveloperToApprove: () =>
       AppError.forbidden('You need to be at least a Developer to approve PC reports'),
     requiresDeveloperToReject: () =>
@@ -384,9 +363,9 @@ export class ResourceError {
     mustBeVerifiedToReject: () =>
       AppError.forbidden('You can only reject PC reports for emulators you are verified for'),
     cannotApproveBannedUser: (banReason: string) =>
-      AppError.badRequest(`Cannot approve PC report: Author is currently banned (${banReason})`),
-    bulkAlreadyProcessed: () =>
-      AppError.conflict('Some selected PC reports were already processed. Refresh and try again.'),
+      AppError.badRequest(
+        `PC Report rejected instead: its author is currently banned (${banReason})`,
+      ),
   }
 
   static notification = {
@@ -481,6 +460,10 @@ export class ResourceError {
       AppError.forbidden('You cannot report your own PC compatibility report'),
     cannotChangeFinalStatus: () =>
       AppError.conflict('PC report has already been resolved or dismissed and cannot be reopened.'),
+  }
+
+  static reportFlag(reportType: 'handheld' | 'pc') {
+    return reportType === 'handheld' ? ResourceError.listingReport : ResourceError.pcListingReport
   }
 
   static userBan = {

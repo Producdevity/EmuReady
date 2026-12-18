@@ -17,10 +17,12 @@ function restoreProperty<T extends object>(
   Reflect.deleteProperty(target, key)
 }
 
-function mockBrowserApis(
-  registrations: ServiceWorkerRegistration[] = [],
-  cacheNames: string[] = [],
-) {
+interface FakeRegistration {
+  active: { scriptURL: string }
+  unregister: () => Promise<boolean>
+}
+
+function mockBrowserApis(registrations: FakeRegistration[] = [], cacheNames: string[] = []) {
   const register = vi.fn().mockResolvedValue({ scope: '/' })
   const getRegistrations = vi.fn().mockResolvedValue(registrations)
   const deleteCache = vi.fn().mockResolvedValue(true)
@@ -48,7 +50,7 @@ function mockRegistration(scriptURL: string) {
     registration: {
       active: { scriptURL },
       unregister,
-    } as unknown as ServiceWorkerRegistration,
+    },
     unregister,
   }
 }

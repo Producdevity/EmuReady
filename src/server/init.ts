@@ -1,10 +1,4 @@
-/**
- * Server-side initialization that runs once on startup
- * This file should be imported at the top of instrumentation.ts
- *
- * Services are initialized with retry logic to handle transient failures.
- * If a service fails to initialize, it will be retried on next access.
- */
+/** Imported at the top of instrumentation.ts. A service that fails to initialize is retried on next access. */
 
 import { startNotificationWorker } from '@/features/notifications/server/worker/notification.worker'
 import { logger } from '@/lib/logger'
@@ -19,13 +13,12 @@ interface ServiceStatus {
   failureCount: number
 }
 
-// Use global to persist across hot reloads in development
-const globalForServices = globalThis as unknown as {
-  serviceStatus: Record<string, ServiceStatus>
-  initializationPromise?: Promise<void>
+declare global {
+  var serverServiceStatus: Record<string, ServiceStatus> | undefined
+  var serverInitialization: Promise<void> | undefined
 }
 
-const serviceStatus: Record<string, ServiceStatus> = globalForServices.serviceStatus ?? {
+const serviceStatus: Record<string, ServiceStatus> = globalThis.serverServiceStatus ?? {
   switchGame: { initialized: false, lastAttempt: null, failureCount: 0 },
   threeDsGame: { initialized: false, lastAttempt: null, failureCount: 0 },
 }
@@ -33,7 +26,7 @@ const serviceStatus: Record<string, ServiceStatus> = globalForServices.serviceSt
 serviceStatus.switchGame ??= { initialized: false, lastAttempt: null, failureCount: 0 }
 serviceStatus.threeDsGame ??= { initialized: false, lastAttempt: null, failureCount: 0 }
 
-if (process.env.NODE_ENV !== 'production') globalForServices.serviceStatus = serviceStatus
+if (process.env.NODE_ENV !== 'production') globalThis.serverServiceStatus = serviceStatus
 
 const MAX_RETRY_ATTEMPTS = 3
 const RETRY_DELAY_MS = ms.seconds(5)
@@ -52,19 +45,15 @@ function startNotifications(): void {
 async function initSwitchGameServiceWithRetry(): Promise<boolean> {
   const status = serviceStatus.switchGame
 
-  // Skip if already initialized
   if (status.initialized) return true
 
-  // Skip if we've exceeded max retries recently
   if (status.failureCount >= MAX_RETRY_ATTEMPTS) {
     const timeSinceLastAttempt = status.lastAttempt
       ? Date.now() - status.lastAttempt.getTime()
       : Infinity
 
-    // Only retry after delay if we've failed too many times
     if (timeSinceLastAttempt < RETRY_DELAY_MS) return false
 
-    // Reset failure count after delay for another round of attempts
     status.failureCount = 0
   }
 
@@ -119,7 +108,7 @@ async function initThreeDsGameServiceWithRetry(): Promise<boolean> {
   }
 }
 
-export async function initializeServer(): Promise<void> {
+async function initializeServer(): Promise<void> {
   logger.info('[init] Initializing server services')
 
   startNotifications()
@@ -147,10 +136,10 @@ export function getServiceStatus() {
 }
 
 export function initializeServerOnce(): Promise<void> {
-  globalForServices.initializationPromise ??= initializeServer().catch((error: unknown) => {
-    globalForServices.initializationPromise = undefined
+  globalThis.serverInitialization ??= initializeServer().catch((error: unknown) => {
+    globalThis.serverInitialization = undefined
     logger.error('[init] Failed to initialize server services', error)
     throw error
   })
-  return globalForServices.initializationPromise
+  return globalThis.serverInitialization
 }

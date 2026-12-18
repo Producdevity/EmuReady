@@ -1,25 +1,15 @@
-/**
- * Prisma error codes as constants to avoid magic strings
- * See: https://www.prisma.io/docs/reference/api-reference/error-reference
- */
-
 export const PRISMA_ERROR_CODES = {
-  // Constraint violations
   UNIQUE_CONSTRAINT_VIOLATION: 'P2002',
   FOREIGN_KEY_CONSTRAINT_VIOLATION: 'P2003',
 
-  // Record operations
   RECORD_NOT_FOUND: 'P2025',
 
-  // Transaction errors
   TRANSACTION_FAILED: 'P2034',
   RAW_QUERY_FAILED: 'P2010',
 
-  // Connection errors
   CONNECTION_ERROR: 'P1000',
   CONNECTION_TIMEOUT: 'P1008',
 
-  // Schema errors
   FIELD_NOT_FOUND: 'P2009',
   MISSING_REQUIRED_VALUE: 'P2012',
   INVALID_VALUE: 'P2007',

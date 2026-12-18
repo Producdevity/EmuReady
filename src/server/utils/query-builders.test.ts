@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
-import { ApprovalStatus, Role } from '@orm/client'
+import { Role } from '@orm/client'
 import {
   buildShadowBanFilter,
-  buildApprovalStatusFilter,
   buildSearchFilter,
+  escapeLikePattern,
   buildNsfwFilter,
   buildArrayFilter,
 } from './query-builders'
@@ -55,37 +55,16 @@ describe('query-builders', () => {
     })
   })
 
-  describe('buildApprovalStatusFilter', () => {
-    it('should return undefined for admins without specific status', () => {
-      expect(buildApprovalStatusFilter(Role.ADMIN)).toBeUndefined()
+  describe('escapeLikePattern', () => {
+    it('escapes LIKE wildcards and the escape character', () => {
+      expect(escapeLikePattern('50%_off\\')).toBe('50\\%\\_off\\\\')
+      expect(escapeLikePattern('mario')).toBe('mario')
     })
 
-    it('should return requested status for admins', () => {
-      expect(buildApprovalStatusFilter(Role.ADMIN, null, ApprovalStatus.PENDING)).toEqual({
-        status: ApprovalStatus.PENDING,
-      })
-    })
-
-    it('should filter pending by user for non-admins', () => {
-      const filter = buildApprovalStatusFilter(Role.USER, 'user123', ApprovalStatus.PENDING)
-      expect(filter).toEqual({
-        status: ApprovalStatus.PENDING,
-        authorId: 'user123',
-      })
-    })
-
-    it('should return approved + own pending for authenticated users', () => {
-      const filter = buildApprovalStatusFilter(Role.USER, 'user123')
-      expect(filter).toEqual([
-        { status: ApprovalStatus.APPROVED },
-        { status: ApprovalStatus.PENDING, authorId: 'user123' },
+    it('makes search terms match literally', () => {
+      expect(buildSearchFilter('john_doe', ['name'])).toEqual([
+        { name: { contains: 'john\\_doe', mode: 'insensitive' } },
       ])
-    })
-
-    it('should return only approved for public users', () => {
-      expect(buildApprovalStatusFilter(null, null)).toEqual({
-        status: ApprovalStatus.APPROVED,
-      })
     })
   })
 

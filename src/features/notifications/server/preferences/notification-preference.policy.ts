@@ -5,7 +5,6 @@ import {
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 
-// Same definition as the staff audience of the recipient plan: moderators and above.
 export function isNotificationStaff(role: Role): boolean {
   return roleIncludesRole(role, Role.MODERATOR)
 }

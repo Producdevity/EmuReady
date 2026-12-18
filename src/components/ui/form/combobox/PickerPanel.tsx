@@ -33,7 +33,6 @@ export interface PickerPanelProps<TOption extends SelectOption> {
   knownOptions: ReadonlyMap<string, SelectOption>
   multiple?: boolean
   onPick: (option: SelectOption, source: TOption | null) => void
-  /** Adds a last row that uses the typed text itself. */
   onUseText?: (text: string) => void
   emptyMessage?: ReactElement
   footer?: ReactNode
@@ -116,7 +115,7 @@ function PickerContent<TOption extends SelectOption>(
     else props.onPick(row.option, row.source)
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || rows.length === 0) return
     if (event.key === 'ArrowDown') {
       event.preventDefault()
@@ -127,7 +126,7 @@ function PickerContent<TOption extends SelectOption>(
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
       activate(activeIndex > 0 ? activeIndex - 1 : rows.length - 1)
-    } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
+    } else if (event.key === 'Enter') {
       event.preventDefault()
       const row = rows[activeIndex]
       if (row && isCurrent(row)) pick(row)
@@ -135,7 +134,7 @@ function PickerContent<TOption extends SelectOption>(
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col" onKeyDown={handleKeyDown}>
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="relative shrink-0 border-b border-gray-200 dark:border-gray-700">
         <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
           {results.isLoading ? (
@@ -160,6 +159,7 @@ function PickerContent<TOption extends SelectOption>(
           spellCheck={false}
           placeholder={props.searchPlaceholder}
           value={props.search}
+          onKeyDown={handleKeyDown}
           onChange={(event) => {
             props.onSearchChange(event.target.value)
             if (listRef.current) listRef.current.scrollTop = 0

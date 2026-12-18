@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type GameSearchFormProps, type BaseGameResult } from '@/components/game-search/types'
 import { api } from '@/lib/api'
 import { type AppRouter } from '@/types/trpc'
+import { Role } from '@orm'
 import GameSearchPage from './GameSearchPage'
 import IGDBSearchPage from './v2/IGDBSearchPage'
 
@@ -66,7 +67,7 @@ function mount(provider: 'igdb' | 'tgdb') {
         let active = true
         async function respond() {
           if (op.path === 'systems.get') return systems
-          if (op.path === 'users.me') return { role: 'ADMIN' }
+          if (op.path === 'users.me') return { role: Role.ADMIN }
           if (op.path === 'games.checkExistingByNamesAndSystems') return {}
           requests.push({ path: op.path, input: op.input })
           const input = op.input

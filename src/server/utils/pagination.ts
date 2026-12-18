@@ -77,7 +77,6 @@ export function buildOrderBy<T>(
 ): T[] {
   const orderBy: T[] = []
 
-  // Apply primary sort if valid
   if (sortField && sortDirection) {
     const sortFn = sortConfig[sortField]
     if (sortFn) {
@@ -86,7 +85,6 @@ export function buildOrderBy<T>(
     }
   }
 
-  // Apply default ordering when appropriate
   if (shouldApplyDefaultSort(orderBy, sortField, defaultOrderBy)) {
     orderBy.push(...toArray(defaultOrderBy))
   }
@@ -101,10 +99,8 @@ function shouldApplyDefaultSort<T>(
 ): defaultOrderBy is NonNullable<T | T[]> {
   if (!defaultOrderBy) return false
 
-  // Apply default if no primary sort exists
   if (orderBy.length === 0) return true
 
-  // Apply as secondary sort unless already sorting by createdAt
   return sortField !== 'createdAt'
 }
 
@@ -113,20 +109,4 @@ export function buildSearchConditions<T = unknown>(
   fields: ((term: string) => T)[],
 ): T[] {
   return fields.map((fieldConfig) => fieldConfig(searchTerm))
-}
-
-export function contains(field: string, value: string): unknown {
-  const parts = field.split('.')
-
-  let condition: Record<string, unknown> = {
-    contains: value,
-    mode: 'insensitive',
-  }
-
-  // Build nested condition from right to left
-  for (let i = parts.length - 1; i >= 0; i--) {
-    condition = { [parts[i]]: condition }
-  }
-
-  return condition
 }

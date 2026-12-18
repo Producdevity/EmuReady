@@ -11,8 +11,7 @@ interface FrancMinModule {
   francAll: (value?: string, options?: FrancOptions) => TrigramTuple[]
 }
 
-// Language data: franc ISO 639-3 codes mapped to MyMemory-supported ISO 639-1 codes with names
-// Only includes languages that MyMemory API actually supports for translation
+// franc ISO 639-3 codes, limited to the languages MyMemory can translate.
 const SUPPORTED_LANGUAGES: Record<string, { code: string; name: string }> = {
   eng: { code: 'en', name: 'English' },
   spa: { code: 'es', name: 'Spanish' },
@@ -179,7 +178,7 @@ async function translateBySegments({
   return anyTranslated ? translatedSegments.join('') : null
 }
 
-export function getUserLocale(): string {
+function getUserLocale(): string {
   const locale = typeof navigator !== 'undefined' ? navigator.language.split('-')[0] : 'en'
   return SUPPORTED_LANGUAGE_CODES.has(locale) ? locale : 'en'
 }
@@ -279,7 +278,6 @@ export async function translateText(
   const target = toLang ?? getUserLocale()
   const source = fromLang ?? (await detectLanguage(text)).detectedLanguage
 
-  // No need to request if languages already match
   if (source === target) {
     return {
       translatedText: text,
@@ -349,15 +347,12 @@ export async function shouldShowTranslation(text: string): Promise<boolean> {
   const detection = await detectLanguage(text)
   const userLocale = getUserLocale()
 
-  // Only show translation for high-confidence non-English detection
-  // AND when the detected language is different from user's locale
   return (
     !detection.isEnglish && detection.confidence > 0.8 && detection.detectedLanguage !== userLocale
   )
 }
 
 export function getLanguageName(isoCode: string): string {
-  // Find the language name by looking for the ISO code in our supported languages
   const languageEntry = Object.values(SUPPORTED_LANGUAGES).find(
     ({ code }) => code === isoCode.toLowerCase(),
   )

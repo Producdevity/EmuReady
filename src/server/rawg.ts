@@ -1,9 +1,11 @@
 import axios, { type AxiosResponse } from 'axios'
+import { logger } from '@/lib/logger'
 import { isValidImageUrl } from '@/lib/rawg-utils'
 import scoreGameMatch from '@/server/utils/scoreGameMatch'
 import getErrorMessage from '@/utils/getErrorMessage'
 import type {
   RawgGameResponse,
+  RawgGameSearch,
   RawgGameDetails,
   RawgScreenshotsResponse,
   GameImageOption,
@@ -60,17 +62,11 @@ async function makeRequest<T>(endpoint: string, params: Record<string, string> =
   }
 }
 
-// TODO: benchmark this scoring algorithm, it may need adjustments
-export async function searchGames(
-  query: string,
-  page = 1,
-  pageSize = 10,
-): Promise<RawgGameResponse> {
+export async function searchGames(query: string, page = 1, pageSize = 10): Promise<RawgGameSearch> {
   if (!query.trim()) {
     throw new RawgError('Search query cannot be empty')
   }
 
-  // Fetch more results from RAWG to have more data to sort
   const fetchSize = Math.max(pageSize * 3, 20)
 
   const rawResponse = await makeRequest<RawgGameResponse>('/games', {
@@ -79,30 +75,21 @@ export async function searchGames(
     page_size: fetchSize.toString(),
   })
 
-  // Score and sort the results
   const scoredResults = rawResponse.results.map((game, originalIndex) => ({
     game,
     score: scoreGameMatch(game.name, query.trim()),
     originalIndex, // Preserve original RAWG ordering for ties
   }))
 
-  // Sort by score (descending), then by original index (ascending) for ties
   scoredResults.sort((a, b) =>
     b.score !== a.score ? b.score - a.score : a.originalIndex - b.originalIndex,
   )
 
-  // Calculate pagination for the sorted results
   const startIndex = (page - 1) * pageSize
   const endIndex = startIndex + pageSize
   const paginatedResults = scoredResults.slice(startIndex, endIndex).map((item) => item.game)
 
-  // Adjust the response metadata
-  return {
-    ...rawResponse,
-    results: paginatedResults,
-    // Note: count, next, previous may not be perfectly accurate after our re-sorting
-    // but this is acceptable for better search relevance
-  }
+  return { count: rawResponse.count, results: paginatedResults }
 }
 
 export async function getGameDetails(gameId: number): Promise<RawgGameDetails> {
@@ -124,7 +111,6 @@ export async function getGameImages(gameId: number, gameName: string): Promise<G
   const images: GameImageOption[] = []
 
   try {
-    // Get game details for background image
     const gameDetails = await getGameDetails(gameId)
 
     if (gameDetails.background_image && isValidImageUrl(gameDetails.background_image)) {
@@ -166,7 +152,7 @@ export async function getGameImages(gameId: number, gameName: string): Promise<G
 
 export async function searchGameImages(query: string): Promise<Map<number, GameImageOption[]>> {
   try {
-    const searchResults = await searchGames(query, 1, 5) // Limit to 5 games for performance
+    const searchResults = await searchGames(query, 1, 5)
     const imageMap = new Map<number, GameImageOption[]>()
 
     await Promise.all(
@@ -177,8 +163,9 @@ export async function searchGameImages(query: string): Promise<Map<number, GameI
             imageMap.set(game.id, images)
           }
         } catch (error) {
-          // Log but don't fail the entire operation for one game
-          console.warn(`Failed to fetch images for game ${game.name}:`, error)
+          logger.warn(`Failed to fetch images for game ${game.name}`, {
+            error: getErrorMessage(error),
+          })
         }
       }),
     )

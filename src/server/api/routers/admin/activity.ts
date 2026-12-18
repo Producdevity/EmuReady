@@ -1,3 +1,4 @@
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
 import { ActivityQuerySchema, DashboardQuerySchema } from '@/schemas/activity'
 import { createTRPCRouter, moderatorProcedure, protectedProcedure } from '@/server/api/trpc'
 import { getServiceStatus } from '@/server/init'
@@ -13,12 +14,7 @@ export const activityRouter = createTRPCRouter({
 
   recentListings: protectedProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
     const service = new ActivityService(ctx.prisma)
-    return service.getRecentListings(
-      input.timeRange,
-      input.limit,
-      ctx.session.user.role,
-      ctx.session.user.id,
-    )
+    return service.getRecentListings(input.timeRange, input.limit, reportViewer(ctx.session))
   }),
 
   recentComments: protectedProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
@@ -61,12 +57,10 @@ export const activityRouter = createTRPCRouter({
     const service = new ActivityService(ctx.prisma)
     const { user } = ctx.session
 
-    // Check what the user can see based on role
     const canSeeUsers = roleIncludesRole(user.role, Role.MODERATOR)
     const canSeeReports = roleIncludesRole(user.role, Role.MODERATOR)
     const canSeeBans = roleIncludesRole(user.role, Role.MODERATOR)
 
-    // Fetch all data in parallel
     const [
       criticalActions,
       recentUsers,
@@ -80,7 +74,7 @@ export const activityRouter = createTRPCRouter({
       canSeeUsers
         ? service.getRecentUsers(input.usersTimeRange, 5, user.role)
         : Promise.resolve([]),
-      service.getRecentListings(input.listingsTimeRange, 5, user.role, user.id),
+      service.getRecentListings(input.listingsTimeRange, 5, reportViewer(ctx.session)),
       service.getRecentComments(input.commentsTimeRange, 5, user.role, user.id),
       canSeeReports
         ? service.getRecentReports(input.reportsTimeRange, 5, user.role)

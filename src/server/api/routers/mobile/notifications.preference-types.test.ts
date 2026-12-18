@@ -1,13 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { NotificationType, Role } from '@orm'
+import { mobileNotificationsRouter } from './notifications'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/mobileContext')
 vi.mock('@/server/db', () => ({ prisma: {} }))
-
-const { mobileNotificationsRouter } = await import('./notifications')
 
 function createCaller(role: Role) {
   return mobileNotificationsRouter.createCaller({

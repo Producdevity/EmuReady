@@ -1,10 +1,6 @@
 import { type NextRequest } from 'next/server'
 import { env } from '@/lib/env'
 
-/**
- * Hardcoded allowed origins for production
- * These are always included regardless of environment variables
- */
 const PRODUCTION_ORIGINS = [
   'https://emuready.com',
   'https://www.emuready.com',
@@ -12,9 +8,6 @@ const PRODUCTION_ORIGINS = [
   'https://staging.emuready.com',
 ]
 
-/**
- * Partner sites that consume our API
- */
 const PARTNER_ORIGINS = [
   'https://eden-emu.dev',
   'https://eden-emulator-github-io.vercel.app',
@@ -60,7 +53,6 @@ export function getAllowedOrigins(): string[] {
   let origins: string[]
 
   if (envOrigins) {
-    // Use environment variable origins if provided
     origins = envOrigins.split(',').map((origin) => origin.trim())
   } else if (isLocalAppEnvironment()) {
     origins = [...LOCAL_TEST_ORIGINS]
@@ -76,14 +68,11 @@ export function getAllowedOrigins(): string[] {
     addMissingOrigins(origins, PRODUCTION_ORIGINS)
   }
 
-  // Always include partner origins
   addMissingOrigins(origins, PARTNER_ORIGINS)
 
-  // Always include mobile app origins
   const mobileOrigins = ['capacitor://localhost', 'ionic://localhost']
   addMissingOrigins(origins, mobileOrigins)
 
-  // Include app URL if set
   const appUrl = process.env.NEXT_PUBLIC_APP_URL
   if (appUrl && !origins.includes(appUrl)) origins.push(appUrl)
 
@@ -127,13 +116,8 @@ export function getCORSHeaders(request?: NextRequest): Record<string, string> {
     }
   }
 
-  // Check if the origin is allowed
   const allowOrigin =
-    allowedOrigins.length === 0
-      ? '*' // Only in development
-      : allowedOrigins.includes(origin)
-        ? origin
-        : 'null' // Deny if origin not in allowed list
+    allowedOrigins.length === 0 ? '*' : allowedOrigins.includes(origin) ? origin : 'null'
 
   return {
     'Access-Control-Allow-Origin': allowOrigin,

@@ -1,14 +1,25 @@
-import { CUSTOM_FIELD_FORM_ORDER } from '@/features/emulators/custom-field-definitions/server/persistence/definition.prisma'
-import { ReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
-import { ReportApprovalRepository } from '@/features/reports/approval/server/report-approval.repository'
-import { ReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
+import { createReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
+import { createReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
+import { ReportReviewRepository } from '@/features/reports/approval/server/report-review.repository'
+import { createReportReviewService } from '@/features/reports/approval/server/report-review.service'
+import { cachedReportStats } from '@/features/reports/approval/server/report-stats'
 import {
   ReportApprovalResultSchema,
-  HandheldBulkApprovalResultSchema,
-  HandheldBulkRejectionResultSchema,
+  BulkApprovalResultSchema,
+  BulkRejectionResultSchema,
 } from '@/features/reports/approval/shared/report-approval.schemas'
-import { ResourceError, AppError } from '@/lib/errors'
-import { ListingType } from '@/schemas/common'
+import {
+  AdminHandheldReportEditSchema,
+  AdminHandheldReportsPageSchema,
+  AutoRejectPreviewSchema,
+  AutoRejectResultSchema,
+  ModeratorInfoSchema,
+  PendingHandheldReportsPageSchema,
+  ProcessedHandheldReportsPageSchema,
+  ReportStatsSchema,
+} from '@/features/reports/approval/shared/report-review.schemas'
+import { ReportConfigFileSchema } from '@/features/reports/config/shared/report-config.schemas'
+import { ResourceError } from '@/lib/errors'
 import {
   ApproveListingSchema,
   RejectListingSchema,
@@ -16,7 +27,6 @@ import {
   GetPendingListingsSchema,
   GetListingModeratorInfoSchema,
   OverrideApprovalStatusSchema,
-  DeleteListingSchema,
   BulkApproveListingsSchema,
   BulkRejectListingsSchema,
   GetListingForEditSchema,
@@ -25,119 +35,41 @@ import {
   GetListingByIdSchema,
   ResetListingToPendingSchema,
 } from '@/schemas/listing'
+import { reportConfigs } from '@/server/api/reports-composition'
 import {
   createTRPCRouter,
-  deleteAnyListingProcedure,
   moderatorProcedure,
   superAdminProcedure,
   adminProcedure,
   developerProcedure,
   viewStatisticsProcedure,
   protectedProcedure,
+  permissionProcedure,
 } from '@/server/api/trpc'
-import { buildProcessedOrderBy } from '@/server/api/utils/listingHelpers'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
-import { autoRejectRiskyHandheldReports } from '@/server/services/review-risk-auto-reject.service'
-import {
-  attachReviewRiskProfiles,
-  computeReviewRiskProfiles,
-  getAutoRejectableReviewRiskPreviewForCandidates,
-  getRiskOnlyReviewPage,
-} from '@/server/services/review-risk.service'
-import { listingStatsCache } from '@/server/utils/cache/instances'
-import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
-import { paginate } from '@/server/utils/pagination'
-import { hasRolePermission } from '@/utils/permissions'
-import { ApprovalStatus, Role } from '@orm'
-import { Prisma } from '@orm/client'
-
-const LISTING_STATS_CACHE_KEY = 'listing-stats'
-
-const mode = Prisma.QueryMode.insensitive
+import { PERMISSIONS } from '@/utils/permission-system'
+import { ApprovalStatus } from '@orm'
 
 export const adminRouter = createTRPCRouter({
   moderatorInfo: moderatorProcedure
     .input(GetListingModeratorInfoSchema)
+    .output(ModeratorInfoSchema)
     .query(async ({ ctx, input }) => {
-      return input.type === ListingType.enum.handheld
-        ? new ListingsRepository(ctx.prisma).getModeratorInfo(input.id)
-        : new PcListingsRepository(ctx.prisma).getModeratorInfo(input.id)
+      const info = await createReportReviewService(ctx.prisma).moderatorInfo(input.type, input.id)
+      return info ?? ResourceError.report(input.type).notFound()
     }),
 
-  getPending: developerProcedure.input(GetPendingListingsSchema).query(async ({ ctx, input }) => {
-    const repository = new ListingsRepository(ctx.prisma)
-    const {
-      search,
-      page = 1,
-      limit = 20,
-      sortField,
-      sortDirection,
-      riskFilter = 'all',
-    } = input ?? {}
-    const filterRiskyListings = riskFilter === 'risky'
-    let emulatorIds: string[] | undefined
-
-    // For developers, only show listings for their verified emulators
-    if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
-      emulatorIds = await repository.listVerifiedEmulatorIdsByUserId(ctx.session.user.id)
-
-      if (emulatorIds.length === 0) {
-        return {
-          listings: [],
-          pagination: paginate({ total: 0, page, limit }),
-        }
-      }
-    }
-
-    if (filterRiskyListings) {
-      const riskPage = await getRiskOnlyReviewPage({
-        prisma: ctx.prisma,
-        page,
-        limit,
-        loadCandidates: () =>
-          repository.getPendingListingRiskCandidates({
-            emulatorIds,
-            search,
-            sortField,
-            sortDirection,
-          }),
-        loadItemsByIds: (listingIds) =>
-          repository.getPendingListingsByIds(listingIds, {
-            emulatorIds,
-            search,
-          }),
-      })
-
-      return {
-        listings: riskPage.items,
-        pagination: paginate({ total: riskPage.total, page, limit }),
-      }
-    }
-
-    const result = await repository.getPendingListings({
-      emulatorIds,
-      search,
-      page,
-      limit,
-      sortField,
-      sortDirection,
-    })
-
-    const riskProfiles = await computeReviewRiskProfiles(ctx.prisma, result.listings)
-    const paginatedListings = attachReviewRiskProfiles(result.listings, riskProfiles)
-
-    return {
-      listings: paginatedListings,
-      pagination: result.pagination,
-    }
-  }),
+  getPending: developerProcedure
+    .input(GetPendingListingsSchema)
+    .output(PendingHandheldReportsPageSchema)
+    .query(({ ctx, input }) =>
+      createReportReviewService(ctx.prisma).pendingHandheld(input, ctx.session.user),
+    ),
 
   approve: protectedProcedure
     .input(ApproveListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.listingId,
         reportType: 'handheld',
         newStatus: ApprovalStatus.APPROVED,
@@ -150,7 +82,7 @@ export const adminRouter = createTRPCRouter({
     .input(RejectListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.listingId,
         reportType: 'handheld',
         newStatus: ApprovalStatus.REJECTED,
@@ -164,7 +96,7 @@ export const adminRouter = createTRPCRouter({
     .input(ResetListingToPendingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.listingId,
         reportType: 'handheld',
         newStatus: ApprovalStatus.PENDING,
@@ -173,67 +105,16 @@ export const adminRouter = createTRPCRouter({
       }),
     ),
 
-  getProcessed: superAdminProcedure.input(GetProcessedSchema).query(async ({ ctx, input }) => {
-    const { page, limit, filterStatus, search, sortField, sortDirection } = input
-    const skip = (page - 1) * limit
-
-    const baseWhere: Prisma.ListingWhereInput = {
-      NOT: { status: ApprovalStatus.PENDING },
-      ...(filterStatus && { status: filterStatus }),
-    }
-
-    const searchWhere: Prisma.ListingWhereInput = search
-      ? {
-          OR: [
-            { game: { title: { contains: search, mode } } },
-            { game: { system: { name: { contains: search, mode } } } },
-            { device: { modelName: { contains: search, mode } } },
-            { device: { brand: { name: { contains: search, mode } } } },
-            { emulator: { name: { contains: search, mode } } },
-            { author: { name: { contains: search, mode } } },
-            { processedNotes: { contains: search, mode } },
-            { notes: { contains: search, mode } },
-          ],
-        }
-      : {}
-
-    const whereClause: Prisma.ListingWhereInput = {
-      ...baseWhere,
-      ...searchWhere,
-    }
-
-    const orderBy = buildProcessedOrderBy(sortField, sortDirection)
-
-    const listings = await ctx.prisma.listing.findMany({
-      where: whereClause,
-      include: {
-        game: { include: { system: true } },
-        device: { include: { brand: true } },
-        emulator: true,
-        author: { select: { id: true, name: true } },
-        performance: true,
-        processedByUser: { select: { id: true, name: true } },
-      },
-      orderBy,
-      skip,
-      take: limit,
-    })
-
-    const totalListings = await ctx.prisma.listing.count({
-      where: whereClause,
-    })
-
-    return {
-      listings,
-      pagination: paginate({ total: totalListings, page, limit }),
-    }
-  }),
+  getProcessed: superAdminProcedure
+    .input(GetProcessedSchema)
+    .output(ProcessedHandheldReportsPageSchema)
+    .query(({ ctx, input }) => new ReportReviewRepository(ctx.prisma).processedHandheld(input)),
 
   overrideStatus: superAdminProcedure
     .input(OverrideApprovalStatusSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.listingId,
         reportType: 'handheld',
         newStatus: input.newStatus,
@@ -243,310 +124,67 @@ export const adminRouter = createTRPCRouter({
       }),
     ),
 
-  delete: deleteAnyListingProcedure.input(DeleteListingSchema).mutation(async ({ ctx, input }) => {
-    const listing = await ctx.prisma.listing.findUnique({
-      where: { id: input.id },
-      select: { id: true, game: { select: { title: true } } },
-    })
-
-    if (!listing) return ResourceError.listing.notFound()
-
-    await ctx.prisma.listing.delete({ where: { id: input.id } })
-
-    // Invalidate listing stats cache
-    listingStatsCache.delete(LISTING_STATS_CACHE_KEY)
-
-    return { success: true, message: 'Report deleted successfully' }
-  }),
-
   bulkApprove: protectedProcedure
     .input(BulkApproveListingsSchema)
-    .output(HandheldBulkApprovalResultSchema)
-    .mutation(async ({ ctx, input }) => {
-      const result = await new ReportApprovalService(
-        new ReportApprovalRepository(ctx.prisma),
-      ).reviewPending({
+    .output(BulkApprovalResultSchema)
+    .mutation(({ ctx, input }) =>
+      createReportApprovalService(ctx.prisma).bulkApprove({
         reportIds: input.listingIds,
         reportType: 'handheld',
-        newStatus: ApprovalStatus.APPROVED,
         actor: ctx.session.user,
-      })
-      if (result.approvedCount + result.rejectedCount === 0)
-        return AppError.badRequest(
-          'No valid pending reports found to approve. The reports may have already been processed.',
-        )
-      return {
-        success: true,
-        ...result,
-        message: `Successfully approved ${result.approvedCount} report(s).${result.rejectedCount > 0 ? ` ${result.rejectedCount} automatically rejected due to banned authors.` : ''}${result.skippedCount > 0 ? ` ${result.skippedCount} skipped because they were already processed.` : ''}`,
-        hasReportedUsers: result.rejectedCount > 0,
-      }
-    }),
+      }),
+    ),
 
   bulkReject: protectedProcedure
     .input(BulkRejectListingsSchema)
-    .output(HandheldBulkRejectionResultSchema)
-    .mutation(async ({ ctx, input }) => {
-      const result = await new ReportApprovalService(
-        new ReportApprovalRepository(ctx.prisma),
-      ).reviewPending({
+    .output(BulkRejectionResultSchema)
+    .mutation(({ ctx, input }) =>
+      createReportApprovalService(ctx.prisma).bulkReject({
         reportIds: input.listingIds,
         reportType: 'handheld',
-        newStatus: ApprovalStatus.REJECTED,
         actor: ctx.session.user,
         notes: input.notes,
-      })
-      if (result.rejectedCount === 0)
-        return AppError.badRequest(
-          'No valid pending reports found to reject. The reports may have already been processed.',
-        )
-      return {
-        success: true,
-        rejectedCount: result.rejectedCount,
-        skippedCount: result.skippedCount,
-        message: `Successfully rejected ${result.rejectedCount} report(s).${result.skippedCount > 0 ? ` ${result.skippedCount} skipped because they were already processed.` : ''}`,
-      }
+      }),
+    ),
+
+  autoRejectRiskyPreview: adminProcedure
+    .output(AutoRejectPreviewSchema)
+    .query(({ ctx }) => createReportReviewService(ctx.prisma).autoRejectPreview('handheld')),
+
+  autoRejectRisky: adminProcedure
+    .output(AutoRejectResultSchema)
+    .mutation(({ ctx }) =>
+      createReportReviewService(ctx.prisma).autoReject('handheld', ctx.session.user),
+    ),
+
+  stats: viewStatisticsProcedure
+    .output(ReportStatsSchema)
+    .query(({ ctx }) => cachedReportStats(new ReportReviewRepository(ctx.prisma), 'handheld')),
+
+  get: permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)
+    .input(GetAllListingsAdminSchema)
+    .output(AdminHandheldReportsPageSchema)
+    .query(({ ctx, input }) => new ReportReviewRepository(ctx.prisma).adminHandheldPage(input)),
+
+  getForEdit: permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)
+    .input(GetListingForEditSchema)
+    .output(AdminHandheldReportEditSchema)
+    .query(async ({ ctx, input }) => {
+      const listing = await new ReportReviewRepository(ctx.prisma).adminHandheldEditForm(input.id)
+      return listing ?? ResourceError.listing.notFound()
     }),
 
-  autoRejectRiskyPreview: adminProcedure.query(async ({ ctx }) => {
-    const repository = new ListingsRepository(ctx.prisma)
-
-    return getAutoRejectableReviewRiskPreviewForCandidates({
-      prisma: ctx.prisma,
-      loadCandidates: () => repository.getPendingListingRiskCandidates({}),
-    })
-  }),
-
-  autoRejectRisky: adminProcedure.mutation(async ({ ctx }) => {
-    const adminUserId = ctx.session.user.id
-
-    const adminUserExists = await ctx.prisma.user.findUnique({
-      where: { id: adminUserId },
-      select: { id: true },
-    })
-    if (!adminUserExists) return ResourceError.user.notInDatabase(adminUserId)
-
-    return autoRejectRiskyHandheldReports({
-      prisma: ctx.prisma,
-      actor: ctx.session.user,
-    })
-  }),
-
-  stats: viewStatisticsProcedure.query(async ({ ctx }) => {
-    const [pending, approved, rejected] = await Promise.all([
-      ctx.prisma.listing.count({ where: { status: ApprovalStatus.PENDING } }),
-      ctx.prisma.listing.count({ where: { status: ApprovalStatus.APPROVED } }),
-      ctx.prisma.listing.count({ where: { status: ApprovalStatus.REJECTED } }),
-    ])
-
-    return {
-      pending,
-      approved,
-      rejected,
-      total: pending + approved + rejected,
-    }
-  }),
-
-  // Super admin procedures for listing management
-  get: superAdminProcedure.input(GetAllListingsAdminSchema).query(async ({ ctx, input }) => {
-    const {
-      page,
-      limit,
-      sortField,
-      sortDirection,
-      search,
-      statusFilter,
-      systemFilter,
-      emulatorFilter,
-    } = input
-    const skip = (page - 1) * limit
-
-    const baseWhere: Prisma.ListingWhereInput = {
-      ...(statusFilter && { status: statusFilter }),
-      ...(systemFilter && { game: { systemId: systemFilter } }),
-      ...(emulatorFilter && { emulatorId: emulatorFilter }),
-    }
-
-    const searchWhere: Prisma.ListingWhereInput = search
-      ? {
-          OR: [
-            { game: { title: { contains: search, mode } } },
-            { author: { name: { contains: search, mode } } },
-            { notes: { contains: search, mode } },
-          ],
-        }
-      : {}
-
-    const whereClause: Prisma.ListingWhereInput = {
-      ...baseWhere,
-      ...searchWhere,
-    }
-
-    // Handle sorting
-    let orderBy: Prisma.ListingOrderByWithRelationInput = {
-      createdAt: 'desc',
-    }
-    if (sortField && sortDirection) {
-      switch (sortField) {
-        case 'game.title':
-          orderBy = { game: { title: sortDirection } }
-          break
-        case 'game.system.name':
-          orderBy = { game: { system: { name: sortDirection } } }
-          break
-        case 'device':
-          orderBy = { device: { modelName: sortDirection } }
-          break
-        case 'emulator.name':
-          orderBy = { emulator: { name: sortDirection } }
-          break
-        case 'performance.rank':
-          orderBy = { performance: { rank: sortDirection } }
-          break
-        case 'author.name':
-          orderBy = { author: { name: sortDirection } }
-          break
-        case 'status':
-          orderBy = { status: sortDirection }
-          break
-        case 'createdAt':
-          orderBy = { createdAt: sortDirection }
-          break
-      }
-    }
-
-    const listings = await ctx.prisma.listing.findMany({
-      where: whereClause,
-      include: {
-        game: { include: { system: true } },
-        device: { include: { brand: true, soc: true } },
-        emulator: true,
-        author: { select: { id: true, name: true } },
-        performance: true,
-      },
-      orderBy,
-      skip,
-      take: limit,
-    })
-
-    const totalListings = await ctx.prisma.listing.count({
-      where: whereClause,
-    })
-
-    const pagination = paginate({ total: totalListings, page, limit: limit })
-
-    return {
-      listings,
-      pagination,
-    }
-  }),
-
-  getForEdit: protectedProcedure.input(GetListingForEditSchema).query(async ({ ctx, input }) => {
-    // Allow moderators and above to edit listings
-    if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
-      return ResourceError.listing.requiresModeratorToEdit()
-    }
-    const listing = await ctx.prisma.listing.findUnique({
-      where: { id: input.id },
-      include: {
-        game: { include: { system: true } },
-        device: { include: { brand: true, soc: true } },
-        emulator: {
-          include: {
-            customFieldDefinitions: {
-              orderBy: CUSTOM_FIELD_FORM_ORDER,
-            },
-          },
-        },
-        author: { select: { id: true, name: true } },
-        performance: true,
-        customFieldValues: {
-          include: { customFieldDefinition: { include: { category: true } } },
-        },
-      },
-    })
-
-    return listing || ResourceError.listing.notFound()
-  }),
-
-  updateListing: protectedProcedure
+  updateListing: permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)
     .input(UpdateListingAdminSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportAdminEditService(new ReportApprovalRepository(ctx.prisma)).updateHandheld(
-        input,
-        ctx.session.user,
-      ),
+      createReportAdminEditService(ctx.prisma).updateHandheld(input, ctx.session.user),
     ),
 
-  getListingConfig: protectedProcedure.input(GetListingByIdSchema).query(async ({ ctx, input }) => {
-    // Check if user has admin permissions or is a verified developer for this emulator
-    const isAdmin = hasRolePermission(ctx.session.user.role, Role.ADMIN)
-    const isDeveloper = hasRolePermission(ctx.session.user.role, Role.DEVELOPER)
-
-    if (!isAdmin && !isDeveloper) {
-      return ResourceError.listing.requiresAdminOrDeveloper()
-    }
-
-    const listing = await ctx.prisma.listing.findUnique({
-      where: { id: input.id },
-      include: {
-        game: {
-          select: {
-            id: true,
-            title: true,
-            system: { select: { id: true, name: true, key: true } },
-          },
-        },
-        emulator: { select: { id: true, name: true } },
-        customFieldValues: {
-          include: {
-            customFieldDefinition: {
-              select: {
-                id: true,
-                name: true,
-                label: true,
-                type: true,
-                options: true,
-              },
-            },
-          },
-        },
-      },
-    })
-
-    if (!listing) {
-      return ResourceError.listing.notFound()
-    }
-
-    // For developers, verify they can access this emulator's config
-    if (isDeveloper && !isAdmin) {
-      const verifiedDeveloper = await ctx.prisma.verifiedDeveloper.findUnique({
-        where: {
-          userId_emulatorId: { userId: ctx.session.user.id, emulatorId: listing.emulatorId },
-        },
-      })
-
-      if (!verifiedDeveloper) return ResourceError.listing.mustBeVerifiedToViewConfigs()
-    }
-
-    const configResult = generateEmulatorConfig({
-      listingId: listing.id,
-      emulatorName: listing.emulator.name,
-      customFieldValues: listing.customFieldValues,
-      target: 'file',
-    })
-
-    return {
-      type: configResult.type,
-      filename: configResult.filename,
-      content: configResult.serialized,
-      listing: {
-        id: listing.id,
-        game: listing.game.title,
-        system: listing.game.system.name,
-        emulator: listing.emulator.name,
-      },
-    }
-  }),
+  getListingConfig: protectedProcedure
+    .input(GetListingByIdSchema)
+    .output(ReportConfigFileSchema)
+    .query(({ ctx, input }) =>
+      reportConfigs(ctx.prisma, 'handheld').configFile(input.id, ctx.session.user),
+    ),
 })

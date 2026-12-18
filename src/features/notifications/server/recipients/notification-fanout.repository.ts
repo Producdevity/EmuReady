@@ -5,7 +5,6 @@ import {
 import { claimNotificationFanout, deleteStaleNotificationFanouts } from '@orm/sql'
 import { type ReportSubjectType } from './notification-subject.repository'
 
-// Claims on a report's new-report notices: the event holding a report's claim sends them.
 export class NotificationFanoutRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
     super(prisma)
@@ -24,7 +23,6 @@ export class NotificationFanoutRepository extends PrismaRepository {
     return row?.held === true
   }
 
-  // Deletes the claims of deleted reports and of FAILED events; returns the number deleted.
   async deleteStale(batchSize: number): Promise<number> {
     const [row] = await this.prisma.$queryRawTyped(deleteStaleNotificationFanouts(batchSize))
     return row?.count ?? 0

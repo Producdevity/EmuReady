@@ -11,17 +11,17 @@ export interface RawgGame {
   platforms: RawgPlatformWrapper[]
 }
 
-export interface RawgGenre {
+interface RawgGenre {
   id: number
   name: string
   slug: string
 }
 
-export interface RawgPlatformWrapper {
+interface RawgPlatformWrapper {
   platform: RawgPlatform
 }
 
-export interface RawgPlatform {
+interface RawgPlatform {
   id: number
   name: string
   slug: string
@@ -34,6 +34,9 @@ export interface RawgGameResponse {
   results: RawgGame[]
 }
 
+// RAWG pagination URLs carry our API key.
+export type RawgGameSearch = Pick<RawgGameResponse, 'count' | 'results'>
+
 export interface RawgGameDetails extends RawgGame {
   description: string | null
   website: string | null
@@ -41,12 +44,12 @@ export interface RawgGameDetails extends RawgGame {
   stores: RawgStoreWrapper[]
 }
 
-export interface RawgStoreWrapper {
+interface RawgStoreWrapper {
   store: RawgStore
   url: string
 }
 
-export interface RawgStore {
+interface RawgStore {
   id: number
   name: string
   slug: string

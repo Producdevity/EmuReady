@@ -123,7 +123,6 @@ export class NotificationEventRepository extends PrismaRepository {
     return rows.length > 0
   }
 
-  // Deletes one batch; returns the number of events deleted.
   async deleteProcessed(
     status: FinalStatus,
     retentionDays: number,

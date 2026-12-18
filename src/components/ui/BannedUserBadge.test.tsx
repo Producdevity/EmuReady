@@ -47,7 +47,6 @@ describe('BannedUserBadge', () => {
   it('respects the size prop (profile-header md variant)', () => {
     render(<BannedUserBadge author={bannedAuthor} canView={true} size="md" />)
     const badge = screen.getByText('BANNED USER')
-    // size="md" → px-2 py-1 per Badge's sizeClasses map
     expect(badge.className).toContain('px-2')
     expect(badge.className).toContain('py-1')
   })

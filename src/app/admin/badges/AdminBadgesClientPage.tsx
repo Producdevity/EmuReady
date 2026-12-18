@@ -61,6 +61,27 @@ const BADGE_COLUMNS: ColumnDefinition[] = [
   { key: 'actions', label: 'Actions', alwaysVisible: true },
 ]
 
+interface Props {
+  badge: BadgeData
+}
+
+function BadgeIdentity(props: Props) {
+  return (
+    <div className="flex items-center gap-3">
+      <div
+        className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
+        style={{ backgroundColor: props.badge.color }}
+      >
+        {props.badge.icon || props.badge.name.charAt(0).toUpperCase()}
+      </div>
+      <div>
+        <div className="text-sm font-medium text-gray-900 dark:text-white">{props.badge.name}</div>
+        <div className="text-xs text-gray-500 dark:text-gray-400">{props.badge.color}</div>
+      </div>
+    </div>
+  )
+}
+
 export default function AdminBadgesClientPage() {
   const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(null)
   const [selectedBadgeIds, setSelectedBadgeIds] = useState<string[]>([])
@@ -81,7 +102,6 @@ export default function AdminBadgesClientPage() {
   })
   const confirm = useConfirmDialog()
 
-  // Fetch badges
   const badgesQuery = api.badges.get.useQuery({
     limit: table.limit,
     page: table.page,
@@ -91,10 +111,8 @@ export default function AdminBadgesClientPage() {
     sortDirection: table.sortDirection || 'desc',
   })
 
-  // Fetch stats
   const statsQuery = api.badges.stats.useQuery()
 
-  // Mutations
   const deleteBadgeMutation = api.badges.delete.useMutation({
     onSuccess: () => {
       toast.success('Badge deleted successfully')
@@ -143,12 +161,10 @@ export default function AdminBadgesClientPage() {
 
     if (!confirmed) return
 
-    // Using Promise.all for better performance when deleting multiple badges
     try {
       await Promise.all(badgeIds.map((badgeId) => deleteBadgeMutation.mutateAsync({ id: badgeId })))
       setSelectedBadgeIds([])
     } catch (error) {
-      // Individual errors are handled by the mutation's onError callback
       console.error('Some deletions failed:', error)
     }
   }
@@ -324,22 +340,7 @@ export default function AdminBadgesClientPage() {
                       </td>
                       {columnVisibility.isColumnVisible('badge') && (
                         <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
-                              style={{ backgroundColor: badge.color }}
-                            >
-                              {badge.icon || badge.name.charAt(0).toUpperCase()}
-                            </div>
-                            <div>
-                              <div className="text-sm font-medium text-gray-900 dark:text-white">
-                                {badge.name}
-                              </div>
-                              <div className="text-xs text-gray-500 dark:text-gray-400">
-                                {badge.color}
-                              </div>
-                            </div>
-                          </div>
+                          <BadgeIdentity badge={badge} />
                         </td>
                       )}
                       {columnVisibility.isColumnVisible('description') && (

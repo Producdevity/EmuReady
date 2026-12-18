@@ -51,7 +51,7 @@ export class GameModerationRepository extends PrismaWriteRepository<WriteContext
       () =>
         this.prisma.game.update({
           where: { id },
-          // TODO: Add rejectionNotes field to schema
+          // TODO(EMU-148): store the rejection reason.
           data: { status, approvedBy: actorId, approvedAt: new Date() },
           select: GAME_MODERATION_SELECT,
         }),
@@ -80,8 +80,7 @@ export class GameModerationRepository extends PrismaWriteRepository<WriteContext
             status,
             approvedBy: actorId,
             approvedAt: new Date(),
-            // TODO: Add rejectionNotes
-            // Note: There's no rejectionNotes field in the schema, we should add it
+            // TODO(EMU-148): store the rejection reason.
           },
         }),
       'bulk review',

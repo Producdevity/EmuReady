@@ -1,335 +1,128 @@
-import { CUSTOM_FIELD_FORM_ORDER } from '@/features/emulators/custom-field-definitions/server/persistence/definition.prisma'
+import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
+import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { toHandheldVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
 import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
 import {
   HandheldDeveloperVerificationSchema,
+  RemoveDeveloperVerificationSchema,
   VerificationRemovedSchema,
 } from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import {
+  HandheldReportEditFormSchema,
   ReportEditAccessSchema,
   UpdatedReportSchema,
 } from '@/features/reports/edit/shared/report-edit.schemas'
-import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { ResourceError } from '@/lib/errors'
-import { applyTrustAction } from '@/lib/trust/service'
+import {
+  CatalogStatisticsSchema,
+  FeaturedHandheldReportsSchema,
+  HandheldReportReviewDetailSchema,
+  HandheldReportsPageSchema,
+} from '@/features/reports/list/shared/report-list.schemas'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
+import {
+  CreatedReportSchema,
+  DeletedReportSchema,
+  ReportIdSchema,
+} from '@/features/reports/shared/report.schemas'
+import {
+  ReportVoteResultSchema,
+  VoteHandheldReportSchema,
+} from '@/features/reports/votes/shared/report-vote.schemas'
 import {
   CreateListingSchema,
-  CreateVoteSchema,
   GetListingByIdSchema,
   GetListingForUserEditSchema,
   GetListingsSchema,
-  UnverifyListingSchema,
   UpdateListingUserSchema,
   VerifyListingSchema,
 } from '@/schemas/listing'
+import { PerformanceScalesOutputSchema } from '@/schemas/performanceScale'
+import { reportDetails, reportLists, reportVotes } from '@/server/api/reports-composition'
 import {
-  authorProcedure,
   createListingProcedure,
   createTRPCRouter,
   developerProcedure,
   protectedProcedure,
   publicProcedure,
 } from '@/server/api/trpc'
-import {
-  invalidateListPages,
-  invalidateSitemap,
-  revalidateByTag,
-} from '@/server/cache/invalidation'
-import { recordReportVoted } from '@/server/notifications/events/report-events'
-import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
-import { isUserBanned } from '@/server/utils/query-builders'
-import { checkSpamContent } from '@/server/utils/spam-check'
-import { updateListingVoteCounts } from '@/server/utils/vote-counts'
-import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
-import { roleIncludesRole } from '@/utils/permission-system'
-import { ApprovalStatus, Role, TrustAction, type Vote } from '@orm/client'
+import { PerformanceScalesRepository } from '@/server/repositories/performance-scales.repository'
 
 export const coreRouter = createTRPCRouter({
-  get: publicProcedure.input(GetListingsSchema).query(async ({ ctx, input }) => {
-    const repository = new ListingsRepository(ctx.prisma)
-    const userRole = ctx.session?.user?.role
-    const userId = ctx.session?.user?.id
-    const canSeeBannedUsers = roleIncludesRole(userRole, Role.MODERATOR)
+  get: publicProcedure
+    .input(GetListingsSchema)
+    .output(HandheldReportsPageSchema)
+    .query(({ ctx, input }) =>
+      reportLists(ctx.prisma).handheldPage(
+        {
+          systemIds: input.systemIds ?? undefined,
+          deviceIds: input.deviceIds ?? undefined,
+          socIds: input.socIds ?? undefined,
+          emulatorIds: input.emulatorIds ?? undefined,
+          performanceIds: input.performanceIds ?? undefined,
+          search: input.searchTerm ?? undefined,
+          approvalStatus: input.approvalStatus ?? undefined,
+          myListings: input.myListings ?? undefined,
+          page: input.page,
+          limit: input.limit,
+          sortField: input.sortField,
+          sortDirection: input.sortDirection,
+        },
+        reportViewer(ctx.session),
+      ),
+    ),
 
-    // Map input to repository filters (convert null to undefined)
-    const filters = {
-      systemIds: input.systemIds || undefined,
-      deviceIds: input.deviceIds || undefined,
-      socIds: input.socIds || undefined,
-      emulatorIds: input.emulatorIds || undefined,
-      performanceIds: input.performanceIds || undefined,
-      search: input.searchTerm?.trim() || undefined,
-      page: input.page,
-      limit: input.limit,
-      sortField: input.sortField || undefined,
-      sortDirection: input.sortDirection || undefined,
-      approvalStatus: input.approvalStatus || undefined,
-      myListings: input.myListings || undefined,
-      userId,
-      userRole,
-      showNsfw: ctx.session?.user?.showNsfw,
-    }
+  byId: publicProcedure
+    .input(GetListingByIdSchema)
+    .output(HandheldReportReviewDetailSchema)
+    .query(({ ctx, input }) =>
+      reportDetails(ctx.prisma).handheldForReview(input.id, reportViewer(ctx.session)),
+    ),
 
-    // Use the repository for the main listing logic
-    const result = await repository.list(filters)
-
-    // Batch fetch additional data to avoid N+1 queries
-    const listingIds = result.listings.map((l) => l.id)
-    const authorIds = [...new Set(result.listings.flatMap((l) => (l.authorId ? [l.authorId] : [])))]
-
-    const [developerVerifications, userBans] = await Promise.all([
-      // Batch fetch developer verifications
-      listingIds.length > 0
-        ? ctx.prisma.listingDeveloperVerification.findMany({
-            where: { listingId: { in: listingIds } },
-            include: { developer: { select: { id: true, name: true } } },
-          })
-        : [],
-      // Batch fetch user ban information (only for moderators)
-      canSeeBannedUsers && authorIds.length > 0
-        ? ctx.prisma.userBan.findMany({
-            where: {
-              userId: { in: authorIds },
-              isActive: true,
-              OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-            },
-            select: { id: true, reason: true, bannedAt: true, userId: true },
-          })
-        : [],
-    ])
-
-    // Create lookup maps for efficient access
-    const devVerificationMap = new Map<string, typeof developerVerifications>()
-    developerVerifications.forEach((dv) => {
-      const existing = devVerificationMap.get(dv.listingId) || []
-      devVerificationMap.set(dv.listingId, [...existing, dv])
-    })
-    const userBanMap = new Map<string, typeof userBans>()
-    userBans.forEach((ban) => {
-      const existing = userBanMap.get(ban.userId) || []
-      userBanMap.set(ban.userId, [...existing, ban])
-    })
-
-    // Enhance listings with batched data
-    const enhancedListings = result.listings.map((listing) => ({
-      ...listing,
-      // isVerifiedDeveloper already provided by repository.list
-      isVerifiedDeveloper: listing.isVerifiedDeveloper,
-      developerVerifications: devVerificationMap.get(listing.id) || [],
-      author: listing.author
-        ? {
-            ...listing.author,
-            ...(canSeeBannedUsers && { userBans: userBanMap.get(listing.author.id) || [] }),
-          }
-        : null,
-    }))
-
-    return {
-      listings: enhancedListings,
-      pagination: result.pagination,
-    }
-  }),
-
-  byId: publicProcedure.input(GetListingByIdSchema).query(async ({ ctx, input }) => {
-    const userRole = ctx.session?.user?.role
-    const canSeeBannedUsers = roleIncludesRole(userRole, Role.MODERATOR)
-
-    const repository = new ListingsRepository(ctx.prisma)
-    const listing = await repository.byIdWithAccess(
-      input.id,
-      ctx.session?.user?.id,
-      canSeeBannedUsers,
-    )
-
-    if (!listing) return listing
-    return await attachReviewRiskProfileForViewer({
-      prisma: ctx.prisma,
-      listing,
-      userRole,
-    })
-  }),
-
-  create: createListingProcedure.input(CreateListingSchema).mutation(async ({ ctx, input }) => {
-    const { humanVerificationToken, ...payload } = input
-    const authorId = ctx.session.user.id
-
-    const userExists = await ctx.prisma.user.findUnique({
-      where: { id: authorId },
-      select: { id: true },
-    })
-    if (!userExists) {
-      return ResourceError.user.notInDatabase(authorId)
-    }
-
-    await checkSpamContent({
-      prisma: ctx.prisma,
-      userId: authorId,
-      content: payload.notes ?? '',
-      entityType: 'listing',
-      challengeMode: 'challenge',
-      humanVerificationToken,
-      headers: ctx.headers,
-    })
-
-    const repository = new ListingsRepository(ctx.prisma)
-    const newListing = await repository.create({
-      authorId,
-      userRole: ctx.session.user.role,
-      ...payload,
-      notes: payload.notes ?? null,
-    })
-
-    // Post-create side effects (trust, cache)
-    await applyTrustAction({
-      userId: authorId,
-      action: TrustAction.LISTING_CREATED,
-      context: { listingId: newListing.id },
-    })
-
-    if (newListing.status === ApprovalStatus.APPROVED) {
-      await invalidateListPages()
-      await invalidateSitemap()
-      await revalidateByTag('listings')
-      await revalidateByTag(`game-${payload.gameId}`)
-      await revalidateByTag(`device-${payload.deviceId}`)
-      await revalidateByTag(`emulator-${payload.emulatorId}`)
-    }
-
-    return newListing
-  }),
-
-  vote: protectedProcedure.input(CreateVoteSchema).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id
-
-    assertCanVoteOnReports({ isBanned: await isUserBanned(ctx.prisma, userId) })
-
-    const listing = await ctx.prisma.listing.findUnique({
-      where: { id: input.listingId },
-    })
-
-    if (!listing) return ResourceError.listing.notFound()
-
-    const userExists = await ctx.prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true },
-    })
-
-    if (!userExists) return ResourceError.user.notInDatabase(userId)
-
-    // Use a single transaction to avoid race conditions
-    const voteResult = await ctx.prisma.$transaction(async (tx) => {
-      // Check for existing vote with row-level lock (SELECT ... FOR UPDATE equivalent)
-      const existingVote = await tx.vote.findUnique({
-        where: { userId_listingId: { userId, listingId: input.listingId } },
-      })
-      await createUserBlockService(tx).assertCanVote(userId, [listing.authorId], {
-        existing: existingVote?.value ?? null,
-        next: input.value,
-      })
-
-      let result: {
-        vote: Pick<Vote, 'id' | 'value' | 'userId' | 'listingId'> | null
-        action: 'created' | 'updated' | 'deleted'
-        previousValue: boolean | null
-      }
-
-      if (!existingVote) {
-        // Create new vote
-        const newVote = await tx.vote.create({
-          data: { value: input.value, userId, listingId: input.listingId },
-        })
-
-        await updateListingVoteCounts(tx, input.listingId, 'create', input.value)
-
-        result = { vote: newVote, action: 'created', previousValue: null }
-      } else if (existingVote.value === input.value) {
-        await tx.vote.delete({
-          where: { userId_listingId: { userId, listingId: input.listingId } },
-        })
-
-        await updateListingVoteCounts(tx, input.listingId, 'delete', undefined, existingVote.value)
-
-        result = { vote: null, action: 'deleted', previousValue: existingVote.value }
-      } else {
-        const updatedVote = await tx.vote.update({
-          where: { userId_listingId: { userId, listingId: input.listingId } },
-          data: { value: input.value },
-        })
-
-        await updateListingVoteCounts(
-          tx,
-          input.listingId,
-          'update',
-          input.value,
-          existingVote.value,
-        )
-
-        result = { vote: updatedVote, action: 'updated', previousValue: existingVote.value }
-      }
-
-      await handleListingVoteTrustEffects({
-        tx,
-        action: result.action,
-        currentValue: input.value,
-        previousValue: result.previousValue,
-        userId,
-        listingId: input.listingId,
-        listingType: 'handheld',
-        authorId: listing.authorId,
-      })
-      await recordReportVoted(tx, {
-        listingId: input.listingId,
-        listingType: 'handheld',
-        userId,
-        action: result.action,
-        value: input.value,
-      })
-
-      return result
-    })
-
-    return voteResult.vote
-  }),
-
-  performanceScales: publicProcedure.query(async ({ ctx }) =>
-    ctx.prisma.performanceScale.findMany({ orderBy: { rank: 'asc' } }),
-  ),
-
-  statistics: publicProcedure.query(async ({ ctx }) => {
-    const [listingsCount, pcListingsCount, gamesCount, emulatorsCount, devicesCount] =
-      await Promise.all([
-        ctx.prisma.listing.count({
-          where: { status: ApprovalStatus.APPROVED },
-        }),
-        ctx.prisma.pcListing.count({
-          where: { status: ApprovalStatus.APPROVED },
-        }),
-        ctx.prisma.game.count({
-          where: { status: ApprovalStatus.APPROVED },
-        }),
-        ctx.prisma.emulator.count(),
-        ctx.prisma.device.count(),
-      ])
-
-    return {
-      listings: listingsCount,
-      pcListings: pcListingsCount,
-      totalReports: listingsCount + pcListingsCount,
-      games: gamesCount,
-      emulators: emulatorsCount,
-      devices: devicesCount,
-    }
-  }),
-
-  featured: publicProcedure.query(({ ctx }) =>
-    new ListingsRepository(ctx.prisma).listHomeFeatured({
-      viewerId: ctx.session?.user?.id,
-      showNsfw: ctx.session?.user?.showNsfw,
+  create: createListingProcedure
+    .input(CreateListingSchema)
+    .output(CreatedReportSchema)
+    .mutation(({ ctx, input }) => {
+      const { humanVerificationToken, ...report } = input
+      return createReportCreateService(ctx.prisma).create(
+        { reportType: 'handheld', author: ctx.session.user, report },
+        { token: humanVerificationToken, headers: ctx.headers },
+      )
     }),
-  ),
+
+  delete: protectedProcedure
+    .input(ReportIdSchema)
+    .output(DeletedReportSchema)
+    .mutation(({ ctx, input }) =>
+      createReportDeleteService(ctx.prisma).delete(
+        { reportType: 'handheld', reportId: input.id },
+        ctx.session.user,
+      ),
+    ),
+
+  vote: protectedProcedure
+    .input(VoteHandheldReportSchema)
+    .output(ReportVoteResultSchema)
+    .mutation(({ ctx, input }) =>
+      reportVotes(ctx.prisma, 'handheld').vote(
+        { reportId: input.listingId, value: input.value },
+        ctx.session.user,
+      ),
+    ),
+
+  performanceScales: publicProcedure
+    .output(PerformanceScalesOutputSchema)
+    .query(({ ctx }) =>
+      new PerformanceScalesRepository(ctx.prisma).list({ sortField: 'rank', sortDirection: 'asc' }),
+    ),
+
+  statistics: publicProcedure
+    .output(CatalogStatisticsSchema)
+    .query(({ ctx }) => reportLists(ctx.prisma).catalogCounts()),
+
+  featured: publicProcedure
+    .output(FeaturedHandheldReportsSchema)
+    .query(({ ctx }) => reportLists(ctx.prisma).newest(reportViewer(ctx.session))),
 
   canEdit: protectedProcedure
     .input(GetListingForUserEditSchema)
@@ -338,7 +131,7 @@ export const coreRouter = createTRPCRouter({
       createReportEditService(ctx.prisma).handheldAccess(input.id, ctx.session.user),
     ),
 
-  update: authorProcedure
+  update: protectedProcedure
     .input(UpdateListingUserSchema)
     .output(UpdatedReportSchema)
     .mutation(({ ctx, input }) =>
@@ -347,48 +140,10 @@ export const coreRouter = createTRPCRouter({
 
   getForUserEdit: protectedProcedure
     .input(GetListingForUserEditSchema)
-    .query(async ({ ctx, input }) => {
-      const listing = await ctx.prisma.listing.findUnique({
-        where: { id: input.id },
-        select: {
-          id: true,
-          authorId: true,
-          status: true,
-          processedAt: true,
-          notes: true,
-          performanceId: true,
-          game: { select: { id: true, title: true, system: { select: { id: true, name: true } } } },
-          device: {
-            select: { id: true, modelName: true, brand: { select: { id: true, name: true } } },
-          },
-          emulator: {
-            select: {
-              id: true,
-              name: true,
-              customFieldDefinitions: {
-                orderBy: CUSTOM_FIELD_FORM_ORDER,
-              },
-            },
-          },
-          performance: { select: { id: true, label: true, rank: true } },
-          customFieldValues: {
-            include: { customFieldDefinition: { include: { category: true } } },
-          },
-        },
-      })
-
-      if (!listing) return ResourceError.listing.notFound()
-
-      // Moderators and higher can edit any listing
-      const userRole = ctx.session.user.role
-      const isModerator = roleIncludesRole(userRole, Role.MODERATOR)
-
-      if (!isModerator && listing.authorId !== ctx.session.user.id) {
-        return ResourceError.listing.canOnlyEditOwn()
-      }
-
-      return listing
-    }),
+    .output(HandheldReportEditFormSchema)
+    .query(({ ctx, input }) =>
+      createReportEditService(ctx.prisma).handheldEditForm(input.id, ctx.session.user),
+    ),
 
   verifyListing: developerProcedure
     .input(VerifyListingSchema)
@@ -403,14 +158,15 @@ export const coreRouter = createTRPCRouter({
       return toHandheldVerification(verification)
     }),
 
-  unverifyListing: protectedProcedure
-    .input(UnverifyListingSchema)
+  removeVerification: protectedProcedure
+    .input(RemoveDeveloperVerificationSchema)
     .output(VerificationRemovedSchema)
     .mutation(async ({ ctx, input }) => {
       await createDeveloperVerificationService(ctx.prisma).unverify({
         reportType: 'handheld',
-        reportId: input.listingId,
+        verificationId: input.verificationId,
         actorId: ctx.session.user.id,
+        requestingUserRole: ctx.session.user.role,
       })
       return { message: 'Verification removed successfully' }
     }),

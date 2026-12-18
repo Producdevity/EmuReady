@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
+import { createReportCommentService } from '@/features/reports/comments/server/report-comment.service'
+import { ReportCreateRepository } from '@/features/reports/create/server/report-create.repository'
+import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
+import { reportFlags } from '@/server/api/reports-composition'
 import {
   recordCommentCreated,
   recordCommentVoted,
 } from '@/server/notifications/events/comment-events'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { PcListingsRepository } from '@/server/repositories/pc-listings.repository'
-import { ReportCommentService } from '@/server/services/report-comment.service'
-import { ReportModerationService } from '@/server/services/report-moderation.service'
 import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
 import { liftActiveUserBan } from '@/server/services/user-ban-lift.service'
 import {
@@ -43,10 +43,10 @@ describe('PC Reports', () => {
     const [author, alice, bob] = await createUsers('author', 'alice', 'bob')
     const report = await createPcReport(author)
     await voteInOrder(report.pcListing.id, [alice, bob], 'pc')
-    const comment = await new ReportCommentService(db).createPc({
+    const comment = await createReportCommentService(db, 'pc', createUserBlockService(db)).create({
       reportId: report.pcListing.id,
       content: 'Runs well at 4K with the shader cache enabled',
-      userId: alice.id,
+      actor: { ...alice, permissions: [] },
       challengeMode: 'block',
     })
     await drain()
@@ -56,7 +56,7 @@ describe('PC Reports', () => {
     expect(await inboxItem(author.id, votes?.id)).toMatchObject({
       title: '2 people upvoted your PC Report',
       message: expect.stringMatching(
-        /^bob and 1 other person upvoted your PC Report for Metroid Prime on .*Ryzen 7 7800X3D \/ integrated graphics/,
+        /^bob and 1 other person upvoted your PC Report for Metroid Prime on .*Ryzen 7 7800X3D \/ Integrated Graphics/,
       ),
     })
     const [commented] = await notificationsFor(author.id, NotificationType.LISTING_COMMENT)
@@ -64,10 +64,10 @@ describe('PC Reports', () => {
       /^alice commented on your PC Report for Metroid Prime/,
     )
 
-    await new ReportCommentService(db).createPc({
+    await createReportCommentService(db, 'pc', createUserBlockService(db)).create({
       reportId: report.pcListing.id,
       content: 'Which driver version did you use?',
-      userId: bob.id,
+      actor: { ...bob, permissions: [] },
       parentId: comment.id,
       challengeMode: 'block',
     })
@@ -81,10 +81,14 @@ describe('comments', () => {
   it('tells nobody about votes and replies on a comment deleted before the worker ran', async () => {
     const [author, commenter, voter] = await createUsers('author', 'commenter', 'voter')
     const report = await createHandheldReport(author)
-    const comment = await new ReportCommentService(db).createHandheld({
+    const comment = await createReportCommentService(
+      db,
+      'handheld',
+      createUserBlockService(db),
+    ).create({
       reportId: report.listing.id,
       content: 'Runs well with the Vulkan backend',
-      userId: commenter.id,
+      actor: { ...commenter, permissions: [] },
       challengeMode: 'block',
     })
     await drain()
@@ -137,13 +141,15 @@ describe('producers', () => {
   }
 
   function createHandheld(author: User, hardware: Awaited<ReturnType<typeof createHardware>>) {
-    return new ListingsRepository(db).create({
-      authorId: author.id,
-      userRole: author.role,
-      gameId: hardware.game.id,
-      deviceId: hardware.device.id,
-      emulatorId: catalog().emulator.id,
-      performanceId: catalog().performance.id,
+    return new ReportCreateRepository(db).create({
+      reportType: 'handheld',
+      author,
+      report: {
+        gameId: hardware.game.id,
+        deviceId: hardware.device.id,
+        emulatorId: catalog().emulator.id,
+        performanceId: catalog().performance.id,
+      },
     })
   }
 
@@ -152,17 +158,19 @@ describe('producers', () => {
     gameId: string,
     customFieldValues?: { customFieldDefinitionId: string; value: unknown }[],
   ) {
-    return new PcListingsRepository(db).create({
-      authorId: author.id,
-      userRole: author.role,
-      gameId,
-      cpuId: catalog().cpu.id,
-      emulatorId: catalog().emulator.id,
-      performanceId: catalog().performance.id,
-      memorySize: 32,
-      os: PcOs.WINDOWS,
-      osVersion: '11',
-      customFieldValues,
+    return new ReportCreateRepository(db).create({
+      reportType: 'pc',
+      author,
+      report: {
+        gameId,
+        cpuId: catalog().cpu.id,
+        emulatorId: catalog().emulator.id,
+        performanceId: catalog().performance.id,
+        memorySize: 32,
+        os: PcOs.WINDOWS,
+        osVersion: '11',
+        customFieldValues,
+      },
     })
   }
 
@@ -271,25 +279,21 @@ describe('producers', () => {
         reason: ReportReason.SPAM,
       },
     })
-    const moderation = new ReportModerationService(db)
+    const handheldFlags = reportFlags(db, 'handheld')
 
-    await moderation.updateListingReportStatus({
-      id: listingReport.id,
-      status: ReportStatus.RESOLVED,
-      reviewNotes: 'Wrong game',
-      reviewerId: moderator.id,
-    })
-    await moderation.updatePcListingReportStatus({
-      reportId: pcListingReport.id,
-      status: ReportStatus.RESOLVED,
-      reviewerId: moderator.id,
-    })
+    await handheldFlags.changeStatus(
+      { id: listingReport.id, status: ReportStatus.RESOLVED, reviewNotes: 'Wrong game' },
+      moderator.id,
+    )
+    await reportFlags(db, 'pc').changeStatus(
+      { id: pcListingReport.id, status: ReportStatus.RESOLVED },
+      moderator.id,
+    )
     await expect(
-      moderation.updateListingReportStatus({
-        id: listingReport.id,
-        status: ReportStatus.DISMISSED,
-        reviewerId: moderator.id,
-      }),
+      handheldFlags.changeStatus(
+        { id: listingReport.id, status: ReportStatus.DISMISSED },
+        moderator.id,
+      ),
     ).rejects.toThrow()
 
     // Events of one transaction share a timestamp, so they are compared as sets.

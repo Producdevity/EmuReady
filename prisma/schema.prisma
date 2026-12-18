@@ -667,7 +667,7 @@ model NotificationEvent {
   params         Json
   status         NotificationEventStatus  @default(PENDING)
   attempts       Int                      @default(0)
-  availableAt    DateTime                 @default(now()) @map("available_at")
+  availableAt    DateTime                 @default(dbgenerated("CURRENT_TIMESTAMP")) @map("available_at")
   lockedUntil    DateTime?                @map("locked_until")
   lastError      String?                  @map("last_error")
   recipientCount Int?                     @map("recipient_count")
@@ -676,8 +676,8 @@ model NotificationEvent {
   processedAt    DateTime?
   createdAt      DateTime                 @default(now())
 
-  actor         User?                  @relation("NotificationEventActor", fields: [actorId], references: [id], onDelete: SetNull)
-  deliveries    NotificationDelivery[]
+  actor      User?                  @relation("NotificationEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  deliveries NotificationDelivery[]
 
   @@index([status, availableAt])
   @@index([processedAt], map: "notification_events_processed_at_idx")

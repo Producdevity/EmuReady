@@ -15,8 +15,8 @@ import { ApprovalStatus } from '@orm/client'
 import {
   buildListingBookmarkQuery,
   buildPcListingBookmarkQuery,
-} from './persistence/bookmark-queries'
-import { bookmarkSelects } from './persistence/bookmark.selects'
+} from './persistence/bookmark-query.prisma'
+import { bookmarkSelects } from './persistence/bookmark.prisma'
 import type {
   VisibilityContext,
   VisibilityGatedList,

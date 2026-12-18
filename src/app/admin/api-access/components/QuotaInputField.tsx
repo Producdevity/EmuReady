@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { Input } from '@/components/ui'
 
 interface Props {
@@ -8,10 +9,15 @@ interface Props {
 }
 
 export function QuotaInputField(props: Props) {
+  const inputId = useId()
+
   return (
     <div className="grid gap-2">
-      <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{props.label}</label>
+      <label htmlFor={inputId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
+        {props.label}
+      </label>
       <Input
+        id={inputId}
         type="number"
         min={0}
         value={props.value ?? 0}

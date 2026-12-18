@@ -206,9 +206,9 @@ function EmulatorEditForm(props: Props) {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <p className="block text-sm font-medium text-gray-700 dark:text-gray-300">
               Logo Preview
-            </label>
+            </p>
             <div className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
               <EmulatorIcon
                 logo={watchedLogo}
@@ -237,10 +237,10 @@ function EmulatorEditForm(props: Props) {
           </div>
         </div>
 
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+        <fieldset className="min-w-0 space-y-2">
+          <legend className="block text-sm font-medium text-gray-700 dark:text-gray-300">
             Available Logos
-          </label>
+          </legend>
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-3 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg max-h-64 overflow-y-auto">
             {logoOptions.map((logoFileName) => (
               <motion.button
@@ -288,7 +288,7 @@ function EmulatorEditForm(props: Props) {
               {formState.errors.logo.message}
             </motion.p>
           )}
-        </div>
+        </fieldset>
 
         <MarkdownEditor
           label="Description"

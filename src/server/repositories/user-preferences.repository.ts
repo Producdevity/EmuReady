@@ -23,11 +23,6 @@ const SETTINGS_FIELDS = {
   followedGamesVisible: true,
 } satisfies Prisma.UserSettingsSelect
 
-/**
- * Repository for User Preferences data access.
- * Settings are stored in the UserSettings 1:1 model.
- * Bio and device/soc preferences remain on/associated with User.
- */
 export class UserPreferencesRepository extends BaseRepository {
   static readonly selects = {
     preferences: {
@@ -98,10 +93,7 @@ export class UserPreferencesRepository extends BaseRepository {
     } satisfies Prisma.UserSocPreferenceInclude,
   } as const
 
-  /**
-   * Get user preferences by user ID.
-   * Returns a flat object merging User fields (bio) with UserSettings fields.
-   */
+  /** Merges User fields (bio) with UserSettings fields. */
   async get(userId: string) {
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({
@@ -134,7 +126,6 @@ export class UserPreferencesRepository extends BaseRepository {
 
       if (!user) throw ResourceError.user.notFound()
 
-      // Build settings update data
       const settingsData: Record<string, boolean> = {}
       if (input.defaultToUserDevices !== undefined) {
         settingsData.defaultToUserDevices = input.defaultToUserDevices
@@ -173,7 +164,6 @@ export class UserPreferencesRepository extends BaseRepository {
         settingsData.followedGamesVisible = input.followedGamesVisible
       }
 
-      // Atomic: bio update + settings upsert + re-read in a single transaction
       return this.prisma.$transaction(async (tx) => {
         if (input.bio !== undefined) {
           await tx.user.update({
@@ -251,7 +241,8 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserDevicePreference')
   }
 
-  async bulkUpdateDevices(userId: string, deviceIds: string[]) {
+  async bulkUpdateDevices(userId: string, requestedDeviceIds: string[]) {
+    const deviceIds = [...new Set(requestedDeviceIds)]
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
@@ -288,7 +279,8 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserDevicePreference')
   }
 
-  async bulkUpdateSocs(userId: string, socIds: string[]) {
+  async bulkUpdateSocs(userId: string, requestedSocIds: string[]) {
+    const socIds = [...new Set(requestedSocIds)]
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },

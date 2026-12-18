@@ -111,7 +111,6 @@ describe('PerformanceBadge', () => {
   })
 
   it('color progression follows performance hierarchy', () => {
-    // Test that better performance has greener colors, worse has redder colors
     const { rerender } = render(
       <PerformanceBadge rank={1} label="Perfect" description="description" />,
     )

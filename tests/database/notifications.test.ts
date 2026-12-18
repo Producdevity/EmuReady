@@ -60,6 +60,7 @@ import {
   setupNotificationDatabase,
   trackActorlessEvent,
   holdTransaction,
+  databaseNow,
 } from './notifications.fixtures'
 
 setupNotificationDatabase()
@@ -997,21 +998,20 @@ describe('outbox', () => {
         where: { userId: { in: followerIds }, type: NotificationType.FOLLOWED_GAME_NEW_LISTING },
         select: { eventCount: true },
       })
-    const original = NotificationRecipientRepository.prototype.insertInChunks
     let chunks = 0
-    // The first attempt writes one chunk of 2 followers, then the worker crashes.
-    const crash = vi
-      .spyOn(NotificationRecipientRepository.prototype, 'insertInChunks')
-      .mockImplementationOnce(function (
-        this: NotificationRecipientRepository,
-        draft: NotificationDraft,
-        attempts: number,
-      ) {
-        return original.call(this, draft, attempts, 2, async () => {
-          chunks += 1
-          if (chunks === 2) throw new Error('worker crashed')
-        })
+    const insertInChunks = vi.spyOn(NotificationRecipientRepository.prototype, 'insertInChunks')
+    // The first attempt writes one chunk of 2 followers, then the worker crashes. The once-
+    // implementation is consumed on entry, so the inner call reaches the real method.
+    const crash = insertInChunks.mockImplementationOnce(function (
+      this: NotificationRecipientRepository,
+      draft: NotificationDraft,
+      attempts: number,
+    ) {
+      return insertInChunks.call(this, draft, attempts, 2, async () => {
+        chunks += 1
+        if (chunks === 2) throw new Error('worker crashed')
       })
+    })
     try {
       await approve(report.listing.id, moderator)
       await drain()
@@ -1110,7 +1110,7 @@ describe('worker', () => {
     const [claimed] = (await events.claim(claimArgs())).filter((event) => event.id === pending.id)
     expect(claimed?.attempts).toBe(1)
 
-    const before = Date.now()
+    const before = await databaseNow()
     expect(await events.reschedule(pending.id, 1, 300, 'timeout')).toBe(true)
     const rescheduled = await db.notificationEvent.findUniqueOrThrow({ where: { id: pending.id } })
     expect(rescheduled).toMatchObject({

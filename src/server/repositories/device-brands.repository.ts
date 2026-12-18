@@ -25,7 +25,6 @@ export class DeviceBrandsRepository extends BaseRepository {
     const { limit = 50, sortField = 'name', sortDirection } = filters
     const where = this.buildWhereClause(filters)
 
-    // Map schema sort fields to Prisma orderBy
     const orderBy: Prisma.DeviceBrandOrderByWithRelationInput =
       sortField === 'devicesCount'
         ? { devices: { _count: sortDirection || this.sortOrder } }
@@ -53,7 +52,6 @@ export class DeviceBrandsRepository extends BaseRepository {
   }
 
   async create(data: CreateDeviceBrandInput): Promise<DeviceBrand> {
-    // Check for duplicate
     const exists = await this.existsByName(data.name)
     if (exists) throw ResourceError.deviceBrand.alreadyExists(data.name)
 
@@ -64,11 +62,9 @@ export class DeviceBrandsRepository extends BaseRepository {
   }
 
   async update(id: string, data: Partial<UpdateDeviceBrandInput>): Promise<DeviceBrand> {
-    // Check if brand exists
     const brand = await this.byId(id)
     if (!brand) throw ResourceError.deviceBrand.notFound()
 
-    // Check for duplicate name if being updated
     if (data.name) {
       const exists = await this.existsByName(data.name, id)
       if (exists) throw ResourceError.deviceBrand.alreadyExists(data.name)
@@ -81,7 +77,6 @@ export class DeviceBrandsRepository extends BaseRepository {
   }
 
   async delete(id: string): Promise<void> {
-    // Check if brand exists and has devices
     const brand = await this.prisma.deviceBrand.findUnique({
       where: { id },
       include: { _count: { select: { devices: true } } },

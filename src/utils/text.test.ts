@@ -52,19 +52,15 @@ describe('normalizeString', () => {
   })
 
   it('should handle various languages with accents', () => {
-    // French
     expect(normalizeString('François')).toBe('francois')
     expect(normalizeString('résumé')).toBe('resume')
 
-    // Spanish
     expect(normalizeString('José')).toBe('jose')
     expect(normalizeString('Señor')).toBe('senor')
 
-    // German
     expect(normalizeString('Müller')).toBe('muller')
     expect(normalizeString('Schön')).toBe('schon')
 
-    // Portuguese
     expect(normalizeString('João')).toBe('joao')
     expect(normalizeString('São Paulo')).toBe('sao paulo')
   })

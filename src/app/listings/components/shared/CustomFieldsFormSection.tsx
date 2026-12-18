@@ -1,7 +1,6 @@
 'use client'
 
-import { type Control, type FieldErrors, type FieldValues } from 'react-hook-form'
-import { isString } from 'remeda'
+import { type Control, type FieldPath, type FieldValues } from 'react-hook-form'
 import { Badge } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { sortCustomFieldsByCategory } from '@/utils/sortCustomFields'
@@ -10,7 +9,8 @@ import { CustomFieldRenderer, type CustomFieldDefinitionWithOptions } from './Cu
 interface CustomFieldsFormSectionProps<TFormValues extends FieldValues> {
   parsedCustomFields: CustomFieldDefinitionWithOptions[]
   control: Control<TFormValues>
-  errors: FieldErrors<TFormValues>
+  answerName: (index: number) => FieldPath<TFormValues>
+  answerError: (index: number) => string | undefined
   emulatorName?: string
   highlightedFieldIds?: string[]
   variant?: 'section' | 'inline'
@@ -78,13 +78,6 @@ export function CustomFieldsFormSection<TFormValues extends FieldValues>(
                 {categoryFields.map((fieldDef) => {
                   const index = props.parsedCustomFields.findIndex((f) => f.id === fieldDef.id)
 
-                  const customFieldErrors = props.errors.customFieldValues as
-                    { value?: { message?: string } }[] | undefined
-
-                  const errorMessage = isString(customFieldErrors?.[index]?.value?.message)
-                    ? customFieldErrors[index]?.value?.message
-                    : undefined
-
                   const isHighlighted = props.highlightedFieldIds?.includes(fieldDef.id)
 
                   return (
@@ -98,9 +91,9 @@ export function CustomFieldsFormSection<TFormValues extends FieldValues>(
                     >
                       <CustomFieldRenderer
                         fieldDef={fieldDef}
-                        fieldName={`customFieldValues.${index}.value` as never}
+                        fieldName={props.answerName(index)}
                         control={props.control}
-                        errorMessage={errorMessage}
+                        errorMessage={props.answerError(index)}
                       />
                     </div>
                   )

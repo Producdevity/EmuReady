@@ -40,10 +40,6 @@ async function fetchRetroCatalogDevice(
   return response.data[0] ?? null
 }
 
-/**
- * Hook to check if a device exists on RetroCatalog
- * Caches answers for 24 hours since the device catalog rarely changes. Failed lookups are not cached.
- */
 export function useRetroCatalogDevice(
   options: UseRetroCatalogDeviceOptions,
 ): UseRetroCatalogDeviceResult {

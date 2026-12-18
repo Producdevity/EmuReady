@@ -7,6 +7,7 @@ import { type SelectOption } from '@/components/ui/form/combobox/types'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
 import { api } from '@/lib/api'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { PcOs } from '@orm'
 import {
   cpuFacetOptions,
@@ -19,7 +20,7 @@ import {
 import { GameReportsResults } from './GameReportsResults'
 import { GameReportsTable } from './GameReportsTable'
 import { pcReportsInput, type GameReportsState } from './useGameReportsState'
-import { brandedName, osName } from '../shared/game-report-hardware'
+import { osName } from '../shared/game-report-hardware'
 import type { GameReportFacets } from '../shared/game-report-list.schemas'
 
 interface Props {
@@ -32,7 +33,6 @@ interface Props {
 
 const PC_OS_VALUES = new Set<string>(Object.values(PcOs))
 
-/** PC filter controller: applies a change, then sends `filter_change` once. */
 export function PcGameReports(props: Props) {
   const state = props.state
   const cpuOptions = useMemo(() => cpuFacetOptions(props.facets.cpus), [props.facets])
@@ -169,7 +169,7 @@ export function PcGameReports(props: Props) {
         hardwareOf={(report) => ({
           name: brandedName(report.cpu),
           details: [
-            report.gpu ? brandedName(report.gpu) : 'Integrated Graphics',
+            graphicsLabel(report.gpu),
             `${report.memorySize} GB RAM`,
             osName(PC_OS_LABELS[report.os], report.osVersion),
           ].join(' · '),

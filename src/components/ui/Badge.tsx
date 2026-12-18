@@ -33,22 +33,22 @@ export function Badge(props: Props) {
   const variant = props.variant ?? 'default'
   const size = props.size ?? 'md'
 
-  return (
-    <span
-      onClick={props.onClick}
-      className={cn(
-        'inline-flex items-center justify-center font-medium text-center',
-        props.onClick ? 'cursor-pointer' : 'cursor-default',
-        props.pill ? 'rounded-full' : 'rounded',
-        variantClasses[variant],
-        sizeClasses[size],
-        props.className,
-      )}
-      onKeyDown={props.onClick ? (ev) => ev.key === 'Enter' && props.onClick?.() : undefined}
-      role={props.onClick ? 'button' : undefined}
-      tabIndex={props.onClick ? 0 : undefined}
-    >
-      {props.children}
-    </span>
+  const className = cn(
+    'inline-flex items-center justify-center font-medium text-center',
+    props.onClick ? 'cursor-pointer' : 'cursor-default',
+    props.pill ? 'rounded-full' : 'rounded',
+    variantClasses[variant],
+    sizeClasses[size],
+    props.className,
   )
+
+  if (props.onClick) {
+    return (
+      <button type="button" onClick={props.onClick} className={className}>
+        {props.children}
+      </button>
+    )
+  }
+
+  return <span className={className}>{props.children}</span>
 }

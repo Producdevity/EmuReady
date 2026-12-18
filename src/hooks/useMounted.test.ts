@@ -30,10 +30,8 @@ describe('useMounted', () => {
   it('should remain true on subsequent rerenders', () => {
     const { result, rerender } = renderHook(() => useMounted())
 
-    // In test environment, starts as true
     expect(result.current).toBe(true)
 
-    // Should remain true after rerenders
     rerender()
     expect(result.current).toBe(true)
 
@@ -45,7 +43,6 @@ describe('useMounted', () => {
     const { result: result1 } = renderHook(() => useMounted())
     const { result: result2 } = renderHook(() => useMounted())
 
-    // Both should be true in test environment
     expect(result1.current).toBe(true)
     expect(result2.current).toBe(true)
   })

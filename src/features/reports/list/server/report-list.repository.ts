@@ -1,0 +1,66 @@
+import {
+  PrismaRepository,
+  type PrismaRepositoryClient,
+} from '@/server/persistence/prisma.repository'
+import { ApprovalStatus, type Prisma } from '@orm/client'
+import {
+  HANDHELD_REPORT_DETAIL_SELECT,
+  HANDHELD_REPORT_SUMMARY_SELECT,
+  PC_REPORT_SUMMARY_SELECT,
+} from './persistence/report-list.prisma'
+
+interface PageQuery<Where, OrderBy> {
+  where: Where
+  orderBy: OrderBy[]
+  skip: number
+  take: number
+}
+
+type HandheldPageQuery = PageQuery<Prisma.ListingWhereInput, Prisma.ListingOrderByWithRelationInput>
+type PcPageQuery = PageQuery<Prisma.PcListingWhereInput, Prisma.PcListingOrderByWithRelationInput>
+
+export class ReportListRepository extends PrismaRepository {
+  constructor(prisma: PrismaRepositoryClient) {
+    super(prisma)
+  }
+
+  async handheldSummaries(query: HandheldPageQuery) {
+    const [records, total] = await Promise.all([
+      this.prisma.listing.findMany({ ...query, select: HANDHELD_REPORT_SUMMARY_SELECT }),
+      this.prisma.listing.count({ where: query.where }),
+    ])
+    return { records, total }
+  }
+
+  async handheldDetails(query: HandheldPageQuery) {
+    const [records, total] = await Promise.all([
+      this.prisma.listing.findMany({ ...query, select: HANDHELD_REPORT_DETAIL_SELECT }),
+      this.prisma.listing.count({ where: query.where }),
+    ])
+    return { records, total }
+  }
+
+  async pcSummaries(query: PcPageQuery) {
+    const [records, total] = await Promise.all([
+      this.prisma.pcListing.findMany({ ...query, select: PC_REPORT_SUMMARY_SELECT }),
+      this.prisma.pcListing.count({ where: query.where }),
+    ])
+    return { records, total }
+  }
+
+  handheldFeatured(query: Omit<HandheldPageQuery, 'skip'>) {
+    return this.prisma.listing.findMany({ ...query, select: HANDHELD_REPORT_SUMMARY_SELECT })
+  }
+
+  async catalogCounts() {
+    const approved = { status: ApprovalStatus.APPROVED }
+    const [listings, pcListings, games, emulators, devices] = await Promise.all([
+      this.prisma.listing.count({ where: approved }),
+      this.prisma.pcListing.count({ where: approved }),
+      this.prisma.game.count({ where: approved }),
+      this.prisma.emulator.count(),
+      this.prisma.device.count(),
+    ])
+    return { listings, pcListings, games, emulators, devices }
+  }
+}

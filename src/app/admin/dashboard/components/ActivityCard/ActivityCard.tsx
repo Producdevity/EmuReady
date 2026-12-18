@@ -38,7 +38,7 @@ export function ActivityCard(props: Props) {
             <h3 className="font-semibold text-gray-900 dark:text-white">{props.title}</h3>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex rounded-md shadow-sm" role="group">
+            <fieldset className="flex min-w-0 rounded-md shadow-sm">
               {timeRanges.map((range) => (
                 <button
                   key={range}
@@ -56,7 +56,7 @@ export function ActivityCard(props: Props) {
                   {range}
                 </button>
               ))}
-            </div>
+            </fieldset>
             <button
               onClick={props.onRefresh}
               disabled={props.isLoading || props.isRefreshing}

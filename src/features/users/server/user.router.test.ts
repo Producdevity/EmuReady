@@ -2,20 +2,31 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GetUserByIdSchema } from '@/features/users/shared/user.schemas'
 import { prisma } from '@/server/db'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, Role, PcOs, TailwindColor } from '@orm'
+import {
+  ApprovalStatus,
+  NotificationEventType,
+  NotificationSubjectType,
+  PcOs,
+  Role,
+  TailwindColor,
+} from '@orm'
+import { lockUserRole } from '@orm/sql'
 import { evaluateProfileAccess } from './profile-access.service'
 import { UserRepository } from './user.repository'
 import { createUsersRouter } from './user.router'
 import { UserService } from './user.service'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-
 const deleteAccount = vi.fn<ConstructorParameters<typeof UserService>[1]>()
 const usersRouter = createUsersRouter(
   (client) =>
-    new UserService(new UserRepository(client), deleteAccount, new UserBlockRepository(client)),
+    new UserService(
+      new UserRepository(client),
+      deleteAccount,
+      new UserBlockRepository(client),
+      new VerifiedDeveloperRepository(client),
+    ),
 )
 
 const database = vi.hoisted(() => ({
@@ -30,7 +41,7 @@ const database = vi.hoisted(() => ({
   listing: { findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
   pcListing: { findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
   vote: { findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
-  pcListingVote: { groupBy: vi.fn() },
+  pcListingVote: { findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
   trustActionLog: { findMany: vi.fn(), count: vi.fn() },
   game: { groupBy: vi.fn() },
   verifiedDeveloper: { findUnique: vi.fn() },
@@ -72,7 +83,17 @@ const profile = {
       badge: { id: targetId, name: 'Contributor', description: null, color: '#3B82F6', icon: null },
     },
   ],
-  _count: { listings: 1, pcListings: 1, submittedGames: 0, votes: 1, followers: 0, following: 0 },
+  _count: {
+    listings: 1,
+    pcListings: 1,
+    submittedGames: 0,
+    votes: 1,
+    pcListingVotes: 0,
+    comments: 0,
+    pcListingComments: 0,
+    followers: 0,
+    following: 0,
+  },
 }
 const device = { id: targetId, modelName: 'Odin 2', brand: { id: targetId, name: 'AYN' } }
 const report = {
@@ -86,7 +107,7 @@ const report = {
   },
   emulator: { name: 'NX' },
   performance: { label: 'Perfect', rank: 1, description: null },
-  _count: { votes: 1 },
+  voteCount: 1,
 }
 
 function caller(
@@ -154,11 +175,13 @@ beforeEach(() => {
   database.listing.findMany.mockResolvedValue([])
   database.pcListing.findMany.mockResolvedValue([])
   database.vote.findMany.mockResolvedValue([])
+  database.pcListingVote.findMany.mockResolvedValue([])
   database.trustActionLog.findMany.mockResolvedValue([])
   database.user.findMany.mockResolvedValue([])
   database.listing.count.mockResolvedValue(0)
   database.pcListing.count.mockResolvedValue(0)
   database.vote.count.mockResolvedValue(0)
+  database.pcListingVote.count.mockResolvedValue(0)
   database.trustActionLog.count.mockResolvedValue(0)
   database.user.count.mockResolvedValue(1)
   database.listing.groupBy.mockResolvedValue([])
@@ -460,8 +483,62 @@ describe('user profile transport', () => {
     const result = await caller().getUserById({ userId: targetId })
     expect(result.listings.items[0]?.game.title).toBe('Mario Kart World')
     expect(result.pcListings.items[0]?.gpu).toBeNull()
-    expect(result.votes.items[0]?.listing.device.modelName).toBe('Odin 2')
+    expect(result.votes.items[0]?.report).toMatchObject({
+      reportType: 'handheld',
+      device: { modelName: 'Odin 2' },
+    })
     expect(result).not.toHaveProperty('email')
+  })
+
+  it('lists Handheld and PC Report votes together, newest first', async () => {
+    preparePublicProfile()
+    const at = (day: number) => new Date(`2026-12-0${day}T10:00:00Z`)
+    const handheldVote = (day: number) => ({
+      id: `0000000${day}-0000-4000-a000-000000000000`,
+      createdAt: at(day),
+      value: true,
+      listing: { ...report, device },
+    })
+    const pcVote = (day: number) => ({
+      id: `0000000${day}-0000-4000-a000-000000000000`,
+      createdAt: at(day),
+      value: false,
+      pcListing: { ...report, cpu: { modelName: 'Ryzen 7', brand: { name: 'AMD' } }, gpu: null },
+    })
+    database.vote.findMany.mockResolvedValue([handheldVote(5), handheldVote(1)])
+    database.pcListingVote.findMany.mockResolvedValue([pcVote(4), pcVote(3)])
+    database.vote.count.mockResolvedValue(2)
+    database.pcListingVote.count.mockResolvedValue(2)
+
+    const result = await caller().getUserById({ userId: targetId, votesPage: 2, votesLimit: 2 })
+
+    expect(result.votes.items.map((vote) => [vote.report.reportType, vote.createdAt])).toEqual([
+      ['pc', at(3)],
+      ['handheld', at(1)],
+    ])
+    expect(result.votes.pagination).toMatchObject({ total: 4, page: 2, pages: 2 })
+    expect(database.pcListingVote.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ userId: targetId }), take: 4 }),
+    )
+  })
+
+  it('counts PC Report votes in the profile vote total', async () => {
+    database.user.findUnique
+      .mockResolvedValueOnce(accessRecord({}))
+      .mockResolvedValueOnce({ ...profile, _count: { ...profile._count, pcListingVotes: 2 } })
+    const result = await caller().getUserById({ userId: targetId })
+    expect(database.user.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          _count: {
+            select: expect.objectContaining({
+              pcListingVotes: { where: expect.objectContaining({ userId: targetId }) },
+            }),
+          },
+        }),
+      }),
+    )
+    expect(result._count.votes).toBe(3)
   })
 
   it('rejects banned profiles before reading public or private content', async () => {
@@ -517,7 +594,11 @@ describe('user administration and edits', () => {
   it('validates admin list, search, and statistics responses', async () => {
     const admin = caller({ permissions: [PERMISSIONS.VIEW_USER_BANS, PERMISSIONS.VIEW_STATISTICS] })
     database.user.findMany.mockResolvedValue([
-      { ...profile, email: 'contributor@example.com', _count: { ...profile._count, comments: 2 } },
+      {
+        ...profile,
+        email: 'contributor@example.com',
+        _count: { ...profile._count, comments: 2, pcListingComments: 3 },
+      },
     ])
     const list = await admin.get({
       page: 2,
@@ -528,6 +609,7 @@ describe('user administration and edits', () => {
     })
     expect(list.users[0]?.name).toBe('Contributor')
     expect(list.users[0]).not.toHaveProperty('bio')
+    expect(list.users[0]?._count).toMatchObject({ listings: 2, comments: 5 })
     expect(database.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         skip: 10,
@@ -620,6 +702,7 @@ describe('user administration and edits', () => {
       new UserRepository(prisma),
       deleteAccount,
       new UserBlockRepository(prisma),
+      new VerifiedDeveloperRepository(prisma),
     )
     expect(() => service.statistics({ type: 'anonymous' })).toThrow()
     expect(() =>
@@ -695,9 +778,10 @@ describe('user administration and edits', () => {
     expect(database.$transaction).toHaveBeenLastCalledWith(expect.any(Function), {
       timeout: 15_000,
     })
-    expect(lock.tx.$queryRawTyped).toHaveBeenCalledExactlyOnceWith({
-      sql: 'lockUserRole',
-      params: [targetId],
+    expect(lock.tx.$queryRawTyped).toHaveBeenCalledOnce()
+    expect(lock.tx.$queryRawTyped.mock.calls[0]?.[0]).toMatchObject({
+      sql: lockUserRole(targetId).sql,
+      values: [targetId],
     })
     expect(tx.user.update).toHaveBeenCalledWith({
       where: { id: targetId, role: Role.USER },
@@ -707,9 +791,9 @@ describe('user administration and edits', () => {
     expect(database.notificationEvent.create).not.toHaveBeenCalled()
     expect(tx.notificationEvent.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
-        type: 'USER_ROLE_CHANGED',
+        type: NotificationEventType.USER_ROLE_CHANGED,
         actorId: userId,
-        subjectType: 'USER',
+        subjectType: NotificationSubjectType.USER,
         subjectId: targetId,
         params: { oldRole: Role.USER, newRole: Role.AUTHOR },
       }),

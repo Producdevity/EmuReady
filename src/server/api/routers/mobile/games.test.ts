@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { prisma } from '@/server/db'
 import { Role } from '@orm/client'
-
-vi.unmock('@/server/api/mobileContext')
+import { mobileGamesRouter } from './games'
 
 vi.mock('@/schemas/apiAccess', () => ({
   GetApiKeyUsageSchema: {},
@@ -26,9 +26,6 @@ vi.mock('@/server/services/steam-batch-lookup.service', () => ({
 }))
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
-
-const { prisma } = await import('@/server/db')
-const { mobileGamesRouter } = await import('./games')
 
 const VIEWER_ID = '00000000-0000-4000-a000-000000000002'
 

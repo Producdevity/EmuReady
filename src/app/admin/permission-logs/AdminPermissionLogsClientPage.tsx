@@ -93,10 +93,8 @@ function AdminPermissionLogsClientPage() {
     storageKey: storageKeys.columnVisibility.adminPermissionLogs,
   })
 
-  // Get permission logs stats
   const statsQuery = api.permissionLogs.stats.useQuery()
 
-  // Get permission logs
   const logsQuery = api.permissionLogs.get.useQuery({
     page: table.page,
     limit: table.limit,
@@ -317,11 +315,9 @@ function AdminPermissionLogsClientPage() {
                     )}
                     {columnVisibility.isColumnVisible('user') && (
                       <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
-                        <div>
-                          <div className="font-medium">{log.user?.name || 'Unknown'}</div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">
-                            {log.user?.email}
-                          </div>
+                        <div className="font-medium">{log.user?.name || 'Unknown'}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          {log.user?.email}
                         </div>
                       </td>
                     )}

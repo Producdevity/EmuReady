@@ -60,11 +60,7 @@ export default function ApprovalCountBadge(props: Props) {
   if (typeof count !== 'number' || count <= 0) return null
 
   return (
-    <span
-      role="status"
-      aria-label={`${count} pending approvals`}
-      className="absolute top-2 right-2"
-    >
+    <output aria-label={`${count} pending approvals`} className="absolute top-2 right-2">
       <Badge
         variant="danger"
         size="sm"
@@ -73,6 +69,6 @@ export default function ApprovalCountBadge(props: Props) {
       >
         {count}
       </Badge>
-    </span>
+    </output>
   )
 }

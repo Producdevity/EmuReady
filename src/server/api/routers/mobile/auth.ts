@@ -2,10 +2,12 @@ import { createClerkClient } from '@clerk/backend'
 import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { AccountDeletionService } from '@/features/accounts/server/account-deletion.service'
 import { ResourceError } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 import {
   DeleteMobileAccountSchema,
   MobileSessionSchema,
   UpdateMobileProfileSchema,
+  ValidateTokenOutputSchema,
   ValidateTokenSchema,
 } from '@/schemas/mobileAuth'
 import {
@@ -16,40 +18,41 @@ import {
 import getErrorMessage from '@/utils/getErrorMessage'
 
 const clerkClient = createClerkClient({
-  secretKey: process.env.CLERK_SECRET_KEY!,
+  secretKey: process.env.CLERK_SECRET_KEY,
 })
 
 export const mobileAuthRouter = createMobileTRPCRouter({
   /**
    * Validate JWT token
    */
-  validateToken: mobilePublicProcedure.input(ValidateTokenSchema).query(async ({ input }) => {
-    try {
-      const { verifyToken } = await import('@clerk/backend')
-      const payload = await verifyToken(input.token, {
-        secretKey: process.env.CLERK_SECRET_KEY!,
-      })
+  validateToken: mobilePublicProcedure
+    .input(ValidateTokenSchema)
+    .output(ValidateTokenOutputSchema)
+    .query(async ({ input }) => {
+      try {
+        const { verifyToken } = await import('@clerk/backend')
+        const payload = await verifyToken(input.token, {
+          secretKey: process.env.CLERK_SECRET_KEY,
+        })
 
-      return {
-        valid: true,
-        userId: payload.sub,
-        expiresAt: payload.exp ? new Date(payload.exp * 1000) : null,
-      }
-    } catch (error) {
-      // Log validation failures for security monitoring
-      console.error('[Security] Token validation failed:', {
-        timestamp: new Date().toISOString(),
-        error: getErrorMessage(error),
-        tokenLength: input.token?.length,
-      })
+        return {
+          valid: true,
+          userId: payload.sub,
+          expiresAt: payload.exp ? new Date(payload.exp * 1000) : null,
+        }
+      } catch (error) {
+        logger.warn('[mobile.auth] token validation failed', {
+          error: getErrorMessage(error),
+          tokenLength: input.token?.length,
+        })
 
-      return {
-        valid: false,
-        userId: null,
-        expiresAt: null,
+        return {
+          valid: false,
+          userId: null,
+          expiresAt: null,
+        }
       }
-    }
-  }),
+    }),
   /**
    * Get current user session info
    */
@@ -58,7 +61,6 @@ export const mobileAuthRouter = createMobileTRPCRouter({
     .query(async ({ ctx }) => {
       const user = ctx.session.user
 
-      // Fetch additional user data including trust score
       const userData = await ctx.prisma.user.findUnique({
         where: { id: user.id },
         select: {

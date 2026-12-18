@@ -44,12 +44,10 @@ export async function withRetryTransaction<T>(
     } catch (error) {
       lastError = error
 
-      // Check if error is retryable
       if (!isRetryableError(error) || attempt === maxRetries) {
         throw error
       }
 
-      // Wait before retry with exponential backoff
       const delay = retryDelay * Math.pow(2, attempt - 1)
       await new Promise((resolve) => setTimeout(resolve, delay))
     }

@@ -1,10 +1,8 @@
-// @vitest-environment node
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PrismaClient } from '@orm/client'
 
-vi.unmock('@/server/db')
-vi.unmock('@orm/client')
+// @vitest-environment node
 
 const clients: PrismaClient[] = []
 

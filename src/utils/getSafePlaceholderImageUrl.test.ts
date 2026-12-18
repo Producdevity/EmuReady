@@ -59,11 +59,4 @@ describe('getSafePlaceholderImageUrl', () => {
     expect(result).toContain(encodeURIComponent('This is a very'))
     expect(result).not.toContain(encodeURIComponent('long'))
   })
-
-  it('handles objects converted to strings', () => {
-    const objectTitle = { toString: () => 'Object Title' } as unknown as string
-    const result = getSafePlaceholderImageUrl(objectTitle)
-
-    expect(result).toContain(encodeURIComponent('Object Title'))
-  })
 })

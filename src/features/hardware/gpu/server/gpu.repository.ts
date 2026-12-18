@@ -1,5 +1,12 @@
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { paginationResult } from '@/server/utils/pagination'
+import {
+  buildGpuListQuery,
+  buildGpuModelNameConflictWhere,
+  buildGpuOptionsQuery,
+  buildMobileGpuListQuery,
+  buildMobilePcListingGpuQuery,
+} from './persistence/gpu-query.prisma'
 import { type GpuWriteContext, translateGpuWriteError } from './persistence/gpu.errors'
 import {
   GPU_DELETE_GUARD_SELECT,
@@ -9,13 +16,6 @@ import {
   GPU_MODEL_CONFLICT_SELECT,
   GPU_SUMMARY_SELECT,
 } from './persistence/gpu.prisma'
-import {
-  buildGpuListQuery,
-  buildGpuModelNameConflictWhere,
-  buildGpuOptionsQuery,
-  buildMobileGpuListQuery,
-  buildMobilePcListingGpuQuery,
-} from './persistence/gpu.query'
 import type {
   GpuDetailRecord,
   GpuDeleteGuardRecord,

@@ -14,7 +14,6 @@ import { Button, Modal } from '@/components/ui'
 import toast from '@/lib/toast'
 import { EMULATOR_CONFIG_FORMATS, type EmulatorConfigType } from '@/shared/emulator-config/formats'
 
-// Register only the languages we need
 SyntaxHighlighter.registerLanguage('json', json)
 SyntaxHighlighter.registerLanguage('javascript', javascript)
 SyntaxHighlighter.registerLanguage('xml', xml)

@@ -30,15 +30,12 @@ export function RawgImageSelector(props: Props) {
   const [useCustomUrl, setUseCustomUrl] = useState(false)
   const [customUrl, setCustomUrl] = useState('')
 
-  // Create a combined search query that includes the game title and system name if available
   const getSearchQuery = () => {
     if (!debouncedSearchTerm) return ''
 
     const query = debouncedSearchTerm.trim()
 
-    // If system name is provided, append it to improve search accuracy
     if (props.systemName) {
-      // Don't add system name if it's already part of the search term
       if (!query.toLowerCase().includes(props.systemName.toLowerCase())) {
         return `${query} ${props.systemName}`
       }
@@ -47,7 +44,6 @@ export function RawgImageSelector(props: Props) {
     return query
   }
 
-  // Debounced search to avoid API spam
   const debouncedSearchTerm = useDebouncedValue(searchTerm, 300)
 
   const searchQuery = api.rawg.searchGameImages.useQuery(
@@ -72,7 +68,6 @@ export function RawgImageSelector(props: Props) {
     [searchQuery.data],
   )
 
-  // Handle search errors
   useEffect(() => {
     if (searchQuery.error && onError) {
       onError(searchQuery.error.message || 'Failed to search for images')
@@ -98,7 +93,7 @@ export function RawgImageSelector(props: Props) {
   }
 
   const handlePreviewImage = (ev: MouseEvent, image: GameImageOption) => {
-    ev.stopPropagation() // Prevent selecting the image when clicking preview
+    ev.stopPropagation()
     setPreviewImage(image)
   }
 
@@ -109,7 +104,6 @@ export function RawgImageSelector(props: Props) {
   const handleToggleScreenshots = (checked: boolean) => {
     setIncludeScreenshots(checked)
     if (searchTerm.trim().length >= 2) {
-      // Re-fetch results with the new setting
       searchQuery.refetch().catch(console.error)
     }
   }
@@ -124,12 +118,10 @@ export function RawgImageSelector(props: Props) {
   const handleToggleCustomUrl = (checked: boolean) => {
     setUseCustomUrl(checked)
 
-    // If switching to custom URL, and we have an existing selection, populate the field
     if (checked && selectedImage) {
       setCustomUrl(selectedImage.url)
     }
 
-    // If switching back to RAWG search, and we have a custom URL, create a custom image option
     if (!checked && customUrl.trim()) {
       applyCustomUrl()
     }
@@ -137,7 +129,6 @@ export function RawgImageSelector(props: Props) {
 
   const applyCustomUrl = () => {
     if (!customUrl.trim()) return
-    // Create a custom image object
     const customImage: GameImageOption = {
       id: 'custom-url',
       url: customUrl,
@@ -161,7 +152,7 @@ export function RawgImageSelector(props: Props) {
   return (
     <div className={props.className}>
       <div className="flex justify-between items-center mb-4">
-        <label className="font-medium text-gray-700 dark:text-gray-300">Game Cover Image</label>
+        <p className="font-medium text-gray-700 dark:text-gray-300">Game Cover Image</p>
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-600 dark:text-gray-400">Use custom URL</span>
           <Toggle
@@ -283,51 +274,53 @@ export function RawgImageSelector(props: Props) {
                 {allImages.map((image) => (
                   <div
                     key={image.id}
-                    onClick={() => handleImageSelect(image)}
-                    className={`relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-200 hover:shadow-xl group ${
+                    className={`relative rounded-lg overflow-hidden border-2 transition-all duration-200 hover:shadow-xl group ${
                       selectedImage?.id === image.id
                         ? 'border-blue-500 ring-2 ring-blue-200 dark:ring-blue-800'
                         : 'border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-600'
                     }`}
                   >
-                    <div className="aspect-square relative bg-gray-100 dark:bg-gray-800">
-                      <OptimizedImage
-                        src={getImageUrl(image.url, image.gameName)}
-                        alt={getImageDisplayName(image)}
-                        width={200}
-                        height={200}
-                        objectFit="cover"
-                        className="w-full h-full"
-                        quality={75}
-                      />
+                    <button
+                      type="button"
+                      onClick={() => handleImageSelect(image)}
+                      aria-pressed={selectedImage?.id === image.id}
+                      className="block w-full cursor-pointer text-left"
+                    >
+                      <div className="aspect-square relative bg-gray-100 dark:bg-gray-800">
+                        <OptimizedImage
+                          src={getImageUrl(image.url, image.gameName)}
+                          alt={getImageDisplayName(image)}
+                          width={200}
+                          height={200}
+                          objectFit="cover"
+                          className="w-full h-full"
+                          quality={75}
+                        />
 
-                      <button
-                        type="button"
-                        onClick={(e) => handlePreviewImage(e, image)}
-                        className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                        aria-label="Preview image"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
-
-                      <div className="absolute bottom-0 left-0 right-0 bg-black/75 text-white p-2">
-                        <div className="flex items-center gap-2">
-                          {image.type === 'background' ? (
-                            <span className="text-xs bg-blue-600 px-2 py-1 rounded">Cover</span>
-                          ) : (
-                            <span className="text-xs bg-green-600 px-2 py-1 rounded">
-                              Screenshot
+                        <div className="absolute bottom-0 left-0 right-0 bg-black/75 text-white p-2">
+                          <div className="flex items-center gap-2">
+                            {image.type === 'background' ? (
+                              <span className="text-xs bg-blue-600 px-2 py-1 rounded">Cover</span>
+                            ) : (
+                              <span className="text-xs bg-green-600 px-2 py-1 rounded">
+                                Screenshot
+                              </span>
+                            )}
+                            <span className="text-xs truncate" title={image.gameName}>
+                              {image.gameName}
                             </span>
-                          )}
-                          <span
-                            className="text-xs truncate"
-                            title={image.gameName} // Tooltip for full game name
-                          >
-                            {image.gameName}
-                          </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handlePreviewImage(e, image)}
+                      className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-200"
+                      aria-label="Preview image"
+                    >
+                      <Eye className="h-4 w-4" />
+                    </button>
                   </div>
                 ))}
               </div>

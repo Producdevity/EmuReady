@@ -10,8 +10,6 @@ import {
 import { DeveloperVerificationService } from './developer-verification.service'
 import { type VerificationTarget } from './persistence/developer-verification.prisma'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
 vi.mock('@/server/db', () => ({ prisma: {} }))
 
 const REPORT_ID = 'report-1'
@@ -61,9 +59,10 @@ function setup(
       ? { id: REPORT_ID, authorId, emulatorId: EMULATOR_ID, emulator: { name: 'Eden' } }
       : null,
   )
-  vi.spyOn(repository, 'isVerifiedDeveloper').mockImplementation(
-    async (userId, emulatorId) => emulatorId === EMULATOR_ID && verifiedDevelopers.has(userId),
-  )
+  const developers = {
+    isVerified: async (userId: string, emulatorId: string) =>
+      emulatorId === EMULATOR_ID && verifiedDevelopers.has(userId),
+  }
   vi.spyOn(repository, 'find').mockImplementation(
     async (_type, id) => state.verifications.get(id) ?? null,
   )
@@ -113,7 +112,7 @@ function setup(
     state.events.push(target)
   })
 
-  return { service: new DeveloperVerificationService(repository), state }
+  return { service: new DeveloperVerificationService(repository, developers), state }
 }
 
 function trustTotal(entries: Prisma.TrustActionLogCreateManyInput[]) {
@@ -126,6 +125,12 @@ beforeEach(() => {
 
 describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportType) => {
   const verifyInput = { reportType, reportId: REPORT_ID, actorId: DEVELOPER_ID }
+  const ownRemoval = {
+    reportType,
+    verificationId: 'verification-1',
+    actorId: DEVELOPER_ID,
+    requestingUserRole: Role.DEVELOPER,
+  }
 
   it('creates the verification, credits the author and records the event in one transaction', async () => {
     const { service, state } = setup(reportType)
@@ -194,7 +199,7 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
     const { service, state } = setup(reportType)
 
     await service.verify(verifyInput)
-    await service.unverify({ reportType, reportId: REPORT_ID, actorId: DEVELOPER_ID })
+    await service.unverify(ownRemoval)
     await service.verify(verifyInput)
 
     expect(state.verifications.size).toBe(1)
@@ -228,17 +233,11 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
     expect(state.events).toEqual([])
   })
 
-  it.each([
-    { by: 'report', target: { reportId: REPORT_ID } },
-    {
-      by: 'verification id',
-      target: { verificationId: 'verification-1', requestingUserRole: Role.DEVELOPER },
-    },
-  ])('unverifies by $by and reverses the trust credit', async ({ target }) => {
+  it('unverifies and reverses the trust credit', async () => {
     const { service, state } = setup(reportType)
     await service.verify(verifyInput)
 
-    const removed = await service.unverify({ reportType, actorId: DEVELOPER_ID, ...target })
+    const removed = await service.unverify(ownRemoval)
 
     expect(removed).toMatchObject({ id: 'verification-1', reportId: REPORT_ID })
     expect(state.verifications.size).toBe(0)
@@ -256,7 +255,7 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
     await service.verify(verifyInput)
     state.trust.length = 0
 
-    await service.unverify({ reportType, reportId: REPORT_ID, actorId: DEVELOPER_ID })
+    await service.unverify(ownRemoval)
 
     expect(state.verifications.size).toBe(0)
     expect(state.trust).toEqual([])
@@ -295,8 +294,6 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
   it('rejects removing a missing verification', async () => {
     const { service } = setup(reportType)
 
-    await expect(
-      service.unverify({ reportType, reportId: REPORT_ID, actorId: DEVELOPER_ID }),
-    ).rejects.toThrow('Verification not found')
+    await expect(service.unverify(ownRemoval)).rejects.toThrow('Verification not found')
   })
 })

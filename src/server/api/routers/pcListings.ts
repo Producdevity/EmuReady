@@ -4,10 +4,8 @@ import { commentsRouter } from './pcListings/comments'
 import { coreRouter } from './pcListings/core'
 
 export const pcListingsRouter = createTRPCRouter({
-  // Core listing operations (CRUD, voting, verification, presets)
   ...coreRouter._def.procedures,
 
-  // Admin operations
   pending: adminRouter.getPending,
   approve: adminRouter.approve,
   reject: adminRouter.reject,
@@ -20,10 +18,10 @@ export const pcListingsRouter = createTRPCRouter({
   autoRejectRisky: adminRouter.autoRejectRisky,
   getAll: adminRouter.get,
   getForEdit: adminRouter.getForEdit,
+  getConfig: adminRouter.getConfig,
   updateAdmin: adminRouter.updateListing,
   stats: adminRouter.stats,
 
-  // Comment operations
   getComments: commentsRouter.get,
   createComment: commentsRouter.create,
   updateComment: commentsRouter.edit,

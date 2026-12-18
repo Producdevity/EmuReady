@@ -9,13 +9,14 @@ import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { api } from '@/lib/api'
+import { GameListingFilter, type GameListingFilterValue } from '@/schemas/game'
 import { filterNullAndEmpty } from '@/utils/filter'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
 import GameCard from './components/GameCard'
 import GameFilters from './components/GameFilters'
 
-const ABOVE_FOLD_IMAGE_COUNT = 4 // First row on largest grid (xl:grid-cols-4)
+const FIRST_GRID_ROW_IMAGE_COUNT = 4
 
 function GamesContent() {
   const { user } = useUser()
@@ -37,25 +38,14 @@ function GamesContent() {
       : 1
   }
 
-  const getInitialHideGames = () => {
-    const urlHideGames = urlParams.params.get('hideNoListings')
-    return urlHideGames !== null ? urlHideGames === 'true' : true
+  const getInitialListingFilter = (): GameListingFilterValue => {
+    const parsed = GameListingFilter.safeParse(urlParams.params.get('listingFilter'))
+    if (parsed.success) return parsed.data
+    return urlParams.params.get('hideNoListings') === 'false' ? 'all' : 'withListings'
   }
 
-  const getInitialListingFilter = () => {
-    const urlFilter = urlParams.params.get('listingFilter') as
-      'all' | 'withListings' | 'noListings' | null
-    if (urlFilter && ['all', 'withListings', 'noListings'].includes(urlFilter)) {
-      return urlFilter
-    }
-    // Default based on old hideNoListings parameter
-    return getInitialHideGames() ? 'withListings' : 'all'
-  }
-
-  // Get values from URL
   const page = getInitialPage()
   const systemId = getInitialSystemId()
-  const hideGamesWithNoListings = getInitialHideGames()
   const listingFilter = getInitialListingFilter()
 
   const [inputValue, setInputValue, search] = useUrlSearch(urlParams, 500)
@@ -63,8 +53,7 @@ function GamesContent() {
   const updateFilters = (updates: {
     systemId?: string
     page?: number
-    hideNoListings?: boolean
-    listingFilter?: 'all' | 'withListings' | 'noListings'
+    listingFilter?: GameListingFilterValue
   }) => {
     urlParams.changeParams(
       (params) => {
@@ -76,7 +65,7 @@ function GamesContent() {
 
         setParam('systemId', updates.systemId, '')
         setParam('page', updates.page?.toString(), '1')
-        setParam('hideNoListings', updates.hideNoListings?.toString(), 'true')
+        if (updates.listingFilter !== undefined) params.delete('hideNoListings')
         setParam('listingFilter', updates.listingFilter, 'withListings')
       },
       { push: true },
@@ -92,7 +81,6 @@ function GamesContent() {
     filterNullAndEmpty({
       search: search.trim() || undefined,
       systemId: systemId || undefined,
-      hideGamesWithNoListings,
       listingFilter,
       limit,
       page,
@@ -118,19 +106,10 @@ function GamesContent() {
     updateFilters({ page: newPage })
   }
 
-  const handleHideGamesWithNoListingsChange = (hide: boolean) => {
-    updateFilters({ hideNoListings: hide, page: 1 })
+  const handleListingFilterChange = (filter: GameListingFilterValue) => {
+    updateFilters({ listingFilter: filter, page: 1 })
   }
 
-  const handleListingFilterChange = (filter: 'all' | 'withListings' | 'noListings') => {
-    updateFilters({
-      listingFilter: filter,
-      hideNoListings: filter === 'withListings',
-      page: 1,
-    })
-  }
-
-  // Moderators can add games manually, others use IGDB search
   const addGameHref = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
     ? '/games/new'
     : '/games/new/search/v2'
@@ -151,12 +130,10 @@ function GamesContent() {
         <GameFilters
           search={inputValue}
           systemId={systemId}
-          hideGamesWithNoListings={hideGamesWithNoListings}
           listingFilter={listingFilter}
           systems={systemsQuery.data}
           onSearchChange={handleSearchChange}
           onSystemChange={handleSystemChange}
-          onHideGamesWithNoListingsChange={handleHideGamesWithNoListingsChange}
           onListingFilterChange={handleListingFilterChange}
         />
 
@@ -166,7 +143,11 @@ function GamesContent() {
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {games.map((game, index) => (
-                <GameCard key={game.id} game={game} eagerLoad={index < ABOVE_FOLD_IMAGE_COUNT} />
+                <GameCard
+                  key={game.id}
+                  game={game}
+                  eagerLoad={index < FIRST_GRID_ROW_IMAGE_COUNT}
+                />
               ))}
             </div>
 

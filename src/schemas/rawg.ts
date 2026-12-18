@@ -15,3 +15,37 @@ export const GetGameImagesSchema = z.object({
   gameId: z.number().positive(),
   gameName: z.string(),
 })
+
+const RawgGameImageOptionSchema = z.object({
+  id: z.string(),
+  url: z.string(),
+  type: z.enum(['background', 'screenshot']),
+  source: z.enum(['rawg', 'custom']),
+  gameId: z.number(),
+  gameName: z.string(),
+  width: z.number().optional(),
+  height: z.number().optional(),
+})
+
+const RawgNamedSchema = z.object({ id: z.number(), name: z.string(), slug: z.string() })
+
+const RawgGameSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  slug: z.string(),
+  background_image: z.string().nullable(),
+  released: z.string().nullable(),
+  rating: z.number(),
+  ratings_count: z.number(),
+  genres: z.array(RawgNamedSchema),
+  platforms: z.array(z.object({ platform: RawgNamedSchema })).nullable(),
+})
+
+export const RawgGameImagesOutputSchema = z.array(RawgGameImageOptionSchema)
+
+export const RawgGameImagesByGameOutputSchema = z.record(z.string(), RawgGameImagesOutputSchema)
+
+export const RawgSearchGamesOutputSchema = z.object({
+  count: z.number(),
+  results: z.array(RawgGameSchema),
+})

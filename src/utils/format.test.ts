@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { Role } from '@orm'
 import { formatEnumLabel, formatUserRole } from './format'
 
 describe('format', () => {
   describe('formatUserRole', () => {
     it('should format user roles correctly', () => {
-      expect(formatUserRole('SUPER_ADMIN')).toBe('Super Admin')
-      expect(formatUserRole('ADMIN')).toBe('Admin')
-      expect(formatUserRole('AUTHOR')).toBe('Author')
-      expect(formatUserRole('USER')).toBe('User')
+      expect(formatUserRole(Role.SUPER_ADMIN)).toBe('Super Admin')
+      expect(formatUserRole(Role.ADMIN)).toBe('Admin')
+      expect(formatUserRole(Role.AUTHOR)).toBe('Author')
+      expect(formatUserRole(Role.USER)).toBe('User')
     })
   })
 

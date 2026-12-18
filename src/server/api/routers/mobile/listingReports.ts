@@ -1,45 +1,30 @@
-import { CreateListingReportSchema, GetUserReportStatsSchema } from '@/schemas/listingReport'
+import {
+  AuthorFlagCheckSchema,
+  CreateHandheldFlagSchema,
+  FlagCreatedSchema,
+  FlaggedAuthorSchema,
+} from '@/features/reports/flag/shared/report-flag.schemas'
 import {
   createMobileTRPCRouter,
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
-import { getAuthorReportCounts } from '@/server/services/report-stats.service'
-import { ReportSubmissionService } from '@/server/services/report-submission.service'
+import { flaggedAuthors, reportFlags } from '@/server/api/reports-composition'
 
 export const mobileListingReportsRouter = createMobileTRPCRouter({
   create: mobileProtectedProcedure
-    .input(CreateListingReportSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { listingId, reason, description } = input
-      const userId = ctx.session.user.id
+    .input(CreateHandheldFlagSchema)
+    .output(FlagCreatedSchema)
+    .mutation(({ ctx, input }) =>
+      reportFlags(ctx.prisma, 'handheld').create(
+        { reportId: input.listingId, reason: input.reason, description: input.description },
+        ctx.session.user,
+      ),
+    ),
 
-      const reportSubmissionService = new ReportSubmissionService(ctx.prisma)
-      const report = await reportSubmissionService.createListingReport({
-        listingId,
-        reportedById: userId,
-        reason,
-        description,
-      })
-
-      return {
-        id: report.id,
-        success: true,
-        message: 'Report submitted successfully',
-      }
-    }),
-
-  /**
-   * Check if a user has reports (for showing warnings)
-   */
+  /** Whether a user's reports have been flagged, so the app can show a warning. */
   checkUserHasReports: mobilePublicProcedure
-    .input(GetUserReportStatsSchema)
-    .query(async ({ ctx, input }) => {
-      const { totalReports, hasReports } = await getAuthorReportCounts(ctx.prisma, input.userId)
-
-      return {
-        hasReports,
-        reportCount: totalReports,
-      }
-    }),
+    .input(FlaggedAuthorSchema)
+    .output(AuthorFlagCheckSchema)
+    .query(({ ctx, input }) => flaggedAuthors(ctx.prisma).check(input.userId)),
 })

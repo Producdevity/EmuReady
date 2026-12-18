@@ -30,18 +30,10 @@ function getErrorCause(error: unknown): ErrorCause | undefined {
   }
 }
 
-/**
- * Handles errors from game creation mutations.
- * Uses error codes from cause for reliable error identification instead of string matching.
- *
- * @param error - The error thrown by the mutation
- * @returns Object indicating the error type and any relevant data
- */
 export function handleGameCreationError(error: unknown): GameCreationErrorResult {
   const errorMessage = getErrorMessage(error, 'Failed to add game')
   const cause = getErrorCause(error)
 
-  // Check error code from cause for reliable identification
   switch (cause?.code) {
     case APP_ERROR_CODES.GAME_SUBMISSION_LIMIT_EXCEEDED: {
       toast.error(errorMessage, {
@@ -61,7 +53,6 @@ export function handleGameCreationError(error: unknown): GameCreationErrorResult
     }
   }
 
-  // Generic error - no recognized error code
   toast.error(errorMessage)
   return { type: 'generic' }
 }

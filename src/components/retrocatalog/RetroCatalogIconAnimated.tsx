@@ -9,9 +9,7 @@ interface Props {
   size?: 'sm' | 'md' | 'lg'
   showAccent?: boolean
   color?: string
-  /** Whether to animate on mount. Defaults to true. */
   animate?: boolean
-  /** Callback when animation completes */
   onAnimationComplete?: () => void
 }
 
@@ -21,35 +19,28 @@ const sizeMap = {
   lg: 'w-5 h-5',
 }
 
-// ABXY button colors
 const BUTTON_COLORS = {
-  bottom: '#10B981', // emerald-500 (A - Green)
-  right: '#EF4444', // red-500 (B - Red)
-  left: '#3B82F6', // blue-500 (X - Blue)
-  top: '#F59E0B', // amber-500 (Y - Yellow)
+  bottom: '#10B981',
+  right: '#EF4444',
+  left: '#3B82F6',
+  top: '#F59E0B',
 } as const
 
 type ButtonId = keyof typeof BUTTON_COLORS
 const PRESS_SEQUENCE: ButtonId[] = ['bottom', 'right', 'left', 'top']
 
-/**
- * Animated RetroCatalog logo icon - plays ABXY button press sequence on mount
- * followed by 360° rotation, then returns to original state
- */
 export function RetroCatalogIconAnimated(props: Props) {
   const size = props.size ?? 'md'
   const showAccent = props.showAccent ?? false
   const animate = props.animate ?? true
   const onAnimationComplete = props.onAnimationComplete
 
-  // Animation controllers
   const rootControls = useAnimation()
   const bottomControls = useAnimation()
   const leftControls = useAnimation()
   const topControls = useAnimation()
   const rightControls = useAnimation()
 
-  // Color state for each button
   const [colors, setColors] = useState({
     bottom: 'currentColor',
     left: 'currentColor',
@@ -57,10 +48,8 @@ export function RetroCatalogIconAnimated(props: Props) {
     right: 'currentColor',
   })
 
-  // Track if animation has run
   const hasAnimated = useRef(false)
 
-  // Determine base color
   const useAccentClass = !props.color && showAccent
   const baseColor = props.color ?? (showAccent ? undefined : 'currentColor')
 
@@ -86,27 +75,22 @@ export function RetroCatalogIconAnimated(props: Props) {
     }
 
     const runAnimation = async () => {
-      // Small delay to ensure component is visible
       await new Promise((resolve) => setTimeout(resolve, 150))
       if (cancelled) return
 
-      // Phase 1: Sequential button presses
       for (const buttonId of PRESS_SEQUENCE) {
         if (cancelled) return
         setColors((prev) => ({ ...prev, [buttonId]: BUTTON_COLORS[buttonId] }))
 
-        // Press down (deliberate hold)
         await controlsMap[buttonId].start({
           opacity: 0.4,
           scale: 0.8,
           transition: { duration: 0.1 },
         })
 
-        // Brief hold at pressed state
         await new Promise((resolve) => setTimeout(resolve, 60))
         if (cancelled) return
 
-        // Release (snap back)
         await controlsMap[buttonId].start({
           opacity: 1,
           scale: 1,
@@ -116,22 +100,19 @@ export function RetroCatalogIconAnimated(props: Props) {
 
       if (cancelled) return
 
-      // Phase 2: 360° rotation with centrifugal expansion
-      const expandAmount = 2 // pixels
+      const expandPx = 2
       await Promise.all([
-        bottomControls.start({ y: expandAmount, transition: { duration: 0.1 } }),
-        topControls.start({ y: -expandAmount, transition: { duration: 0.1 } }),
-        leftControls.start({ x: -expandAmount, transition: { duration: 0.1 } }),
-        rightControls.start({ x: expandAmount, transition: { duration: 0.1 } }),
+        bottomControls.start({ y: expandPx, transition: { duration: 0.1 } }),
+        topControls.start({ y: -expandPx, transition: { duration: 0.1 } }),
+        leftControls.start({ x: -expandPx, transition: { duration: 0.1 } }),
+        rightControls.start({ x: expandPx, transition: { duration: 0.1 } }),
       ])
 
-      // Rotate while expanded
       await rootControls.start({
         rotate: 360,
         transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
       })
 
-      // Elastic snap back to original positions
       await Promise.all([
         bottomControls.start({ y: 0, transition: { type: 'spring', stiffness: 600, damping: 15 } }),
         topControls.start({ y: 0, transition: { type: 'spring', stiffness: 600, damping: 15 } }),
@@ -141,7 +122,6 @@ export function RetroCatalogIconAnimated(props: Props) {
 
       if (cancelled) return
 
-      // Phase 3: Reset
       setColors({
         bottom: 'currentColor',
         left: 'currentColor',
@@ -149,13 +129,11 @@ export function RetroCatalogIconAnimated(props: Props) {
         right: 'currentColor',
       })
 
-      // Quick scale bounce
       await rootControls.start({
         scale: [1, 1.1, 1],
         transition: { duration: 0.2 },
       })
 
-      // Reset rotation for potential future animations
       rootControls.set({ rotate: 0 })
 
       onAnimationComplete?.()
@@ -199,7 +177,6 @@ export function RetroCatalogIconAnimated(props: Props) {
       }}
     >
       <g transform="matrix(1,0,0,1,-624.35,-289.306)">
-        {/* Bottom circle unit (A button) */}
         <g transform="matrix(1,0,0,1,0,-3.95154)">
           <motion.g
             animate={bottomControls}
@@ -235,7 +212,6 @@ export function RetroCatalogIconAnimated(props: Props) {
           </motion.g>
         </g>
 
-        {/* Left circle unit (X button) */}
         <g transform="matrix(1,0,0,1,-552.798,-618.501)">
           <motion.g
             animate={leftControls}
@@ -271,7 +247,6 @@ export function RetroCatalogIconAnimated(props: Props) {
           </motion.g>
         </g>
 
-        {/* Top circle unit (Y button) */}
         <g transform="matrix(1,0,0,1,0,-1237)">
           <motion.g
             animate={topControls}
@@ -311,7 +286,6 @@ export function RetroCatalogIconAnimated(props: Props) {
           </motion.g>
         </g>
 
-        {/* Right circle unit (B button) */}
         <g transform="matrix(1,0,0,1,556.197,-618.501)">
           <motion.g
             animate={rightControls}

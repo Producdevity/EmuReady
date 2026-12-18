@@ -3,8 +3,6 @@ import { prisma } from '@/server/db'
 import { Role } from '@orm'
 import { mobileDevelopersRouter } from './developers'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
 vi.mock('@/server/db', () => ({ prisma: {} }))
 
 const developerVerification = vi.hoisted(() => ({ verify: vi.fn(), unverify: vi.fn() }))

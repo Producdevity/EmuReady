@@ -18,7 +18,7 @@ describe('useColumnVisibility', () => {
     { key: 'email', label: 'Email', defaultVisible: true },
     { key: 'role', label: 'Role', defaultVisible: false },
     { key: 'actions', label: 'Actions', alwaysVisible: true },
-    { key: 'optional', label: 'Optional' }, // defaultVisible undefined (should default to true)
+    { key: 'optional', label: 'Optional' },
   ]
 
   let consoleErrorMock: MockInstance
@@ -33,15 +33,12 @@ describe('useColumnVisibility', () => {
       .mockReset()
       .mockImplementation((key: string, value: string) => storage.set(key, value))
     localStorageMock.removeItem.mockReset().mockImplementation((key: string) => storage.delete(key))
-    // Create a silent mock that doesn't output anything
     consoleErrorMock = vi.spyOn(console, 'error').mockImplementation(() => {})
-    // Also mock console.warn to suppress useLocalStorage errors
     vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
 
   afterEach(() => {
     consoleErrorMock.mockRestore()
-    // Restore all console methods
     vi.restoreAllMocks()
   })
 
@@ -66,7 +63,7 @@ describe('useColumnVisibility', () => {
       expect(result.current.isColumnVisible('name')).toBe(true)
       expect(result.current.isColumnVisible('email')).toBe(false)
       expect(result.current.isColumnVisible('role')).toBe(true)
-      expect(result.current.isColumnVisible('actions')).toBe(true) // alwaysVisible
+      expect(result.current.isColumnVisible('actions')).toBe(true)
       expect(result.current.isColumnVisible('optional')).toBe(false)
     })
 
@@ -103,7 +100,6 @@ describe('useColumnVisibility', () => {
         'localStorage error',
       )
 
-      // Should fall back to default behavior
       expect(result.current.isColumnVisible('name')).toBe(true)
       expect(result.current.isColumnVisible('role')).toBe(false)
     })
@@ -115,18 +111,18 @@ describe('useColumnVisibility', () => {
 
       expect(result.current.isColumnVisible('name')).toBe(true)
       expect(result.current.isColumnVisible('role')).toBe(false)
-      expect(result.current.isColumnVisible('actions')).toBe(true) // alwaysVisible
+      expect(result.current.isColumnVisible('actions')).toBe(true)
     })
 
     it('should always show alwaysVisible columns regardless of state', () => {
       const { result } = renderHook(() =>
         useColumnVisibility(mockColumns, {
-          defaultVisibleColumns: [], // Hide all by default
+          defaultVisibleColumns: [],
         }),
       )
 
       expect(result.current.isColumnVisible('name')).toBe(false)
-      expect(result.current.isColumnVisible('actions')).toBe(true) // alwaysVisible
+      expect(result.current.isColumnVisible('actions')).toBe(true)
     })
   })
 
@@ -158,7 +154,7 @@ describe('useColumnVisibility', () => {
         result.current.toggleColumn('actions')
       })
 
-      expect(result.current.isColumnVisible('actions')).toBe(true) // Should remain visible
+      expect(result.current.isColumnVisible('actions')).toBe(true)
     })
 
     it('should show hidden columns', () => {
@@ -194,7 +190,7 @@ describe('useColumnVisibility', () => {
         result.current.hideColumn('actions')
       })
 
-      expect(result.current.isColumnVisible('actions')).toBe(true) // Should remain visible
+      expect(result.current.isColumnVisible('actions')).toBe(true)
     })
   })
 
@@ -223,7 +219,7 @@ describe('useColumnVisibility', () => {
       expect(result.current.isColumnVisible('name')).toBe(false)
       expect(result.current.isColumnVisible('email')).toBe(false)
       expect(result.current.isColumnVisible('role')).toBe(false)
-      expect(result.current.isColumnVisible('actions')).toBe(true) // alwaysVisible
+      expect(result.current.isColumnVisible('actions')).toBe(true)
       expect(result.current.isColumnVisible('optional')).toBe(false)
     })
 
@@ -261,7 +257,7 @@ describe('useColumnVisibility', () => {
 
       expect(localStorageMock.setItem).toHaveBeenCalledWith(
         'test-columns',
-        expect.stringContaining('email'), // name should be removed
+        expect.stringContaining('email'),
       )
       expect(localStorageMock.setItem).toHaveBeenCalledWith(
         'test-columns',

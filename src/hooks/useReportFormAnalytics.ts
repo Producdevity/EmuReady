@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react'
 import { type ReportType, trackEvent } from '@/lib/analytics'
 
-/** Report submission funnel: start (first field focus), submit, error, create. */
 export function useReportFormAnalytics(reportType: ReportType) {
   const started = useRef(false)
 

@@ -65,8 +65,6 @@ const NO_CACHE_HEADERS = {
 } as const
 
 /**
- * Legacy detailed health endpoint retained for existing monitoring consumers.
- * New container checks should use /api/health/live and /api/health/ready.
  * @openapi
  * /api/health:
  *   get:

@@ -7,12 +7,10 @@ import type { NextRequest } from 'next/server'
 
 export async function POST(_request: NextRequest) {
   try {
-    // Check if user is authenticated and is an admin
     const { userId } = await auth()
 
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    // Find user in database to check role
     const user = await prisma.user.findUnique({
       where: { clerkId: userId },
       select: { role: true },
@@ -22,7 +20,6 @@ export async function POST(_request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden - Admin access required' }, { status: 403 })
     }
 
-    // Sync all roles
     await syncAllRolesToClerk()
 
     return NextResponse.json({

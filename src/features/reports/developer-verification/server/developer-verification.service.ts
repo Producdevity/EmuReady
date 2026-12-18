@@ -1,6 +1,7 @@
 import { ResourceError } from '@/lib/errors'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { type ListingType } from '@/schemas/common'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { isModerator } from '@/utils/permissions'
 import { type Role, TrustAction, type TrustActionLog } from '@orm'
 import { type PrismaClient } from '@orm/client'
@@ -17,13 +18,11 @@ interface VerifyInput {
   notes?: string | null
 }
 
-// By report, the actor removes their own verification. By id, moderators may remove anyone's.
-type UnverifyInput = { reportType: ListingType; actorId: string } & (
-  { reportId: string } | { verificationId: string; requestingUserRole: Role }
-)
-
-function reportErrors(reportType: ListingType) {
-  return reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
+interface UnverifyInput {
+  reportType: ListingType
+  verificationId: string
+  actorId: string
+  requestingUserRole: Role
 }
 
 function contribution(history: Pick<TrustActionLog, 'weight'>[]) {
@@ -31,13 +30,16 @@ function contribution(history: Pick<TrustActionLog, 'weight'>[]) {
 }
 
 export class DeveloperVerificationService {
-  constructor(private readonly repository: DeveloperVerificationRepository) {}
+  constructor(
+    private readonly repository: DeveloperVerificationRepository,
+    private readonly developers: Pick<VerifiedDeveloperRepository, 'isVerified'>,
+  ) {}
 
   async verify(input: VerifyInput) {
     return this.repository.transaction(async (repository) => {
       const report = await repository.findReport(input.reportType, input.reportId)
-      if (!report) return reportErrors(input.reportType).notFound()
-      if (!(await repository.isVerifiedDeveloper(input.actorId, report.emulatorId))) {
+      if (!report) return ResourceError.report(input.reportType).notFound()
+      if (!(await this.developers.isVerified(input.actorId, report.emulatorId))) {
         return ResourceError.verifiedDeveloper.mustBeVerifiedToVerify(report.emulator.name)
       }
       if (report.authorId === input.actorId) {
@@ -70,17 +72,9 @@ export class DeveloperVerificationService {
 
   async unverify(input: UnverifyInput) {
     return this.repository.transaction(async (repository) => {
-      const verification =
-        'verificationId' in input
-          ? await repository.find(input.reportType, input.verificationId)
-          : await repository.findByDeveloper({
-              reportType: input.reportType,
-              reportId: input.reportId,
-              developerId: input.actorId,
-            })
+      const verification = await repository.find(input.reportType, input.verificationId)
       if (!verification) return ResourceError.verification.notFound()
-      const moderatorOverride = 'verificationId' in input && isModerator(input.requestingUserRole)
-      if (verification.verifiedBy !== input.actorId && !moderatorOverride) {
+      if (verification.verifiedBy !== input.actorId && !isModerator(input.requestingUserRole)) {
         return ResourceError.verification.canOnlyRemoveOwn()
       }
       await repository.delete(input.reportType, verification.id)
@@ -107,5 +101,8 @@ export class DeveloperVerificationService {
 }
 
 export function createDeveloperVerificationService(prisma: PrismaClient) {
-  return new DeveloperVerificationService(new DeveloperVerificationRepository(prisma))
+  return new DeveloperVerificationService(
+    new DeveloperVerificationRepository(prisma),
+    new VerifiedDeveloperRepository(prisma),
+  )
 }

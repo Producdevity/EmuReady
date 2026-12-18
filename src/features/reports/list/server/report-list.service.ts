@@ -1,0 +1,142 @@
+import { handheldReportOrderBy, pcReportOrderBy } from '@/features/reports/server/report-list-order'
+import {
+  handheldReportListWhere,
+  type HandheldReportFilters,
+  type PcReportFilters,
+  pcReportListWhere,
+} from '@/features/reports/server/report-list-where'
+import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
+import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
+import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import { paginate } from '@/server/utils/pagination'
+import { andWhere } from '@/server/utils/user-block-filters'
+import { ApprovalStatus, type Prisma } from '@orm/client'
+import { ReportListRepository } from './report-list.repository'
+import { presentReports } from './report-view'
+import { ReportViewerStateRepository } from './report-viewer-state.repository'
+
+type ViewerFilterKeys = 'viewer' | 'showNsfw'
+
+interface PageInput {
+  page: number
+  limit: number
+  sortField?: string | null
+  sortDirection?: Prisma.SortOrder | null
+}
+
+export type HandheldPageInput = Omit<HandheldReportFilters, ViewerFilterKeys> & PageInput
+export type PcPageInput = Omit<PcReportFilters, ViewerFilterKeys> & PageInput
+
+const FEATURED_MIN_SUCCESS_RATE = 0.7
+const HOME_FEATURED_COUNT = 3
+
+function viewerFilters({ showNsfw, ...viewer }: ListViewer) {
+  return { viewer, showNsfw: showNsfw ?? undefined }
+}
+
+function pageQuery(input: PageInput) {
+  return { skip: (input.page - 1) * input.limit, take: input.limit }
+}
+
+export class ReportListService {
+  constructor(
+    private readonly repository: ReportListRepository,
+    private readonly viewerState: ReportViewerStateRepository,
+    private readonly blocks: Pick<ReportBlockGuard, 'hiddenUserIds'>,
+  ) {}
+
+  async handheldPage(input: HandheldPageInput, viewer: ListViewer) {
+    const result = await this.repository.handheldSummaries({
+      where: await this.handheldWhere(input, viewer),
+      orderBy: handheldReportOrderBy(input.sortField, input.sortDirection),
+      ...pageQuery(input),
+    })
+    return {
+      listings: await presentReports(this.viewerState, 'handheld', result.records, viewer),
+      pagination: paginate({ total: result.total, page: input.page, limit: input.limit }),
+    }
+  }
+
+  async handheldDetailPage(input: HandheldPageInput, viewer: ListViewer) {
+    const result = await this.repository.handheldDetails({
+      where: await this.handheldWhere(input, viewer),
+      orderBy: handheldReportOrderBy(input.sortField, input.sortDirection),
+      ...pageQuery(input),
+    })
+    return {
+      listings: await presentReports(this.viewerState, 'handheld', result.records, viewer),
+      pagination: paginate({ total: result.total, page: input.page, limit: input.limit }),
+    }
+  }
+
+  async pcPage(input: PcPageInput, viewer: ListViewer) {
+    const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
+    const result = await this.repository.pcSummaries({
+      where: pcReportListWhere({ ...input, ...viewerFilters(viewer) }, hiddenUserIds),
+      orderBy: pcReportOrderBy(input.sortField, input.sortDirection),
+      ...pageQuery(input),
+    })
+    return {
+      pcListings: await presentReports(this.viewerState, 'pc', result.records, viewer),
+      pagination: paginate({ total: result.total, page: input.page, limit: input.limit }),
+    }
+  }
+
+  async newest(viewer: ListViewer) {
+    return this.featured(viewer, {
+      orderBy: [{ createdAt: 'desc' }],
+      take: HOME_FEATURED_COUNT,
+    })
+  }
+
+  async bestRated(viewer: ListViewer, limit: number) {
+    return this.featured(viewer, {
+      extra: { successRate: { gte: FEATURED_MIN_SUCCESS_RATE }, voteCount: { gte: 1 } },
+      orderBy: [{ successRate: 'desc' }, { createdAt: 'desc' }],
+      take: limit,
+    })
+  }
+
+  catalogCounts() {
+    return this.repository.catalogCounts()
+  }
+
+  private async handheldWhere(input: HandheldPageInput, viewer: ListViewer) {
+    const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
+    return handheldReportListWhere({ ...input, ...viewerFilters(viewer) }, hiddenUserIds)
+  }
+
+  /** Featured lists show everyone, moderators included, what members see: no banned authors. */
+  private async featured(
+    viewer: ListViewer,
+    query: {
+      extra?: Prisma.ListingWhereInput
+      orderBy: Prisma.ListingOrderByWithRelationInput[]
+      take: number
+    },
+  ) {
+    const asMember = { ...viewer, role: null, permissions: null }
+    const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
+    const visible = handheldReportListWhere(
+      { approvalStatus: ApprovalStatus.APPROVED, ...viewerFilters(asMember) },
+      hiddenUserIds,
+    )
+    const records = await this.repository.handheldFeatured({
+      where: andWhere(visible, query.extra),
+      orderBy: query.orderBy,
+      take: query.take,
+    })
+    return presentReports(this.viewerState, 'handheld', records, asMember)
+  }
+}
+
+export function createReportListService(
+  prisma: PrismaRepositoryClient,
+  blocks: ReportBlockGuard,
+): ReportListService {
+  return new ReportListService(
+    new ReportListRepository(prisma),
+    new ReportViewerStateRepository(prisma),
+    blocks,
+  )
+}

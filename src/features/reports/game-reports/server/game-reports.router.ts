@@ -1,5 +1,6 @@
-import { createTRPCRouter, publicProcedure, type TRPCContext } from '@/server/api/trpc'
-import { createGameReportListService, type GameReportSession } from './game-report-list.service'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
+import { createTRPCRouter, publicProcedure } from '@/server/api/trpc'
+import { createGameReportListService } from './game-report-list.service'
 import {
   GameHandheldReportsPageSchema,
   GamePcReportsPageSchema,
@@ -9,31 +10,25 @@ import {
   GetGameReportFacetsSchema,
 } from '../shared/game-report-list.schemas'
 
-function sessionOf(ctx: Pick<TRPCContext, 'session'>): GameReportSession {
-  return {
-    userId: ctx.session?.user?.id ?? null,
-    role: ctx.session?.user?.role ?? null,
-    showNsfw: ctx.session?.user?.showNsfw ?? false,
-  }
-}
-
 export const gameReportsRouter = createTRPCRouter({
   facets: publicProcedure
     .input(GetGameReportFacetsSchema)
     .output(GameReportFacetsSchema)
     .query(({ ctx, input }) =>
-      createGameReportListService(ctx.prisma).facets(input.gameId, sessionOf(ctx)),
+      createGameReportListService(ctx.prisma).facets(input.gameId, reportViewer(ctx.session)),
     ),
 
   handheld: publicProcedure
     .input(GetGameHandheldReportsSchema)
     .output(GameHandheldReportsPageSchema)
     .query(({ ctx, input }) =>
-      createGameReportListService(ctx.prisma).handheld(input, sessionOf(ctx)),
+      createGameReportListService(ctx.prisma).handheld(input, reportViewer(ctx.session)),
     ),
 
   pc: publicProcedure
     .input(GetGamePcReportsSchema)
     .output(GamePcReportsPageSchema)
-    .query(({ ctx, input }) => createGameReportListService(ctx.prisma).pc(input, sessionOf(ctx))),
+    .query(({ ctx, input }) =>
+      createGameReportListService(ctx.prisma).pc(input, reportViewer(ctx.session)),
+    ),
 })

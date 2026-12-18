@@ -31,7 +31,6 @@ async function AdminDashboardPage() {
   const isModerator = user.role === Role.MODERATOR
   const isDeveloper = user.role === Role.DEVELOPER
 
-  // Get navigation items based on role
   let navItems: Awaited<ReturnType<typeof getDeveloperNavItemsForUser>> = []
   if (isSuperAdmin) {
     navItems = [...adminNavItems, ...superAdminNavItems]
@@ -40,7 +39,6 @@ async function AdminDashboardPage() {
   } else if (isModerator) {
     navItems = moderatorNavItems
   } else if (isDeveloper) {
-    // Get developer's verified emulators for navigation items
     navItems = await getDeveloperNavItemsForUser(user.id)
   }
 

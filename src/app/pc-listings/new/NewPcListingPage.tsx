@@ -1,64 +1,37 @@
 'use client'
 
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
-import {
-  CustomFieldsFormSection,
-  FormValidationSummary,
-  ListingFormAuthGuard,
-} from '@/app/listings/components/shared'
+import { Suspense, useRef, useState } from 'react'
+import { Controller, useController, useForm, useWatch } from 'react-hook-form'
+import { ReportCreateForm } from '@/app/listings/components/shared/create/ReportCreateForm'
+import { useReportCreate } from '@/app/listings/components/shared/create/useReportCreate'
 import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
-import { EmulatorSelector } from '@/app/listings/components/shared/selectors/EmulatorSelector'
-import { GameSelector } from '@/app/listings/components/shared/selectors/GameSelector'
-import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
-import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
-import { useFormKeyDown } from '@/app/listings/hooks/useFormKeyDown'
-import { useReportTarget } from '@/app/listings/hooks/useReportTarget'
-import { Autocomplete, Button, Input, LoadingSpinner, Select } from '@/components/ui'
-import { PC_OS_LABELS, PC_OS_OPTIONS } from '@/data/pc-os'
+import { PcSystemFields } from '@/app/pc-listings/components/PcSystemFields'
+import { Autocomplete, LoadingSpinner } from '@/components/ui'
 import { useCpuOptions } from '@/features/hardware/cpu/client/hooks/useCpuOptions'
-import { getCpuLabel } from '@/features/hardware/cpu/shared/cpu-format'
 import { useGpuOptions } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
-import { getGpuLabel } from '@/features/hardware/gpu/shared/gpu-format'
 import { HardwareRequestLink } from '@/features/hardware/requests/client/HardwareRequestLink'
-import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
-import { useLastEmulatorSettings } from '@/features/reports/last-settings/client/useLastEmulatorSettings'
-import { useReportFormAnalytics } from '@/hooks/useReportFormAnalytics'
 import { api } from '@/lib/api'
-import { MarkdownEditor } from '@/lib/dynamic-imports'
-import toast from '@/lib/toast'
-import { type RouterInput, type RouterOutput } from '@/types/trpc'
-import { getCustomFieldFormValues } from '@/utils/custom-fields'
-import getErrorMessage from '@/utils/getErrorMessage'
+import { type RouterInput } from '@/types/trpc'
 import { PcOs } from '@orm'
 import createDynamicPcListingSchema from './form-schemas/createDynamicPcListingSchema'
+import { type PcPreset, PcPresetPicker } from './PcPresetPicker'
 
-export type PcListingFormValues = RouterInput['pcListings']['create']
-
-type PcPresetOption = RouterOutput['pcListings']['presets']['get'][number]
+type PcListingFormValues = RouterInput['pcListings']['create']
 
 const EMPTY_PC_LISTING_SCHEMA = createDynamicPcListingSchema([])
+const DEFAULT_HARDWARE = {
+  cpuId: '',
+  gpuId: undefined,
+  memorySize: 16,
+  os: PcOs.WINDOWS,
+  osVersion: '',
+}
 
 function AddPcListingPage() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const currentUserQuery = api.users.me.useQuery()
-  const submitWithHumanVerification = useSubmitWithHumanVerification()
   const schemaRef = useRef(EMPTY_PC_LISTING_SCHEMA)
-  const previousCustomFieldIdsKeyRef = useRef('')
-
-  const gameIdFromUrl = searchParams.get('gameId')
-
-  const [selectedPreset, setSelectedPreset] = useState<PcPresetOption | null>(null)
-  const utils = api.useUtils()
+  const [selectedPreset, setSelectedPreset] = useState<PcPreset | null>(null)
   const createPcListing = api.pcListings.create.useMutation()
-  const formAnalytics = useReportFormAnalytics('pc')
-  const performanceScalesQuery = api.performanceScales.get.useQuery()
   const presetsQuery = api.pcListings.presets.get.useQuery({})
-  const { handleKeyDown } = useFormKeyDown()
-
   const cpuOptions = useCpuOptions()
   const gpuOptions = useGpuOptions()
 
@@ -66,539 +39,189 @@ function AddPcListingPage() {
     resolver: (values, context, options) =>
       reportFormResolver(schemaRef.current)(values, context, options),
     defaultValues: {
+      ...DEFAULT_HARDWARE,
       gameId: '',
-      cpuId: '',
-      gpuId: undefined, // Optional for integrated graphics
       emulatorId: '',
       performanceId: undefined,
-      memorySize: 16,
-      os: PcOs.WINDOWS,
-      osVersion: '',
       notes: '',
       customFieldValues: [],
     },
   })
+  const game = useController({ control: form.control, name: 'gameId' })
+  const emulator = useController({ control: form.control, name: 'emulatorId' })
+  const notes = useController({ control: form.control, name: 'notes' })
+  const memorySize = useController({ control: form.control, name: 'memorySize' })
+  const os = useController({ control: form.control, name: 'os' })
+  const osVersion = useController({ control: form.control, name: 'osVersion' })
+  const emulatorId = useWatch({ control: form.control, name: 'emulatorId' })
+  const answers = useWatch({ control: form.control, name: 'customFieldValues' })
 
-  const selectedEmulatorId = useWatch({ control: form.control, name: 'emulatorId' })
-  const customFields = useEmulatorCustomFields(selectedEmulatorId)
-  const parsedCustomFields = customFields.fields
-  const target = useReportTarget({
-    gameIdFromUrl,
-    onGameChange: (gameId) => setCoreField('gameId', gameId),
-    onEmulatorChange: (emulatorId) => {
-      setCoreField('emulatorId', emulatorId)
-      // Leftover registrations would leave gaps in the answers of an emulator with more settings.
-      form.unregister('customFieldValues')
-      form.setValue('customFieldValues', [])
+  const report = useReportCreate({
+    reportType: 'pc',
+    emulatorId,
+    answers,
+    answersDirty: Boolean(form.formState.dirtyFields.customFieldValues),
+    onFieldsChange: (fields) => {
+      schemaRef.current = createDynamicPcListingSchema(fields)
+    },
+    form: {
+      setTargetField: (name, value) =>
+        form.setValue(name, value, { shouldValidate: form.formState.isSubmitted }),
+      getAnswers: () => form.getValues('customFieldValues') ?? [],
+      setAnswers: (values, byReporter) =>
+        form.setValue(
+          'customFieldValues',
+          values,
+          byReporter ? { shouldDirty: true, shouldValidate: true } : undefined,
+        ),
+      clearAnswers: () => {
+        // Leftover registrations would leave gaps in the answers of an emulator with more settings.
+        form.unregister('customFieldValues')
+        form.setValue('customFieldValues', [])
+      },
+      keepCurrentValues: () => form.reset(form.getValues()),
+      areAnswersDirty: () => form.getFieldState('customFieldValues').isDirty,
     },
   })
 
-  function setCoreField(name: 'gameId' | 'emulatorId', value: string) {
-    form.setValue(name, value, { shouldValidate: form.formState.isSubmitted })
-  }
-
-  const customFieldIdsKey = useMemo(
-    () => parsedCustomFields.map((field) => field.id).join('|'),
-    [parsedCustomFields],
-  )
-  const currentSettings = useWatch({ control: form.control, name: 'customFieldValues' })
-  const lastSettings = useLastEmulatorSettings({
-    userId: currentUserQuery.data?.id,
-    emulatorId: selectedEmulatorId,
-    fields: parsedCustomFields,
-    enabled: customFields.isReady,
-    values: currentSettings,
-    blocked: Boolean(form.formState.dirtyFields.customFieldValues),
-  })
-
-  // Sync custom field defaults when emulator-specific definitions change.
-  useEffect(() => {
-    schemaRef.current = createDynamicPcListingSchema(parsedCustomFields)
-    if (previousCustomFieldIdsKeyRef.current === customFieldIdsKey) return
-    previousCustomFieldIdsKeyRef.current = customFieldIdsKey
-
-    const currentValues = form.getValues()
-    form.reset(currentValues)
-
-    form.setValue(
-      'customFieldValues',
-      getCustomFieldFormValues(parsedCustomFields, form.getValues('customFieldValues')),
-    )
-  }, [customFieldIdsKey, form, parsedCustomFields])
-
-  async function onSubmit(data: PcListingFormValues) {
-    if (!currentUserQuery.data?.id) {
-      formAnalytics.trackSignedOut()
-      toast.error('You must be signed in to create a Compatibility Report.')
-      return
-    }
-    formAnalytics.trackSubmit()
-    try {
-      const result = await submitWithHumanVerification((humanVerificationToken) =>
-        createPcListing.mutateAsync({
-          ...data,
-          humanVerificationToken,
-        }),
-      )
-      lastSettings.remember(result.authorId, result.emulatorId, data.customFieldValues)
-
-      formAnalytics.trackCreate()
-
-      await utils.pcListings.get.invalidate()
-      if (data.gameId) {
-        await utils.games.byId.invalidate({ id: data.gameId })
-      }
-
-      toast.success('PC Report created! It will be reviewed before going live.')
-      router.push(`/pc-listings/${result.id}`)
-    } catch (error) {
-      formAnalytics.trackServerError()
-      const message = getErrorMessage(error)
-      toast.error(`Failed to create PC Report: ${message}`)
-    }
-  }
-
-  const handlePresetSelect = (preset: PcPresetOption) => {
+  function applyHardware(preset: PcPreset | null) {
     setSelectedPreset(preset)
-    form.setValue('cpuId', preset.cpuId)
-    form.setValue('gpuId', preset.gpuId || undefined)
-    form.setValue('memorySize', preset.memorySize)
-    form.setValue('os', preset.os)
-    form.setValue('osVersion', preset.osVersion)
-  }
-
-  const handleClearPreset = () => {
-    setSelectedPreset(null)
-    form.setValue('cpuId', '')
-    form.setValue('gpuId', undefined)
-    form.setValue('memorySize', 16)
-    form.setValue('os', PcOs.WINDOWS)
-    form.setValue('osVersion', '')
+    const hardware = preset
+      ? {
+          cpuId: preset.cpuId,
+          gpuId: preset.gpuId ?? undefined,
+          memorySize: preset.memorySize,
+          os: preset.os,
+          osVersion: preset.osVersion,
+        }
+      : DEFAULT_HARDWARE
+    form.setValue('cpuId', hardware.cpuId)
+    form.setValue('gpuId', hardware.gpuId)
+    form.setValue('memorySize', hardware.memorySize)
+    form.setValue('os', hardware.os)
+    form.setValue('osVersion', hardware.osVersion)
   }
 
   return (
-    <ListingFormAuthGuard
-      isLoading={currentUserQuery.isLoading}
-      isAuthenticated={!!currentUserQuery.data?.id}
-    >
-      <div className="container mx-auto py-12 px-4 sm:px-6 lg:px-8 max-w-[1600px]">
-        <h1 className="text-3xl font-bold text-center text-gray-900 dark:text-white mb-8">
-          Create a PC Compatibility Report
-        </h1>
-        <form
-          onSubmit={form.handleSubmit(onSubmit, formAnalytics.trackValidationError)}
-          onFocusCapture={formAnalytics.handleFormFocus}
-          onKeyDown={handleKeyDown}
-          className="grid grid-cols-1 lg:grid-cols-2 gap-8"
-        >
-          <div className="space-y-6 bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl">
-            {presetsQuery.data && presetsQuery.data.length > 0 && (
-              <div className="mb-6 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Use PC Preset
-                  </h3>
-                  {selectedPreset && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleClearPreset}
-                      className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                    >
-                      Clear & Use Custom
-                    </Button>
-                  )}
-                </div>
-
-                {selectedPreset ? (
-                  <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-                    <div className="flex items-center justify-between mb-3">
-                      <h4 className="font-medium text-gray-900 dark:text-white">
-                        {selectedPreset.name}
-                      </h4>
-                      <Button type="button" variant="outline" size="sm" onClick={handleClearPreset}>
-                        Change Preset
-                      </Button>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                      <div className="space-y-2">
-                        <div className="flex justify-between">
-                          <span className="text-gray-600 dark:text-gray-400">CPU:</span>
-                          <span className="font-medium text-gray-900 dark:text-white">
-                            {getCpuLabel(selectedPreset.cpu)}
-                          </span>
-                        </div>
-                        {selectedPreset.gpu && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-600 dark:text-gray-400">GPU:</span>
-                            <span className="font-medium text-gray-900 dark:text-white">
-                              {getGpuLabel(selectedPreset.gpu)}
-                            </span>
-                          </div>
-                        )}
-                        {!selectedPreset.gpu && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-600 dark:text-gray-400">GPU:</span>
-                            <span className="font-medium text-gray-900 dark:text-white">
-                              Integrated Graphics
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex justify-between">
-                          <span className="text-gray-600 dark:text-gray-400">Memory:</span>
-                          <span className="font-medium text-gray-900 dark:text-white">
-                            {selectedPreset.memorySize}GB RAM
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600 dark:text-gray-400">OS:</span>
-                          <span className="font-medium text-gray-900 dark:text-white">
-                            {PC_OS_LABELS[selectedPreset.os]} {selectedPreset.osVersion}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {presetsQuery.data.map((preset) => (
-                      <Button
-                        key={preset.id}
-                        type="button"
-                        variant="outline"
-                        onClick={() => handlePresetSelect(preset)}
-                        className="p-4 h-auto text-left justify-start hover:bg-white dark:hover:bg-gray-800 hover:border-blue-300 dark:hover:border-blue-600 transition-colors"
-                      >
-                        <div className="w-full">
-                          <div className="font-medium text-gray-900 dark:text-white mb-2">
-                            {preset.name}
-                          </div>
-                          <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
-                            <div>{getCpuLabel(preset.cpu)}</div>
-                            <div>
-                              {preset.gpu ? getGpuLabel(preset.gpu) : 'Integrated Graphics'}
-                            </div>
-                            <div>
-                              {preset.memorySize}GB • {PC_OS_LABELS[preset.os]}
-                            </div>
-                          </div>
-                        </div>
-                      </Button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div>
-              <Controller
-                name="gameId"
-                control={form.control}
-                render={({ field }) => (
-                  <GameSelector
-                    game={target.game}
-                    onChange={target.selectGame}
-                    errorMessage={form.formState.errors.gameId?.message}
-                    ref={field.ref}
-                  />
-                )}
-              />
-
-              <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                Can&apos;t find your game?{' '}
-                <Link
-                  href="/games/new/search/v2"
-                  className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 underline"
-                >
-                  Add it here
-                </Link>
-              </div>
-            </div>
-
-            {!selectedPreset && (
-              <div className="space-y-6 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
-                <h3 className="text-lg font-medium text-gray-900 dark:text-white">
-                  PC Specifications
-                </h3>
-
-                <div>
-                  <Controller
-                    control={form.control}
-                    name="cpuId"
-                    render={({ field }) => (
-                      <Autocomplete
-                        id="pc-cpu"
-                        label="CPU *"
-                        value={field.value}
-                        onChange={(value) => field.onChange(value ?? '')}
-                        onBlur={field.onBlur}
-                        ref={field.ref}
-                        options={cpuOptions}
-                        placeholder="Select a CPU..."
-                        searchPlaceholder="Search CPUs..."
-                        aria-required
-                        aria-invalid={form.formState.errors.cpuId ? true : undefined}
-                        aria-describedby={form.formState.errors.cpuId ? 'pc-cpu-error' : undefined}
-                      />
-                    )}
-                  />
-                  <HardwareRequestLink hardwareType="CPU" />
-                  {form.formState.errors.cpuId && (
-                    <p id="pc-cpu-error" className="mt-1 text-sm text-red-600">
-                      {form.formState.errors.cpuId.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <Controller
-                    control={form.control}
-                    name="gpuId"
-                    render={({ field }) => (
-                      <Autocomplete
-                        id="pc-gpu"
-                        label="GPU (Optional - leave blank for integrated graphics)"
-                        value={field.value}
-                        onChange={(value) => field.onChange(value ?? undefined)}
-                        onBlur={field.onBlur}
-                        ref={field.ref}
-                        options={gpuOptions}
-                        placeholder="Select a GPU..."
-                        searchPlaceholder="Search GPUs..."
-                        aria-invalid={form.formState.errors.gpuId ? true : undefined}
-                        aria-describedby={form.formState.errors.gpuId ? 'pc-gpu-error' : undefined}
-                      />
-                    )}
-                  />
-                  <HardwareRequestLink hardwareType="GPU" />
-                  {form.formState.errors.gpuId && (
-                    <p id="pc-gpu-error" className="mt-1 text-sm text-red-600">
-                      {form.formState.errors.gpuId.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="pc-memory"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-                  >
-                    RAM (GB) *
-                  </label>
-                  <Controller
-                    control={form.control}
-                    name="memorySize"
-                    render={({ field }) => (
-                      <Input
-                        id="pc-memory"
-                        type="number"
-                        {...field}
-                        min="1"
-                        max="256"
-                        placeholder="e.g., 16"
-                        className="w-full"
-                      />
-                    )}
-                  />
-                  {form.formState.errors.memorySize && (
-                    <p className="mt-1 text-sm text-red-600">
-                      {form.formState.errors.memorySize.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="pc-os"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-                  >
-                    Operating System *
-                  </label>
-                  <Controller
-                    control={form.control}
-                    name="os"
-                    render={({ field }) => (
-                      <Select
-                        id="pc-os"
-                        label="Operating System"
-                        hideLabel
-                        options={PC_OS_OPTIONS}
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    )}
-                  />
-                  {form.formState.errors.os && (
-                    <p className="mt-1 text-sm text-red-600">{form.formState.errors.os.message}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="pc-os-version"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-                  >
-                    OS Version *
-                  </label>
-                  <Controller
-                    control={form.control}
-                    name="osVersion"
-                    render={({ field }) => (
-                      <Input
-                        id="pc-os-version"
-                        {...field}
-                        placeholder="e.g., Windows 11 Pro, Ubuntu 22.04, macOS Sonoma"
-                        className="w-full"
-                      />
-                    )}
-                  />
-                  {form.formState.errors.osVersion && (
-                    <p className="mt-1 text-sm text-red-600">
-                      {form.formState.errors.osVersion.message}
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {selectedPreset && (
-              <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
-                <p className="text-sm text-green-800 dark:text-green-200">
-                  <span className="font-medium">
-                    PC specs auto-filled from &ldquo;{selectedPreset.name}
-                    &rdquo;
-                  </span>
-                  <br />
-                  You can now select your game, emulator, and performance rating below.
-                </p>
-              </div>
-            )}
+    <ReportCreateForm
+      report={report}
+      control={form.control}
+      errors={form.formState.errors}
+      game={game}
+      emulator={emulator}
+      notes={notes}
+      performanceName="performanceId"
+      performanceError={form.formState.errors.performanceId?.message}
+      answerName={(index) => `customFieldValues.${index}.value` as const}
+      answerError={(index) => form.formState.errors.customFieldValues?.[index]?.value?.message}
+      isSubmitting={form.formState.isSubmitting || createPcListing.isPending}
+      onSubmit={form.handleSubmit(
+        (data) =>
+          report.submit(data, (humanVerificationToken) =>
+            createPcListing.mutateAsync({ ...data, humanVerificationToken }),
+          ),
+        report.analytics.trackValidationError,
+      )}
+      hardwareShortcuts={
+        <PcPresetPicker
+          presets={presetsQuery.data ?? []}
+          selected={selectedPreset}
+          onSelect={applyHardware}
+          onClear={() => applyHardware(null)}
+        />
+      }
+      hardware={
+        selectedPreset ? (
+          <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+            <p className="text-sm text-green-800 dark:text-green-200">
+              <span className="font-medium">
+                PC specs auto-filled from &ldquo;{selectedPreset.name}&rdquo;
+              </span>
+              <br />
+              You can now select your game, emulator, and performance rating below.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-6 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white">PC Specifications</h3>
 
             <Controller
-              name="emulatorId"
               control={form.control}
-              render={({ field }) => (
-                <EmulatorSelector
-                  game={target.game}
-                  emulator={target.emulator}
-                  onChange={target.selectEmulator}
-                  errorMessage={form.formState.errors.emulatorId?.message}
-                  ref={field.ref}
-                />
+              name="cpuId"
+              render={({ field, fieldState }) => (
+                <div>
+                  <Autocomplete
+                    id="pc-cpu"
+                    label="CPU *"
+                    value={field.value}
+                    onChange={(value) => field.onChange(value ?? '')}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    options={cpuOptions}
+                    placeholder="Select a CPU..."
+                    searchPlaceholder="Search CPUs..."
+                    aria-required
+                    aria-invalid={fieldState.error ? true : undefined}
+                    aria-describedby={fieldState.error ? 'pc-cpu-error' : undefined}
+                  />
+                  <HardwareRequestLink hardwareType="CPU" />
+                  {fieldState.error && (
+                    <p id="pc-cpu-error" className="mt-1 text-sm text-red-600">
+                      {fieldState.error.message}
+                    </p>
+                  )}
+                </div>
               )}
             />
 
-            <PerformanceSelector
+            <Controller
               control={form.control}
-              name="performanceId"
-              performanceScalesData={performanceScalesQuery.data}
-              errorMessage={form.formState.errors.performanceId?.message}
-            />
-
-            <div>
-              <Controller
-                name="notes"
-                control={form.control}
-                render={({ field }) => (
-                  <MarkdownEditor
-                    {...field}
-                    placeholder="Share your experience, settings, or any additional details..."
-                    rows={4}
-                    label="Notes"
-                    id="notes"
-                    maxLength={5000}
-                    error={form.formState.errors.notes?.message}
+              name="gpuId"
+              render={({ field, fieldState }) => (
+                <div>
+                  <Autocomplete
+                    id="pc-gpu"
+                    label="GPU (Optional - leave blank for integrated graphics)"
+                    value={field.value}
+                    onChange={(value) => field.onChange(value ?? undefined)}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    options={gpuOptions}
+                    placeholder="Select a GPU..."
+                    searchPlaceholder="Search GPUs..."
+                    aria-invalid={fieldState.error ? true : undefined}
+                    aria-describedby={fieldState.error ? 'pc-gpu-error' : undefined}
                   />
-                )}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            {customFields.isLoading && (
-              <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl">
-                <p className="text-center py-4 text-gray-500 dark:text-gray-400">
-                  Loading emulator-specific fields...
-                </p>
-              </div>
-            )}
-
-            {parsedCustomFields.length > 0 && (
-              <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl">
-                {lastSettings.available && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="mb-4"
-                    disabled={form.formState.isSubmitting}
-                    onClick={() => {
-                      const values = lastSettings.apply(
-                        form.getValues('customFieldValues'),
-                        form.getFieldState('customFieldValues').isDirty,
-                      )
-                      if (values)
-                        form.setValue('customFieldValues', values, {
-                          shouldDirty: true,
-                          shouldValidate: true,
-                        })
-                    }}
-                  >
-                    Use last settings
-                  </Button>
-                )}
-                <CustomFieldsFormSection
-                  parsedCustomFields={parsedCustomFields}
-                  control={form.control}
-                  errors={form.formState.errors}
-                  emulatorName={customFields.emulatorName}
-                  variant="inline"
-                />
-              </div>
-            )}
-
-            {!selectedEmulatorId && (
-              <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-xl border-2 border-dashed border-gray-300 dark:border-gray-700">
-                <p className="text-center text-gray-500 dark:text-gray-400">
-                  Select an emulator to configure emulator-specific settings
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="lg:col-span-2 space-y-6">
-            <FormValidationSummary
-              errors={form.formState.errors}
-              customFieldDefinitions={parsedCustomFields}
+                  <HardwareRequestLink hardwareType="GPU" />
+                  {fieldState.error && (
+                    <p id="pc-gpu-error" className="mt-1 text-sm text-red-600">
+                      {fieldState.error.message}
+                    </p>
+                  )}
+                </div>
+              )}
             />
 
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                variant="primary"
-                isLoading={createPcListing.isPending}
-                disabled={form.formState.isSubmitting ?? createPcListing.isPending}
-                size="lg"
-              >
-                Create Compatibility Report
-              </Button>
-            </div>
+            <PcSystemFields idPrefix="pc" memorySize={memorySize} os={os} osVersion={osVersion} />
           </div>
-        </form>
-      </div>
-    </ListingFormAuthGuard>
+        )
+      }
+    />
   )
 }
 
-function AddPcListingPageWithSuspense() {
+function NewPcListingPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <div className="flex justify-center items-center min-h-96">
+          <LoadingSpinner />
+        </div>
+      }
+    >
       <AddPcListingPage />
     </Suspense>
   )
 }
 
-export default AddPcListingPageWithSuspense
+export default NewPcListingPage

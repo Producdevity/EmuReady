@@ -4,8 +4,6 @@ import { CustomFieldType, Role } from '@orm'
 import { customFieldTemplateRouter } from './template.router'
 import { actor, TEMPLATE_ID, template } from '../tests/fixtures'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const database = vi.hoisted(() => ({
   customFieldTemplate: {
     findMany: vi.fn(),

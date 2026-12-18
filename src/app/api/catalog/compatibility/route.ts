@@ -9,22 +9,6 @@ import { GetDeviceCompatibilitySchema } from '@/schemas/mobile'
 import { prisma } from '@/server/db'
 import { getDeviceCompatibility } from '@/server/services/catalog.service'
 
-/**
- * GET /api/catalog/compatibility
- *
- * REST endpoint for device compatibility scores.
- * Provides the same functionality as the tRPC endpoint but as a standard REST API.
- *
- * Query Parameters:
- * - deviceId: Device UUID (optional)
- * - deviceModelName: Device model name (optional)
- * - deviceBrandName: Device brand name (optional)
- * - systemIds: Comma-separated system UUIDs (optional)
- * - includeEmulatorBreakdown: Include per-emulator scores (optional, default: true)
- * - minListingCount: Minimum listings to include a system (optional, default: 1)
- *
- * Either deviceId OR both deviceModelName and deviceBrandName must be provided.
- */
 export async function GET(request: NextRequest) {
   await connection()
 

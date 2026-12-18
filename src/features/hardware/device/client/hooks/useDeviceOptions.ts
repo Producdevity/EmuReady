@@ -6,7 +6,6 @@ import { getSocLabel } from '@/utils/soc-label'
 
 type DeviceSummary = RouterOutput['devices']['options']['devices'][number]
 
-/** The device fields that a picker or a selected-device card needs. */
 export interface DeviceChoice extends Pick<DeviceSummary, 'id' | 'modelName'> {
   brand: Pick<DeviceSummary['brand'], 'id' | 'name'>
   soc: Pick<NonNullable<DeviceSummary['soc']>, 'id' | 'name' | 'manufacturer'> | null

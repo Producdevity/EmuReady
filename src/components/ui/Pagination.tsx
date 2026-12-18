@@ -42,7 +42,6 @@ export function Pagination(props: Props) {
     [props.page, props.totalPages],
   )
 
-  // Calculate items per page from pagination data or fall back to reasonable default
   const itemsPerPage =
     props.itemsPerPage ??
     (props.totalItems && props.totalPages ? Math.ceil(props.totalItems / props.totalPages) : 10)

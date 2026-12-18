@@ -9,7 +9,7 @@ export interface ContributionBreakdown {
   listings: number
   pcListings: number
   games: number
-  total: number // listings + pcListings
+  total: number
   lastContributionAt: Date | null
 }
 
@@ -28,7 +28,7 @@ export interface RawContributor {
   breakdown: ContributionBreakdown
 }
 
-export interface ContributorSummary {
+interface ContributorSummary {
   rank: number
   id: string
   name: string | null
@@ -63,7 +63,7 @@ export interface ContributorUserDetails {
   createdAt: Date
 }
 
-export function resolveContributorTimeframe(timeframe: ContributorTimeframe): Date | undefined {
+function resolveContributorTimeframe(timeframe: ContributorTimeframe): Date | undefined {
   if (timeframe === 'all_time') return undefined
 
   const now = new Date()
@@ -194,11 +194,6 @@ export async function aggregateContributions(
   return contributionMap
 }
 
-/**
- * Get top contributors using TypedSQL.
- * Aggregates listings + pcListings for ranking (games tracked separately).
- * Excludes banned users at the database level.
- */
 export async function getTopContributorsRaw(
   prisma: PrismaRepositoryClient,
   timeframe: ContributorTimeframe,
@@ -222,7 +217,7 @@ export async function getTopContributorsRaw(
     }))
 }
 
-export function formatContributors(
+function formatContributors(
   entries: RawContributor[],
   limit: number,
   userMap: Map<string, ContributorUserDetails>,

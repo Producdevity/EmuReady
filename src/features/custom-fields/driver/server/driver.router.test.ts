@@ -1,18 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mobileDriverVersionsRouter } from '@/server/api/routers/mobile/driverVersions'
+import { prisma } from '@/server/db'
+import { driverVersionsRouter } from './driver.router'
 import { type DriverVersions } from '../shared/driver-version.schemas'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/mobileContext')
 vi.mock('@/server/db', () => ({ prisma: {} }))
 const mocks = vi.hoisted(() => ({ getDriverVersions: vi.fn<() => Promise<DriverVersions>>() }))
 vi.mock('./driver-catalog', () => mocks)
-
-const { driverVersionsRouter } = await import('./driver.router')
-const { mobileDriverVersionsRouter } = await import('@/server/api/routers/mobile/driverVersions')
-const { prisma } = await import('@/server/db')
 
 const web = driverVersionsRouter.createCaller({ session: null, prisma, headers: new Headers() })
 const releases = Array.from({ length: 30 }, (_, index) => ({

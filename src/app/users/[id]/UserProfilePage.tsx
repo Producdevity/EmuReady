@@ -103,7 +103,6 @@ function UserDetailsPage() {
 
   const debouncedSearch = useDebouncedValue(searchFilter, 300)
 
-  // Keep URL in sync with state for shareability
   useEffect(() => {
     const params = new URLSearchParams()
     if (activeTab !== 'listings') params.set('tab', activeTab)

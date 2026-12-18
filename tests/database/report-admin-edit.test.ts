@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
-import { ReportApprovalRepository } from '@/features/reports/approval/server/report-approval.repository'
+import { createReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, CustomFieldType, PcOs, Role, type User } from '@orm/client'
 import {
@@ -23,7 +22,7 @@ afterEach(async () => {
   await db.customFieldDefinition.deleteMany({ where: customFieldDefinition })
 })
 
-const service = new ReportAdminEditService(new ReportApprovalRepository(db))
+const service = createReportAdminEditService(db)
 
 interface Answer {
   customFieldDefinitionId: string

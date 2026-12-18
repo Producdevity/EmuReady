@@ -62,7 +62,6 @@ export function GameSearchForm(props: GameSearchFormProps) {
 
   const selectedSystemKey = (selectedSystem?.key as PlatformKey) || null
 
-  // Get platform ID for the selected system based on provider
   const platformId = selectedSystemKey
     ? (PLATFORM_MAPPINGS[config.platformKey][selectedSystemKey] ?? null)
     : null

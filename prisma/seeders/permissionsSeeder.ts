@@ -257,7 +257,7 @@ const permissions: PermissionDefinition[] = [
   },
 ]
 
-// Default role-permission assignments based on current hierarchy
+// Matches the role permissions on production (checked 2026-12-18).
 const rolePermissionAssignments: RolePermissionAssignment[] = [
   {
     role: Role.USER,
@@ -276,6 +276,7 @@ const rolePermissionAssignments: RolePermissionAssignment[] = [
       'access_admin_panel',
       'manage_emulators', // For emulators they're verified for
       'manage_custom_fields', // For their emulators
+      'view_statistics',
     ],
   },
   {
@@ -309,6 +310,7 @@ const rolePermissionAssignments: RolePermissionAssignment[] = [
       'edit_any_listing',
       'delete_any_listing',
       'delete_any_comment',
+      'edit_any_comment',
       'edit_games',
       'delete_games',
       'manage_games',
@@ -317,7 +319,6 @@ const rolePermissionAssignments: RolePermissionAssignment[] = [
       'manage_custom_fields',
       'manage_emulator_verified_developers',
       'manage_users',
-      'change_user_roles',
       'view_user_bans',
       'manage_user_bans',
       'view_statistics',

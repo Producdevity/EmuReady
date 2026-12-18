@@ -4,7 +4,6 @@ import { type AnalyticsEventParams, trackSearch } from '@/lib/analytics'
 const SETTLE_MS = 1500
 const MIN_LENGTH = 2
 
-/** Sends `search` once typing has paused, not on every keystroke */
 export function useSearchTracking(location: AnalyticsEventParams<'search'>['search_location']) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastTracked = useRef('')

@@ -3,7 +3,6 @@ import { type ChangeEvent } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useAdminTable } from './useAdminTable'
 
-// Mock Next.js navigation hooks
 const mockPush = vi.fn()
 const mockReplace = vi.fn()
 const mockSearchParams = new URLSearchParams()
@@ -60,14 +59,12 @@ describe('useAdminTable', () => {
     it('should handle search change event and reset page', () => {
       const { result } = renderHook(() => useAdminTable())
 
-      // Set page to something other than 1
       act(() => {
         result.current.setPage(3)
       })
 
       expect(result.current.page).toBe(3)
 
-      // Simulate search input change
       const mockEvent = {
         target: { value: 'new search' },
       } as ChangeEvent<HTMLInputElement>
@@ -77,7 +74,7 @@ describe('useAdminTable', () => {
       })
 
       expect(result.current.search).toBe('new search')
-      expect(result.current.page).toBe(1) // Should reset to page 1
+      expect(result.current.page).toBe(1)
     })
   })
 
@@ -109,11 +106,9 @@ describe('useAdminTable', () => {
     it('should handle sort cycling: null -> asc -> desc -> null', () => {
       const { result } = renderHook(() => useAdminTable<'name' | 'email'>())
 
-      // Initial state: no sorting
       expect(result.current.sortField).toBe(null)
       expect(result.current.sortDirection).toBe(null)
 
-      // First click: should set to asc
       act(() => {
         result.current.handleSort('name')
       })
@@ -122,7 +117,6 @@ describe('useAdminTable', () => {
       expect(result.current.sortDirection).toBe('asc')
       expect(result.current.page).toBe(1)
 
-      // Second click on same field: should set to desc
       act(() => {
         result.current.handleSort('name')
       })
@@ -130,7 +124,6 @@ describe('useAdminTable', () => {
       expect(result.current.sortField).toBe('name')
       expect(result.current.sortDirection).toBe('desc')
 
-      // Third click on same field: should clear sorting
       act(() => {
         result.current.handleSort('name')
       })
@@ -142,7 +135,6 @@ describe('useAdminTable', () => {
     it('should switch to new field when clicking different field', () => {
       const { result } = renderHook(() => useAdminTable<'name' | 'email'>())
 
-      // Set initial sort
       act(() => {
         result.current.handleSort('name')
       })
@@ -150,7 +142,6 @@ describe('useAdminTable', () => {
       expect(result.current.sortField).toBe('name')
       expect(result.current.sortDirection).toBe('asc')
 
-      // Click different field
       act(() => {
         result.current.handleSort('email')
       })
@@ -162,14 +153,12 @@ describe('useAdminTable', () => {
     it('should reset page when sorting changes', () => {
       const { result } = renderHook(() => useAdminTable<'name'>())
 
-      // Set page to something other than 1
       act(() => {
         result.current.setPage(3)
       })
 
       expect(result.current.page).toBe(3)
 
-      // Change sort
       act(() => {
         result.current.handleSort('name')
       })
@@ -182,12 +171,11 @@ describe('useAdminTable', () => {
     it('should reset all filters to default values', () => {
       const { result } = renderHook(() => useAdminTable<'name'>())
 
-      // Set up initial state (set page last since setSortField resets page to 1)
       act(() => {
         result.current.setSearch('test search')
         result.current.setSortField('name')
         result.current.setSortDirection('desc')
-        result.current.setPage(5) // Set page after sort to avoid reset
+        result.current.setPage(5)
       })
 
       expect(result.current.search).toBe('test search')
@@ -236,15 +224,11 @@ describe('useAdminTable', () => {
       type TestSortField = 'name' | 'email' | 'createdAt'
       const { result } = renderHook(() => useAdminTable<TestSortField>())
 
-      // This should work with valid field
       act(() => {
         result.current.setSortField('name')
       })
 
       expect(result.current.sortField).toBe('name')
-
-      // TypeScript should prevent invalid fields at compile time
-      // result.current.setSortField('invalidField') // This would be a TS error
     })
   })
 
@@ -254,25 +238,21 @@ describe('useAdminTable', () => {
 
       const returnValue = result.current
 
-      // State properties
       expect(returnValue).toHaveProperty('search')
       expect(returnValue).toHaveProperty('page')
       expect(returnValue).toHaveProperty('limit')
       expect(returnValue).toHaveProperty('sortField')
       expect(returnValue).toHaveProperty('sortDirection')
 
-      // Setter methods
       expect(returnValue).toHaveProperty('setSearch')
       expect(returnValue).toHaveProperty('setPage')
       expect(returnValue).toHaveProperty('setSortField')
       expect(returnValue).toHaveProperty('setSortDirection')
 
-      // Handler methods
       expect(returnValue).toHaveProperty('handleSearchChange')
       expect(returnValue).toHaveProperty('handleSort')
       expect(returnValue).toHaveProperty('resetFilters')
 
-      // Check that methods are functions
       expect(typeof returnValue.setSearch).toBe('function')
       expect(typeof returnValue.setPage).toBe('function')
       expect(typeof returnValue.setSortField).toBe('function')
@@ -407,7 +387,9 @@ describe('useAdminTable', () => {
         rerender()
         expect(result.current.search).toBe('zel')
 
-        act(() => vi.advanceTimersByTime(500))
+        act(() => {
+          vi.advanceTimersByTime(500)
+        })
         expect(result.current.debouncedSearch).toBe('zel')
         expect(mockReplace).toHaveBeenLastCalledWith('/admin/reports?userId=user-1&search=zel', {
           scroll: false,

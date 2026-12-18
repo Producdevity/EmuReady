@@ -87,7 +87,7 @@ export function AdminApiAccessPanel(props: Props) {
   const [dialogState, setDialogState] = useState<KeyDialogState | null>(null)
   const [latestSecret, setLatestSecret] = useState<KeyDialogState | null>(null)
 
-  const handleCreateAdminKey = async (input: AdminCreateFormState) => {
+  const handleCreateAdminKey = async (input: AdminCreateFormState): Promise<boolean> => {
     try {
       const payload = {
         userId: input.userId,
@@ -113,8 +113,10 @@ export function AdminApiAccessPanel(props: Props) {
       setDialogState(secret)
       setLatestSecret(secret)
       toast.success('API key created successfully.')
+      return true
     } catch (error) {
       toast.error(getErrorMessage(error))
+      return false
     }
   }
 
@@ -159,8 +161,8 @@ export function AdminApiAccessPanel(props: Props) {
     }
   }
 
-  const handleSubmitQuota = async (state: QuotaFormState) => {
-    if (!state.id) return
+  const handleSubmitQuota = async (state: QuotaFormState): Promise<boolean> => {
+    if (!state.id) return false
 
     try {
       await quotaMutation.mutateAsync({
@@ -172,8 +174,10 @@ export function AdminApiAccessPanel(props: Props) {
       })
       await listQuery.refetch()
       toast.success('Quotas updated successfully.')
+      return true
     } catch (error) {
       toast.error(getErrorMessage(error))
+      return false
     }
   }
 

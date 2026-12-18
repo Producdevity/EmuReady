@@ -4,7 +4,6 @@ import { CustomFieldType } from '@orm'
 import { CustomFieldTemplateRepository } from './template.repository'
 import { CreateCustomFieldTemplateSchema } from '../shared/template.schemas'
 
-vi.unmock('@orm')
 const database = vi.hoisted(() => ({
   customFieldTemplate: { upsert: vi.fn().mockResolvedValue({ id: 'template' }) },
 }))

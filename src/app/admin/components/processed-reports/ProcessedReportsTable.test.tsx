@@ -51,14 +51,14 @@ const visibleColumns = new Set(['author', 'processedBy', 'actions'])
 describe('ProcessedReportsTable identity labels', () => {
   it.each([
     {
-      author: { id: 'author-1', name: 'Author' },
+      author: { id: 'author-1', name: 'Author', profileImage: null },
       processedByUser: { id: 'moderator-1', name: 'Moderator' },
       processedAt: new Date('2026-09-25T12:00:00Z'),
       authorLabel: 'Author',
       moderatorLabel: 'Moderator',
     },
     {
-      author: { id: 'author-1', name: null },
+      author: { id: 'author-1', name: null, profileImage: null },
       processedByUser: { id: 'moderator-1', name: null },
       processedAt: new Date('2026-09-25T12:00:00Z'),
       authorLabel: 'Unknown',

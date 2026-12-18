@@ -37,6 +37,8 @@ export function ReviewRiskIndicator(props: Props) {
   const isClickable = !!props.onInvestigate && !!props.authorRiskProfile
   const signalCount = getReviewRiskSignalCount(groups)
 
+  const ariaLabel = `Review risk: ${severity} severity, ${signalCount} signal${signalCount > 1 ? 's' : ''}`
+
   const handleClick = () => {
     if (props.onInvestigate && props.authorRiskProfile) {
       props.onInvestigate(props.authorRiskProfile.authorId)
@@ -46,29 +48,26 @@ export function ReviewRiskIndicator(props: Props) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <div
-          className={cn(
-            'inline-flex items-center',
-            isClickable ? 'cursor-pointer hover:opacity-80' : 'cursor-help',
-            props.className,
-          )}
-          role={isClickable ? 'button' : 'status'}
-          aria-label={`Review risk: ${severity} severity, ${signalCount} signal${signalCount > 1 ? 's' : ''}`}
-          onClick={isClickable ? handleClick : undefined}
-          onKeyDown={
-            isClickable
-              ? (ev) => {
-                  if (ev.key === 'Enter' || ev.key === ' ') {
-                    ev.preventDefault()
-                    handleClick()
-                  }
-                }
-              : undefined
-          }
-          tabIndex={isClickable ? 0 : undefined}
-        >
-          <Icon className={cn(iconSize, config.className)} />
-        </div>
+        {isClickable ? (
+          <button
+            type="button"
+            className={cn(
+              'inline-flex items-center cursor-pointer hover:opacity-80',
+              props.className,
+            )}
+            aria-label={ariaLabel}
+            onClick={handleClick}
+          >
+            <Icon className={cn(iconSize, config.className)} />
+          </button>
+        ) : (
+          <output
+            className={cn('inline-flex items-center cursor-help', props.className)}
+            aria-label={ariaLabel}
+          >
+            <Icon className={cn(iconSize, config.className)} />
+          </output>
+        )}
       </TooltipTrigger>
       <TooltipContent side="top" className="max-w-xs">
         <div className="space-y-3">

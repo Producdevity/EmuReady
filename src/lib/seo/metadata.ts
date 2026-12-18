@@ -117,7 +117,6 @@ export function generatePageMetadata(
   const pageUrl = path ? `${siteConfig.url}${path}` : siteConfig.url
   const ogImage = image || `${siteConfig.url}/og-image.png`
 
-  // Escape user-generated content to prevent XSS
   const escapedTitle = escape(title)
   const escapedDescription = description ? escape(description) : siteConfig.description
 
@@ -147,7 +146,6 @@ export function generatePageMetadata(
     },
   }
 
-  // Track metadata generation performance
   const generationTime = performance.now() - startTime
   if (generationTime > 50) {
     console.warn(

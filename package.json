@@ -44,6 +44,7 @@
     "test": "vitest run",
     "test:watch": "vitest watch",
     "test:ci": "vitest run",
+    "test:db": "vitest run --config vitest.database.config.mts",
     "test:e2e": "playwright test --ui",
     "test:e2e:ci": "CI=true DISABLE_RATE_LIMIT=true NEXT_IMAGE_UNOPTIMIZED=true playwright test",
     "types": "pnpm db:generate && next typegen && tsc --noEmit",

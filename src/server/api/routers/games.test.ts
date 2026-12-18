@@ -1,32 +1,36 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ERROR_MESSAGES } from '@/lib/errors'
+import { prisma as database } from '@/server/db'
 import { ApprovalStatus, Role } from '@orm'
+import { gamesRouter } from './games'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
+const mocks = vi.hoisted(() => ({
+  db: {},
+  checkSpamContent: vi.fn().mockResolvedValue(undefined),
+  getSubmissionBalance: vi.fn().mockResolvedValue({
+    gamesCount: 0,
+    listingsCount: 1,
+    pcListingsCount: 0,
+    totalListingsCount: 1,
+    buffer: 2,
+    canSubmitGame: true,
+    reportsNeeded: 0,
+  }),
+  gameStatsCacheDelete: vi.fn(),
+}))
 
-const mockCheckSpamContent = vi.fn().mockResolvedValue(undefined)
-const mockGetSubmissionBalance = vi.fn().mockResolvedValue({
-  gamesCount: 0,
-  listingsCount: 1,
-  pcListingsCount: 0,
-  totalListingsCount: 1,
-  buffer: 2,
-  canSubmitGame: true,
-  reportsNeeded: 0,
-})
-const mockGameStatsCacheDelete = vi.fn()
+vi.mock('@/server/db', () => ({ prisma: mocks.db }))
 
 vi.mock('@/server/utils/spam-check', () => ({
-  checkSpamContent: (...args: unknown[]) => mockCheckSpamContent(...args),
+  checkSpamContent: mocks.checkSpamContent,
 }))
 
 vi.mock('@/server/utils/submission-balance', () => ({
-  getSubmissionBalance: (...args: unknown[]) => mockGetSubmissionBalance(...args),
+  getSubmissionBalance: mocks.getSubmissionBalance,
 }))
 
 vi.mock('@/server/utils/cache', () => ({
-  gameStatsCache: { delete: mockGameStatsCacheDelete, get: vi.fn(), set: vi.fn() },
+  gameStatsCache: { delete: mocks.gameStatsCacheDelete, get: vi.fn(), set: vi.fn() },
 }))
 
 vi.mock('@/server/cache/invalidation', () => ({
@@ -36,8 +40,6 @@ vi.mock('@/server/cache/invalidation', () => ({
   invalidateSitemap: vi.fn().mockResolvedValue(undefined),
   revalidateByTag: vi.fn().mockResolvedValue(undefined),
 }))
-
-const { gamesRouter } = await import('./games')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'
 const SYSTEM_ID = '00000000-0000-4000-a000-000000000010'
@@ -62,10 +64,8 @@ function createMockPrisma() {
   }
 }
 
-type MockPrisma = ReturnType<typeof createMockPrisma>
-
-function createCaller(overrides: { role?: Role; prisma?: MockPrisma } = {}) {
-  const prisma = overrides.prisma ?? createMockPrisma()
+function createCaller(overrides: { role?: Role } = {}) {
+  const prisma = Object.assign(mocks.db, createMockPrisma())
   return {
     caller: gamesRouter.createCaller({
       session: {
@@ -78,7 +78,7 @@ function createCaller(overrides: { role?: Role; prisma?: MockPrisma } = {}) {
           showNsfw: false,
         },
       },
-      prisma: prisma as never,
+      prisma: database,
       headers: new Headers(),
     }),
     prisma,
@@ -100,7 +100,7 @@ describe('games router', () => {
         humanVerificationToken: 'verification-token',
       })
 
-      expect(mockCheckSpamContent).toHaveBeenCalledWith({
+      expect(mocks.checkSpamContent).toHaveBeenCalledWith({
         prisma,
         userId: USER_ID,
         content: 'Amazing!! This runs perfectly!!',
@@ -116,7 +116,7 @@ describe('games router', () => {
           data: expect.not.objectContaining({ humanVerificationToken: expect.anything() }),
         }),
       )
-      expect(mockGameStatsCacheDelete).toHaveBeenCalled()
+      expect(mocks.gameStatsCacheDelete).toHaveBeenCalled()
     })
 
     it('rejects arbitrary image URLs for regular users', async () => {

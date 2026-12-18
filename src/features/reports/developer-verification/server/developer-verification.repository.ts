@@ -69,14 +69,6 @@ export class DeveloperVerificationRepository extends PrismaWriteRepository<Listi
       : this.prisma.pcListing.findUnique({ where: { id: reportId }, select: PC_REPORT_SELECT })
   }
 
-  async isVerifiedDeveloper(userId: string, emulatorId: string): Promise<boolean> {
-    const developer = await this.prisma.verifiedDeveloper.findUnique({
-      where: { userId_emulatorId: { userId, emulatorId } },
-      select: { id: true },
-    })
-    return developer !== null
-  }
-
   async find(reportType: ListingType, verificationId: string) {
     if (reportType === 'handheld') {
       const record = await this.prisma.listingDeveloperVerification.findUnique({

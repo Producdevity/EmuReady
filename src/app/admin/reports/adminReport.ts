@@ -1,4 +1,5 @@
 import { type RouterOutput } from '@/types/trpc'
+import { INTEGRATED_GRAPHICS_LABEL } from '@/utils/hardware-label'
 
 type ListingReportWithDetails = RouterOutput['listingReports']['get']['reports'][number]
 type PcListingReportWithDetails = RouterOutput['pcListingReports']['get']['reports'][number]
@@ -46,7 +47,7 @@ export function toHandheldAdminReport(report: ListingReportWithDetails) {
 
 export function toPcAdminReport(report: PcListingReportWithDetails) {
   const cpuName = report.pcListing.cpu?.modelName ?? 'Unknown CPU'
-  const gpuName = report.pcListing.gpu?.modelName ?? 'Integrated GPU'
+  const gpuName = report.pcListing.gpu?.modelName ?? INTEGRATED_GRAPHICS_LABEL
 
   return {
     kind: ADMIN_REPORT_KIND.PC,

@@ -1,5 +1,6 @@
 import { TRPCError } from '@trpc/server'
 import { AppError, ResourceError } from '@/lib/errors'
+import { CUSTOM_FIELD_FORM_ORDER } from '@/server/persistence/custom-field.prisma'
 import {
   PrismaWriteRepository,
   type PrismaRepositoryClient,
@@ -8,10 +9,10 @@ import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { Prisma } from '@orm/client'
 import { toCustomFieldData } from './definition.mapper'
 import {
-  CUSTOM_FIELD_FORM_ORDER,
   CUSTOM_FIELD_LAYOUT_SELECT,
   CUSTOM_FIELD_SELECT,
   MANAGED_CUSTOM_FIELD_SELECT,
+  MOBILE_CUSTOM_FIELD_SELECT,
 } from './persistence/definition.prisma'
 import { type CustomFieldInput } from '../shared/definition.schemas'
 
@@ -29,6 +30,14 @@ export class CustomFieldDefinitionRepository extends PrismaWriteRepository<Write
     return this.prisma.customFieldDefinition.findMany({
       where: { emulatorId },
       select: CUSTOM_FIELD_SELECT,
+      orderBy: CUSTOM_FIELD_FORM_ORDER,
+    })
+  }
+
+  listByEmulatorForMobile(emulatorId: string) {
+    return this.prisma.customFieldDefinition.findMany({
+      where: { emulatorId },
+      select: MOBILE_CUSTOM_FIELD_SELECT,
       orderBy: CUSTOM_FIELD_FORM_ORDER,
     })
   }

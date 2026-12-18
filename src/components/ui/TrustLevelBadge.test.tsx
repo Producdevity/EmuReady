@@ -36,7 +36,6 @@ describe('TrustLevelBadge', () => {
     })
 
     it('shows 50% at the midpoint between levels', () => {
-      // Newcomer (0) → Contributor (100), midpoint is 50
       render(<TrustLevelBadge trustScore={50} showProgress />)
       expect(screen.getByText('50%')).toBeInTheDocument()
     })
@@ -49,7 +48,6 @@ describe('TrustLevelBadge', () => {
 
     it('shows points needed (can be larger than typical when score is negative)', () => {
       render(<TrustLevelBadge trustScore={-10} showProgress />)
-      // Next level Contributor at 100, so 100 - (-10) = 110 points needed
       expect(screen.getByText('110 points needed')).toBeInTheDocument()
     })
   })

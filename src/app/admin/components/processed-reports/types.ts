@@ -1,32 +1,14 @@
+import type {
+  ReportHardwareColumn,
+  ReportPagination,
+  ReportStats,
+} from '@/app/admin/components/report-table.types'
 import type { UseAdminTableReturn } from '@/hooks/admin'
 import type { ApprovalStatus, Role } from '@orm'
-import type { ReactNode } from 'react'
 
-export interface ProcessedReportPagination {
-  page: number
-  pages: number
-  total: number
-  limit?: number
-}
-
-export interface ProcessedReportStats {
-  total?: number
-  approved?: number
-  pending?: number
-  rejected?: number
-}
-
-export interface ProcessedReportUser {
+interface ProcessedReportUser {
   id: string
   name?: string | null
-}
-
-export interface ProcessedReportHardwareColumn<TReport, TSortField extends string> {
-  key: string
-  label: string
-  sortField: TSortField
-  defaultVisible?: boolean
-  render: (report: TReport) => ReactNode
 }
 
 export interface ProcessedReportAccessors<TReport> {
@@ -45,7 +27,7 @@ export interface ProcessedReportAccessors<TReport> {
   getViewHref: (report: TReport) => string
 }
 
-export interface ProcessedReportOverrideRequest<TReport> {
+interface ProcessedReportOverrideRequest<TReport> {
   report: TReport
   newStatus: ApprovalStatus
   overrideNotes?: string
@@ -61,14 +43,14 @@ export interface ProcessedReportsAdminPageProps<TReport, TSortField extends stri
   storageKey: string
   table: UseAdminTableReturn<TSortField>
   reports: TReport[]
-  pagination?: ProcessedReportPagination
-  stats: ProcessedReportStats
+  pagination?: ReportPagination
+  stats: ReportStats
   isStatsLoading: boolean
   isReportsLoading: boolean
   currentUserPermissions?: string[] | null
   currentUserRole?: Role | null
   filterStatus: ApprovalStatus | null
-  hardwareColumns: ProcessedReportHardwareColumn<TReport, TSortField>[]
+  hardwareColumns: ReportHardwareColumn<TReport, TSortField>[]
   accessors: ProcessedReportAccessors<TReport>
   onFilterStatusChange: (status: ApprovalStatus | null) => void
   onRetry: () => void

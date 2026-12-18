@@ -1,6 +1,6 @@
 import { ResourceError } from '@/lib/errors'
-import { TRUST_LEVELS } from '@/lib/trust/config'
-import { GetUserTrustInfoSchema } from '@/schemas/trust'
+import { getTrustLevel } from '@/lib/trust/config'
+import { GetUserTrustInfoSchema, UserTrustInfoOutputSchema } from '@/schemas/trust'
 import {
   createMobileTRPCRouter,
   mobileProtectedProcedure,
@@ -19,37 +19,30 @@ export const mobileTrustRouter = createMobileTRPCRouter({
 
     if (!user) return ResourceError.user.notFound()
 
-    // Determine trust level based on score
-    const trustLevel = TRUST_LEVELS.slice()
-      .reverse()
-      .find((level) => user.trustScore >= level.minScore)
-
     return {
       trustScore: user.trustScore,
-      trustLevel: trustLevel || TRUST_LEVELS[0],
+      trustLevel: getTrustLevel(user.trustScore),
     }
   }),
 
   /**
    * Get trust info for a specific user (public)
    */
-  userInfo: mobilePublicProcedure.input(GetUserTrustInfoSchema).query(async ({ ctx, input }) => {
-    const user = await ctx.prisma.user.findUnique({
-      where: { id: input.userId },
-      select: { trustScore: true, name: true },
-    })
+  userInfo: mobilePublicProcedure
+    .input(GetUserTrustInfoSchema)
+    .output(UserTrustInfoOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const user = await ctx.prisma.user.findUnique({
+        where: { id: input.userId },
+        select: { trustScore: true, name: true },
+      })
 
-    if (!user) return ResourceError.user.notFound()
+      if (!user) return ResourceError.user.notFound()
 
-    // Determine trust level based on score
-    const trustLevel = TRUST_LEVELS.slice()
-      .reverse()
-      .find((level) => user.trustScore >= level.minScore)
-
-    return {
-      trustScore: user.trustScore,
-      trustLevel: trustLevel || TRUST_LEVELS[0],
-      userName: user.name,
-    }
-  }),
+      return {
+        trustScore: user.trustScore,
+        trustLevel: getTrustLevel(user.trustScore),
+        userName: user.name,
+      }
+    }),
 })

@@ -9,11 +9,11 @@ export interface ColumnDefinition {
   key: string
   label: string
   defaultVisible?: boolean
-  alwaysVisible?: boolean // For columns that should never be hidden (like actions)
+  alwaysVisible?: boolean
 }
 
 export interface UseColumnVisibilityOptions {
-  storageKey?: string // For localStorage persistence
+  storageKey?: string
   defaultVisibleColumns?: string[]
 }
 

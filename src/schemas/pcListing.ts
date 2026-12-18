@@ -1,11 +1,12 @@
 import { z } from 'zod'
-import { PAGINATION, CHAR_LIMITS } from '@/data/constants'
+import { PAGINATION } from '@/data/constants'
 import { HumanVerificationTokenSchema } from '@/features/human-verification/shared/schema'
-import { JsonValueSchema, SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
+import { CreatePcCommentSchema } from '@/features/reports/comments/shared/report-comment.schemas'
+import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
 import { CreatePcListingBaseSchema } from '@/schemas/listingCreate'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { REVIEW_RISK_FILTERS, ReviewRiskFilterSchema } from '@/schemas/submissionRisk'
-import { ApprovalStatus, PcOs, ReportReason, ReportStatus } from '@orm'
+import { ApprovalStatus, PcOs } from '@orm'
 
 export const CreatePcListingSchema = CreatePcListingBaseSchema.extend({
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
@@ -52,8 +53,8 @@ export const GetPcListingByIdSchema = z.object({ id: z.uuid() })
 export const GetPendingPcListingsSchema = z
   .object({
     search: z.string().optional(),
-    page: z.number().int().default(1),
-    limit: z.number().int().default(20),
+    page: z.number().int().positive().default(1),
+    limit: z.number().int().positive().default(20),
     sortField: z
       .enum([
         'game.title',
@@ -79,12 +80,10 @@ export const GetPendingPcListingsSchema = z
   )
   .optional()
 
-export const DeletePcListingSchema = z.object({ id: z.uuid() })
-
 export const GetProcessedPcSchema = z
   .object({
-    page: z.number().int().default(1),
-    limit: z.number().int().default(10),
+    page: z.number().int().positive().default(1),
+    limit: z.number().int().positive().default(10),
     filterStatus: z.enum(ApprovalStatus).nullable().optional(),
     search: z.string().nullable().optional(),
     sortField: z
@@ -231,85 +230,11 @@ export const UpdatePcPresetSchema = z.object({
 export const DeletePcPresetSchema = z.object({ id: z.uuid() })
 
 export const GetPcPresetsSchema = z.object({
-  userId: z.uuid().optional(), // For admin access
+  userId: z.uuid().optional(),
 })
 
-export const VotePcListingSchema = z.object({
-  pcListingId: z.uuid(),
-  value: z.boolean(), // true = upvote, false = downvote
-})
-
-export const GetPcListingUserVoteSchema = z.object({
-  pcListingId: z.uuid(),
-})
-
-export const GetPcListingCommentsSchema = z.object({
-  pcListingId: z.uuid(),
-  sortBy: z.enum(['newest', 'oldest', 'score']).default('newest'),
-  limit: z.number().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.LARGE_BATCH_SIZE),
-  offset: z.number().min(0).default(0),
-})
-
-export const CreatePcListingCommentSchema = z.object({
-  pcListingId: z.uuid(),
-  content: z.string().min(1).max(CHAR_LIMITS.COMMENT),
-  parentId: z.uuid().optional(),
+export const CreatePcListingCommentSchema = CreatePcCommentSchema.extend({
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
-})
-
-export const UpdatePcListingCommentSchema = z.object({
-  commentId: z.uuid(),
-  content: z.string().min(1).max(CHAR_LIMITS.COMMENT),
-})
-
-export const DeletePcListingCommentSchema = z.object({
-  commentId: z.uuid(),
-})
-
-export const VotePcListingCommentSchema = z.object({
-  commentId: z.uuid(),
-  value: z.boolean(), // true = upvote, false = downvote
-})
-
-export const PinPcListingCommentSchema = z.object({
-  pcListingId: z.uuid(),
-  commentId: z.uuid(),
-  replaceExisting: z.boolean().default(false),
-})
-
-export const UnpinPcListingCommentSchema = z.object({
-  pcListingId: z.uuid(),
-})
-
-export const PcListingReportSortField = z.enum(['createdAt', 'updatedAt', 'status', 'reason'])
-
-export const CreatePcListingReportSchema = z.object({
-  pcListingId: z.uuid(),
-  reason: z.enum(ReportReason),
-  description: z.string().max(1000).optional(),
-})
-
-export const UpdatePcListingReportSchema = z.object({
-  id: z.uuid(),
-  status: z.enum(ReportStatus),
-  reviewNotes: z.string().max(1000).optional(),
-})
-
-export const GetPcListingReportsSchema = z
-  .object({
-    search: z.string().optional(),
-    status: z.enum(ReportStatus).optional(),
-    reason: z.enum(ReportReason).optional(),
-    sortField: PcListingReportSortField.optional(),
-    sortDirection: SortDirectionSchema.optional(),
-    page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(20),
-  })
-  .superRefine(refinePaginationOffset)
-  .optional()
-
-export const RemovePcListingVerificationSchema = z.object({
-  verificationId: z.uuid(),
 })
 
 export const GetPcListingVerificationsSchema = z.object({

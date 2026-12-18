@@ -1,12 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { EntitlementSource, Role } from '@orm'
-
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-vi.unmock('@/server/db')
-vi.unmock('@orm')
-vi.unmock('@orm/client')
+import { entitlementsRouter } from './entitlements'
 
 const entitlementMocks = vi.hoisted(() => ({
   fetchPlayOrder: vi.fn(),
@@ -35,8 +30,6 @@ vi.mock('@/server/repositories/entitlements.repository', () => ({
     listActiveByUser = entitlementMocks.listActiveByUser
   },
 }))
-
-const { entitlementsRouter } = await import('./entitlements')
 
 function createCaller() {
   return entitlementsRouter.createCaller({

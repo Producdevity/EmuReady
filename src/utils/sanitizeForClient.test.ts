@@ -52,7 +52,6 @@ describe('sanitizeForClient', () => {
     const input = { createdAt: date }
     const result = sanitizeForClient(input)
 
-    // superjson should preserve the Date object
     expect(result.createdAt).toBeInstanceOf(Date)
     expect(result.createdAt.getTime()).toBe(date.getTime())
   })
@@ -61,7 +60,6 @@ describe('sanitizeForClient', () => {
     const input = { defined: 'value', undefined: undefined }
     const result = sanitizeForClient(input)
 
-    // superjson handles undefined values
     expect(result).toEqual(input)
   })
 
@@ -91,7 +89,6 @@ describe('sanitizeForClient', () => {
     const input = { name: 'test' }
     const result = sanitizeForClient(input)
 
-    // Should be equal but not the same reference
     expect(result).toEqual(input)
     expect(result).not.toBe(input)
   })
@@ -116,7 +113,6 @@ describe('sanitizeForClient', () => {
 
     const result = sanitizeForClient<TestInterface>(input)
 
-    // TypeScript should preserve the type
     expect(typeof result.id).toBe('string')
     expect(typeof result.count).toBe('number')
     expect(typeof result.active).toBe('boolean')

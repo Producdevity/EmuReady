@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ApprovalStatus } from '@orm/client'
+import { ApprovalStatus, type ListingDeveloperVerification } from '@orm/client'
 import {
   getPerformanceQualityScore,
   getVerificationBoost,
@@ -14,6 +14,16 @@ import {
   MINIMUM_DEVICE_LISTINGS,
   type ScoringListingWithMetadata,
 } from './compatibility-scoring'
+
+function verifications(count: number): ListingDeveloperVerification[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `verification-${index}`,
+    listingId: 'test-id',
+    verifiedBy: `developer-${index}`,
+    verifiedAt: new Date('2026-01-01'),
+    notes: null,
+  }))
+}
 
 describe('MINIMUM_DEVICE_LISTINGS constant', () => {
   it('should be set to 5 for SoC fallback threshold', () => {
@@ -95,7 +105,7 @@ describe('Verification Boost', () => {
       'isVerifiedDeveloper' | 'developerVerifications'
     > = {
       isVerifiedDeveloper: false,
-      developerVerifications: [{ id: '1' } as never, { id: '2' } as never],
+      developerVerifications: verifications(2),
     }
     expect(getVerificationBoost(listing)).toBe(10)
   })
@@ -106,7 +116,7 @@ describe('Verification Boost', () => {
       'isVerifiedDeveloper' | 'developerVerifications'
     > = {
       isVerifiedDeveloper: false,
-      developerVerifications: Array(5).fill({ id: 'test' }) as never,
+      developerVerifications: verifications(5),
     }
     expect(getVerificationBoost(listing)).toBe(10)
   })
@@ -117,7 +127,7 @@ describe('Verification Boost', () => {
       'isVerifiedDeveloper' | 'developerVerifications'
     > = {
       isVerifiedDeveloper: true,
-      developerVerifications: [{ id: '1' } as never, { id: '2' } as never],
+      developerVerifications: verifications(2),
     }
     expect(getVerificationBoost(listing)).toBe(20)
   })
@@ -128,7 +138,7 @@ describe('Verification Boost', () => {
       'isVerifiedDeveloper' | 'developerVerifications'
     > = {
       isVerifiedDeveloper: true,
-      developerVerifications: Array(5).fill({ id: 'test' }) as never,
+      developerVerifications: verifications(5),
     }
     expect(getVerificationBoost(listing)).toBe(20)
   })
@@ -152,7 +162,7 @@ describe('calculateListingScore', () => {
     downvoteCount: voteCount > 0 ? voteCount - Math.floor(voteCount * successRate) : 0,
     author: { id: 'user-1', trustScore },
     isVerifiedDeveloper: isVerified,
-    developerVerifications: Array(devVerifications).fill({ id: 'test' }) as never,
+    developerVerifications: verifications(devVerifications),
     createdAt: new Date(),
   })
 
@@ -524,7 +534,7 @@ describe('Aggregate by Emulator', () => {
       { ...createListingWithEmulator('emu-1', 1, 0.9), isVerifiedDeveloper: true },
       {
         ...createListingWithEmulator('emu-1', 2, 0.8),
-        developerVerifications: [{ id: 'dev-1' }] as never,
+        developerVerifications: verifications(1),
       },
       createListingWithEmulator('emu-1', 3, 0.7),
     ]

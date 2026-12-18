@@ -243,7 +243,6 @@ describe('TrustService.applyBulkManualAdjustments', () => {
       adminUserId: 'admin-1',
     })
 
-    // 5 + (-100) = -95 — negative scores are allowed (used for author-risk signals)
     expect(prismaCtx.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
       data: { trustScore: { increment: -100 } },
@@ -400,7 +399,6 @@ describe('TrustService.applyManualAdjustment', () => {
       adminUserId: 'admin-1',
     })
 
-    // 5 + (-100) = -95, not clamped to 0
     expect(prismaCtx.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
       data: { trustScore: { increment: -100 } },
@@ -562,11 +560,10 @@ describe('TrustService.reverseLogAction', () => {
 
     await service.reverseLogAction({
       userId: 'author-1',
-      originalAction: TrustAction.LISTING_RECEIVED_UPVOTE, // weight +2, reversal = -2
+      originalAction: TrustAction.LISTING_RECEIVED_UPVOTE,
       metadata: {},
     })
 
-    // 1 + (-2) = -1, allowed
     expect(prismaCtx.user.update).toHaveBeenCalledWith({
       where: { id: 'author-1' },
       data: { trustScore: { increment: -2 } },
@@ -579,7 +576,7 @@ describe('TrustService.reverseLogAction', () => {
 
     await service.reverseLogAction({
       userId: 'user-1',
-      originalAction: TrustAction.ADMIN_ADJUSTMENT_POSITIVE, // weight 0
+      originalAction: TrustAction.ADMIN_ADJUSTMENT_POSITIVE,
       metadata: {},
     })
 
@@ -636,7 +633,7 @@ describe('TrustService.reverseLogAction', () => {
 
     await service.reverseLogAction({
       userId: 'user-1',
-      originalAction: TrustAction.LISTING_RECEIVED_UPVOTE, // -2
+      originalAction: TrustAction.LISTING_RECEIVED_UPVOTE,
       metadata: {},
     })
 

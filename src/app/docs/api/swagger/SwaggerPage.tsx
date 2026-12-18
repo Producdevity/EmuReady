@@ -9,7 +9,6 @@ import openApiDocument from '../../../../../public/api-docs/mobile-openapi.json'
 
 import '@scalar/api-reference-react/style.css'
 
-// Lazy load the heavy Swagger UI component
 const ApiReferenceReact = lazy(() =>
   import('@scalar/api-reference-react').then((mod) => ({
     default: mod.ApiReferenceReact,

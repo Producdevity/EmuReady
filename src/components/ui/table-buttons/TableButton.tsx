@@ -102,15 +102,8 @@ export function TableButton(props: Props) {
     },
   )
 
-  const common = (
-    <button
-      type="button"
-      aria-label={props.title}
-      className={buttonClasses}
-      disabled={props.disabled || props.isLoading}
-      title={props.title}
-      {...('onClick' in props ? { onClick: props.onClick } : {})}
-    >
+  const content = (
+    <>
       <props.icon
         className={cn('w-4 h-4 transition-all duration-300 relative z-10', colorClass.icon)}
       />
@@ -121,18 +114,33 @@ export function TableButton(props: Props) {
         )}
       />
       <div className="absolute inset-0 rounded-xl bg-white/5 dark:bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-    </button>
+    </>
   )
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         {'href' in props && isString(props.href) ? (
-          <Link href={props.href} className="inline-block">
-            {common}
+          <Link
+            href={props.href}
+            aria-label={props.title}
+            aria-disabled={props.disabled || undefined}
+            className={buttonClasses}
+            title={props.title}
+          >
+            {content}
           </Link>
         ) : (
-          common
+          <button
+            type="button"
+            aria-label={props.title}
+            className={buttonClasses}
+            disabled={props.disabled || props.isLoading}
+            title={props.title}
+            onClick={props.onClick}
+          >
+            {content}
+          </button>
         )}
       </TooltipTrigger>
       <TooltipContent side="top">{props.title}</TooltipContent>

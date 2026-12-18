@@ -27,7 +27,6 @@ export function normalizeFilename(input: string | null | undefined): string {
   return parts[parts.length - 1] || str
 }
 
-/** The driver file an answer names, or null when the answer only holds a label. */
 export function findDriverFile(answer: string): string | null {
   const withoutRepository = getDriverLabel(answer)
     .trim()

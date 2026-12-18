@@ -11,7 +11,7 @@ function getTRPCCorsHeaders(request: NextRequest) {
   const baseHeaders = getCORSHeaders(request)
   return {
     ...baseHeaders,
-    'Access-Control-Max-Age': '86400', // 24 hours
+    'Access-Control-Max-Age': '86400',
   }
 }
 
@@ -89,17 +89,14 @@ async function handler(req: NextRequest) {
       },
     })
 
-    // Ensure CORS headers are set on the response
     Object.entries(corsHeaders).forEach(([key, value]) => {
       setResponseHeader(response, key, value)
     })
 
     return response
   } catch (error) {
-    // If anything fails, return an error response with CORS headers
     logger.error('[Mobile tRPC] Handler error', error)
 
-    // Server-side error filtering - don't expose details in production
     const errorMessage =
       process.env.NODE_ENV === 'development' && error instanceof Error
         ? error.message

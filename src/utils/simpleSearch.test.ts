@@ -35,7 +35,7 @@ describe('simpleSearch', () => {
 
     it('handles partial word matching', () => {
       const result = searchItems(items, 'Poc', (item) => item.name)
-      expect(result).toHaveLength(3) // All "Pocket" devices
+      expect(result).toHaveLength(3)
     })
 
     it('is case insensitive', () => {

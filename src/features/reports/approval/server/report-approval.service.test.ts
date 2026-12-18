@@ -50,7 +50,8 @@ function setup(
     }
     return ids.map((reportId) => ({ ...record, id: reportId, status: statusOf(reportId) }))
   })
-  const verified = vi.spyOn(repository, 'isVerifiedDeveloper').mockResolvedValue(true)
+  const developers = { isVerified: vi.fn(async () => true) }
+  const verified = developers.isVerified
   const recordDecision = vi.spyOn(repository, 'recordDecision').mockResolvedValue()
   const update = vi.spyOn(repository, 'setStatus').mockImplementation(async (input) => {
     if (input.reportId === record.id) record.status = input.status
@@ -63,7 +64,9 @@ function setup(
   })
   let contribution = initialContribution
   const history: { action: TrustAction; weight: number }[] = []
-  vi.spyOn(trust, 'statusContribution').mockImplementation(async () => contribution)
+  const statusContribution = vi
+    .spyOn(trust, 'statusContribution')
+    .mockImplementation(async () => contribution)
   const append = vi
     .spyOn(trust, 'appendReconciliation')
     .mockImplementation(async (_author, entries) => {
@@ -71,7 +74,7 @@ function setup(
       contribution += entries.reduce((sum, entry) => sum + entry.weight, 0)
     })
   return {
-    service: new ReportApprovalService(repository),
+    service: new ReportApprovalService(repository, developers),
     repository,
     trust,
     transaction,
@@ -82,6 +85,7 @@ function setup(
     update,
     recordDecision,
     append,
+    statusContribution,
     history,
     contribution: () => contribution,
     input: {
@@ -136,7 +140,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
       ).resolves.toMatchObject({ status: ApprovalStatus.APPROVED })
       expect(run.update).toHaveBeenCalledOnce()
       expect(run.append).not.toHaveBeenCalled()
-      expect(run.trust.statusContribution).not.toHaveBeenCalled()
+      expect(run.statusContribution).not.toHaveBeenCalled()
       expect(completeReportApproval).toHaveBeenCalledWith(
         expect.objectContaining({ report: expect.objectContaining({ authorId: null }) }),
       )
@@ -144,10 +148,9 @@ for (const reportType of ['handheld', 'pc'] as const) {
 
     it('approves a retained anonymous report in a bulk decision without author trust', async () => {
       const run = setup(reportType, ApprovalStatus.PENDING)
-      vi.mocked(run.repository.pending).mockImplementation(async () => {
+      run.pending.mockImplementation(async () => {
         const report = { ...run.record, authorId: null, author: null }
-        if (report.reportType === 'handheld') return [report]
-        return [report]
+        return report.reportType === 'handheld' ? [report] : [report]
       })
       await expect(
         run.service.reviewPending({
@@ -159,7 +162,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
       ).resolves.toEqual({ approvedCount: 1, rejectedCount: 0, skippedCount: 0 })
       expect(run.update).toHaveBeenCalledOnce()
       expect(run.append).not.toHaveBeenCalled()
-      expect(run.trust.statusContribution).not.toHaveBeenCalled()
+      expect(run.statusContribution).not.toHaveBeenCalled()
     })
 
     it.each([ApprovalStatus.PENDING, ApprovalStatus.REJECTED])(
@@ -258,7 +261,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.append).not.toHaveBeenCalled()
     })
 
-    it('rejects a banned author atomically without an undeliverable author notification', async () => {
+    it('rejects the report of a banned author, tells the moderator and does not notify the author', async () => {
       const run = setup(reportType, ApprovalStatus.PENDING)
       run.record.author.userBans.push({ reason: 'Spam', expiresAt: null })
       await expect(
@@ -267,7 +270,7 @@ for (const reportType of ['handheld', 'pc'] as const) {
           intent: 'review',
           newStatus: ApprovalStatus.APPROVED,
         }),
-      ).rejects.toThrow(/banned/)
+      ).rejects.toThrow(/rejected instead: its author is currently banned \(Spam\)/)
       expect(run.record.status).toBe(ApprovalStatus.REJECTED)
       expect(run.contribution()).toBe(-8)
       expect(completeReportApproval).toHaveBeenCalledOnce()

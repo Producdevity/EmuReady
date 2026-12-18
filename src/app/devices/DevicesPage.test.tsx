@@ -43,7 +43,7 @@ vi.mock('@/components/ui', async (importOriginal) => ({
 }))
 vi.mock('./components/DeviceViewModal', () => ({
   default: (props: ComponentProps<typeof DeviceViewModal>) =>
-    props.isOpen && props.deviceData ? <div role="dialog">{props.deviceData.modelName}</div> : null,
+    props.isOpen && props.deviceData ? <dialog open>{props.deviceData.modelName}</dialog> : null,
 }))
 
 beforeEach(() => {

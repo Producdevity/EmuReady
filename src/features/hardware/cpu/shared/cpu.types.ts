@@ -30,9 +30,6 @@ export type UpdateCpuInput = z.output<typeof UpdateCpuSchema>
 export type DeleteCpuInput = z.output<typeof DeleteCpuSchema>
 export type GetCpusByIdsInput = z.output<typeof GetCpusByIdsSchema>
 export type CpuSummary = z.output<typeof CpuSummarySchema>
-export type CpuLabelInput = Pick<CpuSummary, 'modelName'> & {
-  brand: Pick<CpuSummary['brand'], 'name'>
-}
 export type CpuDetail = z.output<typeof CpuDetailSchema>
 export type CpuListResponse = z.output<typeof CpuListResponseSchema>
 export type CpuOptionsResponse = z.output<typeof CpuOptionsResponseSchema>

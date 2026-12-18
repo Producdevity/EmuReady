@@ -2,20 +2,15 @@ import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { HumanVerificationTokenSchema } from '@/features/human-verification/shared/schema'
 import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
-import { refinePaginationOffset } from '@/schemas/pagination'
+import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { ApprovalStatus } from '@orm'
 
-export const GameSortField = z.enum([
-  'title',
-  'system.name',
-  'listingsCount',
-  'submittedAt',
-  'status',
-])
+const GameSortField = z.enum(['title', 'system.name', 'listingsCount', 'submittedAt', 'status'])
 
 export const GameListingFilter = z.enum(['all', 'withListings', 'noListings'])
+export type GameListingFilterValue = z.infer<typeof GameListingFilter>
 
-export const GameApprovalStatusSchema = z.enum([
+const GameApprovalStatusSchema = z.enum([
   ApprovalStatus.PENDING,
   ApprovalStatus.APPROVED,
   ApprovalStatus.REJECTED,
@@ -35,7 +30,6 @@ export const GetGamesSchema = z
       .or(z.literal('').transform(() => null)),
     status: GameApprovalStatusSchema.nullable().optional(),
     submittedBy: z.uuid().nullable().optional(),
-    hideGamesWithNoListings: z.boolean().optional().default(false), // Keep for backward compatibility
     listingFilter: GameListingFilter.nullable().optional().default('withListings'),
     limit: z.number().int().positive().max(PAGINATION.MAX_LIMIT).default(100),
     offset: z.number().int().min(0).default(0),
@@ -161,3 +155,102 @@ export const GetBestThreeDsTitleIdSchema = z.object({
 
 export const GetThreeDsGamesStatsSchema = z.object({}).optional()
 export type ApproveGameInput = z.infer<typeof ApproveGameSchema>
+
+const GameRecordSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  normalizedTitle: z.string().nullable(),
+  systemId: z.string(),
+  imageUrl: z.string().nullable(),
+  boxartUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
+  tgdbGameId: z.number().nullable(),
+  metadata: z.unknown(),
+  isErotic: z.boolean(),
+  ageRating: z.string().nullable(),
+  status: GameApprovalStatusSchema,
+  submittedBy: z.string().nullable(),
+  submittedAt: z.date().nullable(),
+  approvedBy: z.string().nullable(),
+  approvedAt: z.date().nullable(),
+  createdAt: z.date(),
+})
+
+const GameSubmitterSchema = z.object({ id: z.string(), name: z.string().nullable() })
+
+const GameListItemSchema = GameRecordSchema.extend({
+  system: z.object({ id: z.string(), name: z.string() }),
+  submitter: GameSubmitterSchema.nullable().optional(),
+  _count: z.object({ listings: z.number(), pcListings: z.number() }),
+})
+
+export const GameStatsOutputSchema = z.object({
+  pending: z.number().int(),
+  approved: z.number().int(),
+  rejected: z.number().int(),
+  total: z.number().int(),
+})
+
+export const GameUpdateOutputSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  imageUrl: z.string().nullable(),
+  boxartUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
+  isErotic: z.boolean(),
+})
+
+export const PendingGamesOutputSchema = z.object({
+  games: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      imageUrl: z.string().nullable(),
+      boxartUrl: z.string().nullable(),
+      bannerUrl: z.string().nullable(),
+      tgdbGameId: z.number().nullable(),
+      metadata: z.unknown(),
+      isErotic: z.boolean(),
+      status: GameApprovalStatusSchema,
+      submittedAt: z.date().nullable(),
+      system: z.object({
+        id: z.string(),
+        name: z.string(),
+        key: z.string().nullable(),
+        tgdbPlatformId: z.number().nullable(),
+      }),
+      submitter: z
+        .object({
+          id: z.string(),
+          name: z.string().nullable(),
+          email: z.string(),
+          profileImage: z.string().nullable(),
+        })
+        .nullable(),
+    }),
+  ),
+  pagination: PaginationResultSchema,
+})
+
+export const GamesListOutputSchema = z.object({
+  games: z.array(GameListItemSchema),
+  pagination: PaginationResultSchema,
+})
+
+export const GameDetailsOutputSchema = GameRecordSchema.extend({
+  system: z.object({
+    id: z.string(),
+    name: z.string(),
+    key: z.string().nullable(),
+    tgdbPlatformId: z.number().nullable(),
+    emulators: z.array(z.object({ id: z.string(), name: z.string() })),
+  }),
+  submitter: GameSubmitterSchema.nullable(),
+})
+
+export const ExistingGamesByTgdbIdOutputSchema = z.record(
+  z.string(),
+  z.object({ id: z.string(), title: z.string(), systemName: z.string() }),
+)
+
+export const ExistingGamesByNameAndSystemOutputSchema = z.record(z.string(), z.string())

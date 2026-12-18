@@ -1,10 +1,9 @@
 import { ResourceError } from '@/lib/errors'
-import { Prisma, type System } from '@orm/client'
+import { ApprovalStatus, Prisma, type System } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { GetSystemsInput, CreateSystemInput, UpdateSystemInput } from '@/schemas/system'
 
 export class SystemsRepository extends BaseRepository {
-  // Static query shapes for this repository
   static readonly includes = {
     default: {} satisfies Prisma.SystemInclude,
 
@@ -12,9 +11,26 @@ export class SystemsRepository extends BaseRepository {
       _count: { select: { games: true } },
     } satisfies Prisma.SystemInclude,
 
-    withGames: {
-      games: { orderBy: { title: 'asc' as const } },
-      _count: { select: { games: true } },
+    withApprovedGames: {
+      games: {
+        where: { status: ApprovalStatus.APPROVED },
+        orderBy: { title: 'asc' as const },
+        select: {
+          id: true,
+          title: true,
+          normalizedTitle: true,
+          systemId: true,
+          imageUrl: true,
+          boxartUrl: true,
+          bannerUrl: true,
+          tgdbGameId: true,
+          metadata: true,
+          isErotic: true,
+          ageRating: true,
+          createdAt: true,
+        },
+      },
+      _count: { select: { games: { where: { status: ApprovalStatus.APPROVED } } } },
     } satisfies Prisma.SystemInclude,
 
     withEmulators: {
@@ -37,7 +53,6 @@ export class SystemsRepository extends BaseRepository {
       }),
     }
 
-    // Map schema sort fields to Prisma orderBy
     const orderBy: Prisma.SystemOrderByWithRelationInput =
       sortField === 'gamesCount'
         ? { games: { _count: sortDirection } }
@@ -53,11 +68,20 @@ export class SystemsRepository extends BaseRepository {
   }
 
   async byId(id: string): Promise<Prisma.SystemGetPayload<{
-    include: typeof SystemsRepository.includes.withGames
+    include: typeof SystemsRepository.includes.withCounts
   }> | null> {
     return this.prisma.system.findUnique({
       where: { id },
-      include: SystemsRepository.includes.withGames,
+      include: SystemsRepository.includes.withCounts,
+    })
+  }
+
+  async byIdWithApprovedGames(id: string): Promise<Prisma.SystemGetPayload<{
+    include: typeof SystemsRepository.includes.withApprovedGames
+  }> | null> {
+    return this.prisma.system.findUnique({
+      where: { id },
+      include: SystemsRepository.includes.withApprovedGames,
     })
   }
 
@@ -65,33 +89,32 @@ export class SystemsRepository extends BaseRepository {
     return this.prisma.system.findUnique({ where: { name } })
   }
 
-  async create(data: CreateSystemInput): Promise<System> {
-    // Check for duplicate name
+  async create(data: CreateSystemInput): Promise<{ id: string }> {
     const exists = await this.existsByName(data.name)
     if (exists) throw ResourceError.system.alreadyExists(data.name)
 
-    return this.handleDatabaseOperation(() => this.prisma.system.create({ data }), 'System')
+    return this.handleDatabaseOperation(
+      () => this.prisma.system.create({ data, select: { id: true } }),
+      'System',
+    )
   }
 
-  async update(id: string, data: Partial<UpdateSystemInput>): Promise<System> {
-    // Check if system exists
+  async update(id: string, data: Partial<UpdateSystemInput>): Promise<void> {
     const system = await this.byId(id)
     if (!system) throw ResourceError.system.notFound()
 
-    // Check for duplicate name if being updated
     if (data.name) {
       const exists = await this.existsByName(data.name, id)
       if (exists) throw ResourceError.system.alreadyExists(data.name)
     }
 
-    return this.handleDatabaseOperation(
-      () => this.prisma.system.update({ where: { id }, data }),
+    await this.handleDatabaseOperation(
+      () => this.prisma.system.update({ where: { id }, data, select: { id: true } }),
       'System',
     )
   }
 
   async delete(id: string): Promise<void> {
-    // Check if system exists and has games
     const system = await this.byId(id)
     if (!system) throw ResourceError.system.notFound()
 

@@ -18,10 +18,6 @@ import { mobileListingsRouter } from './mobile/listings'
 import { coreRouter as pcRouter } from './pcListings/core'
 import { performanceScalesRouter } from './performanceScales'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const database = vi.hoisted(() => ({
   performanceScale: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
   customFieldCategory: {
@@ -233,7 +229,7 @@ describe('preserved stored integer contracts', () => {
         where: { id: value },
       })
       database.performanceScale.create.mockResolvedValue(scale)
-      expect(await performance.create({ label: 'Test', rank: value })).toEqual(scale)
+      expect(await performance.create({ label: 'Test', rank: value })).toEqual({ id: value })
       expect(database.performanceScale.create).toHaveBeenCalledWith({
         data: { label: 'Test', rank: value },
       })
@@ -300,7 +296,9 @@ describe('preserved stored integer contracts', () => {
       await mobile.get({ performanceIds: [value] })
       expect(database.listing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ performanceId: { in: [Number(value)] } }),
+          where: expect.objectContaining({
+            AND: expect.arrayContaining([{ performanceId: { in: [Number(value)] } }]),
+          }),
         }),
       )
     },

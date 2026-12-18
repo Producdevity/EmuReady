@@ -3,6 +3,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { getSocLabel } from '@/utils/soc-label'
 import { type ApprovalStatus, NotificationSubjectType } from '@orm'
 import {
@@ -14,7 +15,7 @@ import {
   PC_COMMENT_SUBJECT_SELECT,
   PC_LISTING_SUBJECT_SELECT,
   type PcListingSubjectRecord,
-} from '../persistence/notification-subject.selects'
+} from '../persistence/notification-subject.prisma'
 
 export type ReportSubjectType =
   typeof NotificationSubjectType.LISTING | typeof NotificationSubjectType.PC_LISTING
@@ -45,10 +46,6 @@ export interface CommentSubject {
   reportId: string
 }
 
-function brandedName(hardware: { modelName: string; brand: { name: string } }): string {
-  return `${hardware.brand.name} ${hardware.modelName}`
-}
-
 function toListingSubject(record: ListingSubjectRecord): ReportSubject {
   return {
     subjectType: NotificationSubjectType.LISTING,
@@ -73,7 +70,6 @@ function toListingSubject(record: ListingSubjectRecord): ReportSubject {
 }
 
 function toPcListingSubject(record: PcListingSubjectRecord): ReportSubject {
-  const gpu = record.gpu ? brandedName(record.gpu) : 'integrated graphics'
   return {
     subjectType: NotificationSubjectType.PC_LISTING,
     authorId: record.authorId,
@@ -85,7 +81,7 @@ function toPcListingSubject(record: PcListingSubjectRecord): ReportSubject {
       reportType: 'pc',
       id: record.id,
       gameTitle: record.game.title,
-      hardware: `${brandedName(record.cpu)} / ${gpu}`,
+      hardware: `${brandedName(record.cpu)} / ${graphicsLabel(record.gpu)}`,
       emulator: record.emulator.name,
     },
   }

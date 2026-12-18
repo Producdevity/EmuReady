@@ -48,30 +48,25 @@ export function LineChart(props: Props) {
     const yMin = Math.min(...props.data.map((d) => d.y))
     const yMax = Math.max(...props.data.map((d) => d.y))
 
-    // Handle edge cases where all values are the same
     const xRange = xMax - xMin || 1
     const yRange = yMax - yMin || 1
 
-    // Add padding to y scale
     const yPadding = yRange * 0.1
     const yMinPadded = Math.max(0, yMin - yPadding)
     const yMaxPadded = yMax + yPadding
 
     const xScale = (x: number) => {
-      // All x values are the same, center the point
       return xRange === 1 && xMin === xMax
         ? width / 2
         : ((x - xMin) / xRange) * chartWidth + padding
     }
 
     const yScale = (y: number) => {
-      // All y values are the same, center the point
       if (yRange === 1 && yMin === yMax) return height / 2
       const adjustedRange = yMaxPadded - yMinPadded || 1
       return height - (((y - yMinPadded) / adjustedRange) * chartHeight + padding)
     }
 
-    // Generate path data
     const pathData = props.data
       .map((point, index) => {
         const x = xScale(point.x)
@@ -80,7 +75,6 @@ export function LineChart(props: Props) {
       })
       .join(' ')
 
-    // Generate grid lines
     const gridLines = {
       x: showGrid ? [0, 0.25, 0.5, 0.75, 1].map((ratio) => padding + ratio * chartWidth) : [],
       y: showGrid ? [0, 0.25, 0.5, 0.75, 1].map((ratio) => padding + ratio * chartHeight) : [],

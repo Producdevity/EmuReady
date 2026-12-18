@@ -87,7 +87,6 @@ export class UserBansRepository extends BaseRepository {
     notes?: string | null
     expiresAt?: Date | null
   }) {
-    // Check if user can be banned (role hierarchy)
     const [bannerRole, targetRole] = await Promise.all([
       this.getUserRole(data.bannedById),
       this.getUserRole(data.userId),
@@ -110,7 +109,6 @@ export class UserBansRepository extends BaseRepository {
   }
 
   async update(id: string, data: Prisma.UserBanUpdateInput) {
-    // Check if ban exists
     const ban = await this.byId(id)
     if (!ban) throw ResourceError.userBan.notFound()
 
@@ -169,7 +167,6 @@ export class UserBansRepository extends BaseRepository {
   }
 
   async delete(id: string) {
-    // Check if ban exists
     const ban = await this.byId(id)
     if (!ban) throw ResourceError.userBan.notFound()
 

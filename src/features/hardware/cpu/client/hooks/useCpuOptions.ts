@@ -1,13 +1,13 @@
 import { getQueryKey } from '@trpc/react-query'
 import { type RemoteOptions, type SelectOption } from '@/components/ui/form/combobox/types'
 import { api } from '@/lib/api'
-import { getCpuLabel } from '../../shared/cpu-format'
+import { brandedName } from '@/utils/hardware-label'
 import { type CpuSummary } from '../../shared/cpu.types'
 
 export function toCpuOption(cpu: CpuSummary): SelectOption {
   return {
     id: cpu.id,
-    name: getCpuLabel(cpu),
+    name: brandedName(cpu),
     badgeName: cpu.modelName,
   }
 }

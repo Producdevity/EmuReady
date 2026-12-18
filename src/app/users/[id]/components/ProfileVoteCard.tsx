@@ -2,6 +2,7 @@ import { GamepadIcon, ThumbsDown, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
 import { SystemIcon } from '@/components/icons'
 import { Badge, LocalizedDate, PerformanceBadge } from '@/components/ui'
+import { votedReportHardware, votedReportHref } from '@/features/users/shared/profile-votes'
 import { cn } from '@/lib/utils'
 import type { RouterOutput } from '@/types/trpc'
 
@@ -14,14 +15,9 @@ interface Props {
 }
 
 function ProfileVoteCard(props: Props) {
-  const deviceName = [props.vote.listing.device?.brand.name, props.vote.listing.device?.modelName]
-    .filter(Boolean)
-    .join(' ')
-    .trim()
-
   return (
     <Link
-      href={`/listings/${props.vote.listing.id}`}
+      href={votedReportHref(props.vote.report)}
       className={cn(
         'animate-fade-in-up group relative overflow-hidden rounded-2xl border transition-all duration-300',
         'border-gray-200/70 bg-white hover:-translate-y-1 hover:shadow-xl',
@@ -34,10 +30,10 @@ function ProfileVoteCard(props: Props) {
       <div className="relative flex flex-col gap-3">
         <div className="flex items-start gap-3.5">
           <div className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-gray-100 ring-1 ring-gray-200/80 dark:bg-gray-900/80 dark:ring-white/10">
-            {props.vote.listing.game?.system?.key ? (
+            {props.vote.report.game.system.key ? (
               <SystemIcon
-                systemKey={props.vote.listing.game.system.key}
-                name={props.vote.listing.game.system.name}
+                systemKey={props.vote.report.game.system.key}
+                name={props.vote.report.game.system.name}
                 size="md"
               />
             ) : (
@@ -51,17 +47,17 @@ function ProfileVoteCard(props: Props) {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="truncate font-semibold text-gray-900 transition-colors duration-200 group-hover:text-blue-600 dark:text-gray-100 dark:group-hover:text-blue-400">
-                  {props.vote.listing.game?.title}
+                  {props.vote.report.game.title}
                 </h3>
                 <p className="truncate text-sm text-gray-500 dark:text-gray-400">
-                  {deviceName || 'Unknown device'}
+                  {votedReportHardware(props.vote.report)}
                 </p>
               </div>
-              {props.vote.listing.performance ? (
+              {props.vote.report.performance ? (
                 <PerformanceBadge
-                  rank={props.vote.listing.performance.rank}
-                  label={props.vote.listing.performance.label}
-                  description={props.vote.listing.performance.description}
+                  rank={props.vote.report.performance.rank}
+                  label={props.vote.report.performance.label}
+                  description={props.vote.report.performance.description}
                   pill
                   className="hidden shrink-0 text-sm sm:block"
                 />
@@ -84,21 +80,21 @@ function ProfileVoteCard(props: Props) {
             )}
             <span>{props.vote.value ? 'Upvoted' : 'Downvoted'}</span>
           </Badge>
-          {props.vote.listing.emulator?.name ? (
+          {props.vote.report.emulator.name ? (
             <Badge
               variant="primary"
               size="sm"
               pill
               className="shadow-sm dark:bg-blue-900/40 dark:text-blue-200"
             >
-              {props.vote.listing.emulator.name}
+              {props.vote.report.emulator.name}
             </Badge>
           ) : null}
-          {props.vote.listing.performance ? (
+          {props.vote.report.performance ? (
             <PerformanceBadge
-              rank={props.vote.listing.performance.rank}
-              label={props.vote.listing.performance.label}
-              description={props.vote.listing.performance.description}
+              rank={props.vote.report.performance.rank}
+              label={props.vote.report.performance.label}
+              description={props.vote.report.performance.description}
               pill
               className="sm:hidden"
             />

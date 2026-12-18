@@ -117,14 +117,14 @@ export function HomeFeaturedContent() {
                 <div className="flex flex-col gap-1 mt-4">
                   <SuccessRateBar
                     rate={listing.successRate * 100}
-                    voteCount={listing._count.votes}
+                    voteCount={listing.totalVotes}
                     hideVoteCount={false}
                   />
                 </div>
                 <div className="flex items-center gap-4 mt-4 text-xs text-gray-500 dark:text-gray-400">
                   <span title="Votes" className="flex items-center gap-1">
                     <ThumbsUp className="inline w-4 h-4 text-blue-400" />
-                    {listing._count?.votes ?? 0} votes
+                    {listing.totalVotes} votes
                   </span>
                   <span title="Comments" className="flex items-center gap-1">
                     <MessageCircle className="inline w-4 h-4 text-indigo-400" />

@@ -4,7 +4,7 @@ import { PAGINATION, UI_CONSTANTS } from '@/data/constants'
 import { AdminTableParamsSchema } from '@/schemas/common'
 import { validateClientData } from '@/utils/client-validation'
 
-export type SortDirection = 'asc' | 'desc' | null
+type SortDirection = 'asc' | 'desc' | null
 
 export interface UseAdminTableOptions<TSortField extends string> {
   defaultLimit?: number
@@ -16,30 +16,25 @@ export interface UseAdminTableOptions<TSortField extends string> {
 }
 
 export interface UseAdminTableReturn<TSortField extends string> {
-  // Search state
   search: string
   setSearch: (search: string) => void
   handleSearchChange: (ev: ChangeEvent<HTMLInputElement>) => void
   debouncedSearch: string
   isSearching: boolean
 
-  // Pagination state
   page: number
   setPage: (page: number) => void
   limit: number
 
-  // Sorting state
   sortField: TSortField | null
   setSortField: (field: TSortField | null) => void
   sortDirection: SortDirection
   setSortDirection: (direction: SortDirection) => void
   handleSort: (field: string) => void
 
-  // Additional parameters
   additionalParams: Record<string, string>
   setAdditionalParam: (key: string, value: string) => void
 
-  // URL state management
   updateUrl: () => void
   resetFilters: () => void
 }
@@ -162,16 +157,12 @@ export function useAdminTable<TSortField extends string>(
     opts.defaultSortDirection,
   ])
 
-  // Update URL when state changes.
-  // Reads from current URL to preserve params managed by external code (e.g., modal userId).
-  // Only modifies standard table params and explicitly-managed additional params.
   const updateUrl = useCallback(() => {
     if (!enableUrlState) return
 
     const params = new URLSearchParams(window.location.search)
     const currentQuery = params.toString()
 
-    // Standard table params — always managed by this hook
     const setOrDelete = (key: string, value: string | null | undefined) => {
       if (value) params.set(key, value)
       else params.delete(key)
@@ -182,7 +173,6 @@ export function useAdminTable<TSortField extends string>(
     setOrDelete('sortField', sortField)
     setOrDelete('sortDirection', sortDirection)
 
-    // Only write additional params that were explicitly managed via setAdditionalParam
     for (const key of managedAdditionalKeysRef.current) {
       setOrDelete(key, additionalParams[key] || null)
     }
@@ -197,7 +187,6 @@ export function useAdminTable<TSortField extends string>(
     router.replace(url, { scroll: false })
   }, [enableUrlState, debouncedSearch, page, sortField, sortDirection, additionalParams, router])
 
-  // Update URL when relevant state changes
   useEffect(() => {
     if (enableUrlState) updateUrl()
   }, [debouncedSearch, page, sortField, sortDirection, additionalParams, enableUrlState, updateUrl])

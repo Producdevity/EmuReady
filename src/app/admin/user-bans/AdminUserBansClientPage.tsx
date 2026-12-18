@@ -106,7 +106,6 @@ function AdminUserBansClientPage() {
     if (queryBanUserId) router.replace('/admin/user-bans')
   }
 
-  // Get current user data to check permissions
   const currentUserQuery = api.users.me.useQuery(undefined, {
     enabled: !!clerkUser,
   })
@@ -327,16 +326,14 @@ function AdminUserBansClientPage() {
                     )}
                     {columnVisibility.isColumnVisible('user') && (
                       <td className="px-6 py-4 text-sm">
-                        <div>
-                          <div className="font-medium text-gray-900 dark:text-white">
-                            {ban.user.name || 'Unknown'}
-                          </div>
-                          <div className="text-gray-500 dark:text-gray-400 text-xs">
-                            {ban.user.email}
-                          </div>
-                          <div className="text-gray-500 dark:text-gray-400 text-xs">
-                            Role: {ban.user.role}
-                          </div>
+                        <div className="font-medium text-gray-900 dark:text-white">
+                          {ban.user.name || 'Unknown'}
+                        </div>
+                        <div className="text-gray-500 dark:text-gray-400 text-xs">
+                          {ban.user.email}
+                        </div>
+                        <div className="text-gray-500 dark:text-gray-400 text-xs">
+                          Role: {ban.user.role}
                         </div>
                       </td>
                     )}

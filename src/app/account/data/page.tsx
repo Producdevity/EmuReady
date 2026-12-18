@@ -30,12 +30,10 @@ export default function DataExportPage() {
         responseType: 'blob',
       })
 
-      // Get the filename from the Content-Disposition header
       const contentDisposition = response.headers['content-disposition']
       const filenameMatch = contentDisposition?.match(/filename="(.+)"/)
       const filename = filenameMatch ? filenameMatch[1] : 'emuready-data-export.json'
 
-      // Create blob and download
       const blob = new Blob([response.data], { type: 'application/json' })
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')

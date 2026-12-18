@@ -3,8 +3,6 @@ import { prisma } from '@/server/db'
 import { ApprovalStatus, Role } from '@orm'
 import { bookmarksRouter } from './bookmarks.router'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const mocks = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
   listing: { findUnique: vi.fn() },
@@ -22,7 +20,8 @@ const report = {
   createdAt: new Date(),
   status: ApprovalStatus.APPROVED,
   successRate: 0,
-  _count: { votes: 0, comments: 0 },
+  voteCount: 0,
+  _count: { comments: 0 },
   author: { id: userId, name: null, profileImage: null },
   game: {
     id: userId,

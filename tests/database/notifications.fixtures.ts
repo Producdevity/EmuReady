@@ -52,6 +52,13 @@ export function claimArgs(knownTypes: NotificationEventType[] = ALL_EVENT_TYPES)
 
 // Leases and due times set here are a day from now, not seconds: Prisma writes UTC, while the SQL
 // compares with now() in the database session's time zone.
+/** The worker schedules retries on the database clock, which can differ from this process's. */
+export async function databaseNow() {
+  const [row] = await db.$queryRaw<{ now: Date }[]>`SELECT now() AS now`
+  if (!row) throw new Error('The database returned no time')
+  return row.now.getTime()
+}
+
 export function daysAgo(days: number) {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000)
 }

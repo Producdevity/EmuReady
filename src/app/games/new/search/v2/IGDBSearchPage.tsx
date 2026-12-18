@@ -40,7 +40,6 @@ function IGDBSearchContent() {
   const searchParams = useSearchParams()
   const { user, isLoaded } = useUser()
 
-  // Get values directly from URL
   const urlQuery = searchParams.get('q') ?? ''
   const urlSystemId = searchParams.get('system') ?? ''
 
@@ -137,7 +136,6 @@ function IGDBSearchContent() {
 
   const handleGamePreview = useCallback(
     (game: BaseGameResult) => {
-      // The game from search results is already an IGDBGameResult
       const igdbGame = searchResults?.games.find((g) => g.id === game.id)
       if (igdbGame) {
         setSelectedGame(igdbGame)

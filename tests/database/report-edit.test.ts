@@ -6,6 +6,7 @@ import { coreRouter as handheldRouter } from '@/server/api/routers/listings/core
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
 import { coreRouter as pcRouter } from '@/server/api/routers/pcListings/core'
+import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, CustomFieldType, PcOs, Role, type User } from '@orm/client'
 import { getBackendPid, waitUntilBlockedBy } from './locks'
 import {
@@ -41,7 +42,7 @@ function context(user: User) {
         name: user.name,
         email: user.email,
         role: user.role,
-        permissions: [],
+        permissions: [PERMISSIONS.CREATE_LISTING],
         showNsfw: false,
       },
     },

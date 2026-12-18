@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Role } from '@orm'
 import { createAppRouterTRPCContext } from './trpc'
 
 const mocks = vi.hoisted(() => ({
@@ -9,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   rolePermissions: vi.fn(),
 }))
 
-vi.unmock('./trpc')
 vi.mock('@clerk/nextjs/server', () => ({ auth: mocks.auth }))
 vi.mock('@/server/db', () => ({
   prisma: {
@@ -23,7 +23,7 @@ function databaseUser() {
     id: 'database-user',
     email: 'person@example.com',
     name: 'person',
-    role: 'USER',
+    role: Role.USER,
     settings: { showNsfw: true },
   }
 }
@@ -84,7 +84,7 @@ describe('web session user synchronization', () => {
         data: expect.objectContaining({
           clerkId: 'user_authenticated',
           email: 'person@example.com',
-          role: 'USER',
+          role: Role.USER,
           settings: { create: {} },
         }),
       }),

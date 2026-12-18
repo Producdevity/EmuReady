@@ -85,32 +85,34 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">Banned User</h3>
           <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded">
-            <div className="grid grid-cols-2 gap-4">
+            <dl className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Name
-                </label>
-                <p className="text-sm text-gray-900 dark:text-white">
+                </dt>
+                <dd className="text-sm text-gray-900 dark:text-white">
                   {props.ban.user.name || 'Unknown'}
-                </p>
+                </dd>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Email
-                </label>
-                <p className="text-sm text-gray-900 dark:text-white">{props.ban.user.email}</p>
+                </dt>
+                <dd className="text-sm text-gray-900 dark:text-white">{props.ban.user.email}</dd>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Role
-                </label>
-                <Badge>{props.ban.user.role}</Badge>
+                </dt>
+                <dd>
+                  <Badge>{props.ban.user.role}</Badge>
+                </dd>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   User ID
-                </label>
-                <div className="flex items-center gap-2">
+                </dt>
+                <dd className="flex items-center gap-2">
                   <span className="text-sm font-mono text-gray-600 dark:text-gray-400">
                     {props.ban.user.id.slice(0, 8)}...
                   </span>
@@ -121,19 +123,19 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
                     onClick={() => copyToClipboard(props.ban.user.id, 'User ID')}
                     className={`p-1 h-6 w-6 ${copiedId === props.ban.user.id ? 'text-green-600' : ''}`}
                   />
-                </div>
+                </dd>
               </div>
               {props.ban.user.createdAt && (
                 <div className="col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Member Since
-                  </label>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                  </dt>
+                  <dd className="text-sm text-gray-600 dark:text-gray-400">
                     <LocalizedDate date={props.ban.user.createdAt} format="date" />
-                  </p>
+                  </dd>
                 </div>
               )}
-            </div>
+            </dl>
             <div className="mt-4 flex gap-2">
               <Button
                 size="sm"
@@ -152,44 +154,44 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">Ban Details</h3>
           <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <dl>
+              <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Reason
-              </label>
-              <p className="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 p-3 rounded">
+              </dt>
+              <dd className="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 p-3 rounded">
                 {props.ban.reason}
-              </p>
-            </div>
+              </dd>
+            </dl>
             {props.ban.notes && (
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <dl>
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Additional Notes
-                </label>
-                <p className="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 p-3 rounded">
+                </dt>
+                <dd className="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 p-3 rounded">
                   {props.ban.notes}
-                </p>
-              </div>
+                </dd>
+              </dl>
             )}
-            <div className="grid grid-cols-2 gap-4">
+            <dl className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Duration
-                </label>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
+                </dt>
+                <dd className="text-sm text-gray-600 dark:text-gray-400">
                   {props.ban.expiresAt ? 'Temporary' : 'Permanent'}
-                </p>
+                </dd>
               </div>
               {props.ban.expiresAt && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Expires On
-                  </label>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                  </dt>
+                  <dd className="text-sm text-gray-600 dark:text-gray-400">
                     <LocalizedDate date={props.ban.expiresAt} format="dateTime" />
-                  </p>
+                  </dd>
                 </div>
               )}
-            </div>
+            </dl>
           </div>
         </div>
 
@@ -291,52 +293,52 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
             Administrative Information
           </h3>
-          <div className="grid grid-cols-2 gap-4">
+          <dl className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Banned By
-              </label>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              </dt>
+              <dd className="text-sm text-gray-600 dark:text-gray-400">
                 {props.ban.bannedBy ? props.ban.bannedBy.name || 'Unknown' : 'Deleted account'}
-              </p>
+              </dd>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Banned On
-              </label>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              </dt>
+              <dd className="text-sm text-gray-600 dark:text-gray-400">
                 <LocalizedDate date={props.ban.bannedAt} format="dateTime" />
-              </p>
+              </dd>
             </div>
             {props.ban.unbannedBy && (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Unbanned By
-                  </label>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                  </dt>
+                  <dd className="text-sm text-gray-600 dark:text-gray-400">
                     {props.ban.unbannedBy.name || 'Unknown'}
-                  </p>
+                  </dd>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Unbanned On
-                  </label>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                  </dt>
+                  <dd className="text-sm text-gray-600 dark:text-gray-400">
                     {props.ban.unbannedAt ? (
                       <LocalizedDate date={props.ban.unbannedAt} format="dateTime" />
                     ) : (
                       'N/A'
                     )}
-                  </p>
+                  </dd>
                 </div>
               </>
             )}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Ban ID
-              </label>
-              <div className="flex items-center gap-2">
+              </dt>
+              <dd className="flex items-center gap-2">
                 <span className="text-sm font-mono text-gray-600 dark:text-gray-400">
                   {props.ban.id.slice(0, 8)}...
                 </span>
@@ -347,9 +349,9 @@ function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void
                   onClick={() => copyToClipboard(props.ban.id, 'Ban ID')}
                   className={`p-1 h-6 w-6 ${copiedId === props.ban.id ? 'text-green-600' : ''}`}
                 />
-              </div>
+              </dd>
             </div>
-          </div>
+          </dl>
         </div>
       </div>
 

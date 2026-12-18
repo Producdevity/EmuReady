@@ -1,4 +1,5 @@
 import { ResourceError } from '@/lib/errors'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { excludeUserIds } from '@/server/utils/user-block-filters'
@@ -41,7 +42,7 @@ const socialIncludes = {
   listingFeedItem: {
     id: true,
     createdAt: true,
-    author: { select: socialUserSelect },
+    author: { select: USER_PUBLIC_IDENTITY_SELECT },
     game: {
       select: { title: true, system: { select: { id: true, name: true, key: true } } },
     },
@@ -55,7 +56,7 @@ const socialIncludes = {
   pcListingFeedItem: {
     id: true,
     createdAt: true,
-    author: { select: socialUserSelect },
+    author: { select: USER_PUBLIC_IDENTITY_SELECT },
     game: {
       select: { title: true, system: { select: { id: true, name: true, key: true } } },
     },
@@ -489,7 +490,7 @@ export class SocialRepository extends BaseRepository {
 
     const hiddenFilter = excludeUserIds(await this.blocks.hiddenUserIds(currentUserId))
     const activityFilter = {
-      author: { settings: { showActivityInFeed: true } },
+      author: { is: { NOT: { settings: { showActivityInFeed: false } } } },
       ...(hiddenFilter ? { AND: [{ authorId: hiddenFilter }] } : {}),
     }
 

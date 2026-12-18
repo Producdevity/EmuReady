@@ -1,3 +1,4 @@
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import type { Prisma } from '@orm/client'
 
 const reportSelect = {
@@ -45,8 +46,8 @@ export function mapPcReport(
     systemName: report.game.system.name,
     emulatorName: report.emulator.name,
     hardwareLabel: [
-      `${report.cpu.brand.name} ${report.cpu.modelName}`,
-      report.gpu ? `${report.gpu.brand.name} ${report.gpu.modelName}` : 'Integrated graphics',
+      brandedName(report.cpu),
+      graphicsLabel(report.gpu),
       `${report.memorySize} GB RAM`,
     ].join(' · '),
   }

@@ -56,17 +56,14 @@ function DevicesPage() {
   const devices = useMemo(() => devicesQuery.data?.devices ?? [], [devicesQuery.data?.devices])
   const pagination = devicesQuery.data?.pagination
 
-  // Get deviceId from URL params
   const deviceIdFromUrl = searchParams.get('deviceId')
   const modalOpen = !!deviceIdFromUrl
 
-  // Check if device is in current page
   const deviceInCurrentPage = useMemo(
     () => devices.find((d) => d.id === deviceIdFromUrl),
     [devices, deviceIdFromUrl],
   )
 
-  // Fetch single device if it's in URL but not in current page
   const singleDeviceQuery = api.devices.byId.useQuery(
     { id: deviceIdFromUrl ?? '' },
     {
@@ -88,14 +85,12 @@ function DevicesPage() {
       : null)
 
   const openModal = (device: DeviceData) => {
-    // Update URL with device ID
     const params = new URLSearchParams(searchParams.toString())
     params.set('deviceId', device.id)
     router.replace(`/devices?${params.toString()}`)
   }
 
   const closeModal = () => {
-    // Remove deviceId from URL
     const params = new URLSearchParams(searchParams.toString())
     params.delete('deviceId')
     const query = params.toString()

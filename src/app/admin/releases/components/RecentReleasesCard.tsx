@@ -7,6 +7,7 @@ import { Button, LoadingSpinner, useConfirmDialog, Badge, DeleteButton } from '@
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { formatters, getLocale } from '@/utils/date'
+import getErrorMessage from '@/utils/getErrorMessage'
 import { bytesToHuman } from '@/utils/text'
 
 export default function RecentReleasesCard() {
@@ -21,13 +22,22 @@ export default function RecentReleasesCard() {
       await utils.adminReleases.list.invalidate({})
     },
   })
-  const publishLatest = api.adminReleases.publishLatest.useMutation()
+  const publishLatest = api.adminReleases.publishLatest.useMutation({
+    onSuccess: () => toast.success('latest.json updated'),
+    onError: (error) => toast.error(`Failed to publish: ${getErrorMessage(error)}`),
+  })
 
-  const copyToClipboard = async (text: string, label: string, id: string) => {
-    await navigator.clipboard.writeText(text)
-    toast.success(`${label} copied`)
-    setCopiedId(id)
-    setTimeout(() => setCopiedId(null), 2000)
+  const copyToClipboard = (text: string, label: string, id: string) => {
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        toast.success(`${label} copied`)
+        setCopiedId(id)
+        setTimeout(() => setCopiedId(null), 2000)
+      })
+      .catch((error) => {
+        toast.error(`Failed to copy ${label}: ${getErrorMessage(error)}`)
+      })
   }
 
   return (
@@ -80,18 +90,7 @@ export default function RecentReleasesCard() {
                         variant="outline"
                         size="sm"
                         icon={Rocket}
-                        onClick={() =>
-                          publishLatest
-                            .mutateAsync({
-                              channel: r.channel as 'stable' | 'beta',
-                              versionCode: r.versionCode,
-                              versionName: r.versionName,
-                              fileKey: r.fileKey,
-                              fileSha256: r.fileSha256,
-                              sizeBytes: Number(r.sizeBytes),
-                            })
-                            .catch(console.error)
-                        }
+                        onClick={() => publishLatest.mutate({ id: r.id })}
                         isLoading={publishLatest.isPending}
                       >
                         Publish
@@ -101,21 +100,33 @@ export default function RecentReleasesCard() {
                         onClick={async () => {
                           const ok = await confirm({
                             title: 'Delete release',
-                            description:
-                              'This will remove the release and its download logs. The APK in R2 is not deleted.',
+                            description: 'This will remove the release and its download logs.',
                             confirmText: 'Delete',
                           })
                           if (!ok) return
-                          await deleteMutation.mutateAsync({ id: r.id })
-                          const alsoDelete = await confirm({
+                          const deleteFile = await confirm({
                             title: 'Also delete file from R2?',
                             description:
                               'Optional: Remove the APK object from Cloudflare R2. This cannot be undone.',
                             confirmText: 'Delete file from R2',
                           })
-                          if (alsoDelete) {
-                            await deleteMutation.mutateAsync({ id: r.id, deleteFromR2: true })
-                            toast.success('File deleted from R2')
+                          try {
+                            const result = await deleteMutation.mutateAsync({
+                              id: r.id,
+                              deleteFile,
+                            })
+                            toast.success('Release deleted')
+                            if (deleteFile) {
+                              if (result.fileDeleted) toast.success('File deleted from R2')
+                              else toast.error('The file could not be deleted from R2')
+                            }
+                            if (result.latestRepublished === false) {
+                              toast.warning(
+                                'latest.json could not be updated and may still point to the deleted release',
+                              )
+                            }
+                          } catch (error) {
+                            toast.error(`Failed to delete release: ${getErrorMessage(error)}`)
                           }
                         }}
                         isLoading={deleteMutation.isPending}
@@ -130,12 +141,12 @@ export default function RecentReleasesCard() {
                   </div>
 
                   {isExpanded && (
-                    <div className="mt-4 pt-4 border-t space-y-3">
+                    <dl className="mt-4 pt-4 border-t space-y-3">
                       <div>
-                        <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
+                        <dt className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
                           File Key
-                        </label>
-                        <div className="flex items-center gap-2">
+                        </dt>
+                        <dd className="flex items-center gap-2">
                           <code className="flex-1 text-xs bg-gray-100 dark:bg-gray-900 px-3 py-1.5 rounded font-mono break-all">
                             {r.fileKey}
                           </code>
@@ -145,14 +156,14 @@ export default function RecentReleasesCard() {
                             icon={copiedId === `key-${r.id}` ? Check : Copy}
                             onClick={() => copyToClipboard(r.fileKey, 'Key', `key-${r.id}`)}
                           />
-                        </div>
+                        </dd>
                       </div>
 
                       <div>
-                        <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
+                        <dt className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
                           SHA-256
-                        </label>
-                        <div className="flex items-center gap-2">
+                        </dt>
+                        <dd className="flex items-center gap-2">
                           <code className="flex-1 text-xs bg-gray-100 dark:bg-gray-900 px-3 py-1.5 rounded font-mono break-all">
                             {r.fileSha256}
                           </code>
@@ -162,14 +173,14 @@ export default function RecentReleasesCard() {
                             icon={copiedId === `sha-${r.id}` ? Check : Copy}
                             onClick={() => copyToClipboard(r.fileSha256, 'SHA-256', `sha-${r.id}`)}
                           />
-                        </div>
+                        </dd>
                       </div>
 
                       <div>
-                        <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
+                        <dt className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
                           CDN URL
-                        </label>
-                        <div className="flex items-center gap-2">
+                        </dt>
+                        <dd className="flex items-center gap-2">
                           <code className="flex-1 text-xs bg-gray-100 dark:bg-gray-900 px-3 py-1.5 rounded font-mono break-all">
                             {process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL
                               ? `${process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL}/${r.fileKey}`
@@ -187,9 +198,9 @@ export default function RecentReleasesCard() {
                             }}
                             disabled={!process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL}
                           />
-                        </div>
+                        </dd>
                       </div>
-                    </div>
+                    </dl>
                   )}
                 </div>
               )
