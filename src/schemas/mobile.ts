@@ -530,10 +530,6 @@ export const VerifyListingSchema = z.object({
   notes: z.string().optional(),
 })
 
-export const RemoveVerificationSchema = z.object({
-  verificationId: z.uuid(),
-})
-
 export const GetListingVerificationsSchema = z.object({
   listingId: z.uuid(),
 })

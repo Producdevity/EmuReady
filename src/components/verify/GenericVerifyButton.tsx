@@ -60,7 +60,7 @@ export default function GenericVerifyButton(props: Props) {
     },
   })
 
-  const unverifyListingMutation = api.listings.unverifyListing.useMutation({
+  const removeHandheldVerificationMutation = api.listings.removeVerification.useMutation({
     onSuccess: () => {
       toast.success('Verification removed')
       setIsUnverifyDialogOpen(false)
@@ -83,7 +83,7 @@ export default function GenericVerifyButton(props: Props) {
     },
   })
 
-  const removeVerificationMutation = api.pcListings.removeVerification.useMutation({
+  const removePcVerificationMutation = api.pcListings.removeVerification.useMutation({
     onSuccess: () => {
       toast.success('Verification removed')
       setIsUnverifyDialogOpen(false)
@@ -108,11 +108,10 @@ export default function GenericVerifyButton(props: Props) {
   }
 
   const handleUnverify = () => {
-    if (!isPcListing) {
-      return unverifyListingMutation.mutate({ listingId: props.listingId })
-    }
     if (!props.verificationId) return
-    removeVerificationMutation.mutate({ verificationId: props.verificationId })
+    const input = { verificationId: props.verificationId }
+    if (isPcListing) return removePcVerificationMutation.mutate(input)
+    removeHandheldVerificationMutation.mutate(input)
   }
 
   if (!currentUserQuery.data) return null
@@ -124,8 +123,8 @@ export default function GenericVerifyButton(props: Props) {
   if (!roleIncludesRole(currentUserQuery.data.role, Role.DEVELOPER)) return null
 
   const isLoading = isPcListing
-    ? verifyPcListingMutation.isPending || removeVerificationMutation.isPending
-    : verifyListingMutation.isPending || unverifyListingMutation.isPending
+    ? verifyPcListingMutation.isPending || removePcVerificationMutation.isPending
+    : verifyListingMutation.isPending || removeHandheldVerificationMutation.isPending
 
   if (props.isAlreadyVerified) {
     return (

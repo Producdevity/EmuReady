@@ -237,10 +237,6 @@ export const CreatePcListingCommentSchema = CreatePcCommentSchema.extend({
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
 })
 
-export const RemovePcListingVerificationSchema = z.object({
-  verificationId: z.uuid(),
-})
-
 export const GetPcListingVerificationsSchema = z.object({
   pcListingId: z.uuid(),
 })

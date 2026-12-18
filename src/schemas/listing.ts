@@ -138,11 +138,6 @@ export const VerifyListingSchema = z.object({
   notes: z.string().nullable().optional(),
 })
 
-export const UnverifyListingSchema = z.object({
-  listingId: z.uuid(),
-  notes: z.string().nullable().optional(),
-})
-
 export const GetAllListingsAdminSchema = z
   .object({
     page: z.number().int().positive().default(1),

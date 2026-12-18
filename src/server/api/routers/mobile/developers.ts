@@ -2,13 +2,13 @@ import { toHandheldVerification } from '@/features/reports/developer-verificatio
 import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
 import {
   MobileDeveloperVerificationSchema,
+  RemoveDeveloperVerificationSchema,
   VerificationRemovedSchema,
 } from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import {
   GetListingVerificationsSchema,
   GetMyVerificationsSchema,
   IsVerifiedDeveloperSchema,
-  RemoveVerificationSchema,
   VerifyListingSchema,
 } from '@/schemas/mobile'
 import {
@@ -62,7 +62,7 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
    * Remove a verification
    */
   removeVerification: mobileDeveloperProcedure
-    .input(RemoveVerificationSchema)
+    .input(RemoveDeveloperVerificationSchema)
     .output(VerificationRemovedSchema)
     .mutation(async ({ ctx, input }) => {
       await createDeveloperVerificationService(ctx.prisma).unverify({

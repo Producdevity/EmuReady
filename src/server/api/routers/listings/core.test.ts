@@ -13,6 +13,7 @@ vi.mock('@/features/reports/developer-verification/server/developer-verification
 const USER_ID = '00000000-0000-4000-a000-000000000001'
 const AUTHOR_ID = '00000000-0000-4000-a000-000000000002'
 const LISTING_ID = '00000000-0000-4000-a000-000000000010'
+const VERIFICATION_ID = '00000000-0000-4000-8000-0000000000aa'
 
 function createCaller(role: Role) {
   return {
@@ -78,16 +79,17 @@ describe('handheld report core router', () => {
       expect(developerVerification.verify).not.toHaveBeenCalled()
     })
 
-    it('unverifies the caller verification for the report', async () => {
+    it('removes a verification by its id', async () => {
       developerVerification.unverify.mockResolvedValue(verification)
       const { caller } = createCaller(Role.DEVELOPER)
 
-      const result = await caller.unverifyListing({ listingId: LISTING_ID })
+      const result = await caller.removeVerification({ verificationId: VERIFICATION_ID })
 
       expect(developerVerification.unverify).toHaveBeenCalledWith({
         reportType: 'handheld',
-        reportId: LISTING_ID,
+        verificationId: VERIFICATION_ID,
         actorId: USER_ID,
+        requestingUserRole: Role.DEVELOPER,
       })
       expect(result).toEqual({ message: 'Verification removed successfully' })
     })

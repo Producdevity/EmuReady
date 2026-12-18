@@ -95,13 +95,7 @@ describe('PC report router', () => {
         actorId: USER_ID,
         requestingUserRole: Role.DEVELOPER,
       })
-      expect(result).toEqual({
-        id: 'verification-1',
-        pcListingId: LISTING_ID,
-        verifiedBy: USER_ID,
-        verifiedAt: verification.verifiedAt,
-        notes: 'Runs well',
-      })
+      expect(result).toEqual({ message: 'Verification removed successfully' })
     })
   })
 

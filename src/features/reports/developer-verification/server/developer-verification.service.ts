@@ -18,10 +18,12 @@ interface VerifyInput {
   notes?: string | null
 }
 
-// By report, the actor removes their own verification. By id, moderators may remove anyone's.
-type UnverifyInput = { reportType: ListingType; actorId: string } & (
-  { reportId: string } | { verificationId: string; requestingUserRole: Role }
-)
+interface UnverifyInput {
+  reportType: ListingType
+  verificationId: string
+  actorId: string
+  requestingUserRole: Role
+}
 
 function contribution(history: Pick<TrustActionLog, 'weight'>[]) {
   return history.reduce((total, entry) => total + entry.weight, 0)
@@ -70,17 +72,9 @@ export class DeveloperVerificationService {
 
   async unverify(input: UnverifyInput) {
     return this.repository.transaction(async (repository) => {
-      const verification =
-        'verificationId' in input
-          ? await repository.find(input.reportType, input.verificationId)
-          : await repository.findByDeveloper({
-              reportType: input.reportType,
-              reportId: input.reportId,
-              developerId: input.actorId,
-            })
+      const verification = await repository.find(input.reportType, input.verificationId)
       if (!verification) return ResourceError.verification.notFound()
-      const moderatorOverride = 'verificationId' in input && isModerator(input.requestingUserRole)
-      if (verification.verifiedBy !== input.actorId && !moderatorOverride) {
+      if (verification.verifiedBy !== input.actorId && !isModerator(input.requestingUserRole)) {
         return ResourceError.verification.canOnlyRemoveOwn()
       }
       await repository.delete(input.reportType, verification.id)

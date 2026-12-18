@@ -4,7 +4,8 @@ import { toPcVerification } from '@/features/reports/developer-verification/serv
 import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
 import {
   PcDeveloperVerificationSchema,
-  RemovedPcDeveloperVerificationSchema,
+  RemoveDeveloperVerificationSchema,
+  VerificationRemovedSchema,
 } from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import {
@@ -41,7 +42,6 @@ import {
   GetPcListingVerificationsSchema,
   GetPcListingsSchema,
   GetPcPresetsSchema,
-  RemovePcListingVerificationSchema,
   UpdatePcListingUserSchema,
   UpdatePcPresetSchema,
   VerifyPcListingAdminSchema,
@@ -185,16 +185,16 @@ export const coreRouter = createTRPCRouter({
     }),
 
   removeVerification: protectedProcedure
-    .input(RemovePcListingVerificationSchema)
-    .output(RemovedPcDeveloperVerificationSchema)
+    .input(RemoveDeveloperVerificationSchema)
+    .output(VerificationRemovedSchema)
     .mutation(async ({ ctx, input }) => {
-      const verification = await createDeveloperVerificationService(ctx.prisma).unverify({
+      await createDeveloperVerificationService(ctx.prisma).unverify({
         reportType: 'pc',
         verificationId: input.verificationId,
         actorId: ctx.session.user.id,
         requestingUserRole: ctx.session.user.role,
       })
-      return toPcVerification(verification)
+      return { message: 'Verification removed successfully' }
     }),
 
   getVerifications: publicProcedure

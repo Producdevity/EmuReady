@@ -4,6 +4,7 @@ import { toHandheldVerification } from '@/features/reports/developer-verificatio
 import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
 import {
   HandheldDeveloperVerificationSchema,
+  RemoveDeveloperVerificationSchema,
   VerificationRemovedSchema,
 } from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
@@ -33,7 +34,6 @@ import {
   GetListingByIdSchema,
   GetListingForUserEditSchema,
   GetListingsSchema,
-  UnverifyListingSchema,
   UpdateListingUserSchema,
   VerifyListingSchema,
 } from '@/schemas/listing'
@@ -158,14 +158,15 @@ export const coreRouter = createTRPCRouter({
       return toHandheldVerification(verification)
     }),
 
-  unverifyListing: protectedProcedure
-    .input(UnverifyListingSchema)
+  removeVerification: protectedProcedure
+    .input(RemoveDeveloperVerificationSchema)
     .output(VerificationRemovedSchema)
     .mutation(async ({ ctx, input }) => {
       await createDeveloperVerificationService(ctx.prisma).unverify({
         reportType: 'handheld',
-        reportId: input.listingId,
+        verificationId: input.verificationId,
         actorId: ctx.session.user.id,
+        requestingUserRole: ctx.session.user.role,
       })
       return { message: 'Verification removed successfully' }
     }),
