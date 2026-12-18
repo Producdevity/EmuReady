@@ -87,6 +87,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Unused code
+        run: pnpm knip
+
       - name: Type-check
         run: pnpm types
 

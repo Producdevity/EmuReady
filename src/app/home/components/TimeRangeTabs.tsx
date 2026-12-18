@@ -4,12 +4,12 @@ import { cn } from '@/lib/utils'
 
 export type TimeRangeId = 'allTime' | 'thisMonth' | 'thisWeek'
 
-export interface TimeRangeTab {
+interface TimeRangeTab {
   id: TimeRangeId
   label: string
 }
 
-export const TIME_RANGE_TABS: readonly TimeRangeTab[] = [
+const TIME_RANGE_TABS: readonly TimeRangeTab[] = [
   { id: 'allTime', label: 'All Time' },
   { id: 'thisMonth', label: 'This Month' },
   { id: 'thisWeek', label: 'This Week' },

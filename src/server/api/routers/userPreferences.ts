@@ -31,5 +31,3 @@ export const userPreferencesRouter = createTRPCRouter({
       return repository.bulkUpdateSocs(ctx.session.user.id, input.socIds)
     }),
 })
-
-export default userPreferencesRouter

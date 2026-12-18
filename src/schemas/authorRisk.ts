@@ -21,7 +21,7 @@ const RiskSignalTypeSchema = z.enum([
   RISK_SIGNAL_TYPES.PREVIOUSLY_REJECTED,
 ])
 
-export const AuthorRiskSignalSchema = z.object({
+const AuthorRiskSignalSchema = z.object({
   type: RiskSignalTypeSchema,
   severity: Severity,
   label: z.string(),

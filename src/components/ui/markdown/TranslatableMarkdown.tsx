@@ -109,5 +109,3 @@ export function TranslatableMarkdown(props: Props) {
     </div>
   )
 }
-
-export default TranslatableMarkdown

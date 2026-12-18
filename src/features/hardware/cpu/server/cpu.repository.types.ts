@@ -11,7 +11,6 @@ export type {
   CpuDeleteGuardRecord,
   CpuDetailRecord,
   CpuMobileListRecord,
-  CpuMobilePcListingRecord,
   CpuModelNameConflictRecord,
   CpuSummaryRecord,
 } from './persistence/cpu.prisma'

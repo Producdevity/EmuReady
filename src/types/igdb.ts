@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const IGDBImageSchema = z.object({
+const IGDBImageSchema = z.object({
   id: z.number(),
   height: z.number(),
   width: z.number(),
@@ -15,7 +15,7 @@ export const IGDBPlatformSchema = z.object({
   category: z.number().optional(),
 })
 
-export const IGDBNamedResourceSchema = z.object({
+const IGDBNamedResourceSchema = z.object({
   id: z.number(),
   name: z.string(),
 })

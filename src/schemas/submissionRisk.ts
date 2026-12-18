@@ -22,7 +22,7 @@ const SubmissionRiskSignalTypeSchema = z.enum([
 
 export const ReviewRiskFilterSchema = z.enum([REVIEW_RISK_FILTERS.ALL, REVIEW_RISK_FILTERS.RISKY])
 
-export const SubmissionRiskSignalSchema = z.object({
+const SubmissionRiskSignalSchema = z.object({
   type: SubmissionRiskSignalTypeSchema,
   severity: Severity,
   label: z.string(),

@@ -4,7 +4,7 @@ import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { Role } from '@orm'
 
-export const UserSortField = z.enum([
+const UserSortField = z.enum([
   'name',
   'email',
   'role',
@@ -29,21 +29,17 @@ export const GetAllUsersSchema = z
 
 const UserByIdBaseSchema = z.object({
   userId: z.uuid(),
-  // Pagination for listings
   listingsPage: z.number().int().min(1).default(1),
   listingsLimit: z.number().int().min(1).max(50).default(12),
   listingsSearch: z.string().optional(),
   listingsDevice: z.string().optional(),
   listingsEmulator: z.string().optional(),
-  // Pagination for PC listings
   pcListingsPage: z.number().int().min(1).default(1),
   pcListingsLimit: z.number().int().min(1).max(50).default(12),
   pcListingsSearch: z.string().optional(),
-  // Pagination for votes
   votesPage: z.number().int().min(1).default(1),
   votesLimit: z.number().int().min(1).max(50).default(12),
   votesSearch: z.string().optional(),
-  // Pagination for trust actions
   trustActionsPage: z.number().int().min(1).default(1),
   trustActionsLimit: z.number().int().min(1).max(50).default(10),
 })

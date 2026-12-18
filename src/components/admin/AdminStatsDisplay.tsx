@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
-export interface AdminStatItem {
+interface AdminStatItem {
   label: string
   value?: number
   color:

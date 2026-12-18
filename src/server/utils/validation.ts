@@ -17,7 +17,7 @@ export function validateData<T>(schema: ZodType<T>, data: unknown, options?: Val
   }
 }
 
-export function formatZodError(error: z.ZodError): string {
+function formatZodError(error: z.ZodError): string {
   const messages = error.issues.map((err) => {
     const path = err.path.join('.')
     const prefix = path ? `${path}: ` : ''

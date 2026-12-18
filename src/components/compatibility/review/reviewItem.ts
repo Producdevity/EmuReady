@@ -36,7 +36,7 @@ export interface CompatibilityReportReviewPerformance {
   description: string | null
 }
 
-export interface HardwareBrandModel {
+interface HardwareBrandModel {
   brand: { name: string }
   modelName: string
 }
@@ -76,11 +76,11 @@ interface CompatibilityReportReviewSourceBase {
   submissionRiskProfile?: SubmissionRiskProfile | null
 }
 
-export interface DeviceCompatibilityReportReviewSource extends CompatibilityReportReviewSourceBase {
+interface DeviceCompatibilityReportReviewSource extends CompatibilityReportReviewSourceBase {
   device: HardwareBrandModel
 }
 
-export interface PcCompatibilityReportReviewSource extends CompatibilityReportReviewSourceBase {
+interface PcCompatibilityReportReviewSource extends CompatibilityReportReviewSourceBase {
   cpu: HardwareBrandModel
   gpu?: HardwareBrandModel | null
 }
@@ -114,7 +114,7 @@ function toBaseReviewItem(source: CompatibilityReportReviewSourceBase) {
   }
 }
 
-export function toDeviceCompatibilityReviewItem(
+function toDeviceCompatibilityReviewItem(
   source: DeviceCompatibilityReportReviewSource,
 ): CompatibilityReportReviewItem {
   return {
@@ -123,7 +123,7 @@ export function toDeviceCompatibilityReviewItem(
   }
 }
 
-export function toPcCompatibilityReviewItem(
+function toPcCompatibilityReviewItem(
   source: PcCompatibilityReportReviewSource,
 ): CompatibilityReportReviewItem {
   return {

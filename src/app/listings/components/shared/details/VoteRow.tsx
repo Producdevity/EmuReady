@@ -5,7 +5,7 @@ import { AdminUserLink } from './AdminUserLink'
 import { VoteDirectionIcon } from './VoteDirectionIcon'
 
 type ModeratorInfo = NonNullable<RouterOutput['listings']['moderatorInfo']>
-export type VoteEntry = ModeratorInfo['votes'][number]
+type VoteEntry = ModeratorInfo['votes'][number]
 
 interface Props {
   vote: VoteEntry

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const TimeRangeSchema = z.enum(['24h', '48h', '7d'])
+const TimeRangeSchema = z.enum(['24h', '48h', '7d'])
 export type TimeRange = z.infer<typeof TimeRangeSchema>
 
 export const ActivityQuerySchema = z.object({
