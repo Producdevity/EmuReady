@@ -11,6 +11,7 @@ import storageKeys from '@/data/storageKeys'
 import { useAdminFilters } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { PcOs } from '@orm'
 
 type PcReport = RouterOutput['pcListings']['getAll']['pcListings'][number]
@@ -40,18 +41,13 @@ const HARDWARE_COLUMNS: ReportHardwareColumn<PcReport, PcHardwareSortField>[] = 
     key: 'cpu',
     label: 'CPU',
     sortField: 'cpu',
-    render: (report) => (
-      <span className="font-medium">
-        {report.cpu.brand.name} {report.cpu.modelName}
-      </span>
-    ),
+    render: (report) => <span className="font-medium">{brandedName(report.cpu)}</span>,
   },
   {
     key: 'gpu',
     label: 'GPU',
     sortField: 'gpu',
-    render: (report) =>
-      report.gpu ? `${report.gpu.brand.name} ${report.gpu.modelName}` : 'Integrated Graphics',
+    render: (report) => graphicsLabel(report.gpu),
   },
   {
     key: 'memory',

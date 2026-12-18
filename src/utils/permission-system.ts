@@ -1,6 +1,5 @@
 import { type Maybe } from '@/types/utils'
 import { Role } from '@orm'
-import type { TRPCContext } from '@/server/api/trpc'
 
 export function hasPermission(
   userPermissions: string[] | undefined | null,
@@ -18,10 +17,6 @@ export function hasAllPermissions(
   if (!userPermissions || userPermissions.length === 0) return false
 
   return requiredPermissions.every((permission) => userPermissions.includes(permission))
-}
-
-export function hasPermissionInContext(ctx: TRPCContext, requiredPermission: string): boolean {
-  return hasPermission(ctx.session?.user?.permissions, requiredPermission)
 }
 
 export const PERMISSIONS = {

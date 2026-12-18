@@ -1,3 +1,8 @@
+import { canReviewAnyReport } from '@/features/reports/approval/server/report-approval.policy'
+import {
+  ANONYMOUS_VIEWER,
+  type ReportViewer,
+} from '@/features/reports/server/report-visibility.policy'
 import { ResourceError } from '@/lib/errors'
 import { DevicesRepository } from '@/server/repositories/devices.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
@@ -8,8 +13,7 @@ import {
   MINIMUM_DEVICE_LISTINGS,
   type ScoringListingWithMetadata,
 } from '@/server/utils/compatibility-scoring'
-import { hasRolePermission } from '@/utils/permissions'
-import { Role, type PrismaClient } from '@orm/client'
+import { type PrismaClient } from '@orm/client'
 import type {
   DeviceCompatibilityResponse,
   EmulatorCompatibility,
@@ -27,8 +31,7 @@ export interface GetDeviceCompatibilityInput {
 
 export interface GetDeviceCompatibilityContext {
   prisma: PrismaClient
-  userRole?: Role
-  userId?: string
+  viewer?: ReportViewer
 }
 
 const CATALOG_COMPATIBILITY_CACHE_SECONDS = 900
@@ -50,8 +53,10 @@ export async function getDeviceCompatibility(
   if (!device) throw ResourceError.device.notFound()
 
   const systemKey = input.systemIds ? [...input.systemIds].sort().join(',') : 'all'
-  const visibilityBucket =
-    ctx.userRole && hasRolePermission(ctx.userRole, Role.MODERATOR) ? 'moderator' : 'public'
+  const isReviewer = ctx.viewer ? canReviewAnyReport(ctx.viewer) : false
+  // Scores are cached per audience, so non-reviewers all get the anonymous view.
+  const scoringViewer = isReviewer && ctx.viewer ? ctx.viewer : ANONYMOUS_VIEWER
+  const visibilityBucket = isReviewer ? 'reviewer' : 'public'
   const cacheKey = `device:${device.id}:systems:${systemKey}:breakdown:${input.includeEmulatorBreakdown ?? true}:min:${input.minListingCount ?? 1}:soc:${device.socId ?? 'none'}:visibility:${visibilityBucket}`
 
   const cached = catalogCompatibilityCache.get(cacheKey)
@@ -59,7 +64,7 @@ export async function getDeviceCompatibility(
 
   const deviceListings = await listingsRepo.getDeviceCompatibilityData(device.id, {
     systemIds: input.systemIds,
-    userRole: ctx.userRole,
+    viewer: scoringViewer,
   })
 
   if (deviceListings.length === 0) {
@@ -118,7 +123,7 @@ export async function getDeviceCompatibility(
   if (device.socId && systemsNeedingFallback.length > 0) {
     const socListings = await listingsRepo.getSocCompatibilityData(device.socId, device.id, {
       systemIds: systemsNeedingFallback.map((s) => s.system.id),
-      userRole: ctx.userRole,
+      viewer: scoringViewer,
     })
 
     if (socListings.length > 0) {

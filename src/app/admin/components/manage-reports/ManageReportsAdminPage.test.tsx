@@ -4,10 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminListingsClientPage from '@/app/admin/listings/AdminListingsClientPage'
 import AdminPcListingsClientPage from '@/app/admin/pc-listings/AdminPcListingsClientPage'
 import { ConfirmDialogProvider } from '@/components/ui'
+import toast from '@/lib/toast'
 import { createApiWrapper } from '@/test/api'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs } from '@orm'
 
+vi.mock('@/lib/toast', () => ({
+  default: { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() },
+}))
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -81,6 +85,8 @@ describe.each(kinds)('$kind report management', (kind) => {
       pagination: { total: 1, pages: 1, page: 1, limit: 20 },
     })
     remove.mockReset().mockReturnValue({ id: reportId })
+    vi.mocked(toast.success).mockClear()
+    vi.mocked(toast.error).mockClear()
   })
 
   function renderPage() {
@@ -128,6 +134,40 @@ describe.each(kinds)('$kind report management', (kind) => {
     await user.click(await screen.findByRole('button', { name: 'Confirm' }))
 
     await waitFor(() => expect(remove).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Compatibility Report deleted'))
+  })
+
+  it('tells the moderator when a delete fails', async () => {
+    const user = userEvent.setup()
+    remove.mockImplementation(() => {
+      throw new Error('Report is locked')
+    })
+    renderPage()
+    await screen.findByText('Test Game')
+
+    await user.click(screen.getByRole('button', { name: 'Delete Compatibility Report' }))
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Failed to delete the Compatibility Report: Report is locked',
+      ),
+    )
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('searches only once typing has paused', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Test Game')
+
+    await user.type(screen.getByPlaceholderText('Search reports, games, or authors...'), 'Zelda')
+
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'Zelda' })),
+    )
+    const searches = list.mock.calls.map(([input]) => (input as { search?: string }).search)
+    expect(searches.filter((search) => search && search !== 'Zelda')).toEqual([])
   })
 
   it('shows the emulator filter from the address and can clear it', async () => {

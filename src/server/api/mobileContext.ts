@@ -8,7 +8,7 @@ import { AppError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { ApiAccessService } from '@/server/services/api-access.service'
 import { type Nullable } from '@/types/utils'
-import { hasPermissionInContext, PERMISSIONS } from '@/utils/permission-system'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm/client'
 import type { ApiKeyWithUser } from '@/server/repositories/api-keys.repository'
@@ -262,11 +262,12 @@ export const mobileDeveloperProcedure = mt.procedure
 
 export function mobilePermissionProcedure(requiredPermission: string) {
   return mobileProtectedProcedure.use(({ ctx, next }) => {
-    return hasPermissionInContext(ctx, requiredPermission)
+    return hasPermission(ctx.session.user.permissions, requiredPermission)
       ? next({ ctx: { ...ctx, session: { ...ctx.session, user: ctx.session.user } } })
       : AppError.insufficientPermissions(requiredPermission)
   })
 }
+export const mobileCreateListingProcedure = mobilePermissionProcedure(PERMISSIONS.CREATE_LISTING)
 export const mobileApproveListingsProcedure = mobilePermissionProcedure(
   PERMISSIONS.APPROVE_LISTINGS,
 )

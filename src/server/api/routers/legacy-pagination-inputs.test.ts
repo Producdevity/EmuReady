@@ -280,16 +280,8 @@ describe('legacy pagination forwarding', () => {
     )
   })
 
-  it('preserves effective offset precedence and page-zero normalization for emulators', async () => {
+  it('lets page win over offset for emulators', async () => {
     await emulators.get({ offset: 7, page: 2, limit: 5 })
-    expect(models.emulator.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ skip: 5, take: 5 }),
-    )
-    await emulators.get({ offset: 7, page: 0, limit: 5 })
-    expect(models.emulator.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ skip: 7, take: 5 }),
-    )
-    await emulators.get({ offset: -7, page: 2, limit: 5 })
     expect(models.emulator.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({ skip: 5, take: 5 }),
     )
@@ -297,10 +289,17 @@ describe('legacy pagination forwarding', () => {
     expect(models.emulator.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({ skip: 2_147_483_648, take: 5 }),
     )
-    await emulators.get({ page: 1, limit: -5 })
-    expect(models.emulator.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ skip: -0, take: -5 }),
-    )
+  })
+
+  it.each([
+    { page: 0, limit: 5 },
+    { offset: -7, page: 2, limit: 5 },
+    { page: 1, limit: -5 },
+    { page: 1, limit: 0 },
+    { page: 1, limit: 101 },
+  ])('rejects emulator pagination outside its bounds: %o', async (input) => {
+    await expect(emulators.get(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    expectNoDatabaseCalls()
   })
 
   it.each([1.5, -1, Number.MAX_SAFE_INTEGER + 1])(

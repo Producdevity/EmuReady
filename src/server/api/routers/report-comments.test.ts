@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHAR_LIMITS } from '@/data/constants'
+import { handleCommentVoteTrustEffects } from '@/features/reports/server/vote-trust-effects'
 import { prisma } from '@/server/db'
 import {
   recordCommentCreated,
@@ -7,7 +8,6 @@ import {
 } from '@/server/notifications/events/comment-events'
 import { logAudit } from '@/server/services/audit.service'
 import { checkSpamContent } from '@/server/utils/spam-check'
-import { handleCommentVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { ApprovalStatus, AuditAction, Role } from '@orm'
 import { listingsRouter } from './listings'
 import { mobileListingsRouter } from './mobile/listings'
@@ -17,7 +17,7 @@ import { pcListingsRouter } from './pcListings'
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock('@/server/utils/spam-check', () => ({ checkSpamContent: vi.fn() }))
 vi.mock('@/server/services/audit.service', () => ({ logAudit: vi.fn() }))
-vi.mock('@/server/utils/vote-trust-effects', () => ({
+vi.mock('@/features/reports/server/vote-trust-effects', () => ({
   handleCommentVoteTrustEffects: vi.fn(),
   handleListingVoteTrustEffects: vi.fn(),
 }))
@@ -70,6 +70,31 @@ const db = vi.hoisted(() => {
     )
   }
 
+  // Evaluates the subset of Prisma filters that reportDetailWhere produces.
+  function reportMatches(report: Row, where: Where): boolean {
+    return Object.entries(where).every(([key, condition]) => {
+      if (key === 'AND') return (condition as Where[]).every((part) => reportMatches(report, part))
+      if (key === 'OR') return (condition as Where[]).some((part) => reportMatches(report, part))
+      if (key === 'emulator') {
+        const { userId } = (condition as { verifiedDevelopers: { some: { userId: string } } })
+          .verifiedDevelopers.some
+        return state.verifiedDevelopers.some(
+          (entry) => entry.userId === userId && entry.emulatorId === report.emulatorId,
+        )
+      }
+      if (key === 'author') return authorMatches(report.authorId as string, condition as Where)
+      return matches(report[key], condition)
+    })
+  }
+
+  function authorMatches(authorId: string, where: Where): boolean {
+    if (Array.isArray(where.OR))
+      return where.OR.some((clause: Where) => authorMatches(authorId, clause))
+    if ('id' in where) return where.id === authorId
+    if ('userBans' in where) return !state.bannedUserIds.has(authorId)
+    throw new Error(`Unsupported author filter: ${JSON.stringify(where)}`)
+  }
+
   function withUser(comment: Row) {
     const user = state.users.get(comment.userId as string)
     return { ...comment, user: user && { ...user } }
@@ -89,6 +114,10 @@ const db = vi.hoisted(() => {
     }
     return {
       findUnique: vi.fn(async (args: { where: { id: string } }) => view(rows.get(args.where.id))),
+      findFirst: vi.fn(async (args: { where: Where }) => {
+        const row = [...rows.values()].find((candidate) => reportMatches(candidate, args.where))
+        return view(row)
+      }),
       update: vi.fn(async (args: { where: { id: string }; data: Row }) => {
         const row = { ...rows.get(args.where.id), ...args.data }
         rows.set(args.where.id, row)
@@ -207,11 +236,12 @@ const db = vi.hoisted(() => {
       ),
     },
     verifiedDeveloper: {
-      findFirst: vi.fn(
-        async (args: { where: { userId: string; emulatorId: string } }) =>
+      findUnique: vi.fn(
+        async (args: { where: { userId_emulatorId: { userId: string; emulatorId: string } } }) =>
           state.verifiedDevelopers.find(
-            (entry) =>
-              entry.userId === args.where.userId && entry.emulatorId === args.where.emulatorId,
+            ({ userId, emulatorId }) =>
+              userId === args.where.userId_emulatorId.userId &&
+              emulatorId === args.where.userId_emulatorId.emulatorId,
           ) ?? null,
       ),
     },

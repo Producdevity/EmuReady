@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyTrustAction } from '@/lib/trust/service'
-import { REPORT_STATS_CACHE_KEYS } from '@/server/cache/report-caches'
+import { REPORT_STATS_CACHE_KEYS } from '@/features/reports/server/report-caches'
 import { prisma } from '@/server/db'
 import { listingStatsCache } from '@/server/utils/cache/instances'
 import { checkSpamContent } from '@/server/utils/spam-check'
@@ -10,15 +9,10 @@ import { coreRouter as handheldRouter } from './listings/core'
 import { mobileListingsRouter } from './mobile/listings'
 import { mobilePcListingsRouter } from './mobile/pcListings'
 import { coreRouter as pcRouter } from './pcListings/core'
-import type * as TrustService from '@/lib/trust/service'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock('@/server/utils/spam-check', () => ({ checkSpamContent: vi.fn() }))
 vi.mock('@/server/notifications/events/report-events', () => ({ recordReportPublished: vi.fn() }))
-vi.mock('@/lib/trust/service', async (importOriginal) => ({
-  ...(await importOriginal<typeof TrustService>()),
-  applyTrustAction: vi.fn(),
-}))
 
 type Row = Record<string, unknown> & { id: string; status: ApprovalStatus }
 
@@ -104,7 +98,11 @@ const { AUTHOR_ID, GAME_ID, EMULATOR_ID, HARDWARE_ID, store, db } = vi.hoisted((
   const found = (record: Record<string, unknown>) => ({ findUnique: vi.fn(async () => record) })
   const empty = () => ({ findMany: vi.fn(async () => []), findUnique: vi.fn(async () => null) })
   const client = {
-    user: { findUnique: vi.fn(async () => ({ id: AUTHOR_ID, trustScore: 0 })) },
+    user: {
+      findUnique: vi.fn(async () => ({ id: AUTHOR_ID, trustScore: 0 })),
+      update: vi.fn(async () => ({ id: AUTHOR_ID })),
+    },
+    trustActionLog: { create: vi.fn() },
     game: found({ systemId: SYSTEM_ID }),
     emulator: found({ systems: [{ id: SYSTEM_ID }] }),
     performanceScale: found({ id: 1 }),
@@ -132,7 +130,7 @@ vi.mock('@/server/db', () => ({ prisma: db }))
 
 type ReportType = 'handheld' | 'pc'
 
-function context(role: Role) {
+function context(role: Role, permissions: string[] = [PERMISSIONS.CREATE_LISTING]) {
   return {
     prisma,
     headers: new Headers(),
@@ -142,7 +140,7 @@ function context(role: Role) {
         role,
         name: 'Author',
         email: 'author@example.com',
-        permissions: [PERMISSIONS.CREATE_LISTING],
+        permissions,
         showNsfw: false,
       },
     },
@@ -163,15 +161,18 @@ const pcInput = {
 
 const creators: Record<
   string,
-  Record<ReportType, (role: Role) => Promise<{ id: string } | null>>
+  Record<ReportType, (role: Role, permissions?: string[]) => Promise<{ id: string } | null>>
 > = {
   web: {
-    handheld: (role) => handheldRouter.createCaller(context(role)).create(handheldInput),
-    pc: (role) => pcRouter.createCaller(context(role)).create(pcInput),
+    handheld: (role, permissions) =>
+      handheldRouter.createCaller(context(role, permissions)).create(handheldInput),
+    pc: (role, permissions) => pcRouter.createCaller(context(role, permissions)).create(pcInput),
   },
   mobile: {
-    handheld: (role) => mobileListingsRouter.createCaller(context(role)).create(handheldInput),
-    pc: (role) => mobilePcListingsRouter.createCaller(context(role)).create(pcInput),
+    handheld: (role, permissions) =>
+      mobileListingsRouter.createCaller(context(role, permissions)).create(handheldInput),
+    pc: (role, permissions) =>
+      mobilePcListingsRouter.createCaller(context(role, permissions)).create(pcInput),
   },
 }
 
@@ -197,6 +198,11 @@ describe.each(['web', 'mobile'])('%s report creation', (client) => {
       expect(stored).toMatchObject({ status: ApprovalStatus.PENDING, notes: 'Runs' })
     })
 
+    it('refuses users without permission to create reports', async () => {
+      await expect(createAs(Role.USER, [])).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      expect(storedReports(reportType)).toHaveLength(0)
+    })
+
     it('approves a report from an author at once', async () => {
       await createAs(Role.AUTHOR)
       const [stored] = storedReports(reportType)
@@ -217,11 +223,13 @@ describe.each(['web', 'mobile'])('%s report creation', (client) => {
       const statsKey = REPORT_STATS_CACHE_KEYS[reportType]
       listingStatsCache.set(statsKey, { pending: 0, approved: 0, rejected: 0, total: 0 })
       const created = await createAs(Role.USER)
-      expect(applyTrustAction).toHaveBeenCalledWith({
-        userId: AUTHOR_ID,
-        action: TrustAction.LISTING_CREATED,
-        context:
-          reportType === 'handheld' ? { listingId: created?.id } : { pcListingId: created?.id },
+      expect(db.trustActionLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          userId: AUTHOR_ID,
+          action: TrustAction.LISTING_CREATED,
+          metadata:
+            reportType === 'handheld' ? { listingId: created?.id } : { pcListingId: created?.id },
+        }),
       })
       expect(listingStatsCache.has(statsKey)).toBe(false)
     })

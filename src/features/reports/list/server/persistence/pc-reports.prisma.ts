@@ -1,5 +1,5 @@
 import { type z } from 'zod'
-import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { type WithViewerState } from '../report-viewer-state.repository'
 import type { MobilePcReportSchema } from '../../shared/pc-reports.schemas'
 import type { Prisma } from '@orm/client'

@@ -12,7 +12,6 @@ import {
   ReportEditAccessSchema,
   UpdatedReportSchema,
 } from '@/features/reports/edit/shared/report-edit.schemas'
-import { listViewer } from '@/features/reports/list/server/report-list.service'
 import {
   PcReportReviewDetailSchema,
   PcReportsPageSchema,
@@ -23,6 +22,7 @@ import {
   PcPresetSchema,
   PcPresetsSchema,
 } from '@/features/reports/pc-presets/shared/pc-preset.schemas'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
 import {
   CreatedReportSchema,
   DeletedReportSchema,
@@ -46,6 +46,7 @@ import {
   UpdatePcPresetSchema,
   VerifyPcListingAdminSchema,
 } from '@/schemas/pcListing'
+import { reportDetails, reportLists, reportVotes } from '@/server/api/reports-composition'
 import {
   createListingProcedure,
   createTRPCRouter,
@@ -53,8 +54,6 @@ import {
   protectedProcedure,
   publicProcedure,
 } from '@/server/api/trpc'
-import { reportDetails, reportLists } from '@/server/api/utils/report-reads'
-import { reportVotes } from '@/server/api/utils/report-votes'
 import { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 
 export const coreRouter = createTRPCRouter({
@@ -65,7 +64,7 @@ export const coreRouter = createTRPCRouter({
       const { searchTerm, ...filters } = input
       return reportLists(ctx.prisma).pcPage(
         { ...filters, search: searchTerm },
-        listViewer(ctx.session),
+        reportViewer(ctx.session),
       )
     }),
 
@@ -73,7 +72,7 @@ export const coreRouter = createTRPCRouter({
     .input(GetPcListingByIdSchema)
     .output(PcReportReviewDetailSchema)
     .query(({ ctx, input }) =>
-      reportDetails(ctx.prisma).pcForReview(input.id, listViewer(ctx.session)),
+      reportDetails(ctx.prisma).pcForReview(input.id, reportViewer(ctx.session)),
     ),
 
   canEdit: protectedProcedure
@@ -124,7 +123,7 @@ export const coreRouter = createTRPCRouter({
     .mutation(({ ctx, input }) =>
       reportVotes(ctx.prisma, 'pc').vote(
         { reportId: input.pcListingId, value: input.value },
-        ctx.session.user.id,
+        ctx.session.user,
       ),
     ),
 
@@ -202,6 +201,6 @@ export const coreRouter = createTRPCRouter({
     .input(GetPcListingVerificationsSchema)
     .output(PcReportVerificationsSchema)
     .query(({ ctx, input }) =>
-      reportDetails(ctx.prisma).pcVerifications(input.pcListingId, listViewer(ctx.session)),
+      reportDetails(ctx.prisma).pcVerifications(input.pcListingId, reportViewer(ctx.session)),
     ),
 })

@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import {
+  updateReportVoteCounts,
+  type VoteCountChange,
+} from '@/features/reports/votes/server/vote-counts'
 import { type ListingType } from '@/schemas/common'
-import { updateReportVoteCounts, type VoteCountChange } from '@/server/utils/vote-counts'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { createRepositoryFixtures } from './repository.fixtures'
 

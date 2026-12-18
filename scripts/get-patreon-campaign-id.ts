@@ -18,7 +18,7 @@ async function getPatreonCampaignId() {
   console.log('🔍 Fetching campaign information from Patreon API...\n')
 
   try {
-    // Try without field filters - id should always be returned
+    // No field filters: Patreon always returns the id.
     const url = 'https://www.patreon.com/api/oauth2/v2/campaigns'
     const response = await http.get(url, {
       headers: {

@@ -4,6 +4,7 @@ import { adminRouter as handheldAdmin } from '@/server/api/routers/listings/admi
 import { coreRouter as handheldCore } from '@/server/api/routers/listings/core'
 import { adminRouter as pcAdmin } from '@/server/api/routers/pcListings/admin'
 import { coreRouter as pcCore } from '@/server/api/routers/pcListings/core'
+import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, CustomFieldType, Role, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -33,8 +34,9 @@ let admin: User
 let superAdmin: User
 let member: User
 const reports = {} as Record<ReportType, QueueReports>
+let otherEmulatorName: string
 
-function context(user: User) {
+function context(user: User, permissions: string[] = []) {
   return {
     prisma: db,
     headers: new Headers(),
@@ -44,7 +46,7 @@ function context(user: User) {
         name: user.name,
         email: user.email,
         role: user.role,
-        permissions: [],
+        permissions,
         showNsfw: false,
       },
     },
@@ -63,6 +65,12 @@ function review(reportType: ReportType, user: User) {
       autoRejectPreview: () => queue.autoRejectRiskyPreview(),
       autoReject: () => queue.autoRejectRisky(),
       byId: (id: string) => core.byId({ id }),
+      manage: async (search: string) =>
+        (
+          await handheldAdmin
+            .createCaller(context(user, [PERMISSIONS.APPROVE_LISTINGS]))
+            .get({ page: 1, limit: 100, search })
+        ).listings,
     }
   }
   const queue = pcAdmin.createCaller(context(user))
@@ -75,6 +83,12 @@ function review(reportType: ReportType, user: User) {
     autoRejectPreview: () => queue.autoRejectRiskyPreview(),
     autoReject: () => queue.autoRejectRisky(),
     byId: (id: string) => core.byId({ id }),
+    manage: async (search: string) =>
+      (
+        await pcAdmin
+          .createCaller(context(user, [PERMISSIONS.APPROVE_LISTINGS]))
+          .get({ page: 1, limit: 100, search })
+      ).pcListings,
   }
 }
 
@@ -105,6 +119,7 @@ beforeAll(async () => {
 
   const catalog = await fixtures.createReportCatalog()
   const otherCatalog = await fixtures.createReportCatalog()
+  otherEmulatorName = otherCatalog.emulator.name
   await db.verifiedDeveloper.create({
     data: { userId: developer.id, emulatorId: catalog.emulator.id },
   })
@@ -229,6 +244,12 @@ describe.each(['handheld', 'pc'] as const)('%s review queue', (reportType) => {
     const visited = await review(reportType, member).byId(reports[reportType].approved)
     expect(visited.authorRiskProfile).toBeNull()
     expect(visited.submissionRiskProfile).toBeNull()
+  })
+
+  it('finds reports in the admin list by their emulator', async () => {
+    const found = await review(reportType, superAdmin).manage(otherEmulatorName)
+
+    expect(ids(found, reportType)).toEqual([reports[reportType].otherEmulator])
   })
 
   it('lists processed reports by status', async () => {

@@ -47,7 +47,6 @@ async function publishLatestManifest(release: ReleaseRecord) {
 export class ReleaseService {
   constructor(private readonly prisma: PrismaClient) {}
 
-  // The stable-release notice is recorded in the same transaction as the release.
   async create(actorId: string, input: AdminCreateReleaseInput) {
     return this.prisma.$transaction(async (tx) => {
       const release = await new ReleasesRepository(tx).create(input)

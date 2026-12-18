@@ -441,16 +441,7 @@ export class GamesRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Matches by metadata first, then exact name, then normalized name.
-   *
-   * @param steamAppIdToName - Map of Steam App ID to Steam App Name
-   * @param options - Query options
-   * @param options.emulatorName - Filter listings by emulator name (optional)
-   * @param options.maxListingsPerGame - Maximum listings to return per game (default: 1)
-   * @param options.showNsfw - Include NSFW games (default: false)
-   * @returns Array of games with their Steam App ID and listings
-   */
+  /** Matches by metadata first, then exact name, then normalized name. */
   async batchBySteamAppIds(
     steamAppIdToName: Map<string, string>,
     options: {

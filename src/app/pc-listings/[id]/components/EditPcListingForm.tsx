@@ -14,6 +14,7 @@ import { MarkdownEditor } from '@/lib/dynamic-imports'
 import { UpdatePcListingUserSchema } from '@/schemas/pcListing'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import { createCustomFieldValuesSchema } from '@/utils/custom-field-validation'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 
 type Values = RouterInput['pcListings']['update']
 
@@ -58,10 +59,8 @@ export function EditPcListingForm(props: Props) {
         details={{
           Game: props.pcListing.game.title,
           System: props.pcListing.game.system.name,
-          CPU: `${props.pcListing.cpu.brand.name} ${props.pcListing.cpu.modelName}`,
-          GPU: props.pcListing.gpu
-            ? `${props.pcListing.gpu.brand.name} ${props.pcListing.gpu.modelName}`
-            : 'Integrated Graphics',
+          CPU: brandedName(props.pcListing.cpu),
+          GPU: graphicsLabel(props.pcListing.gpu),
           Emulator: props.pcListing.emulator.name,
         }}
       />

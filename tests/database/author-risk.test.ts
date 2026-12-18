@@ -70,7 +70,6 @@ async function reportAuthor(
   })
 }
 
-// The voter casts votes on reports by another author.
 async function castVotes(voter: User, votes: { up: number; down: number; createdAt?: Date }) {
   const author = await fixtures.createUser()
   const listings = await createHandheldReports(

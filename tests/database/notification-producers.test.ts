@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createReportCommentService } from '@/features/reports/comments/server/report-comment.service'
 import { ReportCreateRepository } from '@/features/reports/create/server/report-create.repository'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { reportFlags } from '@/server/api/utils/report-flags'
+import { reportFlags } from '@/server/api/reports-composition'
 import {
   recordCommentCreated,
   recordCommentVoted,
@@ -56,7 +56,7 @@ describe('PC Reports', () => {
     expect(await inboxItem(author.id, votes?.id)).toMatchObject({
       title: '2 people upvoted your PC Report',
       message: expect.stringMatching(
-        /^bob and 1 other person upvoted your PC Report for Metroid Prime on .*Ryzen 7 7800X3D \/ integrated graphics/,
+        /^bob and 1 other person upvoted your PC Report for Metroid Prime on .*Ryzen 7 7800X3D \/ Integrated Graphics/,
       ),
     })
     const [commented] = await notificationsFor(author.id, NotificationType.LISTING_COMMENT)

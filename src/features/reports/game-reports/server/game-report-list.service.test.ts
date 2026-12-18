@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { prisma } from '@/server/db'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { PcOs, Role } from '@orm/client'
 import { GameReportListRepository } from './game-report-list.repository'
-import { GameReportListService, type GameReportSession } from './game-report-list.service'
+import { GameReportListService } from './game-report-list.service'
 import { type HandheldReportRecord } from './persistence/game-report-list.prisma'
 import {
   GetGameHandheldReportsSchema,
@@ -17,9 +18,19 @@ const authorId = '00000000-0000-4000-a000-000000000004'
 const emulatorId = '00000000-0000-4000-c000-000000000001'
 const otherEmulatorId = '00000000-0000-4000-c000-000000000002'
 
-const anonymous: GameReportSession = { userId: null, role: null, showNsfw: false }
-const member: GameReportSession = { userId: viewerId, role: Role.USER, showNsfw: false }
-const moderator: GameReportSession = { userId: viewerId, role: Role.MODERATOR, showNsfw: false }
+const anonymous: ListViewer = { id: null, role: null, permissions: null, showNsfw: false }
+const member: ListViewer = {
+  id: viewerId,
+  role: Role.USER,
+  permissions: [],
+  showNsfw: false,
+}
+const moderator: ListViewer = {
+  id: viewerId,
+  role: Role.MODERATOR,
+  permissions: [],
+  showNsfw: false,
+}
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 

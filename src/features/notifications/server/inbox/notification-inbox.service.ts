@@ -5,7 +5,7 @@ import { ResourceError } from '@/lib/errors'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { calculateOffset, paginate } from '@/server/utils/pagination'
 import { type InboxFilter, NotificationInboxRepository } from './notification-inbox.repository'
-import { type NotificationInboxRecord } from '../persistence/notification-inbox.selects'
+import { type NotificationInboxRecord } from '../persistence/notification-inbox.prisma'
 
 function toInboxItem(record: NotificationInboxRecord): NotificationInboxItem {
   const rendered =

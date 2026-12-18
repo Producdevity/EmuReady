@@ -1,4 +1,3 @@
-import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import {
   PC_HARDWARE_SELECT,
   REPORT_CUSTOM_FIELD_VALUE_SELECT,
@@ -6,8 +5,9 @@ import {
   REPORT_EMULATOR_SELECT,
   REPORT_GAME_SELECT,
   REPORT_PERFORMANCE_SELECT,
-} from '@/server/persistence/report.selects'
-import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
+} from '@/features/reports/server/persistence/report.prisma'
+import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { type Prisma } from '@orm/client'
 
 function activeBanWhere(): Prisma.UserBanWhereInput {

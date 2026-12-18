@@ -15,7 +15,6 @@ export class FlaggedAuthorService {
     return { hasReports: counts.flags > 0, reportCount: counts.flags }
   }
 
-  /** Both kinds in one list, newest first. */
   async flags(query: { userId: string; status?: ReportStatus; page: number; limit: number }) {
     const offset = (query.page - 1) * query.limit
     const newest = await this.repository.newest({

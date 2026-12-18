@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
-import { createApiWrapper } from '@/test/api'
+import { createApiWrapper, createTestQueryClient } from '@/test/api'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, Role } from '@orm'
 import {
@@ -126,7 +126,7 @@ function handheld(status: ApprovalStatus): HandheldReport {
       ...part('Odin 2'),
       soc: { id: 'soc-id', name: 'Snapdragon 8 Gen 2' },
     },
-    _count: { votes: 4, comments: 0 },
+    _count: { comments: 0 },
   }
 }
 
@@ -141,7 +141,7 @@ function pc(status: ApprovalStatus): PcReport {
     memorySize: 32,
     os: PcOs.LINUX,
     osVersion: 'Fedora 41',
-    _count: { votes: 4, comments: 0 },
+    _count: { comments: 0 },
   }
 }
 
@@ -174,27 +174,38 @@ describe.each(kinds)('$kind report details', (kind) => {
     navigation.push.mockReset()
   })
 
-  function show(status: ApprovalStatus, viewer: { id: string; permissions: string[] }) {
+  function show(
+    status: ApprovalStatus,
+    viewer: { id: string; permissions: string[] },
+    queryClient = createTestQueryClient(),
+  ) {
     const commentsPath = kind.router === 'listings' ? 'getSortedComments' : 'getComments'
     render(<ConfirmDialogProvider>{kind.render(status)}</ConfirmDialogProvider>, {
-      wrapper: createApiWrapper({
-        'users.me': () => ({ ...viewer, role: Role.USER }),
-        [`${kind.router}.vote`]: vote,
-        [`${kind.router}.delete`]: remove,
-        [`${kind.router}.byId`]: () => null,
-        [`${kind.router}.canEdit`]: () => ({ canEdit: false, grant: null, remainingMinutes: null }),
-        [`${kind.router}.${commentsPath}`]: () => ({
-          comments: [],
-          pinnedComment: null,
-          total: 0,
-          hasMore: false,
-        }),
-        'listings.moderatorInfo': () => null,
-        'bookmarks.isBookmarked': () => false,
-        'bookmarks.status': () => ({ bookmarked: false }),
-        'verifiedDevelopers.isVerifiedDeveloper': () => false,
-        'users.isVerifiedDeveloper': () => false,
-      }),
+      wrapper: createApiWrapper(
+        {
+          'users.me': () => ({ ...viewer, role: Role.USER }),
+          [`${kind.router}.vote`]: vote,
+          [`${kind.router}.delete`]: remove,
+          [`${kind.router}.byId`]: () => null,
+          [`${kind.router}.canEdit`]: () => ({
+            canEdit: false,
+            grant: null,
+            remainingMinutes: null,
+          }),
+          [`${kind.router}.${commentsPath}`]: () => ({
+            comments: [],
+            pinnedComment: null,
+            total: 0,
+            hasMore: false,
+          }),
+          'listings.moderatorInfo': () => null,
+          'bookmarks.isBookmarked': () => false,
+          'bookmarks.status': () => ({ bookmarked: false }),
+          'verifiedDevelopers.isVerifiedDeveloper': () => false,
+          'users.isVerifiedDeveloper': () => false,
+        },
+        queryClient,
+      ),
     })
   }
 
@@ -216,6 +227,21 @@ describe.each(kinds)('$kind report details', (kind) => {
 
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(kind.listHref))
     expect(remove).toHaveBeenCalledWith({ id: reportId })
+  })
+
+  it('refreshes the report lists after a delete', async () => {
+    const user = userEvent.setup()
+    const queryClient = createTestQueryClient()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    show(ApprovalStatus.PENDING, { id: authorId, permissions: [] }, queryClient)
+
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
+    const dialog = await screen.findByRole('alertdialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(kind.listHref))
+    const paths = invalidate.mock.calls.map(([filters]) => filters?.queryKey?.[0])
+    expect(paths).toEqual(expect.arrayContaining([[kind.router, 'get'], ['gameReports']]))
   })
 
   it('hides delete from the author once the report is approved', async () => {

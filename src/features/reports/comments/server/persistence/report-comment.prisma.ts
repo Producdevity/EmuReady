@@ -36,3 +36,12 @@ export type ReportCommentContext = Prisma.ListingGetPayload<{
 }>
 export type HandheldComment = Prisma.CommentGetPayload<{ include: typeof HANDHELD_COMMENT_INCLUDE }>
 export type PcComment = Prisma.PcListingCommentGetPayload<{ include: typeof PC_COMMENT_INCLUDE }>
+
+export const COMMENT_VOTE_STATE_SELECT = {
+  value: true,
+  nullifiedAt: true,
+} satisfies Prisma.CommentVoteSelect
+export const PC_COMMENT_VOTE_STATE_SELECT = {
+  value: true,
+  nullifiedAt: true,
+} satisfies Prisma.PcListingCommentVoteSelect

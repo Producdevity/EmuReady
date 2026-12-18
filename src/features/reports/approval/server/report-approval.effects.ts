@@ -1,5 +1,5 @@
 import { type z } from 'zod'
-import { refreshReportCaches } from '@/server/cache/report-caches'
+import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { type ReportApprovalRepository } from './report-approval.repository'
 import { type ReportApprovalResultSchema } from '../shared/report-approval.schemas'
 

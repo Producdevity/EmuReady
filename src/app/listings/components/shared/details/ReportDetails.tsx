@@ -28,6 +28,7 @@ import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
+import { graphicsLabel } from '@/utils/hardware-label'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { ActionButtonsStack } from './ActionButtonsStack'
@@ -85,7 +86,9 @@ export function HandheldReportDetails(props: { report: HandheldReport }) {
     onSuccess: refresh,
     onError: (error) => reportVoteError(error, report.id),
   })
-  const deleteMutation = api.listings.delete.useMutation()
+  const deleteMutation = api.listings.delete.useMutation({
+    onSuccess: () => Promise.all([utils.listings.get.invalidate(), utils.gameReports.invalidate()]),
+  })
   const deviceName = `${report.device.brand.name} ${report.device.modelName}`
 
   return (
@@ -154,7 +157,10 @@ export function PcReportDetails(props: { report: PcReport }) {
     onSuccess: refresh,
     onError: (error) => reportVoteError(error, report.id),
   })
-  const deleteMutation = api.pcListings.delete.useMutation()
+  const deleteMutation = api.pcListings.delete.useMutation({
+    onSuccess: () =>
+      Promise.all([utils.pcListings.get.invalidate(), utils.gameReports.invalidate()]),
+  })
 
   return (
     <ReportDetailsView
@@ -182,9 +188,7 @@ export function PcReportDetails(props: { report: PcReport }) {
           id: 'gpu',
           icon: <Monitor className="h-5 w-5" />,
           label: 'GPU',
-          value: report.gpu
-            ? `${report.gpu.brand.name} ${report.gpu.modelName}`
-            : 'Integrated Graphics',
+          value: graphicsLabel(report.gpu),
         },
         {
           id: 'memory',

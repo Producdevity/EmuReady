@@ -7,10 +7,9 @@ import {
 import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import { POLLING_INTERVALS } from '@/data/constants'
 import storageKeys from '@/data/storageKeys'
-import { getCpuLabel } from '@/features/hardware/cpu/shared/cpu-format'
-import { getGpuLabel } from '@/features/hardware/gpu/shared/gpu-format'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 
 type PendingPcReport = RouterOutput['pcListings']['pending']['pcListings'][number]
 
@@ -20,14 +19,14 @@ const PC_COLUMNS: ReportHardwareColumn<PendingPcReport, 'cpu' | 'gpu'>[] = [
     label: 'CPU',
     sortField: 'cpu',
     defaultVisible: true,
-    render: (report) => getCpuLabel(report.cpu),
+    render: (report) => brandedName(report.cpu),
   },
   {
     key: 'gpu',
     label: 'GPU',
     sortField: 'gpu',
     defaultVisible: true,
-    render: (report) => (report.gpu ? getGpuLabel(report.gpu) : 'Integrated'),
+    render: (report) => graphicsLabel(report.gpu),
   },
 ]
 

@@ -1,20 +1,20 @@
 # Project Guide
 
 Working rules for coding agents in this repository. [CONTRIBUTING.md](CONTRIBUTING.md) covers
-setup, pull requests and comment style for everyone.
+setup and pull requests for everyone.
 
 ## Workflow
 
 - Use `pnpm`, not `npm` or `npx`.
-- Checks: `pnpm lint` (Oxlint, `oxlint.config.ts`), `pnpm types`, `pnpm test`. `pnpm check`
-  runs `oxlint --fix`, so it changes files. The pre-push hook runs lint, types and the tests the
-  pushed commits affect.
+- Checks: `pnpm lint` (Oxlint, `oxlint.config.ts`), `pnpm types`, `pnpm test`, and
+  `pnpm test:db` for database flows (local `emuready_test` only). Test kinds and locations are
+  in CONTRIBUTING.md under Testing. `pnpm check` runs `oxlint --fix` and then types, so it
+  changes files. The pre-push hook runs lint, types and the unit tests the pushed commits affect.
 - Lint enforces the code rules it can, including import boundaries, schema placement, error
-  types and component props. Fix what it reports; disable comments are themselves a lint error.
+  types, props access and persistence file names. Fix what it reports; disable comments are themselves a lint error.
 - `pnpm types` runs `prisma generate --sql`, which needs `DATABASE_URL` (copy `.env.local` into
   a fresh worktree).
 - Branch from `staging` and target `staging`. Releases merge `staging` into `master`.
-- Planning lives in Linear (team EmuReady, key EMU). New GitHub issues sync into Linear Triage.
 - Do not run `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm run deploy`, migrations, seeds or
   data scripts unless the user asks.
 - Never deploy, commit or push unless the user asks for that exact action. Fixing a PR,
@@ -27,11 +27,13 @@ setup, pull requests and comment style for everyone.
 - User-facing text says "Compatibility Report", "Handheld Report", "PC Report" or
   "PC Compatibility Report", never "listing".
 - Listings and PC Listings stay behaviorally aligned for voting, comments, moderation, trust
-  effects, notifications and approval flows. That behavior lives once in
-  `src/features/reports/<module>/` (approval, comments, votes, list, create, edit, delete). A
-  service is written once and gets a store per report kind; only the hardware parts differ. Database tests in
-  `tests/database/report-*.test.ts` run each flow for both kinds with `describe.each`; extend
-  them when a flow changes.
+  effects, notifications and approval flows. That behavior lives once, in the modules under
+  `src/features/reports/` (approval, comments, votes, list, create, edit, delete and others). A
+  service is written once and gets a store per report kind; only the hardware parts differ.
+  Report rules several modules use (visibility, vote policy, list filters, caches) live in
+  `src/features/reports/server/`.
+  Database tests in `tests/database/report-*.test.ts` run each flow for both kinds with
+  `describe.each`; extend them when a flow changes.
 
 ## Architecture
 
@@ -42,6 +44,11 @@ New and actively refactored code lives in feature modules under
 - `shared/`: Zod schemas, types, constants and pure helpers usable by client and server.
 - `server/`: repositories, services, policies, mappers and the feature's tRPC router.
 - `client/`: hooks, components and workflow views. `client/admin/` for admin-only workflows.
+
+Code several modules of one domain use goes in the domain's own `shared/` (client-safe) or
+`server/` folder, such as `src/features/reports/server/`. Only a module's `server/` layer may
+import the domain `server/` folder. Code that combines features (one service built from
+another feature's repository) goes in `src/server/api/*-composition.ts`.
 
 Lint enforces the import boundaries between features and layers. It cannot see server-only
 libraries: `shared/` must not import them either.
@@ -56,8 +63,9 @@ Server layers:
   `shared/*.schemas.ts` (or `src/schemas/*` for legacy code).
 - All database access goes through repository classes. Feature repositories extend
   `PrismaRepository` or `PrismaWriteRepository` from `src/server/persistence/prisma.repository.ts`.
-- Repositories expose use-case operations with named `select` contracts (in a
-  `server/persistence/` subfolder), not generic CRUD. Derive record types from Prisma
+- Repositories expose use-case operations with named `select` contracts, not generic CRUD.
+  Selects, filters and orderings live in `server/persistence/<topic>.prisma.ts` (lint checks
+  the name; Prisma error mapping goes in `<topic>.errors.ts`). Derive record types from Prisma
   `GetPayload` plus those selects.
 - Services depend on the concrete repository. Add repository interfaces only for real
   boundaries (several implementations, external providers).
@@ -97,14 +105,29 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
   `RouterInput`/`RouterOutput`, `ReturnType`, `typeof`) before writing a new interface.
 - Import enum values from `@orm`, in tests too.
 - No unused exports or speculative helpers. Remove dead code when refactoring.
-- Comments follow [CONTRIBUTING.md](CONTRIBUTING.md#comments): only for constraints outside our
-  control. A comment that explains or excuses our own code means the code needs fixing.
+
+## Comments
+
+- Comments are rare, factual and as short as possible. They explain only what the code cannot:
+  an external constraint (an API's behaviour, a platform limit, a legal requirement), a business
+  invariant, or the reason for a deliberate choice that would otherwise look wrong.
+- Prefer clear names, smaller functions and tests over comments. Never narrate or restate the
+  code.
+- A comment that explains or excuses our own code (a workaround, an odd name, an
+  inconsistency) means the code needs fixing. If it can't be fixed in this change, write
+  `TODO(#123): ...` with the issue that tracks it (lint checks the issue reference).
+- Entry points may state their arguments and environment variables. Licence headers are fine.
 
 ## React and UI
 
 - Check `src/components/ui/` before writing new markup: `Button`, `Badge`, `Card`, table
   utilities, form components, `LoadingSpinner` and dialogs.
-- Filters follow [the filter guide](src/app/listings/shared/components/FILTERS.md).
+- One component per file, with its props type named `Props`.
+- Filter controllers own interaction handlers, collapsed badges, active summaries and analytics.
+  They emit analytics once, after `onChange`, using `filterAnalytics` and `selectedLabels`.
+  Filter content components are presentational; URL/state hooks own URL sync and local state.
+- Reuse `FilterSidebarShell`, `CollapsedBadges`, `ActiveFiltersSummary`, `MobileFilterSheet` and
+  the option mappers in `src/utils/options.ts`.
 - Large lists never load at once. Give `Autocomplete` or `MultiSelect` a `RemoteOptions` hook, such
   as `useDeviceOptions`. The picker loads the first page when it opens or the search changes, and
   the next one near the end of the list. Pass the current choice through `selectedOption` or

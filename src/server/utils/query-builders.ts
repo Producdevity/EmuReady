@@ -1,5 +1,5 @@
 import { hasRolePermission } from '@/utils/permissions'
-import { type Prisma, type PrismaClient, ApprovalStatus, Role } from '@orm/client'
+import { type Prisma, type PrismaClient, Role } from '@orm/client'
 
 export function buildShadowBanFilter(
   userRole?: Role | null,
@@ -23,46 +23,6 @@ export function buildShadowBanFilter(
   return {
     OR: [{ id: userId }, visibleAuthorFilter],
   }
-}
-
-export function buildReportAuthorVisibilityFilter(userRole?: Role | null, userId?: string | null) {
-  const authorFilter = buildShadowBanFilter(userRole, userId)
-  if (!authorFilter) return undefined
-  return { OR: [{ authorId: null, status: ApprovalStatus.APPROVED }, { author: authorFilter }] }
-}
-
-type ReportStatusWhere =
-  { status: ApprovalStatus } | { status: ApprovalStatus; authorId: string | { in: string[] } }
-
-/**
- * Which approval statuses a viewer may list. Moderators see every status; everyone else sees
- * approved reports and, when signed in, their own pending or rejected ones.
- */
-export function buildApprovalStatusFilter(
-  userRole?: Role | null,
-  userId?: string | null,
-  requestedStatus?: ApprovalStatus,
-): ReportStatusWhere | { OR: ReportStatusWhere[] } | undefined {
-  if (userRole && hasRolePermission(userRole, Role.MODERATOR)) {
-    return requestedStatus ? { status: requestedStatus } : undefined
-  }
-
-  if (requestedStatus === ApprovalStatus.APPROVED) return { status: ApprovalStatus.APPROVED }
-
-  if (requestedStatus) {
-    return { status: requestedStatus, authorId: userId ? userId : { in: [] } }
-  }
-
-  if (userId) {
-    return {
-      OR: [
-        { status: ApprovalStatus.APPROVED },
-        { status: ApprovalStatus.PENDING, authorId: userId },
-      ],
-    }
-  }
-
-  return { status: ApprovalStatus.APPROVED }
 }
 
 type SearchCondition = Record<string, unknown>

@@ -12,13 +12,13 @@ import {
   ReportEditAccessSchema,
   UpdatedReportSchema,
 } from '@/features/reports/edit/shared/report-edit.schemas'
-import { listViewer } from '@/features/reports/list/server/report-list.service'
 import {
   CatalogStatisticsSchema,
   FeaturedHandheldReportsSchema,
   HandheldReportReviewDetailSchema,
   HandheldReportsPageSchema,
 } from '@/features/reports/list/shared/report-list.schemas'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
 import {
   CreatedReportSchema,
   DeletedReportSchema,
@@ -38,6 +38,7 @@ import {
   VerifyListingSchema,
 } from '@/schemas/listing'
 import { PerformanceScalesOutputSchema } from '@/schemas/performanceScale'
+import { reportDetails, reportLists, reportVotes } from '@/server/api/reports-composition'
 import {
   createListingProcedure,
   createTRPCRouter,
@@ -45,8 +46,6 @@ import {
   protectedProcedure,
   publicProcedure,
 } from '@/server/api/trpc'
-import { reportDetails, reportLists } from '@/server/api/utils/report-reads'
-import { reportVotes } from '@/server/api/utils/report-votes'
 import { PerformanceScalesRepository } from '@/server/repositories/performance-scales.repository'
 
 export const coreRouter = createTRPCRouter({
@@ -69,7 +68,7 @@ export const coreRouter = createTRPCRouter({
           sortField: input.sortField,
           sortDirection: input.sortDirection,
         },
-        listViewer(ctx.session),
+        reportViewer(ctx.session),
       ),
     ),
 
@@ -77,7 +76,7 @@ export const coreRouter = createTRPCRouter({
     .input(GetListingByIdSchema)
     .output(HandheldReportReviewDetailSchema)
     .query(({ ctx, input }) =>
-      reportDetails(ctx.prisma).handheldForReview(input.id, listViewer(ctx.session)),
+      reportDetails(ctx.prisma).handheldForReview(input.id, reportViewer(ctx.session)),
     ),
 
   create: createListingProcedure
@@ -107,7 +106,7 @@ export const coreRouter = createTRPCRouter({
     .mutation(({ ctx, input }) =>
       reportVotes(ctx.prisma, 'handheld').vote(
         { reportId: input.listingId, value: input.value },
-        ctx.session.user.id,
+        ctx.session.user,
       ),
     ),
 
@@ -123,7 +122,7 @@ export const coreRouter = createTRPCRouter({
 
   featured: publicProcedure
     .output(FeaturedHandheldReportsSchema)
-    .query(({ ctx }) => reportLists(ctx.prisma).newest(listViewer(ctx.session))),
+    .query(({ ctx }) => reportLists(ctx.prisma).newest(reportViewer(ctx.session))),
 
   canEdit: protectedProcedure
     .input(GetListingForUserEditSchema)

@@ -19,7 +19,6 @@ interface Options {
   onClearAll: () => void
 }
 
-/** Applies a shared filter change, then sends `filter_change` once. */
 export function createReportFilterHandlers(options: Options) {
   return {
     handleSystemChange: (values: string[]) => {
@@ -52,7 +51,6 @@ export function createReportFilterHandlers(options: Options) {
 
 type HardwareFilterName = 'device' | 'soc' | 'cpu' | 'gpu' | 'os'
 
-/** Applies a hardware picker change, then sends `filter_change` once with the chosen names. */
 export function createHardwareFilterHandler(
   reportType: ReportType,
   filterName: HardwareFilterName,

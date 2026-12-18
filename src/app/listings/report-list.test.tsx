@@ -36,7 +36,7 @@ function listedReport() {
     userVote: true,
     isVerifiedDeveloper: false,
     developerVerifications: [],
-    _count: { votes: 4 },
+    totalVotes: 4,
     game: { title: 'Test Game', system: { name: 'Nintendo Switch', key: null } },
     emulator: { name: 'Eden', logo: null },
     performance: { rank: 1, label: 'Perfect', description: null },
@@ -74,7 +74,7 @@ const kinds = [
       memorySize: 32,
       os: PcOs.LINUX,
     },
-    hardware: ['Brand Ryzen 7', 'Integrated', '32GB'],
+    hardware: ['Brand Ryzen 7', 'Integrated Graphics', '32GB'],
     hardwareQuery: new URLSearchParams({
       os: JSON.stringify([PcOs.LINUX, 'AMIGA']),
       minMemory: '16',
@@ -195,6 +195,21 @@ describe.each(kinds)('$kind report list', (kind) => {
     await screen.findByText('Test Game')
 
     await user.click(screen.getByRole('button', { name: 'Clear All' }))
+
+    await waitFor(() => expect(window.location.search).toBe(''))
+    await waitFor(() =>
+      expect(lastInput()).toMatchObject({ emulatorIds: [], ...kind.clearedHardwareInput }),
+    )
+  })
+
+  it('clears every filter from the phone filter sheet', async () => {
+    const user = userEvent.setup()
+    openPage(new URLSearchParams({ emulatorIds: JSON.stringify([emulatorId]) }), kind.hardwareQuery)
+    await screen.findByText('Test Game')
+
+    await user.click(screen.getByRole('button', { name: 'Open Filters' }))
+    const sheet = await screen.findByRole('dialog')
+    await user.click(within(sheet).getByRole('button', { name: 'Clear All' }))
 
     await waitFor(() => expect(window.location.search).toBe(''))
     await waitFor(() =>

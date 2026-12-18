@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { REPORT_STATS_CACHE_KEYS } from '@/server/cache/report-caches'
+import { REPORT_STATS_CACHE_KEYS } from '@/features/reports/server/report-caches'
 import { prisma } from '@/server/db'
 import { listingStatsCache } from '@/server/utils/cache/instances'
 import { PERMISSIONS } from '@/utils/permission-system'

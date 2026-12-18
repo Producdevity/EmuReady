@@ -1,5 +1,12 @@
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { paginationResult } from '@/server/utils/pagination'
+import {
+  buildCpuListQuery,
+  buildCpuModelNameConflictWhere,
+  buildCpuOptionsQuery,
+  buildMobileCpuListQuery,
+  buildMobilePcListingCpuQuery,
+} from './persistence/cpu-query.prisma'
 import { type CpuWriteContext, translateCpuWriteError } from './persistence/cpu.errors'
 import {
   CPU_DELETE_GUARD_SELECT,
@@ -9,13 +16,6 @@ import {
   CPU_MODEL_CONFLICT_SELECT,
   CPU_SUMMARY_SELECT,
 } from './persistence/cpu.prisma'
-import {
-  buildCpuListQuery,
-  buildCpuModelNameConflictWhere,
-  buildCpuOptionsQuery,
-  buildMobileCpuListQuery,
-  buildMobilePcListingCpuQuery,
-} from './persistence/cpu.query'
 import type {
   CpuDetailRecord,
   CpuDeleteGuardRecord,

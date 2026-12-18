@@ -22,7 +22,6 @@ interface ThreadOptions<TUser> {
   pin: CommentPin<TUser>
 }
 
-/** Comments of a report as a tree: replies oldest first, a pinned comment on its own. */
 export function buildCommentThread<T extends ThreadComment, TUser>(
   comments: readonly T[],
   options: ThreadOptions<TUser>,

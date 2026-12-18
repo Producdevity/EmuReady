@@ -49,6 +49,7 @@ import {
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { truncateText } from '@/utils/text'
 import { ApprovalStatus, Role } from '@orm'
+import { ActiveFiltersSummary } from './filters/ActiveFiltersSummary'
 import { MobileFiltersFab } from './filters/MobileFiltersFab'
 import { MobileFilterSheet } from './filters/MobileFilterSheet'
 import { type ReportHardwareFilters } from './filters/report-filters.types'
@@ -90,7 +91,7 @@ export interface ListedReport {
   userVote: boolean | null
   isVerifiedDeveloper: boolean
   developerVerifications: ComponentProps<typeof ListingVerificationBadge>['verifications']
-  _count: { votes: number }
+  totalVotes: number
   game: { title: string; system: { name: string; key: string | null } | null }
   emulator: { name: string; logo: string | null } | null
   performance: { rank: number; label: string; description: string | null } | null
@@ -270,16 +271,21 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
         {isMobileSheetOpen && (
           <MobileFilterSheet title="Filters" onClose={() => setIsMobileSheetOpen(false)}>
             {filterFields}
+            <ActiveFiltersSummary
+              showClearAll
+              onClearAll={handlers.handleClearAll}
+              items={activeItems}
+            />
           </MobileFilterSheet>
         )}
 
         <section className="flex-1 overflow-x-auto py-4 px-2 md:px-4 lg:py-6 lg:pl-8">
-          <div className="hidden lg:flex lg:justify-between lg:items-center mb-6 lg:mb-8">
-            <h1 className="text-2xl lg:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 lg:mb-8">
+            <h1 className="text-xl font-bold tracking-tight text-gray-900 lg:text-3xl lg:font-extrabold dark:text-white">
               {kind.title}
             </h1>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 lg:gap-3">
               {userQuery.data && (
                 <Button
                   variant={state.myListings ? 'primary' : 'outline'}
@@ -290,9 +296,12 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
                 </Button>
               )}
               <Button asChild size="sm" variant="fancy">
-                <Link href={kind.newHref}>{kind.addLabel}</Link>
+                <Link href={kind.newHref}>
+                  <span className="lg:hidden">Add</span>
+                  <span className="hidden lg:inline">{kind.addLabel}</span>
+                </Link>
               </Button>
-              <div className="flex items-center gap-2">
+              <div className="hidden items-center gap-2 lg:flex">
                 <DisplayToggleButton
                   showLogos={showSystemIcons}
                   onToggle={() => setShowSystemIcons(!showSystemIcons)}
@@ -307,49 +316,23 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
                   logoLabel="Emulator Logos"
                   nameLabel="Emulator Names"
                 />
+                <ColumnVisibilityControl columns={columns} columnVisibility={columnVisibility} />
               </div>
-              <ColumnVisibilityControl columns={columns} columnVisibility={columnVisibility} />
-            </div>
-          </div>
-
-          <div className="flex lg:hidden items-center justify-between mb-4">
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">{kind.title}</h1>
-
-            <div className="flex items-center gap-2">
-              {userQuery.data && (
+              <div className="flex items-center lg:hidden">
                 <Button
-                  variant={state.myListings ? 'primary' : 'ghost'}
-                  size="sm"
-                  onClick={toggleMyReports}
-                  className="px-3 py-1.5 text-xs"
-                >
-                  {state.myListings ? 'All' : 'My'} Reports
-                </Button>
-              )}
-              <Button asChild variant="fancy" size="sm" className="px-3 py-1.5 text-xs">
-                <Link href={kind.newHref}>Add</Link>
-              </Button>
-
-              <div className="flex items-center">
-                <button
-                  type="button"
+                  variant="ghost"
+                  size="icon"
                   onClick={() => setShowSystemIcons(!showSystemIcons)}
-                  className="p-1.5 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors"
                   aria-pressed={showSystemIcons}
                   aria-label={showSystemIcons ? 'Show System Names' : 'Show System Icons'}
                   title={showSystemIcons ? 'Show System Names' : 'Show System Icons'}
                 >
-                  <CpuIcon
-                    className={cn(
-                      'w-4 h-4',
-                      showSystemIcons ? 'text-blue-600 dark:text-blue-400' : '',
-                    )}
-                  />
-                </button>
-                <button
-                  type="button"
+                  <CpuIcon className={cn(showSystemIcons && 'text-blue-600 dark:text-blue-400')} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={emulatorLogos.toggleEmulatorLogos}
-                  className="p-1.5 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors"
                   aria-pressed={emulatorLogos.showEmulatorLogos}
                   aria-label={
                     emulatorLogos.showEmulatorLogos ? 'Show Emulator Names' : 'Show Emulator Logos'
@@ -360,11 +343,10 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
                 >
                   <GamepadIcon
                     className={cn(
-                      'w-4 h-4',
-                      emulatorLogos.showEmulatorLogos ? 'text-blue-600 dark:text-blue-400' : '',
+                      emulatorLogos.showEmulatorLogos && 'text-blue-600 dark:text-blue-400',
                     )}
                   />
-                </button>
+                </Button>
                 <MobileColumnVisibilityControl
                   columns={columns}
                   columnVisibility={columnVisibility}
@@ -537,7 +519,7 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
                             <div className="flex items-center gap-2">
                               <SuccessRateBar
                                 rate={report.successRate * 100}
-                                voteCount={report._count.votes}
+                                voteCount={report.totalVotes}
                               />
                               <ViewerVote vote={report.userVote} />
                             </div>

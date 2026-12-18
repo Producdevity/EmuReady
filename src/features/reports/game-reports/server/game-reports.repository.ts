@@ -1,8 +1,12 @@
 import {
+  handheldReportListWhere,
+  pcReportListWhere,
+} from '@/features/reports/server/report-list-where'
+import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
+import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { handheldReportListWhere, pcReportListWhere } from '@/server/utils/report-list-where'
 import { andWhere } from '@/server/utils/user-block-filters'
 import { Prisma } from '@orm/client'
 import {
@@ -15,7 +19,7 @@ import type { GameReportsCursor } from '../shared/game-reports.schemas'
 
 interface PageByGameInput {
   gameId: string
-  viewerId: string | null
+  viewer: ListViewer
   hiddenUserIds: readonly string[]
   after: GameReportsCursor | undefined
   take: number
@@ -38,9 +42,8 @@ export class GameReportsRepository extends PrismaRepository {
   }
 
   async pageByGame(input: PageByGameInput): Promise<GameReportPageRecord[]> {
-    // Same visibility as the legacy listings.byGame query, so both contracts show the same reports.
     const visible = handheldReportListWhere(
-      { gameId: input.gameId, userId: input.viewerId ?? undefined },
+      { gameId: input.gameId, viewer: input.viewer, showNsfw: input.viewer.showNsfw ?? undefined },
       input.hiddenUserIds,
     )
 
@@ -53,9 +56,8 @@ export class GameReportsRepository extends PrismaRepository {
   }
 
   async pcPageByGame(input: PageByGameInput): Promise<PcGameReportPageRecord[]> {
-    // Same visibility as the website's PC report list for this game.
     const visible = pcReportListWhere(
-      { gameId: input.gameId, userId: input.viewerId ?? undefined },
+      { gameId: input.gameId, viewer: input.viewer, showNsfw: input.viewer.showNsfw ?? undefined },
       input.hiddenUserIds,
     )
 

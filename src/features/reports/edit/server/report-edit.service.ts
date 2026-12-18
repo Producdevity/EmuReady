@@ -1,6 +1,6 @@
+import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
-import { refreshReportCaches } from '@/server/cache/report-caches'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { type PrismaClient, Role } from '@orm/client'
 import { type ReportEditAccess } from '../shared/report-edit.schemas'
@@ -23,7 +23,6 @@ export class ReportEditService {
     return this.access('pc', await this.repository.findPc(id), actor)
   }
 
-  /** What the edit form shows. Authors open their own reports; moderators open any. */
   async handheldEditForm(id: string, actor: EditActor) {
     return this.editForm('handheld', await this.repository.findHandheldEditForm(id), actor)
   }

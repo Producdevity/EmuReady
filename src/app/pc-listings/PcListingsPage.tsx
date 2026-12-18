@@ -10,8 +10,6 @@ import {
   getBookmarkStatus,
   useBulkBookmarkStatuses,
 } from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
-import { getCpuLabel } from '@/features/hardware/cpu/shared/cpu-format'
-import { getGpuLabel } from '@/features/hardware/gpu/shared/gpu-format'
 import {
   type ReportListColumn,
   ReportListPage,
@@ -20,6 +18,7 @@ import {
 import { api } from '@/lib/api'
 import { GetPcListingsSchema } from '@/schemas/pcListing'
 import { type RouterOutput } from '@/types/trpc'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { ApprovalStatus } from '@orm'
 import { usePcHardwareFilters } from './hooks/usePcHardwareFilters'
 
@@ -34,13 +33,13 @@ const HARDWARE_COLUMNS: ReportListColumn<PcReport>[] = [
     key: 'cpu',
     label: 'CPU',
     sortField: 'cpu',
-    render: (report) => (report.cpu ? getCpuLabel(report.cpu) : 'N/A'),
+    render: (report) => (report.cpu ? brandedName(report.cpu) : 'N/A'),
   },
   {
     key: 'gpu',
     label: 'GPU',
     sortField: 'gpu',
-    render: (report) => (report.gpu ? getGpuLabel(report.gpu) : 'Integrated'),
+    render: (report) => graphicsLabel(report.gpu),
   },
   {
     key: 'memory',

@@ -21,7 +21,7 @@ describe('GameReportListRepository', () => {
   it('keeps reports of Windows games, which the PC list pages leave out', () => {
     const where = pcReportsWhere(
       { gameId, cpuIds: [], gpuIds: [], osList: [], emulatorIds: [], performanceIds: [] },
-      { userId: null, role: null, showNsfw: false, hiddenUserIds: [] },
+      { id: null, role: null, permissions: null, showNsfw: false, hiddenUserIds: [] },
     )
 
     expect(JSON.stringify(where)).not.toContain('microsoft_windows')

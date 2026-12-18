@@ -84,7 +84,6 @@ const schemaModules: Record<string, Record<string, unknown>> = {
   '@/schemas/voteInvestigation': voteInvestigationSchemas,
 }
 
-/** The schema an app router imports as `schemaName` from `modulePath`. */
 export function getMobileApiSchema(schemaName: string, modulePath: string): z.ZodType | null {
   const schema = schemaModules[modulePath]?.[schemaName]
   return schema instanceof z.ZodType ? schema : null

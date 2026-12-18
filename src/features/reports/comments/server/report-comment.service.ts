@@ -1,9 +1,16 @@
 import { type z } from 'zod'
+import {
+  reportDetailWhere,
+  type ReportViewer,
+} from '@/features/reports/server/report-visibility.policy'
+import {
+  assertCanVoteOnReports,
+  assertVoteNotNullified,
+} from '@/features/reports/server/report-vote.policy'
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
-import { canOpenReport, type ReportViewer } from '@/server/policies/report-visibility.policy'
-import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { checkSpamContent } from '@/server/utils/spam-check'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -56,6 +63,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
     private readonly store: ReportCommentStore<Comment>,
     private readonly blocks: ReportBlockGuard,
     private readonly prisma: PrismaClient,
+    private readonly developers: Pick<VerifiedDeveloperRepository, 'isVerified'>,
   ) {}
 
   private get reportType(): ListingType {
@@ -121,9 +129,6 @@ export class ReportCommentService<Comment extends ThreadComment> {
     }
 
     await this.blocks.assertCanInteract(userId, [report.authorId, ...replyChainAuthorIds])
-    if (!(await this.store.userExists(userId))) {
-      return ResourceError.user.notInDatabase(userId)
-    }
     await checkSpamContent({
       prisma: this.prisma,
       userId,
@@ -168,7 +173,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
       return store.unpinIfPinned(input.commentId)
     })
     if (wasPinned) {
-      this.store.audit({
+      await this.store.audit({
         actorId: input.actor.id,
         action: AuditAction.UNPIN,
         commentId: input.commentId,
@@ -199,7 +204,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
     }
 
     const pinned = await this.store.pin(report.id, comment.id, input.actor.id)
-    this.store.audit({
+    await this.store.audit({
       actorId: input.actor.id,
       action: AuditAction.PIN,
       commentId: comment.id,
@@ -217,7 +222,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
     }
 
     await this.store.unpin(report.id)
-    this.store.audit({
+    await this.store.audit({
       actorId: input.actor.id,
       action: AuditAction.UNPIN,
       commentId: report.pinnedCommentId,
@@ -237,7 +242,9 @@ export class ReportCommentService<Comment extends ThreadComment> {
 
     return this.store.transaction(async (store) => {
       const replyChainAuthorIds = threadAuthorIds(await store.threadNodes(report.id), comment.id)
-      const previousValue = await store.findVote(voterId, comment.id)
+      const existing = await store.findVote(voterId, comment.id)
+      assertVoteNotNullified(existing)
+      const previousValue = existing?.value ?? null
       await this.blocks.assertCanVote(voterId, [report.authorId, ...replyChainAuthorIds], {
         existing: previousValue,
         next: input.value,
@@ -282,25 +289,16 @@ export class ReportCommentService<Comment extends ThreadComment> {
 
   private async canManagePins(actor: CommentActor, report: ReportCommentContext): Promise<boolean> {
     if (roleIncludesRole(actor.role, Role.MODERATOR)) return true
-    if (actor.role !== Role.DEVELOPER || !report.emulatorId) return false
-    return this.store.isVerifiedDeveloper(actor.id, report.emulatorId)
+    if (actor.role !== Role.DEVELOPER) return false
+    return this.developers.isVerified(actor.id, report.emulatorId)
   }
 
-  private async requireReport(reportId: string): Promise<ReportCommentContext> {
-    const report = await this.store.report(reportId)
-    return report ?? ResourceError.report(this.reportType).notFound()
-  }
-
-  /** The report, unless the viewer may not open it: then it does not exist for them. */
   private async requireVisibleReport(
     reportId: string,
     viewer: ReportViewer,
   ): Promise<ReportCommentContext> {
-    const report = await this.requireReport(reportId)
-    const visible = await canOpenReport(report, viewer, (userId) =>
-      this.store.isVerifiedDeveloper(userId, report.emulatorId),
-    )
-    return visible ? report : ResourceError.report(this.reportType).notFound()
+    const report = await this.store.report(reportDetailWhere(reportId, viewer))
+    return report ?? ResourceError.report(this.reportType).notFound()
   }
 
   private async requireComment(commentId: string): Promise<StoredComment> {
@@ -324,7 +322,8 @@ export function createReportCommentService(
   reportType: ListingType,
   blocks: ReportBlockGuard,
 ) {
+  const developers = new VerifiedDeveloperRepository(prisma)
   return reportType === 'handheld'
-    ? new ReportCommentService(new HandheldCommentStore(prisma), blocks, prisma)
-    : new ReportCommentService(new PcCommentStore(prisma), blocks, prisma)
+    ? new ReportCommentService(new HandheldCommentStore(prisma), blocks, prisma, developers)
+    : new ReportCommentService(new PcCommentStore(prisma), blocks, prisma, developers)
 }

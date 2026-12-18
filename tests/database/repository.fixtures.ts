@@ -134,6 +134,18 @@ export function createRepositoryFixtures(name: string) {
     const ownedByTest = {
       OR: [{ authorId: { in: userIds } }, { game: { system: { name: { startsWith: prefix } } } }],
     }
+    const reports = [
+      ...(await db.listing.findMany({ where: ownedByTest, select: { id: true } })),
+      ...(await db.pcListing.findMany({ where: ownedByTest, select: { id: true } })),
+    ]
+    await db.notificationEvent.deleteMany({
+      where: {
+        OR: [
+          { actorId: { in: userIds } },
+          { subjectId: { in: reports.map((report) => report.id) } },
+        ],
+      },
+    })
     await db.listing.deleteMany({ where: ownedByTest })
     await db.pcListing.deleteMany({ where: ownedByTest })
     await db.game.deleteMany({ where: { system: { name: { startsWith: prefix } } } })

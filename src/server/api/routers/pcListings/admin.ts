@@ -1,6 +1,5 @@
-import { ReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
-import { ReportApprovalRepository } from '@/features/reports/approval/server/report-approval.repository'
-import { ReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
+import { createReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
+import { createReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
 import { ReportReviewRepository } from '@/features/reports/approval/server/report-review.repository'
 import { createReportReviewService } from '@/features/reports/approval/server/report-review.service'
 import { cachedReportStats } from '@/features/reports/approval/server/report-stats'
@@ -34,6 +33,7 @@ import {
   ResetPcListingToPendingSchema,
   UpdatePcListingAdminSchema,
 } from '@/schemas/pcListing'
+import { reportConfigs } from '@/server/api/reports-composition'
 import {
   adminProcedure,
   createTRPCRouter,
@@ -44,7 +44,6 @@ import {
   superAdminProcedure,
   viewStatisticsProcedure,
 } from '@/server/api/trpc'
-import { reportConfigs } from '@/server/api/utils/report-reads'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus } from '@orm'
 
@@ -60,7 +59,7 @@ export const adminRouter = createTRPCRouter({
     .input(ApprovePcListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.pcListingId,
         reportType: 'pc',
         newStatus: ApprovalStatus.APPROVED,
@@ -73,7 +72,7 @@ export const adminRouter = createTRPCRouter({
     .input(RejectPcListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.pcListingId,
         reportType: 'pc',
         newStatus: ApprovalStatus.REJECTED,
@@ -87,7 +86,7 @@ export const adminRouter = createTRPCRouter({
     .input(ResetPcListingToPendingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.pcListingId,
         reportType: 'pc',
         newStatus: ApprovalStatus.PENDING,
@@ -105,7 +104,7 @@ export const adminRouter = createTRPCRouter({
     .input(OverridePcApprovalStatusSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.pcListingId,
         reportType: 'pc',
         newStatus: input.newStatus,
@@ -119,7 +118,7 @@ export const adminRouter = createTRPCRouter({
     .input(BulkApprovePcListingsSchema)
     .output(BulkApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).bulkApprove({
+      createReportApprovalService(ctx.prisma).bulkApprove({
         reportIds: input.pcListingIds,
         reportType: 'pc',
         actor: ctx.session.user,
@@ -130,7 +129,7 @@ export const adminRouter = createTRPCRouter({
     .input(BulkRejectPcListingsSchema)
     .output(BulkRejectionResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).bulkReject({
+      createReportApprovalService(ctx.prisma).bulkReject({
         reportIds: input.pcListingIds,
         reportType: 'pc',
         actor: ctx.session.user,
@@ -172,10 +171,7 @@ export const adminRouter = createTRPCRouter({
     .input(UpdatePcListingAdminSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportAdminEditService(new ReportApprovalRepository(ctx.prisma)).updatePc(
-        input,
-        ctx.session.user,
-      ),
+      createReportAdminEditService(ctx.prisma).updatePc(input, ctx.session.user),
     ),
 
   stats: viewStatisticsProcedure

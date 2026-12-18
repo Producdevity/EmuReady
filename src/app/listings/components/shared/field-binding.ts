@@ -1,6 +1,6 @@
 import type { RefCallBack } from 'react-hook-form'
 
-/** The part of a react-hook-form `useController` result that a field component reads. */
+/** Structural, so one form component serves the Handheld and PC form types. */
 export interface FieldBinding<TValue> {
   field: {
     name: string

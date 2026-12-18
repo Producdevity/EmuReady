@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createUnusedPrismaClient } from '@/test/unused-prisma'
+import { prisma } from '@/server/db'
 import { ApprovalStatus } from '@orm'
 
 const validateSteamAppIdsMock = vi.hoisted(() => vi.fn())
@@ -38,8 +38,6 @@ vi.mock('@/server/repositories/games.repository', () => ({
 }))
 
 const { lookupGamesBySteamAppIds } = await import('./steam-batch-lookup.service')
-
-const prisma = createUnusedPrismaClient()
 
 const gameWithListing = {
   id: 'game-1',

@@ -1,5 +1,5 @@
+import { type CommentVoteTrustAction } from '@/features/reports/server/vote-trust-effects'
 import { type VoteAction } from '@/server/notifications/events/vote-actions'
-import { type CommentVoteTrustAction } from '@/server/utils/vote-trust-effects'
 
 interface CommentVoteChange {
   action: VoteAction

@@ -59,9 +59,10 @@ function setup(
       ? { id: REPORT_ID, authorId, emulatorId: EMULATOR_ID, emulator: { name: 'Eden' } }
       : null,
   )
-  vi.spyOn(repository, 'isVerifiedDeveloper').mockImplementation(
-    async (userId, emulatorId) => emulatorId === EMULATOR_ID && verifiedDevelopers.has(userId),
-  )
+  const developers = {
+    isVerified: async (userId: string, emulatorId: string) =>
+      emulatorId === EMULATOR_ID && verifiedDevelopers.has(userId),
+  }
   vi.spyOn(repository, 'find').mockImplementation(
     async (_type, id) => state.verifications.get(id) ?? null,
   )
@@ -111,7 +112,7 @@ function setup(
     state.events.push(target)
   })
 
-  return { service: new DeveloperVerificationService(repository), state }
+  return { service: new DeveloperVerificationService(repository, developers), state }
 }
 
 function trustTotal(entries: Prisma.TrustActionLogCreateManyInput[]) {

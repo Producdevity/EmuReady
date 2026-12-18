@@ -54,7 +54,7 @@ describe('NotificationSubjectRepository.findReport', () => {
 
     const subject = await repository.findReport(NotificationSubjectType.PC_LISTING, report.id)
 
-    expect(subject?.snapshot.hardware).toBe(`${brand.name} Ryzen 7 7800X3D / integrated graphics`)
+    expect(subject?.snapshot.hardware).toBe(`${brand.name} Ryzen 7 7800X3D / Integrated Graphics`)
   })
 
   it('names the device and SoC of a Handheld Report', async () => {

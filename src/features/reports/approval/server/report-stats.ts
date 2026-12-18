@@ -1,5 +1,5 @@
+import { REPORT_STATS_CACHE_KEYS } from '@/features/reports/server/report-caches'
 import { type ListingType } from '@/schemas/common'
-import { REPORT_STATS_CACHE_KEYS } from '@/server/cache/report-caches'
 import { listingStatsCache } from '@/server/utils/cache'
 import { type ReportReviewRepository } from './report-review.repository'
 

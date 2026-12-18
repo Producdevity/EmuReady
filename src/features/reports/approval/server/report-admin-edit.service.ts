@@ -1,16 +1,17 @@
 import { type z } from 'zod'
+import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { AppError, ResourceError } from '@/lib/errors'
 import { type UpdateListingAdminSchema } from '@/schemas/listing'
 import { type UpdatePcListingAdminSchema } from '@/schemas/pcListing'
-import { refreshReportCaches } from '@/server/cache/report-caches'
 import { assertAnswersFit } from '@/server/utils/validate-custom-fields'
 import { getAnsweredCustomFields } from '@/utils/custom-fields'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role } from '@orm'
+import { type PrismaClient } from '@orm/client'
 import { ApprovalTrustService } from './approval-trust.service'
 import { type ApprovalActor } from './report-approval.policy'
-import { type ReportApprovalRepository } from './report-approval.repository'
+import { ReportApprovalRepository } from './report-approval.repository'
 
 type ApprovalRecord = NonNullable<Awaited<ReturnType<ReportApprovalRepository['find']>>>
 
@@ -29,7 +30,7 @@ async function refuseInvalidAnswers(repository: ReportApprovalRepository, report
   if (!report.customFieldValues) return
 
   const [definitions, saved] = await Promise.all([
-    repository.answerDefinitions(report.emulatorId),
+    repository.customFieldDefinitions(report.emulatorId),
     repository.savedAnswers(report),
   ])
   assertAnswersFit(definitions, report.emulatorId, report.customFieldValues, saved)
@@ -121,4 +122,8 @@ export class ReportAdminEditService {
       processedAt: result.updated.processedAt,
     }
   }
+}
+
+export function createReportAdminEditService(prisma: PrismaClient): ReportAdminEditService {
+  return new ReportAdminEditService(new ReportApprovalRepository(prisma))
 }

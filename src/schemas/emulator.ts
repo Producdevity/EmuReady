@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 import { CustomFieldDefinitionRecordSchema } from '@/schemas/customFieldDefinition'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
@@ -10,9 +11,9 @@ export const GetEmulatorsSchema = z
     search: z.string().optional(),
     systemId: z.uuid().optional(),
     hasPcReports: z.literal(true).optional(),
-    limit: z.number().int().default(20),
-    offset: z.number().int().default(0),
-    page: z.number().int().optional(),
+    limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
+    offset: z.number().int().min(0).default(0),
+    page: z.number().int().min(1).optional(),
     sortField: EmulatorSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })
@@ -85,17 +86,9 @@ const EmulatorListItemSchema = EmulatorRecordSchema.extend({
   _count: z.object({ listings: z.number().int(), systems: z.number().int() }),
 })
 
-// The input accepts any integer limit and page, so the derived values are unbounded too.
-const EmulatorPaginationResultSchema = PaginationResultSchema.extend({
-  pages: z.number().int(),
-  page: z.number().int(),
-  offset: z.number().int(),
-  limit: z.number().int(),
-})
-
 export const EmulatorsOutputSchema = z.object({
   emulators: z.array(EmulatorListItemSchema),
-  pagination: EmulatorPaginationResultSchema,
+  pagination: PaginationResultSchema,
 })
 
 export const EmulatorOutputSchema = EmulatorListItemSchema.extend({
@@ -113,7 +106,7 @@ export const EmulatorStatsOutputSchema = z.object({
   withSystems: z.number().int(),
 })
 
-export const VerifiedDeveloperStatusOutputSchema = z.object({ id: z.string() }).nullable()
+export const VerifiedDeveloperStatusOutputSchema = z.boolean()
 
 export const TrendingEmulatorsOutputSchema = z.array(
   z.object({

@@ -124,8 +124,8 @@ for styling, Vitest for unit tests, and Playwright for browser tests.
 corepack enable pnpm
 pnpm install
 cp .env.example .env.local
-pnpm db:generate
 pnpm db:migrate:dev
+pnpm db:generate
 pnpm db:seed
 pnpm dev
 ```

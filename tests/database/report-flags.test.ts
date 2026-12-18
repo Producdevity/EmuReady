@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto'
+import { revalidateTag } from 'next/cache'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { refreshReportCaches } from '@/features/reports/server/report-caches'
+import { reportFlags } from '@/server/api/reports-composition'
 import { listingReportsRouter } from '@/server/api/routers/listingReports'
 import { mobileAdminRouter } from '@/server/api/routers/mobile/admin'
 import { mobileListingReportsRouter } from '@/server/api/routers/mobile/listingReports'
 import { mobilePcListingReportsRouter } from '@/server/api/routers/mobile/pcListingReports'
 import { pcListingReportsRouter } from '@/server/api/routers/pcListingReports'
-import { reportFlags } from '@/server/api/utils/report-flags'
-import { refreshReportCaches } from '@/server/cache/report-caches'
 import { PERMISSIONS } from '@/utils/permission-system'
 import {
   ApprovalStatus,
@@ -19,21 +20,13 @@ import {
   type User,
 } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
-import type * as ReportCaches from '@/server/cache/report-caches'
+import type * as ReportCaches from '@/features/reports/server/report-caches'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
-const cacheRefresh = vi.hoisted(() => ({ fail: false }))
-vi.mock('@/server/cache/report-caches', async (importOriginal) => {
+vi.mock('@/features/reports/server/report-caches', async (importOriginal) => {
   const actual = await importOriginal<typeof ReportCaches>()
-  return {
-    ...actual,
-    refreshReportCaches: vi.fn((...args: Parameters<typeof actual.refreshReportCaches>) =>
-      cacheRefresh.fail
-        ? Promise.reject(new Error('cache unavailable'))
-        : actual.refreshReportCaches(...args),
-    ),
-  }
+  return { ...actual, refreshReportCaches: vi.fn(actual.refreshReportCaches) }
 })
 
 const fixtures = createRepositoryFixtures('report-flags')
@@ -173,7 +166,7 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
-  cacheRefresh.fail = false
+  vi.mocked(revalidateTag).mockReset()
   vi.mocked(refreshReportCaches).mockClear()
 })
 
@@ -182,10 +175,19 @@ afterAll(async () => {
   await fixtures.cleanup()
 })
 
+async function userWhoCanSee(status: ApprovalStatus) {
+  if (status !== ApprovalStatus.PENDING) return fixtures.createUser()
+  const developer = await fixtures.createUser({ role: Role.DEVELOPER })
+  await db.verifiedDeveloper.create({
+    data: { userId: developer.id, emulatorId: catalog.emulator.id },
+  })
+  return developer
+}
+
 describe.each(kinds)('$kind report flags', (kind) => {
   async function flaggedReport(status: ApprovalStatus = ApprovalStatus.APPROVED) {
     const author = await fixtures.createUser()
-    const reporter = await fixtures.createUser()
+    const reporter = await userWhoCanSee(status)
     const reportId = await kind.createReport(author.id, status)
     const flag = await kind.flag(reporter, reportId)
     return { author, reporter, reportId, flagId: flag.id }
@@ -233,11 +235,31 @@ describe.each(kinds)('$kind report flags', (kind) => {
     await expect(kind.appFlag(reporter, reportId)).rejects.toMatchObject({ code: 'CONFLICT' })
   })
 
+  it('refuses a flag on a report whose author is banned, as if it did not exist', async () => {
+    const author = await fixtures.createUser()
+    const reporter = await fixtures.createUser()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    await db.userBan.create({ data: { userId: author.id, reason: 'Spam' } })
+
+    await expect(kind.flag(reporter, reportId)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
   it('refuses a flag on a missing report', async () => {
     const reporter = await fixtures.createUser()
 
     await expect(kind.flag(reporter, randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
+
+  it.each([ApprovalStatus.PENDING, ApprovalStatus.REJECTED])(
+    'refuses a flag on someone else’s %s report it cannot open',
+    async (status) => {
+      const author = await fixtures.createUser()
+      const reporter = await fixtures.createUser()
+      const reportId = await kind.createReport(author.id, status)
+
+      await expect(kind.flag(reporter, reportId)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    },
+  )
 
   it('moves a flag under review without trust effects or events', async () => {
     const { reporter, reportId, flagId } = await flaggedReport()
@@ -340,12 +362,15 @@ describe.each(kinds)('$kind report flags', (kind) => {
 
   it('keeps the rejection when the cache refresh fails', async () => {
     const { reportId, flagId } = await flaggedReport()
-    cacheRefresh.fail = true
+    vi.mocked(revalidateTag).mockImplementation(() => {
+      throw new Error('cache unavailable')
+    })
 
     await expect(
       kind.moderate(moderator).updateStatus({ id: flagId, status: ReportStatus.RESOLVED }),
     ).resolves.toEqual({ id: flagId, status: ReportStatus.RESOLVED })
 
+    expect(revalidateTag).toHaveBeenCalled()
     expect((await kind.storedReport(reportId)).status).toBe(ApprovalStatus.REJECTED)
     expect((await kind.storedFlag(flagId))?.status).toBe(ReportStatus.RESOLVED)
   })

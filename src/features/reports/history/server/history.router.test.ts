@@ -124,7 +124,7 @@ describe.each(['handheld', 'pc'] as const)('%s report history', (kind) => {
 
 it('formats PC hardware with and without a dedicated GPU', async () => {
   const integrated = await caller().get({ kind: 'pc' })
-  expect(integrated.items[0]?.hardwareLabel).toBe('AMD Ryzen 7 · Integrated graphics · 32 GB RAM')
+  expect(integrated.items[0]?.hardwareLabel).toBe('AMD Ryzen 7 · Integrated Graphics · 32 GB RAM')
   database.pcListing.findMany.mockResolvedValue([
     {
       ...report,

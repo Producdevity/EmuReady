@@ -14,9 +14,9 @@ import {
   GetEmulatorsSchema,
   GetVerifiedDevelopersForEmulatorSchema,
   TrendingEmulatorsOutputSchema,
+  VerifiedDeveloperStatusOutputSchema,
   UpdateEmulatorSchema,
   UpdateSupportedSystemsSchema,
-  VerifiedDeveloperStatusOutputSchema,
 } from '@/schemas/emulator'
 import {
   createTRPCRouter,
@@ -27,7 +27,9 @@ import {
   superAdminProcedure,
   viewStatisticsProcedure,
 } from '@/server/api/trpc'
+import { canManageEmulator } from '@/server/policies/emulator-management.policy'
 import { EmulatorsRepository } from '@/server/repositories/emulators.repository'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
 
@@ -92,15 +94,7 @@ export const emulatorsRouter = createTRPCRouter({
     .input(GetVerifiedDevelopersForEmulatorSchema)
     .output(VerifiedDeveloperStatusOutputSchema)
     .query(({ ctx, input }) =>
-      ctx.prisma.verifiedDeveloper.findUnique({
-        where: {
-          userId_emulatorId: {
-            userId: ctx.session.user.id,
-            emulatorId: input.emulatorId,
-          },
-        },
-        select: { id: true },
-      }),
+      new VerifiedDeveloperRepository(ctx.prisma).isVerified(ctx.session.user.id, input.emulatorId),
     ),
 
   create: manageEmulatorsProcedure
@@ -119,19 +113,14 @@ export const emulatorsRouter = createTRPCRouter({
     .input(UpdateEmulatorSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
-        const verifiedDeveloper = await ctx.prisma.verifiedDeveloper.findUnique({
-          where: {
-            userId_emulatorId: {
-              userId: ctx.session.user.id,
-              emulatorId: input.id,
-            },
-          },
-        })
-
-        if (!verifiedDeveloper) {
-          return ResourceError.emulator.canOnlyManageVerified()
-        }
+      if (
+        !(await canManageEmulator(
+          ctx.session.user,
+          input.id,
+          new VerifiedDeveloperRepository(ctx.prisma),
+        ))
+      ) {
+        return ResourceError.emulator.canOnlyManageVerified()
       }
 
       const repository = new EmulatorsRepository(ctx.prisma)
@@ -144,7 +133,6 @@ export const emulatorsRouter = createTRPCRouter({
     .input(DeleteEmulatorSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      // Developers or Moderators can NEVER delete emulators
       if (!hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
         return ResourceError.emulator.requiresPermissionToDelete()
       }

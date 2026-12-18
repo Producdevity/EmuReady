@@ -9,7 +9,7 @@ import { AppError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { SessionUsersRepository } from '@/server/repositories/session-users.repository'
 import { type Nullable } from '@/types/utils'
-import { hasPermissionInContext, PERMISSIONS } from '@/utils/permission-system'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm/client'
 
@@ -198,7 +198,7 @@ export const superAdminProcedure = t.procedure.use(({ ctx, next }) => {
 
 export function permissionProcedure(requiredPermission: string) {
   return protectedProcedure.use(({ ctx, next }) => {
-    return hasPermissionInContext(ctx, requiredPermission)
+    return hasPermission(ctx.session.user.permissions, requiredPermission)
       ? next({ ctx: { ...ctx, session: { ...ctx.session, user: ctx.session.user } } })
       : AppError.insufficientPermissions(requiredPermission)
   })

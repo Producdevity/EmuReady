@@ -111,3 +111,9 @@ export const PC_AUTHOR_FLAG_SELECT = {
   pcListingId: true,
   pcListing: { select: { game: { select: { title: true } } } },
 } satisfies Prisma.PcListingReportSelect
+
+export const FLAG_TARGET_SELECT = {
+  authorId: true,
+  status: true,
+  emulatorId: true,
+} satisfies Prisma.ListingSelect & Prisma.PcListingSelect

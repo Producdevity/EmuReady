@@ -75,13 +75,13 @@ export class ReportViewerStateRepository extends PrismaRepository {
     const reportIds = reports.map((report) => report.id)
     if (reportType === 'handheld') {
       const votes = await this.prisma.vote.findMany({
-        where: { userId: viewerId, listingId: { in: reportIds } },
+        where: { userId: viewerId, listingId: { in: reportIds }, nullifiedAt: null },
         select: { listingId: true, value: true },
       })
       return new Map(votes.map((vote) => [vote.listingId, vote.value]))
     }
     const votes = await this.prisma.pcListingVote.findMany({
-      where: { userId: viewerId, pcListingId: { in: reportIds } },
+      where: { userId: viewerId, pcListingId: { in: reportIds }, nullifiedAt: null },
       select: { pcListingId: true, value: true },
     })
     return new Map(votes.map((vote) => [vote.pcListingId, vote.value]))

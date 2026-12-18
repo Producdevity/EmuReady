@@ -36,9 +36,7 @@ interface Props<TValues extends FieldValues> {
   answerError: (index: number) => string | undefined
   isSubmitting: boolean
   onSubmit: SubmitEventHandler<HTMLFormElement>
-  /** Hardware inputs, shown between the game and the emulator. */
   hardware: ReactNode
-  /** Shortcuts that fill the hardware, shown above the game. */
   hardwareShortcuts?: ReactNode
 }
 

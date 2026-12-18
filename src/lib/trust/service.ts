@@ -5,33 +5,8 @@ import { TrustAction } from '@orm'
 import { type Prisma, type PrismaClient } from '@orm/client'
 import { TRUST_ACTIONS, TRUST_CONFIG, hasTrustLevel } from './config'
 
-interface TrustActionContext {
-  listingId?: string
-  pcListingId?: string
-  targetUserId?: string
-  voteType?: 'up' | 'down'
-  adminUserId?: string
-  reason?: string
-  voterId?: string
-  metadata?: Prisma.InputJsonObject
-}
-
-interface ApplyTrustActionParams {
-  userId: string
-  action: TrustAction
-  context?: TrustActionContext
-}
-
 interface AutoApprovalPrismaClient {
   user: Pick<Prisma.TransactionClient['user'], 'findUnique'>
-}
-
-export async function applyTrustAction(params: ApplyTrustActionParams): Promise<void> {
-  await new TrustService(prisma).logAction({
-    userId: params.userId,
-    action: params.action,
-    metadata: params.context ? { ...params.context } : undefined,
-  })
 }
 
 export async function canUserAutoApprove(

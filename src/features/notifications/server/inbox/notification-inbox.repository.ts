@@ -8,7 +8,7 @@ import {
   NOTIFICATION_INBOX_ORDER,
   NOTIFICATION_INBOX_SELECT,
   type NotificationInboxRecord,
-} from '../persistence/notification-inbox.selects'
+} from '../persistence/notification-inbox.prisma'
 
 export interface InboxFilter {
   isRead?: boolean

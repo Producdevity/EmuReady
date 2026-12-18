@@ -64,6 +64,7 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import getImageUrl from '@/utils/getImageUrl'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { formatCountLabel } from '@/utils/text'
+import { ApprovalStatus } from '@orm'
 import { type PendingReportsState } from './usePendingReportsState'
 
 type PendingReport = CompatibilityReportReviewSource & { id: string }
@@ -97,7 +98,7 @@ interface Props<TReport extends PendingReport, THardwareSortField extends string
     isPending: boolean
     isError: boolean
   }
-  approve: (reportId: string) => Promise<unknown>
+  approve: (reportId: string) => Promise<{ status: ApprovalStatus }>
   reject: (reportId: string, notes: string | undefined) => Promise<unknown>
   bulkApprove: (reportIds: string[]) => Promise<ServerMessage>
   bulkReject: (reportIds: string[], notes: string | undefined) => Promise<ServerMessage>
@@ -195,8 +196,10 @@ export function PendingReportsAdminPage<
     const isApproval = approvalModal.decision === CompatibilityReportReviewDecision.APPROVED
     const succeeded = isApproval
       ? await run(async () => {
-          await props.approve(report.id)
-          return `${copy.label} approved.`
+          const result = await props.approve(report.id)
+          return result.status === ApprovalStatus.REJECTED
+            ? `${copy.label} rejected automatically because its author is banned.`
+            : `${copy.label} approved.`
         }, `Failed to approve ${copy.noun}`)
       : await run(async () => {
           await props.reject(report.id, approvalModal.notes || undefined)

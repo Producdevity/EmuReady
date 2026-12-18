@@ -9,7 +9,7 @@ import {
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
-import { flaggedAuthors, reportFlags } from '@/server/api/utils/report-flags'
+import { flaggedAuthors, reportFlags } from '@/server/api/reports-composition'
 
 export const mobileListingReportsRouter = createMobileTRPCRouter({
   create: mobileProtectedProcedure
@@ -18,7 +18,7 @@ export const mobileListingReportsRouter = createMobileTRPCRouter({
     .mutation(({ ctx, input }) =>
       reportFlags(ctx.prisma, 'handheld').create(
         { reportId: input.listingId, reason: input.reason, description: input.description },
-        ctx.session.user.id,
+        ctx.session.user,
       ),
     ),
 

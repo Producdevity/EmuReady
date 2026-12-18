@@ -28,7 +28,6 @@ interface Props<T extends string> extends Pick<
   /** Names the group for screen readers. */
   label: string
   options: readonly SegmentedControlOption<T>[]
-  /** `null` while nothing is chosen. */
   value: NoInfer<T> | null
   onChange: (value: T) => void
   className?: string

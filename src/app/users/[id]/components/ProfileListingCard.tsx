@@ -132,10 +132,10 @@ function ProfileListingCard(props: Props) {
 
         <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
           <LocalizedDate date={props.report.createdAt} format="timeAgo" />
-          {props.report._count.votes > 0 && (
+          {props.report.voteCount > 0 && (
             <SuccessRateBar
               rate={props.report.successRate * 100}
-              voteCount={props.report._count.votes}
+              voteCount={props.report.voteCount}
               compact
             />
           )}

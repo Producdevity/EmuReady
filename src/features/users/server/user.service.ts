@@ -15,6 +15,7 @@ import { type MutationSuccess } from '@/schemas/common'
 import { requireActorPermission, requireUserActor, type Actor } from '@/server/auth/actor'
 import { invalidateUser } from '@/server/cache/invalidation'
 import { type UserBlockRepository } from '@/server/repositories/user-block.repository'
+import { type VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import {
   buildTopContributorsSummary,
   EMPTY_TOP_CONTRIBUTORS_SUMMARY,
@@ -43,6 +44,7 @@ export class UserService {
     private readonly repository: UserRepository,
     private readonly deleteAccount: (userId: string) => Promise<void>,
     private readonly userBlocks: UserBlockRepository,
+    private readonly developers: Pick<VerifiedDeveloperRepository, 'isVerified'>,
   ) {}
 
   async topContributorsSummary(limit: number) {
@@ -344,6 +346,6 @@ export class UserService {
   }
 
   isVerifiedDeveloper(actor: Actor, emulatorId: string) {
-    return this.repository.isVerifiedDeveloper(requireUserActor(actor).userId, emulatorId)
+    return this.developers.isVerified(requireUserActor(actor).userId, emulatorId)
   }
 }

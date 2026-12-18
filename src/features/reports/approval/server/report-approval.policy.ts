@@ -35,7 +35,6 @@ export function assertCanChangeReportStatus(
   }
 }
 
-/** Moderators review any report, and so does anyone granted APPROVE_LISTINGS. */
 export function canReviewAnyReport(actor: {
   role: Role | null | undefined
   permissions: string[] | null | undefined

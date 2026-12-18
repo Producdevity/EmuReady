@@ -24,8 +24,8 @@ import {
   userSearchWhere,
   type ProfileActivityFilters,
   type ProfileVisibility,
-} from './persistence/user.query'
-import * as selects from './persistence/user.selects'
+} from './persistence/user-query.prisma'
+import * as selects from './persistence/user.prisma'
 
 type WriteContext = 'update' | 'changeRole'
 type ProfileQuery = z.output<typeof GetUserByIdSchema>
@@ -407,13 +407,5 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
       orderBy: [{ name: Prisma.SortOrder.asc }, { email: Prisma.SortOrder.asc }],
       take: input.limit,
     })
-  }
-
-  async isVerifiedDeveloper(userId: string, emulatorId: string) {
-    const developer = await this.prisma.verifiedDeveloper.findUnique({
-      where: { userId_emulatorId: { userId, emulatorId } },
-      select: { id: true },
-    })
-    return developer !== null
   }
 }

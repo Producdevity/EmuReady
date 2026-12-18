@@ -1,4 +1,5 @@
 import { type z } from 'zod'
+import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { GameReportsRepository } from './game-reports.repository'
@@ -19,35 +20,31 @@ export class GameReportsService {
 
   async page(
     input: z.output<typeof GetGameReportsPageSchema>,
-    viewerId: string | null,
+    viewer: ListViewer,
   ): Promise<z.output<typeof GameReportsPageSchema>> {
-    const query = await this.pageQuery(input, viewerId)
+    const query = await this.pageQuery(input, viewer)
     return pageOf(await this.repository.pageByGame(query), input.limit, mapGameReport)
   }
 
   async pcPage(
     input: z.output<typeof GetGameReportsPageSchema>,
-    viewerId: string | null,
+    viewer: ListViewer,
   ): Promise<z.output<typeof PcGameReportsPageSchema>> {
-    const query = await this.pageQuery(input, viewerId)
+    const query = await this.pageQuery(input, viewer)
     return pageOf(await this.repository.pcPageByGame(query), input.limit, mapPcGameReport)
   }
 
-  private async pageQuery(
-    input: z.output<typeof GetGameReportsPageSchema>,
-    viewerId: string | null,
-  ) {
+  private async pageQuery(input: z.output<typeof GetGameReportsPageSchema>, viewer: ListViewer) {
     return {
       gameId: input.gameId,
-      viewerId,
-      hiddenUserIds: viewerId ? await this.userBlocks.hiddenUserIds(viewerId) : [],
+      viewer,
+      hiddenUserIds: viewer.id ? await this.userBlocks.hiddenUserIds(viewer.id) : [],
       after: input.cursor,
       take: input.limit + 1,
     }
   }
 }
 
-// One extra record is fetched to tell whether another page follows.
 function pageOf<Record extends GameReportsCursor, Item>(
   records: Record[],
   limit: number,

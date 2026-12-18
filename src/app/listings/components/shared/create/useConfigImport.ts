@@ -33,7 +33,6 @@ interface Params {
   setAnswers: (answers: CustomFieldAnswers) => void
 }
 
-/** Fills emulator settings from a configuration file the reporter uploads. */
 export function useConfigImport(params: Params) {
   const [feedback, setFeedback] = useState<Feedback>(EMPTY_FEEDBACK)
   const latestImport = useRef(0)
@@ -63,7 +62,6 @@ export function useConfigImport(params: Params) {
             : entry.value,
       })),
     )
-    // Another import or emulator replaced this one while the driver was looked up.
     if (importId !== latestImport.current) return
 
     const currentValues = params.getAnswers()

@@ -1,10 +1,17 @@
 import { type z } from 'zod'
+import {
+  reportDetailWhere,
+  type ReportViewer,
+} from '@/features/reports/server/report-visibility.policy'
+import {
+  assertCanVoteOnReports,
+  assertVoteNotNullified,
+} from '@/features/reports/server/report-vote.policy'
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
 import { type ReportVoteStore } from './report-vote.store'
 import { HandheldVoteStore, PcVoteStore } from './report-vote.stores'
 import type { ReportVoteResultSchema } from '../shared/report-vote.schemas'
@@ -15,21 +22,26 @@ export class ReportVoteService {
     private readonly blocks: Pick<ReportBlockGuard, 'assertCanVote'>,
   ) {}
 
-  userVote(reportId: string, userId: string): Promise<boolean | null> {
-    return this.store.findVote(userId, reportId)
+  async userVote(reportId: string, userId: string): Promise<boolean | null> {
+    const vote = await this.store.findVote(userId, reportId)
+    return vote && !vote.nullifiedAt ? vote.value : null
   }
 
   async vote(
     input: { reportId: string; value: boolean },
-    voterId: string,
+    voter: ReportViewer & { id: string },
   ): Promise<z.output<typeof ReportVoteResultSchema>> {
+    const voterId = voter.id
     assertCanVoteOnReports({ isBanned: await this.store.isBanned(voterId) })
-    const report = await this.store.reportAuthor(input.reportId)
-    if (!report) return ResourceError.report(this.store.reportType).notFound()
-    if (!(await this.store.userExists(voterId))) return ResourceError.user.notInDatabase(voterId)
+    const report = await this.store.voteTarget(reportDetailWhere(input.reportId, voter))
+    if (!report) {
+      return ResourceError.report(this.store.reportType).notFound()
+    }
 
     return this.store.transaction(async (store) => {
-      const previousValue = await store.findVote(voterId, input.reportId)
+      const existing = await store.findVote(voterId, input.reportId)
+      assertVoteNotNullified(existing)
+      const previousValue = existing?.value ?? null
       await this.blocks.assertCanVote(voterId, [report.authorId], {
         existing: previousValue,
         next: input.value,

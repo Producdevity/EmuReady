@@ -117,7 +117,6 @@ export function getVerificationBoost(
   return Math.min(boost, config.totalCap)
 }
 
-/** Never negative: callers exclude authors with a negative trust score. */
 export function calculateTrustBoost(userTrustScore: number): number {
   if (userTrustScore <= 0) return 0
 

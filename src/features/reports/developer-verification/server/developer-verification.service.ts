@@ -1,6 +1,7 @@
 import { ResourceError } from '@/lib/errors'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { type ListingType } from '@/schemas/common'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { isModerator } from '@/utils/permissions'
 import { type Role, TrustAction, type TrustActionLog } from '@orm'
 import { type PrismaClient } from '@orm/client'
@@ -27,13 +28,16 @@ function contribution(history: Pick<TrustActionLog, 'weight'>[]) {
 }
 
 export class DeveloperVerificationService {
-  constructor(private readonly repository: DeveloperVerificationRepository) {}
+  constructor(
+    private readonly repository: DeveloperVerificationRepository,
+    private readonly developers: Pick<VerifiedDeveloperRepository, 'isVerified'>,
+  ) {}
 
   async verify(input: VerifyInput) {
     return this.repository.transaction(async (repository) => {
       const report = await repository.findReport(input.reportType, input.reportId)
       if (!report) return ResourceError.report(input.reportType).notFound()
-      if (!(await repository.isVerifiedDeveloper(input.actorId, report.emulatorId))) {
+      if (!(await this.developers.isVerified(input.actorId, report.emulatorId))) {
         return ResourceError.verifiedDeveloper.mustBeVerifiedToVerify(report.emulator.name)
       }
       if (report.authorId === input.actorId) {
@@ -103,5 +107,8 @@ export class DeveloperVerificationService {
 }
 
 export function createDeveloperVerificationService(prisma: PrismaClient) {
-  return new DeveloperVerificationService(new DeveloperVerificationRepository(prisma))
+  return new DeveloperVerificationService(
+    new DeveloperVerificationRepository(prisma),
+    new VerifiedDeveloperRepository(prisma),
+  )
 }

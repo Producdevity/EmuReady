@@ -46,7 +46,9 @@ import {
 } from '@/hooks'
 import { type ReportType } from '@/lib/analytics'
 import { api } from '@/lib/api'
+import toast from '@/lib/toast'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
+import getErrorMessage from '@/utils/getErrorMessage'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, type Game } from '@orm'
@@ -160,7 +162,13 @@ export function ManageReportsAdminPage<TReport extends ManagedReport, THardware 
       description:
         'Are you sure you want to delete this Compatibility Report? This cannot be undone.',
     })
-    if (confirmed) await props.onDelete(id)
+    if (!confirmed) return
+    try {
+      await props.onDelete(id)
+      toast.success('Compatibility Report deleted')
+    } catch (error) {
+      toast.error(`Failed to delete the Compatibility Report: ${getErrorMessage(error)}`)
+    }
   }
 
   function header(label: string, field: ManagedReportSortField<THardware>) {

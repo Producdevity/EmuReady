@@ -50,7 +50,8 @@ function setup(
     }
     return ids.map((reportId) => ({ ...record, id: reportId, status: statusOf(reportId) }))
   })
-  const verified = vi.spyOn(repository, 'isVerifiedDeveloper').mockResolvedValue(true)
+  const developers = { isVerified: vi.fn(async () => true) }
+  const verified = developers.isVerified
   const recordDecision = vi.spyOn(repository, 'recordDecision').mockResolvedValue()
   const update = vi.spyOn(repository, 'setStatus').mockImplementation(async (input) => {
     if (input.reportId === record.id) record.status = input.status
@@ -73,7 +74,7 @@ function setup(
       contribution += entries.reduce((sum, entry) => sum + entry.weight, 0)
     })
   return {
-    service: new ReportApprovalService(repository),
+    service: new ReportApprovalService(repository, developers),
     repository,
     trust,
     transaction,
@@ -260,20 +261,24 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.append).not.toHaveBeenCalled()
     })
 
-    it('rejects a banned author atomically without an undeliverable author notification', async () => {
+    it('rejects the report of a banned author like any other rejection', async () => {
       const run = setup(reportType, ApprovalStatus.PENDING)
       run.record.author.userBans.push({ reason: 'Spam', expiresAt: null })
-      await expect(
-        run.service.changeStatus({
-          ...run.input,
-          intent: 'review',
-          newStatus: ApprovalStatus.APPROVED,
-        }),
-      ).rejects.toThrow(/banned/)
+      const result = await run.service.changeStatus({
+        ...run.input,
+        intent: 'review',
+        newStatus: ApprovalStatus.APPROVED,
+      })
+      expect(result.status).toBe(ApprovalStatus.REJECTED)
       expect(run.record.status).toBe(ApprovalStatus.REJECTED)
       expect(run.contribution()).toBe(-8)
       expect(completeReportApproval).toHaveBeenCalledOnce()
-      expect(run.recordDecision).not.toHaveBeenCalled()
+      expect(run.recordDecision).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: ApprovalStatus.REJECTED,
+          reason: 'Automatically rejected: User is currently banned (Spam)',
+        }),
+      )
     })
 
     it('ignores expired bans', async () => {

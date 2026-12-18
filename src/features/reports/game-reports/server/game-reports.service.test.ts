@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { calculateWilsonScore } from '@/utils/wilson-score'
-import { PcOs } from '@orm/client'
+import { PcOs, Role } from '@orm/client'
 import { GameReportsRepository } from './game-reports.repository'
 import { GameReportsService } from './game-reports.service'
 import {
@@ -15,6 +15,8 @@ vi.mock('@/server/db', () => ({ prisma: {} }))
 
 const gameId = '00000000-0000-4000-a000-000000000001'
 const viewerId = '00000000-0000-4000-a000-000000000002'
+const viewer = { id: viewerId, role: Role.USER, permissions: [], showNsfw: false }
+const visitor = { id: null, role: null, permissions: null, showNsfw: null }
 const hiddenUserIds = ['00000000-0000-4000-a000-000000000003']
 
 function reportId(index: number): string {
@@ -74,7 +76,7 @@ async function collectPages(service: GameReportsService, limit: number) {
   let cursor: string | undefined
   do {
     const input = GetGameReportsPageSchema.parse({ gameId, limit, cursor })
-    const page = await service.page(input, viewerId)
+    const page = await service.page(input, viewer)
     pages.push(page.items.map((item) => item.id))
     cursor = page.nextCursor ?? undefined
   } while (cursor && pages.length <= rows.length)
@@ -99,7 +101,7 @@ describe('GameReportsService.page', () => {
     const run = setup(rows)
     const page = await run.service.page(
       GetGameReportsPageSchema.parse({ gameId, limit: rows.length }),
-      viewerId,
+      viewer,
     )
 
     expect(page.items).toHaveLength(rows.length)
@@ -108,18 +110,18 @@ describe('GameReportsService.page', () => {
 
   it('returns an empty page without a cursor for a game without reports', async () => {
     const run = setup([])
-    const page = await run.service.page(GetGameReportsPageSchema.parse({ gameId }), viewerId)
+    const page = await run.service.page(GetGameReportsPageSchema.parse({ gameId }), viewer)
 
     expect(page).toEqual({ items: [], nextCursor: null })
   })
 
   it('asks for one extra row and passes the viewer and hidden authors through', async () => {
     const run = setup(rows)
-    await run.service.page(GetGameReportsPageSchema.parse({ gameId }), viewerId)
+    await run.service.page(GetGameReportsPageSchema.parse({ gameId }), viewer)
 
     expect(run.pageByGame).toHaveBeenCalledWith({
       gameId,
-      viewerId,
+      viewer,
       hiddenUserIds,
       after: undefined,
       take: 21,
@@ -128,17 +130,17 @@ describe('GameReportsService.page', () => {
 
   it('skips the block lookup for a signed-out viewer', async () => {
     const run = setup(rows)
-    await run.service.page(GetGameReportsPageSchema.parse({ gameId }), null)
+    await run.service.page(GetGameReportsPageSchema.parse({ gameId }), visitor)
 
     expect(run.readHiddenUserIds).not.toHaveBeenCalled()
     expect(run.pageByGame).toHaveBeenCalledWith(
-      expect.objectContaining({ viewerId: null, hiddenUserIds: [] }),
+      expect.objectContaining({ viewer: visitor, hiddenUserIds: [] }),
     )
   })
 
   it('maps vote counts to the field names the app already reads', async () => {
     const run = setup([record(3, tied)])
-    const page = await run.service.page(GetGameReportsPageSchema.parse({ gameId }), viewerId)
+    const page = await run.service.page(GetGameReportsPageSchema.parse({ gameId }), viewer)
 
     expect(page.items[0]).toEqual({
       id: reportId(3),
@@ -182,14 +184,11 @@ describe('GameReportsService.pcPage', () => {
       .mockResolvedValue([pcRecord, { ...pcRecord, id: reportId(9) }])
     const service = new GameReportsService(repository, userBlocks)
 
-    const page = await service.pcPage(
-      GetGameReportsPageSchema.parse({ gameId, limit: 1 }),
-      viewerId,
-    )
+    const page = await service.pcPage(GetGameReportsPageSchema.parse({ gameId, limit: 1 }), viewer)
 
     expect(pcPageByGame).toHaveBeenCalledWith({
       gameId,
-      viewerId,
+      viewer,
       hiddenUserIds,
       after: undefined,
       take: 2,

@@ -69,7 +69,6 @@ describe('pagination utilities', () => {
     })
 
     it('should handle edge cases correctly', () => {
-      // Empty results
       expect(paginate({ total: 0, page: 1, limit: 10 })).toEqual({
         total: 0,
         pages: 0,
@@ -80,7 +79,6 @@ describe('pagination utilities', () => {
         hasPreviousPage: false,
       })
 
-      // Single item
       expect(paginate({ total: 1, page: 1, limit: 10 })).toEqual({
         total: 1,
         pages: 1,

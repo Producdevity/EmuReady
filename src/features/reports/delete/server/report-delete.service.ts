@@ -1,5 +1,5 @@
+import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { ResourceError } from '@/lib/errors'
-import { refreshReportCaches } from '@/server/cache/report-caches'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { assertCanDeleteReport } from './report-delete.policy'
 import { ReportDeleteRepository, type ReportTarget } from './report-delete.repository'
@@ -14,6 +14,7 @@ export class ReportDeleteService {
       if (!current) return ResourceError.report(target.reportType).notFound()
       assertCanDeleteReport(current, actor)
       await repository.delete(target)
+      await repository.recordDeleted(current, actor.id)
       return current
     })
     await refreshReportCaches([report])

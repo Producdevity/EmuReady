@@ -1,3 +1,9 @@
+import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
+import { type VoteState } from '@/features/reports/server/report-vote.policy'
+import {
+  type CommentVoteTrustAction,
+  handleCommentVoteTrustEffects,
+} from '@/features/reports/server/vote-trust-effects'
 import { type ListingType } from '@/schemas/common'
 import {
   recordCommentCreated,
@@ -11,10 +17,6 @@ import {
 import { logAudit } from '@/server/services/audit.service'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { type SpamEntityType } from '@/server/utils/spamDetection'
-import {
-  type CommentVoteTrustAction,
-  handleCommentVoteTrustEffects,
-} from '@/server/utils/vote-trust-effects'
 import { type AuditAction, AuditEntityType, type Role } from '@orm/client'
 import { type ReportCommentContext } from './persistence/report-comment.prisma'
 
@@ -58,7 +60,7 @@ export abstract class ReportCommentStore<Comment extends ThreadComment> extends 
 
   protected abstract withClient(prisma: PrismaRepositoryClient): ReportCommentStore<Comment>
 
-  abstract report(reportId: string): Promise<ReportCommentContext | null>
+  abstract report(where: ReportWhere): Promise<ReportCommentContext | null>
   abstract comment(commentId: string): Promise<StoredComment | null>
   abstract threadNodes(reportId: string): Promise<ThreadNode[]>
   abstract threadComments(reportId: string, viewerRole: Role | undefined): Promise<Comment[]>
@@ -74,7 +76,7 @@ export abstract class ReportCommentStore<Comment extends ThreadComment> extends 
     userId: string,
   ): Promise<{ id: string; pinnedCommentId: string | null; pinnedAt: Date | null }>
   abstract unpin(reportId: string): Promise<void>
-  abstract findVote(userId: string, commentId: string): Promise<boolean | null>
+  abstract findVote(userId: string, commentId: string): Promise<VoteState | null>
   abstract createVote(userId: string, commentId: string, value: boolean): Promise<void>
   abstract changeVote(userId: string, commentId: string, value: boolean): Promise<void>
   abstract deleteVote(userId: string, commentId: string): Promise<void>
@@ -84,21 +86,8 @@ export abstract class ReportCommentStore<Comment extends ThreadComment> extends 
     return this.inTransaction((tx) => operation(this.withClient(tx)))
   }
 
-  async userExists(userId: string): Promise<boolean> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } })
-    return user !== null
-  }
-
   isBanned(userId: string): Promise<boolean> {
     return isUserBanned(this.prisma, userId)
-  }
-
-  async isVerifiedDeveloper(userId: string, emulatorId: string): Promise<boolean> {
-    const verified = await this.prisma.verifiedDeveloper.findFirst({
-      where: { userId, emulatorId },
-      select: { id: true },
-    })
-    return verified !== null
   }
 
   audit(entry: {
@@ -107,8 +96,8 @@ export abstract class ReportCommentStore<Comment extends ThreadComment> extends 
     commentId: string
     reportId: string
     metadata?: Record<string, unknown>
-  }): void {
-    void logAudit(this.prisma, {
+  }): Promise<void> {
+    return logAudit(this.prisma, {
       actorId: entry.actorId,
       action: entry.action,
       entityType: AuditEntityType.COMMENT,

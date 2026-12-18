@@ -16,15 +16,7 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { ApprovalStatus } from '@orm'
 
 type ProcessedListing = RouterOutput['listings']['getProcessed']['listings'][number]
-type ProcessedListingSortField =
-  | 'processedAt'
-  | 'createdAt'
-  | 'status'
-  | 'game.title'
-  | 'game.system.name'
-  | 'device'
-  | 'emulator.name'
-  | 'author.name'
+type ProcessedListingSortField = NonNullable<RouterInput['listings']['getProcessed']['sortField']>
 
 const HANDHELD_HARDWARE_COLUMNS: ReportHardwareColumn<
   ProcessedListing,

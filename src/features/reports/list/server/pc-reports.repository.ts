@@ -1,9 +1,10 @@
+import { pcReportListWhere } from '@/features/reports/server/report-list-where'
+import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { pcReportListWhere } from '@/server/utils/report-list-where'
-import { Prisma, type ApprovalStatus, type PcOs, type Role } from '@orm/client'
+import { Prisma, type ApprovalStatus, type PcOs } from '@orm/client'
 import { MOBILE_PC_REPORT_SELECT, type MobilePcReportRecord } from './persistence/pc-reports.prisma'
 
 export interface PcReportPageQuery {
@@ -16,9 +17,7 @@ export interface PcReportPageQuery {
   performanceIds?: number[]
   osList?: PcOs[]
   approvalStatus: ApprovalStatus
-  viewerId: string | undefined
-  viewerRole: Role | undefined
-  showNsfw: boolean | undefined
+  viewer: ListViewer
   hiddenUserIds: readonly string[]
   skip: number
   take: number
@@ -32,7 +31,6 @@ export class PcReportsRepository extends PrismaRepository {
   async page(
     query: PcReportPageQuery,
   ): Promise<{ records: MobilePcReportRecord[]; total: number }> {
-    // Same visibility rules as the website's PC report list.
     const where = pcReportListWhere(
       {
         gameId: query.gameId,
@@ -44,9 +42,8 @@ export class PcReportsRepository extends PrismaRepository {
         performanceIds: query.performanceIds,
         osFilter: query.osList,
         approvalStatus: query.approvalStatus,
-        userId: query.viewerId,
-        userRole: query.viewerRole,
-        showNsfw: query.showNsfw,
+        viewer: query.viewer,
+        showNsfw: query.viewer.showNsfw ?? undefined,
       },
       query.hiddenUserIds,
     )

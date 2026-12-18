@@ -6,11 +6,11 @@ import {
   GetGameHandheldReportsSchema,
   GetGamePcReportsSchema,
 } from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { updateReportVoteCounts } from '@/features/reports/votes/server/vote-counts'
 import { canUserAutoApprove } from '@/lib/trust/service'
-import { reportDetails as createReportDetails } from '@/server/api/utils/report-reads'
+import { reportDetails as createReportDetails } from '@/server/api/reports-composition'
 import { createPrismaClient } from '@/server/prisma-client'
 import { ActivityService } from '@/server/services/activity.service'
-import { updateReportVoteCounts } from '@/server/utils/vote-counts'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { ApprovalStatus, PcOs, Role, TrustAction } from '@orm/client'
 import { getBackendPid, waitUntilBlockedBy } from './locks'
@@ -20,7 +20,7 @@ const accounts = new AccountDeletionRepository(db)
 const reportDetails = createReportDetails(db)
 const signedOut = { id: null, role: null, permissions: null }
 const gameReports = createGameReportListService(db)
-const anonymousViewer = { userId: null, role: null, showNsfw: false }
+const anonymousViewer = { ...signedOut, showNsfw: false }
 
 async function gameReportIds(gameId: string) {
   const [handheld, pc] = await Promise.all([
@@ -241,7 +241,9 @@ describe('account deletion against PostgreSQL', () => {
     const reportsOnGamePage = await gameReportIds(fixtures.game.id)
     expect(reportsOnGamePage.handheld).toContain(fixtures.report.id)
     expect(reportsOnGamePage.pc).toContain(fixtures.pcReport.id)
-    expect(await activity.getRecentListings('24h', 100, Role.USER)).toEqual(
+    expect(
+      await activity.getRecentListings('24h', 100, { id: null, role: Role.USER, permissions: [] }),
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: fixtures.report.id, authorId: null }),
         expect.objectContaining({ id: fixtures.pcReport.id, authorId: null }),
@@ -364,7 +366,11 @@ describe('account deletion against PostgreSQL', () => {
     const reportsOnGamePage = await gameReportIds(fixtures.game.id)
     expect(reportsOnGamePage.handheld).not.toContain(report.id)
     expect(reportsOnGamePage.pc).not.toContain(pcReport.id)
-    const recentReports = await activity.getRecentListings('24h', 100, Role.USER)
+    const recentReports = await activity.getRecentListings('24h', 100, {
+      id: null,
+      role: Role.USER,
+      permissions: [],
+    })
     expect(recentReports).not.toEqual(
       expect.arrayContaining([expect.objectContaining({ id: report.id })]),
     )

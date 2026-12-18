@@ -11,7 +11,7 @@ interface DeletableReport {
   status: ApprovalStatus
 }
 
-/** Reports are archival: authors delete theirs only while pending; holders of DELETE_ANY_LISTING delete any. */
+/** Reports are archival. */
 export function canDeleteReport(
   report: DeletableReport,
   actor: DeleteActor | null | undefined,

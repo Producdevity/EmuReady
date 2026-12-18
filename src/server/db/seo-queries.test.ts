@@ -11,11 +11,11 @@ const prismaMocks = vi.hoisted(() => ({
     findMany: vi.fn(),
   },
   listing: {
-    findUnique: vi.fn(),
+    findFirst: vi.fn(),
     findMany: vi.fn(),
   },
   pcListing: {
-    findUnique: vi.fn(),
+    findFirst: vi.fn(),
     findMany: vi.fn(),
   },
   user: {
@@ -73,7 +73,7 @@ describe('SEO query cache metadata', () => {
       performance: { label: 'Perfect', rank: 5 },
       author: { name: 'Author' },
     }
-    prismaMocks.listing.findUnique.mockResolvedValueOnce(listing)
+    prismaMocks.listing.findFirst.mockResolvedValueOnce(listing)
 
     await getListingForSEO('listing-1')
 
@@ -102,7 +102,7 @@ describe('SEO query cache metadata', () => {
       performance: { label: 'Perfect', rank: 5 },
       author: { name: 'Author' },
     }
-    prismaMocks.pcListing.findUnique.mockResolvedValueOnce(listing)
+    prismaMocks.pcListing.findFirst.mockResolvedValueOnce(listing)
 
     await getPcListingForSEO('pc-listing-1')
 

@@ -96,16 +96,7 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
     return records.map((record) => ({ ...record, reportType }))
   }
 
-  async isVerifiedDeveloper(userId: string, emulatorId: string): Promise<boolean> {
-    const verification = await this.prisma.verifiedDeveloper.findUnique({
-      where: { userId_emulatorId: { userId, emulatorId } },
-      select: { id: true },
-    })
-    return verification !== null
-  }
-
-  /** The report's answers to settings that its emulator requires. */
-  answerDefinitions(emulatorId: string) {
+  customFieldDefinitions(emulatorId: string) {
     return this.prisma.customFieldDefinition.findMany({
       where: { emulatorId },
       select: ANSWER_DEFINITION_SELECT,

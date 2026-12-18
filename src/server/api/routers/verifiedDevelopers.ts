@@ -11,6 +11,7 @@ import {
   manageEmulatorVerifiedDevelopersProcedure,
   protectedProcedure,
 } from '@/server/api/trpc'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { paginate } from '@/server/utils/pagination'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role, Prisma } from '@orm/client'
@@ -152,18 +153,9 @@ export const verifiedDevelopersRouter = createTRPCRouter({
 
   isVerifiedDeveloper: protectedProcedure
     .input(IsVerifiedDeveloperSchema)
-    .query(async ({ ctx, input }) => {
-      const verifiedDeveloper = await ctx.prisma.verifiedDeveloper.findUnique({
-        where: {
-          userId_emulatorId: {
-            userId: input.userId,
-            emulatorId: input.emulatorId,
-          },
-        },
-      })
-
-      return !!verifiedDeveloper
-    }),
+    .query(({ ctx, input }) =>
+      new VerifiedDeveloperRepository(ctx.prisma).isVerified(input.userId, input.emulatorId),
+    ),
 
   getMyVerifiedEmulators: protectedProcedure.query(async ({ ctx }) => {
     const verifiedDevelopers = await ctx.prisma.verifiedDeveloper.findMany({

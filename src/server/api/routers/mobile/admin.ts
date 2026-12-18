@@ -1,7 +1,6 @@
 import { GameModerationRepository } from '@/features/games/moderation/server/game-moderation.repository'
 import { GameModerationService } from '@/features/games/moderation/server/game-moderation.service'
-import { ReportApprovalRepository } from '@/features/reports/approval/server/report-approval.repository'
-import { ReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
+import { createReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
 import { ReportReviewRepository } from '@/features/reports/approval/server/report-review.repository'
 import { createReportReviewService } from '@/features/reports/approval/server/report-review.service'
 import { cachedReportStats } from '@/features/reports/approval/server/report-stats'
@@ -37,7 +36,7 @@ import {
   mobileManageUsersProcedure,
   mobileViewStatisticsProcedure,
 } from '@/server/api/mobileContext'
-import { reportFlags } from '@/server/api/utils/report-flags'
+import { reportFlags } from '@/server/api/reports-composition'
 import { createActorFromSession } from '@/server/auth/actor'
 import { recordUserBanned } from '@/server/notifications/events/user-events'
 import { GamesRepository } from '@/server/repositories/games.repository'
@@ -89,7 +88,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
     .input(MobileAdminApproveListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.listingId,
         reportType: 'handheld',
         newStatus: ApprovalStatus.APPROVED,
@@ -102,7 +101,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
     .input(MobileAdminRejectListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.listingId,
         reportType: 'handheld',
         newStatus: ApprovalStatus.REJECTED,
@@ -138,7 +137,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
             status: true,
             submittedAt: true,
             system: { select: { id: true, name: true } },
-            submitter: { select: { id: true, name: true, email: true } },
+            submitter: { select: { id: true, name: true } },
           },
           orderBy: { submittedAt: 'desc' },
           skip,

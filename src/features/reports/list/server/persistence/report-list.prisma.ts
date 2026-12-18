@@ -5,8 +5,8 @@ import {
   REPORT_EMULATOR_SELECT,
   REPORT_GAME_SELECT,
   REPORT_PERFORMANCE_SELECT,
-} from '@/server/persistence/report.selects'
-import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
+} from '@/features/reports/server/persistence/report.prisma'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { type Prisma } from '@orm/client'
 
@@ -35,7 +35,7 @@ const REPORT_SUMMARY_FIELDS = {
     select: REPORT_VERIFICATION_SELECT,
     orderBy: { verifiedAt: 'desc' },
   },
-  _count: { select: { votes: true, comments: { where: { deletedAt: null } } } },
+  _count: { select: { comments: { where: { deletedAt: null } } } },
 } as const
 
 export const HANDHELD_REPORT_SUMMARY_SELECT = {
@@ -112,10 +112,7 @@ export interface ActiveUserBan {
   expiresAt: Date | null
 }
 
-/**
- * Replaces the materialized vote columns with the public vote fields and adds what the viewer
- * sees. `authorBans` is only passed for moderators.
- */
+/** `authorBans` is only passed for moderators. */
 export function toReportView<Report extends VoteColumns & { author: PublicAuthor | null }>(
   report: Report & ViewerState,
   authorBans?: ReadonlyMap<string, ActiveUserBan[]>,

@@ -53,7 +53,6 @@ export function createVoteFixtures(name: string) {
     return fixtures.createPcListing(catalog, { gameId: game.id, cpuId }, { authorId })
   }
 
-  // One report per vote, all by the same author, created in bulk.
   async function castHandheldVotes(userId: string, authorId: string | null, specs: VoteSpec[]) {
     const { catalog, deviceId } = await sharedCatalog()
     const game = await createGame()
@@ -118,6 +117,7 @@ export function createVoteFixtures(name: string) {
     await db.auditLog.deleteMany({
       where: { OR: [{ actorId: { in: ids } }, { targetUserId: { in: ids } }] },
     })
+    await db.notificationEvent.deleteMany({ where: { actorId: { in: ids } } })
     await fixtures.cleanup()
   }
 

@@ -1,8 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { ApprovalStatus, Role } from '@orm/client'
+import { Role } from '@orm/client'
 import {
   buildShadowBanFilter,
-  buildApprovalStatusFilter,
   buildSearchFilter,
   buildNsfwFilter,
   buildArrayFilter,
@@ -52,56 +51,6 @@ describe('query-builders', () => {
       } finally {
         vi.useRealTimers()
       }
-    })
-  })
-
-  describe('buildApprovalStatusFilter', () => {
-    it('should return undefined for admins without specific status', () => {
-      expect(buildApprovalStatusFilter(Role.ADMIN)).toBeUndefined()
-    })
-
-    it('should return requested status for admins', () => {
-      expect(buildApprovalStatusFilter(Role.ADMIN, null, ApprovalStatus.PENDING)).toEqual({
-        status: ApprovalStatus.PENDING,
-      })
-    })
-
-    it('limits a non-moderator asking for pending reports to their own', () => {
-      expect(buildApprovalStatusFilter(Role.USER, 'user123', ApprovalStatus.PENDING)).toEqual({
-        status: ApprovalStatus.PENDING,
-        authorId: 'user123',
-      })
-    })
-
-    it('limits a non-moderator asking for rejected reports to their own', () => {
-      expect(buildApprovalStatusFilter(Role.USER, 'user123', ApprovalStatus.REJECTED)).toEqual({
-        status: ApprovalStatus.REJECTED,
-        authorId: 'user123',
-      })
-    })
-
-    it('matches nothing when a signed-out viewer asks for pending or rejected reports', () => {
-      for (const status of [ApprovalStatus.PENDING, ApprovalStatus.REJECTED]) {
-        expect(buildApprovalStatusFilter(null, null, status)).toEqual({
-          status,
-          authorId: { in: [] },
-        })
-      }
-    })
-
-    it('should return approved + own pending for authenticated users', () => {
-      expect(buildApprovalStatusFilter(Role.USER, 'user123')).toEqual({
-        OR: [
-          { status: ApprovalStatus.APPROVED },
-          { status: ApprovalStatus.PENDING, authorId: 'user123' },
-        ],
-      })
-    })
-
-    it('should return only approved for public users', () => {
-      expect(buildApprovalStatusFilter(null, null)).toEqual({
-        status: ApprovalStatus.APPROVED,
-      })
     })
   })
 

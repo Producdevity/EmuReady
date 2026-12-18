@@ -1,3 +1,6 @@
+import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
+import { type VoteState } from '@/features/reports/server/report-vote.policy'
+import { handleListingVoteTrustEffects } from '@/features/reports/server/vote-trust-effects'
 import { type ListingType } from '@/schemas/common'
 import { recordReportVoted } from '@/server/notifications/events/report-events'
 import { type VoteAction } from '@/server/notifications/events/vote-actions'
@@ -6,8 +9,14 @@ import {
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { isUserBanned } from '@/server/utils/query-builders'
-import { updateReportVoteCounts, type VoteCountChange } from '@/server/utils/vote-counts'
-import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
+import { type ApprovalStatus } from '@orm/client'
+import { updateReportVoteCounts, type VoteCountChange } from './vote-counts'
+
+export interface VoteTarget {
+  authorId: string | null
+  status: ApprovalStatus
+  emulatorId: string
+}
 
 export abstract class ReportVoteStore extends PrismaRepository {
   abstract readonly reportType: ListingType
@@ -18,8 +27,8 @@ export abstract class ReportVoteStore extends PrismaRepository {
 
   protected abstract withClient(prisma: PrismaRepositoryClient): ReportVoteStore
 
-  abstract reportAuthor(reportId: string): Promise<{ authorId: string | null } | null>
-  abstract findVote(userId: string, reportId: string): Promise<boolean | null>
+  abstract voteTarget(where: ReportWhere): Promise<VoteTarget | null>
+  abstract findVote(userId: string, reportId: string): Promise<VoteState | null>
   abstract createVote(userId: string, reportId: string, value: boolean): Promise<void>
   abstract changeVote(userId: string, reportId: string, value: boolean): Promise<void>
   abstract deleteVote(userId: string, reportId: string): Promise<void>
@@ -34,11 +43,6 @@ export abstract class ReportVoteStore extends PrismaRepository {
 
   isBanned(userId: string): Promise<boolean> {
     return isUserBanned(this.prisma, userId)
-  }
-
-  async userExists(userId: string): Promise<boolean> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } })
-    return user !== null
   }
 
   async recordVoted(input: {

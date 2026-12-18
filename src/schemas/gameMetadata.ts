@@ -27,10 +27,8 @@ export function getTgdbGameId(game: {
   tgdbGameId?: number | null
   metadata?: unknown
 }): number | null {
-  // First check the direct tgdbGameId field - use explicit number type checking
   if (typeof game.tgdbGameId === 'number') return game.tgdbGameId
 
-  // Fallback to metadata.tgdbId for backward compatibility
   const metadata = parseGameMetadata(game.metadata)
   if (typeof metadata?.tgdbId === 'number') return metadata.tgdbId
 

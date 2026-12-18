@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
-import { refreshReportCaches, type ReportCacheTarget } from '@/server/cache/report-caches'
+import {
+  refreshReportCaches,
+  type ReportCacheTarget,
+} from '@/features/reports/server/report-caches'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, Role } from '@orm'

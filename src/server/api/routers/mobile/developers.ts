@@ -16,6 +16,7 @@ import {
   mobileDeveloperProcedure,
   mobileProtectedProcedure,
 } from '@/server/api/mobileContext'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { paginate } from '@/server/utils/pagination'
 
 export const mobileDevelopersRouter = createMobileTRPCRouter({
@@ -37,18 +38,9 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
    */
   isVerifiedDeveloper: mobileProtectedProcedure
     .input(IsVerifiedDeveloperSchema)
-    .query(async ({ ctx, input }) => {
-      const verifiedDeveloper = await ctx.prisma.verifiedDeveloper.findUnique({
-        where: {
-          userId_emulatorId: {
-            userId: input.userId,
-            emulatorId: input.emulatorId,
-          },
-        },
-      })
-
-      return !!verifiedDeveloper
-    }),
+    .query(({ ctx, input }) =>
+      new VerifiedDeveloperRepository(ctx.prisma).isVerified(input.userId, input.emulatorId),
+    ),
 
   /**
    * Verify a listing as a developer

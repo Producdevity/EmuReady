@@ -1,8 +1,11 @@
+import {
+  reportDetailWhere,
+  type ReportViewer,
+} from '@/features/reports/server/report-visibility.policy'
+import { attachReviewRiskProfileForViewer } from '@/features/reports/server/review-risk.service'
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
-import { reportDetailWhere, type ReportViewer } from '@/server/policies/report-visibility.policy'
-import { attachReviewRiskProfileForViewer } from '@/server/services/review-risk.service'
 import { type SubmissionForRisk } from '@/server/services/submission-risk.service'
 import { type PrismaClient } from '@orm/client'
 import { ReportDetailRepository } from './report-detail.repository'
@@ -34,7 +37,6 @@ export class ReportDetailService {
     return report.developerVerifications
   }
 
-  /** The detail plus review risk profiles, which stay null unless the viewer may review. */
   async handheldForReview(id: string, viewer: ReportViewer) {
     return this.withReviewRisk(await this.handheld(id, viewer), viewer)
   }

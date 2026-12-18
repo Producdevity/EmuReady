@@ -42,10 +42,18 @@ const featureBoundaryZones = [
     return {
       target: `./src/features/${featureModuleName}`,
       from: `./src/features/${domainName}`,
-      except: [`./${moduleName}`, './shared'],
+      except: [`./${moduleName}`, './shared', './server'],
       message:
         'Feature modules must not import from sibling modules. Extract shared domain code or compose modules at the route layer.',
     }
+  }),
+  ...featureModuleNames.flatMap((featureModuleName) => {
+    const [domainName] = featureModuleName.split('/')
+    return ['client', 'shared'].map((layer) => ({
+      target: `./src/features/${featureModuleName}/${layer}`,
+      from: `./src/features/${domainName}/server`,
+      message: 'Only the server layer of a feature module may import the domain server code.',
+    }))
   }),
   ...featureLayerRootNames.flatMap((root) => [
     {
@@ -277,6 +285,7 @@ export default defineConfig({
   ],
   rules: {
     'emuready/no-disable-directives': 'error',
+    'emuready/todo-needs-issue': 'error',
     'prefer-template': 'error',
     'no-unused-vars': [
       'error',
@@ -376,6 +385,10 @@ export default defineConfig({
     {
       files: ['src/lib/errors.ts'],
       rules: restrictSyntax(sourceRules.filter((rule) => rule !== rawTrpcError)),
+    },
+    {
+      files: ['src/**/persistence/**/*.ts'],
+      rules: { 'emuready/persistence-file-names': 'error' },
     },
     {
       files: ['src/app/admin/**/{page,layout,template,default}.tsx', 'src/app/admin/**/route.ts'],

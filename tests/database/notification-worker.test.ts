@@ -55,7 +55,6 @@ function originalPlan(): NotificationRecipientsService['plan'] {
   return Reflect.get(NotificationRecipientsService.prototype, 'plan')
 }
 
-// Runs the planning step as usual, except that the given event's plan fails.
 function failPlanFor(eventId: string, error: Error) {
   const plan = originalPlan()
   return vi.spyOn(NotificationRecipientsService.prototype, 'plan').mockImplementation(function (

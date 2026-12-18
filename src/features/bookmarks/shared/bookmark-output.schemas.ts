@@ -9,7 +9,8 @@ const ReportSchema = z.object({
   createdAt: z.date(),
   status: z.enum(ApprovalStatus),
   successRate: z.number(),
-  _count: z.object({ votes: z.number(), comments: z.number() }),
+  voteCount: z.number(),
+  _count: z.object({ comments: z.number() }),
   author: z
     .object({
       id: z.string(),

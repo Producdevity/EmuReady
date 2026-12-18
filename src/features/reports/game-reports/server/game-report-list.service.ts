@@ -1,11 +1,14 @@
 import { type z } from 'zod'
+import {
+  canSeeBannedAuthors,
+  type ListViewer,
+} from '@/features/reports/server/report-visibility.policy'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginate } from '@/server/utils/pagination'
+import { brandedName } from '@/utils/hardware-label'
 import { GameReportListRepository } from './game-report-list.repository'
-import { brandedName } from '../shared/game-report-hardware'
 import {
-  canSeeBannedAuthors,
   mapHandheldReport,
   mapPcReport,
   verifiedDeveloperKey,
@@ -18,8 +21,6 @@ import type {
   GetGameHandheldReportsSchema,
   GetGamePcReportsSchema,
 } from '../shared/game-report-list.schemas'
-
-export type GameReportSession = Omit<GameReportViewer, 'hiddenUserIds'>
 
 interface ReportAuthorship {
   author: { id: string } | null
@@ -34,7 +35,7 @@ export class GameReportListService {
 
   async handheld(
     input: z.output<typeof GetGameHandheldReportsSchema>,
-    session: GameReportSession,
+    session: ListViewer,
   ): Promise<z.output<typeof GameHandheldReportsPageSchema>> {
     const viewer = await this.viewer(session)
     const page = await this.repository.handheldPage({
@@ -53,7 +54,7 @@ export class GameReportListService {
 
   async pc(
     input: z.output<typeof GetGamePcReportsSchema>,
-    session: GameReportSession,
+    session: ListViewer,
   ): Promise<z.output<typeof GamePcReportsPageSchema>> {
     const viewer = await this.viewer(session)
     const page = await this.repository.pcPage({
@@ -71,7 +72,7 @@ export class GameReportListService {
   }
 
   /** What the filters can offer: only hardware, emulators and ratings that this game has reports for. */
-  async facets(gameId: string, session: GameReportSession): Promise<GameReportFacets> {
+  async facets(gameId: string, session: ListViewer): Promise<GameReportFacets> {
     const viewer = await this.viewer(session)
     const [handheldGroups, pcGroups] = await Promise.all([
       this.repository.handheldFacetGroups(gameId, viewer),
@@ -121,10 +122,10 @@ export class GameReportListService {
     }
   }
 
-  private async viewer(session: GameReportSession): Promise<GameReportViewer> {
+  private async viewer(session: ListViewer): Promise<GameReportViewer> {
     return {
       ...session,
-      hiddenUserIds: session.userId ? await this.userBlocks.hiddenUserIds(session.userId) : [],
+      hiddenUserIds: session.id ? await this.userBlocks.hiddenUserIds(session.id) : [],
     }
   }
 

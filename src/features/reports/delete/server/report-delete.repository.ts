@@ -3,6 +3,8 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { logAudit } from '@/server/services/audit.service'
+import { AuditAction, AuditEntityType } from '@orm/client'
 import {
   HANDHELD_DELETE_TARGET_SELECT,
   PC_DELETE_TARGET_SELECT,
@@ -12,6 +14,8 @@ export interface ReportTarget {
   reportType: ListingType
   reportId: string
 }
+
+export type DeletedReport = NonNullable<Awaited<ReturnType<ReportDeleteRepository['find']>>>
 
 export class ReportDeleteRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
@@ -35,6 +39,19 @@ export class ReportDeleteRepository extends PrismaRepository {
       select: PC_DELETE_TARGET_SELECT,
     })
     return report ? { ...report, reportType: target.reportType } : null
+  }
+
+  /** Reports are deleted for good, so the audit entry keeps what identified the report. */
+  recordDeleted(report: DeletedReport, actorId: string): Promise<void> {
+    const { id, reportType, authorId, ...details } = report
+    return logAudit(this.prisma, {
+      actorId,
+      action: AuditAction.DELETE,
+      entityType: reportType === 'handheld' ? AuditEntityType.LISTING : AuditEntityType.PC_LISTING,
+      entityId: id,
+      targetUserId: authorId ?? undefined,
+      metadata: details,
+    })
   }
 
   async delete(target: ReportTarget): Promise<void> {

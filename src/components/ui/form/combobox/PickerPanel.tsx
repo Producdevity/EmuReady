@@ -33,7 +33,6 @@ export interface PickerPanelProps<TOption extends SelectOption> {
   knownOptions: ReadonlyMap<string, SelectOption>
   multiple?: boolean
   onPick: (option: SelectOption, source: TOption | null) => void
-  /** Adds a last row that uses the typed text itself. */
   onUseText?: (text: string) => void
   emptyMessage?: ReactElement
   footer?: ReactNode

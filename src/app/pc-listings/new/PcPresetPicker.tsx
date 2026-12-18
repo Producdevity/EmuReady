@@ -2,9 +2,8 @@
 
 import { Button } from '@/components/ui'
 import { PC_OS_LABELS } from '@/data/pc-os'
-import { getCpuLabel } from '@/features/hardware/cpu/shared/cpu-format'
-import { getGpuLabel } from '@/features/hardware/gpu/shared/gpu-format'
 import { type RouterOutput } from '@/types/trpc'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 
 export type PcPreset = RouterOutput['pcListings']['presets']['get'][number]
 
@@ -50,8 +49,8 @@ export function PcPresetPicker(props: Props) {
               <div className="w-full">
                 <div className="font-medium text-gray-900 dark:text-white mb-2">{preset.name}</div>
                 <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
-                  <div>{getCpuLabel(preset.cpu)}</div>
-                  <div>{preset.gpu ? getGpuLabel(preset.gpu) : 'Integrated Graphics'}</div>
+                  <div>{brandedName(preset.cpu)}</div>
+                  <div>{graphicsLabel(preset.gpu)}</div>
                   <div>
                     {preset.memorySize}GB • {PC_OS_LABELS[preset.os]}
                   </div>
@@ -72,10 +71,10 @@ interface SelectedPresetProps {
 
 function SelectedPreset(props: SelectedPresetProps) {
   const specs = [
-    { label: 'CPU', value: getCpuLabel(props.preset.cpu) },
+    { label: 'CPU', value: brandedName(props.preset.cpu) },
     {
       label: 'GPU',
-      value: props.preset.gpu ? getGpuLabel(props.preset.gpu) : 'Integrated Graphics',
+      value: graphicsLabel(props.preset.gpu),
     },
     { label: 'Memory', value: `${props.preset.memorySize}GB RAM` },
     { label: 'OS', value: `${PC_OS_LABELS[props.preset.os]} ${props.preset.osVersion}` },

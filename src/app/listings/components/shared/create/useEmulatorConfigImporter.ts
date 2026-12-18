@@ -17,7 +17,6 @@ export function useEmulatorConfigImporter(options: Options) {
   const [activeImports, setActiveImports] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
-  /** Reads the file and stays in the importing state until `onResult` is done. */
   async function importFile(
     file: File,
     onResult: (result: EmulatorConfigImportResult) => void | Promise<void>,

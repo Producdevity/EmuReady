@@ -8,7 +8,6 @@ import {
   PC_AUTHOR_FLAG_SELECT,
 } from './persistence/report-flag.prisma'
 
-/** Flags against one author's Handheld and PC Reports. */
 export class FlaggedAuthorRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
     super(prisma)
@@ -24,7 +23,6 @@ export class FlaggedAuthorRepository extends PrismaRepository {
     return { flags: handheldFlags + pcFlags, flaggedReports: flaggedHandheld + flaggedPc }
   }
 
-  /** The newest `take` flags of each kind, and how many there are of each. */
   async newest(query: { authorId: string; status?: ReportStatus; take: number }) {
     const status = query.status ? { status: query.status } : {}
     const handheldWhere = { ...status, listing: { authorId: query.authorId } }

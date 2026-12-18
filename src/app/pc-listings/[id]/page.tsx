@@ -1,5 +1,4 @@
 import { type Metadata } from 'next'
-import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { ListingDetailSkeleton } from '@/app/listings/shared/components'
 import { PageWithMetadata } from '@/components/seo/PageWithMetadata'
@@ -16,7 +15,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const listing = await getPcListingForSEO(params.id)
 
   if (!listing) {
-    return generatePageMetadata('PC Compatibility Report Not Found')
+    return {
+      ...generatePageMetadata('PC Compatibility Report', undefined, `/pc-listings/${params.id}`),
+      robots: { index: false },
+    }
   }
 
   const description = `${listing.game.title} running on ${listing.emulator.name} using ${listing.cpu.modelName}${listing.gpu ? ` with ${listing.gpu.modelName}` : ''}. Performance: ${listing.performance.label}`
@@ -41,9 +43,7 @@ async function PcListingPageContent(props: Props) {
   const params = await props.params
   const listing = await getPcListingForSEO(params.id)
 
-  if (!listing) {
-    notFound()
-  }
+  if (!listing) return <PcListingDetailsPage />
 
   const structuredData = generateStructuredData('Review', {
     gameName: listing.game.title,

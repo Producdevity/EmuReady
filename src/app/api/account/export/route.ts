@@ -16,7 +16,7 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
     const content = await repository.content(user.id)
 
-    // The 100 most recent, rendered as in the inbox: newer notifications store only params.
+    // Rendered as in the inbox: newer notifications store only params.
     const inbox = await new NotificationInboxService(prisma).list(user.id, { limit: 100 })
     const notifications = inbox.notifications.map((notification) => ({
       id: notification.id,

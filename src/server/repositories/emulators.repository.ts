@@ -1,6 +1,6 @@
 import { PAGINATION } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
-import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
 import { ApprovalStatus, Prisma } from '@orm/client'

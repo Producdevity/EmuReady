@@ -63,9 +63,21 @@ beforeAll(async () => {
     data: { userId: bannedAuthor.id, bannedById: moderatorUser.id, reason: 'test' },
   })
 
-  anonymous = { userId: null, role: null, showNsfw: false, hiddenUserIds: [] }
-  member = { userId: viewer.id, role: Role.USER, showNsfw: true, hiddenUserIds: [blockedAuthor.id] }
-  moderator = { userId: moderatorUser.id, role: Role.MODERATOR, showNsfw: false, hiddenUserIds: [] }
+  anonymous = { id: null, role: null, permissions: null, showNsfw: false, hiddenUserIds: [] }
+  member = {
+    id: viewer.id,
+    role: Role.USER,
+    permissions: [],
+    showNsfw: true,
+    hiddenUserIds: [blockedAuthor.id],
+  }
+  moderator = {
+    id: moderatorUser.id,
+    role: Role.MODERATOR,
+    permissions: [],
+    showNsfw: false,
+    hiddenUserIds: [],
+  }
 
   const catalog = await fixtures.createReportCatalog()
   gameId = (await fixtures.createGame()).id

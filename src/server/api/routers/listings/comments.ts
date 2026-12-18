@@ -12,10 +12,10 @@ import {
   UnpinnedCommentResultSchema,
   VoteReportCommentSchema,
 } from '@/features/reports/comments/shared/report-comment.schemas'
-import { listViewer } from '@/features/reports/list/server/report-list.service'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
 import { CreateCommentSchema } from '@/schemas/listing'
+import { handheldReportComments } from '@/server/api/reports-composition'
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
-import { handheldReportComments } from '@/server/api/utils/report-comments'
 
 export const commentsRouter = createTRPCRouter({
   create: protectedProcedure
@@ -37,7 +37,7 @@ export const commentsRouter = createTRPCRouter({
     .input(HandheldCommentThreadSchema)
     .output(CommentThreadSchema)
     .query(({ ctx, input }) =>
-      handheldReportComments(ctx.prisma).thread(input.listingId, listViewer(ctx.session), input),
+      handheldReportComments(ctx.prisma).thread(input.listingId, reportViewer(ctx.session), input),
     ),
 
   edit: protectedProcedure

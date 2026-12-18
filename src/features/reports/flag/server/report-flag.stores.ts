@@ -1,6 +1,8 @@
+import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
 import { ApprovalStatus, type Prisma } from '@orm/client'
 import {
   FLAG_STATUS_SELECT,
+  FLAG_TARGET_SELECT,
   HANDHELD_FLAG_MODERATION_SELECT,
   HANDHELD_FLAG_SELECT,
   HANDHELD_MODERATION_FLAG_SELECT,
@@ -58,8 +60,8 @@ export class HandheldFlagStore extends ReportFlagStore<HandheldFlag, HandheldMod
     return new HandheldFlagStore(this.owner, tx)
   }
 
-  reportAuthor(reportId: string) {
-    return this.prisma.listing.findUnique({ where: { id: reportId }, select: { authorId: true } })
+  flagTarget(where: ReportWhere) {
+    return this.prisma.listing.findFirst({ where, select: FLAG_TARGET_SELECT })
   }
 
   async hasFlagged(listingId: string, reportedById: string) {
@@ -164,8 +166,8 @@ export class PcFlagStore extends ReportFlagStore<PcFlag, PcModerationFlag> {
     return new PcFlagStore(this.owner, tx)
   }
 
-  reportAuthor(reportId: string) {
-    return this.prisma.pcListing.findUnique({ where: { id: reportId }, select: { authorId: true } })
+  flagTarget(where: ReportWhere) {
+    return this.prisma.pcListing.findFirst({ where, select: FLAG_TARGET_SELECT })
   }
 
   async hasFlagged(pcListingId: string, reportedById: string) {

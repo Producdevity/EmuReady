@@ -1,13 +1,16 @@
+import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { buildShadowBanFilter } from '@/server/utils/query-builders'
 import { type Role } from '@orm/client'
 import { withoutDeletedText } from './comment-visibility'
 import {
+  COMMENT_VOTE_STATE_SELECT,
   HANDHELD_COMMENT_CONTEXT_SELECT,
   HANDHELD_COMMENT_INCLUDE,
   type HandheldComment,
   PC_COMMENT_CONTEXT_SELECT,
   PC_COMMENT_INCLUDE,
+  PC_COMMENT_VOTE_STATE_SELECT,
   type PcComment,
   PIN_RESULT_SELECT,
 } from './persistence/report-comment.prisma'
@@ -34,9 +37,9 @@ export class HandheldCommentStore extends ReportCommentStore<HandheldComment> {
     return new HandheldCommentStore(prisma)
   }
 
-  report(reportId: string) {
-    return this.prisma.listing.findUnique({
-      where: { id: reportId },
+  report(where: ReportWhere) {
+    return this.prisma.listing.findFirst({
+      where,
       select: HANDHELD_COMMENT_CONTEXT_SELECT,
     })
   }
@@ -66,7 +69,7 @@ export class HandheldCommentStore extends ReportCommentStore<HandheldComment> {
 
   async viewerVotes(reportId: string, viewerId: string) {
     const votes = await this.prisma.commentVote.findMany({
-      where: { userId: viewerId, comment: { listingId: reportId } },
+      where: { userId: viewerId, comment: { listingId: reportId }, nullifiedAt: null },
       select: { commentId: true, value: true },
     })
     return new Map(votes.map((vote) => [vote.commentId, vote.value]))
@@ -74,7 +77,7 @@ export class HandheldCommentStore extends ReportCommentStore<HandheldComment> {
 
   async votesOn(commentIds: string[], userId: string) {
     const votes = await this.prisma.commentVote.findMany({
-      where: { userId, commentId: { in: commentIds } },
+      where: { userId, commentId: { in: commentIds }, nullifiedAt: null },
       select: { commentId: true, value: true },
     })
     return new Map(votes.map((vote) => [vote.commentId, vote.value]))
@@ -124,12 +127,11 @@ export class HandheldCommentStore extends ReportCommentStore<HandheldComment> {
     await this.prisma.listing.update({ where: { id: reportId }, data: CLEARED_PIN })
   }
 
-  async findVote(userId: string, commentId: string) {
-    const vote = await this.prisma.commentVote.findUnique({
+  findVote(userId: string, commentId: string) {
+    return this.prisma.commentVote.findUnique({
       where: { userId_commentId: { userId, commentId } },
-      select: { value: true },
+      select: COMMENT_VOTE_STATE_SELECT,
     })
-    return vote?.value ?? null
   }
 
   async createVote(userId: string, commentId: string, value: boolean) {
@@ -166,9 +168,9 @@ export class PcCommentStore extends ReportCommentStore<PcComment> {
     return new PcCommentStore(prisma)
   }
 
-  report(reportId: string) {
-    return this.prisma.pcListing.findUnique({
-      where: { id: reportId },
+  report(where: ReportWhere) {
+    return this.prisma.pcListing.findFirst({
+      where,
       select: PC_COMMENT_CONTEXT_SELECT,
     })
   }
@@ -198,7 +200,7 @@ export class PcCommentStore extends ReportCommentStore<PcComment> {
 
   async viewerVotes(reportId: string, viewerId: string) {
     const votes = await this.prisma.pcListingCommentVote.findMany({
-      where: { userId: viewerId, comment: { pcListingId: reportId } },
+      where: { userId: viewerId, comment: { pcListingId: reportId }, nullifiedAt: null },
       select: { commentId: true, value: true },
     })
     return new Map(votes.map((vote) => [vote.commentId, vote.value]))
@@ -206,7 +208,7 @@ export class PcCommentStore extends ReportCommentStore<PcComment> {
 
   async votesOn(commentIds: string[], userId: string) {
     const votes = await this.prisma.pcListingCommentVote.findMany({
-      where: { userId, commentId: { in: commentIds } },
+      where: { userId, commentId: { in: commentIds }, nullifiedAt: null },
       select: { commentId: true, value: true },
     })
     return new Map(votes.map((vote) => [vote.commentId, vote.value]))
@@ -259,12 +261,11 @@ export class PcCommentStore extends ReportCommentStore<PcComment> {
     await this.prisma.pcListing.update({ where: { id: reportId }, data: CLEARED_PIN })
   }
 
-  async findVote(userId: string, commentId: string) {
-    const vote = await this.prisma.pcListingCommentVote.findUnique({
+  findVote(userId: string, commentId: string) {
+    return this.prisma.pcListingCommentVote.findUnique({
       where: { userId_commentId: { userId, commentId } },
-      select: { value: true },
+      select: PC_COMMENT_VOTE_STATE_SELECT,
     })
-    return vote?.value ?? null
   }
 
   async createVote(userId: string, commentId: string, value: boolean) {

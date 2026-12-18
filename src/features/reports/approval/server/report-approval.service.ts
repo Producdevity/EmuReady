@@ -2,7 +2,9 @@ import { chunk } from 'remeda'
 import { type z } from 'zod'
 import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { ApprovalStatus } from '@orm'
+import { type PrismaClient } from '@orm/client'
 import { type ApprovalTrustRepository } from './approval-trust.repository'
 import { ApprovalTrustService } from './approval-trust.service'
 import { completeReportApproval } from './report-approval.effects'
@@ -11,7 +13,7 @@ import {
   requiresEmulatorVerification,
   type ApprovalActor,
 } from './report-approval.policy'
-import { type ReportApprovalRepository } from './report-approval.repository'
+import { ReportApprovalRepository } from './report-approval.repository'
 import {
   type BulkApprovalResultSchema,
   type BulkRejectionResultSchema,
@@ -35,7 +37,10 @@ type ChangeStatusInput = {
 const REVIEW_BATCH_SIZE = 25
 
 export class ReportApprovalService {
-  constructor(private readonly repository: ReportApprovalRepository) {}
+  constructor(
+    private readonly repository: ReportApprovalRepository,
+    private readonly developers: Pick<VerifiedDeveloperRepository, 'isVerified'>,
+  ) {}
 
   async changeStatus(input: ChangeStatusInput) {
     assertCanChangeReportStatus(input.actor, input.intent, input.reportType, input.newStatus)
@@ -48,11 +53,6 @@ export class ReportApprovalService {
     })
     if (result.changed) {
       await completeReportApproval(result)
-    }
-    if (result.banReason !== null) {
-      const errors =
-        input.reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
-      return errors.cannotApproveBannedUser(result.banReason)
     }
     return {
       id: result.updated.id,
@@ -162,7 +162,7 @@ export class ReportApprovalService {
     if (input.intent === 'reset' && report.status === ApprovalStatus.PENDING)
       return errors.alreadyPending()
     if (requiresEmulatorVerification(input.actor, input.intent)) {
-      const verified = await repository.isVerifiedDeveloper(input.actor.id, report.emulatorId)
+      const verified = await this.developers.isVerified(input.actor.id, report.emulatorId)
       if (!verified) {
         return input.newStatus === ApprovalStatus.APPROVED
           ? errors.mustBeVerifiedToApprove()
@@ -189,7 +189,7 @@ export class ReportApprovalService {
               input.actor.id,
             )
           : report
-      return { report, updated, changed: false, banReason: null, notes }
+      return { report, updated, changed: false, notes }
     }
     const updated = await repository.setStatus({
       ...input,
@@ -207,20 +207,24 @@ export class ReportApprovalService {
       newStatus,
       reason: notes ?? 'Report status changed',
     })
-    // Banned users receive no notifications, and the ban notice already told the author.
-    if (!ban) {
-      await repository.recordDecision({
-        reportType: input.reportType,
-        reportId: input.reportId,
-        actorId: input.actor.id,
-        status: newStatus,
-        reason: notes,
-      })
-    }
-    return { report, updated, changed: true, banReason: ban?.reason ?? null, notes }
+    await repository.recordDecision({
+      reportType: input.reportType,
+      reportId: input.reportId,
+      actorId: input.actor.id,
+      status: newStatus,
+      reason: notes,
+    })
+    return { report, updated, changed: true, notes }
   }
 }
 
 function skippedMessage(skippedCount: number): string {
   return skippedCount > 0 ? ` ${skippedCount} skipped because they were already processed.` : ''
+}
+
+export function createReportApprovalService(prisma: PrismaClient): ReportApprovalService {
+  return new ReportApprovalService(
+    new ReportApprovalRepository(prisma),
+    new VerifiedDeveloperRepository(prisma),
+  )
 }

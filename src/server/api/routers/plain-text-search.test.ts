@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { gamesRouter } from './games'
 import { coreRouter } from './listings/core'
-import type * as ReportReads from '@/server/api/utils/report-reads'
+import type * as ReportsComposition from '@/server/api/reports-composition'
 
 const queries = vi.hoisted(() => ({ games: vi.fn(), reports: vi.fn() }))
 vi.mock('@/server/repositories/games.repository', () => ({
@@ -10,8 +10,8 @@ vi.mock('@/server/repositories/games.repository', () => ({
     list = queries.games
   },
 }))
-vi.mock('@/server/api/utils/report-reads', async (importOriginal) => ({
-  ...(await importOriginal<typeof ReportReads>()),
+vi.mock('@/server/api/reports-composition', async (importOriginal) => ({
+  ...(await importOriginal<typeof ReportsComposition>()),
   reportLists: () => ({ handheldPage: queries.reports }),
 }))
 const emptyPagination = {

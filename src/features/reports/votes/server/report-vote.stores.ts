@@ -1,8 +1,9 @@
+import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import {
   HANDHELD_VOTE_TARGET_SELECT,
   PC_VOTE_TARGET_SELECT,
-  VOTE_VALUE_SELECT,
+  VOTE_STATE_SELECT,
 } from './persistence/report-vote.prisma'
 import { ReportVoteStore } from './report-vote.store'
 
@@ -13,19 +14,18 @@ export class HandheldVoteStore extends ReportVoteStore {
     return new HandheldVoteStore(prisma)
   }
 
-  reportAuthor(reportId: string) {
-    return this.prisma.listing.findUnique({
-      where: { id: reportId },
+  voteTarget(where: ReportWhere) {
+    return this.prisma.listing.findFirst({
+      where,
       select: HANDHELD_VOTE_TARGET_SELECT,
     })
   }
 
-  async findVote(userId: string, listingId: string) {
-    const vote = await this.prisma.vote.findUnique({
+  findVote(userId: string, listingId: string) {
+    return this.prisma.vote.findUnique({
       where: { userId_listingId: { userId, listingId } },
-      select: VOTE_VALUE_SELECT,
+      select: VOTE_STATE_SELECT,
     })
-    return vote?.value ?? null
   }
 
   async createVote(userId: string, listingId: string, value: boolean) {
@@ -51,19 +51,18 @@ export class PcVoteStore extends ReportVoteStore {
     return new PcVoteStore(prisma)
   }
 
-  reportAuthor(reportId: string) {
-    return this.prisma.pcListing.findUnique({
-      where: { id: reportId },
+  voteTarget(where: ReportWhere) {
+    return this.prisma.pcListing.findFirst({
+      where,
       select: PC_VOTE_TARGET_SELECT,
     })
   }
 
-  async findVote(userId: string, pcListingId: string) {
-    const vote = await this.prisma.pcListingVote.findUnique({
+  findVote(userId: string, pcListingId: string) {
+    return this.prisma.pcListingVote.findUnique({
       where: { userId_pcListingId: { userId, pcListingId } },
-      select: VOTE_VALUE_SELECT,
+      select: VOTE_STATE_SELECT,
     })
-    return vote?.value ?? null
   }
 
   async createVote(userId: string, pcListingId: string, value: boolean) {

@@ -93,10 +93,7 @@ export class UserPreferencesRepository extends BaseRepository {
     } satisfies Prisma.UserSocPreferenceInclude,
   } as const
 
-  /**
-   * Get user preferences by user ID.
-   * Returns a flat object merging User fields (bio) with UserSettings fields.
-   */
+  /** Merges User fields (bio) with UserSettings fields. */
   async get(userId: string) {
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({

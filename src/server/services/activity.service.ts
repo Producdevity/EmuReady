@@ -1,7 +1,11 @@
 import { subDays, subHours } from 'date-fns'
+import {
+  reportAuthorVisibilityWhere,
+  type ReportViewer,
+  type ReportWhere,
+} from '@/features/reports/server/report-visibility.policy'
 import { type TimeRange } from '@/schemas/activity'
 import { type ListingType } from '@/schemas/common'
-import { buildReportAuthorVisibilityFilter } from '@/server/utils/query-builders'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role, ReportStatus, ApprovalStatus, type PrismaClient, type Prisma } from '@orm/client'
 
@@ -137,15 +141,15 @@ export class ActivityService {
   async getRecentListings(
     timeRange: TimeRange,
     limit: number,
-    userRole?: Role,
-    userId?: string,
+    viewer: ReportViewer,
   ): Promise<ActivityTypes.RecentListing[]> {
+    const { role: userRole, id: userId } = viewer
     const dateFrom = this.getDateRange(timeRange)
 
     const isDeveloperOrHigher = roleIncludesRole(userRole, Role.DEVELOPER)
     const isDeveloperExactly = userRole === Role.DEVELOPER
 
-    const whereClause: Prisma.ListingWhereInput = { createdAt: { gte: dateFrom } }
+    const whereClause: ReportWhere = { createdAt: { gte: dateFrom } }
 
     if (!isDeveloperOrHigher) whereClause.status = ApprovalStatus.APPROVED
 
@@ -153,12 +157,12 @@ export class ActivityService {
       whereClause.emulator = { verifiedDevelopers: { some: { userId } } }
     }
 
-    const authorVisibility = buildReportAuthorVisibilityFilter(userRole)
+    const authorVisibility = reportAuthorVisibilityWhere(viewer)
     if (authorVisibility) whereClause.AND = [authorVisibility]
 
     const [handheldCount, pcCount] = await Promise.all([
       this.prisma.listing.count({ where: whereClause }),
-      this.prisma.pcListing.count({ where: whereClause as Prisma.PcListingWhereInput }),
+      this.prisma.pcListing.count({ where: whereClause }),
     ])
 
     const totalCount = handheldCount + pcCount
@@ -181,7 +185,7 @@ export class ActivityService {
         take: handheldLimit,
       }),
       this.prisma.pcListing.findMany({
-        where: whereClause as Prisma.PcListingWhereInput,
+        where: whereClause,
         select: {
           id: true,
           game: { select: { id: true, title: true } },

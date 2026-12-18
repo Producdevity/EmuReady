@@ -1,6 +1,6 @@
 import { type z } from 'zod'
 import { AppError, ResourceError } from '@/lib/errors'
-import { canUserAutoApprove } from '@/lib/trust/service'
+import { canUserAutoApprove, TrustService } from '@/lib/trust/service'
 import {
   type CreateListingBaseSchema,
   type CreatePcListingBaseSchema,
@@ -13,7 +13,7 @@ import {
 import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { validateCustomFields } from '@/server/utils/validate-custom-fields'
 import { calculateWilsonScore } from '@/utils/wilson-score'
-import { ApprovalStatus } from '@orm'
+import { ApprovalStatus, TrustAction } from '@orm'
 import { type Prisma, type Role } from '@orm/client'
 import { CREATED_HANDHELD_SELECT, CREATED_PC_SELECT } from './persistence/report-create.prisma'
 import { initialReview } from './report-create.policy'
@@ -30,14 +30,6 @@ export type CreateReportInput =
 export class ReportCreateRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
     super(prisma)
-  }
-
-  async authorExists(authorId: string): Promise<boolean> {
-    const author = await this.prisma.user.findUnique({
-      where: { id: authorId },
-      select: { id: true },
-    })
-    return author !== null
   }
 
   create(input: CreateReportInput) {
@@ -90,6 +82,14 @@ export class ReportCreateRepository extends PrismaRepository {
               })),
             }
 
+      await TrustService.inTransaction(tx).logAction({
+        userId: input.author.id,
+        action: TrustAction.LISTING_CREATED,
+        metadata:
+          created.reportType === 'handheld'
+            ? { listingId: created.id }
+            : { pcListingId: created.id },
+      })
       if (created.status === ApprovalStatus.APPROVED) {
         await recordReportPublished(tx, {
           reportType: input.reportType,

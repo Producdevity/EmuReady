@@ -1,7 +1,10 @@
 import { type z } from 'zod'
-import { handheldReportListWhere, pcReportListWhere } from '@/server/utils/report-list-where'
-import { roleIncludesRole } from '@/utils/permission-system'
-import { ApprovalStatus, Prisma, Role } from '@orm/client'
+import {
+  handheldReportListWhere,
+  pcReportListWhere,
+} from '@/features/reports/server/report-list-where'
+import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
+import { ApprovalStatus, Prisma } from '@orm/client'
 import type {
   GameHandheldReportSchema,
   GamePcReportSchema,
@@ -10,10 +13,7 @@ import type {
   GetGamePcReportsSchema,
 } from '../../shared/game-report-list.schemas'
 
-export interface GameReportViewer {
-  userId: string | null
-  role: Role | null
-  showNsfw: boolean
+export interface GameReportViewer extends ListViewer {
   hiddenUserIds: readonly string[]
 }
 
@@ -27,7 +27,6 @@ export type PcFilters = Pick<
   'gameId' | 'cpuIds' | 'gpuIds' | 'osList' | 'emulatorIds' | 'performanceIds'
 >
 
-// The game page shows approved reports only, with the list pages' author and NSFW rules.
 export function handheldReportsWhere(
   filters: HandheldFilters,
   viewer: GameReportViewer,
@@ -39,9 +38,8 @@ export function handheldReportsWhere(
       emulatorIds: filters.emulatorIds,
       performanceIds: filters.performanceIds,
       approvalStatus: ApprovalStatus.APPROVED,
-      userId: viewer.userId ?? undefined,
-      userRole: viewer.role ?? undefined,
-      showNsfw: viewer.showNsfw,
+      viewer,
+      showNsfw: viewer.showNsfw ?? undefined,
     },
     viewer.hiddenUserIds,
   )
@@ -60,17 +58,12 @@ export function pcReportsWhere(
       emulatorIds: filters.emulatorIds,
       performanceIds: filters.performanceIds,
       approvalStatus: ApprovalStatus.APPROVED,
-      userId: viewer.userId ?? undefined,
-      userRole: viewer.role ?? undefined,
-      showNsfw: viewer.showNsfw,
+      viewer,
+      showNsfw: viewer.showNsfw ?? undefined,
       includeWindowsGames: true,
     },
     viewer.hiddenUserIds,
   )
-}
-
-export function canSeeBannedAuthors(viewer: Pick<GameReportViewer, 'role'>): boolean {
-  return roleIncludesRole(viewer.role, Role.MODERATOR)
 }
 
 type ReportOrderBy = Pick<

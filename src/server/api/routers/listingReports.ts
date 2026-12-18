@@ -15,13 +15,13 @@ import {
   HandheldModerationFlagPageSchema,
   UpdateFlagStatusSchema,
 } from '@/features/reports/flag/shared/report-flag.schemas'
+import { flaggedAuthors, reportFlags } from '@/server/api/reports-composition'
 import {
   createTRPCRouter,
   permissionProcedure,
   protectedProcedure,
   publicProcedure,
 } from '@/server/api/trpc'
-import { flaggedAuthors, reportFlags } from '@/server/api/utils/report-flags'
 import { PERMISSIONS } from '@/utils/permission-system'
 
 export const listingReportsRouter = createTRPCRouter({
@@ -45,7 +45,7 @@ export const listingReportsRouter = createTRPCRouter({
     .mutation(({ ctx, input }) =>
       reportFlags(ctx.prisma, 'handheld').create(
         { reportId: input.listingId, reason: input.reason, description: input.description },
-        ctx.session.user.id,
+        ctx.session.user,
       ),
     ),
 

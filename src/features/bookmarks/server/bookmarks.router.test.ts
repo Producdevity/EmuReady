@@ -20,7 +20,8 @@ const report = {
   createdAt: new Date(),
   status: ApprovalStatus.APPROVED,
   successRate: 0,
-  _count: { votes: 0, comments: 0 },
+  voteCount: 0,
+  _count: { comments: 0 },
   author: { id: userId, name: null, profileImage: null },
   game: {
     id: userId,

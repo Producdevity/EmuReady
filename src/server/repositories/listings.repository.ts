@@ -1,6 +1,26 @@
-import { buildReportAuthorVisibilityFilter } from '@/server/utils/query-builders'
-import { ApprovalStatus, type Prisma, type Role } from '@orm/client'
+import {
+  reportAuthorVisibilityWhere,
+  type ReportViewer,
+} from '@/features/reports/server/report-visibility.policy'
+import { ApprovalStatus, type Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
+
+interface CompatibilityFilter {
+  systemIds?: string[]
+  viewer: ReportViewer
+}
+
+function compatibilityWhere(
+  hardware: Prisma.ListingWhereInput,
+  filter: CompatibilityFilter,
+): Prisma.ListingWhereInput {
+  return {
+    ...hardware,
+    status: ApprovalStatus.APPROVED,
+    ...(filter.systemIds?.length ? { game: { systemId: { in: filter.systemIds } } } : {}),
+    ...reportAuthorVisibilityWhere(filter.viewer),
+  }
+}
 
 export class ListingsRepository extends BaseRepository {
   static readonly includes = {
@@ -15,29 +35,9 @@ export class ListingsRepository extends BaseRepository {
     } satisfies Prisma.ListingInclude,
   } as const
 
-  async getDeviceCompatibilityData(
-    deviceId: string,
-    options?: {
-      systemIds?: string[]
-      userRole?: Role
-    },
-  ) {
-    const where: Prisma.ListingWhereInput = {
-      deviceId,
-      status: ApprovalStatus.APPROVED,
-    }
-
-    if (options?.systemIds && options.systemIds.length > 0) {
-      where.game = { systemId: { in: options.systemIds } }
-    }
-
-    const authorVisibility = buildReportAuthorVisibilityFilter(options?.userRole)
-    where.AND = [
-      authorVisibility ?? { OR: [{ authorId: null }, { author: { trustScore: { gte: 0 } } }] },
-    ]
-
+  async getDeviceCompatibilityData(deviceId: string, filter: CompatibilityFilter) {
     return this.prisma.listing.findMany({
-      where,
+      where: compatibilityWhere({ deviceId }, filter),
       include: ListingsRepository.includes.forCompatibilityScoring,
       orderBy: { createdAt: 'desc' },
     })
@@ -46,30 +46,10 @@ export class ListingsRepository extends BaseRepository {
   async getSocCompatibilityData(
     socId: string,
     excludeDeviceId: string,
-    options?: {
-      systemIds?: string[]
-      userRole?: Role
-    },
+    filter: CompatibilityFilter,
   ) {
-    const where: Prisma.ListingWhereInput = {
-      status: ApprovalStatus.APPROVED,
-      device: {
-        socId,
-        id: { not: excludeDeviceId },
-      },
-    }
-
-    if (options?.systemIds && options.systemIds.length > 0) {
-      where.game = { systemId: { in: options.systemIds } }
-    }
-
-    const authorVisibility = buildReportAuthorVisibilityFilter(options?.userRole)
-    where.AND = [
-      authorVisibility ?? { OR: [{ authorId: null }, { author: { trustScore: { gte: 0 } } }] },
-    ]
-
     return this.prisma.listing.findMany({
-      where,
+      where: compatibilityWhere({ device: { socId, id: { not: excludeDeviceId } } }, filter),
       include: ListingsRepository.includes.forCompatibilityScoring,
       orderBy: { createdAt: 'desc' },
     })

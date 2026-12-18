@@ -1,9 +1,9 @@
+import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
 import { type ListingType } from '@/schemas/common'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { type ReportWhere } from '@/server/policies/report-visibility.policy'
 import { REPORT_CONFIG_SELECT, type ReportConfigRecord } from './persistence/report-config.prisma'
 
 export abstract class ReportConfigStore extends PrismaRepository {
@@ -14,14 +14,6 @@ export abstract class ReportConfigStore extends PrismaRepository {
   }
 
   abstract find(where: ReportWhere): Promise<ReportConfigRecord | null>
-
-  async isVerifiedDeveloper(userId: string, emulatorId: string): Promise<boolean> {
-    const verified = await this.prisma.verifiedDeveloper.findUnique({
-      where: { userId_emulatorId: { userId, emulatorId } },
-      select: { id: true },
-    })
-    return verified !== null
-  }
 }
 
 export class HandheldConfigStore extends ReportConfigStore {

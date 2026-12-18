@@ -48,6 +48,7 @@ const kinds = [
     pendingPath: 'listings.getPending',
     listKey: 'listings',
     reject: 'listings.rejectListing',
+    approve: 'listings.approveListing',
     bulkApprove: 'listings.bulkApproveListing',
     reportKey: 'listingId',
     bulkKey: 'listingIds',
@@ -61,11 +62,12 @@ const kinds = [
     pendingPath: 'pcListings.pending',
     listKey: 'pcListings',
     reject: 'pcListings.reject',
+    approve: 'pcListings.approve',
     bulkApprove: 'pcListings.bulkApprove',
     reportKey: 'pcListingId',
     bulkKey: 'pcListingIds',
     report: { ...pendingReport(), cpu: { brand, modelName: 'Ryzen 7' }, gpu: null },
-    hardware: ['Brand Ryzen 7', 'Integrated'],
+    hardware: ['Brand Ryzen 7', 'Integrated Graphics'],
   },
 ]
 
@@ -107,6 +109,7 @@ describe.each(kinds)('$kind report approvals', (kind) => {
           [`${kind.router}.stats`]: () => ({ total: 1, pending: 1, approved: 0, rejected: 0 }),
           'games.stats': () => ({ pending: 0 }),
           [kind.reject]: reject,
+          [kind.approve]: () => ({ id: reportId, status: 'REJECTED', processedAt: null }),
           [kind.bulkApprove]: bulkApprove,
         }),
       },
@@ -136,6 +139,20 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     expect(toast.success).toHaveBeenCalledWith(`${kind.kind} Report rejected.`)
   })
 
+  it('says so when approving rejects the report because its author is banned', async () => {
+    const user = userEvent.setup()
+    show()
+
+    await user.click(await screen.findByRole('button', { name: `Approve ${kind.kind} Report` }))
+    await user.click(screen.getByRole('button', { name: 'Confirm Approval' }))
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        `${kind.kind} Report rejected automatically because its author is banned.`,
+      ),
+    )
+  })
+
   it('approves the selected reports and shows the server message', async () => {
     const user = userEvent.setup()
     show()
@@ -148,6 +165,21 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     await waitFor(() => expect(bulkApprove).toHaveBeenCalledWith({ [kind.bulkKey]: [reportId] }))
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Approved 1 report from the server'),
+    )
+  })
+
+  it('clears the selection when the search changes the rows on screen', async () => {
+    const user = userEvent.setup()
+    show()
+
+    const checkbox = await screen.findByRole('checkbox', { name: 'Select Test Game' })
+    await user.click(checkbox)
+    expect(checkbox).toBeChecked()
+
+    await user.type(screen.getByPlaceholderText(/^Search /), 'Zelda')
+
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', { name: 'Select Test Game' })).not.toBeChecked(),
     )
   })
 })

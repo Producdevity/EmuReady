@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReportCreateRepository } from '@/features/reports/create/server/report-create.repository'
 import { prisma } from '@/server/db'
 import { ApprovalStatus, PcOs, Role } from '@orm'
+import type * as TrustServiceModule from '@/lib/trust/service'
 
 const database = vi.hoisted(() => {
   const client = {
@@ -15,11 +16,16 @@ const database = vi.hoisted(() => {
     emulator: { findUnique: vi.fn() },
     performanceScale: { findUnique: vi.fn() },
     customFieldDefinition: { findMany: vi.fn().mockResolvedValue([]) },
+    user: { update: vi.fn().mockResolvedValue({ trustScore: 0 }) },
+    trustActionLog: { create: vi.fn().mockResolvedValue({}) },
   }
   return client
 })
 vi.mock('@/server/db', () => ({ prisma: database }))
-vi.mock('@/lib/trust/service', () => ({ canUserAutoApprove: vi.fn().mockResolvedValue(false) }))
+vi.mock('@/lib/trust/service', async (importOriginal) => ({
+  ...(await importOriginal<typeof TrustServiceModule>()),
+  canUserAutoApprove: vi.fn().mockResolvedValue(false),
+}))
 
 const textExamples = [
   'resolution=1920x1080; connection=wifi',

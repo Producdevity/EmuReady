@@ -1,8 +1,11 @@
+import { refreshReportCaches } from '@/features/reports/server/report-caches'
+import {
+  reportDetailWhere,
+  type ReportViewer,
+} from '@/features/reports/server/report-visibility.policy'
 import { ResourceError } from '@/lib/errors'
-import { logger } from '@/lib/logger'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { type ListingType } from '@/schemas/common'
-import { refreshReportCaches, type ReportCacheTarget } from '@/server/cache/report-caches'
 import {
   recordAbuseReportCreated,
   recordAbuseReportResolved,
@@ -36,7 +39,6 @@ export interface FlagRejection {
   reason: string
 }
 
-/** Settles the author's approval trust when a confirmed flag rejects their approved report. */
 export type RejectionTrustReconciler = (
   tx: Prisma.TransactionClient,
   rejection: FlagRejection,
@@ -61,14 +63,6 @@ function reporterTrustAction(status: ReportStatus) {
   return null
 }
 
-async function refreshRejectedReport(report: ReportCacheTarget) {
-  try {
-    await refreshReportCaches([report])
-  } catch (error) {
-    logger.error('Cache invalidation failed after rejecting a flagged report', error)
-  }
-}
-
 export class ReportFlagService<Flag, ModerationFlag> {
   constructor(
     private readonly store: ReportFlagStore<Flag, ModerationFlag>,
@@ -77,11 +71,14 @@ export class ReportFlagService<Flag, ModerationFlag> {
 
   async create(
     input: { reportId: string; reason: ReportReason; description?: string },
-    reporterId: string,
+    reporter: ReportViewer & { id: string },
   ): Promise<{ id: string }> {
     const reportType = this.store.reportType
-    const report = await this.store.reportAuthor(input.reportId)
-    if (!report) return ResourceError.report(reportType).notFound()
+    const reporterId = reporter.id
+    const report = await this.store.flagTarget(reportDetailWhere(input.reportId, reporter))
+    if (!report) {
+      return ResourceError.report(reportType).notFound()
+    }
     if (report.authorId === reporterId) {
       return ResourceError.reportFlag(reportType).cannotReportOwnListing()
     }
@@ -138,7 +135,7 @@ export class ReportFlagService<Flag, ModerationFlag> {
       })
       return { updated, rejected: rejectsReport ? flag.report : null }
     })
-    if (result.rejected) await refreshRejectedReport(result.rejected)
+    if (result.rejected) await refreshReportCaches([result.rejected])
     return result.updated
   }
 
@@ -218,7 +215,6 @@ export class ReportFlagService<Flag, ModerationFlag> {
     })
   }
 
-  /** The reporter's trust follows the verdict, and the reporter hears about it. */
   private async recordFlagClosed(
     tx: Prisma.TransactionClient,
     input: { flag: FlagModerationRecord; change: StatusChange; reviewerId: string },

@@ -46,7 +46,7 @@ const report = {
   createdAt,
   status: ApprovalStatus.APPROVED,
   successRate: 100,
-  _count: { votes: 3 },
+  voteCount: 3,
   game: {
     title: 'Mario Kart World',
     system: { id: OWNER_ID, name: 'Nintendo Switch 2', key: 'nintendo_switch_2' },

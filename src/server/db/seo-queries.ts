@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from 'next/cache'
+import { publicReportsWhere } from '@/features/reports/server/report-visibility.policy'
 import { prisma } from '@/server/db'
 import { ApprovalStatus } from '@orm/client'
 
@@ -30,8 +31,8 @@ export async function getGameForSEO(id: string) {
 export async function getListingForSEO(id: string) {
   'use cache'
 
-  const listing = await prisma.listing.findUnique({
-    where: { id },
+  const listing = await prisma.listing.findFirst({
+    where: { id, ...publicReportsWhere() },
     select: {
       id: true,
       gameId: true,
@@ -68,8 +69,8 @@ export async function getListingForSEO(id: string) {
 export async function getPcListingForSEO(id: string) {
   'use cache'
 
-  const listing = await prisma.pcListing.findUnique({
-    where: { id },
+  const listing = await prisma.pcListing.findFirst({
+    where: { id, ...publicReportsWhere() },
     select: {
       id: true,
       gameId: true,
@@ -144,7 +145,7 @@ export async function getApprovedListingsForSitemap(limit = 500) {
   'use cache'
 
   const listings = await prisma.listing.findMany({
-    where: { status: ApprovalStatus.APPROVED },
+    where: publicReportsWhere(),
     select: { id: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -159,7 +160,7 @@ export async function getApprovedPcListingsForSitemap(limit = 500) {
   'use cache'
 
   const listings = await prisma.pcListing.findMany({
-    where: { status: ApprovalStatus.APPROVED },
+    where: publicReportsWhere(),
     select: { id: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
     take: limit,

@@ -62,7 +62,7 @@ export function useManageReportsState<THardware extends string>() {
       limit: table.limit,
       sortField: table.sortField ?? undefined,
       sortDirection: table.sortDirection ?? undefined,
-      search: table.search || undefined,
+      search: table.debouncedSearch || undefined,
       statusFilter: filterState.filters.status || undefined,
       systemFilter: filterState.filters.systemId || undefined,
       emulatorFilter: filterState.filters.emulatorId || undefined,

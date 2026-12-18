@@ -10,8 +10,8 @@ import {
   PcModerationFlagPageSchema,
   UpdateFlagStatusSchema,
 } from '@/features/reports/flag/shared/report-flag.schemas'
+import { reportFlags } from '@/server/api/reports-composition'
 import { createTRPCRouter, permissionProcedure, protectedProcedure } from '@/server/api/trpc'
-import { reportFlags } from '@/server/api/utils/report-flags'
 import { PERMISSIONS } from '@/utils/permission-system'
 
 export const pcListingReportsRouter = createTRPCRouter({
@@ -35,7 +35,7 @@ export const pcListingReportsRouter = createTRPCRouter({
     .mutation(({ ctx, input }) =>
       reportFlags(ctx.prisma, 'pc').create(
         { reportId: input.pcListingId, reason: input.reason, description: input.description },
-        ctx.session.user.id,
+        ctx.session.user,
       ),
     ),
 

@@ -104,6 +104,5 @@ export const ReviewRiskFields = {
 }
 
 export const ReportCountsSchema = z.object({
-  votes: z.number().int().min(0),
   comments: z.number().int().min(0),
 })

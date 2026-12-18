@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { handheldReportListWhere } from '@/features/reports/server/report-list-where'
 import { prisma } from '@/server/db'
-import { handheldReportListWhere } from '@/server/utils/report-list-where'
-import { Prisma } from '@orm/client'
+import { Prisma, Role } from '@orm/client'
 import { GameReportsRepository } from './game-reports.repository'
 import { GAME_REPORT_PAGE_SELECT } from './persistence/game-reports.prisma'
 
@@ -10,6 +10,8 @@ vi.mock('@/server/db', () => ({ prisma: database }))
 
 const gameId = '00000000-0000-4000-a000-000000000001'
 const viewerId = '00000000-0000-4000-a000-000000000002'
+const viewer = { id: viewerId, role: Role.USER, permissions: [], showNsfw: false }
+const visitor = { id: null, role: null, permissions: null, showNsfw: null }
 const hiddenUserIds = ['00000000-0000-4000-a000-000000000003']
 const cursor = {
   createdAt: new Date('2026-11-01T12:00:00.000Z'),
@@ -33,10 +35,10 @@ describe('GameReportsRepository.pageByGame', () => {
   })
 
   it('reads the first page with the legacy visibility rules and the slim select', async () => {
-    await repository.pageByGame({ gameId, viewerId, hiddenUserIds, after: undefined, take: 21 })
+    await repository.pageByGame({ gameId, viewer, hiddenUserIds, after: undefined, take: 21 })
 
     expect(database.listing.findMany).toHaveBeenCalledWith({
-      where: handheldReportListWhere({ gameId, userId: viewerId }, hiddenUserIds),
+      where: handheldReportListWhere({ gameId, viewer, showNsfw: false }, hiddenUserIds),
       orderBy,
       take: 21,
       select: GAME_REPORT_PAGE_SELECT,
@@ -46,13 +48,13 @@ describe('GameReportsRepository.pageByGame', () => {
   it('continues strictly after the cursor, breaking createdAt ties by id', async () => {
     await repository.pageByGame({
       gameId,
-      viewerId: null,
+      viewer: visitor,
       hiddenUserIds: [],
       after: cursor,
       take: 3,
     })
 
-    const visible = handheldReportListWhere({ gameId }, [])
+    const visible = handheldReportListWhere({ gameId, viewer: visitor }, [])
     expect(database.listing.findMany).toHaveBeenCalledWith({
       where: {
         ...visible,

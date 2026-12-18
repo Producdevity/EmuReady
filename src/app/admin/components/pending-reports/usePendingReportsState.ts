@@ -18,11 +18,25 @@ export function usePendingReportsState<THardwareSortField extends string>() {
     defaultSortDirection: 'asc',
   })
   const currentUserQuery = api.users.me.useQuery()
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [selection, setSelection] = useState({ view: '', ids: [] as string[] })
   const reviewRiskFilter = useReviewRiskFilter({
-    clearSelection: () => setSelectedIds([]),
+    clearSelection: () => setSelection({ view: '', ids: [] }),
     resetPage: () => table.setPage(1),
   })
+  // Bulk actions apply only to rows on screen, so a new page, search, sort or filter clears the selection.
+  const view = [
+    table.page,
+    table.limit,
+    table.sortField,
+    table.sortDirection,
+    table.debouncedSearch,
+    reviewRiskFilter.riskFilter,
+  ].join('|')
+  const selectedIds = selection.view === view ? selection.ids : []
+
+  function setSelectedIds(next: string[] | ((previous: string[]) => string[])) {
+    setSelection({ view, ids: typeof next === 'function' ? next(selectedIds) : next })
+  }
 
   return {
     currentUser: currentUserQuery.data,

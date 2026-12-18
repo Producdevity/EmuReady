@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GetUserByIdSchema } from '@/features/users/shared/user.schemas'
 import { prisma } from '@/server/db'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { PERMISSIONS } from '@/utils/permission-system'
 import {
   ApprovalStatus,
@@ -20,7 +21,12 @@ import { UserService } from './user.service'
 const deleteAccount = vi.fn<ConstructorParameters<typeof UserService>[1]>()
 const usersRouter = createUsersRouter(
   (client) =>
-    new UserService(new UserRepository(client), deleteAccount, new UserBlockRepository(client)),
+    new UserService(
+      new UserRepository(client),
+      deleteAccount,
+      new UserBlockRepository(client),
+      new VerifiedDeveloperRepository(client),
+    ),
 )
 
 const database = vi.hoisted(() => ({
@@ -101,7 +107,7 @@ const report = {
   },
   emulator: { name: 'NX' },
   performance: { label: 'Perfect', rank: 1, description: null },
-  _count: { votes: 1 },
+  voteCount: 1,
 }
 
 function caller(
@@ -696,6 +702,7 @@ describe('user administration and edits', () => {
       new UserRepository(prisma),
       deleteAccount,
       new UserBlockRepository(prisma),
+      new VerifiedDeveloperRepository(prisma),
     )
     expect(() => service.statistics({ type: 'anonymous' })).toThrow()
     expect(() =>

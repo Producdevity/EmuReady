@@ -1,5 +1,5 @@
 import { ResourceError } from '@/lib/errors'
-import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.selects'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { excludeUserIds } from '@/server/utils/user-block-filters'

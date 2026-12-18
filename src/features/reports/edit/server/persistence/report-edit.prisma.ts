@@ -1,5 +1,8 @@
-import { CUSTOM_FIELD_FORM_ORDER } from '@/server/persistence/custom-field.order'
-import { PC_HARDWARE_SELECT, REPORT_DEVICE_SELECT } from '@/server/persistence/report.selects'
+import {
+  PC_HARDWARE_SELECT,
+  REPORT_DEVICE_SELECT,
+} from '@/features/reports/server/persistence/report.prisma'
+import { CUSTOM_FIELD_FORM_ORDER } from '@/server/persistence/custom-field.prisma'
 import type { Prisma } from '@orm/client'
 
 const REPORT_EDIT_SELECT = {

@@ -17,7 +17,6 @@ import { REPORT_CREATE_COPY } from './report-create.copy'
 import { type CustomFieldAnswers } from './report-create.types'
 import { useConfigImport } from './useConfigImport'
 
-/** Writes the hook needs to make in the form of one report kind. */
 interface FormAccess {
   setTargetField: (name: 'gameId' | 'emulatorId', value: string) => void
   getAnswers: () => CustomFieldAnswers
@@ -42,7 +41,6 @@ interface CreatedReport {
   emulatorId: string
 }
 
-/** The game, emulator, settings and submission shared by both kinds of new report. */
 export function useReportCreate(params: Params) {
   const router = useRouter()
   const searchParams = useSearchParams()

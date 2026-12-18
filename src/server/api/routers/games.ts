@@ -226,7 +226,6 @@ export const gamesRouter = createTRPCRouter({
         where: {
           OR: [
             { tgdbGameId: { in: input.tgdbGameIds } },
-            // Check games where metadata contains tgdbId (backward compatibility)
             ...input.tgdbGameIds.map((id) => ({
               metadata: {
                 path: ['tgdbId'],

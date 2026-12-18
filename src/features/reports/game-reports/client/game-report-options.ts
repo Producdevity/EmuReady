@@ -1,6 +1,6 @@
 import { PC_OS_LABELS } from '@/data/pc-os'
+import { brandedName } from '@/utils/hardware-label'
 import { formatCountLabel } from '@/utils/text'
-import { brandedName } from '../shared/game-report-hardware'
 import type { GameReportFacets } from '../shared/game-report-list.schemas'
 import type { SelectOption } from '@/components/ui/form/combobox/types'
 

@@ -1,24 +1,19 @@
 import { PAGINATION } from '@/data/constants'
-import { ResourceError } from '@/lib/errors'
-import { type ListingType } from '@/schemas/common'
-import { REVIEW_RISK_FILTERS, type ReviewRiskFilter } from '@/schemas/submissionRisk'
 import {
   attachReviewRiskProfiles,
   computeReviewRiskProfiles,
   getAutoRejectableReviewRiskItemsForCandidates,
   getAutoRejectableReviewRiskPreviewForCandidates,
   getRiskOnlyReviewPage,
-} from '@/server/services/review-risk.service'
+} from '@/features/reports/server/review-risk.service'
+import { type ListingType } from '@/schemas/common'
+import { REVIEW_RISK_FILTERS, type ReviewRiskFilter } from '@/schemas/submissionRisk'
+import { paginate } from '@/server/utils/pagination'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, type PrismaClient, Role } from '@orm/client'
 import { type ApprovalActor } from './report-approval.policy'
-import { ReportApprovalRepository } from './report-approval.repository'
-import { ReportApprovalService } from './report-approval.service'
-import {
-  type PendingFilters,
-  ReportReviewRepository,
-  reviewPagination,
-} from './report-review.repository'
+import { createReportApprovalService, type ReportApprovalService } from './report-approval.service'
+import { type PendingFilters, ReportReviewRepository } from './report-review.repository'
 
 export interface PendingQuery extends Omit<PendingFilters, 'emulatorIds'> {
   page: number
@@ -26,7 +21,6 @@ export interface PendingQuery extends Omit<PendingFilters, 'emulatorIds'> {
   riskFilter: ReviewRiskFilter
 }
 
-/** The review queue a request without input shows. */
 const FIRST_PENDING_PAGE: PendingQuery = {
   page: 1,
   limit: PAGINATION.DEFAULT_LIMIT,
@@ -72,11 +66,7 @@ export class ReportReviewService {
     })
   }
 
-  /** Rejects every pending report whose risk qualifies for automatic rejection. */
   async autoReject(reportType: ListingType, actor: ApprovalActor) {
-    if (!(await this.repository.userExists(actor.id))) {
-      return ResourceError.user.notInDatabase(actor.id)
-    }
     const items = await getAutoRejectableReviewRiskItemsForCandidates({
       prisma: this.prisma,
       loadCandidates: () => this.repository.riskCandidates(reportType),
@@ -144,7 +134,7 @@ export class ReportReviewService {
       })
       return {
         items: riskPage.items,
-        pagination: reviewPagination(riskPage.total, query),
+        pagination: paginate({ total: riskPage.total, page: query.page, limit: query.limit }),
       }
     }
 
@@ -152,7 +142,7 @@ export class ReportReviewService {
     const profiles = await computeReviewRiskProfiles(this.prisma, result.records)
     return {
       items: attachReviewRiskProfiles(result.records, profiles),
-      pagination: reviewPagination(result.total, query),
+      pagination: paginate({ total: result.total, page: query.page, limit: query.limit }),
     }
   }
 }
@@ -161,6 +151,6 @@ export function createReportReviewService(prisma: PrismaClient): ReportReviewSer
   return new ReportReviewService(
     prisma,
     new ReportReviewRepository(prisma),
-    new ReportApprovalService(new ReportApprovalRepository(prisma)),
+    createReportApprovalService(prisma),
   )
 }

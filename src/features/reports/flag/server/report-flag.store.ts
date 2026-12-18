@@ -1,10 +1,17 @@
+import { type ReportCacheTarget } from '@/features/reports/server/report-caches'
+import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
 import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
-import { type ReportCacheTarget } from '@/server/cache/report-caches'
 import { PrismaRepository } from '@/server/persistence/prisma.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
-import { Prisma, type PrismaClient, type ReportReason, type ReportStatus } from '@orm/client'
+import {
+  type ApprovalStatus,
+  Prisma,
+  type PrismaClient,
+  type ReportReason,
+  type ReportStatus,
+} from '@orm/client'
 import { type FlagPageQuery } from '../shared/report-flag.schemas'
 
 export interface FlagModerationRecord {
@@ -44,7 +51,6 @@ type FlagOperation<Flag, ModerationFlag, T> = (
 
 const mode = Prisma.QueryMode.insensitive
 
-/** The filters both flag tables share; the game title search goes through each table's report. */
 export function flagPageWhere(query: FlagPageQuery) {
   const search = query.search?.trim()
   return {
@@ -84,7 +90,6 @@ export function flagPageRange(query: FlagPageQuery) {
 
 export abstract class ReportFlagStore<Flag, ModerationFlag> extends PrismaRepository {
   abstract readonly reportType: ListingType
-  /** The key trust logs use for the flagged report's id. */
   abstract readonly reportIdKey: 'listingId' | 'pcListingId'
 
   constructor(
@@ -98,7 +103,9 @@ export abstract class ReportFlagStore<Flag, ModerationFlag> extends PrismaReposi
     tx: Prisma.TransactionClient,
   ): ReportFlagStore<Flag, ModerationFlag>
 
-  abstract reportAuthor(reportId: string): Promise<{ authorId: string | null } | null>
+  abstract flagTarget(
+    where: ReportWhere,
+  ): Promise<{ authorId: string | null; status: ApprovalStatus; emulatorId: string } | null>
   abstract hasFlagged(reportId: string, reporterId: string): Promise<boolean>
   protected abstract insert(flag: NewFlag): Promise<{ id: string }>
   abstract findForModeration(id: string): Promise<FlagModerationRecord | null>
@@ -115,7 +122,6 @@ export abstract class ReportFlagStore<Flag, ModerationFlag> extends PrismaReposi
     return this.owner.$transaction((tx) => operation(this.withTransaction(tx), tx))
   }
 
-  /** A Serializable transaction, retried on write conflicts, for status changes. */
   moderation<T>(operation: FlagOperation<Flag, ModerationFlag, T>): Promise<T> {
     if (this.transactionClient !== null) {
       return AppError.internalError('Flag moderation requires a transaction owner')

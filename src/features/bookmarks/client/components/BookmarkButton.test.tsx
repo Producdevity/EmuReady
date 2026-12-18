@@ -61,7 +61,8 @@ describe('bookmark actions', () => {
             createdAt: new Date(),
             status: ApprovalStatus.APPROVED,
             successRate: 0,
-            _count: { votes: 0, comments: 0 },
+            voteCount: 0,
+            _count: { comments: 0 },
             author: { id, name: 'Tester', profileImage: null },
             game: {
               id,

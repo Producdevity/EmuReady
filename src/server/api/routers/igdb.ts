@@ -32,7 +32,7 @@ export const igdbRouter = createTRPCRouter({
         const images = igdb.extractGameImages(game)
         const isErotic = igdb.isAdultContent(game)
 
-        // Fix protocol-relative URLs in artworks and screenshots
+        // IGDB returns protocol-relative image URLs.
         const artworks = game.artworks?.map((artwork) => ({
           ...artwork,
           url: ensureAbsoluteUrl(artwork.url),
