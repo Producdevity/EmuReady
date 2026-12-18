@@ -37,6 +37,14 @@ const report = z.object({
   performance,
 })
 const hardware = z.object({ modelName: z.string(), brand: z.object({ name: z.string() }) })
+const handheldReport = report.extend({ device })
+const pcReport = report.extend({
+  cpu: hardware,
+  gpu: hardware.nullable(),
+  memorySize: z.number(),
+  os: z.enum(PcOs),
+  osVersion: z.string(),
+})
 const votedReport = z.object({ id: z.uuid(), game, emulator, performance })
 const badge = z.object({
   id: z.uuid(),
@@ -118,19 +126,8 @@ export const PublicUserProfileOutputSchema = profileIdentity
       followers: z.number(),
       following: z.number(),
     }),
-    listings: z.object({ items: z.array(report.extend({ device })), pagination }),
-    pcListings: z.object({
-      items: z.array(
-        report.extend({
-          cpu: hardware,
-          gpu: hardware.nullable(),
-          memorySize: z.number(),
-          os: z.enum(PcOs),
-          osVersion: z.string(),
-        }),
-      ),
-      pagination,
-    }),
+    listings: z.object({ items: z.array(handheldReport), pagination }),
+    pcListings: z.object({ items: z.array(pcReport), pagination }),
     votes: z.object({
       items: z.array(
         z.object({
@@ -170,6 +167,9 @@ export const PublicUserProfileOutputSchema = profileIdentity
       .nullable(),
   })
 
+// TODO(EMU-178): drop once installed app builds read voteCount.
+const appVoteCount = { _count: z.object({ votes: z.number() }) }
+
 export const UserReportsProfileOutputSchema = PublicUserProfileOutputSchema.pick({
   id: true,
   name: true,
@@ -178,9 +178,9 @@ export const UserReportsProfileOutputSchema = PublicUserProfileOutputSchema.pick
   trustScore: true,
   createdAt: true,
   bio: true,
-  listings: true,
-  pcListings: true,
 }).extend({
+  listings: z.object({ items: z.array(handheldReport.extend(appVoteCount)), pagination }),
+  pcListings: z.object({ items: z.array(pcReport.extend(appVoteCount)), pagination }),
   trustLevel: z.string(),
   limitedProfile: z.boolean(),
   blockedByViewer: z.boolean(),

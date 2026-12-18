@@ -139,6 +139,8 @@ describe('mobile users.byId', () => {
     expect(result).not.toHaveProperty('email')
     expect(result.listings.items[0]?.device.modelName).toBe('Odin 2')
     expect(result.listings.pagination).toMatchObject({ page: 2, total: 25, hasNextPage: true })
+    expect(result.listings.items[0]).toMatchObject({ voteCount: 3, _count: { votes: 3 } })
+    expect(result.pcListings.items[0]).toMatchObject({ voteCount: 3, _count: { votes: 3 } })
     expect(result.pcListings.items[0]?.gpu).toBeNull()
     expect(result.pcListings.pagination).toMatchObject({ page: 1, total: 1, hasNextPage: false })
     expect(mocks.db.listing.findMany).toHaveBeenCalledWith(

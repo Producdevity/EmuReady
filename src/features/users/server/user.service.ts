@@ -207,8 +207,8 @@ export class UserService {
     return {
       ...user,
       trustLevel: getTrustLevel(user.trustScore).name,
-      listings,
-      pcListings,
+      listings: { ...listings, items: withAppVoteCounts(listings.items) },
+      pcListings: { ...pcListings, items: withAppVoteCounts(pcListings.items) },
       limitedProfile: false,
       blockedByViewer: false,
     }
@@ -348,4 +348,8 @@ export class UserService {
   isVerifiedDeveloper(actor: Actor, emulatorId: string) {
     return this.developers.isVerified(requireUserActor(actor).userId, emulatorId)
   }
+}
+
+function withAppVoteCounts<Report extends { voteCount: number }>(reports: Report[]) {
+  return reports.map((report) => ({ ...report, _count: { votes: report.voteCount } }))
 }
