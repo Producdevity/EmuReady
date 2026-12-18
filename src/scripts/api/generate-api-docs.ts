@@ -359,6 +359,12 @@ function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown
   return example
 }
 
+const DOCUMENTED_PROCEDURES = [
+  'mobilePublicProcedure',
+  'mobileProtectedProcedure',
+  'mobileCreateListingProcedure',
+]
+
 function extractRouterInfo(filePath: string): RouterInfo | null {
   try {
     const content = readFileSync(filePath, 'utf-8')
@@ -371,8 +377,10 @@ function extractRouterInfo(filePath: string): RouterInfo | null {
 
     // Extract explicit tRPC procedure chains. The docs generator only trusts schemas declared
     // in .input(...) and .output(...); response examples for uncontracted procedures stay generic.
-    const procedureRegex =
-      /(\w+):\s*(mobilePublicProcedure|mobileProtectedProcedure)([\s\S]*?)\.(query|mutation)\s*\(/g
+    const procedureRegex = new RegExp(
+      `(\\w+):\\s*(${DOCUMENTED_PROCEDURES.join('|')})([\\s\\S]*?)\\.(query|mutation)\\s*\\(`,
+      'g',
+    )
     let match
 
     const nestedRouterPattern = /(\w+):\s*createMobileTRPCRouter\s*\(/g
@@ -435,7 +443,7 @@ function extractRouterInfo(filePath: string): RouterInfo | null {
         type: type as 'query' | 'mutation',
         input: schemaReference(inputSchema),
         output: schemaReference(outputSchema),
-        auth: authType === 'mobileProtectedProcedure' ? 'protected' : 'public',
+        auth: authType === 'mobilePublicProcedure' ? 'public' : 'protected',
         description,
       })
     }

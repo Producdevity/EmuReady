@@ -3678,11 +3678,6 @@
                 "_count": {
                   "type": "object",
                   "properties": {
-                    "votes": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
-                    },
                     "comments": {
                       "type": "integer",
                       "minimum": 0,
@@ -3690,7 +3685,6 @@
                     }
                   },
                   "required": [
-                    "votes",
                     "comments"
                   ]
                 },
@@ -4284,11 +4278,6 @@
             "_count": {
               "type": "object",
               "properties": {
-                "votes": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991
-                },
                 "comments": {
                   "type": "integer",
                   "minimum": 0,
@@ -4296,7 +4285,6 @@
                 }
               },
               "required": [
-                "votes",
                 "comments"
               ]
             },
@@ -4826,11 +4814,6 @@
           "_count": {
             "type": "object",
             "properties": {
-              "votes": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
-              },
               "comments": {
                 "type": "integer",
                 "minimum": 0,
@@ -4838,7 +4821,6 @@
               }
             },
             "required": [
-              "votes",
               "comments"
             ]
           },
@@ -6327,11 +6309,6 @@
           "_count": {
             "type": "object",
             "properties": {
-              "votes": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
-              },
               "comments": {
                 "type": "integer",
                 "minimum": 0,
@@ -6339,7 +6316,6 @@
               }
             },
             "required": [
-              "votes",
               "comments"
             ]
           },
@@ -10107,7 +10083,7 @@
           "id"
         ]
       },
-      "SoCOutputSchema": {
+      "SoCSchema": {
         "type": "object",
         "properties": {
           "id": {
@@ -10833,16 +10809,8 @@
                     "successRate": {
                       "type": "number"
                     },
-                    "_count": {
-                      "type": "object",
-                      "properties": {
-                        "votes": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "votes"
-                      ]
+                    "voteCount": {
+                      "type": "number"
                     },
                     "game": {
                       "type": "object",
@@ -10937,6 +10905,17 @@
                         "modelName",
                         "brand"
                       ]
+                    },
+                    "_count": {
+                      "type": "object",
+                      "properties": {
+                        "votes": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "votes"
+                      ]
                     }
                   },
                   "required": [
@@ -10944,11 +10923,12 @@
                     "createdAt",
                     "status",
                     "successRate",
-                    "_count",
+                    "voteCount",
                     "game",
                     "emulator",
                     "performance",
-                    "device"
+                    "device",
+                    "_count"
                   ]
                 }
               },
@@ -11033,16 +11013,8 @@
                     "successRate": {
                       "type": "number"
                     },
-                    "_count": {
-                      "type": "object",
-                      "properties": {
-                        "votes": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "votes"
-                      ]
+                    "voteCount": {
+                      "type": "number"
                     },
                     "game": {
                       "type": "object",
@@ -11171,6 +11143,17 @@
                     },
                     "osVersion": {
                       "type": "string"
+                    },
+                    "_count": {
+                      "type": "object",
+                      "properties": {
+                        "votes": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "votes"
+                      ]
                     }
                   },
                   "required": [
@@ -11178,7 +11161,7 @@
                     "createdAt",
                     "status",
                     "successRate",
-                    "_count",
+                    "voteCount",
                     "game",
                     "emulator",
                     "performance",
@@ -11186,7 +11169,8 @@
                     "gpu",
                     "memorySize",
                     "os",
-                    "osVersion"
+                    "osVersion",
+                    "_count"
                   ]
                 }
               },
@@ -17514,7 +17498,6 @@
                                 }
                               ],
                               "_count": {
-                                "votes": 1,
                                 "comments": 1
                               },
                               "upVotes": 1,
@@ -17754,7 +17737,6 @@
                                 }
                               ],
                               "_count": {
-                                "votes": 1,
                                 "comments": 1
                               },
                               "upVotes": 1,
@@ -17981,7 +17963,6 @@
                               }
                             ],
                             "_count": {
-                              "votes": 1,
                               "comments": 1
                             },
                             "upVotes": 1,
@@ -18186,7 +18167,6 @@
                                 }
                               ],
                               "_count": {
-                                "votes": 1,
                                 "comments": 1
                               },
                               "upVotes": 1,
@@ -18584,7 +18564,6 @@
                             }
                           ],
                           "_count": {
-                            "votes": 1,
                             "comments": 1
                           },
                           "upVotes": 1,
@@ -18813,7 +18792,6 @@
                                 }
                               ],
                               "_count": {
-                                "votes": 1,
                                 "comments": 1
                               },
                               "upVotes": 1,
@@ -19060,7 +19038,6 @@
                             }
                           ],
                           "_count": {
-                            "votes": 1,
                             "comments": 1
                           },
                           "upVotes": 1,
@@ -19293,7 +19270,6 @@
                             }
                           ],
                           "_count": {
-                            "votes": 1,
                             "comments": 1
                           },
                           "upVotes": 1,
@@ -21704,7 +21680,6 @@
                             }
                           ],
                           "_count": {
-                            "votes": 1,
                             "comments": 1
                           },
                           "upVotes": 1,
@@ -23235,7 +23210,6 @@
                             }
                           ],
                           "_count": {
-                            "votes": 1,
                             "comments": 1
                           },
                           "upVotes": 1,
@@ -23617,7 +23591,6 @@
                             }
                           ],
                           "_count": {
-                            "votes": 1,
                             "comments": 1
                           },
                           "upVotes": 1,
@@ -28965,7 +28938,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/SoCOutputSchema"
+                          "$ref": "#/components/schemas/SoCSchema"
                         }
                       }
                     }
@@ -30086,9 +30059,7 @@
                                 "createdAt": "example",
                                 "status": "example",
                                 "successRate": 1,
-                                "_count": {
-                                  "votes": 1
-                                },
+                                "voteCount": 1,
                                 "game": {
                                   "title": "example",
                                   "system": {
@@ -30111,6 +30082,9 @@
                                     "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                     "name": "example"
                                   }
+                                },
+                                "_count": {
+                                  "votes": 1
                                 }
                               }
                             ],
@@ -30131,9 +30105,7 @@
                                 "createdAt": "example",
                                 "status": "example",
                                 "successRate": 1,
-                                "_count": {
-                                  "votes": 1
-                                },
+                                "voteCount": 1,
                                 "game": {
                                   "title": "example",
                                   "system": {
@@ -30164,7 +30136,10 @@
                                 },
                                 "memorySize": 1,
                                 "os": "example",
-                                "osVersion": "example"
+                                "osVersion": "example",
+                                "_count": {
+                                  "votes": 1
+                                }
                               }
                             ],
                             "pagination": {
