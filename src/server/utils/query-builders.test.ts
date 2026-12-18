@@ -3,6 +3,7 @@ import { Role } from '@orm/client'
 import {
   buildShadowBanFilter,
   buildSearchFilter,
+  escapeLikePattern,
   buildNsfwFilter,
   buildArrayFilter,
 } from './query-builders'
@@ -51,6 +52,19 @@ describe('query-builders', () => {
       } finally {
         vi.useRealTimers()
       }
+    })
+  })
+
+  describe('escapeLikePattern', () => {
+    it('escapes LIKE wildcards and the escape character', () => {
+      expect(escapeLikePattern('50%_off\\')).toBe('50\\%\\_off\\\\')
+      expect(escapeLikePattern('mario')).toBe('mario')
+    })
+
+    it('makes search terms match literally', () => {
+      expect(buildSearchFilter('john_doe', ['name'])).toEqual([
+        { name: { contains: 'john\\_doe', mode: 'insensitive' } },
+      ])
     })
   })
 

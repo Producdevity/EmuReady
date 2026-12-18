@@ -54,10 +54,15 @@ export function buildSearchFilter(
   return searchConditions.length > 0 ? searchConditions : undefined
 }
 
+/** Prisma passes `contains` to LIKE unescaped, so `%`, `_` and `\` would act as wildcards. */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&')
+}
+
 function createNestedContains(field: string, value: string): SearchCondition {
   const parts = field.split('.')
   let condition: Record<string, unknown> = {
-    contains: value,
+    contains: escapeLikePattern(value),
     mode: 'insensitive',
   }
 

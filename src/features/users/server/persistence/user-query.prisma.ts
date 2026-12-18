@@ -6,7 +6,7 @@ import {
   type SearchUsersSchema,
 } from '@/features/users/shared/user.schemas'
 import { buildOrderBy } from '@/server/utils/pagination'
-import { buildSearchFilter } from '@/server/utils/query-builders'
+import { buildSearchFilter, escapeLikePattern } from '@/server/utils/query-builders'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ROLE_HIERARCHY } from '@/utils/permission-system'
 import { ApprovalStatus, Prisma } from '@orm'
@@ -111,7 +111,7 @@ export function adminUserSearchPatterns(search: string | null | undefined): stri
   const words = trimmed.includes(' ')
     ? trimmed.split(/\s+/).filter((word) => word.length >= 2)
     : [trimmed]
-  return words.map((word) => `%${word}%`)
+  return words.map((word) => `%${escapeLikePattern(word)}%`)
 }
 
 export function userSearchWhere(input: z.output<typeof SearchUsersSchema>): Prisma.UserWhereInput {

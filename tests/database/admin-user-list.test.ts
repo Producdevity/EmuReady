@@ -124,6 +124,36 @@ describe('admin user list', () => {
   })
 })
 
+describe('admin user list search when sorted by activity', () => {
+  it.each(['votesCount', 'listingsCount', 'commentsCount'] as const)(
+    'matches %, _ and \\ literally when sorting by %s',
+    async (sortField) => {
+      const name = `${prefix} ${sortField}`
+      const literal = await fixtures.createUser({ name: `${name} lit_x%y` })
+      await fixtures.createUser({ name: `${name} litax%y` })
+      await fixtures.createUser({ name: `${name} litaxzy` })
+
+      const result = await repository.listAdmin({
+        search: `${name} lit_x%y`,
+        sortField,
+        sortDirection: Prisma.SortOrder.desc,
+        page: 1,
+        limit: 10,
+      })
+      const trailingEscape = await repository.listAdmin({
+        search: `${name} lit\\`,
+        sortField,
+        page: 1,
+        limit: 10,
+      })
+
+      expect(result.users.map((user) => user.id)).toEqual([literal.id])
+      expect(result.pagination.total).toBe(1)
+      expect(trailingEscape.users).toEqual([])
+    },
+  )
+})
+
 describe('admin user list report and comment counts', () => {
   const authorSearch = `${prefix} authors`
 
