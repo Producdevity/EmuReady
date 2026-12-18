@@ -408,13 +408,15 @@ export const gamesRouter = createTRPCRouter({
 
       const result = await performGameUpdate(ctx.prisma, id, data, existingGame!)
 
-      if (result.isErotic !== existingGame.isErotic) await withdrawGameFromPublicCaches(id)
+      if (result.isErotic !== existingGame.isErotic) {
+        await withdrawGameFromPublicCaches(id)
+      } else {
+        await invalidateGame(id)
+      }
 
       Promise.all([
-        invalidateGame(id),
         invalidateListPages(),
         revalidateByTag('games'),
-        revalidateByTag(`game-${id}`),
         revalidateByTag(`system-${result.systemId}`),
       ]).catch((error) => {
         console.error('[Games Router] Cache invalidation failed after update:', error)

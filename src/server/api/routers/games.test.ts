@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ERROR_MESSAGES } from '@/lib/errors'
-import { withdrawGameFromPublicCaches } from '@/server/cache/invalidation'
+import {
+  invalidateGame,
+  revalidateByTag,
+  withdrawGameFromPublicCaches,
+} from '@/server/cache/invalidation'
 import { prisma as database } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, Role } from '@orm'
@@ -189,6 +193,8 @@ describe('games router', () => {
       })
 
       expect(withdrawGameFromPublicCaches).toHaveBeenCalledWith(GAME_ID)
+      expect(invalidateGame).not.toHaveBeenCalled()
+      expect(revalidateByTag).not.toHaveBeenCalledWith(`game-${GAME_ID}`)
     })
 
     it('keeps the regular invalidation when the classification is unchanged', async () => {
@@ -200,6 +206,7 @@ describe('games router', () => {
       })
 
       expect(withdrawGameFromPublicCaches).not.toHaveBeenCalled()
+      expect(invalidateGame).toHaveBeenCalledWith(GAME_ID)
     })
   })
 })
