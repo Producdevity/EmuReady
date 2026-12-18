@@ -12,7 +12,7 @@ const config: KnipConfig = {
     'src/components/listings/AuthorDisplay.tsx', // EMU-180
   ],
   ignoreIssues: {
-    'src/types/igdb.ts': ['types', 'enumMembers'], // mirrors the IGDB API
+    'src/types/igdb.ts': ['enumMembers'], // IGDB's game type values
     'src/app/testing/testScenarios.ts': ['types'],
   },
   ignoreDependencies: [
