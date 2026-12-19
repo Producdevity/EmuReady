@@ -4,7 +4,6 @@ const config: KnipConfig = {
   entry: [
     'prisma/seed-permissions.ts', // run through the db:seed:permissions wrapper script
     'prisma/seeders/hardware/export.ts', // run by hand against production, see its header
-    'scripts/get-patreon-campaign-id.ts', // run by hand to find PATREON_CAMPAIGN_ID
   ],
   ignore: [
     'public/sw.js', // generated service worker
