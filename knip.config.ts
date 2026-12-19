@@ -12,7 +12,6 @@ const config: KnipConfig = {
   ],
   ignoreIssues: {
     'src/types/igdb.ts': ['enumMembers'], // IGDB's game type values
-    'src/app/testing/testScenarios.ts': ['types'],
   },
   ignoreDependencies: [
     'dotenv-cli', // `dotenv` binary used by scripts/db-cmd.sh

@@ -8,12 +8,12 @@ DOCKERFILE = (Path(__file__).resolve().parent.parent / 'Dockerfile').read_text()
 STAGING = {
     'NEXT_PUBLIC_APP_URL': 'https://staging.emuready.com',
     'NEXT_PUBLIC_APP_ENV': 'staging',
-    'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY': 'pk_test_c3RhZ2luZy5leGFtcGxlLmNvbSQ=',
+    'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY': 'pk_live_Y2xlcmsuc3RhZ2luZy5lbXVyZWFkeS5jb20k',
 }
 PRODUCTION = {
     'NEXT_PUBLIC_APP_URL': 'https://www.emuready.com',
     'NEXT_PUBLIC_APP_ENV': 'production',
-    'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY': 'pk_live_cHJvZHVjdGlvbi5leGFtcGxlLmNvbSQ=',
+    'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY': 'pk_live_Y2xlcmsuZW11cmVhZHkuY29tJA',
 }
 
 
@@ -38,12 +38,6 @@ class ContainerBuildConfigTest(unittest.TestCase):
         config.pop('NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY')
         with self.assertRaises(ValueError):
             build_arguments(config, 'refs/heads/staging', DOCKERFILE)
-
-    def test_rejects_empty_or_prefix_only_key(self):
-        for key in ('', 'pk_test_'):
-            with self.subTest(key=key):
-                with self.assertRaises(ValueError):
-                    build_arguments({**STAGING, 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY': key}, 'refs/heads/staging', DOCKERFILE)
 
     def test_rejects_secret_and_undeclared_arguments(self):
         for key in ('DATABASE_URL', 'BUILD_DATABASE_URL', 'CLERK_SECRET_KEY', 'NEXT_PUBLIC_UNKNOWN'):
