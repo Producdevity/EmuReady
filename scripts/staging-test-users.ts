@@ -14,7 +14,7 @@ function parseRole(value: string): Role {
 }
 
 function accountOf(role: Role) {
-  const username = `staging-${role.toLowerCase().replace('_', '')}`
+  const username = `staging-${role.toLowerCase().replaceAll('_', '')}`
   return { username, email: `${username}@example.com` }
 }
 
@@ -80,7 +80,9 @@ async function main() {
   )
 }
 
-main().catch((error: unknown) => {
+try {
+  await main()
+} catch (error) {
   console.error(getErrorMessage(error))
   process.exitCode = 1
-})
+}
