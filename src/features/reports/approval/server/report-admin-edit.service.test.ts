@@ -102,7 +102,14 @@ describe('admin report edits', () => {
         reportType === 'handheld'
           ? run.service.updateHandheld({ ...run.input, deviceId: 'new-device' }, run.actor)
           : run.service.updatePc(
-              { ...run.input, cpuId: 'new-cpu', os: PcOs.WINDOWS, osVersion: '11', memorySize: 16 },
+              {
+                ...run.input,
+                cpuId: 'new-cpu',
+                gpuId: null,
+                os: PcOs.WINDOWS,
+                osVersion: '11',
+                memorySize: 16,
+              },
               run.actor,
             )
       await expect(edit).rejects.toThrow(/banned/)
@@ -126,7 +133,14 @@ describe('admin report edits', () => {
         reportType === 'handheld'
           ? run.service.updateHandheld({ ...run.input, deviceId: 'new-device' }, run.actor)
           : run.service.updatePc(
-              { ...run.input, cpuId: 'new-cpu', os: PcOs.WINDOWS, osVersion: '11', memorySize: 16 },
+              {
+                ...run.input,
+                cpuId: 'new-cpu',
+                gpuId: null,
+                os: PcOs.WINDOWS,
+                osVersion: '11',
+                memorySize: 16,
+              },
               run.actor,
             )
       try {
@@ -160,7 +174,14 @@ describe('admin report edits', () => {
   it('reconciles PC status within the edit transaction', async () => {
     const run = setup()
     await run.service.updatePc(
-      { ...run.input, cpuId: 'new-cpu', os: PcOs.WINDOWS, osVersion: '11', memorySize: 16 },
+      {
+        ...run.input,
+        cpuId: 'new-cpu',
+        gpuId: null,
+        os: PcOs.WINDOWS,
+        osVersion: '11',
+        memorySize: 16,
+      },
       run.actor,
     )
     expect(run.append).toHaveBeenCalledWith(
@@ -207,7 +228,14 @@ describe('admin report edits', () => {
         ])
       } else {
         await run.service.updatePc(
-          { ...run.input, cpuId: 'new-cpu', os: PcOs.WINDOWS, osVersion: '11', memorySize: 16 },
+          {
+            ...run.input,
+            cpuId: 'new-cpu',
+            gpuId: null,
+            os: PcOs.WINDOWS,
+            osVersion: '11',
+            memorySize: 16,
+          },
           run.actor,
         )
         expect(invalidateReportsSeo).toHaveBeenCalledExactlyOnceWith([
@@ -236,6 +264,7 @@ describe('admin report edits', () => {
               ...run.input,
               status,
               cpuId: 'new-cpu',
+              gpuId: null,
               os: PcOs.WINDOWS,
               osVersion: '11',
               memorySize: 16,
@@ -267,7 +296,14 @@ describe('admin report edits', () => {
       'pc',
       (run: ReturnType<typeof setup>, actor: ApprovalActor) =>
         run.service.updatePc(
-          { ...run.input, cpuId: 'cpu-1', os: PcOs.WINDOWS, osVersion: '11', memorySize: 16 },
+          {
+            ...run.input,
+            cpuId: 'cpu-1',
+            gpuId: null,
+            os: PcOs.WINDOWS,
+            osVersion: '11',
+            memorySize: 16,
+          },
           actor,
         ),
       'updatePc',

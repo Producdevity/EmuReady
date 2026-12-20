@@ -179,6 +179,7 @@ describe('report decision persistence', () => {
         {
           ...commonInput,
           cpuId: 'cpu-1',
+          gpuId: null,
           os: PcOs.WINDOWS,
           osVersion: '11',
           memorySize: 16,
@@ -237,6 +238,7 @@ describe('report decision persistence', () => {
         {
           ...commonInput,
           cpuId: 'cpu-1',
+          gpuId: null,
           os: PcOs.WINDOWS,
           osVersion: '11',
           memorySize: 16,

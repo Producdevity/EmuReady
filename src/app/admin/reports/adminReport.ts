@@ -1,5 +1,5 @@
 import { type RouterOutput } from '@/types/trpc'
-import { INTEGRATED_GRAPHICS_LABEL } from '@/utils/hardware-label'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 
 type ListingReportWithDetails = RouterOutput['listingReports']['get']['reports'][number]
 type PcListingReportWithDetails = RouterOutput['pcListingReports']['get']['reports'][number]
@@ -38,7 +38,7 @@ export function toHandheldAdminReport(report: ListingReportWithDetails) {
       reportLabel: 'Handheld Report',
       gameTitle: report.listing.game.title,
       hardwareFieldLabel: 'Device',
-      hardwareLabel: report.listing.device.modelName,
+      hardwareLabel: brandedName(report.listing.device),
       emulatorName: report.listing.emulator.name,
       author: report.listing.author,
     },
@@ -46,9 +46,6 @@ export function toHandheldAdminReport(report: ListingReportWithDetails) {
 }
 
 export function toPcAdminReport(report: PcListingReportWithDetails) {
-  const cpuName = report.pcListing.cpu?.modelName ?? 'Unknown CPU'
-  const gpuName = report.pcListing.gpu?.modelName ?? INTEGRATED_GRAPHICS_LABEL
-
   return {
     kind: ADMIN_REPORT_KIND.PC,
     id: report.id,
@@ -66,7 +63,7 @@ export function toPcAdminReport(report: PcListingReportWithDetails) {
       reportLabel: 'PC Report',
       gameTitle: report.pcListing.game.title,
       hardwareFieldLabel: 'Hardware',
-      hardwareLabel: `${cpuName} / ${gpuName}`,
+      hardwareLabel: `${brandedName(report.pcListing.cpu)} / ${graphicsLabel(report.pcListing.gpu)}`,
       emulatorName: report.pcListing.emulator.name,
       author: report.pcListing.author,
     },

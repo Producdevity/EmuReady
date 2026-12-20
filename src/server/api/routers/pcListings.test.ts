@@ -171,7 +171,10 @@ describe('PC report router', () => {
         customFieldValues: [],
       }
       await caller.updateAdmin(input)
-      expect(update).toHaveBeenCalledWith(input, expect.objectContaining({ id: ADMIN_ID }))
+      expect(update).toHaveBeenCalledWith(
+        { ...input, gpuId: null },
+        expect.objectContaining({ id: ADMIN_ID }),
+      )
     })
   })
 })
