@@ -44,6 +44,15 @@ export class ReleasesRepository extends BaseRepository {
     return this.prisma.release.findUnique({ where: { id } })
   }
 
+  async recordDownload(data: {
+    userId: string
+    releaseId: string
+    ip: string | null
+    userAgent: string | null
+  }) {
+    await this.prisma.download.create({ data })
+  }
+
   async latest(channel: string) {
     return this.prisma.release.findFirst({
       where: { channel },

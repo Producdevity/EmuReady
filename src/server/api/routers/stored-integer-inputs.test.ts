@@ -245,12 +245,14 @@ describe('preserved stored integer contracts', () => {
     await categories.create({ emulatorId: id, name: 'Test' })
     expect(database.customFieldCategory.create).toHaveBeenCalledWith({
       data: { emulatorId: id, name: 'Test', displayOrder: 0 },
+      select: expect.any(Object),
     })
     database.customFieldCategory.findUnique.mockResolvedValue({ id, emulatorId: id })
     await categories.update({ id })
     expect(database.customFieldCategory.update).toHaveBeenCalledWith({
       where: { id },
       data: { name: undefined, displayOrder: undefined },
+      select: expect.any(Object),
     })
   })
 

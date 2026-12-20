@@ -1,4 +1,5 @@
 import { type z } from 'zod'
+import { GAME_STATS_CACHE_KEY } from '@/features/games/server/game-stats-cache'
 import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { TrustService } from '@/lib/trust/service'
@@ -20,8 +21,6 @@ import { type GameModerationRecord } from './persistence/game-moderation.prisma'
 import { type GameModerationStatus } from '../shared/game-moderation.schemas'
 
 type GameStatusOverride = Pick<z.infer<typeof OverrideGameStatusSchema>, 'gameId' | 'newStatus'>
-
-export const GAME_STATS_CACHE_KEY = 'game-stats'
 
 export class GameModerationService {
   constructor(private readonly repository: GameModerationRepository) {}
