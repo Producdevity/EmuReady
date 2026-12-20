@@ -54,10 +54,6 @@ export const VERIFIED_PAIR_SELECT = {
   emulatorId: true,
 } satisfies Prisma.VerifiedDeveloperSelect
 
-export type VerifiedDeveloperSubject = Prisma.VerifiedDeveloperGetPayload<{
-  select: typeof VERIFIED_DEVELOPER_SUBJECT_SELECT
-}>
-
 export interface VerifiedDeveloperFilters {
   emulatorId?: string | null
   userId?: string | null
