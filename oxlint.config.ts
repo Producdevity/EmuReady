@@ -197,7 +197,7 @@ const routerPrismaQuery: Selector = {
 }
 
 const routerInlineService: Selector = {
-  selector: 'NewExpression[callee.name=/Service$/]',
+  selector: 'NewExpression[callee.name=/Service$/], NewExpression[callee.property.name=/Service$/]',
   message: 'Build the service with its create…Service(prisma) factory, next to the service.',
 }
 
