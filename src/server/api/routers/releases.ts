@@ -51,16 +51,15 @@ export const releasesRouter = createTRPCRouter({
     const eligible = await entRepo.eligible(ctx.session.user.id)
     if (!eligible) return { url: env.ANDROID_LATEST_APK_URL }
 
-    const release = await ctx.prisma.release.findUnique({ where: { id: input.releaseId } })
+    const releases = new ReleasesRepository(ctx.prisma)
+    const release = await releases.findById(input.releaseId)
     if (!release) return { url: env.ANDROID_LATEST_APK_URL }
 
-    await ctx.prisma.download.create({
-      data: {
-        userId: ctx.session.user.id,
-        releaseId: release.id,
-        ip: ctx.headers?.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
-        userAgent: ctx.headers?.get('user-agent') ?? null,
-      },
+    await releases.recordDownload({
+      userId: ctx.session.user.id,
+      releaseId: release.id,
+      ip: ctx.headers?.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
+      userAgent: ctx.headers?.get('user-agent') ?? null,
     })
     try {
       const bucket = process.env.R2_BUCKET

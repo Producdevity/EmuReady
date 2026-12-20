@@ -29,6 +29,7 @@ import {
 } from '@/server/api/trpc'
 import { canManageEmulator } from '@/server/policies/emulator-management.policy'
 import { EmulatorsRepository } from '@/server/repositories/emulators.repository'
+import { SystemsRepository } from '@/server/repositories/systems.repository'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm'
@@ -139,7 +140,7 @@ export const emulatorsRouter = createTRPCRouter({
 
       const repository = new EmulatorsRepository(ctx.prisma)
 
-      const listingsCount = await ctx.prisma.listing.count({ where: { emulatorId: input.id } })
+      const listingsCount = await repository.countHandheldListings(input.id)
 
       if (listingsCount > 0) return ResourceError.emulator.inUse(listingsCount)
 
@@ -156,13 +157,10 @@ export const emulatorsRouter = createTRPCRouter({
       const emulator = await repository.byId(input.emulatorId)
       if (!emulator) return ResourceError.emulator.notFound()
 
-      const systems = await ctx.prisma.system.findMany({
-        where: { id: { in: input.systemIds } },
-        select: { id: true },
-      })
+      const foundIds = await new SystemsRepository(ctx.prisma).findExistingIds(input.systemIds)
 
-      if (systems.length !== input.systemIds.length) {
-        const foundSystemIds = new Set(systems.map((system) => system.id))
+      if (foundIds.length !== input.systemIds.length) {
+        const foundSystemIds = new Set(foundIds)
         const invalidIds = input.systemIds.filter((id) => !foundSystemIds.has(id))
         return AppError.badRequest(`One or more system IDs are invalid: ${invalidIds.join(', ')}.`)
       }

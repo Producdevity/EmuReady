@@ -144,6 +144,14 @@ export class SystemsRepository extends BaseRepository {
     return this.prisma.system.findFirst({ where: { key } })
   }
 
+  async findExistingIds(ids: string[]): Promise<string[]> {
+    const systems = await this.prisma.system.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    })
+    return systems.map((system) => system.id)
+  }
+
   async existsByName(name: string, excludeId?: string): Promise<boolean> {
     const system = await this.prisma.system.findFirst({
       where: {
