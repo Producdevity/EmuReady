@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   Button,
   Dialog,
@@ -30,7 +30,7 @@ interface Props {
   >[]
   isSubmitting: boolean
   onClose: () => void
-  onSubmit: (state: QuotaFormState) => Promise<void>
+  onSubmit: (state: QuotaFormState) => Promise<boolean>
 }
 
 export function AdminQuotaDialog(props: Props) {
@@ -50,6 +50,7 @@ export function AdminQuotaDialog(props: Props) {
 type FormProps = Omit<Props, 'keyId' | 'keys'> & { apiKey: Props['keys'][number] }
 
 function QuotaForm(props: FormProps) {
+  const expirationInputId = useId()
   const [state, setState] = useState<QuotaFormState>(() => ({
     id: props.apiKey.id,
     monthlyQuota: props.apiKey.monthlyQuota,
@@ -88,10 +89,14 @@ function QuotaForm(props: FormProps) {
           />
         </div>
         <div className="grid gap-2">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+          <label
+            htmlFor={expirationInputId}
+            className="text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
             Expiration (optional)
           </label>
           <Input
+            id={expirationInputId}
             type="datetime-local"
             value={state.expiresAt ?? ''}
             onChange={(event) => {
@@ -120,15 +125,11 @@ function QuotaForm(props: FormProps) {
                 return
               }
 
-              try {
-                await props.onSubmit({
-                  ...state,
-                  expiresAt: normalizedExpiration.iso,
-                })
-                props.onClose()
-              } catch {
-                // Error messages handled upstream
-              }
+              const saved = await props.onSubmit({
+                ...state,
+                expiresAt: normalizedExpiration.iso,
+              })
+              if (saved) props.onClose()
             }}
             disabled={props.isSubmitting}
           >

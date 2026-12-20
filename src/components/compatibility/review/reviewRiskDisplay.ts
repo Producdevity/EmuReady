@@ -2,7 +2,7 @@ import { type AuthorRiskProfile } from '@/schemas/authorRisk'
 import { type Severity } from '@/schemas/common'
 import { type SubmissionRiskProfile } from '@/schemas/submissionRisk'
 
-export interface RiskSignalForDisplay {
+interface RiskSignalForDisplay {
   severity: Severity
   label: string
   description: string

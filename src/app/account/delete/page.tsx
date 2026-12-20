@@ -65,7 +65,6 @@ export default function AccountDeletePage() {
     )
   }
 
-  // Show loading state while redirecting
   return (
     <div className="min-h-screen flex flex-col items-center justify-center">
       <LoadingSpinner size="lg" />

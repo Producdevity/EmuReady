@@ -1,7 +1,16 @@
 import { ResourceError } from '@/lib/errors'
 import {
+  createMutationSuccess,
+  MutationSuccessSchema,
+  NumericEntityIdOutputSchema,
+} from '@/schemas/common'
+import {
   GetPerformanceScalesSchema,
   GetPerformanceScaleByIdSchema,
+  PerformanceScaleOutputSchema,
+  PerformanceScaleStatsOutputSchema,
+  PerformanceScalesOutputSchema,
+  PerformanceScalesWithCountsOutputSchema,
   CreatePerformanceScaleSchema,
   UpdatePerformanceScaleSchema,
   DeletePerformanceScaleSchema,
@@ -15,29 +24,38 @@ import {
 import { PerformanceScalesRepository } from '@/server/repositories/performance-scales.repository'
 
 export const performanceScalesRouter = createTRPCRouter({
-  stats: viewStatisticsProcedure.query(async ({ ctx }) => {
-    const repository = new PerformanceScalesRepository(ctx.prisma)
-    return repository.stats()
-  }),
+  stats: viewStatisticsProcedure
+    .output(PerformanceScaleStatsOutputSchema)
+    .query(({ ctx }) => new PerformanceScalesRepository(ctx.prisma).stats()),
 
-  get: publicProcedure.input(GetPerformanceScalesSchema).query(async ({ ctx, input }) => {
-    const repository = new PerformanceScalesRepository(ctx.prisma)
-    return repository.list(input ?? {})
-  }),
+  get: publicProcedure
+    .input(GetPerformanceScalesSchema)
+    .output(PerformanceScalesOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new PerformanceScalesRepository(ctx.prisma)
+      return repository.list(input ?? {})
+    }),
 
-  getWithCounts: publicProcedure.input(GetPerformanceScalesSchema).query(async ({ ctx, input }) => {
-    const repository = new PerformanceScalesRepository(ctx.prisma)
-    return repository.listWithCounts(input ?? {})
-  }),
+  getWithCounts: publicProcedure
+    .input(GetPerformanceScalesSchema)
+    .output(PerformanceScalesWithCountsOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new PerformanceScalesRepository(ctx.prisma)
+      return repository.listWithCounts(input ?? {})
+    }),
 
-  byId: publicProcedure.input(GetPerformanceScaleByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new PerformanceScalesRepository(ctx.prisma)
-    const scale = await repository.byNumericId(input.id)
-    return scale ? scale : ResourceError.performanceScale.notFound()
-  }),
+  byId: publicProcedure
+    .input(GetPerformanceScaleByIdSchema)
+    .output(PerformanceScaleOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new PerformanceScalesRepository(ctx.prisma)
+      const scale = await repository.byNumericId(input.id)
+      return scale ? scale : ResourceError.performanceScale.notFound()
+    }),
 
   create: manageSystemsProcedure
     .input(CreatePerformanceScaleSchema)
+    .output(NumericEntityIdOutputSchema)
     .mutation(async ({ ctx, input }) => {
       const repository = new PerformanceScalesRepository(ctx.prisma)
       return repository.create(input)
@@ -45,17 +63,20 @@ export const performanceScalesRouter = createTRPCRouter({
 
   update: manageSystemsProcedure
     .input(UpdatePerformanceScaleSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       const repository = new PerformanceScalesRepository(ctx.prisma)
       const { id, ...data } = input
-      return repository.updateByNumericId(id, data)
+      await repository.updateByNumericId(id, data)
+      return createMutationSuccess()
     }),
 
   delete: manageSystemsProcedure
     .input(DeletePerformanceScaleSchema)
+    .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       const repository = new PerformanceScalesRepository(ctx.prisma)
       await repository.deleteByNumericIdWithReplacement(input.id, input.replacementId)
-      return { success: true }
+      return createMutationSuccess()
     }),
 })

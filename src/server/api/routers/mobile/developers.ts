@@ -2,13 +2,13 @@ import { toHandheldVerification } from '@/features/reports/developer-verificatio
 import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
 import {
   MobileDeveloperVerificationSchema,
+  RemoveDeveloperVerificationSchema,
   VerificationRemovedSchema,
 } from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import {
   GetListingVerificationsSchema,
   GetMyVerificationsSchema,
   IsVerifiedDeveloperSchema,
-  RemoveVerificationSchema,
   VerifyListingSchema,
 } from '@/schemas/mobile'
 import {
@@ -16,6 +16,7 @@ import {
   mobileDeveloperProcedure,
   mobileProtectedProcedure,
 } from '@/server/api/mobileContext'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { paginate } from '@/server/utils/pagination'
 
 export const mobileDevelopersRouter = createMobileTRPCRouter({
@@ -37,18 +38,9 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
    */
   isVerifiedDeveloper: mobileProtectedProcedure
     .input(IsVerifiedDeveloperSchema)
-    .query(async ({ ctx, input }) => {
-      const verifiedDeveloper = await ctx.prisma.verifiedDeveloper.findUnique({
-        where: {
-          userId_emulatorId: {
-            userId: input.userId,
-            emulatorId: input.emulatorId,
-          },
-        },
-      })
-
-      return !!verifiedDeveloper
-    }),
+    .query(({ ctx, input }) =>
+      new VerifiedDeveloperRepository(ctx.prisma).isVerified(input.userId, input.emulatorId),
+    ),
 
   /**
    * Verify a listing as a developer
@@ -70,7 +62,7 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
    * Remove a verification
    */
   removeVerification: mobileDeveloperProcedure
-    .input(RemoveVerificationSchema)
+    .input(RemoveDeveloperVerificationSchema)
     .output(VerificationRemovedSchema)
     .mutation(async ({ ctx, input }) => {
       await createDeveloperVerificationService(ctx.prisma).unverify({

@@ -5,11 +5,6 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { appRouter } from './root'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-
 const database = vi.hoisted(() => ({ user: { delete: vi.fn() } }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 

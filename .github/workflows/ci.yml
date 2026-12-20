@@ -87,6 +87,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Unused code
+        run: pnpm knip
+
       - name: Type-check
         run: pnpm types
 
@@ -142,8 +145,8 @@ jobs:
       - name: Unit tests
         run: pnpm test:ci
 
-      - name: Account deletion database tests
-        run: pnpm exec vitest run --config vitest.database.config.mts
+      - name: Database tests
+        run: pnpm test:db
 
   build:
     name: Production build

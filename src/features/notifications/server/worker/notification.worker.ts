@@ -30,7 +30,7 @@ export const MAX_ATTEMPTS = 6
 const RETRY_DELAYS_SECONDS = [10, 60, 300, 1800, 7200]
 // Params this build cannot parse come from a newer build during a rolling deploy, which ends well
 // within this window. Older events with bad params are failed.
-export const PARAMS_SKEW_MAX_AGE_MS = ms.hours(6)
+const PARAMS_SKEW_MAX_AGE_MS = ms.hours(6)
 const DELIVERY_CHUNK_SIZE = 1000
 const DELIVERY_CLEAR_BATCH_SIZE = 5000
 const RETENTION_INTERVAL_MS = ms.hours(1)
@@ -39,7 +39,6 @@ const EVENT_RETENTION_DAYS = {
   [NotificationEventStatus.DONE]: 30,
   [NotificationEventStatus.FAILED]: 90,
 } as const
-// Read notifications are deleted this long after their last event; unread ones are kept.
 const READ_NOTIFICATION_RETENTION_MONTHS = 6
 const NOTIFICATION_RETENTION_BATCH_SIZE = 5000
 
@@ -50,7 +49,7 @@ const BULK_EVENT_TYPES: readonly NotificationEventType[] = [
   NotificationEventType.RELEASE_PUBLISHED,
 ]
 const KNOWN_EVENT_TYPES = Object.values(NotificationEventType)
-export const CLAIM_LANES = {
+const CLAIM_LANES = {
   standard: KNOWN_EVENT_TYPES.filter((type) => !BULK_EVENT_TYPES.includes(type)),
   bulk: KNOWN_EVENT_TYPES.filter((type) => BULK_EVENT_TYPES.includes(type)),
 } as const satisfies Record<string, NotificationEventType[]>
@@ -98,7 +97,6 @@ export class NotificationWorker {
     this.schedule('retention', RETENTION_INTERVAL_MS, () => this.retentionTick())
   }
 
-  // Stops claiming new batches and resolves once the batches in progress have finished.
   async stop(): Promise<void> {
     this.stopRequested = true
     this.started = false
@@ -107,7 +105,6 @@ export class NotificationWorker {
     await Promise.all(this.running.values())
   }
 
-  // Claims and processes one batch per lane. Returns the number of events claimed.
   async runOnce(): Promise<number> {
     let claimed = 0
     for (const lane of Object.keys(CLAIM_LANES) as ClaimLane[]) {
@@ -176,7 +173,6 @@ export class NotificationWorker {
     return claimed.length
   }
 
-  // Runs tick after delayMs, then again after the delay it returns, until the worker stops.
   private schedule(loop: Loop, delayMs: number, tick: () => Promise<number>): void {
     if (this.stopRequested) return
     const timer = setTimeout(() => {
@@ -192,7 +188,6 @@ export class NotificationWorker {
     this.timers.set(loop, timer)
   }
 
-  // Returns the delay before the lane's next claim.
   private async claimTick(lane: ClaimLane): Promise<number> {
     try {
       const claimed = await this.runLane(lane)
@@ -338,14 +333,16 @@ export class NotificationWorker {
   }
 }
 
-const globalForWorker = globalThis as unknown as { notificationWorker?: NotificationWorker }
+declare global {
+  var notificationWorker: NotificationWorker | undefined
+}
 
 // Starts the worker unless NOTIFICATIONS_WORKER is "off". Returns whether it runs.
 export function startNotificationWorker(prisma: PrismaClient): boolean {
   if (process.env.NOTIFICATIONS_WORKER === 'off') return false
-  if (!globalForWorker.notificationWorker) {
+  if (!globalThis.notificationWorker) {
     const worker = new NotificationWorker(prisma)
-    globalForWorker.notificationWorker = worker
+    globalThis.notificationWorker = worker
     // Next.js exits on these signals once its HTTP server has closed; stopping keeps the worker
     // from claiming new events meanwhile, and an event cut off by the exit is reclaimed after its
     // lease. When nothing else handles the signal, the default exit runs after the worker stops.
@@ -358,6 +355,6 @@ export function startNotificationWorker(prisma: PrismaClient): boolean {
       })
     }
   }
-  globalForWorker.notificationWorker.start()
+  globalThis.notificationWorker.start()
   return true
 }

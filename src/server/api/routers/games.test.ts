@@ -1,32 +1,42 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ERROR_MESSAGES } from '@/lib/errors'
+import {
+  invalidateGame,
+  revalidateByTag,
+  withdrawGameFromPublicCaches,
+} from '@/server/cache/invalidation'
+import { prisma as database } from '@/server/db'
+import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, Role } from '@orm'
+import { gamesRouter } from './games'
 
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
+const mocks = vi.hoisted(() => ({
+  db: {},
+  checkSpamContent: vi.fn().mockResolvedValue(undefined),
+  getSubmissionBalance: vi.fn().mockResolvedValue({
+    gamesCount: 0,
+    listingsCount: 1,
+    pcListingsCount: 0,
+    totalListingsCount: 1,
+    buffer: 2,
+    canSubmitGame: true,
+    reportsNeeded: 0,
+  }),
+  gameStatsCacheDelete: vi.fn(),
+}))
 
-const mockCheckSpamContent = vi.fn().mockResolvedValue(undefined)
-const mockGetSubmissionBalance = vi.fn().mockResolvedValue({
-  gamesCount: 0,
-  listingsCount: 1,
-  pcListingsCount: 0,
-  totalListingsCount: 1,
-  buffer: 2,
-  canSubmitGame: true,
-  reportsNeeded: 0,
-})
-const mockGameStatsCacheDelete = vi.fn()
+vi.mock('@/server/db', () => ({ prisma: mocks.db }))
 
 vi.mock('@/server/utils/spam-check', () => ({
-  checkSpamContent: (...args: unknown[]) => mockCheckSpamContent(...args),
+  checkSpamContent: mocks.checkSpamContent,
 }))
 
 vi.mock('@/server/utils/submission-balance', () => ({
-  getSubmissionBalance: (...args: unknown[]) => mockGetSubmissionBalance(...args),
+  getSubmissionBalance: mocks.getSubmissionBalance,
 }))
 
 vi.mock('@/server/utils/cache', () => ({
-  gameStatsCache: { delete: mockGameStatsCacheDelete, get: vi.fn(), set: vi.fn() },
+  gameStatsCache: { delete: mocks.gameStatsCacheDelete, get: vi.fn(), set: vi.fn() },
 }))
 
 vi.mock('@/server/cache/invalidation', () => ({
@@ -35,9 +45,8 @@ vi.mock('@/server/cache/invalidation', () => ({
   invalidateListPages: vi.fn().mockResolvedValue(undefined),
   invalidateSitemap: vi.fn().mockResolvedValue(undefined),
   revalidateByTag: vi.fn().mockResolvedValue(undefined),
+  withdrawGameFromPublicCaches: vi.fn().mockResolvedValue(undefined),
 }))
-
-const { gamesRouter } = await import('./games')
 
 const USER_ID = '00000000-0000-4000-a000-000000000001'
 const SYSTEM_ID = '00000000-0000-4000-a000-000000000010'
@@ -62,10 +71,8 @@ function createMockPrisma() {
   }
 }
 
-type MockPrisma = ReturnType<typeof createMockPrisma>
-
-function createCaller(overrides: { role?: Role; prisma?: MockPrisma } = {}) {
-  const prisma = overrides.prisma ?? createMockPrisma()
+function createCaller(overrides: { role?: Role; permissions?: string[] } = {}) {
+  const prisma = Object.assign(mocks.db, createMockPrisma())
   return {
     caller: gamesRouter.createCaller({
       session: {
@@ -74,11 +81,11 @@ function createCaller(overrides: { role?: Role; prisma?: MockPrisma } = {}) {
           email: 'test@test.com',
           name: 'Test User',
           role: overrides.role ?? Role.USER,
-          permissions: [],
+          permissions: overrides.permissions ?? [],
           showNsfw: false,
         },
       },
-      prisma: prisma as never,
+      prisma: database,
       headers: new Headers(),
     }),
     prisma,
@@ -100,7 +107,7 @@ describe('games router', () => {
         humanVerificationToken: 'verification-token',
       })
 
-      expect(mockCheckSpamContent).toHaveBeenCalledWith({
+      expect(mocks.checkSpamContent).toHaveBeenCalledWith({
         prisma,
         userId: USER_ID,
         content: 'Amazing!! This runs perfectly!!',
@@ -116,7 +123,7 @@ describe('games router', () => {
           data: expect.not.objectContaining({ humanVerificationToken: expect.anything() }),
         }),
       )
-      expect(mockGameStatsCacheDelete).toHaveBeenCalled()
+      expect(mocks.gameStatsCacheDelete).toHaveBeenCalled()
     })
 
     it('rejects arbitrary image URLs for regular users', async () => {
@@ -149,6 +156,57 @@ describe('games router', () => {
           }),
         }),
       )
+    })
+  })
+  describe('update', () => {
+    const existingGame = {
+      id: GAME_ID,
+      title: 'Regular Game',
+      systemId: SYSTEM_ID,
+      isErotic: false,
+      system: { id: SYSTEM_ID, name: 'Nintendo Switch' },
+    }
+
+    function updateCaller(isEroticAfterUpdate: boolean) {
+      const { caller, prisma } = createCaller({ permissions: [PERMISSIONS.EDIT_GAMES] })
+      Object.assign(prisma.game, {
+        findUnique: vi.fn().mockResolvedValue(existingGame),
+        update: vi.fn().mockResolvedValue({
+          id: GAME_ID,
+          title: existingGame.title,
+          systemId: SYSTEM_ID,
+          imageUrl: null,
+          boxartUrl: null,
+          bannerUrl: null,
+          isErotic: isEroticAfterUpdate,
+        }),
+      })
+      return caller
+    }
+
+    it('withdraws cached previews and sitemaps when a game is marked adult', async () => {
+      await updateCaller(true).update({
+        id: GAME_ID,
+        title: existingGame.title,
+        systemId: SYSTEM_ID,
+        isErotic: true,
+      })
+
+      expect(withdrawGameFromPublicCaches).toHaveBeenCalledWith(GAME_ID)
+      expect(invalidateGame).not.toHaveBeenCalled()
+      expect(revalidateByTag).not.toHaveBeenCalledWith(`game-${GAME_ID}`)
+    })
+
+    it('keeps the regular invalidation when the classification is unchanged', async () => {
+      await updateCaller(false).update({
+        id: GAME_ID,
+        title: existingGame.title,
+        systemId: SYSTEM_ID,
+        isErotic: false,
+      })
+
+      expect(withdrawGameFromPublicCaches).not.toHaveBeenCalled()
+      expect(invalidateGame).toHaveBeenCalledWith(GAME_ID)
     })
   })
 })

@@ -6,7 +6,6 @@ import { ApprovalStatus } from '@orm'
 
 type GameSummary = RouterOutput['games']['get']['games'][number]
 
-/** The game fields that a picker or a selected-game card needs. */
 export interface GameChoice extends Pick<GameSummary, 'id' | 'title' | 'status'> {
   system: Pick<GameSummary['system'], 'id' | 'name'>
   imageUrl?: string | null

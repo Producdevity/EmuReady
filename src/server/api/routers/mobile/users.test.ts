@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { prisma } from '@/server/db'
 import { ApprovalStatus, PcOs, Role } from '@orm/client'
-
-vi.unmock('@/server/api/mobileContext')
+import { mobileUsersRouter } from './users'
 
 vi.mock('@/schemas/apiAccess', () => ({
   GetApiKeyUsageSchema: {},
@@ -28,9 +28,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/server/db', () => ({ prisma: mocks.db }))
 
-const { prisma } = await import('@/server/db')
-const { mobileUsersRouter } = await import('./users')
-
 const VIEWER_ID = '00000000-0000-4000-a000-000000000001'
 const OWNER_ID = '00000000-0000-4000-a000-000000000002'
 const createdAt = new Date('2026-11-01T12:00:00.000Z')
@@ -49,7 +46,7 @@ const report = {
   createdAt,
   status: ApprovalStatus.APPROVED,
   successRate: 100,
-  _count: { votes: 3 },
+  voteCount: 3,
   game: {
     title: 'Mario Kart World',
     system: { id: OWNER_ID, name: 'Nintendo Switch 2', key: 'nintendo_switch_2' },
@@ -142,6 +139,8 @@ describe('mobile users.byId', () => {
     expect(result).not.toHaveProperty('email')
     expect(result.listings.items[0]?.device.modelName).toBe('Odin 2')
     expect(result.listings.pagination).toMatchObject({ page: 2, total: 25, hasNextPage: true })
+    expect(result.listings.items[0]).toMatchObject({ voteCount: 3, _count: { votes: 3 } })
+    expect(result.pcListings.items[0]).toMatchObject({ voteCount: 3, _count: { votes: 3 } })
     expect(result.pcListings.items[0]?.gpu).toBeNull()
     expect(result.pcListings.pagination).toMatchObject({ page: 1, total: 1, hasNextPage: false })
     expect(mocks.db.listing.findMany).toHaveBeenCalledWith(

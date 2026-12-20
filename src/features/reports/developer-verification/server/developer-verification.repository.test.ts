@@ -4,9 +4,6 @@ import { Prisma, TrustAction } from '@orm'
 import { DeveloperVerificationRepository } from './developer-verification.repository'
 import { DEVELOPER_VERIFICATION_TRUST_SOURCE } from './persistence/developer-verification.prisma'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-
 const database = vi.hoisted(() => ({
   $transaction: vi.fn(),
   listingDeveloperVerification: { create: vi.fn(), delete: vi.fn() },

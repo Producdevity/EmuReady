@@ -40,6 +40,5 @@ export const trustRouter = createTRPCRouter({
       return { success: true }
     }),
 
-  // Trust level configuration
   getTrustLevels: protectedProcedure.query(() => TRUST_LEVELS),
 })

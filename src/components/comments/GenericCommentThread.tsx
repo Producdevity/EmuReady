@@ -15,6 +15,7 @@ import {
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import {
+  Button,
   RoleBadge,
   useConfirmDialog,
   TranslatableMarkdown,
@@ -36,7 +37,7 @@ export interface CommentUser {
   role?: Role
 }
 
-export interface BaseComment {
+interface BaseComment {
   id: string
   content: string
   createdAt: Date
@@ -53,7 +54,7 @@ export interface CommentWithReplies extends BaseComment {
   replyCount?: number
 }
 
-export type AnyComment = BaseComment | CommentWithReplies
+type AnyComment = BaseComment | CommentWithReplies
 
 export interface PinnedCommentData {
   comment: AnyComment
@@ -68,22 +69,25 @@ interface Props<TSort extends string> {
   sortBy: TSort
   onSortChange: (sortBy: TSort) => void
   comments: CommentWithReplies[]
+  /** Top-level comments across all pages, not counting a pinned one. */
+  totalCount: number
   isLoading: boolean
+  hasMore?: boolean
+  isLoadingMore?: boolean
+  onLoadMore?: () => void
   userRole?: Role
   currentUserId?: string
-  entityOwnerId?: string // ID of the listing/PC listing owner
+  entityOwnerId?: string
   pinnedComment?: PinnedCommentData | null
   canPin?: boolean
   onPin?: (params: { commentId: string; replaceExisting: boolean }) => Promise<void>
   onUnpin?: () => Promise<void>
 
-  // Callbacks
   onRefresh: () => void
   onVote: (commentId: string, isUpvote: boolean) => Promise<unknown>
   onDelete: (commentId: string) => Promise<void>
   onBlockUser?: (user: CommentUser) => void
 
-  // Form component
   renderForm: (props: {
     parentId?: string
     editingComment?: AnyComment
@@ -127,7 +131,6 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
   const isCommentExpanded = (commentId: string, comment: AnyComment) => {
     if (expandedComments[commentId] !== undefined) return expandedComments[commentId]
 
-    // Default to expanded if 3 or fewer replies
     if ('replies' in comment) return comment.replies.length <= 3
 
     return true
@@ -135,7 +138,7 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
 
   const viewerCanSeePinnedMeta = hasRolePermission(props.userRole, Role.MODERATOR)
   const totalTopLevelCount =
-    props.comments.length + (props.pinnedComment && !props.pinnedComment.isReply ? 1 : 0)
+    props.totalCount + (props.pinnedComment && !props.pinnedComment.isReply ? 1 : 0)
 
   const renderComment = (
     comment: AnyComment,
@@ -504,6 +507,20 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
           </div>
         ) : null}
       </div>
+
+      {props.hasMore && props.onLoadMore && (
+        <div className="flex justify-center">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={props.onLoadMore}
+            isLoading={props.isLoadingMore}
+            disabled={props.isLoadingMore}
+          >
+            Show more comments
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

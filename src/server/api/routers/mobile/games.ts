@@ -1,6 +1,17 @@
 import { AppError } from '@/lib/errors'
 import {
+  BestSteamAppIdOutputSchema,
+  BestTitleIdOutputSchema,
+  FindSteamAppIdOutputSchema,
+  FindSwitchTitleIdOutputSchema,
+  FindThreeDsTitleIdOutputSchema,
+  GamesCacheStatsOutputSchema,
+} from '@/schemas/gameLookup'
+import {
+  GameMobileListSchema,
+  GameMobileSchema,
   GetGameByIdSchema,
+  GetGamesResponseSchema,
   GetGamesSchema,
   SearchGamesSchema,
   FindSwitchTitleIdMobileSchema,
@@ -14,9 +25,9 @@ import {
   GetSteamGamesStatsMobileSchema,
   BatchBySteamAppIdsSchema,
   BatchBySteamAppIdsResponseSchema,
-  type GetGamesResponse,
 } from '@/schemas/mobile'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
+import { canSeeAdultGames } from '@/server/policies/game-visibility.policy'
 import { GamesRepository } from '@/server/repositories/games.repository'
 import { lookupGamesBySteamAppIds } from '@/server/services/steam-batch-lookup.service'
 import {
@@ -41,7 +52,8 @@ export const mobileGamesRouter = createMobileTRPCRouter({
    */
   get: mobilePublicProcedure
     .input(GetGamesSchema)
-    .query(async ({ ctx, input }): Promise<GetGamesResponse> => {
+    .output(GetGamesResponseSchema)
+    .query(async ({ ctx, input }) => {
       const repository = new GamesRepository(ctx.prisma)
       return repository.listMobile({
         ...input,
@@ -52,7 +64,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
   /**
    * Get popular games
    */
-  getPopularGames: mobilePublicProcedure.query(async ({ ctx }) => {
+  getPopularGames: mobilePublicProcedure.output(GameMobileListSchema).query(async ({ ctx }) => {
     const repository = new GamesRepository(ctx.prisma)
     return repository.listPopularMobile(ctx.session?.user?.showNsfw ?? false)
   }),
@@ -60,24 +72,31 @@ export const mobileGamesRouter = createMobileTRPCRouter({
   /**
    * Search games
    */
-  searchGames: mobilePublicProcedure.input(SearchGamesSchema).query(async ({ ctx, input }) => {
-    const repository = new GamesRepository(ctx.prisma)
-    return repository.listSearchMobile(input.query, ctx.session?.user?.showNsfw ?? false)
-  }),
+  searchGames: mobilePublicProcedure
+    .input(SearchGamesSchema)
+    .output(GameMobileListSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new GamesRepository(ctx.prisma)
+      return repository.listSearchMobile(input.query, ctx.session?.user?.showNsfw ?? false)
+    }),
 
   /**
    * Get game by ID
    */
-  byId: mobilePublicProcedure.input(GetGameByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new GamesRepository(ctx.prisma)
-    return repository.byIdMobile(input.id)
-  }),
+  byId: mobilePublicProcedure
+    .input(GetGameByIdSchema)
+    .output(GameMobileSchema.nullable())
+    .query(async ({ ctx, input }) => {
+      const repository = new GamesRepository(ctx.prisma)
+      return repository.byIdMobile(input.id, canSeeAdultGames(ctx.session?.user))
+    }),
 
   /**
    * Find Nintendo Switch title IDs by game name (fuzzy search)
    */
   findSwitchTitleId: mobilePublicProcedure
     .input(FindSwitchTitleIdMobileSchema)
+    .output(FindSwitchTitleIdOutputSchema)
     .query(async ({ input }) => {
       const { gameName, maxResults } = input
 
@@ -100,6 +119,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
    */
   getBestSwitchTitleId: mobilePublicProcedure
     .input(GetBestSwitchTitleIdMobileSchema)
+    .output(BestTitleIdOutputSchema)
     .query(async ({ input }) => {
       const { gameName } = input
 
@@ -122,6 +142,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
    */
   getSwitchGamesStats: mobilePublicProcedure
     .input(GetSwitchGamesStatsMobileSchema)
+    .output(GamesCacheStatsOutputSchema)
     .query(async () => {
       try {
         const stats = await getSwitchGamesStats()
@@ -140,6 +161,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
    */
   findThreeDsTitleId: mobilePublicProcedure
     .input(FindThreeDsTitleIdMobileSchema)
+    .output(FindThreeDsTitleIdOutputSchema)
     .query(async ({ input }) => {
       const { gameName, maxResults } = input
 
@@ -162,6 +184,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
    */
   getBestThreeDsTitleId: mobilePublicProcedure
     .input(GetBestThreeDsTitleIdMobileSchema)
+    .output(BestTitleIdOutputSchema)
     .query(async ({ input }) => {
       const { gameName } = input
 
@@ -184,6 +207,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
    */
   getThreeDsGamesStats: mobilePublicProcedure
     .input(GetThreeDsGamesStatsMobileSchema)
+    .output(GamesCacheStatsOutputSchema)
     .query(async () => {
       try {
         const stats = await getThreeDsGamesStats()
@@ -202,6 +226,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
    */
   findSteamAppId: mobilePublicProcedure
     .input(FindSteamAppIdMobileSchema)
+    .output(FindSteamAppIdOutputSchema)
     .query(async ({ input }) => {
       const { gameName, maxResults } = input
 
@@ -224,6 +249,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
    */
   getBestSteamAppId: mobilePublicProcedure
     .input(GetBestSteamAppIdMobileSchema)
+    .output(BestSteamAppIdOutputSchema)
     .query(async ({ input }) => {
       const { gameName } = input
 
@@ -246,6 +272,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
    */
   getSteamGamesStats: mobilePublicProcedure
     .input(GetSteamGamesStatsMobileSchema)
+    .output(GamesCacheStatsOutputSchema)
     .query(async () => {
       try {
         const stats = await getSteamGamesStats()

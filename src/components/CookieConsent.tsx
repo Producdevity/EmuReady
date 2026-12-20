@@ -21,7 +21,7 @@ type CookieCategory = 'necessary' | 'analytics' | 'performance'
 type CookiePreferences = z.output<typeof CookiePreferencesSchema>
 
 const DEFAULT_PREFERENCES: CookiePreferences = {
-  necessary: true, // Always required
+  necessary: true,
   analytics: false,
   performance: false,
 }
@@ -138,7 +138,7 @@ function CookieConsent(props: Props) {
   }
 
   const handleCategoryToggle = (category: CookieCategory) => {
-    if (category === 'necessary') return // Cannot disable necessary cookies
+    if (category === 'necessary') return
 
     setDraftPreferences((previous) => {
       const current = previous ?? preferences
@@ -155,7 +155,6 @@ function CookieConsent(props: Props) {
         data-testid="cookie-consent"
         className="fixed inset-0 z-[70] flex items-end justify-center pointer-events-none p-4"
       >
-        {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -164,7 +163,6 @@ function CookieConsent(props: Props) {
           onClick={close}
         />
 
-        {/* Cookie Banner */}
         <motion.div
           initial={{ opacity: 0, y: 100, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -178,7 +176,6 @@ function CookieConsent(props: Props) {
           className="w-full max-w-5xl pointer-events-auto relative"
         >
           <div className="bg-white/98 dark:bg-gray-900/98 backdrop-blur-xl rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-gray-200/60 dark:border-gray-700/60 overflow-hidden">
-            {/* Header */}
             <div className="relative px-6 py-4 border-b border-gray-200/60 dark:border-gray-700/60">
               <div className="flex items-start justify-between">
                 <motion.div
@@ -222,10 +219,8 @@ function CookieConsent(props: Props) {
                 {saveError}
               </p>
             )}
-            {/* Content */}
             <AnimatePresence mode="wait">
               {!showDetails && !cookieSettings.isOpen ? (
-                /* Simple View */
                 <motion.div
                   key="simple"
                   initial={{ opacity: 0, y: 20 }}
@@ -272,7 +267,6 @@ function CookieConsent(props: Props) {
                   </div>
                 </motion.div>
               ) : (
-                /* Detailed View */
                 <motion.div
                   key="detailed"
                   initial={{ opacity: 0, y: 20 }}

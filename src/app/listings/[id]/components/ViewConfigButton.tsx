@@ -6,36 +6,28 @@ import { Button } from '@/components/ui'
 import { CACHE_DURATIONS } from '@/data/constants'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
-import { type EmulatorConfigType } from '@/shared/emulator-config/formats'
+import { type ListingType } from '@/schemas/common'
+import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import ViewConfigModal from './ViewConfigModal'
 
 interface Props {
-  listingId: string
+  reportType: ListingType
+  reportId: string
   emulatorId: string
 }
 
-function ViewConfigButton(props: Props) {
-  const [configData, setConfigData] = useState<{
-    type: EmulatorConfigType
-    filename: string
-    content: string
-    listing: {
-      id: string
-      game: string
-      system: string
-      emulator: string
-    }
-  } | null>(null)
+type ConfigFile = RouterOutput['listings']['getListingConfig']
 
-  // Get current user to check permissions
+function ViewConfigButton(props: Props) {
+  const [configData, setConfigData] = useState<ConfigFile | null>(null)
+
   const currentUserQuery = api.users.me.useQuery()
   const isAdmin = roleIncludesRole(currentUserQuery.data?.role, Role.ADMIN)
   const isDeveloper = roleIncludesRole(currentUserQuery.data?.role, Role.DEVELOPER)
 
-  // Check if user is a verified developer for this emulator
   const verifiedDeveloperQuery = api.users.isVerifiedDeveloper.useQuery(
     { emulatorId: props.emulatorId },
     {
@@ -47,13 +39,13 @@ function ViewConfigButton(props: Props) {
   const isVerifiedDeveloper = verifiedDeveloperQuery.data === true
   const canViewConfig = isAdmin || (isDeveloper && isVerifiedDeveloper)
 
-  const fetchConfigQuery = api.listings.getListingConfig.useQuery(
-    { id: props.listingId },
-    {
-      enabled: false,
-      staleTime: 0,
-    },
+  const onDemand = { enabled: false, staleTime: 0 }
+  const handheldConfigQuery = api.listings.getListingConfig.useQuery(
+    { id: props.reportId },
+    onDemand,
   )
+  const pcConfigQuery = api.pcListings.getConfig.useQuery({ id: props.reportId }, onDemand)
+  const fetchConfigQuery = props.reportType === 'pc' ? pcConfigQuery : handheldConfigQuery
 
   if (!canViewConfig) return null
 

@@ -68,27 +68,21 @@ function UserDetailsModal(props: Props) {
   const utils = api.useUtils()
   const router = useRouter()
 
-  // Activity tab state
   const [activeTab, setActiveTab] = useState<ActivityTab>(props.initialTab ?? 'listings')
 
-  // Listings pagination/filter state
   const [listingsPage, setListingsPage] = useState(1)
   const [listingsSearch, setListingsSearch] = useState('')
   const [listingsDevice, setListingsDevice] = useState('')
   const [listingsEmulator, setListingsEmulator] = useState('')
 
-  // Votes pagination/filter state
   const [votesPage, setVotesPage] = useState(1)
   const [votesSearch, setVotesSearch] = useState('')
 
-  // Trust actions pagination state
   const [trustActionsPage, setTrustActionsPage] = useState(1)
 
-  // Reports pagination/filter state
   const [reportsPage, setReportsPage] = useState(1)
   const [reportsStatus, setReportsStatus] = useState<ReportStatus | undefined>()
 
-  // Debounce search inputs
   const debouncedListingsSearch = useDebouncedValue(listingsSearch, UI_CONSTANTS.DEBOUNCE_DELAY)
   const debouncedVotesSearch = useDebouncedValue(votesSearch, UI_CONSTANTS.DEBOUNCE_DELAY)
 
@@ -112,7 +106,6 @@ function UserDetailsModal(props: Props) {
     },
   )
 
-  // Get current user to check if they're SUPER_ADMIN
   const currentUserQuery = api.users.me.useQuery()
   const isSuperAdmin = hasRolePermission(currentUserQuery.data?.role, Role.SUPER_ADMIN)
   const isModerator = hasRolePermission(currentUserQuery.data?.role, Role.MODERATOR)
@@ -151,7 +144,6 @@ function UserDetailsModal(props: Props) {
     { enabled: !!props.userId },
   )
 
-  // Trust score adjustment state
   const [customAdjustment, setCustomAdjustment] = useState('')
   const [adjustmentReason, setAdjustmentReason] = useState('')
 
@@ -185,7 +177,6 @@ function UserDetailsModal(props: Props) {
     })
   }
 
-  // Handlers that reset page when filters change
   function handleListingsSearchChange(value: string) {
     setListingsSearch(value)
     setListingsPage(1)

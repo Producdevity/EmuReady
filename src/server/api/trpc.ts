@@ -1,7 +1,6 @@
 import { auth } from '@clerk/nextjs/server'
 import { initTRPC } from '@trpc/server'
 import { type FetchCreateContextFnOptions } from '@trpc/server/adapters/fetch'
-import { type CreateNextContextOptions } from '@trpc/server/adapters/next'
 import superjson from 'superjson'
 import { z, ZodError } from 'zod'
 import { getSerializableAppError } from '@/lib/app-error-cause'
@@ -9,7 +8,7 @@ import { AppError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { SessionUsersRepository } from '@/server/repositories/session-users.repository'
 import { type Nullable } from '@/types/utils'
-import { hasPermissionInContext, PERMISSIONS } from '@/utils/permission-system'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm/client'
 
@@ -18,7 +17,7 @@ type User = {
   email: string | null
   name: string | null
   role: Role
-  permissions: string[] // permission keys
+  permissions: string[]
   showNsfw: boolean
 }
 
@@ -34,19 +33,13 @@ function createInnerTRPCContext(opts: CreateContextOptions & { headers?: Headers
   return { prisma, session: opts.session, headers: opts.headers }
 }
 
-/**
- * Creates a session from a Clerk user ID, with auto-creation fallback
- */
 async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Session>> {
   const sessionUsers = new SessionUsersRepository(prisma)
-  // Find user in database - they should exist due to webhook sync
   let user = await sessionUsers.findByClerkId(userId)
 
-  // If the user doesn't exist, create them automatically
   // This handles cases where webhooks aren't configured or during development
   if (!user) {
     try {
-      // Get user info from Clerk
       const clerkUser = await fetch(`https://api.clerk.com/v1/users/${userId}`, {
         headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
       })
@@ -73,7 +66,6 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
       console.error('Failed to auto-create user:', error)
     }
 
-    // If we still don't have a user, show appropriate warning
     if (!user) {
       if (process.env.NODE_ENV === 'development') {
         console.warn(
@@ -90,7 +82,6 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
 
   if (!user) return null
 
-  // Fetch user permissions based on their role
   const rolePermissions = await prisma.rolePermission.findMany({
     where: { role: user.role },
     include: { permission: { select: { key: true } } },
@@ -110,22 +101,6 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
   }
 }
 
-export async function createTRPCContext(opts: CreateNextContextOptions) {
-  const { userId } = await auth()
-
-  let session: Nullable<Session> = null
-
-  if (userId) session = await createSessionFromClerkUserId(userId)
-
-  return createInnerTRPCContext({
-    session,
-    headers: new Headers(opts.req.headers as Record<string, string>),
-  })
-}
-
-/**
- * App Router version of context creation (for /api/trpc/[trpc]/route.ts)
- */
 export async function createAppRouterTRPCContext(opts?: FetchCreateContextFnOptions) {
   const { userId } = await auth()
 
@@ -139,9 +114,9 @@ export async function createAppRouterTRPCContext(opts?: FetchCreateContextFnOpti
   })
 }
 
-export type TRPCContext = ReturnType<typeof createInnerTRPCContext>
+type TRPCContext = ReturnType<typeof createInnerTRPCContext>
 
-const t = initTRPC.context<typeof createTRPCContext>().create({
+const t = initTRPC.context<TRPCContext>().create({
   transformer: superjson,
   errorFormatter(ctx) {
     return {
@@ -164,19 +139,6 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
 
   return next({
     ctx: { session: { ...ctx.session, user: ctx.session.user } },
-  })
-})
-
-export const authorProcedure = t.procedure.use(({ ctx, next }) => {
-  if (!ctx.session?.user) return AppError.unauthorized()
-
-  // For now, we consider User as Author
-  if (!hasRolePermission(ctx.session.user.role, Role.USER)) return AppError.forbidden()
-
-  return next({
-    ctx: {
-      session: { ...ctx.session, user: ctx.session.user },
-    },
   })
 })
 
@@ -222,7 +184,7 @@ export const superAdminProcedure = t.procedure.use(({ ctx, next }) => {
 
 export function permissionProcedure(requiredPermission: string) {
   return protectedProcedure.use(({ ctx, next }) => {
-    return hasPermissionInContext(ctx, requiredPermission)
+    return hasPermission(ctx.session.user.permissions, requiredPermission)
       ? next({ ctx: { ...ctx, session: { ...ctx.session, user: ctx.session.user } } })
       : AppError.insufficientPermissions(requiredPermission)
   })
@@ -244,7 +206,6 @@ export const approveGamesProcedure = permissionProcedure(PERMISSIONS.APPROVE_GAM
 export const manageDevicesProcedure = permissionProcedure(PERMISSIONS.MANAGE_DEVICES)
 
 export const manageSystemsProcedure = permissionProcedure(PERMISSIONS.MANAGE_SYSTEMS)
-export const deleteAnyListingProcedure = permissionProcedure(PERMISSIONS.DELETE_ANY_LISTING)
 export const manageEmulatorVerifiedDevelopersProcedure = permissionProcedure(
   PERMISSIONS.MANAGE_EMULATOR_VERIFIED_DEVELOPERS,
 )

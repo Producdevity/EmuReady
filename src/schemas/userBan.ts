@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 
-export const UserBanSortField = z.enum(['bannedAt', 'expiresAt', 'isActive', 'reason'])
+const UserBanSortField = z.enum(['bannedAt', 'expiresAt', 'isActive', 'reason'])
 
 export const CreateUserBanSchema = z.object({
   userId: z.uuid(),

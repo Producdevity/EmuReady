@@ -48,7 +48,6 @@ export default function GenericVerifyButton(props: Props) {
   const isPcListing = props.type === 'pcListing'
   const reportName = isPcListing ? 'PC report' : 'handheld report'
 
-  // Regular listings mutations
   const verifyListingMutation = api.listings.verifyListing.useMutation({
     onSuccess: () => {
       toast.success('Report verified')
@@ -61,7 +60,7 @@ export default function GenericVerifyButton(props: Props) {
     },
   })
 
-  const unverifyListingMutation = api.listings.unverifyListing.useMutation({
+  const removeHandheldVerificationMutation = api.listings.removeVerification.useMutation({
     onSuccess: () => {
       toast.success('Verification removed')
       setIsUnverifyDialogOpen(false)
@@ -72,7 +71,6 @@ export default function GenericVerifyButton(props: Props) {
     },
   })
 
-  // PC listings mutations
   const verifyPcListingMutation = api.pcListings.verify.useMutation({
     onSuccess: () => {
       toast.success('Report verified')
@@ -85,7 +83,7 @@ export default function GenericVerifyButton(props: Props) {
     },
   })
 
-  const removeVerificationMutation = api.pcListings.removeVerification.useMutation({
+  const removePcVerificationMutation = api.pcListings.removeVerification.useMutation({
     onSuccess: () => {
       toast.success('Verification removed')
       setIsUnverifyDialogOpen(false)
@@ -110,11 +108,10 @@ export default function GenericVerifyButton(props: Props) {
   }
 
   const handleUnverify = () => {
-    if (!isPcListing) {
-      return unverifyListingMutation.mutate({ listingId: props.listingId })
-    }
     if (!props.verificationId) return
-    removeVerificationMutation.mutate({ verificationId: props.verificationId })
+    const input = { verificationId: props.verificationId }
+    if (isPcListing) return removePcVerificationMutation.mutate(input)
+    removeHandheldVerificationMutation.mutate(input)
   }
 
   if (!currentUserQuery.data) return null
@@ -126,8 +123,8 @@ export default function GenericVerifyButton(props: Props) {
   if (!roleIncludesRole(currentUserQuery.data.role, Role.DEVELOPER)) return null
 
   const isLoading = isPcListing
-    ? verifyPcListingMutation.isPending || removeVerificationMutation.isPending
-    : verifyListingMutation.isPending || unverifyListingMutation.isPending
+    ? verifyPcListingMutation.isPending || removePcVerificationMutation.isPending
+    : verifyListingMutation.isPending || removeHandheldVerificationMutation.isPending
 
   if (props.isAlreadyVerified) {
     return (

@@ -16,11 +16,6 @@ interface Props {
   className?: string
 }
 
-/**
- * RetroCatalog specs button
- * shows only when device exists on RetroCatalog
- * Opens device specs in new tab
- */
 export function RetroCatalogButton(props: Props) {
   const variant = props.variant ?? 'pill'
   const [isHovered, setIsHovered] = useState(false)
@@ -149,7 +144,6 @@ export function RetroCatalogButton(props: Props) {
     )
   }
 
-  // Default: pill variant
   return (
     <Tooltip>
       <TooltipTrigger asChild>

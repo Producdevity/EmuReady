@@ -138,10 +138,10 @@ function BookmarkCard(props: Props) {
             <Bookmark className="size-3 text-amber-400" />
             <LocalizedDate date={props.item.createdAt} format="timeAgo" />
           </div>
-          {listing._count.votes > 0 && (
+          {listing.voteCount > 0 && (
             <SuccessRateBar
               rate={listing.successRate * 100}
-              voteCount={listing._count.votes}
+              voteCount={listing.voteCount}
               compact
             />
           )}

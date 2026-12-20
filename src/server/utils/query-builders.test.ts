@@ -1,10 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
-import { ApprovalStatus, Role } from '@orm/client'
+import { Role } from '@orm/client'
 import {
   buildShadowBanFilter,
-  buildApprovalStatusFilter,
   buildSearchFilter,
-  buildNsfwFilter,
+  escapeLikePattern,
   buildArrayFilter,
 } from './query-builders'
 
@@ -55,37 +54,16 @@ describe('query-builders', () => {
     })
   })
 
-  describe('buildApprovalStatusFilter', () => {
-    it('should return undefined for admins without specific status', () => {
-      expect(buildApprovalStatusFilter(Role.ADMIN)).toBeUndefined()
+  describe('escapeLikePattern', () => {
+    it('escapes LIKE wildcards and the escape character', () => {
+      expect(escapeLikePattern('50%_off\\')).toBe('50\\%\\_off\\\\')
+      expect(escapeLikePattern('mario')).toBe('mario')
     })
 
-    it('should return requested status for admins', () => {
-      expect(buildApprovalStatusFilter(Role.ADMIN, null, ApprovalStatus.PENDING)).toEqual({
-        status: ApprovalStatus.PENDING,
-      })
-    })
-
-    it('should filter pending by user for non-admins', () => {
-      const filter = buildApprovalStatusFilter(Role.USER, 'user123', ApprovalStatus.PENDING)
-      expect(filter).toEqual({
-        status: ApprovalStatus.PENDING,
-        authorId: 'user123',
-      })
-    })
-
-    it('should return approved + own pending for authenticated users', () => {
-      const filter = buildApprovalStatusFilter(Role.USER, 'user123')
-      expect(filter).toEqual([
-        { status: ApprovalStatus.APPROVED },
-        { status: ApprovalStatus.PENDING, authorId: 'user123' },
+    it('makes search terms match literally', () => {
+      expect(buildSearchFilter('john_doe', ['name'])).toEqual([
+        { name: { contains: 'john\\_doe', mode: 'insensitive' } },
       ])
-    })
-
-    it('should return only approved for public users', () => {
-      expect(buildApprovalStatusFilter(null, null)).toEqual({
-        status: ApprovalStatus.APPROVED,
-      })
     })
   })
 
@@ -135,28 +113,6 @@ describe('query-builders', () => {
           ],
         },
       ])
-    })
-  })
-
-  describe('buildNsfwFilter', () => {
-    it('should return filter when showNsfw is false', () => {
-      expect(buildNsfwFilter(false)).toEqual({ isErotic: false })
-    })
-
-    it('should return filter by default', () => {
-      expect(buildNsfwFilter()).toEqual({ isErotic: false })
-    })
-
-    it('should return filter when showNsfw is null', () => {
-      expect(buildNsfwFilter(null)).toEqual({ isErotic: false })
-    })
-
-    it('should return undefined when showNsfw is true', () => {
-      expect(buildNsfwFilter(true)).toBeUndefined()
-    })
-
-    it('should support custom field names', () => {
-      expect(buildNsfwFilter(false, 'isAdult')).toEqual({ isAdult: false })
     })
   })
 

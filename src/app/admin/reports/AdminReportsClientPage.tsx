@@ -424,23 +424,21 @@ function AdminReportsClientPage() {
                     )}
                     {columnVisibility.isColumnVisible('listing') && (
                       <td className="px-6 py-4 text-sm">
-                        <div>
-                          <Link
-                            href={report.compatibilityReport.href}
-                            className="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors duration-200"
-                          >
-                            {report.compatibilityReport.gameTitle}
-                          </Link>
-                          <div className="text-gray-500 dark:text-gray-400 text-xs">
-                            {report.compatibilityReport.hardwareLabel} •{' '}
-                            {report.compatibilityReport.emulatorName}
-                          </div>
-                          <div className="text-gray-500 dark:text-gray-400 text-xs">
-                            {report.compatibilityReport.reportLabel} by{' '}
-                            {report.compatibilityReport.author
-                              ? report.compatibilityReport.author.name || 'Unknown'
-                              : 'Anonymous'}
-                          </div>
+                        <Link
+                          href={report.compatibilityReport.href}
+                          className="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors duration-200"
+                        >
+                          {report.compatibilityReport.gameTitle}
+                        </Link>
+                        <div className="text-gray-500 dark:text-gray-400 text-xs">
+                          {report.compatibilityReport.hardwareLabel} •{' '}
+                          {report.compatibilityReport.emulatorName}
+                        </div>
+                        <div className="text-gray-500 dark:text-gray-400 text-xs">
+                          {report.compatibilityReport.reportLabel} by{' '}
+                          {report.compatibilityReport.author
+                            ? report.compatibilityReport.author.name || 'Unknown'
+                            : 'Anonymous'}
                         </div>
                       </td>
                     )}
@@ -461,15 +459,14 @@ function AdminReportsClientPage() {
                     {columnVisibility.isColumnVisible('reportedBy') && (
                       <td className="px-6 py-4 text-sm">
                         <button
+                          type="button"
                           onClick={() => setSelectedUserId(report.reportedBy.id)}
-                          className="text-left hover:text-blue-600 dark:hover:text-blue-400 transition-colors duration-200"
+                          className="block text-left font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors duration-200"
                         >
-                          <div className="font-medium text-gray-900 dark:text-white">
-                            {report.reportedBy.name || 'Unknown'}
-                          </div>
-                          <div className="text-gray-500 dark:text-gray-400 text-xs">
+                          {report.reportedBy.name || 'Unknown'}
+                          <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">
                             {report.reportedBy.email}
-                          </div>
+                          </span>
                         </button>
                       </td>
                     )}

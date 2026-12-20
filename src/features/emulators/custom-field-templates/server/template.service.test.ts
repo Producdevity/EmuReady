@@ -44,7 +44,6 @@ const database = vi.hoisted(() => ({
   customFieldDefinition: { create: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
-vi.unmock('@orm')
 
 const transactionClient: Prisma.TransactionClient = {
   ...prisma,

@@ -1,7 +1,6 @@
 import { z } from 'zod'
 
-// Schema for external game IDs stored in the metadata field
-export const GameMetadataSchema = z.object({
+const GameMetadataSchema = z.object({
   tgdbId: z.number().optional(),
   rawgId: z.number().optional(),
   igdbId: z.number().optional(),
@@ -28,10 +27,8 @@ export function getTgdbGameId(game: {
   tgdbGameId?: number | null
   metadata?: unknown
 }): number | null {
-  // First check the direct tgdbGameId field - use explicit number type checking
   if (typeof game.tgdbGameId === 'number') return game.tgdbGameId
 
-  // Fallback to metadata.tgdbId for backward compatibility
   const metadata = parseGameMetadata(game.metadata)
   if (typeof metadata?.tgdbId === 'number') return metadata.tgdbId
 

@@ -180,7 +180,7 @@ function NotificationCenter(props: Props) {
 
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <motion.section
             key="desktop-dropdown"
             initial={{ opacity: 0, y: -10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -188,7 +188,6 @@ function NotificationCenter(props: Props) {
             transition={{ duration: 0.2 }}
             className="hidden md:block absolute right-0 top-full mt-2 w-96 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 z-50 max-h-96 overflow-hidden"
             onClick={(ev) => ev.stopPropagation()}
-            role="region"
             aria-label="Notifications"
           >
             <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
@@ -235,7 +234,7 @@ function NotificationCenter(props: Props) {
                 </button>
               </div>
             )}
-          </motion.div>
+          </motion.section>
         )}
       </AnimatePresence>
 
@@ -254,7 +253,8 @@ function NotificationCenter(props: Props) {
                   aria-hidden="true"
                 />
 
-                <motion.div
+                <motion.dialog
+                  open
                   initial={{ translateY: '100%' }}
                   animate={{ translateY: 0 }}
                   exit={{ translateY: '100%' }}
@@ -263,9 +263,8 @@ function NotificationCenter(props: Props) {
                     damping: 40,
                     stiffness: 400,
                   }}
-                  className="fixed inset-x-0 bottom-0 z-50 flex h-[85vh] max-h-[85vh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:hidden dark:bg-gray-800"
+                  className="fixed inset-x-0 bottom-0 z-50 m-0 flex h-[85vh] max-h-[85vh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl border-0 bg-white p-0 text-inherit shadow-2xl md:hidden dark:bg-gray-800"
                   onClick={(ev) => ev.stopPropagation()}
-                  role="dialog"
                   aria-modal="true"
                   aria-label="Notifications"
                 >
@@ -319,7 +318,7 @@ function NotificationCenter(props: Props) {
                       </button>
                     </div>
                   )}
-                </motion.div>
+                </motion.dialog>
               </>
             )}
           </AnimatePresence>,

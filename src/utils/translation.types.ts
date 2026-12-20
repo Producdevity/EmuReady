@@ -12,7 +12,7 @@ export interface MyMemoryTranslationResponse {
   matches: MyMemoryMatch[]
 }
 
-export interface MyMemoryMatch {
+interface MyMemoryMatch {
   id: string
   segment: string
   translation: string
@@ -24,8 +24,8 @@ export interface MyMemoryMatch {
   subject: string
   'created-by': string
   'last-updated-by': string
-  'create-date': string // ISO date string
-  'last-update-date': string // ISO date string
+  'create-date': string
+  'last-update-date': string
   match: number
   penalty: number
 }

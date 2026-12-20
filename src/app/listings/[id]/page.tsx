@@ -1,5 +1,4 @@
 import { type Metadata } from 'next'
-import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { ListingDetailSkeleton } from '@/app/listings/shared/components'
 import { PageWithMetadata } from '@/components/seo/PageWithMetadata'
@@ -15,7 +14,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
   const listing = await getListingForSEO(params.id)
 
-  if (!listing) return generatePageMetadata('Compatibility Report Not Found')
+  if (!listing) {
+    return {
+      ...generatePageMetadata('Handheld Compatibility Report', undefined, `/listings/${params.id}`),
+      robots: { index: false },
+    }
+  }
 
   const description = `${listing.game.title} running on ${listing.emulator.name} using ${listing.device.brand.name} ${listing.device.modelName}. Performance: ${listing.performance.label}`
 
@@ -39,7 +43,7 @@ async function ListingPageContent(props: Props) {
   const params = await props.params
   const listing = await getListingForSEO(params.id)
 
-  if (!listing) notFound()
+  if (!listing) return <ListingDetailsPage />
 
   const structuredData = generateStructuredData('Review', {
     gameName: listing.game.title,

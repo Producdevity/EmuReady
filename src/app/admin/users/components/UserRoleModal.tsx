@@ -25,7 +25,6 @@ interface Props {
 const assignableRoles: Role[] = [Role.USER, Role.AUTHOR, Role.MODERATOR, Role.DEVELOPER, Role.ADMIN]
 
 function UserRoleModal(props: Props) {
-  // Get current user to check if they're SUPER_ADMIN
   const userQuery = api.users.me.useQuery()
   const utils = api.useUtils()
 
@@ -40,7 +39,6 @@ function UserRoleModal(props: Props) {
   const updateRoleMutation = api.users.updateRole.useMutation({
     onSuccess: () => {
       toast.success(`Role updated to ${role}`)
-      // Refetch both the users list and current user data
       utils.users.get.invalidate().catch(console.error)
       utils.users.me.invalidate().catch(console.error)
       props.onClose()
@@ -73,7 +71,7 @@ function UserRoleModal(props: Props) {
             <p id={labelId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
               User Role
             </p>
-            <div role="group" aria-labelledby={labelId} className="grid grid-cols-3 gap-2">
+            <fieldset aria-labelledby={labelId} className="grid min-w-0 grid-cols-3 gap-2">
               {roles.map((option) => (
                 <UserRoleButton
                   key={option}
@@ -82,7 +80,7 @@ function UserRoleModal(props: Props) {
                   onClick={() => setRole(option)}
                 />
               ))}
-            </div>
+            </fieldset>
 
             {role === Role.DEVELOPER && (
               <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">

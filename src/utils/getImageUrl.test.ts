@@ -21,12 +21,6 @@ describe('getImageUrl', () => {
     expect(result).toBe('/placeholder-image-for-Game Title')
   })
 
-  it('returns a placeholder image when url is undefined', () => {
-    const result = getImageUrl(undefined as unknown as string, 'Another Game')
-    expect(getSafePlaceholderImageUrl).toHaveBeenCalledWith('Another Game')
-    expect(result).toBe('/placeholder-image-for-Another Game')
-  })
-
   it('returns the url directly when it is a local path', () => {
     const localPath = '/uploads/games/image.jpg'
     const result = getImageUrl(localPath)

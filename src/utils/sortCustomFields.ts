@@ -1,6 +1,3 @@
-/**
- * Sort order value for uncategorized fields (ensures they appear last)
- */
 const UNCATEGORIZED_SORT_ORDER = Number.MAX_SAFE_INTEGER
 
 export interface GroupedCustomFields<T> {
@@ -22,21 +19,9 @@ interface SortableCustomField {
   }
 }
 
-/**
- * Sort custom fields by category displayOrder and field categoryOrder
- *
- * This ensures consistent ordering across all pages:
- * 1. Categories are sorted by their displayOrder (as set in admin drag-and-drop)
- * 2. Within each category, fields are sorted by categoryOrder (their position in the category)
- * 3. Uncategorized fields appear last
- *
- * @param fields Array of custom field values with their definitions
- * @returns Array of grouped and sorted fields by category
- */
 export function sortCustomFieldsByCategory<T extends SortableCustomField>(
   fields: T[],
 ): GroupedCustomFields<T>[] {
-  // Group fields by category
   const fieldsByCategory = fields.reduce(
     (acc, field) => {
       const categoryId = field.customFieldDefinition.categoryId || 'uncategorized'
@@ -53,7 +38,6 @@ export function sortCustomFieldsByCategory<T extends SortableCustomField>(
     {} as Record<string, { categoryName: string; displayOrder: number; fields: T[] }>,
   )
 
-  // Sort fields within each category by categoryOrder
   Object.values(fieldsByCategory).forEach((group) => {
     group.fields.sort(
       (a, b) =>
@@ -63,7 +47,6 @@ export function sortCustomFieldsByCategory<T extends SortableCustomField>(
     )
   })
 
-  // Convert to array and sort: by displayOrder, uncategorized last
   return Object.entries(fieldsByCategory)
     .map(([categoryId, data]) => ({ categoryId, ...data }))
     .sort((a, b) => {

@@ -12,13 +12,16 @@ import {
 import scoreGameMatch from '@/server/utils/scoreGameMatch'
 import getErrorMessage from '@/utils/getErrorMessage'
 import type {
+  TGDBGamesByName,
   TGDBGamesByNameResponse,
+  TGDBGamesImages,
   TGDBGamesImagesResponse,
+  TGDBPlatforms,
   TGDBPlatformsResponse,
   GameImageOption,
 } from '@/types/tgdb'
 
-export class TGDBError extends Error {
+class TGDBError extends Error {
   constructor(
     message: string,
     public statusCode?: number,
@@ -72,7 +75,7 @@ export async function searchGames(
   systemKey?: string | null,
   page = 1,
   _pageSize = 10,
-): Promise<TGDBGamesByNameResponse> {
+): Promise<TGDBGamesByName> {
   if (!query.trim()) {
     throw new TGDBError('Search query cannot be empty')
   }
@@ -110,12 +113,13 @@ export async function searchGames(
     response.data.games = scoredResults.map((item) => item.game)
   }
 
-  tgdbGamesCache.set(cacheKey, response)
+  const result: TGDBGamesByName = { data: response.data, include: response.include }
+  tgdbGamesCache.set(cacheKey, result)
 
-  return response
+  return result
 }
 
-export async function getGameImages(gameIds: number[]): Promise<TGDBGamesImagesResponse> {
+export async function getGameImages(gameIds: number[]): Promise<TGDBGamesImages> {
   if (gameIds.length === 0) {
     throw new TGDBError('At least one game ID is required')
   }
@@ -131,12 +135,13 @@ export async function getGameImages(gameIds: number[]): Promise<TGDBGamesImagesR
     'filter[type]': 'boxart,fanart,banner,screenshot,clearlogo,titlescreen',
   })
 
-  tgdbImagesCache.set(cacheKey, response)
+  const result: TGDBGamesImages = { data: response.data }
+  tgdbImagesCache.set(cacheKey, result)
 
-  return response
+  return result
 }
 
-export async function getPlatforms(): Promise<TGDBPlatformsResponse> {
+export async function getPlatforms(): Promise<TGDBPlatforms> {
   const cacheKey = createCacheKey('tgdb:getPlatforms')
 
   const cached = tgdbPlatformsCache.get(cacheKey)
@@ -146,9 +151,10 @@ export async function getPlatforms(): Promise<TGDBPlatformsResponse> {
 
   const response = await makeRequest<TGDBPlatformsResponse>('/v1/Platforms')
 
-  tgdbPlatformsCache.set(cacheKey, response, { ttl: CACHE_DURATIONS.EXTRA_LONG })
+  const result: TGDBPlatforms = { data: response.data }
+  tgdbPlatformsCache.set(cacheKey, result, { ttl: CACHE_DURATIONS.EXTRA_LONG })
 
-  return response
+  return result
 }
 
 export async function getGameImageUrls(
@@ -244,8 +250,8 @@ export async function searchGameImages(
 }
 
 function createBoxartImages(
-  game: TGDBGamesByNameResponse['data']['games'][0],
-  gamesResponse: TGDBGamesByNameResponse,
+  game: TGDBGamesByName['data']['games'][0],
+  gamesResponse: TGDBGamesByName,
 ): GameImageOption[] {
   const gameIdStr = game.id.toString()
   const boxartData = gamesResponse.include?.boxart?.data[gameIdStr]
@@ -278,8 +284,8 @@ function createBoxartImages(
 }
 
 function createOtherImages(
-  game: TGDBGamesByNameResponse['data']['games'][0],
-  imagesResponse: TGDBGamesImagesResponse,
+  game: TGDBGamesByName['data']['games'][0],
+  imagesResponse: TGDBGamesImages,
 ): GameImageOption[] {
   const gameIdStr = game.id.toString()
   const gameImagesData = imagesResponse.data.images[gameIdStr] ?? []

@@ -61,20 +61,4 @@ const toast = {
   },
 }
 
-/**
- * @docs
- * Example of how to use custom styling if richColors is not enough:
- *
- * @example
- * ```tsx
- * const showCustomErrorToast = (message: string) => {
- *   sonnerToast.custom((t) => (
- *     <div style={{ padding: '10px', background: 'red', color: 'white' }}>
- *       {message}
- *       <button onClick={() => sonnerToast.dismiss(t)}>Close</button>
- *     </div>
- *   ), { duration: 5000 });
- * };
- * ```
- */
 export default toast

@@ -4,9 +4,6 @@ import { ApprovalStatus, PcOs, type Prisma } from '@orm'
 import { HANDHELD_APPROVAL_SELECT, PC_APPROVAL_SELECT } from './persistence/report-approval.prisma'
 import { ReportApprovalRepository } from './report-approval.repository'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-
 const database = vi.hoisted(() => ({
   $transaction: vi.fn(),
   listing: { findMany: vi.fn(), update: vi.fn() },

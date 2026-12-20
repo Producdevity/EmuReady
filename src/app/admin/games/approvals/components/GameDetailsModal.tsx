@@ -43,7 +43,6 @@ export default function GameDetailsModal(props: Props) {
   const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false)
   const [previewImageType, setPreviewImageType] = useState<GameImageType>('boxart')
 
-  // Get current user to check permissions
   const currentUserQuery = api.users.me.useQuery()
   const isSuperAdmin = currentUserQuery.data?.role
     ? hasRolePermission(currentUserQuery.data.role, Role.SUPER_ADMIN)
@@ -51,7 +50,6 @@ export default function GameDetailsModal(props: Props) {
 
   if (!props.selectedGame) return null
 
-  // Get tgdbGameId with backward compatibility (tgdbGameId field first, then metadata.tgdbId)
   const tgdbGameId = getTgdbGameId(props.selectedGame)
   const images = getGameImages(props.selectedGame)
 

@@ -5,23 +5,6 @@ import { bypassesSettingVisibility } from '@/server/policies/setting-visibility.
 import { Prisma, type PrismaClient } from '@orm/client'
 import type { VisibilityContext } from './types'
 
-/**
- * Base repository class with common properties and methods.
- *
- * Repository Pattern Rules:
- * 1. Repositories ALWAYS THROW errors (never return them)
- * 2. Use static readonly includes with satisfies for query shapes
- * 3. Method naming conventions:
- *    - byId(id) - get single item by ID
- *    - list(filters) - get paginated list
- *    - create(data) - create new item
- *    - update(id, data) - update existing item
- *    - delete(id) - delete item
- *    - stats() - get statistics
- *    - Additional methods should follow pattern: byX, listX, etc.
- * 4. NO type namespaces - define types inline or export separately
- * 5. Use handleDatabaseOperation for all database calls to ensure proper error handling
- */
 export abstract class BaseRepository {
   protected readonly prisma: PrismaClient
   protected readonly mode: Prisma.QueryMode = Prisma.QueryMode.insensitive
@@ -31,11 +14,6 @@ export abstract class BaseRepository {
     this.prisma = prisma as PrismaClient
   }
 
-  /**
-   * Cursor-based batch iteration for large result sets.
-   * Yields batches of records using Prisma cursor pagination,
-   * ensuring constant memory usage regardless of total result count.
-   */
   protected async *cursorBatchIterator<T extends { id: string }>(
     queryFn: (params: { cursor?: { id: string }; take: number; skip?: number }) => Promise<T[]>,
     batchSize: number = BATCH_SIZES.CURSOR_DEFAULT,
@@ -53,11 +31,6 @@ export abstract class BaseRepository {
     }
   }
 
-  /**
-   * Wrap async database operations with error handling.
-   * Converts Prisma errors to AppErrors.
-   * Always use this for database operations to ensure consistent error handling.
-   */
   protected async handleDatabaseOperation<T>(
     operation: () => Promise<T>,
     context?: string,
@@ -66,25 +39,21 @@ export abstract class BaseRepository {
       return await operation()
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        // Handle specific Prisma errors
         switch (error.code) {
-          case 'P2002': // Unique constraint violation
+          case 'P2002':
             throw AppError.alreadyExists(context)
-          case 'P2025': // Record not found
+          case 'P2025':
             throw AppError.notFound(context)
-          case 'P2003': // Foreign key constraint violation
+          case 'P2003':
             throw AppError.resourceInUse(context || 'Resource')
         }
       }
-      // Re-throw if it's already an AppError or ResourceError
       if (error instanceof AppError || error instanceof ResourceError) {
         throw error
       }
-      // Re-throw if it's already a TRPCError
       if (error instanceof Error && error.name === 'TRPCError') {
         throw error
       }
-      // Generic database error for unknown errors
       // Provider codes and metadata must not become a public appError payload.
       const diagnosticError = new Error('Database operation failed', { cause: error })
       logger.error('[BaseRepository] Database error', diagnosticError, { context })
@@ -92,11 +61,6 @@ export abstract class BaseRepository {
     }
   }
 
-  /**
-   * Checks whether a list/count should be hidden based on user visibility settings.
-   * Returns true if the data should be hidden (not visible).
-   * Short-circuits for owner and moderator+ roles without querying the DB.
-   */
   protected async checkSettingVisibility(
     userId: string,
     ctx: VisibilityContext | undefined,

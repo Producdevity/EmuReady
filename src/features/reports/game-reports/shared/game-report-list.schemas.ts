@@ -3,9 +3,9 @@ import { SignedInt32Schema } from '@/schemas/common'
 import { PaginationResultSchema } from '@/schemas/pagination'
 import { PcOs } from '@orm'
 
-export const GAME_REPORT_LIST_PAGE_SIZE = { default: 20, max: 50 } as const
+const GAME_REPORT_LIST_PAGE_SIZE = { default: 20, max: 50 } as const
 
-export const GAME_REPORT_SORTS = ['newest', 'successRate', 'performance'] as const
+const GAME_REPORT_SORTS = ['newest', 'successRate', 'performance'] as const
 export const GameReportSortSchema = z.enum(GAME_REPORT_SORTS)
 export type GameReportSort = z.output<typeof GameReportSortSchema>
 

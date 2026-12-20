@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { PaginationResultSchema } from '@/schemas/pagination'
 import { NotificationCategory, NotificationType } from '@orm'
 
-export const NotificationInboxItemSchema = z.object({
+const NotificationInboxItemSchema = z.object({
   id: z.string(),
   type: z.enum(NotificationType),
   category: z.enum(NotificationCategory),
@@ -20,7 +20,7 @@ export const NotificationInboxPageSchema = z.object({
   pagination: PaginationResultSchema,
 })
 
-export const MobileNotificationSchema = NotificationInboxItemSchema.pick({
+const MobileNotificationSchema = NotificationInboxItemSchema.pick({
   id: true,
   title: true,
   message: true,

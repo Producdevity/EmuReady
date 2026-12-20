@@ -1,6 +1,12 @@
 import { ResourceError } from '@/lib/errors'
-import { GetDeviceByIdSchema } from '@/schemas/device'
+import {
+  GetDeviceByIdSchema,
+  MobileDeviceOutputSchema,
+  MobileDevicesOutputSchema,
+} from '@/schemas/device'
+import { DeviceBrandRefsOutputSchema } from '@/schemas/deviceBrand'
 import { GetDevicesSchema } from '@/schemas/mobile'
+import { SoCOptionListOutputSchema } from '@/schemas/soc'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 import { DeviceBrandsRepository } from '@/server/repositories/device-brands.repository'
 import { DevicesRepository } from '@/server/repositories/devices.repository'
@@ -10,15 +16,18 @@ export const mobileDevicesRouter = createMobileTRPCRouter({
   /**
    * Get devices with optional search, brand filtering, and pagination
    */
-  get: mobilePublicProcedure.input(GetDevicesSchema).query(async ({ ctx, input }) => {
-    const repository = new DevicesRepository(ctx.prisma)
-    return repository.listMobile(input ?? {})
-  }),
+  get: mobilePublicProcedure
+    .input(GetDevicesSchema)
+    .output(MobileDevicesOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new DevicesRepository(ctx.prisma)
+      return repository.listMobile(input ?? {})
+    }),
 
   /**
    * Get all device brands sorted alphabetically
    */
-  brands: mobilePublicProcedure.query(async ({ ctx }) => {
+  brands: mobilePublicProcedure.output(DeviceBrandRefsOutputSchema).query(async ({ ctx }) => {
     const repository = new DeviceBrandsRepository(ctx.prisma)
     return repository.listForMobile()
   }),
@@ -26,7 +35,7 @@ export const mobileDevicesRouter = createMobileTRPCRouter({
   /**
    * Get SOCs (System on Chips)
    */
-  socs: mobilePublicProcedure.query(async ({ ctx }) => {
+  socs: mobilePublicProcedure.output(SoCOptionListOutputSchema).query(async ({ ctx }) => {
     const repository = new SoCsRepository(ctx.prisma)
     return repository.listForMobile()
   }),
@@ -34,9 +43,12 @@ export const mobileDevicesRouter = createMobileTRPCRouter({
   /**
    * Get device by ID
    */
-  byId: mobilePublicProcedure.input(GetDeviceByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new DevicesRepository(ctx.prisma)
-    const device = await repository.byIdMobile(input.id)
-    return device ?? ResourceError.device.notFound()
-  }),
+  byId: mobilePublicProcedure
+    .input(GetDeviceByIdSchema)
+    .output(MobileDeviceOutputSchema)
+    .query(async ({ ctx, input }) => {
+      const repository = new DevicesRepository(ctx.prisma)
+      const device = await repository.byIdMobile(input.id)
+      return device ?? ResourceError.device.notFound()
+    }),
 })

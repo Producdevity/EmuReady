@@ -5,9 +5,9 @@ import { FormValidationSummary } from './FormValidationSummary'
 
 describe('FormValidationSummary', () => {
   it('maps generic required message to field label for standard fields', () => {
-    const errors = {
-      gameId: { message: 'Required' },
-    } as FieldErrors<{ gameId: string }>
+    const errors: FieldErrors<{ gameId: string }> = {
+      gameId: { type: 'required', message: 'Required' },
+    }
 
     render(<FormValidationSummary errors={errors} fieldLabels={{ gameId: 'Game' }} />)
 
@@ -15,13 +15,13 @@ describe('FormValidationSummary', () => {
   })
 
   it('maps generic required message to custom field label', () => {
-    const errors = {
+    const errors: FieldErrors<{ customFieldValues: { value: unknown }[] }> = {
       customFieldValues: [
         {
-          value: { message: 'Required' },
+          value: { type: 'required', message: 'Required' },
         },
       ],
-    } as unknown as FieldErrors<{ customFieldValues: { value: unknown }[] }>
+    }
 
     const customFieldDefinitions = [{ id: 'cf-1', label: 'Texture Filter', name: 'texture_filter' }]
 
@@ -37,14 +37,15 @@ describe('FormValidationSummary', () => {
   })
 
   it('handles root-level custom field errors by surfacing each field name', () => {
-    const errors = {
+    const errors: FieldErrors<{ customFieldValues: { value: unknown }[] }> = {
       customFieldValues: {
+        type: 'required',
         message: 'Required',
         0: {
-          value: { message: 'Required' },
+          value: { type: 'required', message: 'Required' },
         },
       },
-    } as unknown as FieldErrors<{ customFieldValues: { value: unknown }[] }>
+    }
 
     const customFieldDefinitions = [
       { id: 'cf-1', label: 'Internal Resolution', name: 'internal_resolution' },
@@ -62,9 +63,9 @@ describe('FormValidationSummary', () => {
   })
 
   it('formats root-level custom field errors when no index is provided', () => {
-    const errors = {
-      customFieldValues: { message: 'Required' },
-    } as unknown as FieldErrors<{ customFieldValues: unknown }>
+    const errors: FieldErrors<{ customFieldValues: unknown }> = {
+      customFieldValues: { type: 'required', message: 'Required' },
+    }
 
     render(<FormValidationSummary errors={errors} customFieldDefinitions={[]} fieldLabels={{}} />)
 
@@ -72,9 +73,9 @@ describe('FormValidationSummary', () => {
   })
 
   it('formats unknown field keys into readable labels', () => {
-    const errors = {
-      someFieldKey: { message: 'Required' },
-    } as FieldErrors<{ someFieldKey: string }>
+    const errors: FieldErrors<{ someFieldKey: string }> = {
+      someFieldKey: { type: 'required', message: 'Required' },
+    }
 
     render(<FormValidationSummary errors={errors} />)
 

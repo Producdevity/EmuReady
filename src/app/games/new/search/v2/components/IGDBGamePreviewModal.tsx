@@ -48,7 +48,6 @@ export default function IGDBGamePreviewModal(props: Props) {
   const systemIdToUse = props.currentSystemId || selectedSystemId
   const existingGameId = systemIdToUse ? props.existingGames[`${game.name}_${systemIdToUse}`] : null
 
-  // Helper function to ensure URL has protocol
   const ensureAbsoluteUrl = (url: string): string => {
     if (url.startsWith('//')) {
       return `https:${url}`
@@ -56,7 +55,6 @@ export default function IGDBGamePreviewModal(props: Props) {
     return url
   }
 
-  // Collect all available images
   const allImages: { url: string; type: string }[] = []
   if (game.boxartUrl) allImages.push({ url: ensureAbsoluteUrl(game.boxartUrl), type: 'Cover' })
   if (game.bannerUrl) allImages.push({ url: ensureAbsoluteUrl(game.bannerUrl), type: 'Banner' })
@@ -190,17 +188,17 @@ export default function IGDBGamePreviewModal(props: Props) {
             )}
 
             {props.currentSystemId && (
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+              <dl>
+                <dt className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
                   Selected System
-                </label>
-                <div className="px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                </dt>
+                <dd className="px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg">
                   <span className="text-sm font-medium">
                     {props.systems.find((s) => s.id === props.currentSystemId)?.name ||
                       'Unknown System'}
                   </span>
-                </div>
-              </div>
+                </dd>
+              </dl>
             )}
 
             {game.isErotic && (

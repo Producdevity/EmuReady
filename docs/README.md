@@ -4,7 +4,7 @@
 
 - [Development setup](DEVELOPMENT_SETUP.md)
 - [Docker development](DOCKER.md)
-- [Authentication setup](AUTHENTICATION_SETUP.md)
+- [Authentication and webhook setup](AUTHENTICATION_SETUP.md)
 - [Browser testing](E2E_TESTING_SETUP.md)
 - [Error handling](ERROR_HANDLING.md)
 

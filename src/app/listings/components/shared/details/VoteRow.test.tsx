@@ -70,17 +70,17 @@ describe('VoteRow', () => {
     expect(screen.getByText('Unknown User')).toBeInTheDocument()
   })
 
-  it('renders upvote icon with Upvote aria-label for value=true', () => {
+  it('names an upvote', () => {
     const vote = makeVote({ value: true })
     renderRow(vote)
 
-    expect(screen.getByLabelText('Upvote')).toBeInTheDocument()
+    expect(screen.getByText('Upvote')).toBeInTheDocument()
   })
 
-  it('renders downvote icon with Downvote aria-label for value=false', () => {
+  it('names a downvote', () => {
     const vote = makeVote({ value: false })
     renderRow(vote)
 
-    expect(screen.getByLabelText('Downvote')).toBeInTheDocument()
+    expect(screen.getByText('Downvote')).toBeInTheDocument()
   })
 })

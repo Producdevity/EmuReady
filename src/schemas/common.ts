@@ -9,6 +9,9 @@ export const SortDirectionSchema = z.enum(['asc', 'desc'])
 export const MutationSuccessSchema = z.object({
   success: z.literal(true),
 })
+export const EntityIdOutputSchema = z.object({ id: z.string() })
+export const NumericEntityIdOutputSchema = z.object({ id: z.number().int() })
+
 export type MutationSuccess = z.output<typeof MutationSuccessSchema>
 
 export function createMutationSuccess(): MutationSuccess {
@@ -33,6 +36,13 @@ export const JsonValueSchema: z.ZodType<unknown> = z.lazy(() =>
   ]),
 )
 
+// Matches USER_PUBLIC_IDENTITY_SELECT: the only user fields a public response may carry.
+export const PublicAuthorSchema = z.object({
+  id: z.uuid(),
+  name: z.string().nullable(),
+  profileImage: z.string().nullable(),
+})
+
 export const ColumnVisibilitySchema = z.array(z.string())
 
 export const FilterValueSchema = z.object({
@@ -42,7 +52,6 @@ export const FilterValueSchema = z.object({
 
 export type FilterValue = z.output<typeof FilterValueSchema>
 
-// Listing type: handheld vs PC
 export const ListingType = z.enum(['handheld', 'pc'])
 export type ListingType = z.output<typeof ListingType>
 

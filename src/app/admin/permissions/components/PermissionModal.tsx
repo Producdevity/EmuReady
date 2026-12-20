@@ -65,7 +65,6 @@ export default function PermissionModal(props: Props) {
     },
   })
 
-  // Update form values when permission prop changes
   useEffect(() => {
     if (props.permission) {
       form.reset({
@@ -155,7 +154,7 @@ export default function PermissionModal(props: Props) {
                 aria-invalid={!!form.formState.errors.key}
                 aria-describedby={form.formState.errors.key ? 'key-error' : undefined}
                 placeholder="e.g., MANAGE_USERS"
-                disabled={isEditing} // Keys shouldn't be editable after creation
+                disabled={isEditing}
               />
               {form.formState.errors.key && (
                 <p id="key-error" className="text-red-500 text-sm mt-1">

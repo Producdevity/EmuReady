@@ -78,11 +78,14 @@ test.describe('PC Listing Voting Functionality Tests', () => {
     })
     await expect(progressBar).toBeVisible()
 
-    const valueNow = await progressBar.getAttribute('aria-valuenow')
+    const valueNow = await progressBar.getAttribute('value')
     expect(valueNow).toMatch(/^\d+$/)
     const numericValue = Number(valueNow)
     expect(numericValue).toBeGreaterThanOrEqual(0)
     expect(numericValue).toBeLessThanOrEqual(100)
+    await expect(
+      page.locator('#vote-section').getByText(`${numericValue}%`, { exact: true }),
+    ).toBeVisible()
   })
 })
 

@@ -20,15 +20,15 @@ export function MobileColumnVisibilityControl(props: Props) {
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={() => setIsOpen(true)}
-        className="p-1.5 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors"
         aria-label="Column visibility settings"
         title="Column visibility settings"
       >
-        <Settings2 className="w-4 h-4" />
-      </button>
+        <Settings2 />
+      </Button>
 
       <Modal
         isOpen={isOpen}

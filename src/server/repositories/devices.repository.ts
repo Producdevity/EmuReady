@@ -8,6 +8,8 @@ import { getTrendingDevices } from '@orm/sql'
 import { BaseRepository } from './base.repository'
 import type { TimeRangeId } from '@/app/home/components/TimeRangeTabs'
 import type {
+  TrendingDevice,
+  TrendingDevicesSummary,
   GetDevicesInput,
   GetDeviceOptionsInput,
   CreateDeviceInput,
@@ -16,25 +18,27 @@ import type {
 } from '@/schemas/device'
 import type { PaginationResult } from '@/schemas/pagination'
 
-export interface TrendingDevice {
-  id: string
-  modelName: string
-  brandName: string
-  brandId: string
-  socName: string | null
-  recentListingCount: number
-}
-
-export interface TrendingDevicesSummary {
-  allTime: TrendingDevice[]
-  thisMonth: TrendingDevice[]
-  thisWeek: TrendingDevice[]
-}
-
 const trendingDevicesSummaryCache = new LRUCache<string, TrendingDevicesSummary>({
   ttl: CACHE_DURATIONS.LOOKUP,
   max: 20,
 })
+
+const BRAND_SELECTION = {
+  select: { id: true, name: true, createdAt: true },
+} satisfies Prisma.DeviceInclude['brand']
+
+const SOC_SELECTION = {
+  select: {
+    id: true,
+    name: true,
+    manufacturer: true,
+    architecture: true,
+    processNode: true,
+    cpuCores: true,
+    gpuModel: true,
+    createdAt: true,
+  },
+} satisfies Prisma.DeviceInclude['soc']
 
 type DeviceFilters = NonNullable<GetDevicesInput>
 type DeviceOptionFilters = NonNullable<GetDeviceOptionsInput>
@@ -42,8 +46,8 @@ type DeviceOptionFilters = NonNullable<GetDeviceOptionsInput>
 export class DevicesRepository extends BaseRepository {
   static readonly includes = {
     default: {
-      brand: true,
-      soc: true,
+      brand: BRAND_SELECTION,
+      soc: SOC_SELECTION,
     } satisfies Prisma.DeviceInclude,
 
     limited: {
@@ -52,8 +56,8 @@ export class DevicesRepository extends BaseRepository {
     } satisfies Prisma.DeviceInclude,
 
     withCounts: {
-      brand: true,
-      soc: true,
+      brand: BRAND_SELECTION,
+      soc: SOC_SELECTION,
       _count: { select: { listings: true } },
     } satisfies Prisma.DeviceInclude,
 
@@ -97,20 +101,13 @@ export class DevicesRepository extends BaseRepository {
     })
   }
 
-  async create(data: CreateDeviceInput): Promise<
-    Prisma.DeviceGetPayload<{
-      include: typeof DevicesRepository.includes.withCounts
-    }>
-  > {
-    // Check for duplicate
+  async create(data: CreateDeviceInput): Promise<{ id: string }> {
     const exists = await this.existsByModelAndBrand(data.modelName, data.brandId)
     if (exists) throw ResourceError.device.alreadyExists(data.modelName)
 
-    // Validate brand exists
     const brand = await this.prisma.deviceBrand.findUnique({ where: { id: data.brandId } })
     if (!brand) throw ResourceError.deviceBrand.notFound()
 
-    // Validate SoC if provided
     if (data.socId) {
       const soc = await this.prisma.soC.findUnique({ where: { id: data.socId } })
       if (!soc) throw ResourceError.soc.notFound()
@@ -120,25 +117,16 @@ export class DevicesRepository extends BaseRepository {
       () =>
         this.prisma.device.create({
           data: { ...data, socId: data.socId ?? null },
-          include: DevicesRepository.includes.withCounts,
+          select: { id: true },
         }),
       'Device',
     )
   }
 
-  async update(
-    id: string,
-    data: Partial<UpdateDeviceInput>,
-  ): Promise<
-    Prisma.DeviceGetPayload<{
-      include: typeof DevicesRepository.includes.withCounts
-    }>
-  > {
-    // Check if device exists
+  async update(id: string, data: Partial<UpdateDeviceInput>): Promise<void> {
     const device = await this.byId(id)
     if (!device) throw ResourceError.device.notFound()
 
-    // Check for duplicate if model/brand being updated
     if (data.modelName || data.brandId) {
       const modelName = data.modelName ?? device.modelName
       const brandId = data.brandId ?? device.brandId
@@ -146,38 +134,31 @@ export class DevicesRepository extends BaseRepository {
       if (exists && exists !== id) throw ResourceError.device.alreadyExists(modelName)
     }
 
-    // Validate brand if being updated
     if (data.brandId) {
       const brand = await this.prisma.deviceBrand.findUnique({ where: { id: data.brandId } })
       if (!brand) throw ResourceError.deviceBrand.notFound()
     }
 
-    // Validate SoC if being updated
     if (data.socId) {
       const soc = await this.prisma.soC.findUnique({ where: { id: data.socId } })
       if (!soc) throw ResourceError.soc.notFound()
     }
 
-    return this.handleDatabaseOperation(
+    await this.handleDatabaseOperation(
       () =>
         this.prisma.device.update({
           where: { id },
           data: { ...data, socId: data.socId ?? undefined },
-          include: DevicesRepository.includes.withCounts,
+          select: { id: true },
         }),
       'Device',
     )
   }
 
-  async delete(id: string): Promise<
-    Prisma.DeviceGetPayload<{
-      include: typeof DevicesRepository.includes.withCounts
-    }>
-  > {
-    // Check if device exists and has listings
+  async delete(id: string): Promise<void> {
     const device = await this.prisma.device.findUnique({
       where: { id },
-      include: DevicesRepository.includes.withCounts,
+      select: { _count: { select: { listings: true } } },
     })
 
     if (!device) throw ResourceError.device.notFound()
@@ -186,7 +167,6 @@ export class DevicesRepository extends BaseRepository {
     }
 
     await this.handleDatabaseOperation(() => this.prisma.device.delete({ where: { id } }), 'Device')
-    return device
   }
 
   private buildWhere(input: DeviceFilters | DeviceOptionFilters = {}): Prisma.DeviceWhereInput {
@@ -198,7 +178,6 @@ export class DevicesRepository extends BaseRepository {
       const searchWords = input.search.trim().split(/\s+/).filter(Boolean)
 
       if (searchWords.length > 0) {
-        // Each word must appear in either brand or model name
         where.AND = searchWords.map((word) => ({
           OR: [
             { modelName: { contains: word, mode: this.mode } },
@@ -306,10 +285,6 @@ export class DevicesRepository extends BaseRepository {
     })
   }
 
-  /**
-   * Find device by model name and brand name (for catalog integration)
-   * Case-insensitive search
-   */
   async findByModelAndBrandName(
     modelName: string,
     brandName: string,

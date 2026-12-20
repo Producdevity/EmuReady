@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { SortDirectionSchema } from '@/schemas/common'
 
-export const DeviceBrandSortField = z.enum(['name', 'devicesCount'])
-export const DeviceBrandCategory = z.enum(['cpu', 'gpu'])
+const DeviceBrandSortField = z.enum(['name', 'devicesCount'])
+const DeviceBrandCategory = z.enum(['cpu', 'gpu'])
 
 export const GetDeviceBrandsSchema = z
   .object({
@@ -27,6 +27,23 @@ export const UpdateDeviceBrandSchema = z.object({
 
 export const DeleteDeviceBrandSchema = z.object({ id: z.uuid() })
 
+export const DeviceBrandRefSchema = z.object({ id: z.string(), name: z.string() })
+
+export const DeviceBrandSchema = DeviceBrandRefSchema.extend({ createdAt: z.date() })
+
+export const DeviceBrandWithCountsOutputSchema = DeviceBrandSchema.extend({
+  _count: z.object({ devices: z.number().int() }),
+})
+
+export const DeviceBrandsOutputSchema = z.array(DeviceBrandWithCountsOutputSchema)
+export const DeviceBrandRefsOutputSchema = z.array(DeviceBrandRefSchema)
+
 export type GetDeviceBrandsInput = z.input<typeof GetDeviceBrandsSchema>
 export type CreateDeviceBrandInput = z.infer<typeof CreateDeviceBrandSchema>
 export type UpdateDeviceBrandInput = z.infer<typeof UpdateDeviceBrandSchema>
+
+export const DeviceBrandStatsOutputSchema = z.object({
+  total: z.number().int(),
+  withDevices: z.number().int(),
+  withoutDevices: z.number().int(),
+})

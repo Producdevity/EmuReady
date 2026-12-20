@@ -6,10 +6,6 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import { NotificationEventType, NotificationSubjectType, Prisma, Role } from '@orm/client'
 import { userBansRouter } from './userBans'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const root = vi.hoisted(() => ({
   $transaction: vi.fn(),
   user: { findUnique: vi.fn() },

@@ -30,7 +30,6 @@ export const permissionLogsRouter = createTRPCRouter({
 
       const offset = (page - 1) * limit
 
-      // Build where clause
       const where: Record<string, unknown> = {}
 
       if (userId) where.userId = userId
@@ -45,7 +44,6 @@ export const permissionLogsRouter = createTRPCRouter({
         }
       }
 
-      // Execute queries
       const [logs, total] = await Promise.all([
         ctx.prisma.permissionActionLog.findMany({
           where,
@@ -83,39 +81,32 @@ export const permissionLogsRouter = createTRPCRouter({
       roleBreakdown,
       recentActivity,
     ] = await Promise.all([
-      // Total logs
       ctx.prisma.permissionActionLog.count(),
 
-      // Logs in last 24 hours
       ctx.prisma.permissionActionLog.count({
         where: { createdAt: { gte: last24Hours } },
       }),
 
-      // Logs in last 7 days
       ctx.prisma.permissionActionLog.count({
         where: { createdAt: { gte: last7Days } },
       }),
 
-      // Logs in last 30 days
       ctx.prisma.permissionActionLog.count({
         where: { createdAt: { gte: last30Days } },
       }),
 
-      // Action breakdown
       ctx.prisma.permissionActionLog.groupBy({
         by: ['action'],
         _count: { id: true },
         where: { createdAt: { gte: last30Days } },
       }),
 
-      // Role breakdown (for role-related actions)
       ctx.prisma.permissionActionLog.groupBy({
         by: ['targetRole'],
         _count: { id: true },
         where: { targetRole: { not: null }, createdAt: { gte: last30Days } },
       }),
 
-      // Recent activity (last 10 logs)
       ctx.prisma.permissionActionLog.findMany({
         take: 10,
         orderBy: { createdAt: 'desc' },
@@ -224,7 +215,6 @@ export const permissionLogsRouter = createTRPCRouter({
         },
       })
 
-      // Format data based on requested format
       if (format === 'json') {
         return {
           format: 'json',
@@ -233,7 +223,6 @@ export const permissionLogsRouter = createTRPCRouter({
           totalRecords: logs.length,
         }
       } else {
-        // CSV format
         const headers = [
           'Date',
           'Action',

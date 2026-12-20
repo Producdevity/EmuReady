@@ -80,7 +80,6 @@ function AdminPermissionsClientPage() {
     storageKey: storageKeys.columnVisibility.adminPermissions,
   })
 
-  // Get permissions stats
   const permissionsQuery = api.permissions.get.useQuery({
     search: table.debouncedSearch || undefined,
     category: selectedCategory || undefined,

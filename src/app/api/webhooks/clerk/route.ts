@@ -52,11 +52,9 @@ async function handleUserCreated(data: ClerkWebhookEvent['data']) {
   const role =
     Object.values(Role).find((role) => role === clerkUser.publicMetadata.role) ?? Role.USER
 
-  // Normalize username to lowercase for consistency
   let displayName: string | null = null
   if (clerkUser.username) {
     const sanitizedUsername = clerkUser.username.trim().toLowerCase()
-    // Validate username: lowercase alphanumeric, underscores, hyphens, 3-30 chars
     const isValidUsername = /^[a-z0-9_-]{3,30}$/.test(sanitizedUsername)
 
     if (isValidUsername) {
@@ -103,12 +101,9 @@ async function handleUserUpdated(data: ClerkWebhookEvent['data']) {
     return
   }
 
-  // Sanitize and validate display name
   let displayName: string | null = null
   if (data.username) {
-    // Normalize to lowercase and trim whitespace
     const sanitizedUsername = data.username.trim().toLowerCase()
-    // Validate username: lowercase alphanumeric, underscores, hyphens, 3-30 chars
     const isValidUsername = /^[a-z0-9_-]{3,30}$/.test(sanitizedUsername)
 
     if (!isValidUsername) {
@@ -121,7 +116,6 @@ async function handleUserUpdated(data: ClerkWebhookEvent['data']) {
   }
 
   if (displayName) {
-    // Use case-insensitive search to prevent duplicates with different casing
     const existingUserWithName = await prisma.user.findFirst({
       where: {
         name: { equals: displayName, mode: 'insensitive' },

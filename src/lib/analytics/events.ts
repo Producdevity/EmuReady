@@ -3,7 +3,7 @@ import { ReportReason } from '@orm'
 
 const reportType = z.enum(['handheld', 'pc'])
 
-export const RETRO_CATALOG_LINK_LOCATIONS = [
+const RETRO_CATALOG_LINK_LOCATIONS = [
   'device_view_modal',
   'listing_details',
   'devices_table',

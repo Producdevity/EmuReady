@@ -4,7 +4,7 @@ import { useUser } from '@clerk/nextjs'
 import { Database, Pencil, PencilLine, Sparkles, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useEffect, type SubmitEvent } from 'react'
+import { useState, useEffect, useId, type SubmitEvent } from 'react'
 import {
   Autocomplete,
   Button,
@@ -22,6 +22,7 @@ import { Role } from '@orm'
 import NotSignedInMessage from './components/NotSignedInMessage'
 
 function AddGamePage() {
+  const titleInputId = useId()
   const router = useRouter()
   const { user, isLoaded } = useUser()
   const [title, setTitle] = useState('')
@@ -223,10 +224,14 @@ function AddGamePage() {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label
+                htmlFor={titleInputId}
+                className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300"
+              >
                 Game Title
               </label>
               <Input
+                id={titleInputId}
                 value={title}
                 onChange={(ev) => setTitle(ev.target.value)}
                 placeholder="Enter game title"

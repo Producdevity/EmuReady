@@ -12,12 +12,10 @@ export const localeMap: Record<string, Locale> = {
 }
 
 export function getLocale(): Locale {
-  // Check if we're in browser environment
   if (typeof window !== 'undefined' && navigator?.language) {
     const lang = first(navigator.language.split('-')) ?? 'en'
     return localeMap[lang] ?? localeMap.en
   }
-  // Server fallback
   return localeMap.en
 }
 
@@ -40,11 +38,7 @@ export const formatters: Record<DateFormat, (date: Date, locale: Locale) => stri
   year: (date, locale) => format(date, 'yyyy', { locale }),
 }
 
-/**
- * Hook to get locale-aware formatted dates that are hydration-safe
- * Uses English during server rendering and hydration, then follows the browser locale.
- * Use this when you need formatted dates as string values (for aria-labels, dynamic content, etc.)
- */
+/** English during server rendering and hydration, then the browser locale. */
 export function useLocalizedDate() {
   const locale = useSyncExternalStore(subscribeToLocale, getLocale, getServerLocale)
 

@@ -15,7 +15,6 @@ interface RoleBadgeProps {
 export function RoleBadge(props: RoleBadgeProps) {
   const size = props.size ?? 'sm'
 
-  // Don't show badge for regular users
   if (props.role === Role.USER) return null
 
   return (

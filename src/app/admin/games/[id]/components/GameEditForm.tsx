@@ -30,16 +30,17 @@ export function GameEditForm(props: Props) {
   const systemsQuery = api.systems.get.useQuery()
 
   const updateGame = api.games.update.useMutation({
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success('Game updated successfully')
-      utils.games.byId
-        .invalidate({ id: props.game.id })
-        .catch((error) => {
-          console.error('Error invalidating game cache:', error)
-          router.refresh()
-        })
-        .then(() => setIsSubmitting(false))
       utils.games.getPendingGames.invalidate().catch(console.error)
+      try {
+        await utils.games.byId.invalidate({ id: props.game.id })
+      } catch (error) {
+        console.error('Error invalidating game cache:', error)
+        router.refresh()
+      } finally {
+        setIsSubmitting(false)
+      }
     },
     onError: (error) => {
       toast.error(`Failed to update game: ${getErrorMessage(error)}`)
@@ -62,7 +63,7 @@ export function GameEditForm(props: Props) {
       bannerUrl: props.game.bannerUrl || '',
       isErotic: props.game.isErotic ?? false,
     },
-    mode: 'onChange', // Enable validation on change to track form state
+    mode: 'onChange',
   })
 
   const [systemId, gameTitle, imageUrl, boxartUrl, bannerUrl] = useWatch({

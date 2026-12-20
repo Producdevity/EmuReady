@@ -30,9 +30,6 @@ export type UpdateGpuInput = z.output<typeof UpdateGpuSchema>
 export type DeleteGpuInput = z.output<typeof DeleteGpuSchema>
 export type GetGpusByIdsInput = z.output<typeof GetGpusByIdsSchema>
 export type GpuSummary = z.output<typeof GpuSummarySchema>
-export type GpuLabelInput = Pick<GpuSummary, 'modelName'> & {
-  brand: Pick<GpuSummary['brand'], 'name'>
-}
 export type GpuDetail = z.output<typeof GpuDetailSchema>
 export type GpuListResponse = z.output<typeof GpuListResponseSchema>
 export type GpuOptionsResponse = z.output<typeof GpuOptionsResponseSchema>

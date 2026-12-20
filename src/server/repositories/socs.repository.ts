@@ -15,7 +15,6 @@ type SoCFilters = NonNullable<GetSoCsInput>
 type SoCOptionFilters = NonNullable<GetSoCOptionsInput>
 
 export class SoCsRepository extends BaseRepository {
-  // Static query shapes for this repository
   static readonly includes = {
     default: {} satisfies Prisma.SoCInclude,
     withCounts: { _count: { select: { devices: true } } } satisfies Prisma.SoCInclude,
@@ -34,7 +33,6 @@ export class SoCsRepository extends BaseRepository {
     const actualOffset = calculateOffset({ page, offset }, limit)
     const where = this.buildWhere(filters)
 
-    // Map schema sort fields to Prisma orderBy
     const orderBy: Prisma.SoCOrderByWithRelationInput =
       sortField === 'manufacturer'
         ? { manufacturer: sortDirection }
@@ -106,7 +104,6 @@ export class SoCsRepository extends BaseRepository {
   }
 
   async create(data: CreateSoCInput): Promise<SoC> {
-    // Check for duplicate name
     const exists = await this.existsByName(data.name)
     if (exists) throw ResourceError.soc.alreadyExists(data.name)
 
@@ -114,11 +111,9 @@ export class SoCsRepository extends BaseRepository {
   }
 
   async update(id: string, data: Partial<UpdateSoCInput>): Promise<SoC> {
-    // Check if SoC exists
     const soc = await this.byId(id)
     if (!soc) throw ResourceError.soc.notFound()
 
-    // Check for duplicate name if being updated
     if (data.name) {
       const exists = await this.existsByName(data.name, id)
       if (exists) throw ResourceError.soc.alreadyExists(data.name)
@@ -131,7 +126,6 @@ export class SoCsRepository extends BaseRepository {
   }
 
   async delete(id: string): Promise<void> {
-    // Check if SoC exists and has devices
     const soc = await this.prisma.soC.findUnique({
       where: { id },
       include: { _count: { select: { devices: true } } },
@@ -141,6 +135,14 @@ export class SoCsRepository extends BaseRepository {
     if (soc._count.devices > 0) throw ResourceError.soc.inUse(soc._count.devices)
 
     await this.handleDatabaseOperation(() => this.prisma.soC.delete({ where: { id } }), 'SoC')
+  }
+
+  async stats(): Promise<{ total: number; withDevices: number; withoutDevices: number }> {
+    const [withDevices, withoutDevices] = await Promise.all([
+      this.prisma.soC.count({ where: { devices: { some: {} } } }),
+      this.prisma.soC.count({ where: { devices: { none: {} } } }),
+    ])
+    return { total: withDevices + withoutDevices, withDevices, withoutDevices }
   }
 
   async count(filters: SoCFilters = {}): Promise<number> {

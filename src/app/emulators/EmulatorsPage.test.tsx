@@ -40,7 +40,7 @@ vi.mock('@/components/ui', async (importOriginal) => ({
 }))
 vi.mock('./components/EmulatorViewModal', () => ({
   default: (props: ComponentProps<typeof EmulatorViewModal>) =>
-    props.isOpen && props.emulatorData ? <div role="dialog">{props.emulatorData.name}</div> : null,
+    props.isOpen && props.emulatorData ? <dialog open>{props.emulatorData.name}</dialog> : null,
 }))
 beforeEach(() => {
   emulators = [selected]

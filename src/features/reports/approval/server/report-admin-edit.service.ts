@@ -1,44 +1,18 @@
 import { type z } from 'zod'
+import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { AppError, ResourceError } from '@/lib/errors'
 import { type UpdateListingAdminSchema } from '@/schemas/listing'
 import { type UpdatePcListingAdminSchema } from '@/schemas/pcListing'
-import { invalidateListingsSeo, invalidatePcListingsSeo } from '@/server/cache/invalidation'
-import {
-  invalidateCatalogCompatibilityCacheForDevice,
-  listingStatsCache,
-} from '@/server/utils/cache/instances'
 import { assertAnswersFit } from '@/server/utils/validate-custom-fields'
 import { getAnsweredCustomFields } from '@/utils/custom-fields'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
-import { ApprovalStatus, Role } from '@orm'
+import { ApprovalStatus } from '@orm'
+import { type PrismaClient } from '@orm/client'
 import { ApprovalTrustService } from './approval-trust.service'
 import { type ApprovalActor } from './report-approval.policy'
-import { type ReportApprovalRepository } from './report-approval.repository'
+import { ReportApprovalRepository } from './report-approval.repository'
 
 type ApprovalRecord = NonNullable<Awaited<ReturnType<ReportApprovalRepository['find']>>>
-
-async function invalidateEditedReport(
-  previous: ApprovalRecord,
-  updated: ApprovalRecord,
-): Promise<void> {
-  const reports = [previous, updated]
-  if (updated.reportType === 'handheld') {
-    listingStatsCache.delete('listing-stats')
-    const handheld = reports.filter((report) => report.reportType === 'handheld')
-    for (const deviceId of new Set(handheld.map((report) => report.deviceId))) {
-      invalidateCatalogCompatibilityCacheForDevice(deviceId)
-    }
-    const publicReports = handheld.filter((report) => report.status === ApprovalStatus.APPROVED)
-    if (publicReports.length > 0) await invalidateListingsSeo(publicReports)
-  } else {
-    listingStatsCache.delete('pc-listing-stats')
-    const publicReports = reports
-      .filter((report) => report.reportType === 'pc')
-      .filter((report) => report.status === ApprovalStatus.APPROVED)
-    if (publicReports.length > 0) await invalidatePcListingsSeo(publicReports)
-  }
-}
 
 type EditedReport = Parameters<ReportApprovalRepository['find']>[0] &
   Pick<z.output<typeof UpdateListingAdminSchema>, 'status' | 'emulatorId'> & {
@@ -55,7 +29,7 @@ async function refuseInvalidAnswers(repository: ReportApprovalRepository, report
   if (!report.customFieldValues) return
 
   const [definitions, saved] = await Promise.all([
-    repository.answerDefinitions(report.emulatorId),
+    repository.customFieldDefinitions(report.emulatorId),
     repository.savedAnswers(report),
   ])
   assertAnswersFit(definitions, report.emulatorId, report.customFieldValues, saved)
@@ -77,8 +51,6 @@ export class ReportAdminEditService {
   constructor(private readonly repository: ReportApprovalRepository) {}
 
   async updateHandheld(input: z.output<typeof UpdateListingAdminSchema>, actor: ApprovalActor) {
-    if (!hasRolePermission(actor.role, Role.MODERATOR))
-      return ResourceError.listing.requiresModeratorToUpdate()
     return this.updateReport(
       { ...input, reportId: input.id, reportType: 'handheld' },
       actor,
@@ -87,8 +59,6 @@ export class ReportAdminEditService {
   }
 
   async updatePc(input: z.output<typeof UpdatePcListingAdminSchema>, actor: ApprovalActor) {
-    if (!hasPermission(actor.permissions, PERMISSIONS.APPROVE_LISTINGS))
-      return AppError.insufficientPermissions([PERMISSIONS.APPROVE_LISTINGS])
     return this.updateReport(
       { ...input, reportId: input.id, reportType: 'pc' },
       actor,
@@ -104,10 +74,11 @@ export class ReportAdminEditService {
       previous: ApprovalRecord,
     ) => Promise<ApprovalRecord>,
   ) {
+    if (!hasPermission(actor.permissions, PERMISSIONS.APPROVE_LISTINGS))
+      return AppError.insufficientPermissions([PERMISSIONS.APPROVE_LISTINGS])
     const result = await this.repository.transaction(async (repository, trust) => {
       const previous = await repository.find(target)
-      const errors =
-        target.reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
+      const errors = ResourceError.report(target.reportType)
       if (!previous) return errors.notFound()
       if (
         previous.status !== ApprovalStatus.APPROVED &&
@@ -140,11 +111,15 @@ export class ReportAdminEditService {
       }
       return { previous, updated }
     })
-    await invalidateEditedReport(result.previous, result.updated)
+    await refreshReportCaches([result.previous, result.updated])
     return {
       id: result.updated.id,
       status: result.updated.status,
       processedAt: result.updated.processedAt,
     }
   }
+}
+
+export function createReportAdminEditService(prisma: PrismaClient): ReportAdminEditService {
+  return new ReportAdminEditService(new ReportApprovalRepository(prisma))
 }

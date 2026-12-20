@@ -1,20 +1,39 @@
 import { getDriverVersions } from '@/features/custom-fields/driver/server/driver-catalog'
 import { DriverVersionsSchema } from '@/features/custom-fields/driver/shared/driver-version.schemas'
+import {
+  CommentVotesSchema,
+  CommentVoteResultSchema,
+  CreateHandheldCommentSchema,
+  DeletedCommentSchema,
+  EditReportCommentSchema,
+  FlatCommentThreadSchema,
+  HandheldReportCommentsSchema,
+  ReportCommentIdSchema,
+  VoteReportCommentSchema,
+} from '@/features/reports/comments/shared/report-comment.schemas'
+import { LaunchConfigSchema } from '@/features/reports/config/shared/report-config.schemas'
+import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
+import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import { createGameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import {
   GameReportsPageSchema,
   GetGameReportsPageSchema,
 } from '@/features/reports/game-reports/shared/game-reports.schemas'
-import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { AppError, ResourceError } from '@/lib/errors'
 import {
-  CreateCommentSchema,
+  FeaturedHandheldReportsSchema,
+  HandheldReportDetailSchema,
+  MobileHandheldReportsPageSchema,
+} from '@/features/reports/list/shared/report-list.schemas'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
+import { DeletedReportSchema, ReportIdSchema } from '@/features/reports/shared/report.schemas'
+import {
+  ReportVoteResultSchema,
+  VoteHandheldReportSchema,
+} from '@/features/reports/votes/shared/report-vote.schemas'
+import {
   CreateListingSchema,
-  DeleteCommentSchema,
-  DeleteListingSchema,
   GetListingByIdSchema,
-  GetListingCommentsSchema,
   GetListingEmulatorConfigSchema,
   GetListingsByGameSchema,
   type GetListingsInput,
@@ -22,82 +41,50 @@ import {
   GetUserListingsSchema,
   GetUserVoteSchema,
   GetUserVotesSchema,
-  MobileDeletedCommentSchema,
   MobileListingCommentSchema,
-  ReportCommentSchema,
-  UpdateCommentSchema,
   UpdateListingSchema,
-  VoteCommentSchema,
-  VoteListingSchema,
 } from '@/schemas/mobile'
 import {
   createMobileTRPCRouter,
+  mobileCreateListingProcedure,
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
-import { flatCommentThread } from '@/server/api/utils/comment-thread'
-import { recordCommentVoted } from '@/server/notifications/events/comment-events'
-import { recordReportVoted } from '@/server/notifications/events/report-events'
-import { assertCanVoteOnReports } from '@/server/policies/report-vote.policy'
-import { CommentsRepository } from '@/server/repositories/comments.repository'
-import { ListingsRepository } from '@/server/repositories/listings.repository'
-import { ReportCommentService } from '@/server/services/report-comment.service'
-import { commentVoteChange } from '@/server/utils/comment-vote-change'
-import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
-import { isUserBanned } from '@/server/utils/query-builders'
-import { checkSpamContent } from '@/server/utils/spam-check'
-import { updateListingVoteCounts } from '@/server/utils/vote-counts'
 import {
-  handleCommentVoteTrustEffects,
-  handleListingVoteTrustEffects,
-} from '@/server/utils/vote-trust-effects'
-import { EMULATOR_CONFIG_FORMATS, findEmulatorConfigType } from '@/shared/emulator-config/formats'
-import { isModerator } from '@/utils/permissions'
-import { ApprovalStatus, type PrismaClient, type Role } from '@orm/client'
+  handheldReportComments,
+  reportConfigs,
+  reportDetails,
+  reportLists,
+  reportVotes,
+} from '@/server/api/reports-composition'
+import { ApprovalStatus, type PrismaClient } from '@orm/client'
 
-async function getListingsHelper(
-  ctx: {
-    prisma: PrismaClient
-    session?: { user?: { id: string; showNsfw?: boolean; role?: Role } } | null
-    viewerId: string | null
-  },
+function approvedReportsPage(
+  ctx: { prisma: PrismaClient; session: Parameters<typeof reportViewer>[0] },
   input: GetListingsInput,
 ) {
-  const repository = new ListingsRepository(ctx.prisma)
+  return reportLists(ctx.prisma).handheldDetailPage(
+    {
+      gameId: input?.gameIds?.[0],
+      systemIds: input?.systemIds,
+      deviceIds: input?.deviceIds,
+      socIds: input?.socIds,
+      emulatorIds: input?.emulatorIds,
+      performanceIds: input?.performanceIds,
+      search: input?.search,
+      approvalStatus: ApprovalStatus.APPROVED,
+      page: input?.page ?? 1,
+      limit: input?.limit ?? 20,
+    },
+    reportViewer(ctx.session),
+  )
+}
 
-  const {
-    page = 1,
-    limit = 20,
-    gameIds,
-    systemIds,
-    deviceIds,
-    socIds,
-    emulatorIds,
-    performanceIds,
-    search,
-  } = input ?? {}
-
-  const result = await repository.list({
-    gameId: gameIds?.[0], // Repository expects single gameId, take first if provided
-    systemIds,
-    deviceIds,
-    socIds,
-    emulatorIds,
-    performanceIds,
-    search,
-    page,
-    limit,
-    userId: ctx.viewerId ?? undefined,
-    userRole: ctx.session?.user?.role,
-    showNsfw: ctx.session?.user?.showNsfw,
-    approvalStatus: ApprovalStatus.APPROVED, // Mobile only sees approved
-  })
-
-  // Transform pagination to mobile format
-  return {
-    listings: result.listings,
-    pagination: result.pagination,
-  }
+function reportForApp(
+  ctx: { prisma: PrismaClient; session: Parameters<typeof reportViewer>[0] },
+  id: string,
+) {
+  return reportDetails(ctx.prisma).handheld(id, reportViewer(ctx.session))
 }
 
 export const mobileListingsRouter = createMobileTRPCRouter({
@@ -111,31 +98,37 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   get: mobilePublicProcedure
     .input(GetListingsSchema)
-    .query(async ({ ctx, input }) => getListingsHelper(ctx, input)),
+    .output(MobileHandheldReportsPageSchema)
+    .query(({ ctx, input }) => approvedReportsPage(ctx, input)),
 
   /**
    * Use 'get' instead - kept for backwards compatibility with Eden
    */
   getListings: mobilePublicProcedure
     .input(GetListingsSchema)
-    .query(async ({ ctx, input }) => getListingsHelper(ctx, input)),
+    .output(MobileHandheldReportsPageSchema)
+    .query(({ ctx, input }) => approvedReportsPage(ctx, input)),
 
   /**
    * Get featured listings
    */
-  featured: mobilePublicProcedure.query(async ({ ctx }) => {
-    const repository = new ListingsRepository(ctx.prisma)
-    return await repository.listFeatured(10, ctx.viewerId ?? undefined)
-  }),
+  featured: mobilePublicProcedure
+    .output(FeaturedHandheldReportsSchema)
+    .query(({ ctx }) => reportLists(ctx.prisma).bestRated(reportViewer(ctx.session), 10)),
 
   /**
    * Legacy: up to 100 full reports for a game. Kept for app 1.1.x (game screen and compatibility
    * tool); remove once the minimum supported app version uses byGamePaged.
    */
-  byGame: mobilePublicProcedure.input(GetListingsByGameSchema).query(async ({ ctx, input }) => {
-    const repository = new ListingsRepository(ctx.prisma)
-    return await repository.listByGameId(input.gameId, ctx.viewerId ?? undefined)
-  }),
+  byGame: mobilePublicProcedure
+    .input(GetListingsByGameSchema)
+    .output(MobileHandheldReportsPageSchema)
+    .query(({ ctx, input }) =>
+      reportLists(ctx.prisma).handheldDetailPage(
+        { gameId: input.gameId, approvedOrOwnPending: true, page: 1, limit: 100 },
+        reportViewer(ctx.session),
+      ),
+    ),
 
   /**
    * Get a page of a game's reports, newest first. Pass the returned nextCursor to read the next page.
@@ -143,434 +136,166 @@ export const mobileListingsRouter = createMobileTRPCRouter({
   byGamePaged: mobilePublicProcedure
     .input(GetGameReportsPageSchema)
     .output(GameReportsPageSchema)
-    .query(({ ctx, input }) => createGameReportsService(ctx.prisma).page(input, ctx.viewerId)),
+    .query(({ ctx, input }) =>
+      createGameReportsService(ctx.prisma).page(input, reportViewer(ctx.session)),
+    ),
 
   /**
    * Get listing by ID
    */
-  byId: mobilePublicProcedure.input(GetListingByIdSchema).query(async ({ ctx, input }) => {
-    const repository = new ListingsRepository(ctx.prisma)
-    const canSeeBannedUsers = ctx.session?.user ? isModerator(ctx.session.user.role) : false
-    return await repository.byIdWithAccess(input.id, ctx.viewerId ?? undefined, canSeeBannedUsers)
-  }),
+  byId: mobilePublicProcedure
+    .input(GetListingByIdSchema)
+    .output(HandheldReportDetailSchema)
+    .query(({ ctx, input }) => reportForApp(ctx, input.id)),
 
   /**
    * Get user listings
    */
-  byUser: mobileProtectedProcedure.input(GetUserListingsSchema).query(async ({ ctx, input }) => {
-    const repository = new ListingsRepository(ctx.prisma)
-    return await repository.listByUserId(input.userId, {
-      userId: ctx.session.user.id,
-      userRole: ctx.session.user.role,
-      showNsfw: ctx.session.user.showNsfw,
-    })
-  }),
+  byUser: mobileProtectedProcedure
+    .input(GetUserListingsSchema)
+    .output(MobileHandheldReportsPageSchema)
+    .query(({ ctx, input }) =>
+      reportLists(ctx.prisma).handheldDetailPage(
+        { authorId: input.userId, approvalStatus: ApprovalStatus.APPROVED, page: 1, limit: 20 },
+        reportViewer(ctx.session),
+      ),
+    ),
 
   /**
    * Create a new listing
    */
-  create: mobileProtectedProcedure.input(CreateListingSchema).mutation(async ({ ctx, input }) => {
-    const repository = new ListingsRepository(ctx.prisma)
-
-    await checkSpamContent({
-      prisma: ctx.prisma,
-      userId: ctx.session.user.id,
-      content: input.notes || '',
-      entityType: 'listing',
-    })
-
-    return await repository.create({
-      authorId: ctx.session.user.id,
-      userRole: ctx.session.user.role,
-      ...input,
-      notes: input.notes ?? null,
-    })
-  }),
+  create: mobileCreateListingProcedure
+    .input(CreateListingSchema)
+    .output(HandheldReportDetailSchema)
+    .mutation(async ({ ctx, input }) => {
+      const created = await createReportCreateService(ctx.prisma).create({
+        reportType: 'handheld',
+        author: ctx.session.user,
+        report: input,
+      })
+      return reportForApp(ctx, created.id)
+    }),
 
   /**
    * Change the performance, notes and custom fields of a report. The game, device and emulator are
    * fixed once a report exists; a request that contains them is refused.
    */
-  update: mobileProtectedProcedure.input(UpdateListingSchema).mutation(async ({ ctx, input }) => {
-    const user = ctx.session.user
-    await createReportEditService(ctx.prisma).updateHandheld(input, user)
-    return await new ListingsRepository(ctx.prisma).byIdWithAccess(
-      input.id,
-      user.id,
-      isModerator(user.role),
-    )
-  }),
+  update: mobileProtectedProcedure
+    .input(UpdateListingSchema)
+    .output(HandheldReportDetailSchema)
+    .mutation(async ({ ctx, input }) => {
+      await createReportEditService(ctx.prisma).updateHandheld(input, ctx.session.user)
+      return reportForApp(ctx, input.id)
+    }),
 
   /**
-   * Delete a listing
+   * Delete a Handheld report. Authors can delete their report only while it waits for review.
    */
-  delete: mobileProtectedProcedure.input(DeleteListingSchema).mutation(async ({ ctx, input }) => {
-    // Check if user owns the listing
-    const existing = await ctx.prisma.listing.findUnique({
-      where: { id: input.id },
-      select: { authorId: true },
-    })
-
-    if (!existing) return ResourceError.listing.notFound()
-
-    return existing.authorId !== ctx.session.user.id
-      ? ResourceError.listing.canOnlyEditOwn()
-      : await ctx.prisma.listing.delete({ where: { id: input.id } })
-  }),
+  delete: mobileProtectedProcedure
+    .input(ReportIdSchema)
+    .output(DeletedReportSchema)
+    .mutation(({ ctx, input }) =>
+      createReportDeleteService(ctx.prisma).delete(
+        { reportType: 'handheld', reportId: input.id },
+        ctx.session.user,
+      ),
+    ),
 
   /**
-   * Vote on a listing
+   * Vote on a Handheld report. Repeating the current vote removes it.
    */
-  vote: mobileProtectedProcedure.input(VoteListingSchema).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id
-    assertCanVoteOnReports({ isBanned: await isUserBanned(ctx.prisma, userId) })
-
-    const listing = await ctx.prisma.listing.findUnique({
-      where: { id: input.listingId },
-      select: { authorId: true },
-    })
-
-    if (!listing) return ResourceError.listing.notFound()
-
-    const voteResult = await ctx.prisma.$transaction(async (tx) => {
-      const existingVote = await tx.vote.findUnique({
-        where: { userId_listingId: { userId, listingId: input.listingId } },
-      })
-      await createUserBlockService(tx).assertCanVote(userId, [listing.authorId], {
-        existing: existingVote?.value ?? null,
-        next: input.value,
-      })
-
-      let result: {
-        vote:
-          | { id: string; value: boolean; userId: string; listingId: string }
-          | { id: string; value: null; removed: true }
-        action: 'created' | 'updated' | 'deleted'
-        previousValue: boolean | null
-      }
-
-      if (!existingVote) {
-        const vote = await tx.vote.create({
-          data: { value: input.value, listingId: input.listingId, userId },
-        })
-        await updateListingVoteCounts(tx, input.listingId, 'create', input.value)
-        result = { vote, action: 'created', previousValue: null }
-      } else if (existingVote.value === input.value) {
-        await tx.vote.delete({ where: { id: existingVote.id } })
-        await updateListingVoteCounts(tx, input.listingId, 'delete', undefined, existingVote.value)
-        result = {
-          vote: { id: existingVote.id, value: null, removed: true },
-          action: 'deleted',
-          previousValue: existingVote.value,
-        }
-      } else {
-        const vote = await tx.vote.update({
-          where: { id: existingVote.id },
-          data: { value: input.value },
-        })
-        await updateListingVoteCounts(
-          tx,
-          input.listingId,
-          'update',
-          input.value,
-          existingVote.value,
-        )
-        result = { vote, action: 'updated', previousValue: existingVote.value }
-      }
-
-      await handleListingVoteTrustEffects({
-        tx,
-        action: result.action,
-        currentValue: input.value,
-        previousValue: result.previousValue,
-        userId,
-        listingId: input.listingId,
-        listingType: 'handheld',
-        authorId: listing.authorId,
-      })
-      await recordReportVoted(tx, {
-        listingId: input.listingId,
-        listingType: 'handheld',
-        userId,
-        action: result.action,
-        value: input.value,
-      })
-
-      return result
-    })
-
-    return voteResult.vote
-  }),
+  vote: mobileProtectedProcedure
+    .input(VoteHandheldReportSchema)
+    .output(ReportVoteResultSchema)
+    .mutation(({ ctx, input }) =>
+      reportVotes(ctx.prisma, 'handheld').vote(
+        { reportId: input.listingId, value: input.value },
+        ctx.session.user,
+      ),
+    ),
 
   /**
    * Get user's vote on a listing
    */
-  userVote: mobileProtectedProcedure.input(GetUserVoteSchema).query(async ({ ctx, input }) => {
-    const vote = await ctx.prisma.vote.findUnique({
-      where: { userId_listingId: { userId: ctx.session.user.id, listingId: input.listingId } },
-      select: { value: true },
-    })
-
-    return vote?.value ?? null
-  }),
+  userVote: mobileProtectedProcedure
+    .input(GetUserVoteSchema)
+    .output(ReportVoteResultSchema.shape.userVote)
+    .query(({ ctx, input }) =>
+      reportVotes(ctx.prisma, 'handheld').userVote(input.listingId, ctx.session.user.id),
+    ),
 
   /**
-   * Get listing comments
+   * Get every visible comment of a Handheld report, oldest first, with parentId for nesting replies.
    */
-  comments: mobilePublicProcedure.input(GetListingCommentsSchema).query(async ({ ctx, input }) => {
-    const repository = new CommentsRepository(ctx.prisma)
-    const [thread, listing] = await Promise.all([
-      repository.listThread(input.listingId, {
-        viewerRole: ctx.session?.user?.role,
-        viewerId: ctx.viewerId ?? undefined,
-      }),
-      repository.threadPinContext(input.listingId),
-    ])
-    const comments = flatCommentThread(thread)
-
-    let pinnedComment: {
-      comment: (typeof comments)[number]
-      isReply: boolean
-      parentId: string | null
-      pinnedBy?: { id: string; name: string | null } | null
-      pinnedAt?: Date | null
-    } | null = null
-
-    if (listing?.pinnedCommentId) {
-      const matched = comments.find((comment) => comment.id === listing.pinnedCommentId)
-
-      if (matched) {
-        pinnedComment = {
-          comment: matched,
-          isReply: !!matched.parentId,
-          parentId: matched.parentId ?? null,
-          pinnedBy: listing.pinnedByUser
-            ? { id: listing.pinnedByUser.id, name: listing.pinnedByUser.name }
-            : null,
-          pinnedAt: listing.pinnedAt ?? null,
-        }
-      }
-    }
-
-    return {
-      comments,
-      _count: { comments: comments.length },
-      pinnedComment,
-    }
-  }),
+  comments: mobilePublicProcedure
+    .input(HandheldReportCommentsSchema)
+    .output(FlatCommentThreadSchema)
+    .query(({ ctx, input }) =>
+      handheldReportComments(ctx.prisma).flatThread(input.listingId, reportViewer(ctx.session)),
+    ),
 
   /**
    * Create a comment
    */
   createComment: mobileProtectedProcedure
-    .input(CreateCommentSchema)
+    .input(CreateHandheldCommentSchema)
     .output(MobileListingCommentSchema)
-    .mutation(async ({ ctx, input }) => {
-      return new ReportCommentService(ctx.prisma).createHandheld({
+    .mutation(({ ctx, input }) =>
+      handheldReportComments(ctx.prisma).create({
         reportId: input.listingId,
         content: input.content,
-        userId: ctx.session.user.id,
+        actor: ctx.session.user,
         parentId: input.parentId,
         challengeMode: 'block',
         headers: ctx.headers,
-      })
-    }),
+      }),
+    ),
 
   /**
    * Update a comment
    */
   updateComment: mobileProtectedProcedure
-    .input(UpdateCommentSchema)
+    .input(EditReportCommentSchema)
     .output(MobileListingCommentSchema)
-    .mutation(async ({ ctx, input }) => {
-      return new ReportCommentService(ctx.prisma).editHandheld({
-        ...input,
-        actor: ctx.session.user,
-      })
-    }),
+    .mutation(({ ctx, input }) =>
+      handheldReportComments(ctx.prisma).edit({ ...input, actor: ctx.session.user }),
+    ),
 
   /**
    * Delete a comment
    */
   deleteComment: mobileProtectedProcedure
-    .input(DeleteCommentSchema)
-    .output(MobileDeletedCommentSchema)
-    .mutation(async ({ ctx, input }) => {
-      return new ReportCommentService(ctx.prisma).deleteHandheld({
-        ...input,
-        actor: ctx.session.user,
-      })
-    }),
+    .input(ReportCommentIdSchema)
+    .output(DeletedCommentSchema)
+    .mutation(({ ctx, input }) =>
+      handheldReportComments(ctx.prisma).delete({ ...input, actor: ctx.session.user }),
+    ),
 
   /**
-   * Get emulator configuration for a listing
-   * Returns the configuration file content that the mobile app can use
-   * to launch the game with the correct settings
+   * The settings the app starts the game with, for a report the viewer may open.
    */
   getEmulatorConfig: mobilePublicProcedure
     .input(GetListingEmulatorConfigSchema)
-    .query(async ({ ctx, input }) => {
-      // Fetch the listing with all required data
-      const repository = new ListingsRepository(ctx.prisma)
-      const listing = await repository.findForEmulatorConfig(input.listingId)
-
-      if (!listing) return ResourceError.listing.notFound()
-      await createUserBlockService(ctx.prisma).assertReportVisible(ctx.viewerId, listing.authorId)
-
-      const configType = findEmulatorConfigType(input.emulatorType ?? listing.emulator.name)
-      if (!configType) return AppError.badRequest('Unsupported emulator type')
-
-      const configResult = generateEmulatorConfig({
-        listingId: listing.id,
-        packageName: input.packageName,
-        emulatorName: configType,
-        customFieldValues: listing.customFieldValues,
-        target: 'launch',
-      })
-
-      const format = EMULATOR_CONFIG_FORMATS[configType]
-
-      return {
-        type: configResult.type,
-        filename: `${listing.game.id}.${format.extension}`,
-        content: configResult.serialized,
-        mimeType: format.mimeType,
-        metadata: {
-          gameTitle: listing.game.title,
-          systemName: listing.game.system.name,
-          emulatorName: listing.emulator.name,
-        },
-      }
-    }),
+    .output(LaunchConfigSchema)
+    .query(({ ctx, input }) =>
+      reportConfigs(ctx.prisma, 'handheld').launchConfig(input, reportViewer(ctx.session)),
+    ),
 
   /**
-   * Vote on a comment
+   * Vote on a Handheld report comment. Repeating the current vote, or voting null, removes it.
    */
   voteComment: mobileProtectedProcedure
-    .input(VoteCommentSchema)
-    .mutation(async ({ ctx, input }) => {
-      const userId = ctx.session.user.id
-      assertCanVoteOnReports({ isBanned: await isUserBanned(ctx.prisma, userId) })
-
-      const comment = await ctx.prisma.comment.findUnique({
-        where: { id: input.commentId },
-        include: { listing: { select: { authorId: true } } },
-      })
-      if (!comment) return ResourceError.comment.notFound()
-
-      const replyChainAuthorIds = await new CommentsRepository(ctx.prisma).replyChainAuthorIds(
-        comment.listingId,
-        comment.id,
-      )
-
-      // Fetch `existingVote` inside the transaction: two concurrent votes
-      // from the same user could both read null and both attempt to insert,
-      // producing a Prisma P2002 on the second. Keeping the read and write
-      // under the same isolation avoids the race.
-      const result = await ctx.prisma.$transaction(async (tx) => {
-        const existingVote = await tx.commentVote.findUnique({
-          where: { userId_commentId: { userId, commentId: input.commentId } },
-        })
-        const change = commentVoteChange(existingVote?.value ?? null, input.value)
-        if (!change) return { message: 'No vote to remove' }
-        await createUserBlockService(tx).assertCanVote(
-          userId,
-          [comment.listing.authorId, ...replyChainAuthorIds],
-          { existing: existingVote?.value ?? null, next: input.value },
-        )
-
-        let voteResult
-        if (change.action === 'deleted') {
-          await tx.commentVote.delete({
-            where: { userId_commentId: { userId, commentId: input.commentId } },
-          })
-          voteResult = { message: 'Vote removed' }
-        } else if (change.action === 'updated') {
-          voteResult = await tx.commentVote.update({
-            where: { userId_commentId: { userId, commentId: input.commentId } },
-            data: { value: change.value },
-          })
-        } else {
-          voteResult = await tx.commentVote.create({
-            data: { userId, commentId: input.commentId, value: change.value },
-          })
-        }
-
-        const updatedComment = await tx.comment.update({
-          where: { id: input.commentId },
-          data: { score: { increment: change.scoreChange } },
-        })
-
-        await handleCommentVoteTrustEffects({
-          tx,
-          trustAction: change.trustAction,
-          newValue: change.value,
-          previousValue: existingVote?.value ?? null,
-          commentAuthorId: comment.userId,
-          voterId: userId,
-          commentId: input.commentId,
-          parentEntityId: comment.listingId,
-          listingType: 'handheld',
-          updatedScore: updatedComment.score,
-          scoreChange: change.scoreChange,
-        })
-
-        await recordCommentVoted(tx, {
-          listingType: 'handheld',
-          commentId: input.commentId,
-          userId,
-          action: change.action,
-          value: change.value,
-        })
-
-        return voteResult
-      })
-      return result
-    }),
+    .input(VoteReportCommentSchema)
+    .output(CommentVoteResultSchema)
+    .mutation(({ ctx, input }) => handheldReportComments(ctx.prisma).vote(input, ctx.session.user)),
 
   /**
    * Get user votes for multiple comments
    */
   getUserCommentVotes: mobileProtectedProcedure
     .input(GetUserVotesSchema)
-    .query(async ({ ctx, input }) => {
-      const votes = await ctx.prisma.commentVote.findMany({
-        where: { userId: ctx.session.user.id, commentId: { in: input.commentIds } },
-        select: { commentId: true, value: true },
-      })
-
-      const voteMap: Record<string, boolean | null> = {}
-      input.commentIds.forEach((id) => (voteMap[id] = null))
-      votes.forEach((vote) => (voteMap[vote.commentId] = vote.value))
-
-      return voteMap
-    }),
-
-  /**
-   * Report a comment
-   */
-  reportComment: mobileProtectedProcedure
-    .input(ReportCommentSchema)
-    .mutation(async ({ ctx, input }) => {
-      // Check if comment exists
-      const comment = await ctx.prisma.comment.findUnique({
-        where: { id: input.commentId },
-        select: { id: true },
-      })
-
-      if (!comment) return ResourceError.comment.notFound()
-
-      // For now, return a success response since we don't have CommentReport model
-      // TODO: Implement when CommentReport model is added to schema
-      return {
-        id: `report-${input.commentId}-${Date.now()}`,
-        commentId: input.commentId,
-        reportedBy: ctx.session.user.id,
-        reason: input.reason,
-        description: input.description,
-        status: 'PENDING',
-        createdAt: new Date(),
-        message: 'Report submitted successfully. Admin will review it shortly.',
-      }
-    }),
+    .output(CommentVotesSchema)
+    .query(({ ctx, input }) =>
+      handheldReportComments(ctx.prisma).votesOn(input.commentIds, ctx.session.user.id),
+    ),
 })

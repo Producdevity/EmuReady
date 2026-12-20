@@ -1,16 +1,11 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { prisma } from '@/server/db'
 import { Role } from '@orm'
-
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
-vi.unmock('@/server/db')
-vi.unmock('@orm')
-vi.unmock('@orm/client')
+import { releasesRouter } from './releases'
 
 vi.stubEnv('NEXT_PUBLIC_ENABLE_ANDROID_DOWNLOADS', 'false')
 vi.resetModules()
 
-const { prisma } = await import('@/server/db')
 const releaseFindFirst = vi.spyOn(prisma.release, 'findFirst')
 const entitlementCount = vi.spyOn(prisma.entitlement, 'count')
 const TEST_USER = {
@@ -21,8 +16,6 @@ const TEST_USER = {
   permissions: [],
   showNsfw: false,
 }
-
-const { releasesRouter } = await import('./releases')
 
 function createCaller() {
   return releasesRouter.createCaller({
@@ -44,7 +37,7 @@ describe('releases router', () => {
   })
 
   it('does not expose release metadata when Android downloads are disabled', async () => {
-    await expect(createCaller().latest({})).resolves.toBeUndefined()
+    await expect(createCaller().latest({})).resolves.toBeNull()
     expect(releaseFindFirst).not.toHaveBeenCalled()
   })
 

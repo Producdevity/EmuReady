@@ -23,22 +23,22 @@ import { useGameSearch } from './hooks/useGameSearch'
 import { extractBoxartUrl } from './utils/boxartHelpers'
 import { handleGameCreationError } from './utils/gameCreationErrors'
 import NotSignedInMessage from '../components/NotSignedInMessage'
-import type { TGDBGame } from '@/types/tgdb'
+import type { TgdbGame } from '@/schemas/tgdb'
 
 interface TGDBGameResult extends BaseGameResult {
   id: string
-  overview?: string
-  developers?: number[]
-  publishers?: number[]
-  alternates?: string[]
+  overview?: string | null
+  developers?: number[] | null
+  publishers?: number[] | null
+  alternates?: string[] | null
   boxart?: string
 }
 
-interface TGDBGameWithBoxart extends Omit<TGDBGame, 'genres'> {
+interface TGDBGameWithBoxart extends Omit<TgdbGame, 'genres'> {
   boxart?: string
   platform_name?: string
   genre_names?: string[]
-  genres?: number[]
+  genres?: number[] | null
 }
 
 function mapTGDBToBaseGame(game: TGDBGameWithBoxart): TGDBGameResult {
@@ -148,7 +148,6 @@ function TGDBSearchContent() {
 
   const handleGamePreview = useCallback(
     (game: BaseGameResult) => {
-      // Find the original TGDB game for the modal
       const tgdbGame = searchResults?.games.find((g) => g.id === game.id)
       if (tgdbGame) {
         const originalGame: TGDBGameWithBoxart = {
@@ -189,7 +188,6 @@ function TGDBSearchContent() {
           }),
         )
 
-        // Invalidate the existing games cache to ensure the new game is reflected
         await utils.games.checkExistingByNamesAndSystems.invalidate()
 
         toast.success('Game added successfully!')
@@ -262,7 +260,7 @@ function TGDBSearchContent() {
           onClose={() => setIsModalOpen(false)}
           onSelect={(game) => {
             const gameWithBoxart = { ...game, boxart: selectedGame?.boxart }
-            handleGameSelect(gameWithBoxart, currentSystemId)
+            void handleGameSelect(gameWithBoxart, currentSystemId)
           }}
           isSelecting={isSelecting}
         />

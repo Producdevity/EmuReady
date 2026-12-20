@@ -8,7 +8,12 @@ import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { validateCustomFields } from '@/server/utils/validate-custom-fields'
 import { Prisma } from '@orm/client'
-import { HANDHELD_EDIT_SELECT, PC_EDIT_SELECT } from './persistence/report-edit.prisma'
+import {
+  HANDHELD_EDIT_FORM_SELECT,
+  HANDHELD_EDIT_SELECT,
+  PC_EDIT_FORM_SELECT,
+  PC_EDIT_SELECT,
+} from './persistence/report-edit.prisma'
 
 type EditInput<Input extends { id: string }> = Pick<Input, 'id'> & Partial<Input>
 
@@ -27,6 +32,14 @@ export class ReportEditRepository extends PrismaWriteRepository<ListingType> {
 
   findPc(id: string) {
     return this.prisma.pcListing.findUnique({ where: { id }, select: PC_EDIT_SELECT })
+  }
+
+  findHandheldEditForm(id: string) {
+    return this.prisma.listing.findUnique({ where: { id }, select: HANDHELD_EDIT_FORM_SELECT })
+  }
+
+  findPcEditForm(id: string) {
+    return this.prisma.pcListing.findUnique({ where: { id }, select: PC_EDIT_FORM_SELECT })
   }
 
   // Locked, so a moderator's decision can't land between the access check and the save.
@@ -93,9 +106,7 @@ export class ReportEditRepository extends PrismaWriteRepository<ListingType> {
 
   protected translateWriteError(error: unknown, reportType: ListingType): never {
     if (isPrismaError(error, PRISMA_ERROR_CODES.RECORD_NOT_FOUND)) {
-      return reportType === 'handheld'
-        ? ResourceError.listing.notFound()
-        : ResourceError.pcListing.notFound()
+      return ResourceError.report(reportType).notFound()
     }
     throw error
   }

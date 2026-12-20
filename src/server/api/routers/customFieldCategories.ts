@@ -9,9 +9,9 @@ import {
 } from '@/schemas/customFieldCategory'
 import { createTRPCRouter, protectedProcedure, permissionProcedure } from '@/server/api/trpc'
 import { prisma } from '@/server/db'
+import { canManageEmulator } from '@/server/policies/emulator-management.policy'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
-import { Role } from '@orm/client'
 
 const manageCustomFieldsProcedure = permissionProcedure(PERMISSIONS.MANAGE_CUSTOM_FIELDS)
 
@@ -19,16 +19,14 @@ export const customFieldCategoryRouter = createTRPCRouter({
   create: manageCustomFieldsProcedure
     .input(CreateCustomFieldCategorySchema)
     .mutation(async ({ ctx, input }) => {
-      if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
-        const verifiedDeveloper = await prisma.verifiedDeveloper.findUnique({
-          where: {
-            userId_emulatorId: { userId: ctx.session.user.id, emulatorId: input.emulatorId },
-          },
-        })
-
-        if (!verifiedDeveloper) {
-          return ResourceError.customField.canOnlyManageVerified()
-        }
+      if (
+        !(await canManageEmulator(
+          ctx.session.user,
+          input.emulatorId,
+          new VerifiedDeveloperRepository(ctx.prisma),
+        ))
+      ) {
+        return ResourceError.customField.canOnlyManageVerified()
       }
 
       const existingCategory = await prisma.customFieldCategory.findUnique({
@@ -97,17 +95,14 @@ export const customFieldCategoryRouter = createTRPCRouter({
         return AppError.notFound('Category')
       }
 
-      if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
-        const verifiedDeveloper = await prisma.verifiedDeveloper.findUnique({
-          where: {
-            userId_emulatorId: {
-              userId: ctx.session.user.id,
-              emulatorId: categoryToUpdate.emulatorId,
-            },
-          },
-        })
-
-        if (!verifiedDeveloper) return ResourceError.customField.canOnlyManageVerified()
+      if (
+        !(await canManageEmulator(
+          ctx.session.user,
+          categoryToUpdate.emulatorId,
+          new VerifiedDeveloperRepository(ctx.prisma),
+        ))
+      ) {
+        return ResourceError.customField.canOnlyManageVerified()
       }
 
       if (input.name) {
@@ -146,17 +141,14 @@ export const customFieldCategoryRouter = createTRPCRouter({
         return AppError.notFound('Category')
       }
 
-      if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
-        const verifiedDeveloper = await prisma.verifiedDeveloper.findUnique({
-          where: {
-            userId_emulatorId: {
-              userId: ctx.session.user.id,
-              emulatorId: categoryToDelete.emulatorId,
-            },
-          },
-        })
-
-        if (!verifiedDeveloper) return ResourceError.customField.canOnlyManageVerified()
+      if (
+        !(await canManageEmulator(
+          ctx.session.user,
+          categoryToDelete.emulatorId,
+          new VerifiedDeveloperRepository(ctx.prisma),
+        ))
+      ) {
+        return ResourceError.customField.canOnlyManageVerified()
       }
 
       if (categoryToDelete.fields.length > 0) {
@@ -186,17 +178,14 @@ export const customFieldCategoryRouter = createTRPCRouter({
         return AppError.notFound('Category')
       }
 
-      if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
-        const verifiedDeveloper = await prisma.verifiedDeveloper.findUnique({
-          where: {
-            userId_emulatorId: {
-              userId: ctx.session.user.id,
-              emulatorId: firstCategory.emulatorId,
-            },
-          },
-        })
-
-        if (!verifiedDeveloper) return ResourceError.customField.canOnlyManageVerified()
+      if (
+        !(await canManageEmulator(
+          ctx.session.user,
+          firstCategory.emulatorId,
+          new VerifiedDeveloperRepository(ctx.prisma),
+        ))
+      ) {
+        return ResourceError.customField.canOnlyManageVerified()
       }
 
       await prisma.$transaction(

@@ -1,8 +1,3 @@
-/**
- * Type-safe time conversion utilities
- * Converts time units to milliseconds
- */
-
 export const ms = {
   seconds: (n: number): number => n * 1000,
   minutes: (n: number): number => n * 60 * 1000,
@@ -22,6 +17,4 @@ export const TIME_CONSTANTS = {
   TWELVE_HOURS: ms.hours(12),
   ONE_DAY: ms.days(1),
   ONE_WEEK: ms.weeks(1),
-  ONE_MONTH: ms.days(30), // Approximate
-  ONE_YEAR: ms.days(365), // Approximate
 } as const

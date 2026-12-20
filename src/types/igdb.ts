@@ -1,128 +1,42 @@
-export interface IGDBCover {
-  id: number
-  game?: number
-  height: number
-  width: number
-  image_id: string
-  url: string
-  checksum?: string
-  animated?: boolean
-}
+import { z } from 'zod'
 
-export interface IGDBArtwork {
-  id: number
-  game?: number
-  height: number
-  width: number
-  image_id: string
-  url: string
-  checksum?: string
-}
+const IGDBImageSchema = z.object({
+  id: z.number(),
+  height: z.number(),
+  width: z.number(),
+  image_id: z.string(),
+  url: z.string(),
+})
 
-export interface IGDBScreenshot {
-  id: number
-  game?: number
-  height: number
-  width: number
-  image_id: string
-  url: string
-  checksum?: string
-}
+export const IGDBPlatformSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  abbreviation: z.string().optional(),
+  category: z.number().optional(),
+})
 
-export interface IGDBPlatform {
-  id: number
-  abbreviation?: string
-  alternative_name?: string
-  category?: number
-  created_at?: number
-  generation?: number
-  name: string
-  platform_logo?: number
-  slug?: string
-  summary?: string
-  updated_at?: number
-  url?: string
-  versions?: number[]
-  websites?: number[]
-}
+const IGDBNamedResourceSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+})
 
-export interface IGDBGenre {
-  id: number
-  created_at?: number
-  name: string
-  slug?: string
-  updated_at?: number
-  url?: string
-}
+export const IGDBGameSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  summary: z.string().optional(),
+  storyline: z.string().optional(),
+  first_release_date: z.number().optional(),
+  category: z.number().optional(),
+  cover: IGDBImageSchema.optional(),
+  artworks: z.array(IGDBImageSchema).optional(),
+  screenshots: z.array(IGDBImageSchema).optional(),
+  platforms: z.array(IGDBPlatformSchema).optional(),
+  genres: z.array(IGDBNamedResourceSchema).optional(),
+  themes: z.array(IGDBNamedResourceSchema).optional(),
+})
 
-export interface IGDBTheme {
-  id: number
-  created_at?: number
-  name: string
-  slug?: string
-  updated_at?: number
-  url?: string
-}
-
-export interface IGDBGame {
-  id: number
-  age_ratings?: number[]
-  aggregated_rating?: number
-  aggregated_rating_count?: number
-  alternative_names?: string[]
-  artworks?: IGDBArtwork[]
-  bundles?: number[]
-  category?: number
-  checksum?: string
-  collection?: number
-  cover?: IGDBCover
-  created_at?: number
-  dlcs?: number[]
-  expanded_games?: number[]
-  expansions?: number[]
-  external_games?: number[]
-  first_release_date?: number
-  follows?: number
-  forks?: number[]
-  franchise?: number
-  franchises?: number[]
-  game_engines?: number[]
-  game_localizations?: number[]
-  game_modes?: number[]
-  genres?: IGDBGenre[]
-  hypes?: number
-  involved_companies?: number[]
-  keywords?: number[]
-  language_supports?: number[]
-  multiplayer_modes?: number[]
-  name: string
-  parent_game?: number
-  platforms?: IGDBPlatform[]
-  player_perspectives?: number[]
-  ports?: number[]
-  rating?: number
-  rating_count?: number
-  release_dates?: number[]
-  remakes?: number[]
-  remasters?: number[]
-  screenshots?: IGDBScreenshot[]
-  similar_games?: number[]
-  slug?: string
-  standalone_expansions?: number[]
-  status?: number
-  storyline?: string
-  summary?: string
-  tags?: number[]
-  themes?: IGDBTheme[]
-  total_rating?: number
-  total_rating_count?: number
-  updated_at?: number
-  url?: string
-  version_parent?: number
-  version_title?: string
-  videos?: number[]
-  websites?: number[]
-}
+export type IGDBPlatform = z.infer<typeof IGDBPlatformSchema>
+export type IGDBGame = z.infer<typeof IGDBGameSchema>
 
 export interface IGDBSearchResponse {
   games: IGDBGame[]

@@ -11,6 +11,7 @@ import {
   manageEmulatorVerifiedDevelopersProcedure,
   protectedProcedure,
 } from '@/server/api/trpc'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { paginate } from '@/server/utils/pagination'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role, Prisma } from '@orm/client'
@@ -31,7 +32,6 @@ export const verifiedDevelopersRouter = createTRPCRouter({
         ...(emulatorFilter && { emulatorId: emulatorFilter }),
       }
 
-      // Add search functionality
       if (search && search.trim().length > 0) {
         const searchTerm = search.trim()
         where.OR = [
@@ -90,7 +90,6 @@ export const verifiedDevelopersRouter = createTRPCRouter({
 
       if (!user) return ResourceError.user.notFound()
 
-      // Check if user has DEVELOPER role or higher
       if (!hasRolePermission(user.role, Role.DEVELOPER)) {
         return ResourceError.verifiedDeveloper.userMustBeDeveloper(
           user.name || user.email,
@@ -154,18 +153,9 @@ export const verifiedDevelopersRouter = createTRPCRouter({
 
   isVerifiedDeveloper: protectedProcedure
     .input(IsVerifiedDeveloperSchema)
-    .query(async ({ ctx, input }) => {
-      const verifiedDeveloper = await ctx.prisma.verifiedDeveloper.findUnique({
-        where: {
-          userId_emulatorId: {
-            userId: input.userId,
-            emulatorId: input.emulatorId,
-          },
-        },
-      })
-
-      return !!verifiedDeveloper
-    }),
+    .query(({ ctx, input }) =>
+      new VerifiedDeveloperRepository(ctx.prisma).isVerified(input.userId, input.emulatorId),
+    ),
 
   getMyVerifiedEmulators: protectedProcedure.query(async ({ ctx }) => {
     const verifiedDevelopers = await ctx.prisma.verifiedDeveloper.findMany({
@@ -206,7 +196,6 @@ export const verifiedDevelopersRouter = createTRPCRouter({
 
       if (!emulator) return ResourceError.emulator.notFound()
 
-      // Check if this would create a duplicate (different emulator for same user)
       if (emulatorId !== verifiedDeveloper.emulatorId) {
         const existing = await ctx.prisma.verifiedDeveloper.findUnique({
           where: {

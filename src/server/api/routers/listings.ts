@@ -4,10 +4,8 @@ import { commentsRouter } from './listings/comments'
 import { coreRouter } from './listings/core'
 
 export const listingsRouter = createTRPCRouter({
-  // Core listing operations
   ...coreRouter._def.procedures,
 
-  // Comment operations
   createComment: commentsRouter.create,
   getSortedComments: commentsRouter.getSorted,
   editComment: commentsRouter.edit,
@@ -16,7 +14,6 @@ export const listingsRouter = createTRPCRouter({
   pinComment: commentsRouter.pinComment,
   unpinComment: commentsRouter.unpinComment,
 
-  // Admin operations
   moderatorInfo: adminRouter.moderatorInfo,
   getPending: adminRouter.getPending,
   approveListing: adminRouter.approve,
@@ -28,10 +25,8 @@ export const listingsRouter = createTRPCRouter({
   autoRejectRiskyListings: adminRouter.autoRejectRisky,
   getProcessed: adminRouter.getProcessed,
   overrideApprovalStatus: adminRouter.overrideStatus,
-  delete: adminRouter.delete,
   stats: adminRouter.stats,
 
-  // Super admin operations for listing management
   getAllListings: adminRouter.get,
   getForEdit: adminRouter.getForEdit,
   updateListingAdmin: adminRouter.updateListing,

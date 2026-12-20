@@ -3,40 +3,18 @@ import { Role } from '@orm'
 import {
   hasPermission,
   hasAllPermissions,
-  hasPermissionInContext,
   roleIncludesRole,
   PERMISSIONS,
   type PermissionKey,
   canBanUser,
 } from './permission-system'
-import type { TRPCContext } from '@/server/api/trpc'
-import type { PrismaClient } from '@orm/client'
 
 describe('Permission System', () => {
-  // Test data setup
   const mockPermissions: PermissionKey[] = [
     PERMISSIONS.CREATE_LISTING,
     PERMISSIONS.EDIT_OWN_COMMENT,
     PERMISSIONS.VIEW_STATISTICS,
   ]
-
-  const createMockContext = (permissions?: string[] | null, role?: Role): TRPCContext => ({
-    session:
-      permissions !== undefined
-        ? {
-            user: {
-              id: 'test-user-id',
-              email: 'test@example.com',
-              name: 'Test User',
-              role: role || Role.USER,
-              permissions: permissions || [],
-              showNsfw: false,
-            },
-          }
-        : null,
-    prisma: {} as PrismaClient,
-    headers: {} as Headers,
-  })
 
   describe('hasPermission', () => {
     describe('happy paths', () => {
@@ -127,30 +105,6 @@ describe('Permission System', () => {
     })
   })
 
-  describe('Context-aware permission functions', () => {
-    describe('hasPermissionInContext', () => {
-      it('should return true when user has permission in context', () => {
-        const ctx = createMockContext(mockPermissions)
-        expect(hasPermissionInContext(ctx, PERMISSIONS.CREATE_LISTING)).toBe(true)
-      })
-
-      it('should return false when user lacks permission in context', () => {
-        const ctx = createMockContext(mockPermissions)
-        expect(hasPermissionInContext(ctx, PERMISSIONS.MANAGE_USERS)).toBe(false)
-      })
-
-      it('should return false when session is null', () => {
-        const ctx = createMockContext()
-        expect(hasPermissionInContext(ctx, PERMISSIONS.CREATE_LISTING)).toBe(false)
-      })
-
-      it('should return false when permissions are null in session', () => {
-        const ctx = createMockContext(null)
-        expect(hasPermissionInContext(ctx, PERMISSIONS.CREATE_LISTING)).toBe(false)
-      })
-    })
-  })
-
   describe('roleIncludesRole', () => {
     describe('happy paths', () => {
       it('should return true for same role comparison', () => {
@@ -168,22 +122,13 @@ describe('Permission System', () => {
       })
 
       it('should respect the complete hierarchy', () => {
-        // SUPER_ADMIN can do everything
         expect(roleIncludesRole(Role.SUPER_ADMIN, Role.USER)).toBe(true)
         expect(roleIncludesRole(Role.SUPER_ADMIN, Role.AUTHOR)).toBe(true)
         expect(roleIncludesRole(Role.SUPER_ADMIN, Role.DEVELOPER)).toBe(true)
         expect(roleIncludesRole(Role.SUPER_ADMIN, Role.MODERATOR)).toBe(true)
         expect(roleIncludesRole(Role.SUPER_ADMIN, Role.ADMIN)).toBe(true)
 
-        // MODERATOR can act as USER, AUTHOR, DEVELOPER
-        const result = roleIncludesRole(Role.MODERATOR, Role.USER)
-        if (!result) {
-          console.log('Debug - Role.MODERATOR:', Role.MODERATOR)
-          console.log('Debug - Role.USER:', Role.USER)
-          console.log('Debug - typeof Role.MODERATOR:', typeof Role.MODERATOR)
-          console.log('Debug - typeof Role.USER:', typeof Role.USER)
-        }
-        expect(result).toBe(true)
+        expect(roleIncludesRole(Role.MODERATOR, Role.USER)).toBe(true)
         expect(roleIncludesRole(Role.MODERATOR, Role.AUTHOR)).toBe(true)
         expect(roleIncludesRole(Role.MODERATOR, Role.DEVELOPER)).toBe(true)
       })
@@ -204,14 +149,12 @@ describe('Permission System', () => {
       })
 
       it('should handle all role transitions correctly', () => {
-        // USER cannot act as any higher role
         expect(roleIncludesRole(Role.USER, Role.AUTHOR)).toBe(false)
         expect(roleIncludesRole(Role.USER, Role.DEVELOPER)).toBe(false)
         expect(roleIncludesRole(Role.USER, Role.MODERATOR)).toBe(false)
         expect(roleIncludesRole(Role.USER, Role.ADMIN)).toBe(false)
         expect(roleIncludesRole(Role.USER, Role.SUPER_ADMIN)).toBe(false)
 
-        // AUTHOR can only act as USER
         expect(roleIncludesRole(Role.AUTHOR, Role.USER)).toBe(true)
         expect(roleIncludesRole(Role.AUTHOR, Role.DEVELOPER)).toBe(false)
         expect(roleIncludesRole(Role.AUTHOR, Role.MODERATOR)).toBe(false)

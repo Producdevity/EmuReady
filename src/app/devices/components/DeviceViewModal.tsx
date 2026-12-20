@@ -20,30 +20,30 @@ function DeviceViewModal(props: Props) {
   return (
     <Modal isOpen={props.isOpen} onClose={props.onClose} title="Device Details" size="md">
       <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-4">
+        <dl className="grid grid-cols-1 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Brand
-            </label>
-            <div className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
+            </dt>
+            <dd className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
               {props.deviceData.brand.name}
-            </div>
+            </dd>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Model Name
-            </label>
-            <div className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
+            </dt>
+            <dd className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
               {props.deviceData.modelName}
-            </div>
+            </dd>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               System on Chip (SoC)
-            </label>
-            <div className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
+            </dt>
+            <dd className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
               {props.deviceData.soc ? (
                 <div>
                   <div className="font-medium">{props.deviceData.soc.name}</div>
@@ -66,14 +66,14 @@ function DeviceViewModal(props: Props) {
               ) : (
                 'Not specified'
               )}
-            </div>
+            </dd>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <dt className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Compatibility Reports
-            </label>
-            <div className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
+            </dt>
+            <dd className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
               <span>
                 {formatCountLabel('compatibility report', props.deviceData._count?.listings ?? 0)}
               </span>
@@ -88,9 +88,9 @@ function DeviceViewModal(props: Props) {
                   </Link>
                 </div>
               )}
-            </div>
+            </dd>
           </div>
-        </div>
+        </dl>
 
         <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
           <RetroCatalogButton

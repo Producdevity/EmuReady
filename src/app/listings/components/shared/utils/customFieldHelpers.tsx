@@ -18,7 +18,7 @@ interface CustomFieldDefinition {
   rangeDecimals?: number | null
 }
 
-export function transformFieldDefinition(
+function transformFieldDefinition(
   fieldDef: CustomFieldDefinition,
 ): CustomFieldDefinitionWithOptions {
   return {
@@ -32,7 +32,7 @@ export function transformFieldDefinition(
   }
 }
 
-export function getFieldErrorMessage(fieldError: unknown): string | undefined {
+function getFieldErrorMessage(fieldError: unknown): string | undefined {
   return typeof fieldError === 'string'
     ? fieldError
     : fieldError && typeof fieldError === 'object' && 'message' in fieldError

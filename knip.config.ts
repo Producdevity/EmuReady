@@ -1,0 +1,21 @@
+import type { KnipConfig } from 'knip'
+
+const config: KnipConfig = {
+  entry: [
+    'prisma/seed-permissions.ts', // run through the db:seed:permissions wrapper script
+    'prisma/seeders/hardware/export.ts', // run by hand against production, see its header
+  ],
+  ignore: [
+    'public/sw.js', // generated service worker
+    'tests/auth.setup.ts', // Playwright setup project
+    'src/components/listings/AuthorDisplay.tsx', // EMU-180
+  ],
+  ignoreIssues: {
+    'src/types/igdb.ts': ['enumMembers'], // IGDB's game type values
+  },
+  ignoreDependencies: [
+    'dotenv-cli', // `dotenv` binary used by scripts/db-cmd.sh
+  ],
+}
+
+export default config

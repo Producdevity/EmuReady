@@ -29,10 +29,6 @@ import { userBansRouter } from './userBans'
 import { verifiedDevelopersRouter } from './verifiedDevelopers'
 import { voteInvestigationRouter } from './voteInvestigation'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const models = vi.hoisted(() => ({
   deviceBrand: { findMany: vi.fn(), count: vi.fn() },
   emulator: { findMany: vi.fn(), count: vi.fn() },
@@ -257,21 +253,17 @@ describe('legacy pagination forwarding', () => {
     },
   )
 
-  it.each(['handheld', 'pc'])(
-    'preserves normal %s pending page-zero normalization and reverse take',
-    async (variant) => {
-      const query = variant === 'handheld' ? handheld.getPending : pc.getPending
-      const model = variant === 'handheld' ? models.listing : models.pcListing
-      await query({ page: 0, limit: 20 })
-      expect(model.findMany).toHaveBeenLastCalledWith(
-        expect.objectContaining({ skip: 0, take: 20 }),
-      )
-      await query({ page: 1, limit: -5 })
-      expect(model.findMany).toHaveBeenLastCalledWith(
-        expect.objectContaining({ skip: -0, take: -5 }),
-      )
-    },
-  )
+  it.each(['handheld', 'pc'])('rejects non-positive %s pending page and limit', async (variant) => {
+    const query = variant === 'handheld' ? handheld.getPending : pc.getPending
+    for (const input of [
+      { page: 0, limit: 20 },
+      { page: 1, limit: -5 },
+      { page: 1, limit: 0 },
+    ]) {
+      await expect(query(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    }
+    expectNoDatabaseCalls()
+  })
 
   it('preserves brand defaults, large safe values and reverse take', async () => {
     await brands.get()
@@ -288,16 +280,8 @@ describe('legacy pagination forwarding', () => {
     )
   })
 
-  it('preserves effective offset precedence and page-zero normalization for emulators', async () => {
+  it('lets page win over offset for emulators', async () => {
     await emulators.get({ offset: 7, page: 2, limit: 5 })
-    expect(models.emulator.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ skip: 5, take: 5 }),
-    )
-    await emulators.get({ offset: 7, page: 0, limit: 5 })
-    expect(models.emulator.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ skip: 7, take: 5 }),
-    )
-    await emulators.get({ offset: -7, page: 2, limit: 5 })
     expect(models.emulator.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({ skip: 5, take: 5 }),
     )
@@ -305,10 +289,17 @@ describe('legacy pagination forwarding', () => {
     expect(models.emulator.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({ skip: 2_147_483_648, take: 5 }),
     )
-    await emulators.get({ page: 1, limit: -5 })
-    expect(models.emulator.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ skip: -0, take: -5 }),
-    )
+  })
+
+  it.each([
+    { page: 0, limit: 5 },
+    { offset: -7, page: 2, limit: 5 },
+    { page: 1, limit: -5 },
+    { page: 1, limit: 0 },
+    { page: 1, limit: 101 },
+  ])('rejects emulator pagination outside its bounds: %o', async (input) => {
+    await expect(emulators.get(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    expectNoDatabaseCalls()
   })
 
   it.each([1.5, -1, Number.MAX_SAFE_INTEGER + 1])(
@@ -333,16 +324,13 @@ describe('legacy pagination forwarding', () => {
   })
 
   it.each(['handheld', 'pc'])(
-    'validates the direct %s processed offset including page zero',
+    'rejects non-positive %s processed page and limit',
     async (variant) => {
       const query = variant === 'handheld' ? handheld.getProcessed : pc.getProcessed
       await expect(query({ page: 0, limit: 20 })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
       expectNoDatabaseCalls()
-      await query({ page: 0, limit: 0 })
-      const model = variant === 'handheld' ? models.listing : models.pcListing
-      expect(model.findMany).toHaveBeenLastCalledWith(
-        expect.objectContaining({ skip: -0, take: 0 }),
-      )
+      await expect(query({ page: 1, limit: 0 })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+      expectNoDatabaseCalls()
       expect(
         (variant === 'handheld' ? GetProcessedSchema : GetProcessedPcSchema).parse({}),
       ).toMatchObject({ page: 1, limit: 10 })

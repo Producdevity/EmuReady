@@ -2,7 +2,7 @@ import { AppError } from '@/lib/errors'
 import { hasPermission, type PermissionKey } from '@/utils/permission-system'
 import { type Role } from '@orm/client'
 
-export type AnonymousActor = {
+type AnonymousActor = {
   type: 'anonymous'
 }
 

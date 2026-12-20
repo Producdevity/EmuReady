@@ -52,11 +52,11 @@ export const TRUST_ACTIONS = {
     description: `Comment received significant upvotes (${HELPFUL_COMMENT_THRESHOLD}+ threshold)`,
   },
   [TrustAction.ADMIN_ADJUSTMENT_POSITIVE]: {
-    weight: 0, // Dynamic weight set by admin
+    weight: 0,
     description: 'Administrative trust score increase',
   },
   [TrustAction.ADMIN_ADJUSTMENT_NEGATIVE]: {
-    weight: 0, // Dynamic weight set by admin
+    weight: 0,
     description: 'Administrative trust score decrease',
   },
   [TrustAction.VOTE_NULLIFICATION_REVERSAL]: {
@@ -69,7 +69,7 @@ export const TRUST_ACTIONS = {
   },
 } as const
 
-// TODO: come up with better names
+// TODO(EMU-149): level names are not final.
 export const TRUST_LEVELS = [
   { name: 'Newcomer', minScore: 0 },
   { name: 'Contributor', minScore: 100 },
@@ -84,19 +84,14 @@ export type TrustLevel = (typeof TRUST_LEVELS)[number]
 export const TRUST_CONFIG = {
   HELPFUL_COMMENT_THRESHOLD,
 
-  // Minimum account age (in days) to be eligible for monthly active bonus
-  MIN_ACCOUNT_AGE_FOR_BONUS: 30,
+  MIN_ACCOUNT_AGE_DAYS_FOR_BONUS: 30,
 
-  // Maximum days since last activity to be considered active
   MAX_DAYS_INACTIVE_FOR_BONUS: 30,
 
-  // Minimum trust level required for auto-approval
   AUTO_APPROVAL_MIN_LEVEL: 'Trusted',
 
-  // Maximum trust actions per user per day to prevent abuse
   MAX_ACTIONS_PER_USER_PER_DAY: 50,
 
-  // Rate limiting for voting actions
   VOTE_RATE_LIMIT: {
     windowMs: ms.minutes(1),
     maxVotes: 10,
@@ -113,12 +108,12 @@ export function getNextTrustLevel(currentScore: number): TrustLevel | null {
   const currentLevel = getTrustLevel(currentScore)
   const currentIndex = TRUST_LEVELS.findIndex((level) => level.name === currentLevel.name)
 
-  return currentIndex < TRUST_LEVELS.length - 1 ? TRUST_LEVELS[currentIndex + 1] : null // Already at max level
+  return currentIndex < TRUST_LEVELS.length - 1 ? TRUST_LEVELS[currentIndex + 1] : null
 }
 
 export function getProgressToNextLevel(currentScore: number): number {
   const nextLevel = getNextTrustLevel(currentScore)
-  if (!nextLevel) return 1 // Already at max level
+  if (!nextLevel) return 1
 
   const currentLevel = getTrustLevel(currentScore)
   const progressRange = nextLevel.minScore - currentLevel.minScore

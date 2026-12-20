@@ -58,7 +58,9 @@ describe('useSearchTracking', () => {
 
     act(() => result.current('mario'))
     unmount()
-    act(() => vi.advanceTimersByTime(1500))
+    act(() => {
+      vi.advanceTimersByTime(1500)
+    })
 
     expect(gtag).not.toHaveBeenCalled()
   })

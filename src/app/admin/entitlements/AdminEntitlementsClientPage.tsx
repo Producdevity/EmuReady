@@ -77,7 +77,6 @@ export default function AdminEntitlementsClientPage() {
     storageKey: storageKeys.columnVisibility.adminEntitlements,
   })
 
-  // Filters
   const source = table.additionalParams?.source || ''
   const status = table.additionalParams?.status || ''
 

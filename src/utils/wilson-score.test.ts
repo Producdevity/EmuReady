@@ -55,7 +55,6 @@ describe('calculateWilsonScore', () => {
         calculateWilsonScore(50, 0),
       ]
 
-      // Each score should be higher than the previous
       for (let i = 1; i < scores.length; i++) {
         expect(scores[i]).toBeGreaterThan(scores[i - 1])
       }
@@ -71,7 +70,6 @@ describe('calculateWilsonScore', () => {
         calculateWilsonScore(0, 50),
       ]
 
-      // Each score should be lower than the previous
       for (let i = 1; i < scores.length; i++) {
         expect(scores[i]).toBeLessThan(scores[i - 1])
       }
@@ -97,7 +95,6 @@ describe('calculateWilsonScore', () => {
 
       const sorted = [...withScores].sort((a, b) => b.score - a.score)
 
-      // Expected order: 10 upvotes, 2 upvotes, 75% up, 1 upvote, 50/50, No votes, 1 down
       expect(sorted[0].name).toBe('10 upvotes')
       expect(sorted[1].name).toBe('2 upvotes')
       expect(sorted[2].name).toBe('1 upvote')

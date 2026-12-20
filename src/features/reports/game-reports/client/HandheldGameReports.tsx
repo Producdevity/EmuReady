@@ -10,6 +10,7 @@ import { CACHE_DURATIONS } from '@/data/constants'
 import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { brandedName } from '@/utils/hardware-label'
 import { formatCountLabel } from '@/utils/text'
 import {
   deviceFacetOptions,
@@ -20,7 +21,6 @@ import {
 import { GameReportsResults } from './GameReportsResults'
 import { GameReportsTable } from './GameReportsTable'
 import { handheldReportsInput, type GameReportsState } from './useGameReportsState'
-import { brandedName } from '../shared/game-report-hardware'
 import type { GameReportFacets } from '../shared/game-report-list.schemas'
 
 interface Props {
@@ -31,7 +31,6 @@ interface Props {
   onPageChange: (page: number) => void
 }
 
-/** Handheld filter controller: applies a change, then sends `filter_change` once. */
 export function HandheldGameReports(props: Props) {
   const state = props.state
   const deviceOptions = useMemo(() => deviceFacetOptions(props.facets.devices), [props.facets])

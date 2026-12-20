@@ -16,7 +16,6 @@ export default function AccountPage() {
     )
   }
 
-  // Show account management options for both signed in and signed out users
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4">
       <div className="max-w-md w-full space-y-8 text-center">
@@ -55,7 +54,6 @@ export default function AccountPage() {
               <button
                 onClick={() => {
                   openUserProfile()
-                  // Navigate to security tab for deletion
                 }}
                 className="w-full px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition-colors"
               >

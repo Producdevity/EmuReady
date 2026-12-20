@@ -14,10 +14,6 @@ import { mobilePcListingsRouter } from './pcListings'
 import { mobilePcPresetsRouter } from './pcPresets'
 import type { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const db = vi.hoisted(() => ({
   game: { findMany: vi.fn(), count: vi.fn() },
   listing: { findMany: vi.fn(), count: vi.fn() },

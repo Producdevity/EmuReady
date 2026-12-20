@@ -1,6 +1,6 @@
 import { Prisma } from '@orm'
 
-export const TEMPLATE_FIELD_SELECT = {
+const TEMPLATE_FIELD_SELECT = {
   id: true,
   name: true,
   label: true,

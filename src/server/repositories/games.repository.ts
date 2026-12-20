@@ -1,10 +1,12 @@
 import { PAGINATION } from '@/data/constants'
+import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { hasRolePermission } from '@/utils/permissions'
 import { normalizeString } from '@/utils/text'
 import { Prisma, ApprovalStatus, Role } from '@orm/client'
+import { findGameIdsBySteamLookup } from '@orm/sql'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
 
@@ -17,13 +19,11 @@ function hasSteamAppId(metadata: unknown): metadata is { steamAppId: string } {
   )
 }
 
-// Repository filters that match the schema plus internal fields
 export interface GameFilters {
   systemId?: string | null
   search?: string | null
   status?: ApprovalStatus | null
   submittedBy?: string | null
-  hideGamesWithNoListings?: boolean | null
   listingFilter?: 'all' | 'withListings' | 'noListings' | null
   limit?: number | null
   offset?: number | null
@@ -36,15 +36,9 @@ export interface GameFilters {
 }
 
 export class GamesRepository extends BaseRepository {
-  // Static query shapes for this repository
   static readonly includes = {
     minimal: {
       system: { select: { id: true, name: true } },
-    } satisfies Prisma.GameInclude,
-
-    full: {
-      system: { include: { emulators: true } },
-      submitter: { select: { id: true, name: true } },
     } satisfies Prisma.GameInclude,
   } as const
 
@@ -110,8 +104,38 @@ export class GamesRepository extends BaseRepository {
       approvedAt: true,
       createdAt: true,
       system: { select: { id: true, name: true } },
-      submitter: { select: { id: true, name: true, email: true } },
+      submitter: { select: { id: true, name: true } },
       _count: { select: { listings: true, pcListings: true } },
+    } satisfies Prisma.GameSelect,
+
+    details: {
+      id: true,
+      title: true,
+      normalizedTitle: true,
+      systemId: true,
+      imageUrl: true,
+      boxartUrl: true,
+      bannerUrl: true,
+      tgdbGameId: true,
+      metadata: true,
+      isErotic: true,
+      ageRating: true,
+      status: true,
+      submittedBy: true,
+      submittedAt: true,
+      approvedBy: true,
+      approvedAt: true,
+      createdAt: true,
+      system: {
+        select: {
+          id: true,
+          name: true,
+          key: true,
+          tgdbPlatformId: true,
+          emulators: { select: { id: true, name: true } },
+        },
+      },
+      submitter: { select: { id: true, name: true } },
     } satisfies Prisma.GameSelect,
 
     mobile: {
@@ -136,9 +160,6 @@ export class GamesRepository extends BaseRepository {
       },
     } satisfies Prisma.GameSelect,
   } as const
-
-  // Type aliases for cleaner method signatures - using proper type declarations
-  // These are compile-time only types, not runtime values
 
   async list(filters: GameFilters = {}): Promise<{
     games: (
@@ -201,7 +222,7 @@ export class GamesRepository extends BaseRepository {
     const where: Prisma.GameWhereInput = {
       status: ApprovalStatus.APPROVED,
       ...(systemId && { systemId }),
-      ...(!showNsfw && { isErotic: false }),
+      ...adultGamesWhere(showNsfw),
     }
 
     if (search?.trim()) {
@@ -246,7 +267,7 @@ export class GamesRepository extends BaseRepository {
   ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]> {
     const where: Prisma.GameWhereInput = {
       status: ApprovalStatus.APPROVED,
-      ...(!showNsfw && { isErotic: false }),
+      ...adultGamesWhere(showNsfw),
     }
 
     return this.prisma.game.findMany({
@@ -263,7 +284,7 @@ export class GamesRepository extends BaseRepository {
   ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]> {
     const where: Prisma.GameWhereInput = {
       status: ApprovalStatus.APPROVED,
-      ...(!showNsfw && { isErotic: false }),
+      ...adultGamesWhere(showNsfw),
     }
 
     if (query?.trim()) {
@@ -288,17 +309,18 @@ export class GamesRepository extends BaseRepository {
 
   async byIdMobile(
     id: string,
+    showAdultGames: boolean,
   ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }> | null> {
-    return this.prisma.game.findUnique({
-      where: { id },
+    return this.prisma.game.findFirst({
+      where: { id, ...adultGamesWhere(showAdultGames) },
       select: GamesRepository.selects.mobile,
     })
   }
 
   async byId(
     id: string,
-  ): Promise<Prisma.GameGetPayload<{ include: typeof GamesRepository.includes.full }> | null> {
-    return this.prisma.game.findUnique({ where: { id }, include: GamesRepository.includes.full })
+  ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.details }> | null> {
+    return this.prisma.game.findUnique({ where: { id }, select: GamesRepository.selects.details })
   }
 
   async exists(title: string, systemId: string): Promise<boolean> {
@@ -312,7 +334,7 @@ export class GamesRepository extends BaseRepository {
     return this.handleDatabaseOperation(
       () =>
         this.prisma.game.create({
-          data,
+          data: { ...data, normalizedTitle: normalizeString(data.title) },
           include: GamesRepository.includes.minimal,
         }),
       'Game',
@@ -327,7 +349,10 @@ export class GamesRepository extends BaseRepository {
       () =>
         this.prisma.game.update({
           where: { id },
-          data,
+          data: {
+            ...data,
+            ...(typeof data.title === 'string' && { normalizedTitle: normalizeString(data.title) }),
+          },
           include: GamesRepository.includes.minimal,
         }),
       'Game',
@@ -359,50 +384,43 @@ export class GamesRepository extends BaseRepository {
   }
 
   private buildWhereClause(filters: GameFilters): Prisma.GameWhereInput {
-    const { systemId, search, status, submittedBy, listingFilter, userRole, userId } = filters
+    const { systemId, search, status, submittedBy, listingFilter, userRole, userId, showNsfw } =
+      filters
+    const conditions: Prisma.GameWhereInput[] = [adultGamesWhere(showNsfw)]
 
-    const where: Prisma.GameWhereInput = {}
+    if (systemId) conditions.push({ systemId })
 
-    if (systemId) where.systemId = systemId
-
-    // Handle listing filter (consider both handheld and PC listings)
     if (listingFilter === 'withListings') {
-      where.OR = [{ listings: { some: {} } }, { pcListings: { some: {} } }]
+      conditions.push({ OR: [{ listings: { some: {} } }, { pcListings: { some: {} } }] })
     } else if (listingFilter === 'noListings') {
-      where.AND = [{ listings: { none: {} } }, { pcListings: { none: {} } }]
+      conditions.push({ listings: { none: {} } }, { pcListings: { none: {} } })
     }
 
-    // Handle game approval status filtering
     if (hasRolePermission(userRole, Role.ADMIN)) {
-      // Admins can see all games
-      if (status) where.status = status
-      if (submittedBy) where.submittedBy = submittedBy
+      if (status) conditions.push({ status })
+      if (submittedBy) conditions.push({ submittedBy })
     } else if (userId) {
-      // Authenticated users see approved games + their own pending games
       if (status === ApprovalStatus.PENDING) {
-        where.status = ApprovalStatus.PENDING
-        where.submittedBy = userId
+        conditions.push({ status: ApprovalStatus.PENDING, submittedBy: userId })
       } else {
-        where.OR = [
-          { status: ApprovalStatus.APPROVED },
-          { status: ApprovalStatus.PENDING, submittedBy: userId },
-        ]
+        conditions.push({
+          OR: [
+            { status: ApprovalStatus.APPROVED },
+            { status: ApprovalStatus.PENDING, submittedBy: userId },
+          ],
+        })
       }
     } else {
-      // Public users only see approved games
-      where.status = ApprovalStatus.APPROVED
+      conditions.push({ status: ApprovalStatus.APPROVED })
     }
 
-    // Search: all words must appear in normalizedTitle (accent-insensitive)
     if (search?.trim()) {
-      const normalizedSearch = normalizeString(search)
-      const searchWords = normalizedSearch.split(/\s+/)
-      where.AND = searchWords.map((word) => ({
-        normalizedTitle: { contains: word, mode: this.mode },
-      }))
+      for (const word of normalizeString(search).split(/\s+/)) {
+        conditions.push({ normalizedTitle: { contains: word, mode: this.mode } })
+      }
     }
 
-    return where
+    return conditions.length > 0 ? { AND: conditions } : {}
   }
 
   private buildOrderBy(
@@ -427,18 +445,7 @@ export class GamesRepository extends BaseRepository {
     }
   }
 
-  /**
-   * Batch lookup games by Steam App IDs with their listings
-   * Optimized for large batches (up to 1000 Steam App IDs)
-   * Uses hybrid matching strategy: metadata → exact name → normalized name
-   *
-   * @param steamAppIdToName - Map of Steam App ID to Steam App Name
-   * @param options - Query options
-   * @param options.emulatorName - Filter listings by emulator name (optional)
-   * @param options.maxListingsPerGame - Maximum listings to return per game (default: 1)
-   * @param options.showNsfw - Include NSFW games (default: false)
-   * @returns Array of games with their Steam App ID and listings
-   */
+  /** Matches by Steam app id in metadata first, then exact title, then punctuation-insensitive title. */
   async batchBySteamAppIds(
     steamAppIdToName: Map<string, string>,
     options: {
@@ -450,27 +457,19 @@ export class GamesRepository extends BaseRepository {
   ) {
     const { emulatorName, maxListingsPerGame = 1, showNsfw = false } = options
 
-    // Extract all Steam App names for the WHERE clause
-    const steamAppNames = Array.from(steamAppIdToName.values())
+    const candidates = await this.prisma.$queryRawTyped(
+      findGameIdsBySteamLookup({
+        steamAppIds: Array.from(steamAppIdToName.keys()),
+        normalizedTitles: Array.from(steamAppIdToName.values(), normalizeGameTitle),
+      }),
+    )
 
-    // Normalize Steam app names for fallback matching
-    const normalizedNamesMap = new Map<string, string>()
-    for (const [appId, name] of steamAppIdToName.entries()) {
-      normalizedNamesMap.set(normalizeGameTitle(name), appId)
-    }
-
-    // Build WHERE clause for efficient batch query
-    // Note: We can't filter by JSON metadata in the WHERE clause efficiently
-    // So we'll fetch all games matching names and filter by metadata after
     const where: Prisma.GameWhereInput = {
+      id: { in: candidates.map((candidate) => candidate.id) },
       status: ApprovalStatus.APPROVED,
-      ...(!showNsfw && { isErotic: false }),
-      title: {
-        in: steamAppNames,
-      },
+      ...adultGamesWhere(showNsfw),
     }
 
-    // Build listings filter (for handheld devices only)
     const listingsWhere = andWhere<Prisma.ListingWhereInput>(
       {
         status: ApprovalStatus.APPROVED,
@@ -486,12 +485,11 @@ export class GamesRepository extends BaseRepository {
       hiddenAuthorsWhere(options.hiddenUserIds ?? []),
     )
 
-    // Single optimized query for all games with their listings
     const games = await this.prisma.game.findMany({
       where,
       select: {
         ...GamesRepository.selects.mobile,
-        metadata: true, // Include metadata for Steam App ID extraction
+        metadata: true,
         listings: {
           where: listingsWhere,
           select: {
@@ -560,26 +558,21 @@ export class GamesRepository extends BaseRepository {
       },
     })
 
-    // Create lookup maps for efficient matching
     const gamesBySteamAppId = new Map<string, (typeof games)[0]>()
     const gamesByTitle = new Map<string, (typeof games)[0]>()
     const gamesByNormalizedTitle = new Map<string, (typeof games)[0]>()
 
     for (const game of games) {
-      // Check for Steam App ID in metadata using type guard
       if (hasSteamAppId(game.metadata)) {
         gamesBySteamAppId.set(game.metadata.steamAppId, game)
       }
 
-      // Index by title (exact match)
       gamesByTitle.set(game.title, game)
 
-      // Index by normalized title
       const normalizedTitle = normalizeGameTitle(game.title)
       gamesByNormalizedTitle.set(normalizedTitle, game)
     }
 
-    // Build result array with matched games
     const results: {
       steamAppId: string
       game: (typeof games)[0] | null
@@ -587,7 +580,6 @@ export class GamesRepository extends BaseRepository {
     }[] = []
 
     for (const [steamAppId, steamAppName] of steamAppIdToName.entries()) {
-      // Try Strategy 1: Metadata lookup
       if (gamesBySteamAppId.has(steamAppId)) {
         results.push({
           steamAppId,
@@ -597,7 +589,6 @@ export class GamesRepository extends BaseRepository {
         continue
       }
 
-      // Try Strategy 2: Exact name match
       if (gamesByTitle.has(steamAppName)) {
         results.push({
           steamAppId,
@@ -607,7 +598,6 @@ export class GamesRepository extends BaseRepository {
         continue
       }
 
-      // Try Strategy 3: Normalized name match
       const normalizedName = normalizeGameTitle(steamAppName)
       if (gamesByNormalizedTitle.has(normalizedName)) {
         results.push({
@@ -618,7 +608,6 @@ export class GamesRepository extends BaseRepository {
         continue
       }
 
-      // No match found
       results.push({
         steamAppId,
         game: null,

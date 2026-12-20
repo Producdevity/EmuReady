@@ -37,7 +37,6 @@ function CommunitySupportBanner(props: Props) {
       {isVisible && (
         <motion.aside
           {...motionProps}
-          role="complementary"
           aria-label="Community support"
           className={cn(
             'relative overflow-hidden rounded-xl border shadow-sm backdrop-blur-xl',

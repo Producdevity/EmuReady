@@ -28,11 +28,21 @@ export function assertCanChangeReportStatus(
     return
   }
   if (!hasRolePermission(actor.role, Role.DEVELOPER)) {
-    const errors = reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
+    const errors = ResourceError.report(reportType)
     return newStatus === ApprovalStatus.REJECTED
       ? errors.requiresDeveloperToReject()
       : errors.requiresDeveloperToApprove()
   }
+}
+
+export function canReviewAnyReport(actor: {
+  role: Role | null | undefined
+  permissions: string[] | null | undefined
+}): boolean {
+  return (
+    hasRolePermission(actor.role, Role.MODERATOR) ||
+    hasPermission(actor.permissions, PERMISSIONS.APPROVE_LISTINGS)
+  )
 }
 
 export function requiresEmulatorVerification(actor: ApprovalActor, intent: ApprovalIntent) {

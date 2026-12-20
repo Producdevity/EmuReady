@@ -67,7 +67,7 @@ export const UpdateGpuSchema = z.object({
 
 export const DeleteGpuSchema = z.object({ id: z.uuid() })
 
-export const GpuBrandSchema = z.object({
+const GpuBrandSchema = z.object({
   id: z.uuid(),
   name: z.string(),
 })
@@ -106,7 +106,7 @@ export const MobileGpuListResponseSchema = z.object({
   pagination: PaginationResultSchema,
 })
 
-export const MobilePcListingGpuSchema = z.object({
+const MobilePcListingGpuSchema = z.object({
   id: z.uuid(),
   brandId: z.uuid(),
   modelName: z.string(),

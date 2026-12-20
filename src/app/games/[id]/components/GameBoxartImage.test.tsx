@@ -30,7 +30,7 @@ vi.mock('@/lib/api', () => ({
 vi.mock('@/components/ui', async (importOriginal) => {
   const actual = await importOriginal<typeof Ui>()
   function ImagePreview(props: Pick<ComponentProps<typeof Ui.OptimizedImage>, 'src' | 'alt'>) {
-    return <div role="img" aria-label={props.alt} data-source={props.src} />
+    return <img alt={props.alt} data-source={props.src} />
   }
   return { ...actual, OptimizedImage: ImagePreview }
 })

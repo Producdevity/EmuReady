@@ -1,7 +1,11 @@
 import { subDays, subHours } from 'date-fns'
+import {
+  reportAuthorVisibilityWhere,
+  type ReportViewer,
+  type ReportWhere,
+} from '@/features/reports/server/report-visibility.policy'
 import { type TimeRange } from '@/schemas/activity'
 import { type ListingType } from '@/schemas/common'
-import { buildReportAuthorVisibilityFilter } from '@/server/utils/query-builders'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role, ReportStatus, ApprovalStatus, type PrismaClient, type Prisma } from '@orm/client'
 
@@ -80,11 +84,11 @@ export namespace ActivityTypes {
 
   export type PlatformStats = {
     newUsersCount: number
-    newUsersChange: number // percentage
+    newUsersChange: number
     newListingsCount: number
-    newListingsChange: number // percentage
+    newListingsChange: number
     newPcListingsCount: number
-    newPcListingsChange: number // percentage
+    newPcListingsChange: number
     activeReportsCount: number
     pendingApprovalsCount: number
     pendingGamesCount: number
@@ -115,7 +119,6 @@ export class ActivityService {
     limit: number,
     userRole?: Role,
   ): Promise<ActivityTypes.RecentUser[]> {
-    // Only MODERATOR+ can see user registration data
     if (!roleIncludesRole(userRole, Role.MODERATOR)) return []
 
     const dateFrom = this.getDateRange(timeRange)
@@ -138,34 +141,28 @@ export class ActivityService {
   async getRecentListings(
     timeRange: TimeRange,
     limit: number,
-    userRole?: Role,
-    userId?: string,
+    viewer: ReportViewer,
   ): Promise<ActivityTypes.RecentListing[]> {
+    const { role: userRole, id: userId } = viewer
     const dateFrom = this.getDateRange(timeRange)
 
-    // Clear permission hierarchy
     const isDeveloperOrHigher = roleIncludesRole(userRole, Role.DEVELOPER)
     const isDeveloperExactly = userRole === Role.DEVELOPER
 
-    // Build where clause based on permissions
-    const whereClause: Prisma.ListingWhereInput = { createdAt: { gte: dateFrom } }
+    const whereClause: ReportWhere = { createdAt: { gte: dateFrom } }
 
-    // Users below DEVELOPER only see approved listings
     if (!isDeveloperOrHigher) whereClause.status = ApprovalStatus.APPROVED
 
-    // DEVELOPER role (not MODERATOR+) only sees their verified emulator listings
     if (isDeveloperExactly && userId) {
       whereClause.emulator = { verifiedDevelopers: { some: { userId } } }
     }
 
-    // Non-moderators don't see content from banned users
-    const authorVisibility = buildReportAuthorVisibilityFilter(userRole)
+    const authorVisibility = reportAuthorVisibilityWhere(viewer)
     if (authorVisibility) whereClause.AND = [authorVisibility]
 
-    // Get counts first to determine optimal distribution
     const [handheldCount, pcCount] = await Promise.all([
       this.prisma.listing.count({ where: whereClause }),
-      this.prisma.pcListing.count({ where: whereClause as Prisma.PcListingWhereInput }),
+      this.prisma.pcListing.count({ where: whereClause }),
     ])
 
     const totalCount = handheldCount + pcCount
@@ -173,7 +170,6 @@ export class ActivityService {
       totalCount > 0 ? Math.round((handheldCount / totalCount) * limit) : Math.ceil(limit / 2)
     const pcLimit = limit - handheldLimit
 
-    // Fetch both handheld and PC listings with proper limits
     const [handheldListings, pcListings] = await Promise.all([
       this.prisma.listing.findMany({
         where: whereClause,
@@ -189,7 +185,7 @@ export class ActivityService {
         take: handheldLimit,
       }),
       this.prisma.pcListing.findMany({
-        where: whereClause as Prisma.PcListingWhereInput,
+        where: whereClause,
         select: {
           id: true,
           game: { select: { id: true, title: true } },
@@ -204,7 +200,6 @@ export class ActivityService {
       }),
     ])
 
-    // Combine and format results
     const combined: ActivityTypes.RecentListing[] = [
       ...handheldListings.map((listing) => ({
         id: listing.id,
@@ -234,7 +229,6 @@ export class ActivityService {
       })),
     ]
 
-    // Sort combined results by date and return
     return combined.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit)
   }
 
@@ -253,7 +247,6 @@ export class ActivityService {
       deletedAt: null,
     }
 
-    // Apply shadow ban filter for non-moderators
     if (!canSeeAll) {
       whereClause.user = {
         userBans: {
@@ -265,7 +258,6 @@ export class ActivityService {
       }
     }
 
-    // For developers, only show comments on their emulator listings
     if (isDeveloper && userId && !canSeeAll) {
       const verifiedEmulators = await this.prisma.verifiedDeveloper.findMany({
         where: { userId },
@@ -313,7 +305,6 @@ export class ActivityService {
     limit: number,
     userRole?: Role,
   ): Promise<ActivityTypes.RecentReport[]> {
-    // Only MODERATOR+ can see reports
     if (!roleIncludesRole(userRole, Role.MODERATOR)) {
       return []
     }
@@ -321,7 +312,6 @@ export class ActivityService {
     const dateFrom = this.getDateRange(timeRange)
     const halfLimit = Math.ceil(limit / HALF_LIMIT_DIVIDER)
 
-    // Fetch reports with database-level sorting
     const [listingReports, pcListingReports] = await Promise.all([
       this.prisma.listingReport.findMany({
         where: {
@@ -347,7 +337,6 @@ export class ActivityService {
       }),
     ])
 
-    // Combine results (already sorted from database)
     const combined: ActivityTypes.RecentReport[] = [
       ...listingReports.map((r: (typeof listingReports)[0]) => ({
         id: r.id,
@@ -373,7 +362,6 @@ export class ActivityService {
       })),
     ]
 
-    // Final sort and limit (minimal in-memory sorting of already sorted subsets)
     return combined.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit)
   }
 
@@ -382,7 +370,6 @@ export class ActivityService {
     limit: number,
     userRole?: Role,
   ): Promise<ActivityTypes.RecentBan[]> {
-    // Only MODERATOR+ can see bans
     if (!roleIncludesRole(userRole, Role.MODERATOR)) {
       return []
     }
@@ -423,7 +410,6 @@ export class ActivityService {
 
     const results: ActivityTypes.PendingApproval[] = []
 
-    // Games (MODERATOR+)
     if (canSeeAll) {
       const games = await this.prisma.game.findMany({
         where: { status: ApprovalStatus.PENDING },
@@ -446,7 +432,6 @@ export class ActivityService {
       )
     }
 
-    // Build listing where clause
     const listingWhere: Prisma.ListingWhereInput = {
       status: ApprovalStatus.PENDING,
     }
@@ -461,13 +446,11 @@ export class ActivityService {
       if (emulatorIds.length > 0) {
         listingWhere.emulatorId = { in: emulatorIds }
       } else {
-        return results // No emulators, return what we have
+        return results
       }
     }
 
-    // Only get listings if user can see them (DEVELOPER+)
     if (canSeePending) {
-      // Mobile Listings
       const listings = await this.prisma.listing.findMany({
         where: listingWhere,
         include: {
@@ -489,7 +472,6 @@ export class ActivityService {
         })),
       )
 
-      // PC Listings
       const pcListings = await this.prisma.pcListing.findMany({
         where: listingWhere as Prisma.PcListingWhereInput,
         include: {
@@ -512,14 +494,12 @@ export class ActivityService {
       )
     }
 
-    // Return sorted by creation date, oldest first
     return results.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).slice(0, 5)
   }
 
   async getPlatformStats(timeRange: TimeRange): Promise<ActivityTypes.PlatformStats> {
     const dateFrom = this.getDateRange(timeRange)
 
-    // For comparison, get the previous period
     let previousDateFrom: Date
     const previousDateTo: Date = dateFrom
 
@@ -535,7 +515,6 @@ export class ActivityService {
         break
     }
 
-    // Current period counts
     const [
       newUsers,
       newListings,
@@ -556,7 +535,6 @@ export class ActivityService {
       this.prisma.pcListing.count({ where: { status: ApprovalStatus.PENDING } }),
     ])
 
-    // Previous period counts for comparison
     const [previousUsers, previousListings, previousPcListings] = await Promise.all([
       this.prisma.user.count({
         where: { createdAt: { gte: previousDateFrom, lt: previousDateTo } },
@@ -569,7 +547,6 @@ export class ActivityService {
       }),
     ])
 
-    // Calculate percentage changes
     const calculateChange = (current: number, previous: number): number => {
       if (previous === 0) return current > 0 ? FULL_PERCENTAGE : ZERO_PERCENTAGE
       return Math.round(((current - previous) / previous) * PERCENTAGE_MULTIPLIER)

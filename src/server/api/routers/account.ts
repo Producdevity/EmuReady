@@ -43,7 +43,6 @@ export const accountRouter = createTRPCRouter({
 
     const clerk = await clerkClient()
 
-    // Verify the session belongs to this user
     const sessions = await clerk.sessions.getSessionList({
       userId: user.clerkId,
     })

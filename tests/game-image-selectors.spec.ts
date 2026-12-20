@@ -235,9 +235,7 @@ test.describe('Game image selectors', () => {
     }) => {
       await page.goto('/games/new', { waitUntil: 'domcontentloaded' })
 
-      await expect(
-        page.getByRole('textbox', { name: 'Enter game title', exact: true }),
-      ).toBeVisible()
+      await expect(page.getByRole('textbox', { name: 'Game Title', exact: true })).toBeVisible()
       await expect(page.getByRole('button', { name: 'RAWG.io' })).toBeVisible()
       await expect(page.getByRole('button', { name: /TheGamesDB/ })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Manual URL' })).toHaveCount(0)

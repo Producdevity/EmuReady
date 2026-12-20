@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { PROFILE_ACCESS_REASONS } from '@/features/users/server/profile-access.service'
+import { prisma } from '@/server/db'
 import { Role } from '@orm/client'
+import { mobilePreferencesRouter } from './preferences'
 import type * as ProfileAccess from '@/features/users/server/profile-access.service'
-
-vi.unmock('@/server/api/mobileContext')
 
 vi.mock('@/schemas/apiAccess', () => ({
   GetApiKeyUsageSchema: {},
@@ -28,10 +29,6 @@ vi.mock('@/features/users/server/profile-access.service', async (importOriginal)
   ...(await importOriginal<typeof ProfileAccess>()),
   checkProfileAccess: mocks.checkProfileAccess,
 }))
-
-const { prisma } = await import('@/server/db')
-const { PROFILE_ACCESS_REASONS } = await import('@/features/users/server/profile-access.service')
-const { mobilePreferencesRouter } = await import('./preferences')
 
 const VIEWER_ID = '00000000-0000-4000-a000-000000000001'
 const OWNER_ID = '00000000-0000-4000-a000-000000000002'

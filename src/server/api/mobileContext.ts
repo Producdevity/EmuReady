@@ -8,7 +8,7 @@ import { AppError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { ApiAccessService } from '@/server/services/api-access.service'
 import { type Nullable } from '@/types/utils'
-import { hasPermissionInContext, PERMISSIONS } from '@/utils/permission-system'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm/client'
 import type { ApiKeyWithUser } from '@/server/repositories/api-keys.repository'
@@ -121,10 +121,9 @@ async function resolveApiKey(headers: Headers): Promise<ApiKeyWithUser | null> {
 
   if (credential.source === 'authorization') AppError.unauthorized('Invalid API key')
 
-  // Temporary EmuReadyApp compatibility: shipped clients may send a stale x-api-key
-  // together with Bearer auth. Treat it as absent so auth can fall through to
-  // Bearer/anonymous access, then remove this after the mobile app stops sending it.
-  // Until then, x-api-key must not be treated as an access-control boundary here.
+  // Installed EmuReadyApp builds send a stale x-api-key next to Bearer auth, so an unknown key falls
+  // through to Bearer or anonymous access and is never an access boundary. Remove once the minimum
+  // supported app version no longer sends it.
   return null
 }
 
@@ -204,7 +203,7 @@ const mt = initTRPC.context<typeof createMobileTRPCFetchContext>().create({
 export const createMobileTRPCRouter = mt.router
 
 const mobileRateLimitMiddleware = mt.middleware(async ({ ctx, next }) => {
-  // TODO: start forcing api key usage when base rate limit is reached
+  // TODO(EMU-125): decide whether an API key raises the rate limit.
   if (ctx.apiKey) {
     const apiAccessService = new ApiAccessService(ctx.prisma)
     await apiAccessService.consumeRequest(ctx.apiKey)
@@ -261,13 +260,14 @@ export const mobileDeveloperProcedure = mt.procedure
     })
   })
 
-export function mobilePermissionProcedure(requiredPermission: string) {
+function mobilePermissionProcedure(requiredPermission: string) {
   return mobileProtectedProcedure.use(({ ctx, next }) => {
-    return hasPermissionInContext(ctx, requiredPermission)
+    return hasPermission(ctx.session.user.permissions, requiredPermission)
       ? next({ ctx: { ...ctx, session: { ...ctx.session, user: ctx.session.user } } })
       : AppError.insufficientPermissions(requiredPermission)
   })
 }
+export const mobileCreateListingProcedure = mobilePermissionProcedure(PERMISSIONS.CREATE_LISTING)
 export const mobileApproveListingsProcedure = mobilePermissionProcedure(
   PERMISSIONS.APPROVE_LISTINGS,
 )

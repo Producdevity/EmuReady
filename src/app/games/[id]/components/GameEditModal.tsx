@@ -57,7 +57,6 @@ export function GameEditModal(props: Props) {
   const imageLabel = imageLabels[activeImage]
 
   async function handleSaved(saved: RouterOutput['games']['update']) {
-    // Reopening the editor before the refetch is done must start from the saved values.
     utils.games.byId.setData(
       { id: props.game.id },
       (current) =>

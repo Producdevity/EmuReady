@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const TITLE_ID_PLATFORM_IDS = ['nintendo_switch', 'nintendo_3ds', 'steam'] as const
 
-export const TitleIdPlatformIdSchema = z.enum(TITLE_ID_PLATFORM_IDS)
+const TitleIdPlatformIdSchema = z.enum(TITLE_ID_PLATFORM_IDS)
 
 export const TitleIdSearchInputSchema = z.object({
   platformId: TitleIdPlatformIdSchema,
@@ -14,7 +14,7 @@ export const TitleIdStatsInputSchema = z.object({
   platformId: TitleIdPlatformIdSchema,
 })
 
-export const TitleIdSearchResultSchema = z.object({
+const TitleIdSearchResultSchema = z.object({
   titleId: z.string(),
   name: z.string(),
   normalizedTitle: z.string(),
@@ -36,7 +36,7 @@ export const TitleIdStatsSchema = z.object({
   lastUpdated: z.date().optional(),
 })
 
-export const TitleIdProviderSchema = z.object({
+const TitleIdProviderSchema = z.object({
   id: TitleIdPlatformIdSchema,
   label: z.string(),
   description: z.string(),

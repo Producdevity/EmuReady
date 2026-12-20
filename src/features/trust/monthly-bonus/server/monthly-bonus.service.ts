@@ -25,7 +25,7 @@ export async function payMonthlyBonus(prisma: PrismaClient): Promise<MonthlyBonu
   const unpaidSince = startOfMonth(now)
   const userIds = await new MonthlyBonusRepository(prisma).findUnpaidUserIds({
     clerkIds: await listActiveClerkIds(subDays(now, TRUST_CONFIG.MAX_DAYS_INACTIVE_FOR_BONUS)),
-    createdBefore: subDays(now, TRUST_CONFIG.MIN_ACCOUNT_AGE_FOR_BONUS),
+    createdBefore: subDays(now, TRUST_CONFIG.MIN_ACCOUNT_AGE_DAYS_FOR_BONUS),
     unpaidSince,
   })
 

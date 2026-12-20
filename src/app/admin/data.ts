@@ -135,8 +135,14 @@ export const superAdminNavItems: AdminNavItem[] = [
     description: 'Edit and manage all handheld reports.',
   },
   {
+    href: ADMIN_ROUTES.MANAGE_PC_LISTINGS,
+    label: 'Manage PC Reports',
+    exact: false,
+    description: 'Edit and manage all PC reports.',
+  },
+  {
     href: ADMIN_ROUTES.PROCESSED_LISTINGS,
-    label: 'Processed Reports',
+    label: 'Handheld Processed Reports',
     exact: true,
     description: 'View approved and rejected handheld reports.',
   },
@@ -288,7 +294,6 @@ export function getDeveloperNavItems(emulatorIds: string[]): AdminNavItem[] {
 
   const navItems: AdminNavItem[] = []
 
-  // Always include approvals page for developers
   navItems.push({
     href: ADMIN_ROUTES.LISTING_APPROVALS,
     label: 'My Emulator Approvals',
@@ -296,7 +301,6 @@ export function getDeveloperNavItems(emulatorIds: string[]): AdminNavItem[] {
     description: 'Review and approve handheld reports for your verified emulators.',
   })
 
-  // Include PC listing approvals for developers as well
   navItems.push({
     href: ADMIN_ROUTES.PC_LISTING_APPROVALS,
     label: 'My PC Approvals',
@@ -304,7 +308,6 @@ export function getDeveloperNavItems(emulatorIds: string[]): AdminNavItem[] {
     description: 'Review and approve PC reports for your verified emulators.',
   })
 
-  // If multiple emulators, link to general emulators page; if single, link directly to that emulator's fields
   const emulatorNavItem: AdminNavItem =
     emulatorIds.length > 1
       ? {

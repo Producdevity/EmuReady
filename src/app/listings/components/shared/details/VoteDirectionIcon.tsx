@@ -5,10 +5,14 @@ interface Props {
 }
 
 export function VoteDirectionIcon(props: Props) {
-  const label = props.value ? 'Upvote' : 'Downvote'
-  return props.value ? (
-    <ArrowUp className="h-4 w-4 text-green-600 dark:text-green-400" aria-label={label} role="img" />
-  ) : (
-    <ArrowDown className="h-4 w-4 text-red-600 dark:text-red-400" aria-label={label} role="img" />
+  return (
+    <span className="relative inline-flex">
+      {props.value ? (
+        <ArrowUp className="h-4 w-4 text-green-600 dark:text-green-400" aria-hidden="true" />
+      ) : (
+        <ArrowDown className="h-4 w-4 text-red-600 dark:text-red-400" aria-hidden="true" />
+      )}
+      <span className="sr-only">{props.value ? 'Upvote' : 'Downvote'}</span>
+    </span>
   )
 }

@@ -18,9 +18,6 @@ const paddingMap = {
   lg: 'p-2',
 }
 
-/**
- * RetroCatalog indicator - shows an icon when device exists on RetroCatalog
- */
 export function RetroCatalogIndicator(props: Props) {
   const size = props.size ?? 'sm'
 

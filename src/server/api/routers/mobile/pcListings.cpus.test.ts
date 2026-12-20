@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PAGINATION } from '@/data/constants'
 import { CPU_MOBILE_PC_LISTING_SELECT } from '@/features/hardware/cpu/server/persistence/cpu.prisma'
 import { prisma } from '@/server/db'
-
-vi.unmock('@/server/api/mobileContext')
+import { mobilePcListingsRouter } from './pcListings'
 
 const mockPrisma = vi.hoisted(() => ({
   cpu: {
@@ -26,8 +25,6 @@ vi.mock('@/server/repositories/api-keys.repository', () => ({
     return {}
   }),
 }))
-
-const { mobilePcListingsRouter } = await import('./pcListings')
 
 const CPU_ID = '00000000-0000-4000-a000-000000000001'
 const BRAND_ID = '00000000-0000-4000-a000-000000000002'

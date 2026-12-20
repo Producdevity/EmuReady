@@ -11,11 +11,11 @@ const prismaMocks = vi.hoisted(() => ({
     findMany: vi.fn(),
   },
   listing: {
-    findUnique: vi.fn(),
+    findFirst: vi.fn(),
     findMany: vi.fn(),
   },
   pcListing: {
-    findUnique: vi.fn(),
+    findFirst: vi.fn(),
     findMany: vi.fn(),
   },
   user: {
@@ -73,7 +73,7 @@ describe('SEO query cache metadata', () => {
       performance: { label: 'Perfect', rank: 5 },
       author: { name: 'Author' },
     }
-    prismaMocks.listing.findUnique.mockResolvedValueOnce(listing)
+    prismaMocks.listing.findFirst.mockResolvedValueOnce(listing)
 
     await getListingForSEO('listing-1')
 
@@ -86,26 +86,33 @@ describe('SEO query cache metadata', () => {
     expect(cacheMocks.cacheLife).toHaveBeenCalledWith('seo-report')
   })
 
-  it('tags PC report metadata by listing, game, CPU, and GPU', async () => {
+  it('tags PC report metadata by listing, game, CPU, emulator and GPU', async () => {
     const listing = {
       id: 'pc-listing-1',
       gameId: 'game-1',
       cpuId: 'cpu-1',
       gpuId: 'gpu-1',
+      emulatorId: 'emulator-1',
       notes: null,
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       game: { title: 'Game', imageUrl: null },
       cpu: { modelName: 'CPU', brand: { name: 'Brand' } },
       gpu: { modelName: 'GPU', brand: { name: 'Brand' } },
+      emulator: { name: 'Emulator' },
       performance: { label: 'Perfect', rank: 5 },
       author: { name: 'Author' },
     }
-    prismaMocks.pcListing.findUnique.mockResolvedValueOnce(listing)
+    prismaMocks.pcListing.findFirst.mockResolvedValueOnce(listing)
 
     await getPcListingForSEO('pc-listing-1')
 
     expect(cacheMocks.cacheTag).toHaveBeenCalledWith('pc-listings', 'pc-listing-pc-listing-1')
-    expect(cacheMocks.cacheTag).toHaveBeenCalledWith('game-game-1', 'cpu-cpu-1', 'gpu-gpu-1')
+    expect(cacheMocks.cacheTag).toHaveBeenCalledWith(
+      'game-game-1',
+      'cpu-cpu-1',
+      'emulator-emulator-1',
+      'gpu-gpu-1',
+    )
     expect(cacheMocks.cacheLife).toHaveBeenCalledWith('seo-report')
   })
 

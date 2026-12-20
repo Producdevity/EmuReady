@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { type TimeRange } from '@/schemas/activity'
 import { type ActivityTypes } from '@/server/services/activity.service'
 
-export const timeRangeLabels: Record<TimeRange, string> = {
+const timeRangeLabels: Record<TimeRange, string> = {
   '24h': 'Last 24 hours',
   '48h': 'Last 48 hours',
   '7d': 'Last 7 days',

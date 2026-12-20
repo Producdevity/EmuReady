@@ -4,8 +4,8 @@ import { useState } from 'react'
 import {
   type ProcessedReportAccessors,
   ProcessedReportsAdminPage,
-  type ProcessedReportHardwareColumn,
 } from '@/app/admin/components/processed-reports'
+import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import storageKeys from '@/data/storageKeys'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -16,17 +16,9 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { ApprovalStatus } from '@orm'
 
 type ProcessedListing = RouterOutput['listings']['getProcessed']['listings'][number]
-type ProcessedListingSortField =
-  | 'processedAt'
-  | 'createdAt'
-  | 'status'
-  | 'game.title'
-  | 'game.system.name'
-  | 'device'
-  | 'emulator.name'
-  | 'author.name'
+type ProcessedListingSortField = NonNullable<RouterInput['listings']['getProcessed']['sortField']>
 
-const HANDHELD_HARDWARE_COLUMNS: ProcessedReportHardwareColumn<
+const HANDHELD_HARDWARE_COLUMNS: ReportHardwareColumn<
   ProcessedListing,
   ProcessedListingSortField
 >[] = [

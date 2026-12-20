@@ -64,7 +64,7 @@ const USERS_COLUMNS: ColumnDefinition[] = [
   { key: 'role', label: 'Role', defaultVisible: true },
   { key: 'trustScore', label: 'Trust Score', defaultVisible: true },
   { key: 'createdAt', label: 'Joined', defaultVisible: true },
-  { key: 'listingsCount', label: 'Handheld Reports', defaultVisible: false },
+  { key: 'listingsCount', label: 'Reports', defaultVisible: false },
   { key: 'votesCount', label: 'Votes', defaultVisible: false },
   { key: 'commentsCount', label: 'Comments', defaultVisible: false },
   { key: 'followersCount', label: 'Followers', defaultVisible: false },
@@ -80,7 +80,6 @@ function AdminUsersClientPage() {
     storageKey: storageKeys.columnVisibility.adminUsers,
   })
 
-  // Modal state from URL
   const userIdFromUrl = searchParams.get('userId')
   const [selectedUserForRole, setSelectedUserForRole] = useState<UserForModal | null>(null)
   const [selectedUserForBadge, setSelectedUserForBadge] = useState<{
@@ -89,7 +88,6 @@ function AdminUsersClientPage() {
     email: string
   } | null>(null)
 
-  // Get current user permissions
   const currentUserQuery = api.users.me.useQuery()
   const canManageUsers = currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_USERS)
   const canManageBadges = currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_BADGES)
@@ -278,7 +276,7 @@ function AdminUsersClientPage() {
                   )}
                   {columnVisibility.isColumnVisible('listingsCount') && (
                     <SortableHeader
-                      label="Handheld Reports"
+                      label="Reports"
                       field="listingsCount"
                       currentSortField={table.sortField}
                       currentSortDirection={table.sortDirection}
@@ -457,7 +455,6 @@ function AdminUsersClientPage() {
         onClose={() => setSelectedUserForBadge(null)}
         user={selectedUserForBadge}
         onSuccess={() => {
-          // Refresh user data if needed
           usersQuery.refetch().catch(console.error)
         }}
       />

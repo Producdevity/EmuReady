@@ -1,4 +1,4 @@
-import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
+import { isRetryableTransactionError } from '@/server/utils/prisma-errors'
 import type { Prisma, PrismaClient } from '@orm/client'
 
 interface TransactionOptions {
@@ -44,13 +44,12 @@ export async function withRetryTransaction<T>(
     } catch (error) {
       lastError = error
 
-      // Check if error is retryable
       if (!isRetryableError(error) || attempt === maxRetries) {
         throw error
       }
 
-      // Wait before retry with exponential backoff
-      const delay = retryDelay * Math.pow(2, attempt - 1)
+      // Jitter keeps two transactions that conflicted from retrying in lockstep and conflicting again.
+      const delay = retryDelay * Math.pow(2, attempt - 1) * (0.5 + Math.random())
       await new Promise((resolve) => setTimeout(resolve, delay))
     }
   }
@@ -110,7 +109,7 @@ function isRetryableError(error: unknown): boolean {
   const seen = new Set<Error>()
   let cause = error
   while (cause instanceof Error && !seen.has(cause)) {
-    if (isPrismaError(cause, PRISMA_ERROR_CODES.TRANSACTION_FAILED)) return true
+    if (isRetryableTransactionError(cause)) return true
     seen.add(cause)
     cause = cause.cause
   }

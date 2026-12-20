@@ -97,19 +97,17 @@ function VerifiedDeveloperForm(props: FormProps) {
       closeOnBackdropClick={false}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
-            Developer
-          </label>
-          <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+        <dl>
+          <dt className="block mb-2 font-medium text-gray-700 dark:text-gray-300">Developer</dt>
+          <dd className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
             <div className="text-sm font-medium text-gray-900 dark:text-white">
               {props.verifiedDeveloper.user.name || props.verifiedDeveloper.user.email}
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400">
               {props.verifiedDeveloper.user.email}
             </div>
-          </div>
-        </div>
+          </dd>
+        </dl>
 
         <div>
           <Autocomplete

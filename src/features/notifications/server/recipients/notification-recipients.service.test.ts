@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
+import { prisma } from '@/server/db'
 import {
   ApprovalStatus,
   NotificationEventType,
   NotificationSubjectType,
   NotificationType,
-  type PrismaClient,
   ReportStatus,
 } from '@orm/client'
 import { NotificationFanoutRepository } from './notification-fanout.repository'
@@ -14,8 +14,6 @@ import {
   type ReportSubject,
 } from './notification-subject.repository'
 import type { NotificationEventInput } from '../../shared/notification-events.schemas'
-
-const prisma = {} as PrismaClient
 
 const handheldReport: ReportSubject = {
   subjectType: NotificationSubjectType.LISTING,

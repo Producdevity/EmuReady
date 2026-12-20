@@ -26,7 +26,6 @@ interface Props {
 }
 
 export function AdminDashboard(props: Props) {
-  // Time range states for each section
   const [usersTimeRange, setUsersTimeRange] = useState<TimeRange>('24h')
   const [listingsTimeRange, setListingsTimeRange] = useState<TimeRange>('24h')
   const [commentsTimeRange, setCommentsTimeRange] = useState<TimeRange>('24h')
@@ -58,7 +57,6 @@ export function AdminDashboard(props: Props) {
     void dashboardQuery.refetch({ throwOnError: false })
   }
 
-  // Handle error state - show navigation but with error message for data
   const hasError = !!dashboardQuery.error
 
   return (

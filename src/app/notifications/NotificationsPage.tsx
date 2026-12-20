@@ -108,7 +108,6 @@ function NotificationsPage() {
     enabled: isAuthenticated,
   })
 
-  // Mutations
   const markAsReadMutation = api.notifications.markAsRead.useMutation({
     onSuccess: async () => {
       await invalidateQueries()
@@ -209,7 +208,6 @@ function NotificationsPage() {
       notification.message.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
-  // Only what is on screen: a search or another page can hide a selected notification.
   const selectedNotifications = filteredNotifications.filter((item) => selectedIds.has(item.id))
 
   if (!isLoaded) return <NotificationsLoading />
@@ -375,8 +373,9 @@ function NotificationsPage() {
                         onChange={() => handleSelectNotification(notification.id)}
                         className="mt-1"
                       />
-                      <div
-                        className="flex-1 min-w-0 cursor-pointer"
+                      <button
+                        type="button"
+                        className="flex-1 min-w-0 cursor-pointer text-left"
                         onClick={() => handleNotificationClick(notification)}
                       >
                         <div className="flex items-center gap-2 mb-1">
@@ -403,7 +402,7 @@ function NotificationsPage() {
                             <LocalizedDate date={notification.createdAt} format="dateTime" />
                           </span>
                         </div>
-                      </div>
+                      </button>
                       <div className="flex items-center gap-1">
                         {!notification.isRead && (
                           <button

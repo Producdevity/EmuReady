@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://www.emuready.com">
-    <img src="https://img.shields.io/badge/🌐_Visit-EmuReady.com-blue?style=for-the-badge" alt="Visit EmuReady">
+    <img src="https://img.shields.io/badge/Visit-EmuReady.com-blue?style=for-the-badge" alt="Visit EmuReady">
   </a>
   <a href="https://discord.gg/CYhCzApXav">
     <img src="https://img.shields.io/badge/Discord-Join_Community-7289DA?style=for-the-badge&logo=discord&logoColor=white" alt="Discord">
@@ -16,12 +16,10 @@
 </p>
 
 <p align="center">
-  <!-- Build & Deploy -->
   <a href="https://github.com/Producdevity/emuready/actions">
     <img src="https://img.shields.io/github/actions/workflow/status/Producdevity/emuready/ci.yml?style=flat-square&logo=github&label=CI/CD" alt="CI/CD Status">
   </a>
-  <!-- Code Quality -->
-  <a href="https://github.com/Producdevity/emuready/blob/main/LICENSE">
+  <a href="https://github.com/Producdevity/emuready/blob/staging/LICENSE">
     <img src="https://img.shields.io/github/license/Producdevity/emuready?style=flat-square&label=License" alt="License">
   </a>
   <a href="https://github.com/Producdevity/emuready/search?l=typescript">
@@ -30,7 +28,6 @@
 </p>
 
 <p align="center">
-  <!-- Community -->
   <a href="https://github.com/Producdevity/emuready/stargazers">
     <img src="https://img.shields.io/github/stars/Producdevity/emuready?style=flat-square&logo=github" alt="GitHub Stars">
   </a>
@@ -46,7 +43,6 @@
 </p>
 
 <p align="center">
-  <!-- Tech Stack -->
   <a href="https://nextjs.org">
     <img src="https://img.shields.io/badge/Next.js-black?style=flat-square&logo=next.js" alt="Next.js">
   </a>
@@ -62,7 +58,6 @@
 </p>
 
 <p align="center">
-  <!-- Project Stats -->
   <img src="https://img.shields.io/github/repo-size/Producdevity/emuready?style=flat-square&label=Repo%20Size" alt="Repo Size">
   <img src="https://img.shields.io/github/last-commit/Producdevity/emuready?style=flat-square&label=Last%20Commit" alt="Last Commit">
   <img src="https://img.shields.io/github/commit-activity/m/Producdevity/emuready?style=flat-square&label=Commits" alt="Commit Activity">
@@ -88,7 +83,7 @@ Production site: [www.emuready.com](https://www.emuready.com)
 
 ---
 
-**Compatibility Listings Page Screenshot**
+**Compatibility Reports Page Screenshot**
 
 <img src="https://github.com/user-attachments/assets/400c48d4-6340-4a60-8d86-f996a35f1bf4" width="48%">&nbsp;&nbsp;&nbsp;<img src="https://github.com/user-attachments/assets/4ca1c1de-3616-4c25-81b9-ad80f8a69458" width="48%">
 
@@ -129,8 +124,8 @@ for styling, Vitest for unit tests, and Playwright for browser tests.
 corepack enable pnpm
 pnpm install
 cp .env.example .env.local
-pnpm db:generate
 pnpm db:migrate:dev
+pnpm db:generate
 pnpm db:seed
 pnpm dev
 ```

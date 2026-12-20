@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { HumanVerificationTokenSchema } from '@/features/human-verification/shared/schema'
+import { CreateHandheldCommentSchema } from '@/features/reports/comments/shared/report-comment.schemas'
 import { JsonValueSchema, ListingType, SignedInt32Schema } from '@/schemas/common'
 import { CreateListingBaseSchema } from '@/schemas/listingCreate'
 import { refinePaginationOffset } from '@/schemas/pagination'
@@ -53,8 +54,8 @@ export const GetListingModeratorInfoSchema = z.object({
 export const GetPendingListingsSchema = z
   .object({
     search: z.string().nullable().optional(),
-    page: z.number().int().default(1),
-    limit: z.number().int().default(PAGINATION.DEFAULT_LIMIT),
+    page: z.number().int().positive().default(1),
+    limit: z.number().int().positive().default(PAGINATION.DEFAULT_LIMIT),
     sortField: z
       .enum([
         'game.title',
@@ -80,12 +81,10 @@ export const GetPendingListingsSchema = z
   )
   .optional()
 
-export const DeleteListingSchema = z.object({ id: z.uuid() })
-
 export const GetProcessedSchema = z
   .object({
-    page: z.number().int().default(1),
-    limit: z.number().int().default(10),
+    page: z.number().int().positive().default(1),
+    limit: z.number().int().positive().default(10),
     filterStatus: z.enum(ApprovalStatus).nullable().optional(),
     search: z.string().nullable().optional(),
     sortField: z
@@ -113,42 +112,8 @@ export const OverrideApprovalStatusSchema = z.object({
   overrideNotes: z.string().nullable().optional(),
 })
 
-export const CreateVoteSchema = z.object({
-  listingId: z.uuid(),
-  value: z.boolean(),
-})
-
-export const CreateVoteComment = z.object({
-  commentId: z.uuid(),
-  value: z.boolean(), // true = upvote, false = downvote
-})
-export const CreateCommentSchema = z.object({
-  listingId: z.uuid(),
-  content: z.string().min(1).max(1000),
-  parentId: z.uuid().nullable().optional(),
+export const CreateCommentSchema = CreateHandheldCommentSchema.extend({
   humanVerificationToken: HumanVerificationTokenSchema.optional(),
-})
-
-export const EditCommentSchema = z.object({
-  commentId: z.uuid(),
-  content: z.string().min(1).max(1000),
-})
-
-export const GetSortedCommentsSchema = z.object({
-  listingId: z.uuid(),
-  sortBy: z.enum(['newest', 'oldest', 'popular']).default('newest'),
-})
-
-export const DeleteCommentSchema = z.object({ commentId: z.uuid() })
-
-export const PinCommentSchema = z.object({
-  listingId: z.uuid(),
-  commentId: z.uuid(),
-  replaceExisting: z.boolean().default(false),
-})
-
-export const UnpinCommentSchema = z.object({
-  listingId: z.uuid(),
 })
 
 export const ResetListingToPendingSchema = z.object({ listingId: z.uuid() })
@@ -169,11 +134,6 @@ export const BulkRejectListingsSchema = z.object({
 })
 
 export const VerifyListingSchema = z.object({
-  listingId: z.uuid(),
-  notes: z.string().nullable().optional(),
-})
-
-export const UnverifyListingSchema = z.object({
   listingId: z.uuid(),
   notes: z.string().nullable().optional(),
 })

@@ -1,10 +1,18 @@
-/**
- * Minimal Google Play Orders verification using Service Account JWT.
- * No external deps; uses node:crypto to mint JWT and fetch to call token + orders.get.
- */
 import crypto from 'node:crypto'
+import { z } from 'zod'
+import { AppError } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 
-type GoogleTokenResponse = { access_token: string; token_type: string; expires_in: number }
+const GoogleTokenResponseSchema = z.object({ access_token: z.string().min(1) })
+
+// https://developers.google.com/android-publisher/api-ref/rest/v3/orders
+const PlayOrderSchema = z.object({
+  orderId: z.string(),
+  state: z.string().optional(),
+  lineItems: z.array(z.object({ paidAppDetails: z.object({}).optional() })).optional(),
+})
+
+export type PlayOrder = z.infer<typeof PlayOrderSchema>
 
 function base64url(input: Buffer | string) {
   const b = Buffer.isBuffer(input) ? input : Buffer.from(input)
@@ -14,7 +22,7 @@ function base64url(input: Buffer | string) {
 async function createAccessToken(scopes: string[]): Promise<string> {
   const clientEmail = process.env.GOOGLE_SA_CLIENT_EMAIL
   const privateKey = process.env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n')
-  if (!clientEmail || !privateKey) throw new Error('Google SA credentials missing')
+  if (!clientEmail || !privateKey) return AppError.internalError('Google service account missing')
 
   const header = { alg: 'RS256', typ: 'JWT' }
   const now = Math.floor(Date.now() / 1000)
@@ -40,16 +48,11 @@ async function createAccessToken(scopes: string[]): Promise<string> {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: form.toString(),
   })
-  if (!res.ok) throw new Error(`Google token error ${res.status}`)
-  const json = (await res.json()) as GoogleTokenResponse
-  return json.access_token
-}
-
-export type PlayOrder = {
-  orderId: string
-  state?: string
-  lineItems?: { offerDetails?: unknown; preTaxAmount?: unknown }[]
-  paidAppDetails?: unknown
+  if (!res.ok) {
+    logger.error('[googlePlayOrders] token request failed', { status: res.status })
+    return AppError.internalError('Could not verify the Google Play order')
+  }
+  return GoogleTokenResponseSchema.parse(await res.json()).access_token
 }
 
 export async function fetchPlayOrder(packageName: string, orderId: string): Promise<PlayOrder> {
@@ -58,20 +61,28 @@ export async function fetchPlayOrder(packageName: string, orderId: string): Prom
     packageName,
   )}/orders/${encodeURIComponent(orderId)}`
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-  if (!res.ok) {
-    let detail = ''
-    try {
-      detail = await res.text()
-    } catch {
-      // ignore
-    }
-    throw new Error(`orders.get failed ${res.status}${detail ? `: ${detail}` : ''}`)
+  if (res.status === HTTP_NOT_FOUND) {
+    return AppError.badRequest('Google Play has no EmuReady order with this number')
   }
-  return (await res.json()) as PlayOrder
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '')
+    logger.error('[googlePlayOrders] orders.get failed', { status: res.status, detail })
+    return AppError.internalError('Could not verify the Google Play order')
+  }
+  return PlayOrderSchema.parse(await res.json())
 }
 
-export function isPaidAppOrder(order: PlayOrder): boolean {
-  // Heuristic: either paidAppDetails present or at least one line item
-  if (order.paidAppDetails) return true
-  return !!(order.lineItems && order.lineItems.length > 0)
+const HTTP_NOT_FOUND = 404
+
+/** Only a completed purchase of the paid app unlocks downloads, not a pending, cancelled or refunded one. */
+export function assertPaidAppPurchase(order: PlayOrder): void {
+  if (!order.lineItems?.some((item) => item.paidAppDetails !== undefined)) {
+    return AppError.badRequest('This order is not a purchase of the paid EmuReady app')
+  }
+  if (order.state === 'PENDING') {
+    return AppError.badRequest('Google Play is still processing this order. Try again later.')
+  }
+  if (order.state !== 'PROCESSED') {
+    return AppError.badRequest('This order was cancelled or refunded')
+  }
 }

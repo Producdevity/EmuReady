@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Modal, Input, Button, LoadingSpinner } from '@/components/ui'
 import { api } from '@/lib/api'
+import getErrorMessage from '@/utils/getErrorMessage'
 
 interface Props {
   onClose: () => void
@@ -25,8 +26,8 @@ export default function ClaimPlayPurchaseDialog(props: Props) {
     try {
       await claim.mutateAsync({ orderId })
       props.onClose()
-    } catch {
-      setError('Failed to submit order id. Please try again.')
+    } catch (claimError) {
+      setError(getErrorMessage(claimError, 'Failed to submit order id. Please try again.'))
     } finally {
       setSubmitting(false)
     }

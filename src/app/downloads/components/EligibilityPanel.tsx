@@ -56,7 +56,6 @@ export default function EligibilityPanel(_: Props) {
               </Badge>
             )}
 
-            {/* Manual entitlement indicator (grants lifetime access too) */}
             {items.some((e) => e.source === EntitlementSource.MANUAL) && (
               <Badge variant="primary" pill className="inline-flex items-center gap-1.5">
                 <BadgeCheck className="w-3.5 h-3.5" /> Manual access

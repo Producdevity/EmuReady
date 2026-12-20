@@ -60,7 +60,6 @@ export const userBansRouter = createTRPCRouter({
   }),
 
   create: manageUserBansProcedure.input(CreateUserBanSchema).mutation(async ({ ctx, input }) => {
-    // Allow moderators and above to create bans
     if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
       return ResourceError.userBan.requiresModerator()
     }
@@ -70,11 +69,9 @@ export const userBansRouter = createTRPCRouter({
     if (userId === ctx.session.user.id) return ResourceError.userBan.insufficientPermissions()
     const bannedById = ctx.session.user.id
 
-    // Check if user exists and get their role
     const userRole = await repository.getUserRole(userId)
     if (!userRole) return ResourceError.user.notFound()
 
-    // Prevent banning admins or higher roles
     if (!canBanUser(ctx.session.user.role, userRole)) {
       return ResourceError.userBan.cannotBanHigherRole()
     }
@@ -139,7 +136,6 @@ export const userBansRouter = createTRPCRouter({
   }),
 
   update: manageUserBansProcedure.input(UpdateUserBanSchema).mutation(async ({ ctx, input }) => {
-    // Allow moderators and above to update bans
     if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
       return ResourceError.userBan.requiresModeratorToUpdate()
     }
@@ -150,13 +146,11 @@ export const userBansRouter = createTRPCRouter({
     const ban = await repository.byId(id)
     if (!ban) return ResourceError.userBan.notFound()
 
-    // Enforce hierarchy: actor must be higher than target user
     const targetRole = await repository.getUserRole(ban.userId)
     if (!targetRole || !canBanUser(ctx.session.user.role, targetRole)) {
       return ResourceError.userBan.insufficientPermissions()
     }
 
-    // Do not allow changing isActive here
     if (typeof (data as { isActive?: boolean }).isActive !== 'undefined') {
       return AppError.operationNotAllowed('Use lift endpoint to change ban status')
     }
@@ -199,7 +193,6 @@ export const userBansRouter = createTRPCRouter({
   }),
 
   lift: manageUserBansProcedure.input(LiftUserBanSchema).mutation(async ({ ctx, input }) => {
-    // Allow moderators and above to lift bans
     if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
       return ResourceError.userBan.requiresModeratorToLift()
     }
@@ -212,7 +205,6 @@ export const userBansRouter = createTRPCRouter({
     if (!ban) return ResourceError.userBan.notFound()
     if (!ban.isActive) return ResourceError.userBan.alreadyInactive()
 
-    // Hierarchy check for lifting
     {
       const targetRole = await repository.getUserRole(ban.userId)
       if (!targetRole || !canBanUser(ctx.session.user.role, targetRole)) {
@@ -271,7 +263,6 @@ export const userBansRouter = createTRPCRouter({
     }),
 
   delete: manageUserBansProcedure.input(DeleteUserBanSchema).mutation(async ({ ctx, input }) => {
-    // Only ADMIN and SUPER_ADMIN can archive (soft-delete) bans
     if (!hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
       return ResourceError.userBan.requiresModeratorToDelete()
     }
@@ -281,7 +272,6 @@ export const userBansRouter = createTRPCRouter({
 
     if (!ban) return ResourceError.userBan.notFound()
 
-    // Enforce hierarchy: actor must outrank target
     const targetRole = await repository.getUserRole(ban.userId)
     if (!targetRole || !canBanUser(ctx.session.user.role, targetRole)) {
       return ResourceError.userBan.insufficientPermissions()
@@ -338,7 +328,6 @@ export const userBansRouter = createTRPCRouter({
     return archived
   }),
 
-  // Detailed related reports for the banned user's authored content
   getUserReports: viewUserBansProcedure
     .input(GetUserBanReportsSchema)
     .query(async ({ ctx, input }) => {

@@ -62,46 +62,44 @@ pnpm types
 pnpm test
 ```
 
-The pre-push hook runs lint and types, plus the tests your commits affect (the whole suite when
-a shared file such as `package.json` or the test setup changed). `pnpm types` generates the
-Prisma client and TypedSQL, which needs a `DATABASE_URL`. For routing, authentication,
-moderation or other browser flows, also run the Playwright tests (`pnpm test:e2e:ci`, see
-[docs/E2E_TESTING_SETUP.md](docs/E2E_TESTING_SETUP.md)). CI runs lint, types, unit tests, a
-mobile API docs check and a production build.
+| Kind                 | Where                                                                        | Runs with          |
+| -------------------- | ---------------------------------------------------------------------------- | ------------------ |
+| Unit                 | `src/**/<file>.test.ts(x)`, next to the file it tests                        | `pnpm test`        |
+| Database             | `tests/database/<flow>.test.ts`, shared data in `<domain>.fixtures.ts`       | `pnpm test:db`     |
+| Browser (Playwright) | `tests/<flow>.spec.ts`, helpers in `tests/helpers/`, pages in `tests/pages/` | `pnpm test:e2e:ci` |
+
+Test data shared by a feature's unit tests goes in that feature's `tests/fixtures.ts`.
+`pnpm test:db` needs a local Postgres database named `emuready_test`; the setup refuses any
+other. Browser tests are described in [docs/E2E_TESTING_SETUP.md](docs/E2E_TESTING_SETUP.md).
+
+The pre-push hook runs lint and types, plus the unit tests your commits affect (the whole suite
+when a shared file such as `package.json` or the test setup changed). `pnpm types` generates the
+Prisma client and TypedSQL, which needs a `DATABASE_URL`. CI runs lint, types, unit, database
+and browser tests, a mobile API docs check and a production build.
 
 ## Code style
 
-Lint (`oxlint.config.ts`) enforces most of these. Fix what it reports; comments that switch a
-check off are themselves a lint error.
+Lint (`oxlint.config.ts`) enforces most rules. Fix what it reports; comments that switch a
+check off are themselves a lint error. Lint can't check these:
 
-- No `any`, `z.any()`, `@ts-ignore`, `@ts-expect-error`, disable comments or casts that hide a
-  type problem.
+- No casts that hide a type problem.
 - Use enum values from `@orm`, not string literals.
-- Prefer top-level function declarations.
-- Name component props `Props` and use `props.foo` instead of destructuring in the signature
-  ([why](https://medium.com/@Producdevity/destructuring-props-in-react-the-quiet-problem-that-keeps-growing-c58ab3bf2ce2)).
+- One component per file, with its props type named `Props`.
 - File names: components in `PascalCase.tsx`, hooks in `useThing.ts`, feature-module files as
-  `<name>.<role>.ts` (`bookmark.repository.ts`, `bookmarks.router.ts`).
+  `<name>.<role>.ts` (`bookmark.repository.ts`, `bookmarks.router.ts`). Prisma selects and
+  filters go in `server/persistence/<topic>.prisma.ts`; lint checks that one.
 - User-facing text says "Compatibility Report", "Handheld Report" or "PC Report", never
   "listing".
 
 ## Comments
 
-Comments are rare, factual and justified. Write one only for a non-obvious external
-constraint, a business rule, or the reason for a choice that would otherwise look wrong, at
-the line it explains. Leave out narration, restated names and history: git has the history.
+Keep comments rare and short. Write one only for what the code can't show: an outside
+constraint such as an API's behaviour or a platform limit, a business rule, or the reason a
+deliberate choice looks wrong at first sight. Don't describe what the code does.
 
-Bad, the comment restates the code:
-
-```ts
-// Map schema sort fields to Prisma orderBy
-```
-
-Good, the comment states a fact the code cannot show:
-
-```ts
-// A previous attempt or the user may already have removed the Clerk identity.
-```
+If a comment would explain a workaround or an odd name in our own code, fix the code instead.
+If that has to wait, open an issue and write `TODO(#123): ...`; lint rejects a TODO without an
+issue.
 
 ## Documentation
 

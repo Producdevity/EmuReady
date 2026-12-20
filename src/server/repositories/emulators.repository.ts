@@ -1,5 +1,6 @@
 import { PAGINATION } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
 import { ApprovalStatus, Prisma } from '@orm/client'
@@ -45,6 +46,16 @@ export class EmulatorsRepository extends BaseRepository {
     select: { id: true, name: true, key: true },
   } as const
 
+  private static readonly VERIFIED_DEVELOPER_SELECTION = {
+    select: {
+      id: true,
+      userId: true,
+      emulatorId: true,
+      verifiedAt: true,
+      user: { select: USER_PUBLIC_IDENTITY_SELECT },
+    },
+  } as const
+
   static readonly includes = {
     default: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
@@ -59,20 +70,12 @@ export class EmulatorsRepository extends BaseRepository {
 
     withDevelopers: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
-      verifiedDevelopers: {
-        include: {
-          user: { select: { id: true, name: true, profileImage: true } },
-        },
-      },
+      verifiedDevelopers: EmulatorsRepository.VERIFIED_DEVELOPER_SELECTION,
     } satisfies Prisma.EmulatorInclude,
 
     withDevelopersAndCounts: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
-      verifiedDevelopers: {
-        include: {
-          user: { select: { id: true, name: true, profileImage: true } },
-        },
-      },
+      verifiedDevelopers: EmulatorsRepository.VERIFIED_DEVELOPER_SELECTION,
       _count: { select: { listings: true, systems: true } },
     } satisfies Prisma.EmulatorInclude,
 
@@ -91,11 +94,7 @@ export class EmulatorsRepository extends BaseRepository {
 
     detail: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
-      verifiedDevelopers: {
-        include: {
-          user: { select: { id: true, name: true, profileImage: true } },
-        },
-      },
+      verifiedDevelopers: EmulatorsRepository.VERIFIED_DEVELOPER_SELECTION,
       customFieldDefinitions: {
         orderBy: { displayOrder: 'asc' as const },
       },
@@ -211,11 +210,7 @@ export class EmulatorsRepository extends BaseRepository {
     })
   }
 
-  async create(data: Prisma.EmulatorCreateInput): Promise<
-    Prisma.EmulatorGetPayload<{
-      include: typeof EmulatorsRepository.includes.default
-    }>
-  > {
+  async create(data: Prisma.EmulatorCreateInput): Promise<{ id: string }> {
     const exists = await this.existsByName(data.name as string)
     if (exists) throw ResourceError.emulator.alreadyExists(data.name as string)
 
@@ -223,20 +218,13 @@ export class EmulatorsRepository extends BaseRepository {
       () =>
         this.prisma.emulator.create({
           data,
-          include: EmulatorsRepository.includes.default,
+          select: { id: true },
         }),
       'Emulator',
     )
   }
 
-  async update(
-    id: string,
-    data: Prisma.EmulatorUpdateInput,
-  ): Promise<
-    Prisma.EmulatorGetPayload<{
-      include: typeof EmulatorsRepository.includes.default
-    }>
-  > {
+  async update(id: string, data: Prisma.EmulatorUpdateInput): Promise<void> {
     const emulator = await this.byId(id)
     if (!emulator) throw ResourceError.emulator.notFound()
 
@@ -245,12 +233,12 @@ export class EmulatorsRepository extends BaseRepository {
       if (exists) throw ResourceError.emulator.alreadyExists(data.name)
     }
 
-    return this.handleDatabaseOperation(
+    await this.handleDatabaseOperation(
       () =>
         this.prisma.emulator.update({
           where: { id },
           data,
-          include: EmulatorsRepository.includes.default,
+          select: { id: true },
         }),
       'Emulator',
     )
@@ -279,7 +267,6 @@ export class EmulatorsRepository extends BaseRepository {
     total: number
     withListings: number
     withSystems: number
-    withoutListings: number
   }> {
     const [total, withListings, withSystems] = await Promise.all([
       this.prisma.emulator.count(),
@@ -291,7 +278,6 @@ export class EmulatorsRepository extends BaseRepository {
       total,
       withListings,
       withSystems,
-      withoutListings: total - withListings,
     }
   }
 
@@ -350,23 +336,16 @@ export class EmulatorsRepository extends BaseRepository {
     return !!emulator
   }
 
-  async updateSupportedSystems(
-    emulatorId: string,
-    systemIds: string[],
-  ): Promise<
-    Prisma.EmulatorGetPayload<{
-      include: typeof EmulatorsRepository.includes.default
-    }>
-  > {
+  async updateSupportedSystems(emulatorId: string, systemIds: string[]): Promise<void> {
     await this.prisma.emulator.update({
       where: { id: emulatorId },
       data: { systems: { set: [] } },
     })
 
-    return this.prisma.emulator.update({
+    await this.prisma.emulator.update({
       where: { id: emulatorId },
       data: { systems: { connect: systemIds.map((id) => ({ id })) } },
-      include: EmulatorsRepository.includes.default,
+      select: { id: true },
     })
   }
 

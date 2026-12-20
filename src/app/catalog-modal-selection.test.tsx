@@ -39,11 +39,11 @@ vi.mock('@/lib/api', () => ({
 }))
 vi.mock('./devices/components/DeviceViewModal', () => ({
   default: (props: ComponentProps<typeof DeviceViewModal>) =>
-    props.isOpen && props.deviceData ? <div role="status">{props.deviceData.id}</div> : null,
+    props.isOpen && props.deviceData ? <output>{props.deviceData.id}</output> : null,
 }))
 vi.mock('./emulators/components/EmulatorViewModal', () => ({
   default: (props: ComponentProps<typeof EmulatorViewModal>) =>
-    props.isOpen && props.emulatorData ? <div role="status">{props.emulatorData.id}</div> : null,
+    props.isOpen && props.emulatorData ? <output>{props.emulatorData.id}</output> : null,
 }))
 beforeEach(() => {
   record = undefined

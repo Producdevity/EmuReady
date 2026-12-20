@@ -1,12 +1,12 @@
 'use client'
 
 import { notFound, useParams } from 'next/navigation'
+import { PcReportDetails } from '@/app/listings/components/shared/details/ReportDetails'
 import { ListingDetailSkeleton } from '@/app/listings/shared/components'
 import { BlockedReportNotice } from '@/features/user-blocks/client/components/BlockedReportNotice'
 import { getBlockedContent } from '@/features/user-blocks/client/utils/getBlockedContent'
 import { api } from '@/lib/api'
 import sanitizeForClient from '@/utils/sanitizeForClient'
-import PcListingDetailsClient from './components/PcListingDetailsClient'
 
 function PcListingDetailsPage() {
   const params = useParams()
@@ -24,7 +24,7 @@ function PcListingDetailsPage() {
 
   if (pcListingQuery.error || !pcListingQuery.data) return notFound()
 
-  return <PcListingDetailsClient pcListing={sanitizeForClient(pcListingQuery.data)} />
+  return <PcReportDetails report={sanitizeForClient(pcListingQuery.data)} />
 }
 
 export default PcListingDetailsPage

@@ -4,14 +4,12 @@ import { type Prisma, Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 export class UserPcPresetsRepository extends BaseRepository {
-  // Static query shapes for this repository
   static readonly includes = {
     full: {
       cpu: { include: { brand: true } },
       gpu: { include: { brand: true } },
     } satisfies Prisma.UserPcPresetInclude,
 
-    // Limited brand data for mobile/bandwidth optimization
     limited: {
       cpu: { include: { brand: { select: { id: true, name: true } } } },
       gpu: { include: { brand: { select: { id: true, name: true } } } },
@@ -59,7 +57,6 @@ export class UserPcPresetsRepository extends BaseRepository {
         | typeof UserPcPresetsRepository.includes.limited
     }>[]
   > {
-    // Check permission: users can only see their own presets unless admin
     if (options.requestingUserId && options.userRole) {
       if (userId !== options.requestingUserId) {
         const isAdmin = roleIncludesRole(options.userRole, Role.ADMIN)
@@ -96,7 +93,6 @@ export class UserPcPresetsRepository extends BaseRepository {
 
     if (!preset) throw ResourceError.pcPreset.notFound()
 
-    // Check ownership or admin permissions
     const isAdmin = requestingUserRole && roleIncludesRole(requestingUserRole, Role.ADMIN)
     if (preset.userId !== requestingUserId && !isAdmin) {
       throw operation === 'edit'
@@ -117,11 +113,9 @@ export class UserPcPresetsRepository extends BaseRepository {
         | typeof UserPcPresetsRepository.includes.limited
     }>
   > {
-    // Check for duplicate name
     const exists = await this.existsByName(data.userId, data.name)
     if (exists) throw ResourceError.pcPreset.alreadyExists(data.name)
 
-    // Validate CPU and GPU exist
     const [cpu, gpu] = await Promise.all([
       this.prisma.cpu.findUnique({ where: { id: data.cpuId } }),
       data.gpuId ? this.prisma.gpu.findUnique({ where: { id: data.gpuId } }) : null,
@@ -166,19 +160,16 @@ export class UserPcPresetsRepository extends BaseRepository {
       'edit',
     )
 
-    // Check for duplicate name if name is being updated
     if (data.name) {
       const exists = await this.existsByName(preset.userId, data.name, id)
       if (exists) throw ResourceError.pcPreset.alreadyExists(data.name)
     }
 
-    // Validate CPU if being updated
     if (data.cpuId) {
       const cpu = await this.prisma.cpu.findUnique({ where: { id: data.cpuId } })
       if (!cpu) throw ResourceError.cpu.notFound()
     }
 
-    // Validate GPU if being updated
     if (data.gpuId) {
       const gpu = await this.prisma.gpu.findUnique({ where: { id: data.gpuId } })
       if (!gpu) throw ResourceError.gpu.notFound()

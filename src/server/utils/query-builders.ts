@@ -1,5 +1,5 @@
 import { hasRolePermission } from '@/utils/permissions'
-import { type Prisma, type PrismaClient, ApprovalStatus, Role } from '@orm/client'
+import { type Prisma, type PrismaClient, Role } from '@orm/client'
 
 export function buildShadowBanFilter(
   userRole?: Role | null,
@@ -25,53 +25,6 @@ export function buildShadowBanFilter(
   }
 }
 
-export function buildReportAuthorVisibilityFilter(userRole?: Role | null, userId?: string | null) {
-  const authorFilter = buildShadowBanFilter(userRole, userId)
-  if (!authorFilter) return undefined
-  return { OR: [{ authorId: null, status: ApprovalStatus.APPROVED }, { author: authorFilter }] }
-}
-
-type ApprovalStatusFilterObject =
-  { status: ApprovalStatus; [key: string]: unknown } | { status: ApprovalStatus }
-
-type ApprovalStatusFilter = ApprovalStatusFilterObject | undefined
-
-export function buildApprovalStatusFilter<_T extends { status: ApprovalStatus }>(
-  userRole?: Role | null,
-  userId?: string | null,
-  requestedStatus?: ApprovalStatus,
-  authorField = 'authorId',
-): ApprovalStatusFilterObject[] | ApprovalStatusFilter {
-  // Mods can see everything
-  if (userRole && hasRolePermission(userRole, Role.MODERATOR)) {
-    return requestedStatus ? { status: requestedStatus } : undefined
-  }
-
-  // If specific status requested
-  if (requestedStatus) {
-    if (requestedStatus === ApprovalStatus.PENDING && userId) {
-      // Users can only see their own pending items
-      return {
-        status: ApprovalStatus.PENDING,
-        [authorField]: userId,
-      }
-    }
-    return { status: requestedStatus }
-  }
-
-  // Default visibility rules
-  if (userId) {
-    // Authenticated users see approved items + their own pending items
-    return [
-      { status: ApprovalStatus.APPROVED },
-      { status: ApprovalStatus.PENDING, [authorField]: userId },
-    ]
-  }
-
-  // Public users only see approved items
-  return { status: ApprovalStatus.APPROVED }
-}
-
 type SearchCondition = Record<string, unknown>
 
 export function buildSearchFilter(
@@ -83,11 +36,9 @@ export function buildSearchFilter(
   const trimmedSearch = searchTerm.trim()
   const searchConditions: SearchCondition[] = []
 
-  // For multi-word searches, ensure all words are present
   if (trimmedSearch.includes(' ')) {
     const words = trimmedSearch.split(/\s+/).filter((word) => word.length >= 2)
 
-    // Each field should contain all words
     fields.forEach((field) => {
       const condition = {
         AND: words.map((word) => createNestedContains(field, word)),
@@ -95,7 +46,6 @@ export function buildSearchFilter(
       searchConditions.push(condition)
     })
   } else {
-    // Simple single-word search
     fields.forEach((field) => {
       searchConditions.push(createNestedContains(field, trimmedSearch))
     })
@@ -104,30 +54,23 @@ export function buildSearchFilter(
   return searchConditions.length > 0 ? searchConditions : undefined
 }
 
-/**
- * Create nested contains condition for dot-notation fields
- * e.g., 'user.name' becomes { user: { name: { contains: value } } }
- */
+/** Prisma passes `contains` to LIKE unescaped, so `%`, `_` and `\` would act as wildcards. */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&')
+}
+
 function createNestedContains(field: string, value: string): SearchCondition {
   const parts = field.split('.')
   let condition: Record<string, unknown> = {
-    contains: value,
+    contains: escapeLikePattern(value),
     mode: 'insensitive',
   }
 
-  // Build nested structure from right to left
   for (let i = parts.length - 1; i >= 0; i--) {
     condition = { [parts[i]]: condition }
   }
 
   return condition
-}
-
-export function buildNsfwFilter(
-  showNsfw: boolean | null = false,
-  fieldName = 'isErotic',
-): Record<string, boolean> | undefined {
-  return showNsfw === true ? undefined : { [fieldName]: false }
 }
 
 export function buildArrayFilter<T>(
@@ -137,10 +80,6 @@ export function buildArrayFilter<T>(
   return !values || values.length === 0 ? undefined : { [fieldName]: { in: values } }
 }
 
-/**
- * Checks if a user has an active ban (shadow or explicit).
- * Used to block banned users from performing actions like voting.
- */
 export async function isUserBanned(
   prisma: PrismaClient | Prisma.TransactionClient,
   userId: string,

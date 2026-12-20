@@ -27,14 +27,12 @@ describe('Pagination', () => {
       />,
     )
 
-    // Component renders both desktop and mobile layouts, so there are 2 instances
     expect(screen.getAllByTestId('page-size-selector')).toHaveLength(2)
   })
 
   it('should render basic pagination with few pages', () => {
     render(<Pagination page={2} totalPages={5} onPageChange={mockOnPageChange} />)
 
-    // Component renders both desktop and mobile layouts
     expect(screen.getAllByLabelText('Go to previous page')).toHaveLength(2)
     expect(screen.getAllByLabelText('Go to next page')).toHaveLength(2)
   })
@@ -62,7 +60,6 @@ describe('Pagination', () => {
   it('should call onPageChange when clicking page numbers', () => {
     render(<Pagination page={2} totalPages={5} onPageChange={mockOnPageChange} />)
 
-    // Click the first instance (desktop layout)
     fireEvent.click(screen.getAllByLabelText('Go to page 3')[0])
     expect(mockOnPageChange).toHaveBeenCalledWith(3)
   })
@@ -99,15 +96,12 @@ describe('Pagination', () => {
 
     const pageButtons = screen.getAllByLabelText('Go to page 3')
 
-    // Test Enter key on first instance
     fireEvent.keyDown(pageButtons[0], { key: 'Enter' })
     expect(mockOnPageChange).toHaveBeenCalledWith(3)
 
-    // Test Space key
     fireEvent.keyDown(pageButtons[0], { key: ' ' })
     expect(mockOnPageChange).toHaveBeenCalledWith(3)
 
-    // Test other keys (should not trigger)
     mockOnPageChange.mockClear()
     fireEvent.keyDown(pageButtons[0], { key: 'Tab' })
     expect(mockOnPageChange).not.toHaveBeenCalled()
@@ -122,7 +116,6 @@ describe('Pagination', () => {
   it('should show pages around current page correctly', () => {
     render(<Pagination page={10} totalPages={20} onPageChange={mockOnPageChange} />)
 
-    // Should show pages 8, 9, 10, 11, 12 around current page 10
     expect(screen.getAllByLabelText('Go to page 8').length).toBeGreaterThan(0)
     expect(screen.getAllByLabelText('Go to page 9').length).toBeGreaterThan(0)
     expect(screen.getAllByLabelText('Go to page 10').length).toBeGreaterThan(0)
@@ -133,7 +126,6 @@ describe('Pagination', () => {
   it('should handle edge case when current page is near beginning', () => {
     render(<Pagination page={2} totalPages={10} onPageChange={mockOnPageChange} />)
 
-    // Should not show first page separately when current is near beginning
     expect(screen.queryByLabelText('Go to first page')).not.toBeInTheDocument()
     expect(screen.getAllByLabelText('Go to page 1').length).toBeGreaterThan(0)
     expect(screen.getAllByLabelText('Go to page 2').length).toBeGreaterThan(0)
@@ -144,7 +136,6 @@ describe('Pagination', () => {
   it('should handle edge case when current page is near end', () => {
     render(<Pagination page={9} totalPages={10} onPageChange={mockOnPageChange} />)
 
-    // Should not show last page separately when current is near end
     expect(screen.queryByLabelText('Go to last page')).not.toBeInTheDocument()
     expect(screen.getAllByLabelText('Go to page 7').length).toBeGreaterThan(0)
     expect(screen.getAllByLabelText('Go to page 8').length).toBeGreaterThan(0)
@@ -169,13 +160,11 @@ describe('Pagination', () => {
       <Pagination page={1} totalPages={5} onPageChange={mockOnPageChange} />,
     )
 
-    // Previous button should be disabled on first page, so no call should be made
     const prevButtons = screen.getAllByLabelText('Go to previous page')
     expect(prevButtons[0]).toBeDisabled()
 
     rerender(<Pagination page={5} totalPages={5} onPageChange={mockOnPageChange} />)
 
-    // Next button should be disabled on last page, so no call should be made
     const nextButtons = screen.getAllByLabelText('Go to next page')
     expect(nextButtons[0]).toBeDisabled()
   })
@@ -193,7 +182,6 @@ describe('Pagination', () => {
         />,
       )
 
-      // Component renders both desktop and mobile layouts
       expect(screen.getAllByTestId('page-size-selector').length).toBeGreaterThan(0)
       expect(screen.getAllByLabelText('Go to previous page').length).toBeGreaterThan(0)
       expect(screen.getAllByLabelText('Go to next page').length).toBeGreaterThan(0)
@@ -211,7 +199,6 @@ describe('Pagination', () => {
         />,
       )
 
-      // Check for "Showing 11 to 20 of 50 results"
       expect(screen.getAllByText('11').length).toBeGreaterThan(0)
       expect(screen.getAllByText('20').length).toBeGreaterThan(0)
       expect(screen.getAllByText('50').length).toBeGreaterThan(0)

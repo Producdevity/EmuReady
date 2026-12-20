@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
+import { handleListingVoteTrustEffects } from '@/features/reports/server/vote-trust-effects'
+import { updateReportVoteCounts } from '@/features/reports/votes/server/vote-counts'
 import { createPrismaClient } from '@/server/prisma-client'
-import { updateListingVoteCounts, updatePcListingVoteCounts } from '@/server/utils/vote-counts'
-import { handleListingVoteTrustEffects } from '@/server/utils/vote-trust-effects'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { PcOs, TrustAction } from '@orm/client'
 import { getBackendPid, waitUntilBlockedBy } from './locks'
@@ -116,12 +116,18 @@ describe('voting after account deletion locks a report', () => {
               await tx.vote.create({
                 data: { listingId: report.id, userId: fixtures.writer.id, value: false },
               })
-              await updateListingVoteCounts(tx, report.id, 'create', false)
+              await updateReportVoteCounts(tx, 'handheld', report.id, {
+                operation: 'create',
+                value: false,
+              })
             } else {
               await tx.pcListingVote.create({
                 data: { pcListingId: report.id, userId: fixtures.writer.id, value: false },
               })
-              await updatePcListingVoteCounts(tx, report.id, 'create', false)
+              await updateReportVoteCounts(tx, 'pc', report.id, {
+                operation: 'create',
+                value: false,
+              })
             }
           },
           { timeout: 20_000 },
@@ -224,7 +230,10 @@ describe('voting after account deletion locks a report', () => {
           await tx.vote.create({
             data: { listingId: otherReport.id, userId: fixtures.writer.id, value: true },
           })
-          await updateListingVoteCounts(tx, otherReport.id, 'create', true)
+          await updateReportVoteCounts(tx, 'handheld', otherReport.id, {
+            operation: 'create',
+            value: true,
+          })
           await handleListingVoteTrustEffects({
             tx,
             action: 'created',

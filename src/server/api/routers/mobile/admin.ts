@@ -1,8 +1,16 @@
 import { GameModerationRepository } from '@/features/games/moderation/server/game-moderation.repository'
 import { GameModerationService } from '@/features/games/moderation/server/game-moderation.service'
-import { ReportApprovalRepository } from '@/features/reports/approval/server/report-approval.repository'
-import { ReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
+import { createReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
+import { ReportReviewRepository } from '@/features/reports/approval/server/report-review.repository'
+import { createReportReviewService } from '@/features/reports/approval/server/report-review.service'
+import { cachedReportStats } from '@/features/reports/approval/server/report-stats'
 import { ReportApprovalResultSchema } from '@/features/reports/approval/shared/report-approval.schemas'
+import { PendingHandheldReportsPageSchema } from '@/features/reports/approval/shared/report-review.schemas'
+import {
+  FlagStatusChangedSchema,
+  HandheldFlagPageSchema,
+} from '@/features/reports/flag/shared/report-flag.schemas'
+import { UserRepository } from '@/features/users/server/user.repository'
 import { ResourceError, AppError } from '@/lib/errors'
 import {
   MobileAdminApproveGameSchema,
@@ -15,9 +23,11 @@ import {
   MobileAdminGetUserBansSchema,
   MobileAdminRejectGameSchema,
   MobileAdminRejectListingSchema,
+  MobileAdminStatsSchema,
   MobileAdminUpdateReportStatusSchema,
   MobileAdminUpdateUserBanSchema,
 } from '@/schemas/mobile'
+import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
 import {
   createMobileTRPCRouter,
   mobileAdminProcedure,
@@ -26,128 +36,59 @@ import {
   mobileManageUsersProcedure,
   mobileViewStatisticsProcedure,
 } from '@/server/api/mobileContext'
+import { reportFlags } from '@/server/api/reports-composition'
 import { createActorFromSession } from '@/server/auth/actor'
 import { recordUserBanned } from '@/server/notifications/events/user-events'
+import { GamesRepository } from '@/server/repositories/games.repository'
 import { logAudit } from '@/server/services/audit.service'
-import { ReportModerationService } from '@/server/services/report-moderation.service'
 import { paginate } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
 import { canBanUser } from '@/utils/permission-system'
-import { ApprovalStatus, Prisma, ReportStatus, AuditAction, AuditEntityType } from '@orm/client'
-
-const mode = Prisma.QueryMode.insensitive
+import { ApprovalStatus, type Prisma, AuditAction, AuditEntityType } from '@orm/client'
 
 export const mobileAdminRouter = createMobileTRPCRouter({
-  /**
-   * Get overall admin statistics
-   */
   getStats: mobileViewStatisticsProcedure
     .input(MobileAdminGetStatsSchema)
+    .output(MobileAdminStatsSchema)
     .query(async ({ ctx }) => {
-      const [
-        pendingListings,
-        approvedListings,
-        rejectedListings,
-        pendingGames,
-        approvedGames,
-        rejectedGames,
-        pendingReports,
-        resolvedReports,
-        activeUsers,
-        bannedUsers,
-      ] = await Promise.all([
-        ctx.prisma.listing.count({ where: { status: ApprovalStatus.PENDING } }),
-        ctx.prisma.listing.count({ where: { status: ApprovalStatus.APPROVED } }),
-        ctx.prisma.listing.count({ where: { status: ApprovalStatus.REJECTED } }),
-        ctx.prisma.game.count({ where: { status: ApprovalStatus.PENDING } }),
-        ctx.prisma.game.count({ where: { status: ApprovalStatus.APPROVED } }),
-        ctx.prisma.game.count({ where: { status: ApprovalStatus.REJECTED } }),
-        ctx.prisma.listingReport.count({ where: { status: ReportStatus.PENDING } }),
-        ctx.prisma.listingReport.count({ where: { status: ReportStatus.RESOLVED } }),
-        ctx.prisma.user.count(),
-        ctx.prisma.userBan.count({ where: { isActive: true } }),
+      const [listings, games, reports, users] = await Promise.all([
+        cachedReportStats(new ReportReviewRepository(ctx.prisma), 'handheld'),
+        new GamesRepository(ctx.prisma).stats(),
+        reportFlags(ctx.prisma, 'handheld').stats(),
+        new UserRepository(ctx.prisma).statistics(),
       ])
-
-      return {
-        listings: {
-          pending: pendingListings,
-          approved: approvedListings,
-          rejected: rejectedListings,
-          total: pendingListings + approvedListings + rejectedListings,
-        },
-        games: {
-          pending: pendingGames,
-          approved: approvedGames,
-          rejected: rejectedGames,
-          total: pendingGames + approvedGames + rejectedGames,
-        },
-        reports: {
-          pending: pendingReports,
-          resolved: resolvedReports,
-          total: pendingReports + resolvedReports,
-        },
-        users: {
-          active: activeUsers - bannedUsers,
-          banned: bannedUsers,
-          total: activeUsers,
-        },
-      }
-    }),
-
-  /**
-   * Get pending listings for approval
-   */
-  getPendingListings: mobileApproveListingsProcedure
-    .input(MobileAdminGetPendingListingsSchema)
-    .query(async ({ ctx, input }) => {
-      const { search, page = 1, limit = 20 } = input ?? {}
-      const skip = (page - 1) * limit
-
-      // Build where clause for search
-      let where: Prisma.ListingWhereInput = { status: ApprovalStatus.PENDING }
-
-      if (search && search.trim() !== '') {
-        where = {
-          ...where,
-          OR: [
-            { game: { title: { contains: search, mode } } },
-            { device: { modelName: { contains: search, mode } } },
-            { emulator: { name: { contains: search, mode } } },
-            { author: { name: { contains: search, mode } } },
-          ],
-        }
-      }
-
-      const listings = await ctx.prisma.listing.findMany({
-        where,
-        include: {
-          game: { include: { system: true } },
-          device: { include: { brand: true } },
-          emulator: true,
-          author: { select: { id: true, name: true, email: true } },
-          performance: true,
-        },
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take: limit,
-      })
-
-      const totalListings = await ctx.prisma.listing.count({ where })
-
       return {
         listings,
-        pagination: paginate({ total: totalListings, page, limit: limit }),
+        games,
+        reports,
+        users: {
+          total: users.total,
+          active: users.total - users.bannedUsers,
+          banned: users.bannedUsers,
+        },
       }
     }),
 
-  /**
-   * Approve a listing
-   */
+  getPendingListings: mobileApproveListingsProcedure
+    .input(MobileAdminGetPendingListingsSchema)
+    .output(PendingHandheldReportsPageSchema)
+    .query(({ ctx, input }) =>
+      createReportReviewService(ctx.prisma).pendingHandheld(
+        input && {
+          search: input.search,
+          page: input.page,
+          limit: input.limit,
+          riskFilter: REVIEW_RISK_FILTERS.ALL,
+        },
+        ctx.session.user,
+      ),
+    ),
+
   approveListing: mobileApproveListingsProcedure
     .input(MobileAdminApproveListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.listingId,
         reportType: 'handheld',
         newStatus: ApprovalStatus.APPROVED,
@@ -156,14 +97,11 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }),
     ),
 
-  /**
-   * Reject a listing
-   */
   rejectListing: mobileApproveListingsProcedure
     .input(MobileAdminRejectListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
-      new ReportApprovalService(new ReportApprovalRepository(ctx.prisma)).changeStatus({
+      createReportApprovalService(ctx.prisma).changeStatus({
         reportId: input.listingId,
         reportType: 'handheld',
         newStatus: ApprovalStatus.REJECTED,
@@ -199,7 +137,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
             status: true,
             submittedAt: true,
             system: { select: { id: true, name: true } },
-            submitter: { select: { id: true, name: true, email: true } },
+            submitter: { select: { id: true, name: true } },
           },
           orderBy: { submittedAt: 'desc' },
           skip,
@@ -237,58 +175,26 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       ),
     ),
 
-  /**
-   * Get user reports
-   */
   getReports: mobileAdminProcedure
     .input(MobileAdminGetReportsSchema)
-    .query(async ({ ctx, input }) => {
-      const { status, page = 1, limit = 20 } = input ?? {}
-      const skip = (page - 1) * limit
+    .output(HandheldFlagPageSchema)
+    .query(({ ctx, input }) =>
+      reportFlags(ctx.prisma, 'handheld').pageWithoutReporterEmail({
+        status: input?.status,
+        page: input?.page ?? 1,
+        limit: input?.limit ?? 20,
+      }),
+    ),
 
-      const where: Prisma.ListingReportWhereInput = { ...(status && { status }) }
-
-      const [total, reports] = await Promise.all([
-        ctx.prisma.listingReport.count({ where }),
-        ctx.prisma.listingReport.findMany({
-          where,
-          include: {
-            listing: {
-              include: {
-                game: { select: { title: true } },
-                device: { include: { brand: { select: { name: true } } } },
-                emulator: { select: { name: true } },
-                author: { select: { id: true, name: true } },
-              },
-            },
-            reportedBy: { select: { id: true, name: true } },
-            reviewedBy: { select: { id: true, name: true } },
-          },
-          orderBy: { createdAt: 'desc' },
-          skip,
-          take: limit,
-        }),
-      ])
-
-      return {
-        reports,
-        pagination: paginate({ total, page, limit }),
-      }
-    }),
-
-  /**
-   * Update report status
-   */
   updateReportStatus: mobileAdminProcedure
     .input(MobileAdminUpdateReportStatusSchema)
-    .mutation(async ({ ctx, input }) => {
-      return new ReportModerationService(ctx.prisma).updateListingReportStatus({
-        id: input.reportId,
-        status: input.status,
-        reviewNotes: input.notes,
-        reviewerId: ctx.session.user.id,
-      })
-    }),
+    .output(FlagStatusChangedSchema)
+    .mutation(({ ctx, input }) =>
+      reportFlags(ctx.prisma, 'handheld').changeStatus(
+        { id: input.reportId, status: input.status, reviewNotes: input.notes },
+        ctx.session.user.id,
+      ),
+    ),
 
   /**
    * Get user bans
@@ -332,7 +238,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       const { userId, reason, expiresAt } = input
       const adminUserId = ctx.session.user.id
 
-      // Check if user exists
       const user = await ctx.prisma.user.findUnique({
         where: { id: userId },
         select: { id: true },
@@ -340,7 +245,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
 
       if (!user) return ResourceError.user.notFound()
 
-      // Check for existing active ban
       const existingBan = await ctx.prisma.userBan.findFirst({
         where: {
           userId,
@@ -351,7 +255,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
 
       if (existingBan) return ResourceError.userBan.alreadyBanned()
 
-      // Role hierarchy check
       const target = await ctx.prisma.user.findUnique({
         where: { id: userId },
         select: { role: true },
@@ -361,7 +264,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
         return ResourceError.userBan.cannotBanHigherRole()
       }
 
-      // expiresAt must be in the future if present
       if (expiresAt && new Date(expiresAt) <= new Date()) {
         return AppError.badRequest('Expiration date must be in the future')
       }
@@ -410,12 +312,10 @@ export const mobileAdminRouter = createMobileTRPCRouter({
 
       if (!ban) return ResourceError.userBan.notFound()
 
-      // Hierarchy check
       if (!canBanUser(ctx.session.user.role, ban.user.role)) {
         return ResourceError.userBan.insufficientPermissions()
       }
 
-      // Disallow status change via update
       if (typeof isActive !== 'undefined') {
         return AppError.operationNotAllowed('Use lift endpoint to change ban status')
       }

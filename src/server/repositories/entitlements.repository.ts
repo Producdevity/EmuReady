@@ -1,6 +1,8 @@
 import { AppError, ResourceError } from '@/lib/errors'
+import { PLAY_CLAIM_SELECT, playOrderClaimsWhere } from '@/server/persistence/entitlements.prisma'
+import { withRetryTransaction } from '@/server/utils/transactions'
 import { hasRolePermission } from '@/utils/permissions'
-import { type Prisma, EntitlementStatus, type EntitlementSource, Role } from '@orm/client'
+import { EntitlementSource, EntitlementStatus, Prisma, Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 export class EntitlementsRepository extends BaseRepository {
@@ -55,6 +57,32 @@ export class EntitlementsRepository extends BaseRepository {
     )
   }
 
+  /** One order unlocks one account, once: a revoked order cannot be claimed again. */
+  claimPlayOrder(userId: string, orderId: string) {
+    return withRetryTransaction(
+      this.prisma,
+      async (tx) => {
+        const claims = await tx.entitlement.findMany({
+          where: playOrderClaimsWhere(orderId),
+          select: PLAY_CLAIM_SELECT,
+        })
+        if (claims.some((claim) => claim.userId !== userId)) {
+          return AppError.conflict('This order is already linked to another account')
+        }
+        const active = claims.find((claim) => claim.status === EntitlementStatus.ACTIVE)
+        if (active) return active
+        if (claims.length > 0) {
+          return AppError.forbidden('Access from this order was revoked. Contact support.')
+        }
+        return tx.entitlement.create({
+          data: { userId, source: EntitlementSource.PLAY, referenceId: orderId },
+          select: PLAY_CLAIM_SELECT,
+        })
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    )
+  }
+
   async revoke(entitlementId: string, options?: { requestingUserRole?: Role }) {
     if (!entitlementId) return AppError.notFound('Entitlement')
     const exists = await this.prisma.entitlement.findUnique({ where: { id: entitlementId } })
@@ -81,7 +109,6 @@ export class EntitlementsRepository extends BaseRepository {
     const canAdmin = hasRolePermission(options?.requestingUserRole, Role.ADMIN)
     if (!canAdmin) return AppError.forbidden('You do not have permission to restore entitlements')
 
-    // Ensure there is no other ACTIVE entitlement with the same referenceId+source
     if (exists.referenceId) {
       const conflict = await this.prisma.entitlement.findFirst({
         where: {

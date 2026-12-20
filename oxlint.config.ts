@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { defineConfig, type DummyRuleMap } from 'oxlint'
 
 type Selector = { selector: string; message: string }
@@ -42,10 +42,18 @@ const featureBoundaryZones = [
     return {
       target: `./src/features/${featureModuleName}`,
       from: `./src/features/${domainName}`,
-      except: [`./${moduleName}`, './shared'],
+      except: [`./${moduleName}`, './shared', './server'],
       message:
         'Feature modules must not import from sibling modules. Extract shared domain code or compose modules at the route layer.',
     }
+  }),
+  ...featureModuleNames.flatMap((featureModuleName) => {
+    const [domainName] = featureModuleName.split('/')
+    return ['client', 'shared'].map((layer) => ({
+      target: `./src/features/${featureModuleName}/${layer}`,
+      from: `./src/features/${domainName}/server`,
+      message: 'Only the server layer of a feature module may import the domain server code.',
+    }))
   }),
   ...featureLayerRootNames.flatMap((root) => [
     {
@@ -82,6 +90,32 @@ const featureBoundaryZones = [
       'Feature modules must not import from Next.js app routes. Compose features in app routes.',
   },
 ]
+
+function userRelationNames() {
+  const schema = readFileSync('./prisma/schema.prisma', 'utf8')
+  const fields = [...schema.matchAll(/^model \w+ \{([\s\S]*?)^\}/gm)].flatMap((model) =>
+    model[1]
+      .split('\n')
+      .map((line) => line.trim().split(/\s+/))
+      .filter(([name, type]) => name && type && /^\w+$/.test(name)),
+  )
+  const scalarNames = new Set(
+    fields.filter(([, type]) => !/^User\??$/.test(type)).map(([name]) => name),
+  )
+  return [
+    ...new Set(
+      fields
+        .filter(([name, type]) => /^User\??$/.test(type) && !scalarNames.has(name))
+        .map(([name]) => name),
+    ),
+  ]
+}
+
+const wholeUserRelation: Selector = {
+  selector: `Property[key.name=/^(${userRelationNames().join('|')})$/][value.value=true]`,
+  message:
+    'Select the User fields you need, such as USER_PUBLIC_IDENTITY_SELECT; a whole User row includes private fields.',
+}
 
 const zAny: Selector = {
   selector: "CallExpression[callee.object.name='z'][callee.property.name='any']",
@@ -167,7 +201,13 @@ const legacyRepositoryBase: Selector = {
   message: 'Extend PrismaRepository or PrismaWriteRepository from @/server/persistence.',
 }
 
-const sourceRules = [zAny, inlineProcedureSchema, rawTrpcError, topLevelArrowFunction]
+const sourceRules = [
+  zAny,
+  inlineProcedureSchema,
+  rawTrpcError,
+  topLevelArrowFunction,
+  wholeUserRelation,
+]
 const componentRules = [
   ...sourceRules,
   destructuredProps,
@@ -245,6 +285,7 @@ export default defineConfig({
   ],
   rules: {
     'emuready/no-disable-directives': 'error',
+    'emuready/todo-needs-issue': 'error',
     'prefer-template': 'error',
     'no-unused-vars': [
       'error',
@@ -287,16 +328,15 @@ export default defineConfig({
     'jsx-a11y/aria-unsupported-elements': 'error',
     'jsx-a11y/role-has-required-aria-props': 'error',
     'jsx-a11y/role-supports-aria-props': 'error',
-    // Off until their existing findings are fixed: EMU-140.
-    'typescript/no-floating-promises': 'off',
-    'typescript/unbound-method': 'off',
-    'jsx-a11y/click-events-have-key-events': 'off',
-    'jsx-a11y/control-has-associated-label': 'off',
-    'jsx-a11y/interactive-supports-focus': 'off',
-    'jsx-a11y/label-has-associated-control': 'off',
-    'jsx-a11y/no-noninteractive-element-interactions': 'off',
-    'jsx-a11y/no-static-element-interactions': 'off',
-    'jsx-a11y/prefer-tag-over-role': 'off',
+    'typescript/no-floating-promises': 'error',
+    'typescript/unbound-method': 'error',
+    'jsx-a11y/click-events-have-key-events': 'error',
+    'jsx-a11y/control-has-associated-label': 'error',
+    'jsx-a11y/interactive-supports-focus': 'error',
+    'jsx-a11y/label-has-associated-control': 'error',
+    'jsx-a11y/no-noninteractive-element-interactions': 'error',
+    'jsx-a11y/no-static-element-interactions': 'error',
+    'jsx-a11y/prefer-tag-over-role': 'error',
     // TypeScript already checks namespace members, and this rule misreads @sentry/nextjs exports.
     'import/namespace': 'off',
     'import/first': 'error',
@@ -347,12 +387,26 @@ export default defineConfig({
       rules: restrictSyntax(sourceRules.filter((rule) => rule !== rawTrpcError)),
     },
     {
+      files: ['src/**/persistence/**/*.ts'],
+      rules: { 'emuready/persistence-file-names': 'error' },
+    },
+    {
       files: ['src/app/admin/**/{page,layout,template,default}.tsx', 'src/app/admin/**/route.ts'],
       rules: { 'emuready/require-admin-auth': 'error' },
     },
     {
       files: ['src/lib/analytics/**', 'src/components/GoogleTag.tsx'],
       rules: restrictBrowserGlobals({ analytics: false }),
+    },
+    {
+      // The picker is the WAI-ARIA combobox and listbox pattern: options take no focus and the
+      // trigger or search field handles keys. These rules only accept a native select.
+      files: ['src/components/ui/form/combobox/**/*.tsx'],
+      rules: {
+        'jsx-a11y/prefer-tag-over-role': 'off',
+        'jsx-a11y/click-events-have-key-events': 'off',
+        'jsx-a11y/interactive-supports-focus': 'off',
+      },
     },
     {
       files: testFiles,

@@ -1,9 +1,8 @@
+import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
-import { invalidateListingsSeo, invalidatePcListingsSeo } from '@/server/cache/invalidation'
-import { invalidateCatalogCompatibilityCacheForDevice } from '@/server/utils/cache/instances'
-import { ApprovalStatus } from '@orm'
-import { type PrismaClient } from '@orm/client'
+import { roleIncludesRole } from '@/utils/permission-system'
+import { type PrismaClient, Role } from '@orm/client'
 import { type ReportEditAccess } from '../shared/report-edit.schemas'
 import { type ReportEditRecord } from './persistence/report-edit.prisma'
 import { EDIT_WINDOW_MINUTES, getReportEditAccess, type EditActor } from './report-edit.policy'
@@ -24,6 +23,14 @@ export class ReportEditService {
     return this.access('pc', await this.repository.findPc(id), actor)
   }
 
+  async handheldEditForm(id: string, actor: EditActor) {
+    return this.editForm('handheld', await this.repository.findHandheldEditForm(id), actor)
+  }
+
+  async pcEditForm(id: string, actor: EditActor) {
+    return this.editForm('pc', await this.repository.findPcEditForm(id), actor)
+  }
+
   async updateHandheld(input: HandheldEditInput, actor: EditActor): Promise<{ id: string }> {
     const report = await this.repository.transaction(async (repository) => {
       const current = await repository.findHandheldForUpdate(input.id)
@@ -32,8 +39,7 @@ export class ReportEditService {
       await repository.updateHandheld(input)
       return current
     })
-    invalidateCatalogCompatibilityCacheForDevice(report.deviceId)
-    if (report.status === ApprovalStatus.APPROVED) await invalidateListingsSeo([report])
+    await refreshReportCaches([{ ...report, reportType: 'handheld' }])
     return { id: report.id }
   }
 
@@ -45,8 +51,20 @@ export class ReportEditService {
       await repository.updatePc(input)
       return current
     })
-    if (report.status === ApprovalStatus.APPROVED) await invalidatePcListingsSeo([report])
+    await refreshReportCaches([{ ...report, reportType: 'pc' }])
     return { id: report.id }
+  }
+
+  private editForm<Report extends { authorId: string | null }>(
+    reportType: ListingType,
+    report: Report | null,
+    actor: EditActor,
+  ): Report {
+    if (!report) return ResourceError.report(reportType).notFound()
+    if (report.authorId !== actor.id && !roleIncludesRole(actor.role, Role.MODERATOR)) {
+      return ResourceError.report(reportType).canOnlyEditOwn()
+    }
+    return report
   }
 
   private access(
@@ -54,7 +72,7 @@ export class ReportEditService {
     report: ReportEditRecord | null,
     actor: EditActor,
   ): ReportEditAccess {
-    return report ? getReportEditAccess(report, actor) : reportErrors(reportType).notFound()
+    return report ? getReportEditAccess(report, actor) : ResourceError.report(reportType).notFound()
   }
 
   private async assertCanSave(
@@ -66,7 +84,7 @@ export class ReportEditService {
   ): Promise<void> {
     const access = getReportEditAccess(report, actor)
     if (!access.canEdit) {
-      const errors = reportErrors(reportType)
+      const errors = ResourceError.report(reportType)
       switch (access.refusal) {
         case 'not-owner':
           return errors.canOnlyEditOwn()
@@ -90,8 +108,4 @@ export class ReportEditService {
 
 export function createReportEditService(prisma: PrismaClient): ReportEditService {
   return new ReportEditService(new ReportEditRepository(prisma))
-}
-
-function reportErrors(reportType: ListingType) {
-  return reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
 }

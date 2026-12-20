@@ -22,12 +22,10 @@ export const PcDeveloperVerificationSchema = VerificationSchema.extend({
   developer: VerificationDeveloperSchema,
 })
 
-export const RemovedPcDeveloperVerificationSchema = VerificationSchema.extend({
-  pcListingId: z.string(),
-})
-
 export const MobileDeveloperVerificationSchema = HandheldDeveloperVerificationSchema.extend({
   developer: VerificationDeveloperSchema.extend({ profileImage: z.string().nullable() }),
 })
+
+export const RemoveDeveloperVerificationSchema = z.object({ verificationId: z.uuid() })
 
 export const VerificationRemovedSchema = z.object({ message: z.string() })

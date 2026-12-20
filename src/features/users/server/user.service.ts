@@ -15,6 +15,7 @@ import { type MutationSuccess } from '@/schemas/common'
 import { requireActorPermission, requireUserActor, type Actor } from '@/server/auth/actor'
 import { invalidateUser } from '@/server/cache/invalidation'
 import { type UserBlockRepository } from '@/server/repositories/user-block.repository'
+import { type VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import {
   buildTopContributorsSummary,
   EMPTY_TOP_CONTRIBUTORS_SUMMARY,
@@ -43,6 +44,7 @@ export class UserService {
     private readonly repository: UserRepository,
     private readonly deleteAccount: (userId: string) => Promise<void>,
     private readonly userBlocks: UserBlockRepository,
+    private readonly developers: Pick<VerifiedDeveloperRepository, 'isVerified'>,
   ) {}
 
   async topContributorsSummary(limit: number) {
@@ -146,7 +148,14 @@ export class UserService {
     return {
       ...user,
       ...access.privacySettings,
-      _count: { ...user._count, votes: showVotes ? user._count.votes : 0 },
+      _count: {
+        listings: user._count.listings,
+        pcListings: user._count.pcListings,
+        submittedGames: user._count.submittedGames,
+        votes: showVotes ? user._count.votes + user._count.pcListingVotes : 0,
+        followers: user._count.followers,
+        following: user._count.following,
+      },
       listings,
       pcListings,
       votes,
@@ -198,8 +207,8 @@ export class UserService {
     return {
       ...user,
       trustLevel: getTrustLevel(user.trustScore).name,
-      listings,
-      pcListings,
+      listings: { ...listings, items: withAppVoteCounts(listings.items) },
+      pcListings: { ...pcListings, items: withAppVoteCounts(pcListings.items) },
       limitedProfile: false,
       blockedByViewer: false,
     }
@@ -337,6 +346,10 @@ export class UserService {
   }
 
   isVerifiedDeveloper(actor: Actor, emulatorId: string) {
-    return this.repository.isVerifiedDeveloper(requireUserActor(actor).userId, emulatorId)
+    return this.developers.isVerified(requireUserActor(actor).userId, emulatorId)
   }
+}
+
+function withAppVoteCounts<Report extends { voteCount: number }>(reports: Report[]) {
+  return reports.map((report) => ({ ...report, _count: { votes: report.voteCount } }))
 }

@@ -4,10 +4,6 @@ import { gamesRouter } from './games'
 import { coreRouter as handheldReports } from './listings/core'
 import { coreRouter as pcReports } from './pcListings/core'
 
-vi.unmock('@orm')
-vi.unmock('@orm/client')
-vi.unmock('@/server/api/trpc')
-vi.unmock('@/server/api/root')
 const reads = vi.hoisted(() => ({ games: vi.fn(), handheld: vi.fn(), pc: vi.fn() }))
 const counts = vi.hoisted(() => ({ games: vi.fn(), handheld: vi.fn(), pc: vi.fn() }))
 vi.mock('@/server/db', () => ({

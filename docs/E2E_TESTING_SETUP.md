@@ -1,121 +1,47 @@
-# E2E Testing Setup
+# Browser tests (Playwright)
 
-## Quick Start
+Browser tests live in `tests/` and run through `playwright.config.ts`.
 
 ```bash
-# Run tests with UI (for development)
-pnpm test:e2e
-
-# Run tests headless (for CI)
-pnpm test:e2e:ci
+pnpm test:e2e      # interactive Playwright UI
+pnpm test:e2e:ci   # headless, as CI runs it
 ```
 
-## Prerequisites
+## Setup
 
-1. Install Playwright browsers:
-```bash
-pnpm exec playwright install
-```
+1. Install the browser: `pnpm exec playwright install chromium`.
+2. Copy `.env.test.example` to `.env.test.local` and fill in `DATABASE_URL`, `DATABASE_DIRECT_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. The config loads `.env.test.local`, then `.env.test`.
+3. Point `DATABASE_URL` at a local database with migrations applied and seeded data. See [Development setup](DEVELOPMENT_SETUP.md). The tests sign in as seeded users and fail if their roles are wrong.
 
-2. Configure test environment:
-- Copy `.env.test.example` to `.env.test.local`
-- Set database and Clerk environment variables
-- Seed the database with `pnpm db:seed`
+The config sets `NEXT_PUBLIC_APP_ENV=test` and `PLAYWRIGHT_TEST=true` for the server, and turns off analytics, Sentry and the cookie banner.
 
-## Configuration
+## How a run works
 
-Tests use `playwright.config.ts` with the following setup:
-- Runs against production build on port 3000
-- Uses `.env.test.local` for environment variables
-- Auth setup runs automatically before tests
-- Global setup initializes Clerk
+- Playwright starts the app with `pnpm build && pnpm start` on port 3000 (only `pnpm start` on GitHub Actions). It reuses a running server outside CI.
+- To test an app that is already running, set `PW_BASE_URL`. To skip starting a server, set `PWTEST_SKIP_WEBSERVER`.
+- The global setup (`tests/global.setup.ts`) initializes Clerk testing. `PWTEST_SKIP_CLERK_SETUP=1` skips it.
+- Projects run in order: `setup` (`tests/auth.setup.ts` signs in seeded users and stores their sessions in `tests/.auth/`, which is gitignored), then `data-setup` (creates the data other tests need), then `chromium` (the `*.spec.ts` files).
+- Tests run with one worker and one retry.
 
-## Test Structure
+## Layout
 
 ```
 tests/
-├── .auth/              # Authentication states (gitignored)
-├── helpers/            # Test utilities
-├── pages/              # Page object models
-├── auth.setup.ts       # Authentication setup
-├── global.setup.ts     # Global initialization
-└── *.spec.ts          # Test files
+  helpers/      shared test utilities
+  pages/        page objects
+  database/     database tests, run by vitest.database.config.mts instead of Playwright
+  *.spec.ts     browser tests
 ```
 
-## Authentication
-
-The auth setup creates Playwright storage states for seeded Clerk users.
-
-## Writing Tests
-
-Tests go in `tests/` directory with `.spec.ts` extension:
-
-```typescript
-import { test, expect } from '@playwright/test'
-
-test('should navigate to games page', async ({ page }) => {
-  await page.goto('/')
-  await page.click('text=Games')
-  await expect(page).toHaveURL('/games')
-})
-```
-
-## Running Specific Tests
+## Running part of the suite
 
 ```bash
-# Run a specific test file
 pnpm exec playwright test tests/navigation.spec.ts
-
-# Run tests matching a pattern
 pnpm exec playwright test -g "should display"
-
-# Run with specific reporter
-pnpm exec playwright test --reporter=html
-```
-
-## CI/CD Integration
-
-GitHub Actions example:
-
-```yaml
-- name: Install Playwright
-  run: pnpm exec playwright install --with-deps
-
-- name: Run E2E tests
-  run: pnpm test:e2e:ci
-```
-
-## Environment Variables
-
-Required in `.env.test.local`:
-
-```bash
-# Database
-DATABASE_URL=postgresql://...
-DATABASE_DIRECT_URL=postgresql://...
-
-# Clerk Auth
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
-
-# Test Configuration
-NEXT_PUBLIC_DISABLE_COOKIE_BANNER=true
-NEXT_PUBLIC_LOCAL_STORAGE_PREFIX="@TestEmuReady_"
 ```
 
 ## Troubleshooting
 
-### Port 3000 already in use
-Kill existing processes:
-```bash
-pkill -f "next start" || pkill -f "next dev"
-```
-
-### Tests timing out
-- Increase timeout in playwright.config.ts
-- Check if production build is up to date: `pnpm build`
-
-### Authentication issues
-- Verify the database was seeded
-- Check Clerk keys are valid
-- Ensure `.env.test.local` is configured correctly
+- Port 3000 in use: stop the other server, or set `PW_BASE_URL`.
+- Timeouts: rebuild with `pnpm build` so the server runs current code.
+- Sign-in fails: check that the database is seeded and that the Clerk keys belong to the Clerk app used by the seed.

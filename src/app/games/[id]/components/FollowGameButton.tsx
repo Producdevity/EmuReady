@@ -34,9 +34,11 @@ function FollowGameButton(props: Props) {
     onSuccess: async () => {
       await utils.gameFollows.isFollowing.invalidate({ gameId: props.gameId })
       setOptimisticFollowing(null)
-      utils.gameFollows.getGameFollowCount.invalidate()
-      utils.gameFollows.getFollowedGames.invalidate()
       toast.success('You will be notified when new reports are added for this game')
+      await Promise.all([
+        utils.gameFollows.getGameFollowCount.invalidate(),
+        utils.gameFollows.getFollowedGames.invalidate(),
+      ])
     },
     onError,
   })
@@ -45,8 +47,10 @@ function FollowGameButton(props: Props) {
     onSuccess: async () => {
       await utils.gameFollows.isFollowing.invalidate({ gameId: props.gameId })
       setOptimisticFollowing(null)
-      utils.gameFollows.getGameFollowCount.invalidate()
-      utils.gameFollows.getFollowedGames.invalidate()
+      await Promise.all([
+        utils.gameFollows.getGameFollowCount.invalidate(),
+        utils.gameFollows.getFollowedGames.invalidate(),
+      ])
     },
     onError,
   })
