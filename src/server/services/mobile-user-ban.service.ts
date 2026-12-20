@@ -13,7 +13,7 @@ import { AuditAction, AuditEntityType, type PrismaClient, type Role } from '@orm
 type Moderator = { id: string; role: Role }
 type PageInput = { isActive?: boolean; page?: number; limit?: number }
 
-export class MobileUserBanService {
+class MobileUserBanService {
   constructor(private readonly bans: UserBansRepository) {}
 
   async page({ isActive, page = 1, limit = 20 }: PageInput = {}) {
