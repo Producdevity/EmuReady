@@ -196,6 +196,12 @@ const routerPrismaQuery: Selector = {
   message: 'Routers call a service or repository; keep Prisma queries in repositories.',
 }
 
+const routerBarePrismaQuery: Selector = {
+  selector:
+    "MemberExpression[object.type='MemberExpression'][object.object.type='Identifier'][object.object.name='prisma']",
+  message: 'Routers call a service or repository; keep Prisma queries in repositories.',
+}
+
 const routerInlineService: Selector = {
   selector: 'NewExpression[callee.name=/Service$/], NewExpression[callee.property.name=/Service$/]',
   message: 'Build the service with its create…Service(prisma) factory, next to the service.',
@@ -389,6 +395,23 @@ export default defineConfig({
     },
     {
       files: ['src/server/api/routers/**/*.ts'],
+      rules: restrictSyntax([
+        ...sourceRules,
+        routerInlineService,
+        routerPrismaQuery,
+        routerBarePrismaQuery,
+      ]),
+    },
+    {
+      // TODO(EMU-155): move the remaining raw queries into repositories, then delete this override.
+      files: [
+        'src/server/api/routers/admin/entitlements.ts',
+        'src/server/api/routers/entitlements.ts',
+        'src/server/api/routers/permissionLogs.ts',
+        'src/server/api/routers/permissions.ts',
+        'src/server/api/routers/verifiedDevelopers.ts',
+        'src/server/api/routers/mobile/**/*.ts',
+      ],
       rules: restrictSyntax([...sourceRules, routerInlineService]),
     },
     {
