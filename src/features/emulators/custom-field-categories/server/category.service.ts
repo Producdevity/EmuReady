@@ -63,7 +63,7 @@ class CustomFieldCategoryService {
   }
 
   async delete(manager: Manager, id: string) {
-    const category = await this.repository.findForDelete(id)
+    const category = await this.repository.findIdentity(id)
     if (!category) return AppError.notFound('Category')
 
     await this.assertCanManage(manager, category.emulatorId)
