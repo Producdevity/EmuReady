@@ -2,6 +2,7 @@ import {
   checkProfileAccess,
   PROFILE_ACCESS_REASONS,
 } from '@/features/users/server/profile-access.service'
+import { UserRepository } from '@/features/users/server/user.repository'
 import { ResourceError } from '@/lib/errors'
 import {
   AddDevicePreferenceSchema,
@@ -66,6 +67,7 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
     const access = await checkProfileAccess(ctx.prisma, input.userId, {
       currentUserId: ctx.session.user.id,
       currentUserRole: ctx.session.user.role,
+      showNsfw: ctx.session.user.showNsfw,
     })
 
     if (!access.accessible) {
@@ -90,16 +92,7 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
       }
     }
 
-    const user = await ctx.prisma.user.findUnique({
-      where: { id: input.userId },
-      select: {
-        id: true,
-        name: true,
-        bio: true,
-        createdAt: true,
-        _count: { select: { listings: true, votes: true, comments: true } },
-      },
-    })
+    const user = await new UserRepository(ctx.prisma).mobileProfile(input.userId, access)
     return user ? { ...user, blockedByViewer: false } : null
   }),
 

@@ -1,4 +1,5 @@
 import { Prisma } from '@orm'
+import { type ProfileCountsWhere } from './user-query.prisma'
 
 export const USER_CONTRIBUTOR_SELECT = {
   id: true,
@@ -31,7 +32,7 @@ export const USER_PROFILE_IDENTITY_SELECT = {
   createdAt: true,
 } satisfies Prisma.UserSelect
 
-export const USER_LIMITED_PROFILE_SELECT = {
+const USER_PROFILE_CARD_SELECT = {
   id: true,
   name: true,
   profileImage: true,
@@ -50,32 +51,34 @@ export const USER_LIMITED_PROFILE_SELECT = {
     },
     orderBy: { assignedAt: Prisma.SortOrder.desc },
   },
-  _count: {
-    select: {
-      listings: true,
-      pcListings: true,
-      submittedGames: true,
-      votes: true,
-      followers: true,
-      following: true,
-    },
-  },
 } satisfies Prisma.UserSelect
 
-export interface ProfileVotesWhere {
-  votes: Prisma.VoteWhereInput
-  pcVotes: Prisma.PcListingVoteWhereInput
+function profileReportCounts(counts: ProfileCountsWhere) {
+  return {
+    listings: { where: counts.listings },
+    pcListings: { where: counts.pcListings },
+    submittedGames: { where: counts.submittedGames },
+    followers: true,
+    following: true,
+  } satisfies Prisma.UserCountOutputTypeSelect
 }
 
-export function publicProfileSelect(votesWhere: ProfileVotesWhere) {
+export function limitedProfileSelect(counts: ProfileCountsWhere) {
   return {
-    ...USER_LIMITED_PROFILE_SELECT,
+    ...USER_PROFILE_CARD_SELECT,
+    _count: { select: profileReportCounts(counts) },
+  } satisfies Prisma.UserSelect
+}
+
+export function publicProfileSelect(counts: ProfileCountsWhere) {
+  return {
+    ...USER_PROFILE_CARD_SELECT,
     bio: true,
     _count: {
       select: {
-        ...USER_LIMITED_PROFILE_SELECT._count.select,
-        votes: { where: votesWhere.votes },
-        pcListingVotes: { where: votesWhere.pcVotes },
+        ...profileReportCounts(counts),
+        votes: { where: counts.votes },
+        pcListingVotes: { where: counts.pcVotes },
       },
     },
   } satisfies Prisma.UserSelect
@@ -224,6 +227,22 @@ export function profileAccessSelect(now: Date) {
         allowFriendRequests: true,
         followersVisible: true,
         followingVisible: true,
+      },
+    },
+  } satisfies Prisma.UserSelect
+}
+
+export function mobileProfileSelect(counts: ProfileCountsWhere) {
+  return {
+    id: true,
+    name: true,
+    bio: true,
+    createdAt: true,
+    _count: {
+      select: {
+        listings: { where: counts.listings },
+        votes: { where: counts.votes },
+        comments: { where: counts.comments },
       },
     },
   } satisfies Prisma.UserSelect
