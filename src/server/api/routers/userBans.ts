@@ -330,42 +330,5 @@ export const userBansRouter = createTRPCRouter({
 
   getUserReports: viewUserBansProcedure
     .input(GetUserBanReportsSchema)
-    .query(async ({ ctx, input }) => {
-      const { userId } = input
-
-      const [listingReports, pcListingReports] = await Promise.all([
-        ctx.prisma.listingReport.findMany({
-          where: { listing: { authorId: userId } },
-          include: {
-            reportedBy: { select: { id: true, name: true } },
-            reviewedBy: { select: { id: true, name: true } },
-            listing: {
-              select: {
-                id: true,
-                game: { select: { id: true, title: true } },
-              },
-            },
-          },
-          orderBy: { createdAt: 'desc' },
-          take: 200,
-        }),
-        ctx.prisma.pcListingReport.findMany({
-          where: { pcListing: { authorId: userId } },
-          include: {
-            reportedBy: { select: { id: true, name: true } },
-            reviewedBy: { select: { id: true, name: true } },
-            pcListing: {
-              select: {
-                id: true,
-                game: { select: { id: true, title: true } },
-              },
-            },
-          },
-          orderBy: { createdAt: 'desc' },
-          take: 200,
-        }),
-      ])
-
-      return { listingReports, pcListingReports }
-    }),
+    .query(({ ctx, input }) => new UserBansRepository(ctx.prisma).authorReports(input.userId)),
 })

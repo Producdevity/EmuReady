@@ -1,4 +1,9 @@
 import { ResourceError } from '@/lib/errors'
+import {
+  AUTHOR_LISTING_REPORT_INCLUDE,
+  AUTHOR_PC_LISTING_REPORT_INCLUDE,
+  USER_BAN_REPORTS_LIMIT,
+} from '@/server/persistence/user-ban-reports.prisma'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { canBanUser } from '@/utils/permission-system'
 import { BaseRepository } from './base.repository'
@@ -250,5 +255,23 @@ export class UserBansRepository extends BaseRepository {
       bans,
       pagination: paginate({ total, page, limit }),
     }
+  }
+
+  async authorReports(authorId: string) {
+    const [listingReports, pcListingReports] = await Promise.all([
+      this.prisma.listingReport.findMany({
+        where: { listing: { authorId } },
+        include: AUTHOR_LISTING_REPORT_INCLUDE,
+        orderBy: { createdAt: 'desc' },
+        take: USER_BAN_REPORTS_LIMIT,
+      }),
+      this.prisma.pcListingReport.findMany({
+        where: { pcListing: { authorId } },
+        include: AUTHOR_PC_LISTING_REPORT_INCLUDE,
+        orderBy: { createdAt: 'desc' },
+        take: USER_BAN_REPORTS_LIMIT,
+      }),
+    ])
+    return { listingReports, pcListingReports }
   }
 }
