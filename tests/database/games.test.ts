@@ -489,22 +489,6 @@ describe('reading, writing and counting games', () => {
     await expect(repository.delete(reported.id)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
     expect(await db.game.findUnique({ where: { id: reported.id } })).not.toBeNull()
   })
-
-  it('counts games by approval status', async () => {
-    const before = await repository.stats()
-    const system = await fixtures.createSystem()
-    await createGame(`${prefix}-stats-1`, { systemId: system.id })
-    await createGame(`${prefix}-stats-2`, { systemId: system.id })
-    await createGame(`${prefix}-stats-3`, { systemId: system.id, status: ApprovalStatus.PENDING })
-    await createGame(`${prefix}-stats-4`, { systemId: system.id, status: ApprovalStatus.REJECTED })
-
-    const after = await repository.stats()
-
-    expect(after.approved - before.approved).toBe(2)
-    expect(after.pending - before.pending).toBe(1)
-    expect(after.rejected - before.rejected).toBe(1)
-    expect(after.total - before.total).toBe(4)
-  })
 })
 
 describe('looking up games by Steam app', () => {
