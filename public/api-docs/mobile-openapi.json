@@ -3596,42 +3596,15 @@
                       "type": "string",
                       "nullable": true
                     },
-                    "userBans": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "reason": {
-                            "type": "string"
-                          },
-                          "bannedAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "expiresAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "nullable": true
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "reason",
-                          "bannedAt",
-                          "expiresAt"
-                        ]
-                      }
+                    "isBanned": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "profileImage"
+                    "profileImage",
+                    "isBanned"
                   ],
                   "nullable": true
                 },
@@ -4196,42 +4169,15 @@
                   "type": "string",
                   "nullable": true
                 },
-                "userBans": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                      },
-                      "reason": {
-                        "type": "string"
-                      },
-                      "bannedAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "expiresAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "nullable": true
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "reason",
-                      "bannedAt",
-                      "expiresAt"
-                    ]
-                  }
+                "isBanned": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "id",
                 "name",
-                "profileImage"
+                "profileImage",
+                "isBanned"
               ],
               "nullable": true
             },
@@ -4732,42 +4678,15 @@
                 "type": "string",
                 "nullable": true
               },
-              "userBans": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "reason": {
-                      "type": "string"
-                    },
-                    "bannedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "expiresAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "nullable": true
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "reason",
-                    "bannedAt",
-                    "expiresAt"
-                  ]
-                }
+              "isBanned": {
+                "type": "boolean"
               }
             },
             "required": [
               "id",
               "name",
-              "profileImage"
+              "profileImage",
+              "isBanned"
             ],
             "nullable": true
           },
@@ -6251,42 +6170,15 @@
                 "type": "string",
                 "nullable": true
               },
-              "userBans": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "reason": {
-                      "type": "string"
-                    },
-                    "bannedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "expiresAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "nullable": true
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "reason",
-                    "bannedAt",
-                    "expiresAt"
-                  ]
-                }
+              "isBanned": {
+                "type": "boolean"
               }
             },
             "required": [
               "id",
               "name",
-              "profileImage"
+              "profileImage",
+              "isBanned"
             ],
             "nullable": true
           },
@@ -7005,12 +6897,16 @@
                     "profileImage": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "isBanned": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "profileImage"
+                    "profileImage",
+                    "isBanned"
                   ],
                   "nullable": true
                 },
@@ -17509,7 +17405,8 @@
                               "author": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "isBanned": false
                               },
                               "developerVerifications": [
                                 {
@@ -17748,7 +17645,8 @@
                               "author": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "isBanned": false
                               },
                               "developerVerifications": [
                                 {
@@ -17974,7 +17872,8 @@
                             "author": {
                               "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                               "name": null,
-                              "profileImage": null
+                              "profileImage": null,
+                              "isBanned": false
                             },
                             "developerVerifications": [
                               {
@@ -18178,7 +18077,8 @@
                               "author": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "isBanned": false
                               },
                               "developerVerifications": [
                                 {
@@ -18575,7 +18475,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
@@ -18803,7 +18704,8 @@
                               "author": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "isBanned": false
                               },
                               "developerVerifications": [
                                 {
@@ -19049,7 +18951,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
@@ -19281,7 +19184,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
@@ -21693,7 +21597,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
@@ -21946,7 +21851,8 @@
                               "author": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "isBanned": false
                               },
                               "userVote": null,
                               "isVerifiedDeveloper": false
@@ -23223,7 +23129,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
@@ -23604,7 +23511,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
