@@ -173,7 +173,11 @@ export const UpdatePcListingAdminSchema = z.object({
   id: z.uuid(),
   gameId: z.uuid(),
   cpuId: z.uuid(),
-  gpuId: z.uuid().optional(), // Optional for integrated graphics
+  /** No GPU means integrated graphics, so an empty field clears it. */
+  gpuId: z
+    .uuid()
+    .nullish()
+    .transform((gpuId) => gpuId ?? null),
   emulatorId: z.uuid(),
   performanceId: CreatePcListingBaseSchema.shape.performanceId,
   memorySize: z.number().int().positive().min(1).max(256),

@@ -81,7 +81,10 @@ const FlaggedReportFields = {
   author: NamedUserSchema.nullable(),
 }
 
-const HardwareNameSchema = z.object({ modelName: z.string() })
+const HardwareNameSchema = z.object({
+  modelName: z.string(),
+  brand: z.object({ name: z.string() }),
+})
 
 export const HandheldFlagSchema = z.object({
   ...FlagFields,

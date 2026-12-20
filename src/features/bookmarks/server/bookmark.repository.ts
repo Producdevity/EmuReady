@@ -56,7 +56,7 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
         select: { id: true, status: true },
       })
 
-      if (!listing) throw ResourceError.listing.notFound()
+      if (!listing) throw ResourceError.report('handheld').notFound()
       if (listing.status !== ApprovalStatus.APPROVED) {
         throw ResourceError.bookmark.cannotBookmarkNonApproved()
       }
@@ -138,7 +138,7 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
         select: { id: true, status: true },
       })
 
-      if (!pcListing) throw ResourceError.pcListing.notFound()
+      if (!pcListing) throw ResourceError.report('pc').notFound()
       if (pcListing.status !== ApprovalStatus.APPROVED) {
         throw ResourceError.bookmark.cannotBookmarkNonApproved()
       }

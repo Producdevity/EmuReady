@@ -171,7 +171,7 @@ export const adminRouter = createTRPCRouter({
     .output(AdminHandheldReportEditSchema)
     .query(async ({ ctx, input }) => {
       const listing = await new ReportReviewRepository(ctx.prisma).adminHandheldEditForm(input.id)
-      return listing ?? ResourceError.listing.notFound()
+      return listing ?? ResourceError.report('handheld').notFound()
     }),
 
   updateListing: permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)

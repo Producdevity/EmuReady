@@ -164,7 +164,7 @@ export const adminRouter = createTRPCRouter({
     .output(AdminPcReportEditSchema)
     .query(async ({ ctx, input }) => {
       const pcListing = await new ReportReviewRepository(ctx.prisma).adminPcEditForm(input.id)
-      return pcListing ?? ResourceError.pcListing.notFound()
+      return pcListing ?? ResourceError.report('pc').notFound()
     }),
 
   updateListing: permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)

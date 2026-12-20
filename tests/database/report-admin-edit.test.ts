@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
+import { UpdatePcListingAdminSchema } from '@/schemas/pcListing'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, CustomFieldType, PcOs, Role, type User } from '@orm/client'
 import {
@@ -91,6 +92,7 @@ const reportTypes = [
           id,
           gameId: report.gameId,
           cpuId: report.cpuId,
+          gpuId: report.gpuId,
           emulatorId: report.emulatorId,
           performanceId: report.performanceId,
           memorySize: report.memorySize,
@@ -184,5 +186,41 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
         { customFieldDefinitionId: '00000000-0000-4000-a000-0000000000ff', value: true },
       ]),
     ).rejects.toThrow('Invalid custom field definition ID')
+  })
+})
+
+describe('moderator edits of a PC report GPU', () => {
+  it('clears the GPU when the field is left empty', async () => {
+    const author = await createUser('author', Role.AUTHOR)
+    const moderator = await createUser('moderator', Role.MODERATOR)
+    const { pcListing } = await createPcReport(author)
+    const gpu = await db.gpu.create({
+      data: { brandId: catalog().pcBrand.id, modelName: 'RTX 4070' },
+    })
+    await db.pcListing.update({ where: { id: pcListing.id }, data: { gpuId: gpu.id } })
+
+    try {
+      await service.updatePc(
+        UpdatePcListingAdminSchema.parse({
+          id: pcListing.id,
+          gameId: pcListing.gameId,
+          cpuId: pcListing.cpuId,
+          emulatorId: pcListing.emulatorId,
+          performanceId: pcListing.performanceId,
+          memorySize: pcListing.memorySize,
+          os: PcOs.WINDOWS,
+          osVersion: '11',
+          status: pcListing.status,
+        }),
+        { id: moderator.id, role: moderator.role, permissions: [PERMISSIONS.APPROVE_LISTINGS] },
+      )
+
+      expect(await db.pcListing.findUniqueOrThrow({ where: { id: pcListing.id } })).toMatchObject({
+        gpuId: null,
+      })
+    } finally {
+      await db.pcListing.update({ where: { id: pcListing.id }, data: { gpuId: null } })
+      await db.gpu.delete({ where: { id: gpu.id } })
+    }
   })
 })

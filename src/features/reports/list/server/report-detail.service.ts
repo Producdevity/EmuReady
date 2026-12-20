@@ -32,7 +32,7 @@ export class ReportDetailService {
 
   async pcVerifications(id: string, viewer: ReportViewer) {
     const report = await this.repository.pcVerifications(reportDetailWhere(id, viewer))
-    if (!report) return ResourceError.pcListing.notFound()
+    if (!report) return ResourceError.report('pc').notFound()
     await this.blocks.assertReportVisible(viewer.id, report.authorId)
     return report.developerVerifications
   }

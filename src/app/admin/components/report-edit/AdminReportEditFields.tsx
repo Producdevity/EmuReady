@@ -88,7 +88,7 @@ export function AdminReportEditLayout(props: LayoutProps) {
 
 interface AutocompleteFieldProps {
   label: string
-  binding: FieldBinding<string | undefined>
+  binding: FieldBinding<string | null | undefined>
   options: OptionSource<SelectOption>
   selectedOption: SelectOption | null
   placeholder: string
@@ -103,9 +103,7 @@ export function AdminAutocompleteField(props: AutocompleteFieldProps) {
       <Autocomplete
         label={props.label}
         value={props.binding.field.value}
-        onChange={(value) =>
-          props.binding.field.onChange(value ?? (props.required ? '' : undefined))
-        }
+        onChange={(value) => props.binding.field.onChange(value ?? (props.required ? '' : null))}
         onBlur={props.binding.field.onBlur}
         ref={props.binding.field.ref}
         options={props.options}
