@@ -132,14 +132,6 @@ export class ReportReviewRepository extends PrismaRepository {
     super(prisma)
   }
 
-  async verifiedEmulatorIds(userId: string): Promise<string[]> {
-    const rows = await this.prisma.verifiedDeveloper.findMany({
-      where: { userId },
-      select: { emulatorId: true },
-    })
-    return rows.map((row) => row.emulatorId)
-  }
-
   async pendingHandheld(filters: PendingFilters, page: PageInput) {
     const where: Prisma.ListingWhereInput = pendingWhere(filters, handheldHardwareSearch)
     const order = pendingOrder(filters)

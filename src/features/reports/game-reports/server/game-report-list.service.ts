@@ -5,13 +5,13 @@ import {
 } from '@/features/reports/server/report-visibility.policy'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { paginate } from '@/server/utils/pagination'
 import { brandedName } from '@/utils/hardware-label'
 import { GameReportListRepository } from './game-report-list.repository'
 import {
   mapHandheldReport,
   mapPcReport,
-  verifiedDeveloperKey,
   type GameReportViewer,
 } from './persistence/game-report-list.prisma'
 import type {
@@ -31,6 +31,7 @@ export class GameReportListService {
   constructor(
     private readonly repository: GameReportListRepository,
     private readonly userBlocks: UserBlockRepository,
+    private readonly verifiedDevelopers: VerifiedDeveloperRepository,
   ) {}
 
   async handheld(
@@ -130,14 +131,12 @@ export class GameReportListService {
   }
 
   private async rowContext(records: ReportAuthorship[], viewer: GameReportViewer) {
-    const pairs = records.flatMap((record) =>
-      record.author ? [{ userId: record.author.id, emulatorId: record.emulator.id }] : [],
-    )
-    const verified = await this.repository.verifiedDeveloperPairs(pairs)
     return {
       canSeeBannedAuthors: canSeeBannedAuthors(viewer),
-      verifiedDeveloperKeys: new Set(
-        verified.map((pair) => verifiedDeveloperKey(pair.userId, pair.emulatorId)),
+      verifiedAuthors: await this.verifiedDevelopers.verifiedPairs(
+        records.flatMap((record) =>
+          record.author ? [{ userId: record.author.id, emulatorId: record.emulator.id }] : [],
+        ),
       ),
     }
   }
@@ -186,5 +185,6 @@ export function createGameReportListService(prisma: PrismaRepositoryClient): Gam
   return new GameReportListService(
     new GameReportListRepository(prisma),
     new UserBlockRepository(prisma),
+    new VerifiedDeveloperRepository(prisma),
   )
 }

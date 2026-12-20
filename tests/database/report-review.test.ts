@@ -53,9 +53,9 @@ function context(user: User, permissions: string[] = []) {
   }
 }
 
-function review(reportType: ReportType, user: User) {
+function review(reportType: ReportType, user: User, permissions: string[] = []) {
   if (reportType === 'handheld') {
-    const queue = handheldAdmin.createCaller(context(user))
+    const queue = handheldAdmin.createCaller(context(user, permissions))
     const core = handheldCore.createCaller(context(user))
     return {
       pending: async (input: Parameters<typeof queue.getPending>[0]) =>
@@ -73,7 +73,7 @@ function review(reportType: ReportType, user: User) {
         ).listings,
     }
   }
-  const queue = pcAdmin.createCaller(context(user))
+  const queue = pcAdmin.createCaller(context(user, permissions))
   const core = pcCore.createCaller(context(user))
   return {
     pending: async (input: Parameters<typeof queue.getPending>[0]) =>
@@ -216,6 +216,16 @@ describe.each(['handheld', 'pc'] as const)('%s review queue', (reportType) => {
     const queue = await review(reportType, developer).pending({ page: 1, limit })
 
     expect(ids(queue, reportType)).not.toContain(reports[reportType].otherEmulator)
+    expect(ids(queue, reportType)).toContain(reports[reportType].clean)
+  })
+
+  it('shows developers who hold the approval permission every pending report', async () => {
+    const queue = await review(reportType, developer, [PERMISSIONS.APPROVE_LISTINGS]).pending({
+      page: 1,
+      limit,
+    })
+
+    expect(ids(queue, reportType)).toContain(reports[reportType].otherEmulator)
     expect(ids(queue, reportType)).toContain(reports[reportType].clean)
   })
 

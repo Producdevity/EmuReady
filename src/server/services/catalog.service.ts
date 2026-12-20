@@ -6,6 +6,7 @@ import {
 import { ResourceError } from '@/lib/errors'
 import { DevicesRepository } from '@/server/repositories/devices.repository'
 import { ListingsRepository } from '@/server/repositories/listings.repository'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { catalogCompatibilityCache } from '@/server/utils/cache/instances'
 import {
   aggregateBySystem,
@@ -83,22 +84,11 @@ export async function getDeviceCompatibility(
     }
   }
 
-  const allListings = [...deviceListings]
-  const emulatorIds = [...new Set(allListings.map((l) => l.emulatorId))]
-  const verifiedDevs = await ctx.prisma.verifiedDeveloper.findMany({
-    where: { emulatorId: { in: emulatorIds } },
-    select: { userId: true, emulatorId: true },
-  })
-
-  const verifiedDevMap = new Set<string>()
-  for (const vd of verifiedDevs) {
-    verifiedDevMap.add(`${vd.userId}_${vd.emulatorId}`)
-  }
-
-  let listingsWithMetadata: ScoringListingWithMetadata[] = deviceListings.map((listing) => ({
-    ...listing,
-    isVerifiedDeveloper: verifiedDevMap.has(`${listing.authorId}_${listing.emulatorId}`),
-  }))
+  const verifiedDevelopers = new VerifiedDeveloperRepository(ctx.prisma)
+  let listingsWithMetadata: ScoringListingWithMetadata[] = await withVerifiedAuthors(
+    verifiedDevelopers,
+    deviceListings,
+  )
 
   const deviceSystemAggregations = aggregateBySystem(listingsWithMetadata)
 
@@ -137,10 +127,7 @@ export async function getDeviceCompatibility(
         socDevicesBySystem.get(systemId)!.add(listing.deviceId)
       }
 
-      const socListingsWithMetadata: ScoringListingWithMetadata[] = socListings.map((listing) => ({
-        ...listing,
-        isVerifiedDeveloper: verifiedDevMap.has(`${listing.authorId}_${listing.emulatorId}`),
-      }))
+      const socListingsWithMetadata = await withVerifiedAuthors(verifiedDevelopers, socListings)
 
       listingsWithMetadata = [...listingsWithMetadata, ...socListingsWithMetadata]
 
@@ -236,4 +223,19 @@ export async function getDeviceCompatibility(
   catalogCompatibilityCache.set(cacheKey, response)
 
   return response
+}
+
+async function withVerifiedAuthors<Listing extends { authorId: string | null; emulatorId: string }>(
+  verifiedDevelopers: VerifiedDeveloperRepository,
+  listings: Listing[],
+): Promise<(Listing & { isVerifiedDeveloper: boolean })[]> {
+  const verifiedAuthors = await verifiedDevelopers.verifiedPairs(
+    listings.flatMap((listing) =>
+      listing.authorId ? [{ userId: listing.authorId, emulatorId: listing.emulatorId }] : [],
+    ),
+  )
+  return listings.map((listing) => ({
+    ...listing,
+    isVerifiedDeveloper: verifiedAuthors.has(listing.authorId, listing.emulatorId),
+  }))
 }

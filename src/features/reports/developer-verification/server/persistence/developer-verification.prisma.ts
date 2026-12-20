@@ -44,6 +44,25 @@ export type PcVerificationRecord = Prisma.PcListingDeveloperVerificationGetPaylo
   select: typeof PC_VERIFICATION_SELECT
 }>
 
+export const MOBILE_REPORT_VERIFICATIONS_INCLUDE = {
+  developer: { select: { id: true, name: true, profileImage: true } },
+} satisfies Prisma.ListingDeveloperVerificationInclude
+
+export const MOBILE_DEVELOPER_VERIFICATIONS_INCLUDE = {
+  listing: {
+    include: {
+      game: { select: { title: true } },
+      emulator: { select: { name: true } },
+      device: { include: { brand: { select: { name: true } } } },
+    },
+  },
+} satisfies Prisma.ListingDeveloperVerificationInclude
+
+export const VERIFICATION_ORDER = [
+  { verifiedAt: 'desc' },
+  { id: 'desc' },
+] satisfies Prisma.ListingDeveloperVerificationOrderByWithRelationInput[]
+
 export const DEVELOPER_VERIFICATION_TRUST_SOURCE = 'developer_verification'
 
 function reportIdKey(reportType: ListingType) {

@@ -8,10 +8,14 @@ import {
 } from '@/features/reports/server/review-risk.service'
 import { type ListingType } from '@/schemas/common'
 import { REVIEW_RISK_FILTERS, type ReviewRiskFilter } from '@/schemas/submissionRisk'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { paginate } from '@/server/utils/pagination'
-import { roleIncludesRole } from '@/utils/permission-system'
-import { ApprovalStatus, type PrismaClient, Role } from '@orm/client'
-import { type ApprovalActor } from './report-approval.policy'
+import { ApprovalStatus, type PrismaClient, type Role } from '@orm/client'
+import {
+  reportReviewScope,
+  reviewScopeEmulatorIds,
+  type ApprovalActor,
+} from './report-approval.policy'
 import { createReportApprovalService, type ReportApprovalService } from './report-approval.service'
 import { type PendingFilters, ReportReviewRepository } from './report-review.repository'
 
@@ -30,6 +34,7 @@ const FIRST_PENDING_PAGE: PendingQuery = {
 interface Reviewer {
   id: string
   role: Role
+  permissions: string[]
 }
 
 export class ReportReviewService {
@@ -37,6 +42,7 @@ export class ReportReviewService {
     private readonly prisma: PrismaClient,
     private readonly repository: ReportReviewRepository,
     private readonly approvals: ReportApprovalService,
+    private readonly verifiedDevelopers: VerifiedDeveloperRepository,
   ) {}
 
   async pendingHandheld(input: PendingQuery | undefined, reviewer: Reviewer) {
@@ -119,9 +125,9 @@ export class ReportReviewService {
       search: query.search,
       sortField: query.sortField,
       sortDirection: query.sortDirection,
-      emulatorIds: roleIncludesRole(reviewer.role, Role.MODERATOR)
-        ? undefined
-        : await this.repository.verifiedEmulatorIds(reviewer.id),
+      emulatorIds: reviewScopeEmulatorIds(
+        await reportReviewScope(reviewer, this.verifiedDevelopers),
+      ),
     }
 
     if (query.riskFilter === REVIEW_RISK_FILTERS.RISKY) {
@@ -152,5 +158,6 @@ export function createReportReviewService(prisma: PrismaClient): ReportReviewSer
     prisma,
     new ReportReviewRepository(prisma),
     createReportApprovalService(prisma),
+    new VerifiedDeveloperRepository(prisma),
   )
 }
