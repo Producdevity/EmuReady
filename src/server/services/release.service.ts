@@ -118,3 +118,7 @@ export class ReleaseService {
     }
   }
 }
+
+export function createReleaseService(prisma: PrismaClient): ReleaseService {
+  return new ReleaseService(prisma)
+}

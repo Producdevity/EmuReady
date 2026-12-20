@@ -567,3 +567,7 @@ export class ActivityService {
     }
   }
 }
+
+export function createActivityService(prisma: PrismaClient): ActivityService {
+  return new ActivityService(prisma)
+}

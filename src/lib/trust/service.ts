@@ -149,3 +149,7 @@ class TrustActionService {
     return selected.length
   }
 }
+
+export function createTrustService(client: PrismaClient): TrustService {
+  return new TrustService(client)
+}

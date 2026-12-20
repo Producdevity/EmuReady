@@ -2,10 +2,11 @@ import { type z } from 'zod'
 import { AppError, ResourceError } from '@/lib/errors'
 import { createMutationSuccess, SignedInt32Schema } from '@/schemas/common'
 import { type Actor } from '@/server/auth/actor'
+import { type PrismaClient } from '@orm/client'
 import { type TemplateTarget } from './persistence/template.prisma'
 import { parseStoredTemplateField } from './template.mapper'
 import { assertCanReadTemplates, assertCanWriteTemplates } from './template.policy'
-import { type CustomFieldTemplateRepository } from './template.repository'
+import { CustomFieldTemplateRepository } from './template.repository'
 import {
   TEMPLATE_NAME_MAX_LENGTH,
   type CreateCustomFieldTemplateSchema,
@@ -165,4 +166,8 @@ function placeAfterExistingFields<T extends { categoryName: string | null; categ
     orders.set(field, order)
   }
   return orders
+}
+
+export function createCustomFieldTemplateService(prisma: PrismaClient): CustomFieldTemplateService {
+  return new CustomFieldTemplateService(new CustomFieldTemplateRepository(prisma))
 }

@@ -1,8 +1,7 @@
 import { createTRPCRouter, permissionProcedure } from '@/server/api/trpc'
 import { createActorFromSession } from '@/server/auth/actor'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { CustomFieldConfigRepository } from './config.repository'
-import { CustomFieldConfigService } from './config.service'
+import { createCustomFieldConfigService } from './config.service'
 import {
   SaveCustomFieldConfigSchema,
   CustomFieldConfigSnapshotSchema,
@@ -16,7 +15,7 @@ export const customFieldConfigRouter = createTRPCRouter({
     .input(GetCustomFieldConfigSchema)
     .output(CustomFieldConfigSnapshotSchema)
     .query(({ ctx, input }) =>
-      new CustomFieldConfigService(new CustomFieldConfigRepository(ctx.prisma)).get(
+      createCustomFieldConfigService(ctx.prisma).get(
         createActorFromSession(ctx.session),
         input.emulatorId,
       ),
@@ -25,9 +24,6 @@ export const customFieldConfigRouter = createTRPCRouter({
     .input(SaveCustomFieldConfigSchema)
     .output(CustomFieldConfigSnapshotSchema)
     .mutation(({ ctx, input }) =>
-      new CustomFieldConfigService(new CustomFieldConfigRepository(ctx.prisma)).save(
-        createActorFromSession(ctx.session),
-        input,
-      ),
+      createCustomFieldConfigService(ctx.prisma).save(createActorFromSession(ctx.session), input),
     ),
 })
