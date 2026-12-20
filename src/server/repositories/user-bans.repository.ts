@@ -4,6 +4,13 @@ import {
   AUTHOR_PC_LISTING_REPORT_INCLUDE,
   USER_BAN_REPORTS_LIMIT,
 } from '@/server/persistence/user-ban-reports.prisma'
+import {
+  USER_BAN_SUMMARY_INCLUDE,
+  USER_BAN_TARGET_ROLE_INCLUDE,
+  USER_BANS_NEWEST_FIRST,
+  userBansWhere,
+} from '@/server/persistence/user-bans.prisma'
+import { logAudit } from '@/server/services/audit.service'
 import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { canBanUser } from '@/utils/permission-system'
 import { BaseRepository } from './base.repository'
@@ -255,6 +262,55 @@ export class UserBansRepository extends BaseRepository {
       bans,
       pagination: paginate({ total, page, limit }),
     }
+  }
+
+  async summaryPage(input: { isActive?: boolean; page: number; limit: number }) {
+    const where = userBansWhere(input.isActive)
+    const [total, bans] = await Promise.all([
+      this.prisma.userBan.count({ where }),
+      this.prisma.userBan.findMany({
+        where,
+        include: USER_BAN_SUMMARY_INCLUDE,
+        orderBy: USER_BANS_NEWEST_FIRST,
+        skip: (input.page - 1) * input.limit,
+        take: input.limit,
+      }),
+    ])
+    return { bans, total }
+  }
+
+  createActive(data: {
+    userId: string
+    reason: string
+    bannedById: string
+    expiresAt: Date | null
+  }) {
+    return this.prisma.userBan.create({
+      data: { ...data, isActive: true },
+      include: USER_BAN_SUMMARY_INCLUDE,
+    })
+  }
+
+  findWithTargetRole(id: string) {
+    return this.prisma.userBan.findUnique({ where: { id }, include: USER_BAN_TARGET_ROLE_INCLUDE })
+  }
+
+  updateExpiry(id: string, expiresAt: Date | undefined) {
+    return this.prisma.userBan.update({
+      where: { id },
+      data: { expiresAt },
+      include: USER_BAN_SUMMARY_INCLUDE,
+    })
+  }
+
+  transaction<T>(
+    operation: (repository: UserBansRepository, tx: Prisma.TransactionClient) => Promise<T>,
+  ) {
+    return this.prisma.$transaction((tx) => operation(new UserBansRepository(tx), tx))
+  }
+
+  audit(params: Parameters<typeof logAudit>[1]) {
+    return logAudit(this.prisma, params)
   }
 
   async authorReports(authorId: string) {

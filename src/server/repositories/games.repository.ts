@@ -363,26 +363,6 @@ export class GamesRepository extends BaseRepository {
     await this.handleDatabaseOperation(() => this.prisma.game.delete({ where: { id } }), 'Game')
   }
 
-  async stats(): Promise<{
-    pending: number
-    approved: number
-    rejected: number
-    total: number
-  }> {
-    const [pending, approved, rejected] = await Promise.all([
-      this.prisma.game.count({ where: { status: ApprovalStatus.PENDING } }),
-      this.prisma.game.count({ where: { status: ApprovalStatus.APPROVED } }),
-      this.prisma.game.count({ where: { status: ApprovalStatus.REJECTED } }),
-    ])
-
-    return {
-      pending,
-      approved,
-      rejected,
-      total: pending + approved + rejected,
-    }
-  }
-
   private buildWhereClause(filters: GameFilters): Prisma.GameWhereInput {
     const { systemId, search, status, submittedBy, listingFilter, userRole, userId, showNsfw } =
       filters
