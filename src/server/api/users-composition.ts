@@ -1,5 +1,6 @@
 import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { AccountDeletionService } from '@/features/accounts/server/account-deletion.service'
+import { AccountIdentityRepository } from '@/features/accounts/server/account-identity.repository'
 import {
   recountCommentScores,
   recountReportVotes,
@@ -18,7 +19,10 @@ export function createAccountDeletionRepository(prisma: PrismaClient): AccountDe
 }
 
 export function createAccountDeletionService(prisma: PrismaClient): AccountDeletionService {
-  return new AccountDeletionService(createAccountDeletionRepository(prisma))
+  return new AccountDeletionService(
+    createAccountDeletionRepository(prisma),
+    new AccountIdentityRepository(prisma),
+  )
 }
 
 export function createUserService(prisma: PrismaClient): UserService {
