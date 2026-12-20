@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts', 'config/**/*.test.ts'],
     pool: 'threads',
     env: { DATABASE_URL: 'postgresql://unit-tests@127.0.0.1:1/no-database' },
     // `vitest run --changed` (the pre-push hook) runs the whole suite when one of these changes.
