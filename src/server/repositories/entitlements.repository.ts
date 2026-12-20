@@ -1,6 +1,6 @@
 import { AppError, ResourceError } from '@/lib/errors'
 import { PLAY_CLAIM_SELECT, playOrderClaimsWhere } from '@/server/persistence/entitlements.prisma'
-import { isRetryableTransactionError } from '@/server/utils/prisma-errors'
+import { withRetryTransaction } from '@/server/utils/transactions'
 import { hasRolePermission } from '@/utils/permissions'
 import { EntitlementSource, EntitlementStatus, Prisma, Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
@@ -58,18 +58,9 @@ export class EntitlementsRepository extends BaseRepository {
   }
 
   /** One order unlocks one account, once: a revoked order cannot be claimed again. */
-  async claimPlayOrder(userId: string, orderId: string) {
-    try {
-      return await this.claimPlayOrderOnce(userId, orderId)
-    } catch (error) {
-      if (!isRetryableTransactionError(error)) throw error
-      // A concurrent claim of the same order committed first; rerunning sees it.
-      return this.claimPlayOrderOnce(userId, orderId)
-    }
-  }
-
-  private claimPlayOrderOnce(userId: string, orderId: string) {
-    return this.prisma.$transaction(
+  claimPlayOrder(userId: string, orderId: string) {
+    return withRetryTransaction(
+      this.prisma,
       async (tx) => {
         const claims = await tx.entitlement.findMany({
           where: playOrderClaimsWhere(orderId),
