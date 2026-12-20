@@ -57,10 +57,10 @@ import {
   reportLists,
   reportVotes,
 } from '@/server/api/reports-composition'
-import { ApprovalStatus, type PrismaClient } from '@orm/client'
+import { ApprovalStatus } from '@orm/client'
 
 function approvedReportsPage(
-  ctx: { prisma: PrismaClient; session: Parameters<typeof reportViewer>[0] },
+  ctx: { prisma: Parameters<typeof reportLists>[0]; session: Parameters<typeof reportViewer>[0] },
   input: GetListingsInput,
 ) {
   return reportLists(ctx.prisma).handheldDetailPage(
@@ -81,7 +81,7 @@ function approvedReportsPage(
 }
 
 function reportForApp(
-  ctx: { prisma: PrismaClient; session: Parameters<typeof reportViewer>[0] },
+  ctx: { prisma: Parameters<typeof reportLists>[0]; session: Parameters<typeof reportViewer>[0] },
   id: string,
 ) {
   return reportDetails(ctx.prisma).handheld(id, reportViewer(ctx.session))

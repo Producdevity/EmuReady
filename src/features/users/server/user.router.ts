@@ -21,8 +21,7 @@ import {
 import { createActorFromSession } from '@/server/auth/actor'
 import { SocialRepository } from '@/server/repositories/social.repository'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { type PrismaClient } from '@orm/client'
-import { type UserService } from './user.service'
+import { type UserServiceFactory } from './user.service'
 import {
   UserSessionOutputSchema,
   TopContributorsOutputSchema,
@@ -37,7 +36,7 @@ import {
   VerifiedDeveloperOutputSchema,
 } from '../shared/user-output.schemas'
 
-export function createUsersRouter(createUserService: (prisma: PrismaClient) => UserService) {
+export function createUsersRouter(createUserService: UserServiceFactory) {
   return createTRPCRouter({
     me: publicProcedure.output(UserSessionOutputSchema).query(({ ctx }) => {
       const user = ctx.session?.user
