@@ -111,6 +111,7 @@ export class UserService {
         filterOptions: { devices: [], emulators: [] },
         contributionSummary: null,
         voteSummary: null,
+        isBanned: false,
         limitedProfile: true,
         ...(access.reason === PROFILE_ACCESS_REASONS.BLOCKED ? { blockedByViewer: true } : {}),
       }
@@ -171,6 +172,7 @@ export class UserService {
       },
       contributionSummary,
       voteSummary,
+      isBanned: access.canViewBannedUsers && access.isBanned,
     }
   }
 

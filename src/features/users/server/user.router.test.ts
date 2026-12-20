@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { GetUserByIdSchema } from '@/features/users/shared/user.schemas'
 import { prisma } from '@/server/db'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
@@ -13,7 +12,6 @@ import {
   TailwindColor,
 } from '@orm'
 import { lockUserRole } from '@orm/sql'
-import { evaluateProfileAccess } from './profile-access.service'
 import { UserRepository } from './user.repository'
 import { createUsersRouter } from './user.router'
 import { UserService } from './user.service'
@@ -201,20 +199,13 @@ describe('user profile transport', () => {
         const now = new Date(time)
         vi.setSystemTime(now)
         await repository.profileAccessRecord(targetId)
-        const visibility = evaluateProfileAccess(accessRecord(), targetId, {
-          currentUserRole: Role.MODERATOR,
-        })
-        if (!visibility.accessible) throw new Error('Expected moderator profile access')
-        await repository.publicProfile(GetUserByIdSchema.parse({ userId: targetId }), visibility)
-        for (const call of database.user.findUnique.mock.calls.slice(-2)) {
-          expect(call[0]).toMatchObject({
-            select: {
-              userBans: {
-                where: { isActive: true, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-              },
+        expect(database.user.findUnique.mock.lastCall?.[0]).toMatchObject({
+          select: {
+            userBans: {
+              where: { isActive: true, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
             },
-          })
-        }
+          },
+        })
       }
     } finally {
       vi.useRealTimers()
@@ -234,21 +225,22 @@ describe('user profile transport', () => {
     expect(database.user.findUnique).not.toHaveBeenCalled()
   })
 
-  it('returns a preserved active ban after its issuing moderator was deleted', async () => {
-    const ban = {
-      id: targetId,
-      reason: 'Existing moderation decision',
-      expiresAt: null,
-      bannedBy: null,
-      createdAt,
-    }
+  it('flags a banned profile for moderators', async () => {
     database.user.findUnique
       .mockResolvedValueOnce(accessRecord({}, true))
-      .mockResolvedValueOnce({ ...profile, userBans: [ban] })
+      .mockResolvedValueOnce(profile)
 
     const result = await caller({ role: Role.MODERATOR }).getUserById({ userId: targetId })
 
-    expect(result.userBans).toEqual([ban])
+    expect(result.isBanned).toBe(true)
+  })
+
+  it('does not flag an unbanned profile', async () => {
+    database.user.findUnique.mockResolvedValueOnce(accessRecord()).mockResolvedValueOnce(profile)
+
+    const result = await caller({ role: Role.MODERATOR }).getUserById({ userId: targetId })
+
+    expect(result.isBanned).toBe(false)
   })
 
   it('reads only consumed owner-profile fields using the authenticated ID', async () => {

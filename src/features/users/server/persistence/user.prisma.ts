@@ -81,22 +81,6 @@ export function publicProfileSelect(votesWhere: ProfileVotesWhere) {
   } satisfies Prisma.UserSelect
 }
 
-export function moderatorProfileSelect(now: Date, votesWhere: ProfileVotesWhere) {
-  return {
-    ...publicProfileSelect(votesWhere),
-    userBans: {
-      where: { isActive: true, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-      select: {
-        id: true,
-        reason: true,
-        expiresAt: true,
-        bannedBy: { select: { name: true } },
-        createdAt: true,
-      },
-    },
-  } satisfies Prisma.UserSelect
-}
-
 export const USER_PROFILE_REPORT_SELECT = {
   id: true,
   createdAt: true,

@@ -3,7 +3,6 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { type ActiveUserBan } from './persistence/report-list.prisma'
 
 interface ListedReport {
   id: string
@@ -38,32 +37,19 @@ export class ReportViewerStateRepository extends PrismaRepository {
   }
 
   /** Active bans of the given authors, for moderator views only. */
-  async activeAuthorBans(
-    authorIds: readonly (string | null)[],
-  ): Promise<Map<string, ActiveUserBan[]>> {
+  async bannedAuthorIds(authorIds: readonly (string | null)[]): Promise<Set<string>> {
     const ids = [...new Set(authorIds.filter((id) => id !== null))]
-    if (ids.length === 0) return new Map()
+    if (ids.length === 0) return new Set()
     const bans = await this.prisma.userBan.findMany({
       where: {
         userId: { in: ids },
         isActive: true,
         OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
       },
-      orderBy: { bannedAt: 'desc' },
-      select: { id: true, userId: true, reason: true, bannedAt: true, expiresAt: true },
+      select: { userId: true },
+      distinct: ['userId'],
     })
-    const byAuthor = new Map<string, ActiveUserBan[]>()
-    for (const ban of bans) {
-      const list = byAuthor.get(ban.userId) ?? []
-      list.push({
-        id: ban.id,
-        reason: ban.reason,
-        bannedAt: ban.bannedAt,
-        expiresAt: ban.expiresAt,
-      })
-      byAuthor.set(ban.userId, list)
-    }
-    return byAuthor
+    return new Set(bans.map((ban) => ban.userId))
   }
 
   private async viewerVotes(

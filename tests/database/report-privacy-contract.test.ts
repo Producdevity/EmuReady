@@ -3,6 +3,7 @@ import { listingsRouter } from '@/server/api/routers/listings'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
 import { pcListingsRouter } from '@/server/api/routers/pcListings'
+import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, Role, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -38,6 +39,7 @@ interface Reports {
 let author: User
 let otherUser: User
 let moderator: User
+let reviewer: User
 let gameId: string
 let gameTitle: string
 const reports = {} as Record<ReportType, Reports>
@@ -49,7 +51,7 @@ function session(user: User) {
       name: user.name,
       email: user.email,
       role: user.role,
-      permissions: [],
+      permissions: user.id === reviewer?.id ? [PERMISSIONS.APPROVE_LISTINGS] : [],
       showNsfw: false,
     },
   }
@@ -107,7 +109,7 @@ function keysOf(value: unknown, keys = new Set<string>()): Set<string> {
   return keys
 }
 
-const PUBLIC_AUTHOR_KEYS = ['id', 'name', 'profileImage']
+const PUBLIC_AUTHOR_KEYS = ['id', 'name', 'profileImage', 'isBanned']
 
 function authorsIn(value: unknown, authors: object[] = []): object[] {
   if (Array.isArray(value)) {
@@ -142,6 +144,7 @@ beforeAll(async () => {
   author = await fixtures.createUser()
   otherUser = await fixtures.createUser()
   moderator = await fixtures.createUser({ role: Role.MODERATOR })
+  reviewer = await fixtures.createUser()
   const banned = await fixtures.createUser()
   await db.user.update({ where: { id: author.id }, data: { trustScore: 42 } })
   await db.userBan.create({
@@ -252,26 +255,35 @@ describe('the edit form', () => {
   )
 })
 
-describe('moderators', () => {
-  it.each(['handheld', 'pc'] as const)(
-    'see the active bans of %s report authors in the list',
-    async (reportType) => {
-      const list = await reportClient('web', reportType, moderator).list()
-      const banned = list.find((report) => report.id === reports[reportType].bannedAuthor)
-      expect(banned?.author).toMatchObject({
-        userBans: [expect.objectContaining({ reason: 'test' })],
-      })
-      expect(JSON.stringify(list)).not.toContain('@example.invalid')
-    },
-  )
+describe.each([
+  ['moderators', () => moderator],
+  ['reviewers with the approval permission', () => reviewer],
+] as const)('%s', (_, viewer) => {
+  describe.each(['web', 'app'] as const)('on the %s', (transport) => {
+    it.each(['handheld', 'pc'] as const)(
+      'see which %s report authors are banned, without the ban records',
+      async (reportType) => {
+        const ids = reports[reportType]
+        const client = reportClient(transport, reportType, viewer())
+        const list = await client.list()
+        const authorOf = (id: string) => list.find((report) => report.id === id)?.author
+        expect(authorOf(ids.bannedAuthor)?.isBanned).toBe(true)
+        expect(authorOf(ids.approved)?.isBanned).toBe(false)
+        expect((await client.byId(ids.bannedAuthor)).author?.isBanned).toBe(true)
+        expectNoPrivateData(list)
+      },
+    )
+  })
+})
 
+describe.each(['web', 'app'] as const)('other viewers on the %s', (transport) => {
   it.each(['handheld', 'pc'] as const)(
-    'still see the active bans of a %s report author',
+    'see no %s report author flagged as banned',
     async (reportType) => {
-      const client = reportClient('web', reportType, moderator)
-      const detail = await client.byId(reports[reportType].bannedAuthor)
-      expect(detail.author?.userBans).toHaveLength(1)
-      expect(JSON.stringify(detail)).not.toContain('@example.invalid')
+      for (const viewer of [null, otherUser, author]) {
+        const list = await reportClient(transport, reportType, viewer).list()
+        expect(list.every((report) => report.author?.isBanned === false)).toBe(true)
+      }
     },
   )
 })

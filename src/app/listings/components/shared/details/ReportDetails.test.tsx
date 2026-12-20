@@ -121,7 +121,7 @@ function handheld(status: ApprovalStatus): HandheldReport {
   return {
     ...baseReport(status),
     deviceId: 'Odin 2-id',
-    author: { id: authorId, name: 'Report Author', profileImage: null },
+    author: { id: authorId, name: 'Report Author', profileImage: null, isBanned: false },
     device: {
       ...part('Odin 2'),
       soc: { id: 'soc-id', name: 'Snapdragon 8 Gen 2' },
@@ -133,7 +133,7 @@ function handheld(status: ApprovalStatus): HandheldReport {
 function pc(status: ApprovalStatus): PcReport {
   return {
     ...baseReport(status),
-    author: { id: authorId, name: 'Report Author', profileImage: null },
+    author: { id: authorId, name: 'Report Author', profileImage: null, isBanned: false },
     cpuId: 'Ryzen 7-id',
     cpu: part('Ryzen 7'),
     gpuId: null,

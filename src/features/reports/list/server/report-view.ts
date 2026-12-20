@@ -1,7 +1,8 @@
-import { type ReportViewer } from '@/features/reports/server/report-visibility.policy'
+import {
+  canSeeBannedAuthors,
+  type ReportViewer,
+} from '@/features/reports/server/report-visibility.policy'
 import { type ListingType } from '@/schemas/common'
-import { roleIncludesRole } from '@/utils/permission-system'
-import { Role } from '@orm/client'
 import { toReportView } from './persistence/report-list.prisma'
 import { type ReportViewerStateRepository } from './report-viewer-state.repository'
 
@@ -21,11 +22,18 @@ export async function presentReports<Report extends PresentableReport>(
   records: Report[],
   viewer: ReportViewer,
 ) {
-  const [annotated, authorBans] = await Promise.all([
+  const [annotated, bannedAuthorIds] = await Promise.all([
     viewerState.annotate(reportType, records, viewer.id),
-    roleIncludesRole(viewer.role, Role.MODERATOR)
-      ? viewerState.activeAuthorBans(records.map((record) => record.authorId))
-      : undefined,
+    visibleBannedAuthorIds(viewerState, viewer, records),
   ])
-  return annotated.map((report) => toReportView(report, authorBans))
+  return annotated.map((report) => toReportView(report, bannedAuthorIds))
+}
+
+export async function visibleBannedAuthorIds(
+  viewerState: ReportViewerStateRepository,
+  viewer: ReportViewer,
+  records: readonly { authorId: string | null }[],
+): Promise<ReadonlySet<string>> {
+  if (!canSeeBannedAuthors(viewer)) return new Set()
+  return viewerState.bannedAuthorIds(records.map((record) => record.authorId))
 }

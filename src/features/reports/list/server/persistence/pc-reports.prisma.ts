@@ -38,6 +38,7 @@ export type MobilePcReportRecord = Prisma.PcListingGetPayload<{
 
 export function mapMobilePcReport(
   record: WithViewerState<MobilePcReportRecord>,
+  bannedAuthorIds: ReadonlySet<string>,
 ): z.output<typeof MobilePcReportSchema> {
   return {
     id: record.id,
@@ -59,7 +60,7 @@ export function mapMobilePcReport(
     gpu: record.gpu,
     emulator: record.emulator,
     performance: record.performance,
-    author: record.author,
+    author: record.author && { ...record.author, isBanned: bannedAuthorIds.has(record.author.id) },
     userVote: record.userVote,
     isVerifiedDeveloper: record.isVerifiedDeveloper,
   }
