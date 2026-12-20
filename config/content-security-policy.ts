@@ -66,6 +66,8 @@ function createDirectives(clerkHosts: string[]): Directive[] {
         'https://www.googletagmanager.com',
         'https://api.mymemory.translated.net',
         'https://*.clerk.com',
+        // Clerk's fraud checks probe these hosts on several ports; a source without a port allows only 443.
+        'https://*.protect.clerk.com:*',
         ...clerkHosts.map((host) => `https://${host}`),
         'https://challenges.cloudflare.com',
         ...clerkHosts.map((host) => `wss://${host}`),

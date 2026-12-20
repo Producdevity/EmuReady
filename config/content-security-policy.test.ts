@@ -33,6 +33,14 @@ describe('createContentSecurityPolicy', () => {
     expect(policy).not.toContain('clerk.emuready.com')
   })
 
+  it('allows Clerk fraud checks on any port', () => {
+    const connectSrc = createContentSecurityPolicy(PRODUCTION_KEY)
+      .split(';')
+      .find((directive) => directive.trim().startsWith('connect-src'))
+
+    expect(connectSrc).toContain('https://*.protect.clerk.com:*')
+  })
+
   it('allows no Clerk instance host without a key', () => {
     const policy = createContentSecurityPolicy(undefined)
 
