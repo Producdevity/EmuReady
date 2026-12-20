@@ -52,11 +52,12 @@ export function canReviewAnyReport(actor: ReviewActor): boolean {
 export type ReviewScope =
   { kind: 'all' } | { kind: 'emulators'; emulatorIds: string[] } | { kind: 'none' }
 
+/** The reports a reviewer may approve or reject with the `review` intent. */
 export async function reportReviewScope(
   actor: ReviewActor,
   verifiedDevelopers: Pick<VerifiedDeveloperRepository, 'emulatorIds'>,
 ): Promise<ReviewScope> {
-  if (canReviewAnyReport(actor)) return { kind: 'all' }
+  if (hasRolePermission(actor.role, Role.MODERATOR)) return { kind: 'all' }
   if (!actor.id || !hasRolePermission(actor.role, Role.DEVELOPER)) return { kind: 'none' }
   return { kind: 'emulators', emulatorIds: await verifiedDevelopers.emulatorIds(actor.id) }
 }

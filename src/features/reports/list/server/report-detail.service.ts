@@ -6,6 +6,7 @@ import { attachReviewRiskProfileForViewer } from '@/features/reports/server/revi
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { type SubmissionForRisk } from '@/server/services/submission-risk.service'
 import { type PrismaClient } from '@orm/client'
 import { ReportDetailRepository } from './report-detail.repository'
@@ -72,7 +73,7 @@ export function createReportDetailService(
   return new ReportDetailService(
     prisma,
     new ReportDetailRepository(prisma),
-    new ReportViewerStateRepository(prisma),
+    new ReportViewerStateRepository(prisma, new VerifiedDeveloperRepository(prisma)),
     blocks,
   )
 }

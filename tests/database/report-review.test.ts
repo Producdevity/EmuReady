@@ -14,6 +14,7 @@ const fixtures = createRepositoryFixtures('report-review')
 const db = fixtures.db
 
 type ReportType = 'handheld' | 'pc'
+type ReportCatalog = Awaited<ReturnType<typeof fixtures.createReportCatalog>>
 
 interface QueueReports {
   /** New author and a placeholder emulator version: risky and auto-rejectable. */
@@ -35,6 +36,9 @@ let superAdmin: User
 let member: User
 const reports = {} as Record<ReportType, QueueReports>
 let otherEmulatorName: string
+let catalog: ReportCatalog
+let otherCatalog: ReportCatalog
+let reportTargets: { gameId: string; deviceId: string; cpuId: string }
 
 function context(user: User, permissions: string[] = []) {
   return {
@@ -64,6 +68,7 @@ function review(reportType: ReportType, user: User, permissions: string[] = []) 
         (await queue.getProcessed(input)).listings,
       autoRejectPreview: () => queue.autoRejectRiskyPreview(),
       autoReject: () => queue.autoRejectRisky(),
+      approve: (listingId: string) => queue.approve({ listingId }),
       byId: (id: string) => core.byId({ id }),
       manage: async (search: string) =>
         (
@@ -82,6 +87,7 @@ function review(reportType: ReportType, user: User, permissions: string[] = []) 
       (await queue.getProcessed(input)).pcListings,
     autoRejectPreview: () => queue.autoRejectRiskyPreview(),
     autoReject: () => queue.autoRejectRisky(),
+    approve: (pcListingId: string) => queue.approve({ pcListingId }),
     byId: (id: string) => core.byId({ id }),
     manage: async (search: string) =>
       (
@@ -95,6 +101,24 @@ function review(reportType: ReportType, user: User, permissions: string[] = []) 
 function ids(list: { id: string }[], reportType: ReportType) {
   const own = new Set(Object.values(reports[reportType]))
   return list.map((report) => report.id).filter((id) => own.has(id))
+}
+
+async function pendingReport(reportType: ReportType, reportCatalog: ReportCatalog) {
+  const author = await fixtures.createUser()
+  const options = { authorId: author.id, status: ApprovalStatus.PENDING }
+  const report =
+    reportType === 'handheld'
+      ? await fixtures.createListing(
+          reportCatalog,
+          { gameId: reportTargets.gameId, deviceId: reportTargets.deviceId },
+          options,
+        )
+      : await fixtures.createPcListing(
+          reportCatalog,
+          { gameId: reportTargets.gameId, cpuId: reportTargets.cpuId },
+          options,
+        )
+  return report.id
 }
 
 async function statusOf(reportType: ReportType, id: string) {
@@ -117,8 +141,8 @@ beforeAll(async () => {
   const processedAuthor = await fixtures.createUser()
   await db.user.update({ where: { id: distrustedAuthor.id }, data: { trustScore: -100 } })
 
-  const catalog = await fixtures.createReportCatalog()
-  const otherCatalog = await fixtures.createReportCatalog()
+  catalog = await fixtures.createReportCatalog()
+  otherCatalog = await fixtures.createReportCatalog()
   otherEmulatorName = otherCatalog.emulator.name
   await db.verifiedDeveloper.create({
     data: { userId: developer.id, emulatorId: catalog.emulator.id },
@@ -136,6 +160,7 @@ beforeAll(async () => {
   const cpu = await fixtures.createCpu()
   const pending = { status: ApprovalStatus.PENDING }
   const processed = { processedAt: new Date(), processedByUserId: moderator.id }
+  reportTargets = { gameId: game.id, deviceId: device.id, cpuId: cpu.id }
 
   const handheld = (
     options: Parameters<typeof fixtures.createListing>[2],
@@ -219,14 +244,19 @@ describe.each(['handheld', 'pc'] as const)('%s review queue', (reportType) => {
     expect(ids(queue, reportType)).toContain(reports[reportType].clean)
   })
 
-  it('shows developers who hold the approval permission every pending report', async () => {
-    const queue = await review(reportType, developer, [PERMISSIONS.APPROVE_LISTINGS]).pending({
-      page: 1,
-      limit,
-    })
+  it('shows developers who hold the approval permission only what they may approve', async () => {
+    const verified = await pendingReport(reportType, catalog)
+    const unverified = await pendingReport(reportType, otherCatalog)
+    const reviewer = review(reportType, developer, [PERMISSIONS.APPROVE_LISTINGS])
 
-    expect(ids(queue, reportType)).toContain(reports[reportType].otherEmulator)
-    expect(ids(queue, reportType)).toContain(reports[reportType].clean)
+    const queue = (await reviewer.pending({ page: 1, limit })).map((report) => report.id)
+
+    expect(queue).toContain(verified)
+    expect(queue).not.toContain(unverified)
+    await expect(reviewer.approve(unverified)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    expect(await statusOf(reportType, unverified)).toBe(ApprovalStatus.PENDING)
+    await reviewer.approve(verified)
+    expect(await statusOf(reportType, verified)).toBe(ApprovalStatus.APPROVED)
   })
 
   it('keeps only the risky reports when asked for them', async () => {

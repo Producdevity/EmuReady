@@ -164,14 +164,14 @@ describe('VerifiedDeveloperService', () => {
 })
 
 describe('report review scope', () => {
-  it('limits developers to their verified emulators unless they hold the approval permission', async () => {
-    expect(await reportReviewScope(viewer(developer), repository)).toEqual({
-      kind: 'emulators',
-      emulatorIds: [verified.emulator.id],
-    })
+  it('gives moderators every report and developers their verified emulators only', async () => {
+    const verifiedOnly = { kind: 'emulators', emulatorIds: [verified.emulator.id] }
+
+    expect(await reportReviewScope(viewer(admin), repository)).toEqual({ kind: 'all' })
+    expect(await reportReviewScope(viewer(developer), repository)).toEqual(verifiedOnly)
     expect(
       await reportReviewScope(viewer(developer, [PERMISSIONS.APPROVE_LISTINGS]), repository),
-    ).toEqual({ kind: 'all' })
+    ).toEqual(verifiedOnly)
     expect(await reportReviewScope(viewer(member), repository)).toEqual({ kind: 'none' })
   })
 })
@@ -214,10 +214,8 @@ describe('activity feed', () => {
     expect(ids).not.toContain(pendingOnUnverified.pc)
   })
 
-  it('shows developers who hold the approval permission every pending report', async () => {
-    const ids = (
-      await activity.getCriticalActions(viewer(developer, [PERMISSIONS.APPROVE_LISTINGS]))
-    ).map((item) => item.id)
+  it('shows moderators every pending report', async () => {
+    const ids = (await activity.getCriticalActions(viewer(admin))).map((item) => item.id)
 
     expect(ids).toEqual(
       expect.arrayContaining([pendingOnVerified.handheld, pendingOnUnverified.handheld]),
@@ -231,14 +229,14 @@ describe('activity feed', () => {
   })
 
   it('limits the developer comment feed to their verified emulators', async () => {
-    const developerFeed = await activity.getRecentComments('24h', 50, viewer(developer))
-    const reviewerFeed = await activity.getRecentComments(
-      '24h',
-      50,
-      viewer(developer, [PERMISSIONS.APPROVE_LISTINGS]),
-    )
+    const feed = (user: User, permissions: string[] = []) =>
+      activity.getRecentComments('24h', 50, viewer(user, permissions))
+    const ids = (comments: { id: string }[]) => comments.map((comment) => comment.id)
 
-    expect(developerFeed.map((comment) => comment.id)).not.toContain(commentOnUnverified)
-    expect(reviewerFeed.map((comment) => comment.id)).toContain(commentOnUnverified)
+    expect(ids(await feed(developer))).not.toContain(commentOnUnverified)
+    expect(ids(await feed(developer, [PERMISSIONS.APPROVE_LISTINGS]))).not.toContain(
+      commentOnUnverified,
+    )
+    expect(ids(await feed(admin))).toContain(commentOnUnverified)
   })
 })

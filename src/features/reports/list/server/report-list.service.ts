@@ -8,6 +8,7 @@ import {
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { paginate } from '@/server/utils/pagination'
 import { andWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, type Prisma } from '@orm/client'
@@ -136,7 +137,7 @@ export function createReportListService(
 ): ReportListService {
   return new ReportListService(
     new ReportListRepository(prisma),
-    new ReportViewerStateRepository(prisma),
+    new ReportViewerStateRepository(prisma, new VerifiedDeveloperRepository(prisma)),
     blocks,
   )
 }

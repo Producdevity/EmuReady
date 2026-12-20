@@ -4,8 +4,8 @@ import {
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import {
-  VerifiedDeveloperRepository,
   type VerifiedDeveloperPairs,
+  type VerifiedDeveloperRepository,
 } from '@/server/repositories/verified-developers.repository'
 
 interface ListedReport {
@@ -20,7 +20,10 @@ export type WithViewerState<Report> = Report & {
 }
 
 export class ReportViewerStateRepository extends PrismaRepository {
-  constructor(prisma: PrismaRepositoryClient) {
+  constructor(
+    prisma: PrismaRepositoryClient,
+    private readonly verifiedDevelopers: VerifiedDeveloperRepository,
+  ) {
     super(prisma)
   }
 
@@ -40,7 +43,7 @@ export class ReportViewerStateRepository extends PrismaRepository {
     }))
   }
 
-  /** Active bans of the given authors, for moderator views only. */
+  /** Active bans of the given authors, for viewers who may see banned authors. */
   async bannedAuthorIds(authorIds: readonly (string | null)[]): Promise<Set<string>> {
     const ids = [...new Set(authorIds.filter((id) => id !== null))]
     if (ids.length === 0) return new Set()
@@ -78,7 +81,7 @@ export class ReportViewerStateRepository extends PrismaRepository {
   }
 
   private verifiedAuthors(reports: readonly ListedReport[]): Promise<VerifiedDeveloperPairs> {
-    return new VerifiedDeveloperRepository(this.prisma).verifiedPairs(
+    return this.verifiedDevelopers.verifiedPairs(
       reports.flatMap((report) =>
         report.authorId ? [{ userId: report.authorId, emulatorId: report.emulatorId }] : [],
       ),
