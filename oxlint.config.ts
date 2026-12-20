@@ -190,17 +190,31 @@ const rawServerError: Selector = {
   message: 'Throw AppError or ResourceError from @/lib/errors.',
 }
 
-const routerPrismaQuery: Selector = {
-  selector:
-    "MemberExpression[object.type='MemberExpression'][object.object.type='MemberExpression'][object.object.property.name='prisma']",
-  message: 'Routers call a service or repository; keep Prisma queries in repositories.',
-}
+const routerPrismaQueryMessage =
+  'Routers call a service or repository; keep Prisma queries in repositories.'
+const routerPrismaAliasMessage =
+  'Pass ctx.prisma straight to a create…Service or repository factory; do not keep it in a variable.'
 
-const routerBarePrismaQuery: Selector = {
-  selector:
-    "MemberExpression[object.type='MemberExpression'][object.object.type='Identifier'][object.object.name='prisma']",
-  message: 'Routers call a service or repository; keep Prisma queries in repositories.',
-}
+const routerPrismaAccess: Selector[] = [
+  {
+    selector:
+      "MemberExpression:matches([object.property.name='prisma'], [object.property.value='prisma'])",
+    message: routerPrismaQueryMessage,
+  },
+  {
+    selector: "MemberExpression[object.type='Identifier'][object.name='prisma']",
+    message: routerPrismaQueryMessage,
+  },
+  {
+    selector:
+      ":matches(VariableDeclarator[init.property.name='prisma'], AssignmentExpression[right.property.name='prisma'], ObjectPattern > Property[key.name='prisma'])",
+    message: routerPrismaAliasMessage,
+  },
+  {
+    selector: "TSTypeReference[typeName.name='PrismaClient']",
+    message: routerPrismaQueryMessage,
+  },
+]
 
 const routerInlineService: Selector = {
   selector: 'NewExpression[callee.name=/Service$/], NewExpression[callee.property.name=/Service$/]',
@@ -391,28 +405,11 @@ export default defineConfig({
     },
     {
       files: ['src/features/**/server/**/*.router.ts'],
-      rules: restrictSyntax([...featureServerRules, routerPrismaQuery, routerInlineService]),
+      rules: restrictSyntax([...featureServerRules, ...routerPrismaAccess, routerInlineService]),
     },
     {
       files: ['src/server/api/routers/**/*.ts'],
-      rules: restrictSyntax([
-        ...sourceRules,
-        routerInlineService,
-        routerPrismaQuery,
-        routerBarePrismaQuery,
-      ]),
-    },
-    {
-      // TODO(EMU-155): move the remaining raw queries into repositories, then delete this override.
-      files: [
-        'src/server/api/routers/admin/entitlements.ts',
-        'src/server/api/routers/entitlements.ts',
-        'src/server/api/routers/permissionLogs.ts',
-        'src/server/api/routers/permissions.ts',
-        'src/server/api/routers/verifiedDevelopers.ts',
-        'src/server/api/routers/mobile/**/*.ts',
-      ],
-      rules: restrictSyntax([...sourceRules, routerInlineService]),
+      rules: restrictSyntax([...sourceRules, ...routerPrismaAccess, routerInlineService]),
     },
     {
       files: ['src/lib/errors.ts'],
