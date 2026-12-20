@@ -18,7 +18,7 @@ import {
   PatreonError,
   getPatreonCampaignId,
 } from '@/server/services/patreon.service'
-import { EntitlementSource, EntitlementStatus } from '@orm/client'
+import { EntitlementSource } from '@orm/client'
 
 export const entitlementsRouter = createTRPCRouter({
   getMy: protectedProcedure.query(async ({ ctx }) => {
@@ -98,14 +98,8 @@ export const entitlementsRouter = createTRPCRouter({
       const redirectUri =
         payload.ru || process.env.PATREON_REDIRECT_URI || `${inferredBase}/auth/patreon/callback`
       if (payload.sub !== ctx.session.user.id) return AppError.forbidden('State subject mismatch')
-      const already = await ctx.prisma.entitlement.findFirst({
-        where: {
-          userId: ctx.session.user.id,
-          source: EntitlementSource.PATREON,
-          status: EntitlementStatus.ACTIVE,
-        },
-        select: { id: true },
-      })
+      const repo = new EntitlementsRepository(ctx.prisma)
+      const already = await repo.hasActiveFromSource(ctx.session.user.id, EntitlementSource.PATREON)
       if (already) return { ok: true }
 
       let token: { access_token: string }
@@ -159,26 +153,17 @@ export const entitlementsRouter = createTRPCRouter({
           : 'No successful paid month found yet'
         return { ok: false, message: reason }
       }
-      const repo = new EntitlementsRepository(ctx.prisma)
       await repo.grant(ctx.session.user.id, EntitlementSource.PATREON, { referenceId: undefined })
       try {
         const externalId = patreon.identity.data?.id
         const email = patreon.identity.data?.attributes?.email
         if (externalId) {
-          await ctx.prisma.externalAccount.upsert({
-            where: { provider_externalId: { provider: 'patreon', externalId } },
-            update: {
-              userId: ctx.session.user.id,
-              email: email ?? undefined,
-              data: patreon.raw,
-            },
-            create: {
-              userId: ctx.session.user.id,
-              provider: 'patreon',
-              externalId,
-              email: email ?? null,
-              data: patreon.raw,
-            },
+          await repo.upsertExternalAccount({
+            userId: ctx.session.user.id,
+            provider: 'patreon',
+            externalId,
+            email,
+            data: patreon.raw,
           })
         }
       } catch (err) {
@@ -186,13 +171,10 @@ export const entitlementsRouter = createTRPCRouter({
       }
       try {
         const eventId = `oauth:${Date.now()}:${ctx.session.user.id}`
-        await ctx.prisma.webhookEvent.create({
-          data: {
-            source: EntitlementSource.PATREON,
-            eventId,
-            payload: patreon.raw,
-            status: 'PROCESSED',
-          },
+        await repo.recordProcessedWebhookEvent({
+          source: EntitlementSource.PATREON,
+          eventId,
+          payload: patreon.raw,
         })
       } catch (err) {
         logger.error('[entitlements] webhookEvent create failed', err)

@@ -17,11 +17,10 @@ import {
   developerProcedure,
   superAdminProcedure,
 } from '@/server/api/trpc'
-import { createApiAccessService } from '@/server/services/api-access.service'
+import { type ApiAccessService, createApiAccessService } from '@/server/services/api-access.service'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm/client'
 import type { ApiKeyWithUser } from '@/server/repositories/api-keys.repository'
-import type { PrismaClient } from '@orm/client'
 
 function mapApiKey(apiKey: ApiKeyWithUser) {
   return {
@@ -59,18 +58,16 @@ function assertSystemKeyPrivilege(input: AdminCreateApiKeyInput, role: Role) {
   }
 }
 
-type DeveloperContext = {
-  prisma: PrismaClient
-  session: { user: { id: string; role: Role } }
-}
-
-async function getDeveloperKey(ctx: DeveloperContext, id: string) {
-  const service = createApiAccessService(ctx.prisma)
+async function getDeveloperKey(
+  service: ApiAccessService,
+  user: { id: string; role: Role },
+  id: string,
+) {
   const key = await service.getKeyByIdOrThrow(id)
 
-  ensureKeyOwnership(key, ctx.session.user.id, ctx.session.user.role)
+  ensureKeyOwnership(key, user.id, user.role)
 
-  return { service, key }
+  return key
 }
 
 function assertWritableByDeveloper(key: ApiKeyWithUser, role: Role) {
@@ -106,7 +103,8 @@ export const apiKeysRouter = createTRPCRouter({
     }),
 
   rotate: developerProcedure.input(RotateApiKeySchema).mutation(async ({ ctx, input }) => {
-    const { service, key: existing } = await getDeveloperKey(ctx, input.id)
+    const service = createApiAccessService(ctx.prisma)
+    const existing = await getDeveloperKey(service, ctx.session.user, input.id)
     assertWritableByDeveloper(existing, ctx.session.user.role)
 
     const { apiKey, plaintext } = await service.rotateKey(input.id)
@@ -118,7 +116,8 @@ export const apiKeysRouter = createTRPCRouter({
   }),
 
   revoke: developerProcedure.input(RevokeApiKeySchema).mutation(async ({ ctx, input }) => {
-    const { service, key: existing } = await getDeveloperKey(ctx, input.id)
+    const service = createApiAccessService(ctx.prisma)
+    const existing = await getDeveloperKey(service, ctx.session.user, input.id)
     assertWritableByDeveloper(existing, ctx.session.user.role)
 
     await service.revokeKey(existing.id)
@@ -126,7 +125,8 @@ export const apiKeysRouter = createTRPCRouter({
   }),
 
   usage: developerProcedure.input(GetApiKeyUsageSchema).query(async ({ ctx, input }) => {
-    const { service } = await getDeveloperKey(ctx, input.id)
+    const service = createApiAccessService(ctx.prisma)
+    await getDeveloperKey(service, ctx.session.user, input.id)
 
     return await service.getUsageSeries(input)
   }),
