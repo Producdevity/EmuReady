@@ -13,7 +13,7 @@ import { CustomFieldCategoryRepository } from './category.repository'
 
 type Manager = { id: string; role: Role }
 
-export class CustomFieldCategoryService {
+class CustomFieldCategoryService {
   constructor(
     private readonly repository: CustomFieldCategoryRepository,
     private readonly developers: Pick<VerifiedDeveloperRepository, 'isVerified'>,
