@@ -18,7 +18,10 @@ describe('account deletion identity lifecycle', () => {
   })
 
   function setup() {
-    const repository = new AccountDeletionRepository(prisma)
+    const repository = new AccountDeletionRepository(prisma, {
+      reports: vi.fn(),
+      comments: vi.fn(),
+    })
     const identity = vi
       .spyOn(repository, 'findClerkIdentity')
       .mockResolvedValue({ clerkId: 'user_removed' })

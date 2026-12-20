@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { NotificationDeliveryRepository } from '@/features/notifications/server/recipients/notification-delivery.repository'
 import { NotificationFanoutRepository } from '@/features/notifications/server/recipients/notification-fanout.repository'
 import {
@@ -9,6 +8,7 @@ import {
 } from '@/features/notifications/server/recipients/notification-recipient.repository'
 import { NotificationRecipientsService } from '@/features/notifications/server/recipients/notification-recipients.service'
 import { MAX_ATTEMPTS } from '@/features/notifications/server/worker/notification.worker'
+import { createAccountDeletionRepository } from '@/server/api/users-composition'
 import { recordCommentCreated } from '@/server/notifications/events/comment-events'
 import { NotificationEventRepository } from '@/server/notifications/events/notification-event.repository'
 import {
@@ -281,7 +281,7 @@ describe('grouping', () => {
 
     // Bob comments again, and deletes his account before the event is delivered.
     await comment(bob)
-    await new AccountDeletionRepository(db).deleteAccount({ id: bob.id })
+    await createAccountDeletionRepository(db).deleteAccount({ id: bob.id })
     await drain()
 
     const after = await db.notification.findUniqueOrThrow({ where: { id: row?.id } })
@@ -315,7 +315,7 @@ describe('grouping', () => {
     await comment(bob)
     const [emptied] = await notificationsFor(author.id, NotificationType.LISTING_COMMENT)
 
-    await new AccountDeletionRepository(db).deleteAccount({ id: bob.id })
+    await createAccountDeletionRepository(db).deleteAccount({ id: bob.id })
     const closed = await db.notification.findUniqueOrThrow({ where: { id: emptied?.id } })
     expect(closed.eventCount).toBe(1)
     expect(closed.groupKey).toBeNull()

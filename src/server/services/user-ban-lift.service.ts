@@ -1,6 +1,6 @@
+import { restoreUserVotes } from '@/features/reports/votes/server/vote-nullification.service'
 import { recordUserUnbanned } from '@/server/notifications/events/user-events'
 import { UserBansRepository } from '@/server/repositories/user-bans.repository'
-import { restoreUserVotes } from '@/server/services/vote-nullification.service'
 import { type Prisma, type UserBan } from '@orm/client'
 
 interface LiftActiveUserBanInput {

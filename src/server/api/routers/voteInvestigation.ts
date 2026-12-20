@@ -1,4 +1,13 @@
 import {
+  getUserVotes,
+  getVotesOnAuthorListings,
+  analyzeVotePatterns,
+} from '@/features/reports/votes/server/vote-investigation.service'
+import {
+  nullifyUserVotes,
+  restoreUserVotes,
+} from '@/features/reports/votes/server/vote-nullification.service'
+import {
   GetUserVotesSchema,
   GetVotesOnAuthorListingsSchema,
   GetVotePatternAnalysisSchema,
@@ -7,12 +16,6 @@ import {
 } from '@/schemas/voteInvestigation'
 import { createTRPCRouter, permissionProcedure } from '@/server/api/trpc'
 import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
-import {
-  getUserVotes,
-  getVotesOnAuthorListings,
-  analyzeVotePatterns,
-} from '@/server/services/vote-investigation.service'
-import { nullifyUserVotes, restoreUserVotes } from '@/server/services/vote-nullification.service'
 import { PERMISSIONS } from '@/utils/permission-system'
 
 const manageBansProcedure = permissionProcedure(PERMISSIONS.MANAGE_USER_BANS)

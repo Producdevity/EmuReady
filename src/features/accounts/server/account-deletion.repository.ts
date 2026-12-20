@@ -1,14 +1,28 @@
 import { TRUST_ACTIONS, TRUST_CONFIG } from '@/lib/trust/config'
+import { type ListingType } from '@/schemas/common'
 import { PrismaRepository } from '@/server/persistence/prisma.repository'
 import { isRetryableTransactionError } from '@/server/utils/prisma-errors'
-import { calculateWilsonScore } from '@/utils/wilson-score'
 import { ApprovalStatus, Prisma, TrustAction, type PrismaClient } from '@orm/client'
 import { subtractDeletedActorEvents } from '@orm/sql'
 
 type AccountIdentity = { id: string } | { clerkId: string }
 
+type Recount = (
+  tx: Prisma.TransactionClient,
+  reportType: ListingType,
+  ids: string[],
+) => Promise<number>
+
+export interface VoteRecount {
+  reports: Recount
+  comments: Recount
+}
+
 export class AccountDeletionRepository extends PrismaRepository {
-  constructor(private readonly client: PrismaClient) {
+  constructor(
+    private readonly client: PrismaClient,
+    private readonly recount: VoteRecount,
+  ) {
     super(client)
   }
 
@@ -46,7 +60,7 @@ export class AccountDeletionRepository extends PrismaRepository {
                 data: { status: ApprovalStatus.PENDING },
               })
             }
-            await removeVoteContributions(tx, user.id)
+            await removeVoteContributions(tx, user.id, this.recount)
             await tx.auditLog.updateMany({
               where: { OR: [{ actorId: user.id }, { targetUserId: user.id }] },
               data: { metadata: Prisma.DbNull, ipAddress: null, userAgent: null, requestId: null },
@@ -70,21 +84,20 @@ export class AccountDeletionRepository extends PrismaRepository {
   }
 }
 
-const voteCountsSelect = {
-  id: true,
-  authorId: true,
-  upvoteCount: true,
-  downvoteCount: true,
-} satisfies Prisma.ListingSelect
+const votedReportSelect = { id: true, authorId: true } satisfies Prisma.ListingSelect
 
-async function removeVoteContributions(tx: Prisma.TransactionClient, userId: string) {
+async function removeVoteContributions(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  recount: VoteRecount,
+) {
   const votes = await tx.vote.findMany({
     where: { userId, nullifiedAt: null },
-    select: { value: true, listing: { select: voteCountsSelect } },
+    select: { value: true, listing: { select: votedReportSelect } },
   })
   const pcVotes = await tx.pcListingVote.findMany({
     where: { userId, nullifiedAt: null },
-    select: { value: true, pcListing: { select: voteCountsSelect } },
+    select: { value: true, pcListing: { select: votedReportSelect } },
   })
   const commentVotes = await tx.commentVote.findMany({
     where: { userId, nullifiedAt: null, comment: { userId: { not: userId } } },
@@ -100,25 +113,30 @@ async function removeVoteContributions(tx: Prisma.TransactionClient, userId: str
       comment: { select: { id: true, userId: true, score: true, pcListingId: true } },
     },
   })
-  await updateReportVoteCounts(
+  await tx.vote.deleteMany({ where: { userId } })
+  await tx.pcListingVote.deleteMany({ where: { userId } })
+  await tx.commentVote.deleteMany({ where: { userId } })
+  await tx.pcListingCommentVote.deleteMany({ where: { userId } })
+  await recount.reports(
     tx,
     'handheld',
-    votes.map((vote) => voteRemovalRow(vote.listing, vote.value)),
+    votes.map((vote) => vote.listing.id),
   )
-  await updateReportVoteCounts(
+  await recount.reports(
     tx,
     'pc',
-    pcVotes.map((vote) => voteRemovalRow(vote.pcListing, vote.value)),
+    pcVotes.map((vote) => vote.pcListing.id),
   )
-  for (const value of [true, false]) {
-    const where = {
-      userId: { not: userId },
-      votes: { some: { userId, nullifiedAt: null, value } },
-    }
-    const data = { score: { increment: value ? -1 : 1 } }
-    await tx.comment.updateMany({ where, data })
-    await tx.pcListingComment.updateMany({ where, data })
-  }
+  await recount.comments(
+    tx,
+    'handheld',
+    commentVotes.map((vote) => vote.comment.id),
+  )
+  await recount.comments(
+    tx,
+    'pc',
+    pcCommentVotes.map((vote) => vote.comment.id),
+  )
 
   const trustAdjustments = new Map<string, number>()
   const trustLogs: Prisma.TrustActionLogCreateManyInput[] = []
@@ -192,35 +210,5 @@ async function removeVoteContributions(tx: Prisma.TransactionClient, userId: str
   }
   for (let offset = 0; offset < trustLogs.length; offset += 500) {
     await tx.trustActionLog.createMany({ data: trustLogs.slice(offset, offset + 500) })
-  }
-}
-
-function voteRemovalRow(
-  report: Prisma.ListingGetPayload<{ select: typeof voteCountsSelect }>,
-  value: boolean,
-) {
-  const upvotes = Math.max(0, report.upvoteCount - (value ? 1 : 0))
-  const downvotes = Math.max(0, report.downvoteCount - (value ? 0 : 1))
-  const removed = report.upvoteCount + report.downvoteCount - upvotes - downvotes
-  const score = calculateWilsonScore(upvotes, downvotes)
-  return Prisma.sql`(${report.id}, ${upvotes}::int, ${downvotes}::int, ${removed}::int, ${score}::double precision)`
-}
-
-async function updateReportVoteCounts(
-  tx: Prisma.TransactionClient,
-  reportType: 'handheld' | 'pc',
-  rows: Prisma.Sql[],
-) {
-  const table = reportType === 'handheld' ? Prisma.sql`"Listing"` : Prisma.sql`"pc_listings"`
-  const timestamp = reportType === 'pc' ? Prisma.sql`, "updatedAt" = NOW()` : Prisma.empty
-  for (let offset = 0; offset < rows.length; offset += 500) {
-    await tx.$executeRaw(Prisma.sql`
-      UPDATE ${table} AS report
-      SET "upvoteCount" = counts.upvotes, "downvoteCount" = counts.downvotes,
-          "voteCount" = report."voteCount" - counts.removed, "successRate" = counts.score ${timestamp}
-      FROM (VALUES ${Prisma.join(rows.slice(offset, offset + 500))})
-        AS counts(id, upvotes, downvotes, removed, score)
-      WHERE report."id" = counts.id
-    `)
   }
 }

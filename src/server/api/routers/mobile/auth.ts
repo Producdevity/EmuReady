@@ -1,6 +1,4 @@
 import { createClerkClient } from '@clerk/backend'
-import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
-import { AccountDeletionService } from '@/features/accounts/server/account-deletion.service'
 import { ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import {
@@ -15,6 +13,7 @@ import {
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
+import { createAccountDeletionService } from '@/server/api/users-composition'
 import getErrorMessage from '@/utils/getErrorMessage'
 
 const clerkClient = createClerkClient({
@@ -119,9 +118,7 @@ export const mobileAuthRouter = createMobileTRPCRouter({
   deleteAccount: mobileProtectedProcedure
     .input(DeleteMobileAccountSchema)
     .mutation(async ({ ctx }) => {
-      await new AccountDeletionService(new AccountDeletionRepository(ctx.prisma)).deleteAccount(
-        ctx.session.user.id,
-      )
+      await createAccountDeletionService(ctx.prisma).deleteAccount(ctx.session.user.id)
 
       return { success: true, message: 'Account deleted successfully' }
     }),
