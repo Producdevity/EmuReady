@@ -15,6 +15,7 @@ vi.mock('@/server/cache/invalidation', () => ({
 vi.mock('@/server/utils/cache/instances', () => ({
   listingStatsCache: { delete: vi.fn() },
   invalidateCatalogCompatibilityCacheForDevice: vi.fn(),
+  invalidateReportVerdictsForGame: vi.fn(),
 }))
 
 function setup(status: ApprovalStatus = ApprovalStatus.REJECTED) {
