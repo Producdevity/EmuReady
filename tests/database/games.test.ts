@@ -546,6 +546,39 @@ describe('looking up games by Steam app', () => {
     expect(results[0]?.game?.id).toBe(steamGame.id)
   })
 
+  it('finds a game whose title is punctuated differently from the Steam name', async () => {
+    const system = await fixtures.createSystem()
+    const game = await createSteamGame(`${prefix} Portal: 2`, system.id)
+
+    const results = await repository.batchBySteamAppIds(new Map([['620', `${prefix} Portal 2`]]))
+
+    expect(results[0]).toMatchObject({ steamAppId: '620', matchStrategy: 'normalized' })
+    expect(results[0]?.game?.id).toBe(game.id)
+  })
+
+  it('finds a game by the Steam app id in its metadata when the title differs entirely', async () => {
+    const system = await fixtures.createSystem()
+    const game = await createSteamGame(`${prefix} Renamed Title`, system.id, '4242')
+
+    const results = await repository.batchBySteamAppIds(new Map([['4242', `${prefix} Steam Name`]]))
+
+    expect(results[0]).toMatchObject({ matchStrategy: 'metadata' })
+    expect(results[0]?.game?.id).toBe(game.id)
+  })
+
+  it('prefers an exact title over a punctuation-insensitive one', async () => {
+    const system = await fixtures.createSystem()
+    await createSteamGame(`${prefix} Doom: Eternal`, system.id)
+    const exact = await createSteamGame(`${prefix} Doom Eternal`, system.id)
+
+    const results = await repository.batchBySteamAppIds(
+      new Map([['782330', `${prefix} Doom Eternal`]]),
+    )
+
+    expect(results[0]).toMatchObject({ matchStrategy: 'exact' })
+    expect(results[0]?.game?.id).toBe(exact.id)
+  })
+
   it('returns nothing for an empty batch', async () => {
     expect(await repository.batchBySteamAppIds(new Map())).toEqual([])
   })

@@ -6,6 +6,7 @@ import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { hasRolePermission } from '@/utils/permissions'
 import { normalizeString } from '@/utils/text'
 import { Prisma, ApprovalStatus, Role } from '@orm/client'
+import { findGameIdsBySteamLookup } from '@orm/sql'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
 
@@ -444,7 +445,7 @@ export class GamesRepository extends BaseRepository {
     }
   }
 
-  /** Matches by metadata first, then exact name, then normalized name. */
+  /** Matches by Steam app id in metadata first, then exact title, then punctuation-insensitive title. */
   async batchBySteamAppIds(
     steamAppIdToName: Map<string, string>,
     options: {
@@ -456,21 +457,17 @@ export class GamesRepository extends BaseRepository {
   ) {
     const { emulatorName, maxListingsPerGame = 1, showNsfw = false } = options
 
-    const steamAppNames = Array.from(steamAppIdToName.values())
+    const candidates = await this.prisma.$queryRawTyped(
+      findGameIdsBySteamLookup({
+        steamAppIds: Array.from(steamAppIdToName.keys()),
+        normalizedTitles: Array.from(steamAppIdToName.values(), normalizeGameTitle),
+      }),
+    )
 
-    const normalizedNamesMap = new Map<string, string>()
-    for (const [appId, name] of steamAppIdToName.entries()) {
-      normalizedNamesMap.set(normalizeGameTitle(name), appId)
-    }
-
-    // Note: We can't filter by JSON metadata in the WHERE clause efficiently
-    // So we'll fetch all games matching names and filter by metadata after
     const where: Prisma.GameWhereInput = {
+      id: { in: candidates.map((candidate) => candidate.id) },
       status: ApprovalStatus.APPROVED,
       ...adultGamesWhere(showNsfw),
-      title: {
-        in: steamAppNames,
-      },
     }
 
     const listingsWhere = andWhere<Prisma.ListingWhereInput>(
