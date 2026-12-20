@@ -16,7 +16,7 @@ type PcListing = NonNullable<RouterOutput['pcListings']['byId']>
 
 interface Props {
   universalListing: Listing | PcListing
-  canViewBannedUsers: boolean
+  showApprovalStatus: boolean
 }
 
 export function DetailsHeaderBadges(props: Props) {
@@ -88,7 +88,7 @@ export function DetailsHeaderBadges(props: Props) {
               showTooltip
             />
           ) : null,
-          props.canViewBannedUsers ? (
+          props.showApprovalStatus ? (
             <ApprovalStatusBadge key="as" status={props.universalListing.status} />
           ) : null,
         ].filter(Boolean) as ReactNode[]

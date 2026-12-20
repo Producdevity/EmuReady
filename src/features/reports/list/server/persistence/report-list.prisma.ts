@@ -92,23 +92,15 @@ interface ViewerState {
   isVerifiedDeveloper: boolean
 }
 
-export interface ActiveUserBan {
-  id: string
-  reason: string
-  bannedAt: Date
-  expiresAt: Date | null
-}
-
-/** `authorBans` is only passed for moderators. */
+/** `bannedAuthorIds` is empty for viewers who may not see bans. */
 export function toReportView<Report extends VoteColumns & { author: PublicAuthor | null }>(
   report: Report & ViewerState,
-  authorBans?: ReadonlyMap<string, ActiveUserBan[]>,
+  bannedAuthorIds: ReadonlySet<string>,
 ) {
   const { upvoteCount, downvoteCount, voteCount, author, ...rest } = report
   return {
     ...rest,
-    author:
-      author && authorBans ? { ...author, userBans: authorBans.get(author.id) ?? [] } : author,
+    author: author && { ...author, isBanned: bannedAuthorIds.has(author.id) },
     upVotes: upvoteCount,
     downVotes: downvoteCount,
     totalVotes: voteCount,

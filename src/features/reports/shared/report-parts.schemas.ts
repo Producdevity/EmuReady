@@ -33,17 +33,8 @@ export const ReportPerformanceSchema = z.object({
   description: z.string().nullable(),
 })
 
-const ActiveUserBanSchema = z.object({
-  id: z.uuid(),
-  reason: z.string(),
-  bannedAt: z.date(),
-  expiresAt: z.date().nullable(),
-})
-
-/** `userBans` is only selected for moderators. */
-export const ReportAuthorSchema = PublicAuthorSchema.extend({
-  userBans: z.array(ActiveUserBanSchema).optional(),
-})
+/** `isBanned` is false for viewers who may not see bans. */
+export const ReportAuthorSchema = PublicAuthorSchema.extend({ isBanned: z.boolean() })
 
 export const ReportDeviceSchema = z.object({
   id: z.uuid(),

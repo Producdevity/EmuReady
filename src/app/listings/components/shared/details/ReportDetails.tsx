@@ -14,7 +14,7 @@ import { GameImage } from '@/app/listings/shared/components'
 import EditPcListingButton from '@/app/pc-listings/[id]/components/EditPcListingButton'
 import CommunitySupportBanner from '@/components/banners/CommunitySupportBanner'
 import { CompatibilityReportApprovalActions } from '@/components/compatibility/review'
-import { BannedUserBadge, Button, Card } from '@/components/ui'
+import { Button, Card } from '@/components/ui'
 import GenericVerifyButton from '@/components/verify/GenericVerifyButton'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import BookmarkButton from '@/features/bookmarks/client/components/BookmarkButton'
@@ -236,7 +236,7 @@ function ReportDetailsView(props: ViewProps) {
   const blockActions = useUserBlockActions()
   const report = props.report
   const viewer = currentUserQuery.data
-  const canViewBannedUsers = roleIncludesRole(viewer?.role, Role.MODERATOR)
+  const isModerator = roleIncludesRole(viewer?.role, Role.MODERATOR)
   const viewerVerification = report.developerVerifications.find(
     (verification) => verification.developer.id === viewer?.id,
   )
@@ -301,7 +301,7 @@ function ReportDetailsView(props: ViewProps) {
                   <DetailsHeaderBadges
                     key="shared-badges"
                     universalListing={report}
-                    canViewBannedUsers={canViewBannedUsers}
+                    showApprovalStatus={isModerator}
                   />,
                 ]}
               />
@@ -333,19 +333,7 @@ function ReportDetailsView(props: ViewProps) {
 
             <div className="flex w-full flex-col items-center gap-4 md:w-auto md:min-w-[180px] md:shrink-0 md:items-start">
               <div className="flex items-start justify-between w-full gap-2">
-                <AuthorPanel
-                  profileImage={report.author?.profileImage}
-                  authorName={report.author?.name}
-                  authorId={report.author?.id}
-                  postedAt={report.createdAt}
-                  bannedBadge={
-                    <BannedUserBadge
-                      author={report.author}
-                      canView={canViewBannedUsers}
-                      className="mt-1"
-                    />
-                  }
-                />
+                <AuthorPanel author={report.author} postedAt={report.createdAt} />
                 <BookmarkButton {...props.bookmark} />
               </div>
               <ActionButtonsStack>
@@ -396,7 +384,7 @@ function ReportDetailsView(props: ViewProps) {
             />
           </VotingSection>
 
-          {canViewBannedUsers && (
+          {isModerator && (
             <ModeratorInfoPanel listingId={report.id} listingType={props.reportType} />
           )}
 

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ReportAuthorSchema } from '@/features/reports/shared/report-parts.schemas'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { PcOs, Role } from '@orm'
 
@@ -60,13 +61,7 @@ export const MobilePcReportSchema = z.object({
   gpu: HardwareSchema.nullable(),
   emulator: z.object({ id: z.uuid(), name: z.string(), logo: z.string().nullable() }),
   performance: z.object({ id: z.number().int(), label: z.string(), rank: z.number().int() }),
-  author: z
-    .object({
-      id: z.uuid(),
-      name: z.string().nullable(),
-      profileImage: z.string().nullable(),
-    })
-    .nullable(),
+  author: ReportAuthorSchema.nullable(),
   userVote: z.boolean().nullable(),
   isVerifiedDeveloper: z.boolean(),
 })

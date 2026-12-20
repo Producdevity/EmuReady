@@ -6,6 +6,7 @@ import { paginate } from '@/server/utils/pagination'
 import { ApprovalStatus } from '@orm/client'
 import { PcReportsRepository } from './pc-reports.repository'
 import { mapMobilePcReport } from './persistence/pc-reports.prisma'
+import { visibleBannedAuthorIds } from './report-view'
 import { ReportViewerStateRepository } from './report-viewer-state.repository'
 import type {
   GetMobilePcReportsSchema,
@@ -40,9 +41,12 @@ export class PcReportsService {
       take: input.limit,
     })
 
-    const records = await this.viewerState.annotate('pc', result.records, viewer.id)
+    const [records, bannedAuthorIds] = await Promise.all([
+      this.viewerState.annotate('pc', result.records, viewer.id),
+      visibleBannedAuthorIds(this.viewerState, viewer, result.records),
+    ])
     return {
-      listings: records.map(mapMobilePcReport),
+      listings: records.map((record) => mapMobilePcReport(record, bannedAuthorIds)),
       pagination: paginate({ total: result.total, page: input.page, limit: input.limit }),
     }
   }

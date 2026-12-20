@@ -7,8 +7,8 @@ import { useRouter } from 'next/navigation'
 import { type ComponentProps, type MouseEvent, type ReactNode, useState } from 'react'
 import CommunitySupportBanner from '@/components/banners/CommunitySupportBanner'
 import { EmulatorIcon, SystemIcon } from '@/components/icons'
+import { ReportAuthor } from '@/components/listings/ReportAuthor'
 import {
-  BannedUserBadge,
   Button,
   ColumnVisibilityControl,
   DisplayToggleButton,
@@ -46,9 +46,9 @@ import {
   openInNewTab,
   shouldOpenInNewTab,
 } from '@/utils/navigation-events'
-import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { truncateText } from '@/utils/text'
-import { ApprovalStatus, Role } from '@orm'
+import { ApprovalStatus } from '@orm'
 import { ActiveFiltersSummary } from './filters/ActiveFiltersSummary'
 import { MobileFiltersFab } from './filters/MobileFiltersFab'
 import { MobileFilterSheet } from './filters/MobileFilterSheet'
@@ -95,7 +95,7 @@ export interface ListedReport {
   game: { title: string; system: { name: string; key: string | null } | null }
   emulator: { name: string; logo: string | null } | null
   performance: { rank: number; label: string; description: string | null } | null
-  author: { id: string; name: string | null } | null
+  author: { id: string; name: string | null; isBanned: boolean } | null
 }
 
 export interface ReportListColumn<TReport> {
@@ -169,7 +169,6 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
   const emulators = emulatorsQuery.data?.emulators ?? []
   const performanceScales = performanceScalesQuery.data ?? []
   const canEdit = hasPermission(userQuery.data?.permissions, PERMISSIONS.EDIT_ANY_LISTING)
-  const isModerator = userQuery.data ? roleIncludesRole(userQuery.data.role, Role.MODERATOR) : false
 
   const state = props.state
   const handlers = createReportFilterHandlers({
@@ -445,13 +444,6 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
                                 </Tooltip>
                               )}
 
-                              <BannedUserBadge
-                                author={report.author}
-                                canView={isModerator}
-                                label="BANNED"
-                                tooltip="This user has been banned"
-                              />
-
                               {report.developerVerifications.length > 0 && (
                                 <ListingVerificationBadge
                                   verifications={report.developerVerifications}
@@ -527,16 +519,7 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
                         )}
                         {visible('author') && (
                           <td className="px-4 py-2 text-gray-700 dark:text-gray-300">
-                            {report.author ? (
-                              <Link
-                                href={`/users/${report.author.id}`}
-                                className="text-blue-600 dark:text-indigo-400 hover:underline"
-                              >
-                                {report.author.name ?? 'Anonymous'}
-                              </Link>
-                            ) : (
-                              <span>Anonymous</span>
-                            )}
+                            <ReportAuthor author={report.author} />
                           </td>
                         )}
                         {visible('posted') && (

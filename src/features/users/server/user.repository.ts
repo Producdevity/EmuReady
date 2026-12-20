@@ -104,12 +104,6 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
 
   publicProfile(input: z.output<typeof GetUserByIdSchema>, visibility: ProfileVisibility) {
     const votesWhere = profileActivityWhere({ ...input, votesSearch: undefined }, visibility)
-    if (visibility.canViewBannedUsers) {
-      return this.prisma.user.findUnique({
-        where: { id: input.userId },
-        select: selects.moderatorProfileSelect(new Date(), votesWhere),
-      })
-    }
     return this.prisma.user.findUnique({
       where: { id: input.userId },
       select: selects.publicProfileSelect(votesWhere),
