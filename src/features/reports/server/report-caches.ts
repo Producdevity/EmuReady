@@ -2,6 +2,7 @@ import { type ListingType } from '@/schemas/common'
 import { invalidateReportsSeo, type ReportSeoTarget } from '@/server/cache/invalidation'
 import {
   invalidateCatalogCompatibilityCacheForDevice,
+  invalidateReportVerdictsForGame,
   listingStatsCache,
 } from '@/server/utils/cache/instances'
 import { ApprovalStatus } from '@orm'
@@ -21,6 +22,7 @@ export async function refreshReportCaches(reports: readonly ReportCacheTarget[])
     report.reportType === 'handheld' ? [report.deviceId] : [],
   )
   for (const deviceId of new Set(deviceIds)) invalidateCatalogCompatibilityCacheForDevice(deviceId)
+  for (const report of reports) invalidateReportVerdictsForGame(report.reportType, report.gameId)
 
   const published = reports.filter((report) => report.status === ApprovalStatus.APPROVED)
   if (published.length > 0) await invalidateReportsSeo(published)

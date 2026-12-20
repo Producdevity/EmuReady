@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { invalidateReportsSeo } from '@/server/cache/invalidation'
+import { invalidateReportVerdictsForGame } from '@/server/utils/cache/instances'
 import { ApprovalStatus } from '@orm'
 import { completeReportApproval } from './report-approval.effects'
 
@@ -7,6 +8,7 @@ vi.mock('@/server/cache/invalidation', () => ({ invalidateReportsSeo: vi.fn() })
 vi.mock('@/server/utils/cache/instances', () => ({
   listingStatsCache: { delete: vi.fn() },
   invalidateCatalogCompatibilityCacheForDevice: vi.fn(),
+  invalidateReportVerdictsForGame: vi.fn(),
 }))
 
 beforeEach(() => vi.resetAllMocks())
@@ -37,6 +39,7 @@ describe.each(['handheld', 'pc'] as const)('%s committed decision effects', (rep
   ])('refreshes public pages for %s to %s', async (before, after) => {
     await completeReportApproval(input(before, after))
     expect(invalidateReportsSeo).toHaveBeenCalledOnce()
+    expect(invalidateReportVerdictsForGame).toHaveBeenCalledWith(reportType, 'game-1')
   })
 
   it('leaves public pages alone when the report was never public', async () => {

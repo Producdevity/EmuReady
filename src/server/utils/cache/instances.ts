@@ -1,5 +1,7 @@
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
+import type { ReportVerdict } from '@/features/reports/verdicts/shared/report-verdict.schemas'
+import type { ListingType } from '@/schemas/common'
 import type { BatchBySteamAppIdsResponse, DeviceCompatibilityResponse } from '@/schemas/mobile'
 import type { TGDBGamesByName, TGDBGamesImages, TGDBPlatforms, GameImageOption } from '@/types/tgdb'
 
@@ -77,6 +79,27 @@ export function invalidateCatalogCompatibilityCacheForDevice(deviceId: string): 
   for (const key of catalogCompatibilityCache.keys()) {
     if (!key.startsWith(prefix)) continue
     if (catalogCompatibilityCache.delete(key)) deleted++
+  }
+
+  return deleted
+}
+
+export const reportVerdictCache = new LRUCache<string, ReportVerdict>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 20_000,
+})
+
+export function reportVerdictCacheKey(kind: ListingType, gameId: string, audience: string): string {
+  return `${kind}:${gameId}:${audience}`
+}
+
+export function invalidateReportVerdictsForGame(kind: ListingType, gameId: string): number {
+  const prefix = reportVerdictCacheKey(kind, gameId, '')
+  let deleted = 0
+
+  for (const key of reportVerdictCache.keys()) {
+    if (!key.startsWith(prefix)) continue
+    if (reportVerdictCache.delete(key)) deleted++
   }
 
   return deleted
