@@ -59,8 +59,8 @@ export class ReportVerdictService {
     showAdultGames: boolean,
   ): Promise<VerdictTally[]> {
     if (input.kind === 'pc') return this.repository.pcTallies(gameIds, input.cpuId, showAdultGames)
-    const socId =
-      input.deviceId && !input.socId ? await this.deviceSocId(input.deviceId) : input.socId
+    const deviceSocId = input.deviceId ? await this.deviceSocId(input.deviceId) : undefined
+    const socId = input.socId ?? deviceSocId
     return this.repository.handheldTallies(
       gameIds,
       { deviceId: input.deviceId, socId },

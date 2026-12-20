@@ -35,7 +35,7 @@ export const GetReportVerdictsSchema = z
     path: ['kind'],
   })
 
-export const ReportVerdictSchema = z.object({
+const ReportVerdictSchema = z.object({
   gameId: z.uuid(),
   scope: VerdictScope.nullable().describe('null when no approved report matches'),
   rank: z

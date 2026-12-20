@@ -101,24 +101,26 @@ describe('ReportVerdictService', () => {
     expect(verdict).toMatchObject({ scope: 'all', rank: 5, reportCount: 4 })
   })
 
-  it('uses a given SoC without looking the device up', async () => {
-    const { service, handheldTallies, deviceSoc } = setup()
+  it("prefers a given SoC over the device's own", async () => {
+    const { service, handheldTallies } = setup()
     const otherSoc = '00000000-0000-4000-b000-000000000009'
 
     await service.verdicts(input({ gameIds: [gameA], deviceId, socId: otherSoc }), false)
 
-    expect(deviceSoc).not.toHaveBeenCalled()
     expect(handheldTallies).toHaveBeenCalledWith([gameA], { deviceId, socId: otherSoc }, false)
   })
 
-  it('rejects a device that does not exist', async () => {
-    const { service, deviceSoc } = setup()
-    deviceSoc.mockResolvedValue(null)
+  it.each([{ socId: undefined }, { socId }])(
+    'rejects a device that does not exist (socId $socId)',
+    async ({ socId: givenSoc }) => {
+      const { service, deviceSoc } = setup()
+      deviceSoc.mockResolvedValue(null)
 
-    await expect(service.verdicts(input({ gameIds: [gameA], deviceId }), false)).rejects.toThrow(
-      'Device not found',
-    )
-  })
+      await expect(
+        service.verdicts(input({ gameIds: [gameA], deviceId, socId: givenSoc }), false),
+      ).rejects.toThrow('Device not found')
+    },
+  )
 
   it('reads PC Reports on the CPU', async () => {
     const { service, pcTallies, handheldTallies } = setup()
