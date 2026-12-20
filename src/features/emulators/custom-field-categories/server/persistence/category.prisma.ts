@@ -19,12 +19,6 @@ export const CATEGORY_IDENTITY_SELECT = {
   emulatorId: true,
 } satisfies Prisma.CustomFieldCategorySelect
 
-export const CATEGORY_DELETE_SELECT = {
-  id: true,
-  emulatorId: true,
-  _count: { select: { fields: true } },
-} satisfies Prisma.CustomFieldCategorySelect
-
 export const CATEGORY_ID_SELECT = { id: true } satisfies Prisma.CustomFieldCategorySelect
 
 export const CATEGORY_DISPLAY_ORDER = {

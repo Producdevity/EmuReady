@@ -4,7 +4,6 @@ import {
 } from '@/server/persistence/prisma.repository'
 import { type Prisma } from '@orm/client'
 import {
-  CATEGORY_DELETE_SELECT,
   CATEGORY_DISPLAY_ORDER,
   CATEGORY_ID_SELECT,
   CATEGORY_IDENTITY_SELECT,
@@ -36,13 +35,6 @@ export class CustomFieldCategoryRepository extends PrismaRepository {
     return this.prisma.customFieldCategory.findUnique({
       where: { id },
       select: CATEGORY_IDENTITY_SELECT,
-    })
-  }
-
-  findForDelete(id: string) {
-    return this.prisma.customFieldCategory.findUnique({
-      where: { id },
-      select: CATEGORY_DELETE_SELECT,
     })
   }
 
