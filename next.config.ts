@@ -1,5 +1,6 @@
 import NextBundleAnalyzer from '@next/bundle-analyzer'
 import { withSentryConfig } from '@sentry/nextjs/config'
+import { createContentSecurityPolicy } from '@config/content-security-policy'
 import { NEXT_IMAGE_REMOTE_PATTERNS } from '@config/image-hosts'
 import { SENTRY_APPLICATION_KEY } from '@config/sentry'
 import type { SentryBuildOptions } from '@sentry/nextjs/config'
@@ -10,139 +11,6 @@ type Header = Awaited<ReturnType<NonNullable<NextConfig['headers']>>>[number]
 
 const isSentryEnabled = process.env.NEXT_PUBLIC_ENABLE_SENTRY === 'true'
 const nextBuildId = process.env.NEXT_BUILD_ID
-
-const contentSecurityPolicyDirectives = [
-  {
-    name: 'default-src',
-    sources: ["'self'"],
-  },
-  {
-    name: 'script-src',
-    sources: [
-      "'self'",
-      "'unsafe-inline'",
-      "'unsafe-eval'",
-      'https://www.googletagmanager.com',
-      'https://static.cloudflareinsights.com',
-      'https://*.clerk.com',
-      'https://*.clerk.accounts.dev',
-      'https://clerk.emuready.com',
-      'https://clerk.staging.emuready.com',
-      'https://challenges.cloudflare.com',
-      'https://vercel.live',
-      'https://*.vercel.live',
-      'https://unpkg.com',
-    ],
-  },
-  {
-    name: 'style-src',
-    sources: [
-      "'self'",
-      "'unsafe-inline'",
-      'https://*.clerk.com',
-      'https://*.clerk.accounts.dev',
-      'https://clerk.emuready.com',
-      'https://clerk.staging.emuready.com',
-      'https://unpkg.com',
-    ],
-  },
-  {
-    name: 'img-src',
-    sources: ["'self'", 'data:', 'https:'],
-  },
-  {
-    name: 'font-src',
-    sources: [
-      "'self'",
-      'https://*.clerk.com',
-      'https://*.clerk.accounts.dev',
-      'https://clerk.emuready.com',
-      'https://clerk.staging.emuready.com',
-      'https://vercel.live',
-      'data:',
-    ],
-  },
-  {
-    name: 'connect-src',
-    sources: [
-      "'self'",
-      'https://*.google-analytics.com',
-      'https://www.googletagmanager.com',
-      'https://api.mymemory.translated.net',
-      'https://*.clerk.com',
-      'https://*.clerk.accounts.dev',
-      'https://clerk.emuready.com',
-      'https://clerk.staging.emuready.com',
-      'wss://*.clerk.accounts.dev',
-      'wss://clerk.emuready.com',
-      'wss://clerk.staging.emuready.com',
-      'https://challenges.cloudflare.com',
-      'https://clerk-telemetry.com',
-      'https://vercel.live',
-      'https://*.vercel.live',
-      'wss://ws-us3.pusher.com',
-      'https://api.github.com',
-      'https://*.ingest.sentry.io',
-      'https://*.ingest.us.sentry.io',
-      'https://*.r2.cloudflarestorage.com',
-      'https://cdn.emuready.com',
-      'https://retrocatalog.com',
-    ],
-  },
-  {
-    name: 'frame-src',
-    sources: [
-      "'self'",
-      'blob:',
-      'https://*.clerk.com',
-      'https://*.clerk.accounts.dev',
-      'https://clerk.emuready.com',
-      'https://clerk.staging.emuready.com',
-      'https://challenges.cloudflare.com',
-      'https://vercel.live',
-      'https://*.vercel.live',
-    ],
-  },
-  {
-    name: 'worker-src',
-    sources: ["'self'", 'blob:'],
-  },
-  {
-    name: 'object-src',
-    sources: ["'none'"],
-  },
-  {
-    name: 'base-uri',
-    sources: ["'self'"],
-  },
-  {
-    name: 'form-action',
-    sources: ["'self'"],
-  },
-  {
-    name: 'frame-ancestors',
-    sources: ["'none'"],
-  },
-  {
-    name: 'block-all-mixed-content',
-    sources: [],
-  },
-  {
-    name: 'upgrade-insecure-requests',
-    sources: [],
-  },
-]
-
-function formatContentSecurityPolicyDirective(directive: {
-  name: string
-  sources: string[]
-}): string {
-  return [directive.name, ...directive.sources].join(' ')
-}
-
-function createContentSecurityPolicy(): string {
-  return contentSecurityPolicyDirectives.map(formatContentSecurityPolicyDirective).join('; ')
-}
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -299,7 +167,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Content-Security-Policy',
-            value: createContentSecurityPolicy(),
+            value: createContentSecurityPolicy(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY),
           },
           { key: 'X-XSS-Protection', value: '1; mode=block' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
