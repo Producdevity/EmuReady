@@ -1,4 +1,4 @@
-import { AppError, ResourceError } from '@/lib/errors'
+import { createBadgeService } from '@/features/badges/server/badge.service'
 import {
   AssignBadgeToUserSchema,
   BulkAssignBadgesSchema,
@@ -17,326 +17,58 @@ import {
   viewStatisticsProcedure,
   permissionProcedure,
 } from '@/server/api/trpc'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
-import { type Prisma, Role } from '@orm/client'
+
+const manageBadgesProcedure = permissionProcedure(PERMISSIONS.MANAGE_BADGES)
 
 export const badgesRouter = createTRPCRouter({
-  get: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
+  get: manageBadgesProcedure
     .input(GetBadgesSchema)
-    .query(async ({ ctx, input }) => {
-      const {
-        limit,
-        offset,
-        page,
-        search,
-        isActive,
-        sortField = 'createdAt',
-        sortDirection = 'desc',
-      } = input
+    .query(({ ctx, input }) => createBadgeService(ctx.prisma).list(input)),
 
-      const where: Prisma.BadgeWhereInput = {}
-
-      if (search && search.trim() !== '') {
-        where.OR = [
-          { name: { contains: search, mode: 'insensitive' } },
-          { description: { contains: search, mode: 'insensitive' } },
-        ]
-      }
-
-      if (isActive !== undefined) {
-        where.isActive = isActive
-      }
-
-      const orderBy: Prisma.BadgeOrderByWithRelationInput = {
-        [sortField]: sortDirection,
-      }
-
-      const actualOffset = calculateOffset({ page, offset }, limit)
-
-      const [badges, total] = await Promise.all([
-        ctx.prisma.badge.findMany({
-          where,
-          include: {
-            creator: { select: { id: true, name: true, email: true } },
-            _count: { select: { userBadges: true } },
-          },
-          orderBy,
-          take: limit,
-          skip: actualOffset,
-        }),
-        ctx.prisma.badge.count({ where }),
-      ])
-
-      const pagination = paginate({
-        total,
-        page: page ?? Math.floor(actualOffset / limit) + 1,
-        limit,
-      })
-
-      return {
-        badges,
-        pagination,
-      }
-    }),
-
-  byId: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
+  byId: manageBadgesProcedure
     .input(GetBadgeSchema)
-    .query(async ({ ctx, input }) => {
-      const badge = await ctx.prisma.badge.findUnique({
-        where: { id: input.id },
-        include: {
-          creator: { select: { id: true, name: true, email: true } },
-          userBadges: {
-            include: {
-              user: { select: { id: true, name: true, email: true } },
-              assignedByUser: { select: { id: true, name: true, email: true } },
-            },
-            orderBy: { assignedAt: 'desc' },
-          },
-          _count: { select: { userBadges: true } },
-        },
-      })
+    .query(({ ctx, input }) => createBadgeService(ctx.prisma).byId(input.id)),
 
-      return badge || ResourceError.badge.notFound()
-    }),
-
-  create: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
+  create: manageBadgesProcedure
     .input(CreateBadgeSchema)
-    .mutation(async ({ ctx, input }) => {
-      const existingBadge = await ctx.prisma.badge.findUnique({
-        where: { name: input.name },
-        select: { id: true },
-      })
+    .mutation(({ ctx, input }) =>
+      createBadgeService(ctx.prisma).create(ctx.session.user.id, input),
+    ),
 
-      if (existingBadge) return ResourceError.badge.alreadyExists(input.name)
-
-      return await ctx.prisma.badge.create({
-        data: {
-          ...input,
-          createdBy: ctx.session.user.id,
-        },
-        include: {
-          creator: { select: { id: true, name: true, email: true } },
-          _count: { select: { userBadges: true } },
-        },
-      })
-    }),
-
-  update: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
+  update: manageBadgesProcedure
     .input(UpdateBadgeSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { id, ...updateData } = input
+    .mutation(({ ctx, input }) => createBadgeService(ctx.prisma).update(input)),
 
-      const existingBadge = await ctx.prisma.badge.findUnique({
-        where: { id },
-        select: { id: true, name: true },
-      })
-
-      if (!existingBadge) return ResourceError.badge.notFound()
-
-      if (updateData.name && updateData.name !== existingBadge.name) {
-        const exists = await ctx.prisma.badge.findUnique({
-          where: { name: updateData.name },
-          select: { id: true },
-        })
-
-        if (exists) return ResourceError.badge.alreadyExists(updateData.name)
-      }
-
-      return await ctx.prisma.badge.update({
-        where: { id },
-        data: updateData,
-        include: {
-          creator: { select: { id: true, name: true, email: true } },
-          _count: { select: { userBadges: true } },
-        },
-      })
-    }),
-
-  delete: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
+  delete: manageBadgesProcedure
     .input(DeleteBadgeSchema)
-    .mutation(async ({ ctx, input }) => {
-      const existingBadge = await ctx.prisma.badge.findUnique({
-        where: { id: input.id },
-        select: { id: true, _count: { select: { userBadges: true } } },
-      })
+    .mutation(({ ctx, input }) => createBadgeService(ctx.prisma).delete(input.id)),
 
-      if (!existingBadge) return ResourceError.badge.notFound()
+  stats: viewStatisticsProcedure.query(({ ctx }) => createBadgeService(ctx.prisma).stats()),
 
-      if (existingBadge._count.userBadges > 0) {
-        return ResourceError.badge.inUse(existingBadge._count.userBadges)
-      }
-
-      await ctx.prisma.badge.delete({ where: { id: input.id } })
-
-      return { success: true }
-    }),
-
-  stats: viewStatisticsProcedure.query(async ({ ctx }) => {
-    const [total, active, inactive, totalAssignments] = await Promise.all([
-      ctx.prisma.badge.count(),
-      ctx.prisma.badge.count({ where: { isActive: true } }),
-      ctx.prisma.badge.count({ where: { isActive: false } }),
-      ctx.prisma.userBadge.count(),
-    ])
-
-    return {
-      total,
-      active,
-      inactive,
-      totalAssignments,
-    }
-  }),
-
-  assignToUser: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
+  assignToUser: manageBadgesProcedure
     .input(AssignBadgeToUserSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { userId, badgeId, notes, color } = input
+    .mutation(({ ctx, input }) =>
+      createBadgeService(ctx.prisma).assignToUser(ctx.session.user.id, input),
+    ),
 
-      const user = await ctx.prisma.user.findUnique({
-        where: { id: userId },
-        select: { id: true, name: true },
-      })
-
-      if (!user) return ResourceError.user.notInDatabase(userId)
-
-      const badge = await ctx.prisma.badge.findUnique({
-        where: { id: badgeId },
-        select: { id: true, name: true, isActive: true },
-      })
-
-      if (!badge) return ResourceError.badge.notFound()
-
-      if (!badge.isActive) return ResourceError.badge.inactive()
-
-      const existingAssignment = await ctx.prisma.userBadge.findUnique({
-        where: { userId_badgeId: { userId, badgeId } },
-        select: { id: true },
-      })
-
-      if (existingAssignment) return ResourceError.badge.alreadyAssigned()
-
-      return await ctx.prisma.userBadge.create({
-        data: {
-          userId,
-          badgeId,
-          assignedBy: ctx.session.user.id,
-          notes,
-          color,
-        },
-        include: {
-          badge: true,
-          user: { select: { id: true, name: true, email: true } },
-          assignedByUser: { select: { id: true, name: true, email: true } },
-        },
-      })
-    }),
-
-  removeFromUser: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
+  removeFromUser: manageBadgesProcedure
     .input(RemoveBadgeFromUserSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { userId, userBadgeId } = input
+    .mutation(({ ctx, input }) => createBadgeService(ctx.prisma).removeFromUser(input)),
 
-      const existingAssignment = await ctx.prisma.userBadge.findUnique({
-        where: { id: userBadgeId },
-        select: { id: true, userId: true },
-      })
+  getUserBadges: protectedProcedure
+    .input(GetUserBadgesSchema)
+    .query(({ ctx, input }) =>
+      createBadgeService(ctx.prisma).listForUser(ctx.session.user, input.userId),
+    ),
 
-      if (!existingAssignment) return ResourceError.badge.notAssigned()
-
-      if (existingAssignment.userId !== userId) {
-        return AppError.badRequest('User badge assignment does not belong to the specified user')
-      }
-
-      await ctx.prisma.userBadge.delete({
-        where: { id: userBadgeId },
-      })
-
-      return { success: true }
-    }),
-
-  getUserBadges: protectedProcedure.input(GetUserBadgesSchema).query(async ({ ctx, input }) => {
-    const { userId } = input
-
-    if (userId !== ctx.session.user.id && !hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
-      return AppError.insufficientRole()
-    }
-
-    return await ctx.prisma.userBadge.findMany({
-      where: { userId, badge: { isActive: true } },
-      include: {
-        badge: true,
-        assignedByUser: { select: { id: true, name: true } },
-      },
-      orderBy: { assignedAt: 'desc' },
-    })
-  }),
-
-  bulkAssign: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
+  bulkAssign: manageBadgesProcedure
     .input(BulkAssignBadgesSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { userIds, badgeId, notes } = input
+    .mutation(({ ctx, input }) =>
+      createBadgeService(ctx.prisma).bulkAssign(ctx.session.user.id, input),
+    ),
 
-      const badge = await ctx.prisma.badge.findUnique({
-        where: { id: badgeId },
-        select: { id: true, name: true, isActive: true },
-      })
-
-      if (!badge) return ResourceError.badge.notFound()
-
-      if (!badge.isActive) return ResourceError.badge.inactive()
-
-      const users = await ctx.prisma.user.findMany({
-        where: { id: { in: userIds } },
-        select: { id: true },
-      })
-
-      if (users.length !== userIds.length) {
-        return AppError.badRequest('One or more users not found')
-      }
-
-      const existingAssignments = await ctx.prisma.userBadge.findMany({
-        where: {
-          userId: { in: userIds },
-          badgeId,
-        },
-        select: { userId: true },
-      })
-
-      const existingUserIds = new Set(existingAssignments.map((a) => a.userId))
-      const newUserIds = userIds.filter((id) => !existingUserIds.has(id))
-
-      if (newUserIds.length === 0) {
-        return AppError.badRequest('All selected users already have this badge')
-      }
-
-      const assignments = await ctx.prisma.userBadge.createMany({
-        data: newUserIds.map((userId) => ({
-          userId,
-          badgeId,
-          assignedBy: ctx.session.user.id,
-          notes,
-        })),
-      })
-
-      return {
-        success: true,
-        assignedCount: assignments.count,
-        skippedCount: userIds.length - assignments.count,
-      }
-    }),
-
-  bulkRemove: permissionProcedure(PERMISSIONS.MANAGE_BADGES)
+  bulkRemove: manageBadgesProcedure
     .input(BulkRemoveBadgesSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { userIds, badgeId } = input
-
-      const result = await ctx.prisma.userBadge.deleteMany({
-        where: { userId: { in: userIds }, badgeId },
-      })
-
-      return { success: true, removedCount: result.count }
-    }),
+    .mutation(({ ctx, input }) => createBadgeService(ctx.prisma).bulkRemove(input)),
 })
