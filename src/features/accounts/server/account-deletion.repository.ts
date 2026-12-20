@@ -13,7 +13,7 @@ type Recount = (
   ids: string[],
 ) => Promise<number>
 
-export interface VoteRecount {
+interface VoteRecount {
   reports: Recount
   comments: Recount
 }
@@ -24,10 +24,6 @@ export class AccountDeletionRepository extends PrismaRepository {
     private readonly recount: VoteRecount,
   ) {
     super(client)
-  }
-
-  findClerkIdentity(id: string) {
-    return this.prisma.user.findUnique({ where: { id }, select: { clerkId: true } })
   }
 
   async deleteAccount(identity: AccountIdentity) {
