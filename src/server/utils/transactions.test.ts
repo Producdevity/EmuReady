@@ -26,6 +26,18 @@ describe('transaction retries', () => {
     })
   })
 
+  it('retries a serialization failure the driver adapter reports at commit', async () => {
+    const conflict = Object.assign(new Error('Serialization failure'), {
+      name: 'DriverAdapterError',
+      cause: { kind: 'TransactionWriteConflict', originalCode: '40001' },
+    })
+    database.$transaction.mockRejectedValueOnce(conflict).mockResolvedValueOnce('committed')
+    await expect(
+      withRetryTransaction(prisma, async () => 'committed', { retryDelay: 0 }),
+    ).resolves.toBe('committed')
+    expect(database.$transaction).toHaveBeenCalledTimes(2)
+  })
+
   it('does not retry a rejected business decision', async () => {
     database.$transaction.mockRejectedValueOnce(new Error('Report is not pending'))
     await expect(withRetryTransaction(prisma, async () => null, { retryDelay: 0 })).rejects.toThrow(
