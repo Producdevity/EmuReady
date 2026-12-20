@@ -23,8 +23,8 @@ import { assertCanEditOwnPendingGame } from '@/server/policies/game-edit.policy'
 import { assertGameImageUrlsAllowed } from '@/server/policies/game-image-url.policy'
 import { gameStatsCache } from '@/server/utils/cache'
 import { paginate } from '@/server/utils/pagination'
-import { checkSpamContent } from '@/server/utils/spam-check'
-import { getSubmissionBalance } from '@/server/utils/submission-balance'
+import { SpamCheckService } from '@/server/utils/spam-check'
+import { submissionBalance } from '@/server/utils/submission-balance'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { normalizeString } from '@/utils/text'
 import { ApprovalStatus, Role, type PrismaClient } from '@orm/client'
@@ -48,8 +48,17 @@ function nameLookupViewer(actor: Actor): GameNameLookupViewer {
 export class GameCatalogService {
   constructor(
     private readonly repository: GameCatalogRepository,
-    private readonly prisma: PrismaClient,
+    private readonly spam: SpamCheckService,
   ) {}
+
+  async stats() {
+    const cached = gameStatsCache.get(GAME_STATS_CACHE_KEY)
+    if (cached) return cached
+
+    const stats = await this.repository.statusCounts()
+    gameStatsCache.set(GAME_STATS_CACHE_KEY, stats)
+    return stats
+  }
 
   async existingByTgdbIds(input: z.output<typeof CheckExistingByTgdbIdsSchema>) {
     const games = await this.repository.findByTgdbIds(input.tgdbGameIds)
@@ -95,7 +104,7 @@ export class GameCatalogService {
 
     const isAuthorOrHigher = roleIncludesRole(user.role, Role.AUTHOR)
     if (!isAuthorOrHigher) {
-      const balance = await getSubmissionBalance(this.prisma, user.userId)
+      const balance = submissionBalance(await this.repository.submissionCounts(user.userId))
       if (!balance.canSubmitGame) {
         return ResourceError.game.submissionLimitExceeded(
           balance.gamesCount,
@@ -113,8 +122,7 @@ export class GameCatalogService {
       return ResourceError.game.alreadyExists(gameInput.title, system.name, existing.id)
     }
 
-    await checkSpamContent({
-      prisma: this.prisma,
+    await this.spam.check({
       userId: user.userId,
       content: gameInput.title,
       entityType: 'game',
@@ -216,8 +224,8 @@ export class GameCatalogService {
     const game = await this.repository.findForDelete(id)
     if (!game) return ResourceError.game.notFound()
 
-    const listings = game._count.listings
-    if (listings > 0) return ResourceError.game.inUse(listings)
+    const reports = game._count.listings + game._count.pcListings
+    if (reports > 0) return ResourceError.game.inUse(reports)
 
     await this.repository.delete(id)
     gameStatsCache.delete(GAME_STATS_CACHE_KEY)
@@ -283,5 +291,5 @@ export class GameCatalogService {
 }
 
 export function createGameCatalogService(prisma: PrismaClient): GameCatalogService {
-  return new GameCatalogService(new GameCatalogRepository(prisma), prisma)
+  return new GameCatalogService(new GameCatalogRepository(prisma), new SpamCheckService(prisma))
 }

@@ -10,8 +10,7 @@ import { type PrismaClient } from '@orm/client'
 
 type SpamDecision = 'block' | 'challenge'
 
-interface CheckSpamContentParams {
-  prisma: PrismaClient
+interface SpamCheckInput {
   userId: string
   content: string
   entityType: SpamEntityType
@@ -22,32 +21,36 @@ interface CheckSpamContentParams {
   headers?: Headers
 }
 
-export async function checkSpamContent(params: CheckSpamContentParams): Promise<void> {
-  const detector = new SpamDetectionService(params.prisma, {
-    enableRateLimiting: params.enableRateLimiting ?? process.env.DISABLE_RATE_LIMIT !== 'true',
-    enableDuplicateDetection: params.enableDuplicateDetection ?? true,
-  })
-  const result = await detector.detectSpam({
-    userId: params.userId,
-    content: params.content,
-    entityType: params.entityType,
-  })
+export class SpamCheckService {
+  constructor(private readonly prisma: PrismaClient) {}
 
-  if (!result.isSpam) return
+  async check(input: SpamCheckInput): Promise<void> {
+    const detector = new SpamDetectionService(this.prisma, {
+      enableRateLimiting: input.enableRateLimiting ?? process.env.DISABLE_RATE_LIMIT !== 'true',
+      enableDuplicateDetection: input.enableDuplicateDetection ?? true,
+    })
+    const result = await detector.detectSpam({
+      userId: input.userId,
+      content: input.content,
+      entityType: input.entityType,
+    })
 
-  if (result.method === 'rate_limiting') {
-    throw AppError.tooManyRequests(result.reason)
+    if (!result.isSpam) return
+
+    if (result.method === 'rate_limiting') {
+      throw AppError.tooManyRequests(result.reason)
+    }
+
+    const decision = getSpamDecision(result.confidence)
+    if (input.challengeMode === 'challenge' && decision === 'challenge') {
+      await enforceHumanVerification(input.humanVerificationToken, input.headers)
+      return
+    }
+
+    throw AppError.badRequest(
+      `Spam detected: ${result.reason || 'Your content appears to be spam. Please review our community guidelines.'}`,
+    )
   }
-
-  const decision = getSpamDecision(result.confidence)
-  if (params.challengeMode === 'challenge' && decision === 'challenge') {
-    await enforceHumanVerification(params.humanVerificationToken, params.headers)
-    return
-  }
-
-  throw AppError.badRequest(
-    `Spam detected: ${result.reason || 'Your content appears to be spam. Please review our community guidelines.'}`,
-  )
 }
 
 function getSpamDecision(confidence: number): SpamDecision {

@@ -32,7 +32,7 @@ export const GAME_ID_SELECT = { id: true } satisfies Prisma.GameSelect
 
 export const GAME_DELETE_GUARD_SELECT = {
   id: true,
-  _count: { select: { listings: true } },
+  _count: { select: { listings: true, pcListings: true } },
 } satisfies Prisma.GameSelect
 
 export const GAME_CREATED_SELECT = { id: true, status: true } satisfies Prisma.GameSelect

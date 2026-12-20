@@ -116,16 +116,16 @@ describe('emulators', () => {
     expect(stored?.systems.map((system) => system.id).sort()).toEqual([second.id, third.id].sort())
   })
 
-  it('counts the handheld reports of an emulator and ignores PC reports', async () => {
+  it('refuses to delete an emulator that has only PC reports', async () => {
     const catalog = await fixtures.createReportCatalog()
     const game = await fixtures.createGame()
-    const device = await fixtures.createDevice()
     const cpu = await fixtures.createCpu()
-    await fixtures.createListing(catalog, { gameId: game.id, deviceId: device.id })
     await fixtures.createPcListing(catalog, { gameId: game.id, cpuId: cpu.id })
 
-    expect(await repository.countHandheldListings(catalog.emulator.id)).toBe(1)
-    expect(await repository.countHandheldListings(crypto.randomUUID())).toBe(0)
+    await expect(repository.delete(catalog.emulator.id)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    })
+    expect(await db.emulator.findUnique({ where: { id: catalog.emulator.id } })).not.toBeNull()
   })
 
   it('counts emulators with reports and with systems', async () => {

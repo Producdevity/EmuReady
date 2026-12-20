@@ -46,7 +46,11 @@ const database = vi.hoisted(() => ({
 }))
 const transaction = vi.hoisted(() => vi.fn())
 vi.mock('@/server/db', () => ({ prisma: { ...database, $transaction: transaction } }))
-vi.mock('@/server/utils/spam-check', () => ({ checkSpamContent: vi.fn() }))
+vi.mock('@/server/utils/spam-check', () => ({
+  SpamCheckService: class {
+    check = vi.fn()
+  },
+}))
 
 const id = '00000000-0000-4000-8000-000000000001'
 const context = {

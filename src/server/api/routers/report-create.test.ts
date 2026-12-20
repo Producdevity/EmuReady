@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { REPORT_STATS_CACHE_KEYS } from '@/features/reports/server/report-caches'
 import { prisma } from '@/server/db'
 import { listingStatsCache } from '@/server/utils/cache/instances'
-import { checkSpamContent } from '@/server/utils/spam-check'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, Role, TrustAction } from '@orm'
 import { coreRouter as handheldRouter } from './listings/core'
@@ -11,7 +10,13 @@ import { mobilePcListingsRouter } from './mobile/pcListings'
 import { coreRouter as pcRouter } from './pcListings/core'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
-vi.mock('@/server/utils/spam-check', () => ({ checkSpamContent: vi.fn() }))
+const spamCheck = vi.hoisted(() => vi.fn())
+
+vi.mock('@/server/utils/spam-check', () => ({
+  SpamCheckService: class {
+    check = spamCheck
+  },
+}))
 vi.mock('@/server/notifications/events/report-events', () => ({ recordReportPublished: vi.fn() }))
 
 type Row = Record<string, unknown> & { id: string; status: ApprovalStatus }
@@ -235,7 +240,7 @@ describe.each(['web', 'mobile'])('%s report creation', (client) => {
     })
 
     it('stores nothing when the notes are rejected as spam', async () => {
-      vi.mocked(checkSpamContent).mockRejectedValueOnce(new Error('Spam detected'))
+      spamCheck.mockRejectedValueOnce(new Error('Spam detected'))
       await expect(createAs(Role.USER)).rejects.toThrow('Spam detected')
       expect(storedReports(reportType)).toHaveLength(0)
     })

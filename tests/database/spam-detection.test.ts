@@ -7,7 +7,7 @@ import {
   HUMAN_VERIFICATION_ERROR_CODES,
   HUMAN_VERIFICATION_TOKEN_MAX_LENGTH,
 } from '@/features/human-verification/shared/constants'
-import { checkSpamContent } from '@/server/utils/spam-check'
+import { SpamCheckService } from '@/server/utils/spam-check'
 import {
   SpamDetectionService,
   type SpamDetectionConfig,
@@ -381,17 +381,16 @@ describe('edge cases', () => {
   })
 })
 
-describe('checkSpamContent', () => {
+describe('SpamCheckService', () => {
   const CHALLENGEABLE = 'Amazing!!! You must see this!!! So great!!!'
   const BLOCKED = 'Click here to get free items'
 
   function check(
     user: User,
     content: string,
-    options: Partial<Parameters<typeof checkSpamContent>[0]> = {},
+    options: Partial<Parameters<SpamCheckService['check']>[0]> = {},
   ) {
-    return checkSpamContent({
-      prisma: db,
+    return new SpamCheckService(db).check({
       userId: user.id,
       content,
       entityType: 'comment',

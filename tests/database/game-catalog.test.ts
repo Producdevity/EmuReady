@@ -173,7 +173,7 @@ describe('writes', () => {
     ).rejects.toMatchObject({ code: 'CONFLICT' })
   })
 
-  it('updates the normalized title on rename and counts the listings that guard a delete', async () => {
+  it('updates the normalized title on rename and counts the reports that guard a delete', async () => {
     const system = await fixtures.createSystem()
     const game = await fixtures.createGame({ systemId: system.id })
 
@@ -189,7 +189,7 @@ describe('writes', () => {
     )
     expect(await repository.findForDelete(game.id)).toEqual({
       id: game.id,
-      _count: { listings: 0 },
+      _count: { listings: 0, pcListings: 0 },
     })
   })
 })
@@ -299,5 +299,27 @@ describe('service', () => {
     await expect(service.delete(crypto.randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' })
     expect(await db.game.findUnique({ where: { id: unused.id } })).toBeNull()
     expect(await db.game.findUnique({ where: { id: used.id } })).not.toBeNull()
+  })
+
+  it('refuses to delete a game that has only PC reports', async () => {
+    const system = await fixtures.createSystem()
+    const catalog = await fixtures.createReportCatalog()
+    const cpu = await fixtures.createCpu()
+    const game = await fixtures.createGame({ systemId: system.id })
+    await fixtures.createPcListing(catalog, { gameId: game.id, cpuId: cpu.id })
+
+    await expect(service.delete(game.id)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    expect(await db.game.findUnique({ where: { id: game.id } })).not.toBeNull()
+  })
+
+  it('serves game stats from the cache until a change clears it', async () => {
+    expect(await service.stats()).toEqual({ pending: 1, approved: 1, rejected: 1, total: 3 })
+
+    gameStatsCache.delete(GAME_STATS_CACHE_KEY)
+    const counted = await service.stats()
+
+    expect(counted).toEqual(await repository.statusCounts())
+    expect(counted.total).toBe(counted.pending + counted.approved + counted.rejected)
+    expect(gameStatsCache.get(GAME_STATS_CACHE_KEY)).toEqual(counted)
   })
 })
