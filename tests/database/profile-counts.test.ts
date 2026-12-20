@@ -153,5 +153,17 @@ describe('mobile profile counts', () => {
     await expect(mobileProfile(owner.id, owner)).resolves.toMatchObject({
       _count: { listings: 2, votes: 1, comments: 1 },
     })
+
+    await db.userSettings.upsert({
+      where: { userId: owner.id },
+      create: { userId: owner.id, showVotingActivity: false },
+      update: { showVotingActivity: false },
+    })
+    await expect(mobileProfile(owner.id, stranger)).resolves.toMatchObject({
+      _count: { votes: 0 },
+    })
+    await expect(mobileProfile(owner.id, owner)).resolves.toMatchObject({
+      _count: { votes: 1 },
+    })
   })
 })

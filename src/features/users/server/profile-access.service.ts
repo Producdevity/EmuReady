@@ -58,6 +58,12 @@ interface InaccessibleProfile {
 
 export type ProfileAccessResult = AccessibleProfile | InaccessibleProfile
 
+export function canSeeVotingActivity(
+  access: Pick<AccessibleProfile, 'isOwner' | 'isMod' | 'privacySettings'>,
+) {
+  return access.isOwner || access.isMod || access.privacySettings.showVotingActivity
+}
+
 export const PRIVATE_PROFILE_SETTINGS: PrivacySettings = {
   profilePublic: false,
   showVotingActivity: false,

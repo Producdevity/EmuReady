@@ -28,6 +28,7 @@ import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission
 import { sanitizeBio } from '@/utils/sanitization'
 import { Role } from '@orm'
 import {
+  canSeeVotingActivity,
   evaluateProfileAccess,
   loadProfileBlockContext,
   PRIVATE_PROFILE_SETTINGS,
@@ -119,7 +120,7 @@ export class UserService {
 
     const user = await this.repository.publicProfile(input, access)
     if (!user) return ResourceError.user.notFound()
-    const showVotes = access.isOwner || access.isMod || access.privacySettings.showVotingActivity
+    const showVotes = canSeeVotingActivity(access)
     const [
       listings,
       pcListings,

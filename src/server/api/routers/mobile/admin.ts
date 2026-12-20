@@ -32,8 +32,9 @@ import {
   createMobileTRPCRouter,
   mobileAdminProcedure,
   mobileApproveGamesProcedure,
-  mobileApproveListingsProcedure,
+  mobileDeveloperProcedure,
   mobileManageUsersProcedure,
+  mobileProtectedProcedure,
   mobileViewStatisticsProcedure,
 } from '@/server/api/mobileContext'
 import { reportFlags } from '@/server/api/reports-composition'
@@ -69,7 +70,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }
     }),
 
-  getPendingListings: mobileApproveListingsProcedure
+  getPendingListings: mobileDeveloperProcedure
     .input(MobileAdminGetPendingListingsSchema)
     .output(PendingHandheldReportsPageSchema)
     .query(({ ctx, input }) =>
@@ -84,7 +85,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       ),
     ),
 
-  approveListing: mobileApproveListingsProcedure
+  approveListing: mobileProtectedProcedure
     .input(MobileAdminApproveListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
@@ -97,7 +98,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }),
     ),
 
-  rejectListing: mobileApproveListingsProcedure
+  rejectListing: mobileProtectedProcedure
     .input(MobileAdminRejectListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>

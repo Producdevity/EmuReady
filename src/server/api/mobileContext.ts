@@ -268,9 +268,6 @@ function mobilePermissionProcedure(requiredPermission: string) {
   })
 }
 export const mobileCreateListingProcedure = mobilePermissionProcedure(PERMISSIONS.CREATE_LISTING)
-export const mobileApproveListingsProcedure = mobilePermissionProcedure(
-  PERMISSIONS.APPROVE_LISTINGS,
-)
 export const mobileManageUsersProcedure = mobilePermissionProcedure(PERMISSIONS.MANAGE_USERS)
 export const mobileViewStatisticsProcedure = mobilePermissionProcedure(PERMISSIONS.VIEW_STATISTICS)
 export const mobileApproveGamesProcedure = mobilePermissionProcedure(PERMISSIONS.APPROVE_GAMES)

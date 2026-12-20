@@ -57,7 +57,7 @@ describe('mobile admin report review', () => {
   it('refuses a developer who is not verified for the emulator, like the web review', async () => {
     const { report } = await pendingHandheldReport()
     const developer = await fixtures.createUser({ role: Role.DEVELOPER })
-    const caller = callerFor(developer, [PERMISSIONS.APPROVE_LISTINGS])
+    const caller = callerFor(developer, [])
 
     await expect(caller.approveListing({ listingId: report.id })).rejects.toMatchObject({
       code: 'FORBIDDEN',
@@ -79,12 +79,14 @@ describe('mobile admin report review', () => {
     expect(await statusOf(report.id)).toBe(ApprovalStatus.PENDING)
   })
 
-  it('lets a developer review reports for an emulator they are verified for', async () => {
+  it('lets a verified developer without the approval permission review their emulator', async () => {
     const { report, emulatorId } = await pendingHandheldReport()
     const developer = await fixtures.createUser({ role: Role.DEVELOPER })
     await db.verifiedDeveloper.create({ data: { userId: developer.id, emulatorId } })
-    const caller = callerFor(developer, [PERMISSIONS.APPROVE_LISTINGS])
+    const caller = callerFor(developer, [])
 
+    const queue = await caller.getPendingListings({ page: 1, limit: 50 })
+    expect(queue.listings.map((listing) => listing.id)).toContain(report.id)
     await caller.approveListing({ listingId: report.id })
 
     expect(await statusOf(report.id)).toBe(ApprovalStatus.APPROVED)

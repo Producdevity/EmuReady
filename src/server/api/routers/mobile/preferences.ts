@@ -1,4 +1,5 @@
 import {
+  canSeeVotingActivity,
   checkProfileAccess,
   PROFILE_ACCESS_REASONS,
 } from '@/features/users/server/profile-access.service'
@@ -93,7 +94,9 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
     }
 
     const user = await new UserRepository(ctx.prisma).mobileProfile(input.userId, access)
-    return user ? { ...user, blockedByViewer: false } : null
+    if (!user) return null
+    const votes = canSeeVotingActivity(access) ? user._count.votes : 0
+    return { ...user, _count: { ...user._count, votes }, blockedByViewer: false }
   }),
 
   updateProfile: mobileProtectedProcedure
