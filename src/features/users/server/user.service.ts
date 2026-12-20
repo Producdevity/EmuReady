@@ -27,6 +27,7 @@ import { publishRoleToClerk } from '@/server/utils/roleSync'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { sanitizeBio } from '@/utils/sanitization'
 import { Role } from '@orm'
+import { type PrismaClient } from '@orm/client'
 import {
   evaluateProfileAccess,
   loadProfileBlockContext,
@@ -38,6 +39,8 @@ import {
   type UpdateUserOutputSchema,
   type UserReportsProfileOutputSchema,
 } from '../shared/user-output.schemas'
+
+export type UserServiceFactory = (prisma: PrismaClient) => UserService
 
 export class UserService {
   constructor(
