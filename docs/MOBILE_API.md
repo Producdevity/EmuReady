@@ -539,7 +539,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 4. **isVerifiedDeveloper**
 - **Method**: GET
 - **Path**: `/developers.isVerifiedDeveloper`
-- **Description**: Check if a user is a verified developer for an emulator
+- **Description**: isVerifiedDeveloper - developers
 - **Tags**: developers
 
 - **Authentication**: Bearer token required
