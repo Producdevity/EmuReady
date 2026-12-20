@@ -24,13 +24,11 @@ export type ProfileActivityFilters = Pick<
   | 'votesSearch'
 >
 
-/** What a viewer may see of a profile owner's activity. */
 export type ActivityVisibility = Pick<
   ProfileVisibility,
   'canViewBannedUsers' | 'isOwner' | 'showNsfw' | 'hiddenUserIds'
 >
 
-/** The activity anyone may see, used where the profile itself is not accessible. */
 export const PUBLIC_ACTIVITY_VISIBILITY: ActivityVisibility = {
   canViewBannedUsers: false,
   isOwner: false,
