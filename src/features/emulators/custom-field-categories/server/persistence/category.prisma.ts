@@ -1,4 +1,4 @@
-import { type Prisma } from '@orm/client'
+import { Prisma } from '@orm/client'
 
 export const CATEGORY_SELECT = {
   id: true,
@@ -11,7 +11,7 @@ export const CATEGORY_SELECT = {
 
 export const CATEGORY_WITH_FIELDS_SELECT = {
   ...CATEGORY_SELECT,
-  fields: { orderBy: { categoryOrder: 'asc' } },
+  fields: { orderBy: { categoryOrder: Prisma.SortOrder.asc } },
 } satisfies Prisma.CustomFieldCategorySelect
 
 export const CATEGORY_IDENTITY_SELECT = {
@@ -22,5 +22,5 @@ export const CATEGORY_IDENTITY_SELECT = {
 export const CATEGORY_ID_SELECT = { id: true } satisfies Prisma.CustomFieldCategorySelect
 
 export const CATEGORY_DISPLAY_ORDER = {
-  displayOrder: 'asc',
+  displayOrder: Prisma.SortOrder.asc,
 } satisfies Prisma.CustomFieldCategoryOrderByWithRelationInput

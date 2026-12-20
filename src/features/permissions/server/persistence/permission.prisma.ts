@@ -1,4 +1,6 @@
-import { type Prisma, type PermissionCategory } from '@orm/client'
+import { type z } from 'zod'
+import { type GetAllPermissionsSchema } from '@/schemas/permission'
+import { Prisma } from '@orm/client'
 
 const ASSIGNER_SELECT = { id: true, name: true, email: true } as const
 
@@ -48,30 +50,33 @@ export const ROLE_PERMISSION_PERMISSION_ID_SELECT = {
 } satisfies Prisma.RolePermissionSelect
 
 export const ROLE_PERMISSION_LIST_ORDER_BY = [
-  { role: 'asc' },
-  { permission: { category: 'asc' } },
-  { permission: { label: 'asc' } },
+  { role: Prisma.SortOrder.asc },
+  { permission: { category: Prisma.SortOrder.asc } },
+  { permission: { label: Prisma.SortOrder.asc } },
 ] satisfies Prisma.RolePermissionOrderByWithRelationInput[]
 
 export const PERMISSION_MATRIX_ORDER_BY = [
-  { category: 'asc' },
-  { label: 'asc' },
+  { category: Prisma.SortOrder.asc },
+  { label: Prisma.SortOrder.asc },
 ] satisfies Prisma.PermissionOrderByWithRelationInput[]
 
-export interface PermissionListFilter {
-  search?: string
-  category?: PermissionCategory
-  includeSystemOnly?: boolean
-}
+type PermissionsInput = z.output<typeof GetAllPermissionsSchema>
+
+export type PermissionListFilter = Pick<
+  PermissionsInput,
+  'search' | 'category' | 'includeSystemOnly'
+>
+
+export type PermissionSortField = NonNullable<PermissionsInput['sortField']>
 
 export function permissionListWhere(filter: PermissionListFilter): Prisma.PermissionWhereInput {
   return {
     ...(filter.search
       ? {
           OR: [
-            { label: { contains: filter.search, mode: 'insensitive' } },
-            { key: { contains: filter.search, mode: 'insensitive' } },
-            { description: { contains: filter.search, mode: 'insensitive' } },
+            { label: { contains: filter.search, mode: Prisma.QueryMode.insensitive } },
+            { key: { contains: filter.search, mode: Prisma.QueryMode.insensitive } },
+            { description: { contains: filter.search, mode: Prisma.QueryMode.insensitive } },
           ],
         }
       : {}),
@@ -81,7 +86,7 @@ export function permissionListWhere(filter: PermissionListFilter): Prisma.Permis
 }
 
 export function permissionListOrderBy(
-  sortField: 'label' | 'key' | 'category' | 'createdAt' | 'updatedAt',
+  sortField: PermissionSortField,
   sortDirection: Prisma.SortOrder,
 ): Prisma.PermissionOrderByWithRelationInput {
   return { [sortField]: sortDirection }

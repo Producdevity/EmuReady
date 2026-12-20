@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { HumanVerificationTokenSchema } from '@/features/human-verification/shared/schema'
 import { CreatePcCommentSchema } from '@/features/reports/comments/shared/report-comment.schemas'
-import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
+import { JsonValueSchema, SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
 import { CreatePcListingBaseSchema } from '@/schemas/listingCreate'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { REVIEW_RISK_FILTERS, ReviewRiskFilterSchema } from '@/schemas/submissionRisk'
@@ -39,7 +39,7 @@ export const GetPcListingsSchema = z
         'memorySize',
       ])
       .optional(),
-    sortDirection: z.enum(['asc', 'desc']).nullable().optional(),
+    sortDirection: SortDirectionSchema.nullable().optional(),
     approvalStatus: z.enum(ApprovalStatus).optional(),
     myListings: z.boolean().optional(),
   })
@@ -66,7 +66,7 @@ export const GetPendingPcListingsSchema = z
         'createdAt',
       ])
       .optional(),
-    sortDirection: z.enum(['asc', 'desc']).optional(),
+    sortDirection: SortDirectionSchema.optional(),
     riskFilter: ReviewRiskFilterSchema.default(REVIEW_RISK_FILTERS.ALL),
   })
   .superRefine((input, context) =>
@@ -100,7 +100,7 @@ export const GetProcessedPcSchema = z
       ])
       .nullable()
       .optional(),
-    sortDirection: z.enum(['asc', 'desc']).nullable().optional(),
+    sortDirection: SortDirectionSchema.nullable().optional(),
   })
   .superRefine((input, context) =>
     refinePaginationOffset({ offset: (input.page - 1) * input.limit }, context, ['page']),
@@ -156,7 +156,7 @@ export const GetAllPcListingsAdminSchema = z
         'memorySize',
       ])
       .optional(),
-    sortDirection: z.enum(['asc', 'desc']).optional(),
+    sortDirection: SortDirectionSchema.optional(),
     search: z.string().min(1).optional(),
     statusFilter: z.enum(ApprovalStatus).optional(),
     systemFilter: z.uuid().optional(),

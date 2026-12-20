@@ -9,6 +9,7 @@ import {
   entitlementAdminListWhere,
   playOrderClaimsWhere,
 } from '@/server/persistence/entitlements.prisma'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { hasRolePermission } from '@/utils/permissions'
 import { EntitlementSource, EntitlementStatus, Prisma, Role } from '@orm/client'
@@ -22,7 +23,7 @@ export class EntitlementsRepository extends BaseRepository {
   async listActiveByUser(userId: string) {
     return this.prisma.entitlement.findMany({
       where: { userId, status: EntitlementStatus.ACTIVE },
-      orderBy: { grantedAt: 'asc' },
+      orderBy: { grantedAt: Prisma.SortOrder.asc },
       include: EntitlementsRepository.includes.minimal,
     })
   }
@@ -30,7 +31,7 @@ export class EntitlementsRepository extends BaseRepository {
   listByUser(userId: string) {
     return this.prisma.entitlement.findMany({
       where: { userId },
-      orderBy: { grantedAt: 'desc' },
+      orderBy: { grantedAt: Prisma.SortOrder.desc },
     })
   }
 
@@ -44,17 +45,18 @@ export class EntitlementsRepository extends BaseRepository {
 
   async listForAdmin(query: z.output<typeof ListEntitlementsSchema>) {
     const where = entitlementAdminListWhere(query)
+    const pagination = resolvePagination(query)
     const [total, items] = await Promise.all([
       this.prisma.entitlement.count({ where }),
       this.prisma.entitlement.findMany({
         where,
         include: ENTITLEMENT_WITH_USER_INCLUDE,
         orderBy: entitlementAdminListOrderBy(query.sortField, query.sortDirection),
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
     ])
-    return { items, total }
+    return { items, pagination: paginationResult(total, pagination) }
   }
 
   async stats() {

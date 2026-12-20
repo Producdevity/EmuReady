@@ -5,7 +5,7 @@ import { GAME_STATS_CACHE_KEY } from '@/features/games/server/game-stats-cache'
 import { createActorFromSession } from '@/server/auth/actor'
 import { gameStatsCache } from '@/server/utils/cache'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, Role } from '@orm/client'
+import { ApprovalStatus, Prisma, Role } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 vi.mock('@/server/cache/invalidation', () => ({
@@ -106,7 +106,11 @@ describe('listPending', () => {
       submittedBy: submitter.id,
     })
     await fixtures.createGame({ systemId: system.id, title: `${prefix}-Zelda needle approved` })
-    const page = { sortField: 'submittedAt', sortDirection: 'desc', skip: 0, take: 20 } as const
+    const page = {
+      sortField: 'submittedAt',
+      sortDirection: Prisma.SortOrder.desc,
+      pagination: { page: 1, skip: 0, take: 20 },
+    } as const
 
     const titleMatch = await repository.listPending({ ...page, search: `${prefix}-zelda needle` })
     const submitterMatch = await repository.listPending({ ...page, search: 'Sam Submitter' })
@@ -135,17 +139,15 @@ describe('listPending', () => {
     const query = {
       search: `${prefix}-order`,
       sortField: 'title',
-      sortDirection: 'desc',
-      skip: 1,
-      take: 1,
+      sortDirection: Prisma.SortOrder.desc,
+      pagination: { page: 2, skip: 1, take: 1 },
     } as const
 
     const middle = await repository.listPending(query)
     const ascending = await repository.listPending({
       ...query,
-      sortDirection: 'asc',
-      skip: 0,
-      take: 3,
+      sortDirection: Prisma.SortOrder.asc,
+      pagination: { page: 1, skip: 0, take: 3 },
     })
 
     expect(middle.total).toBe(3)

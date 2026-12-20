@@ -10577,6 +10577,37 @@
           "data"
         ]
       },
+      "MyTrustInfoOutputSchema": {
+        "type": "object",
+        "properties": {
+          "trustScore": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "trustLevel": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "minScore": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "name",
+              "minScore"
+            ]
+          }
+        },
+        "required": [
+          "trustScore",
+          "trustLevel"
+        ]
+      },
       "GetUserTrustInfoSchema": {
         "type": "object",
         "properties": {
@@ -11279,8 +11310,7 @@
   "paths": {
     "/auth.validateToken": {
       "get": {
-        "summary": "Validate JWT token",
-        "description": "Validate JWT token",
+        "summary": "validateToken - auth",
         "tags": [
           "auth"
         ],
@@ -11416,8 +11446,7 @@
     },
     "/auth.getSession": {
       "get": {
-        "summary": "Get current user session info",
-        "description": "Get current user session info",
+        "summary": "getSession - auth",
         "tags": [
           "auth"
         ],
@@ -11549,8 +11578,7 @@
     },
     "/auth.updateProfile": {
       "post": {
-        "summary": "Update mobile profile",
-        "description": "Update mobile profile",
+        "summary": "updateProfile - auth",
         "tags": [
           "auth"
         ],
@@ -11694,8 +11722,7 @@
     },
     "/auth.deleteAccount": {
       "post": {
-        "summary": "Delete account",
-        "description": "Delete account",
+        "summary": "deleteAccount - auth",
         "tags": [
           "auth"
         ],
@@ -12487,8 +12514,7 @@
     },
     "/developers.isVerifiedDeveloper": {
       "get": {
-        "summary": "Check if a user is a verified developer for an emulator",
-        "description": "Check if a user is a verified developer for an emulator",
+        "summary": "isVerifiedDeveloper - developers",
         "tags": [
           "developers"
         ],
@@ -15966,8 +15992,7 @@
     },
     "/general.stats": {
       "get": {
-        "summary": "Get app statistics",
-        "description": "Get app statistics",
+        "summary": "stats - general",
         "tags": [
           "general"
         ],
@@ -16095,8 +16120,7 @@
     },
     "/general.systems": {
       "get": {
-        "summary": "Get all systems",
-        "description": "Get all systems",
+        "summary": "systems - general",
         "tags": [
           "general"
         ],
@@ -16223,8 +16247,7 @@
     },
     "/general.performanceScales": {
       "get": {
-        "summary": "Get performance scales",
-        "description": "Get performance scales",
+        "summary": "performanceScales - general",
         "tags": [
           "general"
         ],
@@ -16350,8 +16373,7 @@
     },
     "/general.searchSuggestions": {
       "get": {
-        "summary": "Get search suggestions",
-        "description": "Get search suggestions",
+        "summary": "searchSuggestions - general",
         "tags": [
           "general"
         ],
@@ -16489,8 +16511,7 @@
     },
     "/general.trustLevels": {
       "get": {
-        "summary": "Get trust levels (for mobile trust system integration)",
-        "description": "Get trust levels (for mobile trust system integration)",
+        "summary": "trustLevels - general",
         "tags": [
           "general"
         ],
@@ -17324,8 +17345,7 @@
     },
     "/listings.get": {
       "get": {
-        "summary": "Get listings with pagination and filtering",
-        "description": "Get listings with pagination and filtering",
+        "summary": "get - listings",
         "tags": [
           "listings"
         ],
@@ -17804,8 +17824,7 @@
     },
     "/listings.featured": {
       "get": {
-        "summary": "Get featured listings",
-        "description": "Get featured listings",
+        "summary": "featured - listings",
         "tags": [
           "listings"
         ],
@@ -18396,8 +18415,7 @@
     },
     "/listings.byId": {
       "get": {
-        "summary": "Get listing by ID",
-        "description": "Get listing by ID",
+        "summary": "byId - listings",
         "tags": [
           "listings"
         ],
@@ -18623,8 +18641,7 @@
     },
     "/listings.byUser": {
       "get": {
-        "summary": "Get user listings",
-        "description": "Get user listings",
+        "summary": "byUser - listings",
         "tags": [
           "listings"
         ],
@@ -18867,8 +18884,7 @@
     },
     "/listings.create": {
       "post": {
-        "summary": "Create a new listing",
-        "description": "Create a new listing",
+        "summary": "create - listings",
         "tags": [
           "listings"
         ],
@@ -19619,8 +19635,7 @@
     },
     "/listings.userVote": {
       "get": {
-        "summary": "Get user's vote on a listing",
-        "description": "Get user's vote on a listing",
+        "summary": "userVote - listings",
         "tags": [
           "listings"
         ],
@@ -19950,8 +19965,7 @@
     },
     "/listings.createComment": {
       "post": {
-        "summary": "Create a comment",
-        "description": "Create a comment",
+        "summary": "createComment - listings",
         "tags": [
           "listings"
         ],
@@ -20105,8 +20119,7 @@
     },
     "/listings.updateComment": {
       "post": {
-        "summary": "Update a comment",
-        "description": "Update a comment",
+        "summary": "updateComment - listings",
         "tags": [
           "listings"
         ],
@@ -20260,8 +20273,7 @@
     },
     "/listings.deleteComment": {
       "post": {
-        "summary": "Delete a comment",
-        "description": "Delete a comment",
+        "summary": "deleteComment - listings",
         "tags": [
           "listings"
         ],
@@ -20679,8 +20691,7 @@
     },
     "/listings.getUserCommentVotes": {
       "get": {
-        "summary": "Get user votes for multiple comments",
-        "description": "Get user votes for multiple comments",
+        "summary": "getUserCommentVotes - listings",
         "tags": [
           "listings"
         ],
@@ -28686,8 +28697,7 @@
     },
     "/socs.get": {
       "get": {
-        "summary": "Get SoCs with search, filtering, and pagination",
-        "description": "Get SoCs with search, filtering, and pagination",
+        "summary": "get - socs",
         "tags": [
           "socs"
         ],
@@ -28841,8 +28851,7 @@
     },
     "/socs.getById": {
       "get": {
-        "summary": "Get SoC by ID",
-        "description": "Get SoC by ID",
+        "summary": "getById - socs",
         "tags": [
           "socs"
         ],
@@ -29662,8 +29671,7 @@
     },
     "/trust.myInfo": {
       "get": {
-        "summary": "Get current user's trust score and level",
-        "description": "Get current user's trust score and level",
+        "summary": "myInfo - trust",
         "tags": [
           "trust"
         ],
@@ -29681,8 +29689,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from trust.myInfo"
+                          "$ref": "#/components/schemas/MyTrustInfoOutputSchema"
                         }
                       }
                     }
@@ -29697,10 +29704,10 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from trust.myInfo",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                          "trustScore": 1,
+                          "trustLevel": {
+                            "name": "example",
+                            "minScore": 1
                           }
                         }
                       }
@@ -29794,8 +29801,7 @@
     },
     "/trust.userInfo": {
       "get": {
-        "summary": "Get trust info for a specific user (public)",
-        "description": "Get trust info for a specific user (public)",
+        "summary": "userInfo - trust",
         "tags": [
           "trust"
         ],

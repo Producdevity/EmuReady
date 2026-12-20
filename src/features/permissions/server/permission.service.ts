@@ -2,7 +2,6 @@ import { type z } from 'zod'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
   type AssignPermissionToRoleSchema,
-  type BulkPermissionActionSchema,
   type BulkUpdateRolePermissionsSchema,
   type CreatePermissionSchema,
   type GetAllPermissionsSchema,
@@ -12,36 +11,20 @@ import {
   type UpdatePermissionSchema,
 } from '@/schemas/permission'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { paginate } from '@/server/utils/pagination'
-import { PermissionActionType, Role } from '@orm/client'
-import { PermissionRepository, type RoleAssignment } from './permission.repository'
-
-type BulkActionResult = RoleAssignment &
-  (
-    | { success: boolean; action: 'assigned' | 'already_assigned' | 'removed' | 'not_found' }
-    | { success: false; error: 'operation_failed' }
-  )
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
+import { Prisma, PermissionActionType, Role } from '@orm/client'
+import { PermissionRepository } from './permission.repository'
 
 export class PermissionService {
   constructor(private readonly repository: PermissionRepository) {}
 
   async list(input: z.output<typeof GetAllPermissionsSchema>) {
-    const {
-      search,
-      category,
-      sortField = 'label',
-      sortDirection = 'asc',
-      page = 1,
-      limit = 50,
-      includeSystemOnly,
-    } = input || {}
-
+    const pagination = resolvePagination(input)
     const { permissions, total } = await this.repository.list({
-      filter: { search, category, includeSystemOnly },
-      sortField,
-      sortDirection,
-      take: limit,
-      skip: (page - 1) * limit,
+      filter: input,
+      sortField: input.sortField ?? 'label',
+      sortDirection: input.sortDirection ?? Prisma.SortOrder.asc,
+      pagination,
     })
 
     return {
@@ -50,7 +33,7 @@ export class PermissionService {
         assignedRoles: permission.rolePermissions.map((rp) => rp.role),
         roleCount: permission._count.rolePermissions,
       })),
-      pagination: paginate({ total, page, limit }),
+      pagination: paginationResult(total, pagination),
     }
   }
 
@@ -230,53 +213,6 @@ export class PermissionService {
       permissions: matrix,
       roles,
       categories: Array.from(new Set(permissions.map((p) => p.category))).filter(Boolean),
-    }
-  }
-
-  async bulkAction(actorId: string, input: z.output<typeof BulkPermissionActionSchema>) {
-    const { action, rolePermissions } = input
-
-    const results: BulkActionResult[] = []
-
-    for (const rp of rolePermissions) {
-      try {
-        if (action === 'assign') {
-          const existing = await this.repository.findAssignment(rp)
-
-          if (!existing) {
-            await this.repository.createAssignment(rp, actorId)
-            results.push({ ...rp, success: true, action: 'assigned' })
-          } else {
-            results.push({ ...rp, success: false, action: 'already_assigned' })
-          }
-        } else if (action === 'remove') {
-          if (await this.repository.deleteAssignmentIfExists(rp)) {
-            results.push({ ...rp, success: true, action: 'removed' })
-          } else {
-            results.push({ ...rp, success: false, action: 'not_found' })
-          }
-        }
-      } catch {
-        results.push({ ...rp, success: false, error: 'operation_failed' })
-      }
-    }
-
-    await this.repository.recordAction({
-      userId: actorId,
-      action:
-        action === 'assign'
-          ? PermissionActionType.ROLE_PERMISSION_ASSIGNED
-          : PermissionActionType.ROLE_PERMISSION_REMOVED,
-      metadata: { bulkAction: true, action, results },
-    })
-
-    return {
-      results,
-      summary: {
-        total: results.length,
-        successful: results.filter((r) => r.success).length,
-        failed: results.filter((r) => !r.success).length,
-      },
     }
   }
 }

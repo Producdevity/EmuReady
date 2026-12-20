@@ -1,5 +1,5 @@
 import { AppError } from '@/lib/errors'
-import { type Prisma } from '@orm/client'
+import { Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 export class ReleasesRepository extends BaseRepository {
@@ -56,14 +56,14 @@ export class ReleasesRepository extends BaseRepository {
   async latest(channel: string) {
     return this.prisma.release.findFirst({
       where: { channel },
-      orderBy: [{ versionCode: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ versionCode: Prisma.SortOrder.desc }, { createdAt: Prisma.SortOrder.desc }],
     })
   }
 
   async list(params?: { channel?: string; limit?: number }) {
     return this.prisma.release.findMany({
       where: params?.channel ? { channel: params.channel } : undefined,
-      orderBy: [{ versionCode: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ versionCode: Prisma.SortOrder.desc }, { createdAt: Prisma.SortOrder.desc }],
       take: params?.limit ?? 50,
       include: ReleasesRepository.includes.minimal,
     })

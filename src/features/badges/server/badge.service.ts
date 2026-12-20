@@ -9,33 +9,27 @@ import {
   type RemoveBadgeFromUserSchema,
   type UpdateBadgeSchema,
 } from '@/schemas/badge'
+import { type RoleHolder } from '@/server/auth/actor'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { calculateOffset, paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { hasRolePermission } from '@/utils/permissions'
-import { Role } from '@orm/client'
+import { Prisma, Role } from '@orm/client'
 import { BadgeRepository } from './badge.repository'
-
-type Viewer = { id: string; role: Role }
 
 export class BadgeService {
   constructor(private readonly repository: BadgeRepository) {}
 
   async list(input: z.output<typeof GetBadgesSchema>) {
-    const { limit, offset, page, search, isActive, sortField = 'createdAt' } = input
-    const skip = calculateOffset({ page, offset }, limit)
+    const pagination = resolvePagination(input)
     const { badges, total } = await this.repository.list({
-      search,
-      isActive,
-      sortField,
-      sortDirection: input.sortDirection ?? 'desc',
-      take: limit,
-      skip,
+      search: input.search,
+      isActive: input.isActive,
+      sortField: input.sortField ?? 'createdAt',
+      sortDirection: input.sortDirection ?? Prisma.SortOrder.desc,
+      pagination,
     })
 
-    return {
-      badges,
-      pagination: paginate({ total, page: page ?? Math.floor(skip / limit) + 1, limit }),
-    }
+    return { badges, pagination: paginationResult(total, pagination) }
   }
 
   async byId(id: string) {
@@ -109,7 +103,7 @@ export class BadgeService {
     return { success: true }
   }
 
-  async listForUser(viewer: Viewer, userId: string) {
+  async listForUser(viewer: RoleHolder, userId: string) {
     if (userId !== viewer.id && !hasRolePermission(viewer.role, Role.ADMIN)) {
       return AppError.insufficientRole()
     }

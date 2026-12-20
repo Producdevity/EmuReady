@@ -1,7 +1,6 @@
 import { createPermissionService } from '@/features/permissions/server/permission.service'
 import {
   AssignPermissionToRoleSchema,
-  BulkPermissionActionSchema,
   BulkUpdateRolePermissionsSchema,
   CreatePermissionSchema,
   DeletePermissionSchema,
@@ -70,10 +69,4 @@ export const permissionsRouter = createTRPCRouter({
   getPermissionMatrix: accessAdminPanelProcedure
     .input(GetPermissionMatrixSchema)
     .query(({ ctx, input }) => createPermissionService(ctx.prisma).matrix(input)),
-
-  bulkAction: managePermissionsProcedure
-    .input(BulkPermissionActionSchema)
-    .mutation(({ ctx, input }) =>
-      createPermissionService(ctx.prisma).bulkAction(ctx.session.user.id, input),
-    ),
 })

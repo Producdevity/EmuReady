@@ -1,6 +1,9 @@
 import { AppError } from '@/lib/errors'
 import { hasPermission, type PermissionKey } from '@/utils/permission-system'
-import { type Role } from '@orm/client'
+import { type Role, type User } from '@orm/client'
+
+/** A signed-in user as the role checks see them. */
+export type RoleHolder = Pick<User, 'id' | 'role'>
 
 type AnonymousActor = {
   type: 'anonymous'

@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server'
 import { AppError, ResourceError } from '@/lib/errors'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
+import { type ResolvedPagination } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { ApprovalStatus, Prisma } from '@orm'
@@ -51,7 +52,7 @@ export class GameModerationRepository extends PrismaWriteRepository<WriteContext
     })
   }
 
-  async reviewQueue(input: { search?: string; page: number; limit: number }) {
+  async reviewQueue(input: { search?: string; pagination: ResolvedPagination }) {
     const where = gameReviewQueueWhere(input.search)
     const [total, games] = await Promise.all([
       this.prisma.game.count({ where }),
@@ -59,8 +60,8 @@ export class GameModerationRepository extends PrismaWriteRepository<WriteContext
         where,
         select: GAME_REVIEW_QUEUE_SELECT,
         orderBy: GAME_REVIEW_QUEUE_ORDER,
-        skip: (input.page - 1) * input.limit,
-        take: input.limit,
+        skip: input.pagination.skip,
+        take: input.pagination.take,
       }),
     ])
     return { games, total }

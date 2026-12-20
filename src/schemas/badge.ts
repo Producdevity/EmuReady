@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 
 const TAILWIND_COLORS = [
@@ -65,7 +66,7 @@ export const GetBadgesSchema = z
     search: z.string().optional(),
     isActive: z.boolean().optional(),
     sortField: z.enum(['name', 'createdAt', 'updatedAt']).optional(),
-    sortDirection: z.enum(['asc', 'desc']).optional(),
+    sortDirection: SortDirectionSchema.optional(),
   })
   .superRefine(refinePaginationOffset)
 

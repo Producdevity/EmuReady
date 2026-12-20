@@ -31,19 +31,7 @@ export const adminEntitlementsRouter = createTRPCRouter({
 
   list: adminProcedure.input(ListEntitlementsSchema).query(async ({ ctx, input }) => {
     const repo = new EntitlementsRepository(ctx.prisma)
-    const { items, total } = await repo.listForAdmin(input)
-
-    return {
-      items,
-      pagination: {
-        total,
-        page: input.page,
-        limit: input.limit,
-        pages: Math.max(1, Math.ceil(total / input.limit)),
-        hasNextPage: input.page * input.limit < total,
-        hasPreviousPage: input.page > 1,
-      },
-    }
+    return repo.listForAdmin(input)
   }),
 
   stats: adminProcedure.input(EntitlementsStatsSchema).query(async ({ ctx }) => {

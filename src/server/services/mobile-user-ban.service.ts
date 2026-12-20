@@ -2,27 +2,27 @@ import { type z } from 'zod'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
   type MobileAdminCreateUserBanSchema,
+  type MobileAdminGetUserBansSchema,
   type MobileAdminUpdateUserBanSchema,
 } from '@/schemas/mobile'
+import { type RoleHolder } from '@/server/auth/actor'
 import { recordUserBanned } from '@/server/notifications/events/user-events'
 import { UserBansRepository } from '@/server/repositories/user-bans.repository'
-import { paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { canBanUser } from '@/utils/permission-system'
-import { AuditAction, AuditEntityType, type PrismaClient, type Role } from '@orm/client'
-
-type Moderator = { id: string; role: Role }
-type PageInput = { isActive?: boolean; page?: number; limit?: number }
+import { AuditAction, AuditEntityType, type PrismaClient } from '@orm/client'
 
 class MobileUserBanService {
   constructor(private readonly bans: UserBansRepository) {}
 
-  async page({ isActive, page = 1, limit = 20 }: PageInput = {}) {
-    const { bans, total } = await this.bans.summaryPage({ isActive, page, limit })
-    return { bans, pagination: paginate({ total, page, limit }) }
+  async page(input: z.output<typeof MobileAdminGetUserBansSchema>) {
+    const pagination = resolvePagination(input)
+    const { bans, total } = await this.bans.summaryPage({ isActive: input?.isActive, pagination })
+    return { bans, pagination: paginationResult(total, pagination) }
   }
 
   async create(
-    moderator: Moderator,
+    moderator: RoleHolder,
     input: z.output<typeof MobileAdminCreateUserBanSchema>,
     headers?: Headers,
   ) {
@@ -65,7 +65,7 @@ class MobileUserBanService {
   }
 
   async updateExpiry(
-    moderator: Moderator,
+    moderator: RoleHolder,
     input: z.output<typeof MobileAdminUpdateUserBanSchema>,
     headers?: Headers,
   ) {

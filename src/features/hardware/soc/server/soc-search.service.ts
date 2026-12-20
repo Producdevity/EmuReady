@@ -2,7 +2,7 @@ import { type z } from 'zod'
 import { ResourceError } from '@/lib/errors'
 import { type GetSoCsSchema } from '@/schemas/soc'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { calculateOffset, paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { socSearchOrderBy, socSearchWhere } from './persistence/soc-search.prisma'
 import { SocSearchRepository } from './soc-search.repository'
 
@@ -12,27 +12,14 @@ export class SocSearchService {
   constructor(private readonly repository: SocSearchRepository) {}
 
   async list(input: z.output<typeof GetSoCsSchema>) {
-    const {
-      search,
-      limit = DEFAULT_LIMIT,
-      offset = 0,
-      page,
-      sortField,
-      sortDirection,
-    } = input ?? {}
-    const skip = calculateOffset({ page, offset }, limit)
-
+    const pagination = resolvePagination(input, DEFAULT_LIMIT)
     const { socs, total } = await this.repository.search({
-      where: socSearchWhere(search),
-      orderBy: socSearchOrderBy(sortField, sortDirection),
-      skip,
-      take: limit,
+      where: socSearchWhere(input?.search),
+      orderBy: socSearchOrderBy(input?.sortField, input?.sortDirection),
+      pagination,
     })
 
-    return {
-      socs,
-      pagination: paginate({ total, page: page ?? Math.floor(skip / limit) + 1, limit }),
-    }
+    return { socs, pagination: paginationResult(total, pagination) }
   }
 
   async byId(id: string) {

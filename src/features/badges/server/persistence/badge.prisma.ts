@@ -1,4 +1,6 @@
-import { type Prisma } from '@orm/client'
+import { type z } from 'zod'
+import { type GetBadgesSchema } from '@/schemas/badge'
+import { Prisma } from '@orm/client'
 
 const BADGE_USER_SELECT = { id: true, name: true, email: true } as const
 
@@ -29,7 +31,7 @@ export const BADGE_DETAIL_INCLUDE = {
       user: { select: BADGE_USER_SELECT },
       assignedByUser: { select: BADGE_USER_SELECT },
     },
-    orderBy: { assignedAt: 'desc' },
+    orderBy: { assignedAt: Prisma.SortOrder.desc },
   },
   _count: { select: { userBadges: true } },
 } satisfies Prisma.BadgeInclude
@@ -53,10 +55,7 @@ export const USER_BADGE_OF_USER_INCLUDE = {
 
 export const ASSIGNABLE_USER_SELECT = { id: true, name: true } satisfies Prisma.UserSelect
 
-export interface BadgeListFilter {
-  search?: string
-  isActive?: boolean
-}
+export type BadgeListFilter = Pick<z.output<typeof GetBadgesSchema>, 'search' | 'isActive'>
 
 export function badgeListWhere(filter: BadgeListFilter): Prisma.BadgeWhereInput {
   const search = filter.search?.trim() ? filter.search : undefined
@@ -64,8 +63,8 @@ export function badgeListWhere(filter: BadgeListFilter): Prisma.BadgeWhereInput 
     ...(search
       ? {
           OR: [
-            { name: { contains: search, mode: 'insensitive' } },
-            { description: { contains: search, mode: 'insensitive' } },
+            { name: { contains: search, mode: Prisma.QueryMode.insensitive } },
+            { description: { contains: search, mode: Prisma.QueryMode.insensitive } },
           ],
         }
       : {}),
@@ -73,8 +72,10 @@ export function badgeListWhere(filter: BadgeListFilter): Prisma.BadgeWhereInput 
   }
 }
 
+export type BadgeSortField = NonNullable<z.output<typeof GetBadgesSchema>['sortField']>
+
 export function badgeListOrderBy(
-  sortField: 'name' | 'createdAt' | 'updatedAt',
+  sortField: BadgeSortField,
   sortDirection: Prisma.SortOrder,
 ): Prisma.BadgeOrderByWithRelationInput {
   return { [sortField]: sortDirection }

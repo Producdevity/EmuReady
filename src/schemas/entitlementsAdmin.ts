@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { EntitlementSource, EntitlementStatus } from '@orm'
 
@@ -20,7 +21,7 @@ export const ListEntitlementsSchema = z
       .enum(['grantedAt', 'revokedAt', 'source', 'status', 'userEmail', 'userName'])
       .optional()
       .default('grantedAt'),
-    sortDirection: z.enum(['asc', 'desc']).optional().default('desc'),
+    sortDirection: SortDirectionSchema.optional().default('desc'),
   })
   .superRefine(refinePaginationOffset)
 

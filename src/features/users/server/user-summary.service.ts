@@ -1,5 +1,6 @@
 import { ResourceError } from '@/lib/errors'
 import { getTrustLevel } from '@/lib/trust/config'
+import { type RoleHolder } from '@/server/auth/actor'
 import { type Role, type PrismaClient } from '@orm/client'
 import {
   checkProfileAccess,
@@ -7,11 +8,6 @@ import {
   type ProfileAccessResult,
 } from './profile-access.service'
 import { UserSummaryRepository } from './user-summary.repository'
-
-interface Viewer {
-  id: string
-  role: Role
-}
 
 type CheckProfileAccess = (
   userId: string,
@@ -42,7 +38,7 @@ export class UserSummaryService {
     }
   }
 
-  async profile(userId: string, viewer: Viewer) {
+  async profile(userId: string, viewer: RoleHolder) {
     const access = await this.checkAccess(userId, {
       currentUserId: viewer.id,
       currentUserRole: viewer.role,

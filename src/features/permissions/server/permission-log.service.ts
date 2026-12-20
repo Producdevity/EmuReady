@@ -2,31 +2,24 @@ import { type z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { type ExportPermissionLogsSchema, type GetPermissionLogsSchema } from '@/schemas/permission'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { ms } from '@/utils/time'
+import { Prisma } from '@orm/client'
 import { PermissionLogRepository } from './permission-log.repository'
 
 export class PermissionLogService {
   constructor(private readonly repository: PermissionLogRepository) {}
 
   async list(input: z.output<typeof GetPermissionLogsSchema>) {
-    const {
-      sortField = 'createdAt',
-      sortDirection = 'desc',
-      page = 1,
-      limit = 20,
-      ...filter
-    } = input || {}
-
+    const pagination = resolvePagination(input)
     const { logs, total } = await this.repository.list({
-      filter,
-      sortField,
-      sortDirection,
-      take: limit,
-      skip: (page - 1) * limit,
+      filter: input,
+      sortField: input.sortField ?? 'createdAt',
+      sortDirection: input.sortDirection ?? Prisma.SortOrder.desc,
+      pagination,
     })
 
-    return { logs, pagination: paginate({ total, page, limit }) }
+    return { logs, pagination: paginationResult(total, pagination) }
   }
 
   async stats() {

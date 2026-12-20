@@ -67,7 +67,7 @@ describe('entitlement admin queries', () => {
     } as const
 
     const all = await repository.listForAdmin(query)
-    expect(all.total).toBe(2)
+    expect(all.pagination.total).toBe(2)
     expect(all.items.map((entitlement) => entitlement.id)).toEqual([second.id, first.id])
     expect(all.items[0].user).toEqual({
       id: user.id,
@@ -80,7 +80,7 @@ describe('entitlement admin queries', () => {
     expect(revoked.items.map((entitlement) => entitlement.id)).toEqual([second.id])
 
     const pageTwo = await repository.listForAdmin({ ...query, page: 2, limit: 1 })
-    expect(pageTwo.total).toBe(2)
+    expect(pageTwo.pagination.total).toBe(2)
     expect(pageTwo.items.map((entitlement) => entitlement.id)).toEqual([first.id])
 
     const byUserEmail = await repository.listForAdmin({
@@ -89,7 +89,7 @@ describe('entitlement admin queries', () => {
       sortField: 'userEmail',
       sortDirection: 'asc',
     })
-    expect(byUserEmail.total).toBe(2)
+    expect(byUserEmail.pagination.total).toBe(2)
   })
 
   it('counts entitlements by status and source', async () => {

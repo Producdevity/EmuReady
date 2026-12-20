@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { BadgeRepository } from '@/features/badges/server/badge.repository'
+import { Prisma } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('badges')
@@ -22,7 +23,11 @@ function createBadge(data: { label: string; description?: string; isActive?: boo
 }
 
 describe('list', () => {
-  const query = { sortField: 'name', sortDirection: 'asc', take: 10, skip: 0 } as const
+  const query = {
+    sortField: 'name',
+    sortDirection: Prisma.SortOrder.asc,
+    pagination: { page: 1, skip: 0, take: 10 },
+  } as const
 
   it('searches name and description case-insensitively and ignores blank search', async () => {
     const byName = await createBadge({ label: 'Alpha-Needle' })
@@ -31,7 +36,11 @@ describe('list', () => {
 
     const found = await repository.list({ ...query, search: `${prefix}-alpha-needle` })
     const described = await repository.list({ ...query, search: 'a needle inside' })
-    const blank = await repository.list({ ...query, search: '   ', take: 1 })
+    const blank = await repository.list({
+      ...query,
+      search: '   ',
+      pagination: { page: 1, skip: 0, take: 1 },
+    })
 
     expect(found.badges.map((badge) => badge.id)).toEqual([byName.id])
     expect(found.total).toBe(1)
@@ -71,9 +80,8 @@ describe('list', () => {
     const descending = await repository.list({
       ...query,
       search: `${prefix}-page`,
-      sortDirection: 'desc',
-      take: 2,
-      skip: 1,
+      sortDirection: Prisma.SortOrder.desc,
+      pagination: { page: 1, skip: 1, take: 2 },
     })
 
     expect(descending.total).toBe(3)

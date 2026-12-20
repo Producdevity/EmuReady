@@ -274,58 +274,6 @@ describe('role assignments', () => {
     })
   })
 
-  it('reports per-item results for bulk assign and remove and logs one entry each', async () => {
-    const actor = await fixtures.createUser()
-    const first = await createPermission()
-    const second = await createPermission()
-    await db.rolePermission.create({ data: { role: Role.USER, permissionId: first.id } })
-    const missing = crypto.randomUUID()
-
-    const assign = await permissions.bulkAction(actor.id, {
-      action: 'assign',
-      rolePermissions: [
-        { role: Role.USER, permissionId: first.id },
-        { role: Role.USER, permissionId: second.id },
-        { role: Role.USER, permissionId: missing },
-      ],
-    })
-    const remove = await permissions.bulkAction(actor.id, {
-      action: 'remove',
-      rolePermissions: [
-        { role: Role.USER, permissionId: second.id },
-        { role: Role.USER, permissionId: second.id },
-      ],
-    })
-
-    expect(assign.results).toMatchObject([
-      { permissionId: first.id, success: false, action: 'already_assigned' },
-      { permissionId: second.id, success: true, action: 'assigned' },
-      { permissionId: missing, success: false, error: 'operation_failed' },
-    ])
-    expect(assign.summary).toEqual({ total: 3, successful: 1, failed: 2 })
-    expect(remove.results).toMatchObject([
-      { permissionId: second.id, success: true, action: 'removed' },
-      { permissionId: second.id, success: false, action: 'not_found' },
-    ])
-    expect(remove.summary).toEqual({ total: 2, successful: 1, failed: 1 })
-    const entries = await db.permissionActionLog.findMany({
-      where: { userId: actor.id },
-      orderBy: { createdAt: 'asc' },
-    })
-    expect(entries).toMatchObject([
-      {
-        action: PermissionActionType.ROLE_PERMISSION_ASSIGNED,
-        targetRole: null,
-        permissionId: null,
-        metadata: { bulkAction: true, action: 'assign' },
-      },
-      {
-        action: PermissionActionType.ROLE_PERMISSION_REMOVED,
-        metadata: { bulkAction: true, action: 'remove' },
-      },
-    ])
-  })
-
   it('builds the matrix with a flag per role and optionally leaves out system permissions', async () => {
     const regular = await createPermission({ category: PermissionCategory.USER_MANAGEMENT })
     const system = await createPermission({

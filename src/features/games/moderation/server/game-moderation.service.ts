@@ -4,6 +4,7 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { TrustService } from '@/lib/trust/service'
 import { type ApproveGameInput, type OverrideGameStatusSchema } from '@/schemas/game'
+import { type MobileAdminGetPendingGamesSchema } from '@/schemas/mobile'
 import { requireActorPermission, type Actor } from '@/server/auth/actor'
 import {
   invalidateGameRelatedContent,
@@ -12,7 +13,7 @@ import {
 } from '@/server/cache/invalidation'
 import { recordGameSubmissionReviewed } from '@/server/notifications/events/game-events'
 import { gameStatsCache } from '@/server/utils/cache'
-import { paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, TrustAction } from '@orm'
 import { type PrismaClient } from '@orm/client'
@@ -22,14 +23,17 @@ import { type GameModerationRecord } from './persistence/game-moderation.prisma'
 import { type GameModerationStatus } from '../shared/game-moderation.schemas'
 
 type GameStatusOverride = Pick<z.infer<typeof OverrideGameStatusSchema>, 'gameId' | 'newStatus'>
-type ReviewQueueInput = { search?: string; page?: number; limit?: number }
 
 export class GameModerationService {
   constructor(private readonly repository: GameModerationRepository) {}
 
-  async reviewQueue({ search, page = 1, limit = 20 }: ReviewQueueInput = {}) {
-    const { games, total } = await this.repository.reviewQueue({ search, page, limit })
-    return { games, pagination: paginate({ total, page, limit }) }
+  async reviewQueue(input: z.output<typeof MobileAdminGetPendingGamesSchema>) {
+    const pagination = resolvePagination(input)
+    const { games, total } = await this.repository.reviewQueue({
+      search: input?.search,
+      pagination,
+    })
+    return { games, pagination: paginationResult(total, pagination) }
   }
 
   async review(actor: Actor, input: ApproveGameInput) {

@@ -1,12 +1,12 @@
 import { PAGINATION } from '@/data/constants'
 import { toArray } from '@/utils/array'
-import type { PaginatedResponse, PaginationInput, PaginationResult } from '@/schemas/pagination'
+import type { PaginatedResponse, PaginationResult } from '@/schemas/pagination'
 import type { SortDirection } from '@/types/api'
 
 export interface ResolvedPagination {
-  limit: number
-  offset: number
   page: number
+  skip: number
+  take: number
 }
 
 export function calculateOffset(
@@ -18,17 +18,13 @@ export function calculateOffset(
 }
 
 export function resolvePagination(
-  input: PaginationInput | undefined,
-  defaultLimit = PAGINATION.DEFAULT_LIMIT,
+  input: { page?: number | null; offset?: number | null; limit?: number | null } | undefined,
+  defaultLimit: number = PAGINATION.DEFAULT_LIMIT,
 ): ResolvedPagination {
-  const limit = input?.limit ?? defaultLimit
-  const offset = calculateOffset({ page: input?.page, offset: input?.offset ?? 0 }, limit)
+  const take = input?.limit ?? defaultLimit
+  const skip = calculateOffset({ page: input?.page, offset: input?.offset }, take)
 
-  return {
-    limit,
-    offset,
-    page: input?.page ?? Math.floor(offset / limit) + 1,
-  }
+  return { page: input?.page ?? Math.floor(skip / take) + 1, skip, take }
 }
 
 interface PaginateParams {
@@ -52,7 +48,7 @@ export function paginate(params: PaginateParams): PaginationResult {
 }
 
 export function paginationResult(total: number, pagination: ResolvedPagination): PaginationResult {
-  return paginate({ total, page: pagination.page, limit: pagination.limit })
+  return paginate({ total, page: pagination.page, limit: pagination.take })
 }
 
 export function paginatedResponse<T>(params: {
