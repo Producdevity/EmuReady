@@ -1,4 +1,5 @@
-import { ApprovalStatus, type Prisma } from '@orm/client'
+import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
+import { ApprovalStatus, Prisma } from '@orm/client'
 
 export const APPROVED_STATUS_WHERE = { status: ApprovalStatus.APPROVED }
 
@@ -32,22 +33,38 @@ export const EMULATOR_SUGGESTION_SELECT = {
   name: true,
 } satisfies Prisma.EmulatorSelect
 
-export function gameSuggestionWhere(query: string): Prisma.GameWhereInput {
+export function gameSuggestionWhere(query: string, showNsfw: boolean): Prisma.GameWhereInput {
   return {
     status: ApprovalStatus.APPROVED,
-    title: { contains: query, mode: 'insensitive' },
+    title: { contains: query, mode: Prisma.QueryMode.insensitive },
+    ...adultGamesWhere(showNsfw),
   }
 }
+
+export const GAME_SUGGESTION_ORDER_BY = [
+  { title: Prisma.SortOrder.asc },
+  { id: Prisma.SortOrder.asc },
+] satisfies Prisma.GameOrderByWithRelationInput[]
+
+export const DEVICE_SUGGESTION_ORDER_BY = [
+  { modelName: Prisma.SortOrder.asc },
+  { id: Prisma.SortOrder.asc },
+] satisfies Prisma.DeviceOrderByWithRelationInput[]
+
+export const EMULATOR_SUGGESTION_ORDER_BY = [
+  { name: Prisma.SortOrder.asc },
+  { id: Prisma.SortOrder.asc },
+] satisfies Prisma.EmulatorOrderByWithRelationInput[]
 
 export function deviceSuggestionWhere(query: string): Prisma.DeviceWhereInput {
   return {
     OR: [
-      { modelName: { contains: query, mode: 'insensitive' } },
-      { brand: { name: { contains: query, mode: 'insensitive' } } },
+      { modelName: { contains: query, mode: Prisma.QueryMode.insensitive } },
+      { brand: { name: { contains: query, mode: Prisma.QueryMode.insensitive } } },
     ],
   }
 }
 
 export function emulatorSuggestionWhere(query: string): Prisma.EmulatorWhereInput {
-  return { name: { contains: query, mode: 'insensitive' } }
+  return { name: { contains: query, mode: Prisma.QueryMode.insensitive } }
 }

@@ -110,7 +110,7 @@ describe('search suggestions', () => {
     })
     const emulator = await db.emulator.create({ data: { name: `${term}-emulator` } })
 
-    const suggestions = await service.searchSuggestions(term, 30)
+    const suggestions = await service.searchSuggestions(term, 30, false)
 
     expect(suggestions).toHaveLength(4)
     expect(suggestions).toEqual(
@@ -145,10 +145,46 @@ describe('search suggestions', () => {
       await db.emulator.create({ data: { name: `${term}-emulator-${index}` } })
     }
 
-    const four = await service.searchSuggestions(term, 4)
-    const three = await service.searchSuggestions(term, 3)
+    const four = await service.searchSuggestions(term, 4, false)
+    const three = await service.searchSuggestions(term, 3, false)
 
     expect(four.map((suggestion) => suggestion.type)).toEqual(['game', 'game', 'device', 'device'])
     expect(three.map((suggestion) => suggestion.type)).toEqual(['game', 'device', 'emulator'])
+  })
+
+  it('shows adult games only to viewers who opted in', async () => {
+    const term = `${prefix}-adult`
+    const system = await fixtures.createSystem()
+    const adult = await fixtures.createGame({
+      title: `${term} game`,
+      isErotic: true,
+      systemId: system.id,
+    })
+
+    const hidden = await service.searchSuggestions(term, 30, false)
+    const shown = await service.searchSuggestions(term, 30, true)
+
+    expect(hidden).toEqual([])
+    expect(shown.map((suggestion) => suggestion.id)).toEqual([adult.id])
+  })
+
+  it('lists each kind alphabetically', async () => {
+    const term = `${prefix}-order`
+    const system = await fixtures.createSystem()
+    const brand = await fixtures.createBrand()
+    for (const letter of ['c', 'a', 'b']) {
+      await fixtures.createGame({ title: `${term}-${letter}`, systemId: system.id })
+      await db.device.create({ data: { brandId: brand.id, modelName: `${term}-${letter}` } })
+      await db.emulator.create({ data: { name: `${term}-${letter}` } })
+    }
+
+    const suggestions = await service.searchSuggestions(term, 9, false)
+
+    const titles = (type: string) =>
+      suggestions.filter((suggestion) => suggestion.type === type).map(({ title }) => title)
+    const alphabetical = ['a', 'b', 'c'].map((letter) => `${term}-${letter}`)
+    expect(titles('game')).toEqual(alphabetical)
+    expect(titles('device')).toEqual(alphabetical)
+    expect(titles('emulator')).toEqual(alphabetical)
   })
 })

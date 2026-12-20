@@ -1,5 +1,9 @@
 import { createUserSummaryService } from '@/features/users/server/user-summary.service'
-import { GetUserTrustInfoSchema, UserTrustInfoOutputSchema } from '@/schemas/trust'
+import {
+  GetUserTrustInfoSchema,
+  MyTrustInfoOutputSchema,
+  UserTrustInfoOutputSchema,
+} from '@/schemas/trust'
 import {
   createMobileTRPCRouter,
   mobileProtectedProcedure,
@@ -7,16 +11,10 @@ import {
 } from '@/server/api/mobileContext'
 
 export const mobileTrustRouter = createMobileTRPCRouter({
-  /**
-   * Get current user's trust score and level
-   */
-  myInfo: mobileProtectedProcedure.query(({ ctx }) =>
-    createUserSummaryService(ctx.prisma).trust(ctx.session.user.id),
-  ),
+  myInfo: mobileProtectedProcedure
+    .output(MyTrustInfoOutputSchema)
+    .query(({ ctx }) => createUserSummaryService(ctx.prisma).trust(ctx.session.user.id)),
 
-  /**
-   * Get trust info for a specific user (public)
-   */
   userInfo: mobilePublicProcedure
     .input(GetUserTrustInfoSchema)
     .output(UserTrustInfoOutputSchema)

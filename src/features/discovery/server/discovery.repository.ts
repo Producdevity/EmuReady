@@ -2,10 +2,14 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { Prisma } from '@orm/client'
 import {
   APPROVED_STATUS_WHERE,
+  DEVICE_SUGGESTION_ORDER_BY,
   DEVICE_SUGGESTION_SELECT,
+  EMULATOR_SUGGESTION_ORDER_BY,
   EMULATOR_SUGGESTION_SELECT,
+  GAME_SUGGESTION_ORDER_BY,
   GAME_SUGGESTION_SELECT,
   PERFORMANCE_SCALE_SELECT,
   SYSTEM_SELECT,
@@ -32,31 +36,37 @@ export class DiscoveryRepository extends PrismaRepository {
   }
 
   systems() {
-    return this.prisma.system.findMany({ select: SYSTEM_SELECT, orderBy: { name: 'asc' } })
+    return this.prisma.system.findMany({
+      select: SYSTEM_SELECT,
+      orderBy: { name: Prisma.SortOrder.asc },
+    })
   }
 
   performanceScales() {
     return this.prisma.performanceScale.findMany({
       select: PERFORMANCE_SCALE_SELECT,
-      orderBy: { rank: 'asc' },
+      orderBy: { rank: Prisma.SortOrder.asc },
     })
   }
 
-  async suggestions(query: string, take: number) {
+  async suggestions(query: string, take: number, showNsfw: boolean) {
     const [games, devices, emulators] = await Promise.all([
       this.prisma.game.findMany({
-        where: gameSuggestionWhere(query),
+        where: gameSuggestionWhere(query, showNsfw),
         select: GAME_SUGGESTION_SELECT,
+        orderBy: GAME_SUGGESTION_ORDER_BY,
         take,
       }),
       this.prisma.device.findMany({
         where: deviceSuggestionWhere(query),
         select: DEVICE_SUGGESTION_SELECT,
+        orderBy: DEVICE_SUGGESTION_ORDER_BY,
         take,
       }),
       this.prisma.emulator.findMany({
         where: emulatorSuggestionWhere(query),
         select: EMULATOR_SUGGESTION_SELECT,
+        orderBy: EMULATOR_SUGGESTION_ORDER_BY,
         take,
       }),
     ])
