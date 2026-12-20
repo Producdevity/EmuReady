@@ -1,5 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { nullifyUserVotes, restoreUserVotes } from '@/server/services/vote-nullification.service'
+import {
+  nullifyUserVotes,
+  restoreUserVotes,
+} from '@/features/reports/votes/server/vote-nullification.service'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { AuditAction, AuditEntityType, Role, type User } from '@orm/client'
 import { createVoteFixtures } from './vote.fixtures'

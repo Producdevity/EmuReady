@@ -1,3 +1,4 @@
+import { nullifyUserVotes } from '@/features/reports/votes/server/vote-nullification.service'
 import { ResourceError, AppError } from '@/lib/errors'
 import {
   CheckUserBanStatusSchema,
@@ -20,7 +21,6 @@ import { UserBansRepository } from '@/server/repositories/user-bans.repository'
 import { logAudit, buildDiff } from '@/server/services/audit.service'
 import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
 import { liftActiveUserBan } from '@/server/services/user-ban-lift.service'
-import { nullifyUserVotes } from '@/server/services/vote-nullification.service'
 import { canBanUser, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
 import { AuditAction, AuditEntityType, Role } from '@orm/client'

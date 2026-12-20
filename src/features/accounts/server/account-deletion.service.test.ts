@@ -14,7 +14,10 @@ describe('account deletion cache expiry', () => {
   })
 
   it('expires author metadata immediately instead of serving the previous identity', async () => {
-    const repository = new AccountDeletionRepository(prisma)
+    const repository = new AccountDeletionRepository(prisma, {
+      reports: vi.fn(),
+      comments: vi.fn(),
+    })
     vi.spyOn(repository, 'deleteAccount').mockResolvedValue({
       id: 'former-author',
     })
@@ -27,7 +30,10 @@ describe('account deletion cache expiry', () => {
   })
 
   it('retries all identity cache expiry after the first attempt committed but failed to invalidate', async () => {
-    const repository = new AccountDeletionRepository(prisma)
+    const repository = new AccountDeletionRepository(prisma, {
+      reports: vi.fn(),
+      comments: vi.fn(),
+    })
     const deletion = vi
       .spyOn(repository, 'deleteAccount')
       .mockResolvedValueOnce({ id: 'former-author' })
@@ -53,7 +59,10 @@ describe('account deletion cache expiry', () => {
   })
 
   it('propagates database failure before invalidating caches', async () => {
-    const repository = new AccountDeletionRepository(prisma)
+    const repository = new AccountDeletionRepository(prisma, {
+      reports: vi.fn(),
+      comments: vi.fn(),
+    })
     vi.spyOn(repository, 'deleteAccount').mockRejectedValue(new Error('Transaction failed'))
     await expect(
       new AccountDeletionService(repository).deleteAccountData({ clerkId: 'user_removed' }),

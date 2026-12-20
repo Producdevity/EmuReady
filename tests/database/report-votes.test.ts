@@ -1,9 +1,12 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import {
+  nullifyUserVotes,
+  restoreUserVotes,
+} from '@/features/reports/votes/server/vote-nullification.service'
 import { listingsRouter } from '@/server/api/routers/listings'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
 import { pcListingsRouter } from '@/server/api/routers/pcListings'
-import { nullifyUserVotes, restoreUserVotes } from '@/server/services/vote-nullification.service'
 import { NotificationEventType, NotificationSubjectType, Role, type User } from '@orm/client'
 import { createVoteFixtures } from './vote.fixtures'
 

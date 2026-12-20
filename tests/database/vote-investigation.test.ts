@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { type GetUserVotesInput } from '@/schemas/voteInvestigation'
 import {
   analyzeVotePatterns,
   getUserVotes,
   getVotesOnAuthorListings,
-} from '@/server/services/vote-investigation.service'
+} from '@/features/reports/votes/server/vote-investigation.service'
+import { type GetUserVotesInput } from '@/schemas/voteInvestigation'
 import { createVoteFixtures, type VoteSpec } from './vote.fixtures'
 
 const fixtures = createVoteFixtures('vote-investigation')

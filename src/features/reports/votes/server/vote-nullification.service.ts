@@ -1,17 +1,11 @@
+import {
+  recountCommentScores,
+  recountReportVotes,
+} from '@/features/reports/votes/server/vote-counts'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { TrustService } from '@/lib/trust/service'
-import { type ListingType } from '@/schemas/common'
 import { logAudit } from '@/server/services/audit.service'
-import { calculateWilsonScore } from '@/utils/wilson-score'
-import {
-  AuditAction,
-  AuditEntityType,
-  TrustAction,
-  type Prisma,
-  type PrismaClient,
-} from '@orm/client'
-
-type PrismaClientOrTransaction = PrismaClient | Prisma.TransactionClient
+import { AuditAction, AuditEntityType, TrustAction, type Prisma } from '@orm/client'
 
 interface NullifyParams {
   userId: string
@@ -74,129 +68,6 @@ async function batchUpdateNullifiedAt<T extends VoteIdentifier>(
       data: { nullifiedAt },
     })
   }
-}
-
-interface VoteScoreEntry {
-  up: number
-  down: number
-}
-
-async function recalculateListingScores(
-  prisma: PrismaClientOrTransaction,
-  listingIds: Set<string>,
-  type: ListingType,
-): Promise<number> {
-  if (listingIds.size === 0) return 0
-
-  const ids = [...listingIds]
-  const scoreMap = new Map<string, VoteScoreEntry>()
-  for (const id of ids) scoreMap.set(id, { up: 0, down: 0 })
-
-  if (type === 'handheld') {
-    const counts = await prisma.vote.groupBy({
-      by: ['listingId', 'value'],
-      where: { listingId: { in: ids }, nullifiedAt: null },
-      _count: { _all: true },
-    })
-    for (const row of counts) {
-      const entry = scoreMap.get(row.listingId)
-      if (entry) {
-        if (row.value) entry.up = row._count._all
-        else entry.down = row._count._all
-      }
-    }
-    for (const [id, { up, down }] of scoreMap) {
-      await prisma.listing.update({
-        where: { id },
-        data: {
-          upvoteCount: up,
-          downvoteCount: down,
-          voteCount: up + down,
-          successRate: calculateWilsonScore(up, down),
-        },
-      })
-    }
-  } else {
-    const counts = await prisma.pcListingVote.groupBy({
-      by: ['pcListingId', 'value'],
-      where: { pcListingId: { in: ids }, nullifiedAt: null },
-      _count: { _all: true },
-    })
-    for (const row of counts) {
-      const entry = scoreMap.get(row.pcListingId)
-      if (entry) {
-        if (row.value) entry.up = row._count._all
-        else entry.down = row._count._all
-      }
-    }
-    for (const [id, { up, down }] of scoreMap) {
-      await prisma.pcListing.update({
-        where: { id },
-        data: {
-          upvoteCount: up,
-          downvoteCount: down,
-          voteCount: up + down,
-          successRate: calculateWilsonScore(up, down),
-        },
-      })
-    }
-  }
-
-  return listingIds.size
-}
-
-async function recalculateCommentScores(
-  prisma: PrismaClientOrTransaction,
-  commentIds: Set<string>,
-  type: ListingType,
-): Promise<number> {
-  if (commentIds.size === 0) return 0
-
-  const ids = [...commentIds]
-  const scoreMap = new Map<string, VoteScoreEntry>()
-  for (const id of ids) scoreMap.set(id, { up: 0, down: 0 })
-
-  if (type === 'handheld') {
-    const counts = await prisma.commentVote.groupBy({
-      by: ['commentId', 'value'],
-      where: { commentId: { in: ids }, nullifiedAt: null },
-      _count: { _all: true },
-    })
-    for (const row of counts) {
-      const entry = scoreMap.get(row.commentId)
-      if (entry) {
-        if (row.value) entry.up = row._count._all
-        else entry.down = row._count._all
-      }
-    }
-    for (const [id, { up, down }] of scoreMap) {
-      await prisma.comment.update({
-        where: { id },
-        data: { score: up - down },
-      })
-    }
-  } else {
-    const counts = await prisma.pcListingCommentVote.groupBy({
-      by: ['commentId', 'value'],
-      where: { commentId: { in: ids }, nullifiedAt: null },
-      _count: { _all: true },
-    })
-    for (const row of counts) {
-      const entry = scoreMap.get(row.commentId)
-      if (entry) {
-        if (row.value) entry.up = row._count._all
-        else entry.down = row._count._all
-      }
-    }
-    for (const [id, { up, down }] of scoreMap) {
-      await prisma.pcListingComment.update({
-        where: { id },
-        data: { score: up - down },
-      })
-    }
-  }
-
-  return commentIds.size
 }
 
 export async function nullifyUserVotes(
@@ -265,10 +136,10 @@ export async function nullifyUserVotes(
   const pcCommentIds = new Set(pcCommentVotes.map((v) => v.commentId))
 
   const [handheldRecalc, pcRecalc, commentRecalc, pcCommentRecalc] = await Promise.all([
-    recalculateListingScores(prisma, handheldListingIds, 'handheld'),
-    recalculateListingScores(prisma, pcListingIds, 'pc'),
-    recalculateCommentScores(prisma, handheldCommentIds, 'handheld'),
-    recalculateCommentScores(prisma, pcCommentIds, 'pc'),
+    recountReportVotes(prisma, 'handheld', handheldListingIds),
+    recountReportVotes(prisma, 'pc', pcListingIds),
+    recountCommentScores(prisma, 'handheld', handheldCommentIds),
+    recountCommentScores(prisma, 'pc', pcCommentIds),
   ])
 
   const trustAdjustments = new Map<string, number>()
@@ -413,10 +284,10 @@ export async function restoreUserVotes(
   const pcCommentIds = new Set(pcCommentVotes.map((v) => v.commentId))
 
   const [handheldRecalc, pcRecalc, commentRecalc, pcCommentRecalc] = await Promise.all([
-    recalculateListingScores(prisma, handheldListingIds, 'handheld'),
-    recalculateListingScores(prisma, pcListingIds, 'pc'),
-    recalculateCommentScores(prisma, handheldCommentIds, 'handheld'),
-    recalculateCommentScores(prisma, pcCommentIds, 'pc'),
+    recountReportVotes(prisma, 'handheld', handheldListingIds),
+    recountReportVotes(prisma, 'pc', pcListingIds),
+    recountCommentScores(prisma, 'handheld', handheldCommentIds),
+    recountCommentScores(prisma, 'pc', pcCommentIds),
   ])
 
   const trustAdjustments = new Map<string, number>()
