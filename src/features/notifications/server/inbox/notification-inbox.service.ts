@@ -89,3 +89,9 @@ export class NotificationInboxService {
     }
   }
 }
+
+export function createNotificationInboxService(
+  prisma: PrismaRepositoryClient,
+): NotificationInboxService {
+  return new NotificationInboxService(prisma)
+}

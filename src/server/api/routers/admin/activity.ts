@@ -2,23 +2,23 @@ import { reportViewer } from '@/features/reports/server/report-visibility.policy
 import { ActivityQuerySchema, DashboardQuerySchema } from '@/schemas/activity'
 import { createTRPCRouter, moderatorProcedure, protectedProcedure } from '@/server/api/trpc'
 import { getServiceStatus } from '@/server/init'
-import { ActivityService } from '@/server/services/activity.service'
+import { createActivityService } from '@/server/services/activity.service'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm/client'
 
 export const activityRouter = createTRPCRouter({
   recentUsers: moderatorProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
-    const service = new ActivityService(ctx.prisma)
+    const service = createActivityService(ctx.prisma)
     return service.getRecentUsers(input.timeRange, input.limit, ctx.session.user.role)
   }),
 
   recentListings: protectedProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
-    const service = new ActivityService(ctx.prisma)
+    const service = createActivityService(ctx.prisma)
     return service.getRecentListings(input.timeRange, input.limit, reportViewer(ctx.session))
   }),
 
   recentComments: protectedProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
-    const service = new ActivityService(ctx.prisma)
+    const service = createActivityService(ctx.prisma)
     return service.getRecentComments(
       input.timeRange,
       input.limit,
@@ -28,7 +28,7 @@ export const activityRouter = createTRPCRouter({
   }),
 
   recentReports: moderatorProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
-    const service = new ActivityService(ctx.prisma)
+    const service = createActivityService(ctx.prisma)
     return service.getRecentReports(input.timeRange, input.limit, ctx.session.user.role)
   }),
 
@@ -37,24 +37,24 @@ export const activityRouter = createTRPCRouter({
   }),
 
   recentBans: moderatorProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
-    const service = new ActivityService(ctx.prisma)
+    const service = createActivityService(ctx.prisma)
     return service.getRecentBans(input.timeRange, input.limit, ctx.session.user.role)
   }),
 
   criticalActions: protectedProcedure.query(async ({ ctx }) => {
-    const service = new ActivityService(ctx.prisma)
+    const service = createActivityService(ctx.prisma)
     return service.getCriticalActions(ctx.session.user.role, ctx.session.user.id)
   }),
 
   platformStats: protectedProcedure
     .input(ActivityQuerySchema.pick({ timeRange: true }))
     .query(async ({ ctx, input }) => {
-      const service = new ActivityService(ctx.prisma)
+      const service = createActivityService(ctx.prisma)
       return service.getPlatformStats(input.timeRange)
     }),
 
   dashboard: protectedProcedure.input(DashboardQuerySchema).query(async ({ ctx, input }) => {
-    const service = new ActivityService(ctx.prisma)
+    const service = createActivityService(ctx.prisma)
     const { user } = ctx.session
 
     const canSeeUsers = roleIncludesRole(user.role, Role.MODERATOR)

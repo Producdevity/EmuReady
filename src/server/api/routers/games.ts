@@ -1,7 +1,6 @@
 import { PAGINATION } from '@/data/constants'
-import { GameModerationRepository } from '@/features/games/moderation/server/game-moderation.repository'
 import {
-  GameModerationService,
+  createGameModerationService,
   GAME_STATS_CACHE_KEY,
 } from '@/features/games/moderation/server/game-moderation.service'
 import {
@@ -558,7 +557,7 @@ export const gamesRouter = createTRPCRouter({
     .input(ApproveGameSchema)
     .output(GameModerationResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const game = await new GameModerationService(new GameModerationRepository(ctx.prisma)).review(
+      const game = await createGameModerationService(ctx.prisma).review(
         createActorFromSession(ctx.session),
         input,
       )
@@ -569,9 +568,10 @@ export const gamesRouter = createTRPCRouter({
     .input(BulkApproveGamesSchema)
     .output(BulkGameApprovalResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const approvedCount = await new GameModerationService(
-        new GameModerationRepository(ctx.prisma),
-      ).approveMany(createActorFromSession(ctx.session), input.gameIds)
+      const approvedCount = await createGameModerationService(ctx.prisma).approveMany(
+        createActorFromSession(ctx.session),
+        input.gameIds,
+      )
       return {
         success: true,
         approvedCount,
@@ -583,9 +583,10 @@ export const gamesRouter = createTRPCRouter({
     .input(BulkRejectGamesSchema)
     .output(BulkGameRejectionResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const rejectedCount = await new GameModerationService(
-        new GameModerationRepository(ctx.prisma),
-      ).rejectMany(createActorFromSession(ctx.session), input.gameIds)
+      const rejectedCount = await createGameModerationService(ctx.prisma).rejectMany(
+        createActorFromSession(ctx.session),
+        input.gameIds,
+      )
       return {
         success: true,
         rejectedCount,
@@ -709,9 +710,10 @@ export const gamesRouter = createTRPCRouter({
     .input(OverrideGameStatusSchema)
     .output(GameModerationResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const game = await new GameModerationService(
-        new GameModerationRepository(ctx.prisma),
-      ).overrideStatus(createActorFromSession(ctx.session), input)
+      const game = await createGameModerationService(ctx.prisma).overrideStatus(
+        createActorFromSession(ctx.session),
+        input,
+      )
       return { status: game.status }
     }),
 
@@ -719,9 +721,10 @@ export const gamesRouter = createTRPCRouter({
     .input(OverrideGameStatusSchema)
     .output(GameModerationResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const game = await new GameModerationService(
-        new GameModerationRepository(ctx.prisma),
-      ).overrideStatus(createActorFromSession(ctx.session), input)
+      const game = await createGameModerationService(ctx.prisma).overrideStatus(
+        createActorFromSession(ctx.session),
+        input,
+      )
       return { status: game.status }
     }),
 })

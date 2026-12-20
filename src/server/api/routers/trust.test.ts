@@ -12,10 +12,8 @@ vi.mock('@/features/trust/monthly-bonus/server/monthly-bonus.service', () => ({
 }))
 
 vi.mock('@/lib/trust/service', () => ({
-  TrustService: vi.fn().mockImplementation(function MockTrustService() {
-    return {
-      applyManualAdjustment: (...args: unknown[]) => mockApplyManualAdjustment(...args),
-    }
+  createTrustService: () => ({
+    applyManualAdjustment: (...args: unknown[]) => mockApplyManualAdjustment(...args),
   }),
 }))
 

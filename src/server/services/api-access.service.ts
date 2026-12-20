@@ -159,3 +159,7 @@ export class ApiAccessService {
     return this.apiKeys.stats({ userId })
   }
 }
+
+export function createApiAccessService(prisma: PrismaClient): ApiAccessService {
+  return new ApiAccessService(prisma)
+}

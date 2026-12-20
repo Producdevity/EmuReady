@@ -2,8 +2,9 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { requireActorPermission, type Actor } from '@/server/auth/actor'
 import { assertCanManageCustomFields } from '@/server/policies/custom-fields.policy'
 import { PERMISSIONS } from '@/utils/permission-system'
+import { type PrismaClient } from '@orm/client'
 import { toConfigField, toConfigSnapshot } from './config.mapper'
-import { type CustomFieldConfigRepository } from './config.repository'
+import { CustomFieldConfigRepository } from './config.repository'
 import { findIncompatibleChange } from '../../shared/custom-field-attributes.schemas'
 import { type SaveCustomFieldConfig } from '../shared/config.schemas'
 
@@ -113,4 +114,8 @@ export class CustomFieldConfigService {
       return toConfigSnapshot(updated)
     })
   }
+}
+
+export function createCustomFieldConfigService(prisma: PrismaClient): CustomFieldConfigService {
+  return new CustomFieldConfigService(new CustomFieldConfigRepository(prisma))
 }

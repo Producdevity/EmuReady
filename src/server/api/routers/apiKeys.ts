@@ -17,7 +17,7 @@ import {
   developerProcedure,
   superAdminProcedure,
 } from '@/server/api/trpc'
-import { ApiAccessService } from '@/server/services/api-access.service'
+import { createApiAccessService } from '@/server/services/api-access.service'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role } from '@orm/client'
 import type { ApiKeyWithUser } from '@/server/repositories/api-keys.repository'
@@ -65,7 +65,7 @@ type DeveloperContext = {
 }
 
 async function getDeveloperKey(ctx: DeveloperContext, id: string) {
-  const service = new ApiAccessService(ctx.prisma)
+  const service = createApiAccessService(ctx.prisma)
   const key = await service.getKeyByIdOrThrow(id)
 
   ensureKeyOwnership(key, ctx.session.user.id, ctx.session.user.role)
@@ -81,7 +81,7 @@ function assertWritableByDeveloper(key: ApiKeyWithUser, role: Role) {
 
 export const apiKeysRouter = createTRPCRouter({
   create: adminProcedure.input(DeveloperCreateApiKeySchema).mutation(async ({ ctx, input }) => {
-    const service = new ApiAccessService(ctx.prisma)
+    const service = createApiAccessService(ctx.prisma)
     const { apiKey, plaintext } = await service.createKeyForUser(ctx.session.user.id, input)
 
     return {
@@ -94,7 +94,7 @@ export const apiKeysRouter = createTRPCRouter({
   listMine: developerProcedure
     .input(DeveloperListApiKeysSchema.optional())
     .query(async ({ ctx, input }) => {
-      const service = new ApiAccessService(ctx.prisma)
+      const service = createApiAccessService(ctx.prisma)
       const { keys, pagination } = await service.list({
         ...(input ?? {}),
         userId: ctx.session.user.id,
@@ -132,7 +132,7 @@ export const apiKeysRouter = createTRPCRouter({
   }),
 
   adminList: adminProcedure.input(ListApiKeysSchema).query(async ({ ctx, input }) => {
-    const service = new ApiAccessService(ctx.prisma)
+    const service = createApiAccessService(ctx.prisma)
     const { keys, pagination } = await service.list(input)
     return {
       keys: keys.map(mapApiKey),
@@ -142,7 +142,7 @@ export const apiKeysRouter = createTRPCRouter({
 
   adminCreate: adminProcedure.input(AdminCreateApiKeySchema).mutation(async ({ ctx, input }) => {
     assertSystemKeyPrivilege(input, ctx.session.user.role)
-    const service = new ApiAccessService(ctx.prisma)
+    const service = createApiAccessService(ctx.prisma)
     const { apiKey, plaintext } = await service.createKeyForUser(input.userId, input)
     return {
       apiKey: mapApiKey(apiKey),
@@ -154,13 +154,13 @@ export const apiKeysRouter = createTRPCRouter({
   adminUpdateQuota: adminProcedure
     .input(UpdateApiKeyQuotaSchema)
     .mutation(async ({ ctx, input }) => {
-      const service = new ApiAccessService(ctx.prisma)
+      const service = createApiAccessService(ctx.prisma)
       const updated = await service.updateQuota(input)
       return mapApiKey(updated)
     }),
 
   adminRotate: adminProcedure.input(RotateApiKeySchema).mutation(async ({ ctx, input }) => {
-    const service = new ApiAccessService(ctx.prisma)
+    const service = createApiAccessService(ctx.prisma)
     const existing = await service.getKeyByIdOrThrow(input.id)
 
     if (existing.isSystemKey && !hasRolePermission(ctx.session.user.role, Role.SUPER_ADMIN)) {
@@ -176,7 +176,7 @@ export const apiKeysRouter = createTRPCRouter({
   }),
 
   adminRevoke: adminProcedure.input(RevokeApiKeySchema).mutation(async ({ ctx, input }) => {
-    const service = new ApiAccessService(ctx.prisma)
+    const service = createApiAccessService(ctx.prisma)
     const existing = await service.getKeyByIdOrThrow(input.id)
 
     if (existing.isSystemKey && !hasRolePermission(ctx.session.user.role, Role.SUPER_ADMIN)) {
@@ -188,23 +188,23 @@ export const apiKeysRouter = createTRPCRouter({
   }),
 
   adminUsage: adminProcedure.input(GetApiKeyUsageSchema).query(async ({ ctx, input }) => {
-    const service = new ApiAccessService(ctx.prisma)
+    const service = createApiAccessService(ctx.prisma)
     return await service.getUsageSeries(input)
   }),
 
   adminSystemKeys: superAdminProcedure.query(async ({ ctx }) => {
-    const service = new ApiAccessService(ctx.prisma)
+    const service = createApiAccessService(ctx.prisma)
     const { keys } = await service.list({ includeRevoked: true })
     return keys.filter((key) => key.isSystemKey).map(mapApiKey)
   }),
 
   myStats: developerProcedure.query(async ({ ctx }) => {
-    const service = new ApiAccessService(ctx.prisma)
+    const service = createApiAccessService(ctx.prisma)
     return service.getDeveloperStats(ctx.session.user.id)
   }),
 
   adminStats: adminProcedure.query(async ({ ctx }) => {
-    const service = new ApiAccessService(ctx.prisma)
+    const service = createApiAccessService(ctx.prisma)
     return service.getAdminStats()
   }),
 })

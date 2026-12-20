@@ -1,5 +1,6 @@
 import { getTrustLevel, TRUST_LEVELS } from '@/lib/trust/config'
-import type { TrustAdminRepository } from '@/server/repositories/trust-admin.repository'
+import { TrustAdminRepository } from '@/server/repositories/trust-admin.repository'
+import { type PrismaClient } from '@orm/client'
 
 export class TrustAdminService {
   constructor(private readonly repository: TrustAdminRepository) {}
@@ -16,4 +17,8 @@ export class TrustAdminService {
 
     return { totalActions: data.totalActions, totalUsers: data.totalUsers, levelDistribution }
   }
+}
+
+export function createTrustAdminService(prisma: PrismaClient): TrustAdminService {
+  return new TrustAdminService(new TrustAdminRepository(prisma))
 }

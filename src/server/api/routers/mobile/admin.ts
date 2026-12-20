@@ -1,5 +1,4 @@
-import { GameModerationRepository } from '@/features/games/moderation/server/game-moderation.repository'
-import { GameModerationService } from '@/features/games/moderation/server/game-moderation.service'
+import { createGameModerationService } from '@/features/games/moderation/server/game-moderation.service'
 import { createReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
 import { ReportReviewRepository } from '@/features/reports/approval/server/report-review.repository'
 import { createReportReviewService } from '@/features/reports/approval/server/report-review.service'
@@ -157,10 +156,10 @@ export const mobileAdminRouter = createMobileTRPCRouter({
   approveGame: mobileApproveGamesProcedure
     .input(MobileAdminApproveGameSchema)
     .mutation(({ ctx, input }) =>
-      new GameModerationService(new GameModerationRepository(ctx.prisma)).review(
-        createActorFromSession(ctx.session),
-        { id: input.gameId, status: ApprovalStatus.APPROVED },
-      ),
+      createGameModerationService(ctx.prisma).review(createActorFromSession(ctx.session), {
+        id: input.gameId,
+        status: ApprovalStatus.APPROVED,
+      }),
     ),
 
   /**
@@ -169,10 +168,11 @@ export const mobileAdminRouter = createMobileTRPCRouter({
   rejectGame: mobileApproveGamesProcedure
     .input(MobileAdminRejectGameSchema)
     .mutation(({ ctx, input }) =>
-      new GameModerationService(new GameModerationRepository(ctx.prisma)).review(
-        createActorFromSession(ctx.session),
-        { id: input.gameId, status: ApprovalStatus.REJECTED, notes: input.notes },
-      ),
+      createGameModerationService(ctx.prisma).review(createActorFromSession(ctx.session), {
+        id: input.gameId,
+        status: ApprovalStatus.REJECTED,
+        notes: input.notes,
+      }),
     ),
 
   getReports: mobileAdminProcedure

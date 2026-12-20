@@ -12,7 +12,7 @@ import {
 import { createTRPCRouter, adminProcedure } from '@/server/api/trpc'
 import { ReleasesRepository } from '@/server/repositories/releases.repository'
 import { presignPutObject } from '@/server/services/r2.service'
-import { ReleaseService, getReleaseStorage } from '@/server/services/release.service'
+import { createReleaseService, getReleaseStorage } from '@/server/services/release.service'
 
 export const adminReleasesRouter = createTRPCRouter({
   getUploadUrl: adminProcedure
@@ -33,7 +33,7 @@ export const adminReleasesRouter = createTRPCRouter({
     .input(AdminCreateReleaseSchema)
     .output(AdminCreateReleaseOutputSchema)
     .mutation(async ({ ctx, input }) =>
-      new ReleaseService(ctx.prisma).create(ctx.session.user.id, input),
+      createReleaseService(ctx.prisma).create(ctx.session.user.id, input),
     ),
 
   list: adminProcedure.input(AdminListReleasesSchema).query(async ({ ctx, input }) => {
@@ -44,12 +44,12 @@ export const adminReleasesRouter = createTRPCRouter({
   publishLatest: adminProcedure
     .input(AdminPublishLatestSchema)
     .output(AdminPublishLatestOutputSchema)
-    .mutation(async ({ ctx, input }) => new ReleaseService(ctx.prisma).publishLatest(input.id)),
+    .mutation(async ({ ctx, input }) => createReleaseService(ctx.prisma).publishLatest(input.id)),
 
   delete: adminProcedure
     .input(AdminDeleteReleaseSchema)
     .output(AdminDeleteReleaseOutputSchema)
     .mutation(async ({ ctx, input }) =>
-      new ReleaseService(ctx.prisma).delete(input.id, { deleteFile: input.deleteFile }),
+      createReleaseService(ctx.prisma).delete(input.id, { deleteFile: input.deleteFile }),
     ),
 })

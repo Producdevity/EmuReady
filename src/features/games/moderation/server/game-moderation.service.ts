@@ -13,8 +13,9 @@ import { recordGameSubmissionReviewed } from '@/server/notifications/events/game
 import { gameStatsCache } from '@/server/utils/cache'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, TrustAction } from '@orm'
+import { type PrismaClient } from '@orm/client'
 import { requireGameStatusOverride } from './game-moderation.policy'
-import { type GameModerationRepository } from './game-moderation.repository'
+import { GameModerationRepository } from './game-moderation.repository'
 import { type GameModerationRecord } from './persistence/game-moderation.prisma'
 import { type GameModerationStatus } from '../shared/game-moderation.schemas'
 
@@ -159,4 +160,8 @@ async function applyDecisionTrust(
       ...(bulk ? { bulkOperation: true } : {}),
     },
   })
+}
+
+export function createGameModerationService(prisma: PrismaClient): GameModerationService {
+  return new GameModerationService(new GameModerationRepository(prisma))
 }

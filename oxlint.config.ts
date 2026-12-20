@@ -196,6 +196,12 @@ const routerPrismaQuery: Selector = {
   message: 'Routers call a service or repository; keep Prisma queries in repositories.',
 }
 
+const routerInlineService: Selector = {
+  selector:
+    'NewExpression:matches([callee.name=/Service$/], [callee.property.name=/Service$/], [callee.property.value=/Service$/])',
+  message: 'Build the service with its create…Service(prisma) factory, next to the service.',
+}
+
 const legacyRepositoryBase: Selector = {
   selector: "ClassDeclaration[superClass.name='BaseRepository']",
   message: 'Extend PrismaRepository or PrismaWriteRepository from @/server/persistence.',
@@ -380,7 +386,11 @@ export default defineConfig({
     },
     {
       files: ['src/features/**/server/**/*.router.ts'],
-      rules: restrictSyntax([...featureServerRules, routerPrismaQuery]),
+      rules: restrictSyntax([...featureServerRules, routerPrismaQuery, routerInlineService]),
+    },
+    {
+      files: ['src/server/api/routers/**/*.ts'],
+      rules: restrictSyntax([...sourceRules, routerInlineService]),
     },
     {
       files: ['src/lib/errors.ts'],
