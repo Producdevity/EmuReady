@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { TrustAction } from '@orm'
 
@@ -7,7 +8,7 @@ export const GetTrustLogsSchema = z
     page: z.number().int().positive().default(1),
     limit: z.number().int().positive().max(100).default(20),
     sortField: z.enum(['createdAt', 'action', 'weight', 'user.trustScore']).optional(),
-    sortDirection: z.enum(['asc', 'desc']).optional(),
+    sortDirection: SortDirectionSchema.optional(),
     search: z.string().min(1).optional(),
     action: z.enum(TrustAction).optional(),
   })
@@ -31,8 +32,11 @@ const TrustLevelSchema = z.object({ name: z.string(), minScore: z.number().int()
 
 export const TrustLevelsOutputSchema = z.array(TrustLevelSchema)
 
-export const UserTrustInfoOutputSchema = z.object({
+export const MyTrustInfoOutputSchema = z.object({
   trustScore: z.number().int(),
   trustLevel: TrustLevelSchema,
+})
+
+export const UserTrustInfoOutputSchema = MyTrustInfoOutputSchema.extend({
   userName: z.string().nullable(),
 })

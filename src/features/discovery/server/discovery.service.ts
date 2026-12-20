@@ -26,10 +26,11 @@ export class DiscoveryService {
     return this.repository.performanceScales()
   }
 
-  async searchSuggestions(query: string, limit: number) {
+  async searchSuggestions(query: string, limit: number, showNsfw: boolean) {
     const { games, devices, emulators } = await this.repository.suggestions(
       query,
       Math.ceil(limit / 3),
+      showNsfw,
     )
 
     const suggestions = [
