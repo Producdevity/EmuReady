@@ -1,6 +1,6 @@
 import { type z } from 'zod'
 import { type ListEntitlementsSchema } from '@/schemas/entitlementsAdmin'
-import { EntitlementSource, type Prisma } from '@orm/client'
+import { EntitlementSource, Prisma } from '@orm/client'
 
 type EntitlementListInput = z.output<typeof ListEntitlementsSchema>
 
@@ -32,9 +32,9 @@ export function entitlementAdminListWhere(
   if (filter.search) {
     conditions.push({
       OR: [
-        { referenceId: { contains: filter.search, mode: 'insensitive' } },
-        { user: { email: { contains: filter.search, mode: 'insensitive' } } },
-        { user: { name: { contains: filter.search, mode: 'insensitive' } } },
+        { referenceId: { contains: filter.search, mode: Prisma.QueryMode.insensitive } },
+        { user: { email: { contains: filter.search, mode: Prisma.QueryMode.insensitive } } },
+        { user: { name: { contains: filter.search, mode: Prisma.QueryMode.insensitive } } },
       ],
     })
   }

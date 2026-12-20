@@ -2,13 +2,13 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { type ResolvedPagination } from '@/server/utils/pagination'
 import { type Prisma } from '@orm/client'
 
 interface SocSearchQuery {
   where: Prisma.SoCWhereInput
   orderBy: Prisma.SoCOrderByWithRelationInput[]
-  skip: number
-  take: number
+  pagination: ResolvedPagination
 }
 
 export class SocSearchRepository extends PrismaRepository {
@@ -16,9 +16,9 @@ export class SocSearchRepository extends PrismaRepository {
     super(prisma)
   }
 
-  async search({ where, orderBy, skip, take }: SocSearchQuery) {
+  async search({ where, orderBy, pagination }: SocSearchQuery) {
     const [socs, total] = await Promise.all([
-      this.prisma.soC.findMany({ where, orderBy, skip, take }),
+      this.prisma.soC.findMany({ where, orderBy, skip: pagination.skip, take: pagination.take }),
       this.prisma.soC.count({ where }),
     ])
     return { socs, total }

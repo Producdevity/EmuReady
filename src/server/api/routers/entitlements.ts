@@ -72,7 +72,7 @@ export const entitlementsRouter = createTRPCRouter({
       )
     }
 
-    // Choose redirect URI dynamically to avoid invalid_grant due to env mismatch
+    // Patreon refuses the code exchange (invalid_grant) unless redirect_uri matches the authorize request.
     const forwardedProto = ctx.headers?.get('x-forwarded-proto') || 'http'
     const forwardedHost = ctx.headers?.get('x-forwarded-host') || ctx.headers?.get('host')
     const inferredBase = forwardedHost

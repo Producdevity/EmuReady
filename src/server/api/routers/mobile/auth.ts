@@ -16,9 +16,6 @@ import { createAccountDeletionService } from '@/server/api/users-composition'
 import getErrorMessage from '@/utils/getErrorMessage'
 
 export const mobileAuthRouter = createMobileTRPCRouter({
-  /**
-   * Validate JWT token
-   */
   validateToken: mobilePublicProcedure
     .input(ValidateTokenSchema)
     .output(ValidateTokenOutputSchema)
@@ -47,9 +44,6 @@ export const mobileAuthRouter = createMobileTRPCRouter({
         }
       }
     }),
-  /**
-   * Get current user session info
-   */
   getSession: mobileProtectedProcedure
     .input(MobileSessionSchema.optional())
     .query(async ({ ctx }) => {
@@ -69,18 +63,12 @@ export const mobileAuthRouter = createMobileTRPCRouter({
       }
     }),
 
-  /**
-   * Update mobile profile
-   */
   updateProfile: mobileProtectedProcedure
     .input(UpdateMobileProfileSchema)
     .mutation(({ ctx, input }) =>
       createAccountProfileService(ctx.prisma).updateProfile(ctx.session.user.id, input),
     ),
 
-  /**
-   * Delete account
-   */
   deleteAccount: mobileProtectedProcedure
     .input(DeleteMobileAccountSchema)
     .mutation(async ({ ctx }) => {

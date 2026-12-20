@@ -131,7 +131,7 @@ export const GetPendingGamesSchema = z
     sortDirection: SortDirectionSchema.optional(),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const FindSwitchTitleIdSchema = z.object({
   gameName: z.string().min(2, 'Game name must be at least 2 characters'),

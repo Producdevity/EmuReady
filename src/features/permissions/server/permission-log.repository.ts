@@ -2,7 +2,8 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { type Prisma } from '@orm/client'
+import { type ResolvedPagination } from '@/server/utils/pagination'
+import { Prisma } from '@orm/client'
 import {
   PERMISSION_LOG_DETAIL_INCLUDE,
   PERMISSION_LOG_LIST_INCLUDE,
@@ -12,14 +13,14 @@ import {
   permissionLogListOrderBy,
   permissionLogListWhere,
   type PermissionLogFilter,
+  type PermissionLogSortField,
 } from './persistence/permission-log.prisma'
 
 export interface PermissionLogListQuery {
   filter: PermissionLogFilter
-  sortField: 'createdAt' | 'action' | 'userId' | 'targetRole'
+  sortField: PermissionLogSortField
   sortDirection: Prisma.SortOrder
-  take: number
-  skip: number
+  pagination: ResolvedPagination
 }
 
 export interface PermissionLogStatsWindows {
@@ -39,8 +40,8 @@ export class PermissionLogRepository extends PrismaRepository {
       this.prisma.permissionActionLog.findMany({
         where,
         orderBy: permissionLogListOrderBy(query.sortField, query.sortDirection),
-        skip: query.skip,
-        take: query.take,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
         include: PERMISSION_LOG_LIST_INCLUDE,
       }),
       this.prisma.permissionActionLog.count({ where }),
@@ -74,7 +75,7 @@ export class PermissionLogRepository extends PrismaRepository {
       }),
       this.prisma.permissionActionLog.findMany({
         take: 10,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         include: PERMISSION_LOG_RECENT_INCLUDE,
       }),
     ])
@@ -99,7 +100,7 @@ export class PermissionLogRepository extends PrismaRepository {
   listForPermission(permissionId: string, take: number) {
     return this.prisma.permissionActionLog.findMany({
       where: { permissionId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
       take,
       include: PERMISSION_LOG_TIMELINE_INCLUDE,
     })
@@ -108,7 +109,7 @@ export class PermissionLogRepository extends PrismaRepository {
   listForUser(userId: string, take: number) {
     return this.prisma.permissionActionLog.findMany({
       where: { userId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
       take,
       include: PERMISSION_LOG_USER_ACTIVITY_INCLUDE,
     })
@@ -117,7 +118,7 @@ export class PermissionLogRepository extends PrismaRepository {
   listForExport(filter: PermissionLogFilter) {
     return this.prisma.permissionActionLog.findMany({
       where: permissionLogListWhere(filter),
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
       include: PERMISSION_LOG_LIST_INCLUDE,
     })
   }

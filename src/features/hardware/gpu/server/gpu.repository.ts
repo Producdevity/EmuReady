@@ -72,8 +72,8 @@ export class GpuRepository extends PrismaWriteRepository<GpuWriteContext> {
         where: query.where,
         select: GPU_DETAIL_SELECT,
         orderBy: query.orderBy,
-        take: query.pagination.limit,
-        skip: query.pagination.offset,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
       }),
       this.prisma.gpu.count({ where: query.where }),
     ])
@@ -92,8 +92,8 @@ export class GpuRepository extends PrismaWriteRepository<GpuWriteContext> {
         where: query.where,
         select: GPU_MOBILE_LIST_SELECT,
         orderBy: query.orderBy,
-        take: query.pagination.limit,
-        skip: query.pagination.offset,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
       }),
       this.prisma.gpu.count({ where: query.where }),
     ])

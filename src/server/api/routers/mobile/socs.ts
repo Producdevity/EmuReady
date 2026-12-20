@@ -3,17 +3,11 @@ import { GetSoCsSchema, GetSoCByIdSchema, MobileSoCsOutputSchema, SoCSchema } fr
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 
 export const mobileSocsRouter = createMobileTRPCRouter({
-  /**
-   * Get SoCs with search, filtering, and pagination
-   */
   get: mobilePublicProcedure
     .input(GetSoCsSchema)
     .output(MobileSoCsOutputSchema)
     .query(({ ctx, input }) => createSocSearchService(ctx.prisma).list(input)),
 
-  /**
-   * Get SoC by ID
-   */
   getById: mobilePublicProcedure
     .input(GetSoCByIdSchema)
     .output(SoCSchema)

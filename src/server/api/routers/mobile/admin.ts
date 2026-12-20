@@ -109,9 +109,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
     .input(MobileAdminGetPendingGamesSchema)
     .query(({ ctx, input }) => createGameModerationService(ctx.prisma).reviewQueue(input)),
 
-  /**
-   * Approve a game
-   */
   approveGame: mobileApproveGamesProcedure
     .input(MobileAdminApproveGameSchema)
     .mutation(({ ctx, input }) =>
@@ -121,9 +118,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }),
     ),
 
-  /**
-   * Reject a game
-   */
   rejectGame: mobileApproveGamesProcedure
     .input(MobileAdminRejectGameSchema)
     .mutation(({ ctx, input }) =>

@@ -14,7 +14,7 @@ export class SystemsRepository extends BaseRepository {
     withApprovedGames: {
       games: {
         where: { status: ApprovalStatus.APPROVED },
-        orderBy: { title: 'asc' as const },
+        orderBy: { title: Prisma.SortOrder.asc },
         select: {
           id: true,
           title: true,

@@ -2,7 +2,8 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { type Prisma } from '@orm/client'
+import { type ResolvedPagination } from '@/server/utils/pagination'
+import { Prisma } from '@orm/client'
 import {
   ASSIGNABLE_USER_SELECT,
   BADGE_ACTIVATION_SELECT,
@@ -19,13 +20,13 @@ import {
   USER_BADGE_OF_USER_INCLUDE,
   USER_BADGE_OWNER_SELECT,
   type BadgeListFilter,
+  type BadgeSortField,
 } from './persistence/badge.prisma'
 
 export interface BadgeListQuery extends BadgeListFilter {
-  sortField: 'name' | 'createdAt' | 'updatedAt'
+  sortField: BadgeSortField
   sortDirection: Prisma.SortOrder
-  take: number
-  skip: number
+  pagination: ResolvedPagination
 }
 
 export class BadgeRepository extends PrismaRepository {
@@ -40,8 +41,8 @@ export class BadgeRepository extends PrismaRepository {
         where,
         include: BADGE_WITH_CREATOR_INCLUDE,
         orderBy: badgeListOrderBy(query.sortField, query.sortDirection),
-        take: query.take,
-        skip: query.skip,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
       }),
       this.prisma.badge.count({ where }),
     ])
@@ -124,7 +125,7 @@ export class BadgeRepository extends PrismaRepository {
     return this.prisma.userBadge.findMany({
       where: { userId, badge: { isActive: true } },
       include: USER_BADGE_OF_USER_INCLUDE,
-      orderBy: { assignedAt: 'desc' },
+      orderBy: { assignedAt: Prisma.SortOrder.desc },
     })
   }
 

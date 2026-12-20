@@ -1,5 +1,6 @@
 import { ResourceError } from '@/lib/errors'
 import { getTrustLevel } from '@/lib/trust/config'
+import { type RoleHolder } from '@/server/auth/actor'
 import { type Role, type PrismaClient } from '@orm/client'
 import {
   canSeeVotingActivity,
@@ -9,12 +10,6 @@ import {
 } from './profile-access.service'
 import { UserSummaryRepository } from './user-summary.repository'
 import { UserRepository } from './user.repository'
-
-interface Viewer {
-  id: string
-  role: Role
-  showNsfw: boolean
-}
 
 type CheckProfileAccess = (
   userId: string,
@@ -46,7 +41,7 @@ export class UserSummaryService {
     }
   }
 
-  async profile(userId: string, viewer: Viewer) {
+  async profile(userId: string, viewer: RoleHolder & { showNsfw: boolean }) {
     const access = await this.checkAccess(userId, {
       currentUserId: viewer.id,
       currentUserRole: viewer.role,

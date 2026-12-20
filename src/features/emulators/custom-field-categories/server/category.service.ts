@@ -5,13 +5,11 @@ import {
   type UpdateCustomFieldCategoryOrderSchema,
   type UpdateCustomFieldCategorySchema,
 } from '@/schemas/customFieldCategory'
+import { type RoleHolder } from '@/server/auth/actor'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { canManageEmulator } from '@/server/policies/emulator-management.policy'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
-import { type Role } from '@orm/client'
 import { CustomFieldCategoryRepository } from './category.repository'
-
-type Manager = { id: string; role: Role }
 
 class CustomFieldCategoryService {
   constructor(
@@ -29,7 +27,7 @@ class CustomFieldCategoryService {
     return category
   }
 
-  async create(manager: Manager, input: z.output<typeof CreateCustomFieldCategorySchema>) {
+  async create(manager: RoleHolder, input: z.output<typeof CreateCustomFieldCategorySchema>) {
     await this.assertCanManage(manager, input.emulatorId)
 
     if (await this.repository.findIdByName(input.emulatorId, input.name)) {
@@ -43,7 +41,7 @@ class CustomFieldCategoryService {
     })
   }
 
-  async update(manager: Manager, input: z.output<typeof UpdateCustomFieldCategorySchema>) {
+  async update(manager: RoleHolder, input: z.output<typeof UpdateCustomFieldCategorySchema>) {
     const category = await this.repository.findIdentity(input.id)
     if (!category) return AppError.notFound('Category')
 
@@ -62,7 +60,7 @@ class CustomFieldCategoryService {
     })
   }
 
-  async delete(manager: Manager, id: string) {
+  async delete(manager: RoleHolder, id: string) {
     const category = await this.repository.findIdentity(id)
     if (!category) return AppError.notFound('Category')
 
@@ -71,7 +69,7 @@ class CustomFieldCategoryService {
     return this.repository.delete(id)
   }
 
-  async reorder(manager: Manager, input: z.output<typeof UpdateCustomFieldCategoryOrderSchema>) {
+  async reorder(manager: RoleHolder, input: z.output<typeof UpdateCustomFieldCategoryOrderSchema>) {
     const first = input[0]
     if (!first) return AppError.badRequest('No categories provided for reordering')
 
@@ -84,7 +82,7 @@ class CustomFieldCategoryService {
     return { success: true }
   }
 
-  private async assertCanManage(manager: Manager, emulatorId: string) {
+  private async assertCanManage(manager: RoleHolder, emulatorId: string) {
     if (!(await canManageEmulator(manager, emulatorId, this.developers))) {
       return ResourceError.customField.canOnlyManageVerified()
     }

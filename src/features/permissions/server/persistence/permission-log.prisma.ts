@@ -1,4 +1,6 @@
-import { type PermissionActionType, type Prisma, type Role } from '@orm/client'
+import { type z } from 'zod'
+import { type GetPermissionLogsSchema } from '@/schemas/permission'
+import { type Prisma } from '@orm/client'
 
 const ACTOR_SELECT = { id: true, name: true, email: true } as const
 
@@ -27,14 +29,14 @@ export const PERMISSION_LOG_USER_ACTIVITY_INCLUDE = {
   permission: { select: { id: true, key: true, label: true } },
 } satisfies Prisma.PermissionActionLogInclude
 
-export interface PermissionLogFilter {
-  userId?: string
-  action?: PermissionActionType
-  targetRole?: Role
-  permissionId?: string
-  dateFrom?: string
-  dateTo?: string
-}
+type PermissionLogsInput = z.output<typeof GetPermissionLogsSchema>
+
+export type PermissionLogFilter = Pick<
+  PermissionLogsInput,
+  'userId' | 'action' | 'targetRole' | 'permissionId' | 'dateFrom' | 'dateTo'
+>
+
+export type PermissionLogSortField = NonNullable<PermissionLogsInput['sortField']>
 
 export function permissionLogListWhere(
   filter: PermissionLogFilter,
@@ -57,7 +59,7 @@ export function permissionLogListWhere(
 }
 
 export function permissionLogListOrderBy(
-  sortField: 'createdAt' | 'action' | 'userId' | 'targetRole',
+  sortField: PermissionLogSortField,
   sortDirection: Prisma.SortOrder,
 ): Prisma.PermissionActionLogOrderByWithRelationInput {
   return { [sortField]: sortDirection }

@@ -1,9 +1,10 @@
 import { type z } from 'zod'
-import { type UpdateGameSchema } from '@/schemas/game'
+import { type GetPendingGamesSchema, type UpdateGameSchema } from '@/schemas/game'
 import {
   PrismaWriteRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { type ResolvedPagination } from '@/server/utils/pagination'
 import { normalizeString } from '@/utils/text'
 import { ApprovalStatus, type Prisma } from '@orm/client'
 import { translateGameWriteError, type GameWriteContext } from './persistence/game-catalog.errors'
@@ -26,14 +27,15 @@ import {
   type GameTitleIdentity,
 } from './persistence/game-catalog.prisma'
 
-type GameUpdate = Omit<z.output<typeof UpdateGameSchema>, 'id'>
+export type GameUpdate = Omit<z.output<typeof UpdateGameSchema>, 'id'>
 
-export interface PendingGamesQuery {
-  search: string | undefined
-  sortField: string
-  sortDirection: 'asc' | 'desc'
-  skip: number
-  take: number
+type PendingGamesInput = z.output<typeof GetPendingGamesSchema>
+
+export type PendingGamesQuery = Pick<
+  PendingGamesInput,
+  'search' | 'sortField' | 'sortDirection'
+> & {
+  pagination: ResolvedPagination
 }
 
 export class GameCatalogRepository extends PrismaWriteRepository<GameWriteContext> {
@@ -136,8 +138,8 @@ export class GameCatalogRepository extends PrismaWriteRepository<GameWriteContex
         where,
         select: PENDING_GAME_SELECT,
         orderBy: pendingGamesOrderBy(query.sortField, query.sortDirection),
-        skip: query.skip,
-        take: query.take,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
       }),
     ])
     return { games, total }

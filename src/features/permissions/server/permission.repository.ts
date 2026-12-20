@@ -2,7 +2,8 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { type PermissionActionType, type Prisma, type Role } from '@orm/client'
+import { type ResolvedPagination } from '@/server/utils/pagination'
+import { type PermissionActionType, type Prisma, type Role, type RolePermission } from '@orm/client'
 import {
   PERMISSION_DETAIL_INCLUDE,
   PERMISSION_LIST_INCLUDE,
@@ -16,14 +17,14 @@ import {
   permissionListOrderBy,
   permissionListWhere,
   type PermissionListFilter,
+  type PermissionSortField,
 } from './persistence/permission.prisma'
 
 export interface PermissionListQuery {
   filter: PermissionListFilter
-  sortField: 'label' | 'key' | 'category' | 'createdAt' | 'updatedAt'
+  sortField: PermissionSortField
   sortDirection: Prisma.SortOrder
-  take: number
-  skip: number
+  pagination: ResolvedPagination
 }
 
 export interface PermissionActionEntry {
@@ -34,10 +35,7 @@ export interface PermissionActionEntry {
   metadata: Prisma.InputJsonValue
 }
 
-export type RoleAssignment = {
-  role: Role
-  permissionId: string
-}
+export type RoleAssignment = Pick<RolePermission, 'role' | 'permissionId'>
 
 export interface RolePermissionReplacement {
   role: Role
@@ -57,8 +55,8 @@ export class PermissionRepository extends PrismaRepository {
       this.prisma.permission.findMany({
         where,
         orderBy: permissionListOrderBy(query.sortField, query.sortDirection),
-        skip: query.skip,
-        take: query.take,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
         include: PERMISSION_LIST_INCLUDE,
       }),
       this.prisma.permission.count({ where }),
@@ -150,11 +148,6 @@ export class PermissionRepository extends PrismaRepository {
 
   async deleteAssignment(assignment: RoleAssignment) {
     await this.prisma.rolePermission.delete({ where: { role_permissionId: assignment } })
-  }
-
-  async deleteAssignmentIfExists(assignment: RoleAssignment) {
-    const { count } = await this.prisma.rolePermission.deleteMany({ where: assignment })
-    return count > 0
   }
 
   replaceRoleAssignments(replacement: RolePermissionReplacement) {

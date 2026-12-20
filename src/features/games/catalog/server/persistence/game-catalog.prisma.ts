@@ -1,8 +1,6 @@
 import { buildOrderBy } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
-import { ApprovalStatus, type Prisma } from '@orm/client'
-
-type SortDirection = 'asc' | 'desc'
+import { ApprovalStatus, Prisma, type Game } from '@orm/client'
 
 export const GAME_UPDATE_SELECT = {
   id: true,
@@ -68,7 +66,7 @@ export const PENDING_GAME_SELECT = {
 
 export const SYSTEM_NAME_SELECT = { id: true, name: true } satisfies Prisma.SystemSelect
 
-export type GameTitleIdentity = { title: string; systemId: string }
+export type GameTitleIdentity = Pick<Game, 'title' | 'systemId'>
 
 // Reads the id out of metadata.tgdbId as well, for games stored before tgdbGameId existed.
 export function gamesByTgdbIdsWhere(tgdbGameIds: number[]): Prisma.GameWhereInput {
@@ -112,7 +110,7 @@ export function pendingGamesWhere(search: string | undefined): Prisma.GameWhereI
   return { status: ApprovalStatus.PENDING, ...(searchConditions ? { OR: searchConditions } : {}) }
 }
 
-export function pendingGamesOrderBy(sortField: string, sortDirection: SortDirection) {
+export function pendingGamesOrderBy(sortField?: string, sortDirection?: Prisma.SortOrder) {
   return buildOrderBy<Prisma.GameOrderByWithRelationInput>(
     {
       title: (direction) => ({ title: direction }),
@@ -121,6 +119,6 @@ export function pendingGamesOrderBy(sortField: string, sortDirection: SortDirect
     },
     sortField,
     sortDirection,
-    { submittedAt: 'desc' },
+    { submittedAt: Prisma.SortOrder.desc },
   )
 }

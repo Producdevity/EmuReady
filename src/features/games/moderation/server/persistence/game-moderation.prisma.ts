@@ -1,5 +1,5 @@
 import { buildSearchFilter } from '@/server/utils/query-builders'
-import { ApprovalStatus, type Prisma } from '@orm'
+import { ApprovalStatus, Prisma } from '@orm'
 
 export const GAME_MODERATION_SELECT = {
   id: true,
@@ -25,7 +25,7 @@ export const GAME_REVIEW_QUEUE_SELECT = {
 } satisfies Prisma.GameSelect
 
 export const GAME_REVIEW_QUEUE_ORDER = {
-  submittedAt: 'desc',
+  submittedAt: Prisma.SortOrder.desc,
 } satisfies Prisma.GameOrderByWithRelationInput
 
 export function gameReviewQueueWhere(search: string | undefined): Prisma.GameWhereInput {

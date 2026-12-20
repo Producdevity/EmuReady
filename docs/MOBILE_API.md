@@ -26,7 +26,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 1. **validateToken**
 - **Method**: GET
 - **Path**: `/auth.validateToken`
-- **Description**: Validate JWT token
+- **Description**: validateToken - auth
 - **Tags**: auth
 
 
@@ -229,35 +229,35 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 30. **stats**
 - **Method**: GET
 - **Path**: `/general.stats`
-- **Description**: Get app statistics
+- **Description**: stats - general
 - **Tags**: general
 
 
 #### 31. **systems**
 - **Method**: GET
 - **Path**: `/general.systems`
-- **Description**: Get all systems
+- **Description**: systems - general
 - **Tags**: general
 
 
 #### 32. **performanceScales**
 - **Method**: GET
 - **Path**: `/general.performanceScales`
-- **Description**: Get performance scales
+- **Description**: performanceScales - general
 - **Tags**: general
 
 
 #### 33. **searchSuggestions**
 - **Method**: GET
 - **Path**: `/general.searchSuggestions`
-- **Description**: Get search suggestions
+- **Description**: searchSuggestions - general
 - **Tags**: general
 
 
 #### 34. **trustLevels**
 - **Method**: GET
 - **Path**: `/general.trustLevels`
-- **Description**: Get trust levels (for mobile trust system integration)
+- **Description**: trustLevels - general
 - **Tags**: general
 
 
@@ -292,7 +292,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 39. **get**
 - **Method**: GET
 - **Path**: `/listings.get`
-- **Description**: Get listings with pagination and filtering
+- **Description**: get - listings
 - **Tags**: listings
 
 
@@ -306,7 +306,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 41. **featured**
 - **Method**: GET
 - **Path**: `/listings.featured`
-- **Description**: Get featured listings
+- **Description**: featured - listings
 - **Tags**: listings
 
 
@@ -327,7 +327,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 44. **byId**
 - **Method**: GET
 - **Path**: `/listings.byId`
-- **Description**: Get listing by ID
+- **Description**: byId - listings
 - **Tags**: listings
 
 
@@ -453,14 +453,14 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 62. **get**
 - **Method**: GET
 - **Path**: `/socs.get`
-- **Description**: Get SoCs with search, filtering, and pagination
+- **Description**: get - socs
 - **Tags**: socs
 
 
 #### 63. **getById**
 - **Method**: GET
 - **Path**: `/socs.getById`
-- **Description**: Get SoC by ID
+- **Description**: getById - socs
 - **Tags**: socs
 
 
@@ -502,7 +502,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 69. **userInfo**
 - **Method**: GET
 - **Path**: `/trust.userInfo`
-- **Description**: Get trust info for a specific user (public)
+- **Description**: userInfo - trust
 - **Tags**: trust
 
 
@@ -520,7 +520,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 1. **getSession**
 - **Method**: GET
 - **Path**: `/auth.getSession`
-- **Description**: Get current user session info
+- **Description**: getSession - auth
 - **Tags**: auth
 
 - **Authentication**: Bearer token required
@@ -528,7 +528,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 2. **updateProfile**
 - **Method**: POST
 - **Path**: `/auth.updateProfile`
-- **Description**: Update mobile profile
+- **Description**: updateProfile - auth
 - **Tags**: auth
 - **Request Body**: JSON object required
 - **Content-Type**: application/json
@@ -537,7 +537,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 3. **deleteAccount**
 - **Method**: POST
 - **Path**: `/auth.deleteAccount`
-- **Description**: Delete account
+- **Description**: deleteAccount - auth
 - **Tags**: auth
 - **Request Body**: JSON object required
 - **Content-Type**: application/json
@@ -563,7 +563,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 6. **byUser**
 - **Method**: GET
 - **Path**: `/listings.byUser`
-- **Description**: Get user listings
+- **Description**: byUser - listings
 - **Tags**: listings
 
 - **Authentication**: Bearer token required
@@ -571,7 +571,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 7. **create**
 - **Method**: POST
 - **Path**: `/listings.create`
-- **Description**: Create a new listing
+- **Description**: create - listings
 - **Tags**: listings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json
@@ -607,7 +607,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 11. **userVote**
 - **Method**: GET
 - **Path**: `/listings.userVote`
-- **Description**: Get user's vote on a listing
+- **Description**: userVote - listings
 - **Tags**: listings
 
 - **Authentication**: Bearer token required
@@ -615,7 +615,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 12. **createComment**
 - **Method**: POST
 - **Path**: `/listings.createComment`
-- **Description**: Create a comment
+- **Description**: createComment - listings
 - **Tags**: listings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json
@@ -624,7 +624,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 13. **updateComment**
 - **Method**: POST
 - **Path**: `/listings.updateComment`
-- **Description**: Update a comment
+- **Description**: updateComment - listings
 - **Tags**: listings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json
@@ -633,7 +633,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 14. **deleteComment**
 - **Method**: POST
 - **Path**: `/listings.deleteComment`
-- **Description**: Delete a comment
+- **Description**: deleteComment - listings
 - **Tags**: listings
 - **Request Body**: JSON object required
 - **Content-Type**: application/json
@@ -651,7 +651,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 16. **getUserCommentVotes**
 - **Method**: GET
 - **Path**: `/listings.getUserCommentVotes`
-- **Description**: Get user votes for multiple comments
+- **Description**: getUserCommentVotes - listings
 - **Tags**: listings
 
 - **Authentication**: Bearer token required
@@ -981,7 +981,7 @@ Protected endpoints require Bearer token authentication using Clerk JWT. Public 
 #### 54. **myInfo**
 - **Method**: GET
 - **Path**: `/trust.myInfo`
-- **Description**: Get current user's trust score and level
+- **Description**: myInfo - trust
 - **Tags**: trust
 
 - **Authentication**: Bearer token required

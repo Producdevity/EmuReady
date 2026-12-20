@@ -23,7 +23,7 @@ import { withTrustScoreTransaction } from '@/server/services/trust-score-transac
 import { liftActiveUserBan } from '@/server/services/user-ban-lift.service'
 import { canBanUser, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
-import { AuditAction, AuditEntityType, Role } from '@orm/client'
+import { Prisma, AuditAction, AuditEntityType, Role } from '@orm/client'
 
 export const userBansRouter = createTRPCRouter({
   stats: permissionProcedure(PERMISSIONS.VIEW_STATISTICS).query(async ({ ctx }) => {
@@ -48,7 +48,7 @@ export const userBansRouter = createTRPCRouter({
       search: input?.search,
       isActive: input?.isActive,
       sortField: input?.sortField || 'createdAt',
-      sortDirection: input?.sortDirection || 'desc',
+      sortDirection: input?.sortDirection || Prisma.SortOrder.desc,
     })
   }),
 

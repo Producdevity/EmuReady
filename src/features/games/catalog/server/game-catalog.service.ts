@@ -22,22 +22,16 @@ import {
 import { assertCanEditOwnPendingGame } from '@/server/policies/game-edit.policy'
 import { assertGameImageUrlsAllowed } from '@/server/policies/game-image-url.policy'
 import { gameStatsCache } from '@/server/utils/cache'
-import { paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { SpamCheckService } from '@/server/utils/spam-check'
 import { submissionBalance } from '@/server/utils/submission-balance'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { normalizeString } from '@/utils/text'
 import { ApprovalStatus, Role, type PrismaClient } from '@orm/client'
-import { GameCatalogRepository } from './game-catalog.repository'
+import { GameCatalogRepository, type GameUpdate } from './game-catalog.repository'
 import { type GameNameLookupViewer } from './persistence/game-catalog.prisma'
 
-type GameUpdate = Omit<z.output<typeof UpdateGameSchema>, 'id'>
-
-type ExistingGame = {
-  title: string
-  systemId: string
-  system: { name: string }
-}
+type ExistingGame = NonNullable<Awaited<ReturnType<GameCatalogRepository['findForUpdate']>>>
 
 function nameLookupViewer(actor: Actor): GameNameLookupViewer {
   if (actor.type === 'anonymous') return { scope: 'approved' }
@@ -234,28 +228,15 @@ export class GameCatalogService {
   }
 
   async listPending(input: z.output<typeof GetPendingGamesSchema>) {
-    const {
-      search,
-      limit = 20,
-      offset = 0,
-      page,
-      sortField = 'submittedAt',
-      sortDirection = 'desc',
-    } = input ?? {}
-
-    const skip = page ? (page - 1) * limit : offset
+    const pagination = resolvePagination(input)
     const { games, total } = await this.repository.listPending({
-      search,
-      sortField,
-      sortDirection,
-      skip,
-      take: limit,
+      search: input.search,
+      sortField: input.sortField,
+      sortDirection: input.sortDirection,
+      pagination,
     })
 
-    return {
-      games,
-      pagination: paginate({ total, page: page ?? Math.floor(skip / limit) + 1, limit }),
-    }
+    return { games, pagination: paginationResult(total, pagination) }
   }
 
   private async applyUpdate(id: string, data: GameUpdate, existing: ExistingGame) {

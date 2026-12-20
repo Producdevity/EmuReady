@@ -11,10 +11,14 @@ import {
   userBansWhere,
 } from '@/server/persistence/user-bans.prisma'
 import { logAudit } from '@/server/services/audit.service'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
+import {
+  paginationResult,
+  resolvePagination,
+  type ResolvedPagination,
+} from '@/server/utils/pagination'
 import { canBanUser } from '@/utils/permission-system'
+import { Prisma, type Role, type UserBan } from '@orm/client'
 import { BaseRepository } from './base.repository'
-import type { Prisma, Role, UserBan } from '@orm/client'
 
 type BanWithDetails = UserBan & {
   user: {
@@ -210,7 +214,7 @@ export class UserBansRepository extends BaseRepository {
         isActive: true,
         OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
     })
   }
 
@@ -220,17 +224,15 @@ export class UserBansRepository extends BaseRepository {
     search?: string
     isActive?: boolean
     sortField?: string
-    sortDirection?: 'asc' | 'desc'
+    sortDirection?: Prisma.SortOrder
   }) {
     const {
-      page = 1,
-      limit = 20,
       search,
       isActive,
       sortField = 'createdAt',
-      sortDirection = 'desc',
+      sortDirection = Prisma.SortOrder.desc,
     } = params
-    const actualOffset = calculateOffset({ page }, limit)
+    const pagination = resolvePagination(params)
 
     const where: Prisma.UserBanWhereInput = {}
 
@@ -240,18 +242,18 @@ export class UserBansRepository extends BaseRepository {
 
     if (search) {
       where.OR = [
-        { user: { name: { contains: search, mode: 'insensitive' } } },
-        { user: { email: { contains: search, mode: 'insensitive' } } },
-        { reason: { contains: search, mode: 'insensitive' } },
-        { notes: { contains: search, mode: 'insensitive' } },
+        { user: { name: { contains: search, mode: Prisma.QueryMode.insensitive } } },
+        { user: { email: { contains: search, mode: Prisma.QueryMode.insensitive } } },
+        { reason: { contains: search, mode: Prisma.QueryMode.insensitive } },
+        { notes: { contains: search, mode: Prisma.QueryMode.insensitive } },
       ]
     }
 
     const [bans, total] = await Promise.all([
       this.prisma.userBan.findMany({
         where,
-        skip: actualOffset,
-        take: limit,
+        skip: pagination.skip,
+        take: pagination.take,
         orderBy: { [sortField]: sortDirection },
         include: UserBansRepository.includes.default,
       }),
@@ -260,11 +262,11 @@ export class UserBansRepository extends BaseRepository {
 
     return {
       bans,
-      pagination: paginate({ total, page, limit }),
+      pagination: paginationResult(total, pagination),
     }
   }
 
-  async summaryPage(input: { isActive?: boolean; page: number; limit: number }) {
+  async summaryPage(input: { isActive?: boolean; pagination: ResolvedPagination }) {
     const where = userBansWhere(input.isActive)
     const [total, bans] = await Promise.all([
       this.prisma.userBan.count({ where }),
@@ -272,8 +274,8 @@ export class UserBansRepository extends BaseRepository {
         where,
         include: USER_BAN_SUMMARY_INCLUDE,
         orderBy: USER_BANS_NEWEST_FIRST,
-        skip: (input.page - 1) * input.limit,
-        take: input.limit,
+        skip: input.pagination.skip,
+        take: input.pagination.take,
       }),
     ])
     return { bans, total }
@@ -318,13 +320,13 @@ export class UserBansRepository extends BaseRepository {
       this.prisma.listingReport.findMany({
         where: { listing: { authorId } },
         include: AUTHOR_LISTING_REPORT_INCLUDE,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         take: USER_BAN_REPORTS_LIMIT,
       }),
       this.prisma.pcListingReport.findMany({
         where: { pcListing: { authorId } },
         include: AUTHOR_PC_LISTING_REPORT_INCLUDE,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         take: USER_BAN_REPORTS_LIMIT,
       }),
     ])

@@ -18,7 +18,7 @@ export const GetAllPermissionsSchema = z
     includeSystemOnly: z.boolean().optional(),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const CreatePermissionSchema = z.object({
   key: z
@@ -82,23 +82,13 @@ export const GetPermissionLogsSchema = z
     dateTo: z.iso.datetime().optional(),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const GetPermissionMatrixSchema = z
   .object({
     includeSystemPermissions: z.boolean().default(true),
   })
   .optional()
-
-export const BulkPermissionActionSchema = z.object({
-  action: z.enum(['assign', 'remove']),
-  rolePermissions: z.array(
-    z.object({
-      role: z.enum(Role),
-      permissionId: z.uuid(),
-    }),
-  ),
-})
 
 export const GetPermissionLogByIdSchema = z.object({
   id: z.uuid(),
