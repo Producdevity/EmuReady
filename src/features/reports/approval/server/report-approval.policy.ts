@@ -52,20 +52,13 @@ export function canReviewAnyReport(actor: ReviewActor): boolean {
 export type ReviewScope =
   { kind: 'all' } | { kind: 'emulators'; emulatorIds: string[] } | { kind: 'none' }
 
-/** The reports a reviewer may approve or reject with the `review` intent. */
-export async function reportReviewScope(
+export async function reviewableReportScope(
   actor: ReviewActor,
   verifiedDevelopers: Pick<VerifiedDeveloperRepository, 'emulatorIds'>,
 ): Promise<ReviewScope> {
   if (hasRolePermission(actor.role, Role.MODERATOR)) return { kind: 'all' }
   if (!actor.id || !hasRolePermission(actor.role, Role.DEVELOPER)) return { kind: 'none' }
   return { kind: 'emulators', emulatorIds: await verifiedDevelopers.emulatorIds(actor.id) }
-}
-
-/** The emulator filter for a review scope; `undefined` means every emulator. */
-export function reviewScopeEmulatorIds(scope: ReviewScope): string[] | undefined {
-  if (scope.kind === 'all') return undefined
-  return scope.kind === 'emulators' ? scope.emulatorIds : []
 }
 
 export function requiresEmulatorVerification(actor: ApprovalActor, intent: ApprovalIntent) {

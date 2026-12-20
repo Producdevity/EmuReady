@@ -1,7 +1,6 @@
 import { subDays, subHours } from 'date-fns'
 import {
-  reportReviewScope,
-  reviewScopeEmulatorIds,
+  reviewableReportScope,
   type ReviewScope,
 } from '@/features/reports/approval/server/report-approval.policy'
 import {
@@ -178,7 +177,7 @@ export class ActivityService {
     limit: number,
     viewer: ReportViewer,
   ): Promise<ActivityTypes.RecentListing[]> {
-    const scope = await reportReviewScope(viewer, this.verifiedDevelopers)
+    const scope = await reviewableReportScope(viewer, this.verifiedDevelopers)
     const whereClause: ReportWhere = { createdAt: { gte: this.getDateRange(timeRange) } }
 
     if (scope.kind === 'none') whereClause.status = ApprovalStatus.APPROVED
@@ -264,7 +263,7 @@ export class ActivityService {
     limit: number,
     viewer: ReportViewer,
   ): Promise<ActivityTypes.RecentComment[]> {
-    const scope = await reportReviewScope(viewer, this.verifiedDevelopers)
+    const scope = await reviewableReportScope(viewer, this.verifiedDevelopers)
     if (scope.kind === 'emulators' && scope.emulatorIds.length === 0) return []
 
     const whereClause: Prisma.CommentWhereInput = {
@@ -418,7 +417,7 @@ export class ActivityService {
   async getCriticalActions(viewer: ReportViewer): Promise<ActivityTypes.PendingApproval[]> {
     const [games, reports] = await Promise.all([
       roleIncludesRole(viewer.role, Role.MODERATOR) ? this.pendingGames() : [],
-      this.pendingReports(await reportReviewScope(viewer, this.verifiedDevelopers)),
+      this.pendingReports(await reviewableReportScope(viewer, this.verifiedDevelopers)),
     ])
     return [...games, ...reports]
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
@@ -448,12 +447,11 @@ export class ActivityService {
   }
 
   private async pendingReports(scope: ReviewScope): Promise<ActivityTypes.PendingApproval[]> {
-    const emulatorIds = reviewScopeEmulatorIds(scope)
-    if (emulatorIds?.length === 0) return []
+    if (scope.kind === 'none') return []
 
     const where: ReportWhere = {
       status: ApprovalStatus.PENDING,
-      ...(emulatorIds && { emulatorId: { in: emulatorIds } }),
+      ...(scope.kind === 'emulators' && { emulatorId: { in: scope.emulatorIds } }),
     }
     const query = {
       where,

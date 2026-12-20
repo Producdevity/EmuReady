@@ -11,11 +11,7 @@ import { REVIEW_RISK_FILTERS, type ReviewRiskFilter } from '@/schemas/submission
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { paginate } from '@/server/utils/pagination'
 import { ApprovalStatus, type PrismaClient, type Role } from '@orm/client'
-import {
-  reportReviewScope,
-  reviewScopeEmulatorIds,
-  type ApprovalActor,
-} from './report-approval.policy'
+import { reviewableReportScope, type ApprovalActor } from './report-approval.policy'
 import { createReportApprovalService, type ReportApprovalService } from './report-approval.service'
 import { type PendingFilters, ReportReviewRepository } from './report-review.repository'
 
@@ -121,13 +117,15 @@ export class ReportReviewService {
       candidates: (filters: PendingFilters) => Promise<Candidate[]>
     },
   ) {
+    const scope = await reviewableReportScope(reviewer, this.verifiedDevelopers)
+    if (scope.kind === 'none') {
+      return { items: [], pagination: paginate({ total: 0, page: query.page, limit: query.limit }) }
+    }
     const filters: PendingFilters = {
       search: query.search,
       sortField: query.sortField,
       sortDirection: query.sortDirection,
-      emulatorIds: reviewScopeEmulatorIds(
-        await reportReviewScope(reviewer, this.verifiedDevelopers),
-      ),
+      emulatorIds: scope.kind === 'emulators' ? scope.emulatorIds : undefined,
     }
 
     if (query.riskFilter === REVIEW_RISK_FILTERS.RISKY) {

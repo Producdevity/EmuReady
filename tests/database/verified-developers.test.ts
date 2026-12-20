@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { reportReviewScope } from '@/features/reports/approval/server/report-approval.policy'
+import { reviewableReportScope } from '@/features/reports/approval/server/report-approval.policy'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { ActivityService } from '@/server/services/activity.service'
 import { createVerifiedDeveloperService } from '@/server/services/verified-developer.service'
@@ -167,12 +167,12 @@ describe('report review scope', () => {
   it('gives moderators every report and developers their verified emulators only', async () => {
     const verifiedOnly = { kind: 'emulators', emulatorIds: [verified.emulator.id] }
 
-    expect(await reportReviewScope(viewer(admin), repository)).toEqual({ kind: 'all' })
-    expect(await reportReviewScope(viewer(developer), repository)).toEqual(verifiedOnly)
+    expect(await reviewableReportScope(viewer(admin), repository)).toEqual({ kind: 'all' })
+    expect(await reviewableReportScope(viewer(developer), repository)).toEqual(verifiedOnly)
     expect(
-      await reportReviewScope(viewer(developer, [PERMISSIONS.APPROVE_LISTINGS]), repository),
+      await reviewableReportScope(viewer(developer, [PERMISSIONS.APPROVE_LISTINGS]), repository),
     ).toEqual(verifiedOnly)
-    expect(await reportReviewScope(viewer(member), repository)).toEqual({ kind: 'none' })
+    expect(await reviewableReportScope(viewer(member), repository)).toEqual({ kind: 'none' })
   })
 })
 

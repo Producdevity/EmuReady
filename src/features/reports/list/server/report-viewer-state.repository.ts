@@ -43,7 +43,6 @@ export class ReportViewerStateRepository extends PrismaRepository {
     }))
   }
 
-  /** Active bans of the given authors, for viewers who may see banned authors. */
   async bannedAuthorIds(authorIds: readonly (string | null)[]): Promise<Set<string>> {
     const ids = [...new Set(authorIds.filter((id) => id !== null))]
     if (ids.length === 0) return new Set()
