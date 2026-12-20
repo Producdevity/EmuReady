@@ -25,9 +25,6 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
     new VerifiedDeveloperRepository(ctx.prisma).emulators(ctx.session.user.id),
   ),
 
-  /**
-   * Check if a user is a verified developer for an emulator
-   */
   isVerifiedDeveloper: mobileProtectedProcedure
     .input(IsVerifiedDeveloperSchema)
     .query(({ ctx, input }) =>
