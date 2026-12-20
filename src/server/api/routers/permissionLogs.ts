@@ -1,4 +1,4 @@
-import { AppError } from '@/lib/errors'
+import { createPermissionLogService } from '@/features/permissions/server/permission-log.service'
 import {
   GetPermissionLogsSchema,
   GetPermissionLogByIdSchema,
@@ -7,255 +7,36 @@ import {
   ExportPermissionLogsSchema,
 } from '@/schemas/permission'
 import { createTRPCRouter, permissionProcedure } from '@/server/api/trpc'
-import { paginate } from '@/server/utils/pagination'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ms } from '@/utils/time'
+
+const viewPermissionLogsProcedure = permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS)
 
 export const permissionLogsRouter = createTRPCRouter({
-  get: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS)
+  get: viewPermissionLogsProcedure
     .input(GetPermissionLogsSchema)
-    .query(async ({ ctx, input }) => {
-      const {
-        userId,
-        action,
-        targetRole,
-        permissionId,
-        sortField = 'createdAt',
-        sortDirection = 'desc',
-        page = 1,
-        limit = 20,
-        dateFrom,
-        dateTo,
-      } = input || {}
+    .query(({ ctx, input }) => createPermissionLogService(ctx.prisma).list(input)),
 
-      const offset = (page - 1) * limit
+  stats: viewPermissionLogsProcedure.query(({ ctx }) =>
+    createPermissionLogService(ctx.prisma).stats(),
+  ),
 
-      const where: Record<string, unknown> = {}
-
-      if (userId) where.userId = userId
-      if (action) where.action = action
-      if (targetRole) where.targetRole = targetRole
-      if (permissionId) where.permissionId = permissionId
-
-      if (dateFrom || dateTo) {
-        where.createdAt = {
-          ...(dateFrom && { gte: new Date(dateFrom) }),
-          ...(dateTo && { lte: new Date(dateTo) }),
-        }
-      }
-
-      const [logs, total] = await Promise.all([
-        ctx.prisma.permissionActionLog.findMany({
-          where,
-          orderBy: { [sortField]: sortDirection },
-          skip: offset,
-          take: limit,
-          include: {
-            user: { select: { id: true, name: true, email: true, role: true } },
-            permission: {
-              select: { id: true, key: true, label: true, category: true },
-            },
-          },
-        }),
-        ctx.prisma.permissionActionLog.count({ where }),
-      ])
-
-      return {
-        logs,
-        pagination: paginate({ total: total, page, limit: limit }),
-      }
-    }),
-
-  stats: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS).query(async ({ ctx }) => {
-    const now = new Date()
-    const last24Hours = new Date(now.getTime() - ms.days(1))
-    const last7Days = new Date(now.getTime() - ms.days(7))
-    const last30Days = new Date(now.getTime() - ms.days(30))
-
-    const [
-      totalLogs,
-      logsLast24h,
-      logsLast7d,
-      logsLast30d,
-      actionBreakdown,
-      roleBreakdown,
-      recentActivity,
-    ] = await Promise.all([
-      ctx.prisma.permissionActionLog.count(),
-
-      ctx.prisma.permissionActionLog.count({
-        where: { createdAt: { gte: last24Hours } },
-      }),
-
-      ctx.prisma.permissionActionLog.count({
-        where: { createdAt: { gte: last7Days } },
-      }),
-
-      ctx.prisma.permissionActionLog.count({
-        where: { createdAt: { gte: last30Days } },
-      }),
-
-      ctx.prisma.permissionActionLog.groupBy({
-        by: ['action'],
-        _count: { id: true },
-        where: { createdAt: { gte: last30Days } },
-      }),
-
-      ctx.prisma.permissionActionLog.groupBy({
-        by: ['targetRole'],
-        _count: { id: true },
-        where: { targetRole: { not: null }, createdAt: { gte: last30Days } },
-      }),
-
-      ctx.prisma.permissionActionLog.findMany({
-        take: 10,
-        orderBy: { createdAt: 'desc' },
-        include: {
-          user: { select: { id: true, name: true, email: true } },
-          permission: { select: { key: true, label: true } },
-        },
-      }),
-    ])
-
-    return {
-      summary: {
-        totalLogs,
-        logsLast24h,
-        logsLast7d,
-        logsLast30d,
-        changeRate24h: logsLast24h,
-        changeRate7d: logsLast7d - logsLast24h,
-        changeRate30d: logsLast30d - logsLast7d,
-      },
-      actionBreakdown: actionBreakdown.map((item) => ({
-        action: item.action,
-        count: item._count.id,
-      })),
-      roleBreakdown: roleBreakdown.map((item) => ({
-        role: item.targetRole,
-        count: item._count.id,
-      })),
-      recentActivity,
-    }
-  }),
-
-  byId: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS)
+  byId: viewPermissionLogsProcedure
     .input(GetPermissionLogByIdSchema)
-    .query(async ({ ctx, input }) => {
-      const log = await ctx.prisma.permissionActionLog.findUnique({
-        where: { id: input.id },
-        include: {
-          user: { select: { id: true, name: true, email: true, role: true } },
-          permission: {
-            select: {
-              id: true,
-              key: true,
-              label: true,
-              description: true,
-              category: true,
-            },
-          },
-        },
-      })
+    .query(({ ctx, input }) => createPermissionLogService(ctx.prisma).byId(input.id)),
 
-      return log || AppError.notFound('Permission log')
-    }),
-
-  timeline: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS)
+  timeline: viewPermissionLogsProcedure
     .input(GetPermissionTimelineSchema)
-    .query(
-      async ({ ctx, input }) =>
-        await ctx.prisma.permissionActionLog.findMany({
-          where: { permissionId: input.permissionId },
-          orderBy: { createdAt: 'desc' },
-          take: input.limit,
-          include: { user: { select: { id: true, name: true, email: true } } },
-        }),
+    .query(({ ctx, input }) =>
+      createPermissionLogService(ctx.prisma).timeline(input.permissionId, input.limit),
     ),
 
-  userActivity: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS)
+  userActivity: viewPermissionLogsProcedure
     .input(GetUserPermissionActivitySchema)
-    .query(
-      async ({ ctx, input }) =>
-        await ctx.prisma.permissionActionLog.findMany({
-          where: { userId: input.userId },
-          orderBy: { createdAt: 'desc' },
-          take: input.limit,
-          include: {
-            permission: { select: { id: true, key: true, label: true } },
-          },
-        }),
+    .query(({ ctx, input }) =>
+      createPermissionLogService(ctx.prisma).userActivity(input.userId, input.limit),
     ),
 
-  export: permissionProcedure(PERMISSIONS.VIEW_PERMISSION_LOGS)
+  export: viewPermissionLogsProcedure
     .input(ExportPermissionLogsSchema)
-    .query(async ({ ctx, input }) => {
-      const { format, dateFrom, dateTo, userId, action } = input
-
-      const where: Record<string, unknown> = {}
-
-      if (userId) where.userId = userId
-      if (action) where.action = action
-
-      if (dateFrom || dateTo) {
-        where.createdAt = {
-          ...(dateFrom && { gte: new Date(dateFrom) }),
-          ...(dateTo && { lte: new Date(dateTo) }),
-        }
-      }
-
-      const logs = await ctx.prisma.permissionActionLog.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        include: {
-          user: { select: { id: true, name: true, email: true, role: true } },
-          permission: {
-            select: { id: true, key: true, label: true, category: true },
-          },
-        },
-      })
-
-      if (format === 'json') {
-        return {
-          format: 'json',
-          data: logs,
-          generatedAt: new Date().toISOString(),
-          totalRecords: logs.length,
-        }
-      } else {
-        const headers = [
-          'Date',
-          'Action',
-          'User Name',
-          'User Email',
-          'User Role',
-          'Target Role',
-          'Permission Key',
-          'Permission Label',
-          'Permission Category',
-          'Metadata',
-        ]
-
-        const csvData = logs.map((log) => [
-          log.createdAt.toISOString(),
-          log.action,
-          log.user?.name || '',
-          log.user?.email || '',
-          log.user?.role || '',
-          log.targetRole || '',
-          log.permission?.key || '',
-          log.permission?.label || '',
-          log.permission?.category || '',
-          JSON.stringify(log.metadata || {}),
-        ])
-
-        return {
-          format: 'csv',
-          headers,
-          data: csvData,
-          generatedAt: new Date().toISOString(),
-          totalRecords: logs.length,
-        }
-      }
-    }),
+    .query(({ ctx, input }) => createPermissionLogService(ctx.prisma).export(input)),
 })
