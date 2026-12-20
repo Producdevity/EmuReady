@@ -313,29 +313,17 @@ for (const reportType of ['handheld', 'pc'] as const) {
       expect(run.transaction).not.toHaveBeenCalled()
     })
 
-    it('requires the explicit permission for mobile review', async () => {
+    it('refuses a review by a user who holds the approval permission without a developer role', async () => {
       const run = setup(reportType, ApprovalStatus.PENDING)
       await expect(
         run.service.changeStatus({
           ...run.input,
-          intent: 'permission-review',
+          intent: 'review',
           newStatus: ApprovalStatus.APPROVED,
-          actor: { id: 'user-1', role: Role.USER, permissions: [] },
+          actor: { id: 'user-1', role: Role.USER, permissions: [PERMISSIONS.APPROVE_LISTINGS] },
         }),
       ).rejects.toThrow()
       expect(run.transaction).not.toHaveBeenCalled()
-    })
-
-    it('preserves explicitly granted mobile moderation access', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      await run.service.changeStatus({
-        ...run.input,
-        intent: 'permission-review',
-        newStatus: ApprovalStatus.APPROVED,
-        actor: { id: 'user-1', role: Role.USER, permissions: [PERMISSIONS.APPROVE_LISTINGS] },
-      })
-      expect(run.verified).not.toHaveBeenCalled()
-      expect(run.contribution()).toBe(6)
     })
 
     it('de-duplicates bulk IDs and skips reports already processed', async () => {
