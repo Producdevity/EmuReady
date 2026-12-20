@@ -138,13 +138,7 @@ export const emulatorsRouter = createTRPCRouter({
         return ResourceError.emulator.requiresPermissionToDelete()
       }
 
-      const repository = new EmulatorsRepository(ctx.prisma)
-
-      const listingsCount = await repository.countHandheldListings(input.id)
-
-      if (listingsCount > 0) return ResourceError.emulator.inUse(listingsCount)
-
-      await repository.delete(input.id)
+      await new EmulatorsRepository(ctx.prisma).delete(input.id)
       return createMutationSuccess()
     }),
 

@@ -6,7 +6,6 @@ import {
   BulkGameApprovalResultSchema,
   BulkGameRejectionResultSchema,
 } from '@/features/games/moderation/shared/game-moderation.schemas'
-import { GAME_STATS_CACHE_KEY } from '@/features/games/server/game-stats-cache'
 import { AppError, ResourceError } from '@/lib/errors'
 import { EntityIdOutputSchema, MutationSuccessSchema } from '@/schemas/common'
 import {
@@ -55,7 +54,6 @@ import {
 import { createActorFromSession } from '@/server/auth/actor'
 import { canSeeAdultGames } from '@/server/policies/game-visibility.policy'
 import { GamesRepository } from '@/server/repositories/games.repository'
-import { gameStatsCache } from '@/server/utils/cache'
 import {
   findTitleIdForGameName,
   getBestTitleIdMatch,
@@ -92,17 +90,9 @@ export const gamesRouter = createTRPCRouter({
       return repository.list(filters)
     }),
 
-  stats: viewStatisticsProcedure.output(GameStatsOutputSchema).query(async ({ ctx }) => {
-    const cached = gameStatsCache.get(GAME_STATS_CACHE_KEY)
-    if (cached) return cached
-
-    const repository = new GamesRepository(ctx.prisma)
-    const stats = await repository.stats()
-
-    gameStatsCache.set(GAME_STATS_CACHE_KEY, stats)
-
-    return stats
-  }),
+  stats: viewStatisticsProcedure
+    .output(GameStatsOutputSchema)
+    .query(({ ctx }) => createGameCatalogService(ctx.prisma).stats()),
 
   byId: publicProcedure
     .input(GetGameByIdSchema)

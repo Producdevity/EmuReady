@@ -5,7 +5,7 @@ import {
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { normalizeString } from '@/utils/text'
-import { type Prisma } from '@orm/client'
+import { ApprovalStatus, type Prisma } from '@orm/client'
 import { translateGameWriteError, type GameWriteContext } from './persistence/game-catalog.errors'
 import {
   GAME_CONFLICT_SELECT,
@@ -108,6 +108,24 @@ export class GameCatalogRepository extends PrismaWriteRepository<GameWriteContex
     await this.executeWrite(() => this.prisma.game.delete({ where: { id } }), {
       action: 'delete',
     })
+  }
+
+  async submissionCounts(userId: string) {
+    const [gamesCount, listingsCount, pcListingsCount] = await Promise.all([
+      this.prisma.game.count({ where: { submittedBy: userId } }),
+      this.prisma.listing.count({ where: { authorId: userId } }),
+      this.prisma.pcListing.count({ where: { authorId: userId } }),
+    ])
+    return { gamesCount, listingsCount, pcListingsCount }
+  }
+
+  async statusCounts() {
+    const [pending, approved, rejected] = await Promise.all([
+      this.prisma.game.count({ where: { status: ApprovalStatus.PENDING } }),
+      this.prisma.game.count({ where: { status: ApprovalStatus.APPROVED } }),
+      this.prisma.game.count({ where: { status: ApprovalStatus.REJECTED } }),
+    ])
+    return { pending, approved, rejected, total: pending + approved + rejected }
   }
 
   async listPending(query: PendingGamesQuery) {

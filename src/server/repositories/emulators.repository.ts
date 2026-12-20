@@ -326,10 +326,6 @@ export class EmulatorsRepository extends BaseRepository {
     }
   }
 
-  countHandheldListings(emulatorId: string): Promise<number> {
-    return this.prisma.listing.count({ where: { emulatorId } })
-  }
-
   async existsByName(name: string, excludeId?: string): Promise<boolean> {
     const emulator = await this.prisma.emulator.findFirst({
       where: {

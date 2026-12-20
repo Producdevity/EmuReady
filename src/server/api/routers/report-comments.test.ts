@@ -7,7 +7,6 @@ import {
   recordCommentVoted,
 } from '@/server/notifications/events/comment-events'
 import { logAudit } from '@/server/services/audit.service'
-import { checkSpamContent } from '@/server/utils/spam-check'
 import { ApprovalStatus, AuditAction, Role } from '@orm'
 import { listingsRouter } from './listings'
 import { mobileListingsRouter } from './mobile/listings'
@@ -15,7 +14,13 @@ import { mobilePcListingsRouter } from './mobile/pcListings'
 import { pcListingsRouter } from './pcListings'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
-vi.mock('@/server/utils/spam-check', () => ({ checkSpamContent: vi.fn() }))
+const spamCheck = vi.hoisted(() => vi.fn())
+
+vi.mock('@/server/utils/spam-check', () => ({
+  SpamCheckService: class {
+    check = spamCheck
+  },
+}))
 vi.mock('@/server/services/audit.service', () => ({ logAudit: vi.fn() }))
 vi.mock('@/features/reports/server/vote-trust-effects', () => ({
   handleCommentVoteTrustEffects: vi.fn(),
@@ -489,7 +494,7 @@ describe.each(['web', 'mobile'] as const)('%s report comments', (kind) => {
             reportId: fixtures.OTHER_REPORT_ID,
           }),
         ).rejects.toThrow('Parent comment not found')
-        expect(checkSpamContent).not.toHaveBeenCalled()
+        expect(spamCheck).not.toHaveBeenCalled()
       })
 
       it('refuses a reply anywhere below a comment of a block partner', async () => {
@@ -525,7 +530,7 @@ describe.each(['web', 'mobile'] as const)('%s report comments', (kind) => {
         state.reports[reportType].clear()
 
         await expect(comments.create(alice, { content: 'Works' })).rejects.toThrow('not found')
-        expect(checkSpamContent).not.toHaveBeenCalled()
+        expect(spamCheck).not.toHaveBeenCalled()
       })
     })
 

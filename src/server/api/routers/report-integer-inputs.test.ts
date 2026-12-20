@@ -40,7 +40,11 @@ const models = vi.hoisted(() => ({
 vi.mock('@/server/db', () => ({
   prisma: { ...models, $transaction: transaction, $queryRaw: queryRaw },
 }))
-vi.mock('@/server/utils/spam-check', () => ({ checkSpamContent: vi.fn() }))
+vi.mock('@/server/utils/spam-check', () => ({
+  SpamCheckService: class {
+    check = vi.fn()
+  },
+}))
 
 const ownerId = '00000000-0000-4000-8000-000000000001'
 const id = '00000000-0000-4000-8000-000000000002'
