@@ -3,7 +3,8 @@
 -- LOCKED lets several workers run side by side; a PROCESSING row whose lease expired is claimed
 -- again, unless it already used its last attempt, in which case it is marked FAILED: a worker
 -- crashing on the event every time does not retry it forever. UPDATE ... RETURNING does not keep
--- the subquery order, so the claimed rows are sorted afterwards.
+-- the subquery order, so the claimed rows are sorted afterwards. available_at is rounded to the
+-- millisecond, up to 0.5 ms ahead, so now() is rounded the same way to find an event at once.
 -- @param {Int} $1:limit
 -- @param {Int} $2:leaseSeconds
 -- @param $3:knownTypes
@@ -29,7 +30,7 @@ claimed AS (
     FROM notification_events AS candidate
     WHERE candidate.type = ANY($3::notification_event_type[])
       AND (
-        (candidate.status = 'PENDING' AND candidate.available_at <= now())
+        (candidate.status = 'PENDING' AND candidate.available_at <= now()::timestamp(3))
         OR (
           candidate.status = 'PROCESSING'
           AND candidate.locked_until < now()
