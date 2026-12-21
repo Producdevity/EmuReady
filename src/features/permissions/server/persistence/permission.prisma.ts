@@ -45,6 +45,11 @@ export const ROLE_PERMISSION_WITH_PERMISSION_INCLUDE = {
   permission: true,
 } satisfies Prisma.RolePermissionInclude
 
+export const PERMISSION_KEY_SELECT = {
+  id: true,
+  key: true,
+} satisfies Prisma.PermissionSelect
+
 export const ROLE_PERMISSION_PERMISSION_ID_SELECT = {
   permissionId: true,
 } satisfies Prisma.RolePermissionSelect

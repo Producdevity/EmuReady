@@ -1,6 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { createPermissionLogService } from '@/features/permissions/server/permission-log.service'
 import { createPermissionService } from '@/features/permissions/server/permission.service'
+import { CreatePermissionSchema } from '@/schemas/permission'
+import { PERMISSIONS } from '@/utils/permission-system'
 import { PermissionActionType, PermissionCategory, Role, type Prisma } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -123,15 +125,9 @@ describe('permission writes', () => {
       key,
       label: 'Lifecycle',
       category: PermissionCategory.CONTENT,
-      isSystem: false,
     })
     await expect(
-      permissions.create(actor.id, {
-        key,
-        label: 'Again',
-        category: PermissionCategory.CONTENT,
-        isSystem: false,
-      }),
+      permissions.create(actor.id, { key, label: 'Again', category: PermissionCategory.CONTENT }),
     ).rejects.toMatchObject({ code: 'CONFLICT' })
     const updated = await permissions.update(actor.id, { id: created.id, label: 'Renamed' })
     const deleted = await permissions.delete(actor.id, created.id)
@@ -157,6 +153,50 @@ describe('permission writes', () => {
       permissionId: null,
       metadata: { deletedPermission: { id: created.id } },
     })
+  })
+
+  it('answers concurrent creates of one key with a single permission and a conflict', async () => {
+    const actor = await fixtures.createUser()
+    const input = { key: `${prefix}-race`, label: 'Race', category: PermissionCategory.CONTENT }
+
+    const outcomes = await Promise.allSettled([
+      permissions.create(actor.id, input),
+      permissions.create(actor.id, input),
+    ])
+
+    expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1)
+    expect(outcomes.find((outcome) => outcome.status === 'rejected')).toMatchObject({
+      reason: { code: 'CONFLICT' },
+    })
+  })
+
+  it('never marks a created permission as a system permission', async () => {
+    const actor = await fixtures.createUser()
+    const parsed = CreatePermissionSchema.parse({
+      key: 'not_system',
+      label: 'Not system',
+      category: PermissionCategory.CONTENT,
+      isSystem: true,
+    })
+    const input = { ...parsed, key: `${prefix}-not-system` }
+
+    await expect(permissions.create(actor.id, input)).resolves.toMatchObject({ isSystem: false })
+  })
+
+  it('keeps no write whose log entry fails', async () => {
+    const unknownActor = crypto.randomUUID()
+    const key = `${prefix}-unlogged`
+    const permission = await createPermission()
+
+    await expect(
+      permissions.create(unknownActor, { key, label: 'x', category: PermissionCategory.CONTENT }),
+    ).rejects.toThrow()
+    await expect(
+      permissions.assignToRole(unknownActor, { role: Role.USER, permissionId: permission.id }),
+    ).rejects.toThrow()
+
+    expect(await db.permission.findUnique({ where: { key } })).toBeNull()
+    expect(await db.rolePermission.count({ where: { permissionId: permission.id } })).toBe(0)
   })
 
   it('refuses to delete system or assigned permissions and unknown ids', async () => {
@@ -257,22 +297,85 @@ describe('role assignments', () => {
       ).rejects.toThrow('One or more permissions not found')
 
       const assigned = await tx.rolePermission.findMany({ where: { role: Role.AUTHOR } })
-      const entry = await tx.permissionActionLog.findFirstOrThrow({
+      const entries = await tx.permissionActionLog.findMany({
         where: { userId: actor.id },
+        orderBy: { action: 'asc' },
       })
       expect(assigned.map((item) => item.permissionId).sort()).toEqual([kept.id, added.id].sort())
       expect(assigned.every((item) => item.assignedBy === actor.id)).toBe(true)
-      expect(entry).toMatchObject({
-        action: PermissionActionType.ROLE_PERMISSION_ASSIGNED,
-        targetRole: Role.AUTHOR,
-        metadata: {
-          bulkUpdate: true,
-          oldPermissions: expect.arrayContaining([kept.id, dropped.id]),
-          newPermissions: [kept.id, added.id],
-          addedPermissions: [added.id],
-          removedPermissions: [dropped.id],
+      const change = {
+        bulkUpdate: true,
+        oldPermissions: expect.arrayContaining([kept.id, dropped.id]),
+        newPermissions: [kept.id, added.id],
+      }
+      expect(entries).toMatchObject([
+        {
+          action: PermissionActionType.ROLE_PERMISSION_ASSIGNED,
+          targetRole: Role.AUTHOR,
+          metadata: { ...change, permissionIds: [added.id] },
         },
+        {
+          action: PermissionActionType.ROLE_PERMISSION_REMOVED,
+          targetRole: Role.AUTHOR,
+          metadata: { ...change, permissionIds: [dropped.id] },
+        },
+      ])
+    })
+  })
+
+  it('logs a role update that only removes permissions as a removal', async () => {
+    const actor = await fixtures.createUser()
+    const dropped = await createPermission()
+
+    await rolledBack(async (tx) => {
+      await tx.rolePermission.deleteMany({ where: { role: Role.AUTHOR } })
+      await tx.rolePermission.create({ data: { role: Role.AUTHOR, permissionId: dropped.id } })
+
+      await createPermissionService(tx).replaceRolePermissions(actor.id, {
+        role: Role.AUTHOR,
+        permissionIds: [],
       })
+
+      const entries = await tx.permissionActionLog.findMany({ where: { userId: actor.id } })
+      expect(entries).toMatchObject([
+        {
+          action: PermissionActionType.ROLE_PERMISSION_REMOVED,
+          targetRole: Role.AUTHOR,
+          metadata: { permissionIds: [dropped.id] },
+        },
+      ])
+    })
+  })
+
+  it('refuses to take the right to manage permissions away from super admins', async () => {
+    const actor = await fixtures.createUser()
+
+    await rolledBack(async (tx) => {
+      const manage = await tx.permission.upsert({
+        where: { key: PERMISSIONS.MANAGE_PERMISSIONS },
+        create: {
+          key: PERMISSIONS.MANAGE_PERMISSIONS,
+          label: 'Manage permissions',
+          category: PermissionCategory.SYSTEM,
+          isSystem: true,
+        },
+        update: {},
+      })
+      const assignment = { role: Role.SUPER_ADMIN, permissionId: manage.id }
+      await tx.rolePermission.upsert({
+        where: { role_permissionId: assignment },
+        create: assignment,
+        update: {},
+      })
+      const service = createPermissionService(tx)
+      const forbidden = { code: 'FORBIDDEN' }
+
+      await expect(service.removeFromRole(actor.id, assignment)).rejects.toMatchObject(forbidden)
+      await expect(
+        service.replaceRolePermissions(actor.id, { role: Role.SUPER_ADMIN, permissionIds: [] }),
+      ).rejects.toMatchObject(forbidden)
+
+      expect(await tx.rolePermission.count({ where: assignment })).toBe(1)
     })
   })
 
