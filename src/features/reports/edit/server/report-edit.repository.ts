@@ -1,4 +1,5 @@
 import { type z } from 'zod'
+import { lockReport } from '@/features/reports/server/report-lock'
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { type UpdateListingUserSchema } from '@/schemas/listing'
@@ -7,7 +8,6 @@ import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { validateCustomFields } from '@/server/utils/validate-custom-fields'
-import { Prisma } from '@orm/client'
 import {
   HANDHELD_EDIT_FORM_SELECT,
   HANDHELD_EDIT_SELECT,
@@ -42,18 +42,13 @@ export class ReportEditRepository extends PrismaWriteRepository<ListingType> {
     return this.prisma.pcListing.findUnique({ where: { id }, select: PC_EDIT_FORM_SELECT })
   }
 
-  // Locked, so a moderator's decision can't land between the access check and the save.
   async findHandheldForUpdate(id: string) {
-    await this.prisma.$queryRaw(
-      Prisma.sql`SELECT "id" FROM "Listing" WHERE "id" = ${id} FOR UPDATE`,
-    )
+    await lockReport(this.prisma, 'handheld', id)
     return this.findHandheld(id)
   }
 
   async findPcForUpdate(id: string) {
-    await this.prisma.$queryRaw(
-      Prisma.sql`SELECT "id" FROM "pc_listings" WHERE "id" = ${id} FOR UPDATE`,
-    )
+    await lockReport(this.prisma, 'pc', id)
     return this.findPc(id)
   }
 

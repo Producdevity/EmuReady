@@ -1,3 +1,4 @@
+import { lockReport } from '@/features/reports/server/report-lock'
 import { type ListingType } from '@/schemas/common'
 import {
   PrismaRepository,
@@ -15,7 +16,9 @@ export interface ReportTarget {
   reportId: string
 }
 
-export type DeletedReport = NonNullable<Awaited<ReturnType<ReportDeleteRepository['find']>>>
+export type DeletedReport = NonNullable<
+  Awaited<ReturnType<ReportDeleteRepository['findForUpdate']>>
+>
 
 export class ReportDeleteRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
@@ -26,7 +29,8 @@ export class ReportDeleteRepository extends PrismaRepository {
     return this.inTransaction((tx) => operation(new ReportDeleteRepository(tx)))
   }
 
-  async find(target: ReportTarget) {
+  async findForUpdate(target: ReportTarget) {
+    await lockReport(this.prisma, target.reportType, target.reportId)
     if (target.reportType === 'handheld') {
       const report = await this.prisma.listing.findUnique({
         where: { id: target.reportId },
