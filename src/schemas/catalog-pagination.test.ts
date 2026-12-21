@@ -6,7 +6,7 @@ import { GetPcListingsSchema } from './pcListing'
 const catalogs = [
   { name: 'games', schema: GetGamesSchema, defaultLimit: 100, maxLimit: 100 },
   { name: 'handheld reports', schema: GetListingsSchema, defaultLimit: 10, maxLimit: 100 },
-  { name: 'PC reports', schema: GetPcListingsSchema, defaultLimit: 10, maxLimit: 50 },
+  { name: 'PC reports', schema: GetPcListingsSchema, defaultLimit: 10, maxLimit: 100 },
 ]
 
 describe.each(catalogs)('$name pagination', (catalog) => {
