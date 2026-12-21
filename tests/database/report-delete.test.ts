@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { AccountExportRepository } from '@/features/accounts/server/account-export.repository'
 import { NotificationWorker } from '@/features/notifications/server/worker/notification.worker'
 import { ReportDeleteRepository } from '@/features/reports/delete/server/report-delete.repository'
 import { eraseExpiredReports } from '@/features/reports/delete/server/report-retention.job'
 import { REPORT_STATS_CACHE_KEYS } from '@/features/reports/server/report-caches'
+import { logger } from '@/lib/logger'
 import { listingsRouter } from '@/server/api/routers/listings'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
@@ -14,6 +16,7 @@ import {
   ApprovalStatus,
   AuditAction,
   AuditEntityType,
+  NotificationEventStatus,
   NotificationEventType,
   ReportDeletionReason,
   Role,
@@ -427,12 +430,73 @@ describe.each(kinds)('deleted $kind report', (kind) => {
     },
   )
 
+  it('withdraws a notice the worker is about to write', async () => {
+    const { author, moderator } = await createPeople()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    await kind.router(moderator, STAFF).delete({ id: reportId })
+    const events = { subjectId: reportId, type: NotificationEventType.LISTING_DELETED }
+    await db.notificationEvent.updateMany({
+      where: events,
+      data: { status: NotificationEventStatus.PROCESSING },
+    })
+
+    await kind.router(moderator, STAFF).restore({ id: reportId })
+    expect(await db.notificationEvent.count({ where: events })).toBe(0)
+  })
+
+  it('keeps the private note and the moderator out of the author’s data export', async () => {
+    const { author, moderator } = await createPeople()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    await kind.router(moderator, STAFF).delete({
+      id: reportId,
+      reason: ReportDeletionReason.SPAM,
+      note: 'Private remark',
+    })
+
+    const { listings, pcListings } = await new AccountExportRepository(db).content(author.id)
+    const reports = [...listings, ...pcListings]
+    expect(reports).toMatchObject([{ id: reportId, deletionReason: ReportDeletionReason.SPAM }])
+    expect(JSON.stringify(reports)).not.toContain('Private remark')
+    expect(JSON.stringify(reports)).not.toContain(moderator.id)
+  })
+
   it('sends no notice when the author deletes their own report', async () => {
     const author = await fixtures.createUser()
     const reportId = await kind.createReport(author.id, ApprovalStatus.PENDING)
     await kind.router(author, []).delete({ id: reportId })
 
     expect(await db.notificationEvent.count({ where: { subjectId: reportId } })).toBe(0)
+  })
+
+  async function deleteDaysAgo(moderator: User, reportId: string, days: number, now: Date) {
+    await kind.router(moderator, STAFF).delete({ id: reportId })
+    const deletedAt = new Date(now.getTime() - ms.days(days))
+    await db.listing.updateMany({ where: { id: reportId }, data: { deletedAt } })
+    await db.pcListing.updateMany({ where: { id: reportId }, data: { deletedAt } })
+  }
+
+  it('erases the other expired reports when one fails', async () => {
+    const { author, moderator } = await createPeople()
+    const now = new Date()
+    const first = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    const second = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    await deleteDaysAgo(moderator, first, 91, now)
+    await deleteDaysAgo(moderator, second, 91, now)
+    const left = async () =>
+      (await Promise.all([kind.find(first), kind.find(second)])).filter(Boolean).length
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+    const erase = vi
+      .spyOn(ReportDeleteRepository.prototype, 'erase')
+      .mockRejectedValueOnce(new Error('Cannot erase'))
+
+    await eraseExpiredReports(new ReportDeleteRepository(db), now)
+    expect(await left()).toBe(1)
+    expect(logged).toHaveBeenCalledOnce()
+    erase.mockRestore()
+    logged.mockRestore()
+
+    await eraseExpiredReports(new ReportDeleteRepository(db), now)
+    expect(await left()).toBe(0)
   })
 
   it('erases a deleted report once its 90 days are over', async () => {
@@ -442,15 +506,8 @@ describe.each(kinds)('deleted $kind report', (kind) => {
       kind.createReport(author.id, ApprovalStatus.APPROVED),
     ])
     const now = new Date()
-    for (const [reportId, days] of [
-      [recent, 89],
-      [expired, 91],
-    ] as const) {
-      await kind.router(moderator, STAFF).delete({ id: reportId })
-      const deletedAt = new Date(now.getTime() - ms.days(days))
-      await db.listing.updateMany({ where: { id: reportId }, data: { deletedAt } })
-      await db.pcListing.updateMany({ where: { id: reportId }, data: { deletedAt } })
-    }
+    await deleteDaysAgo(moderator, recent, 89, now)
+    await deleteDaysAgo(moderator, expired, 91, now)
 
     await eraseExpiredReports(new ReportDeleteRepository(db), now)
 

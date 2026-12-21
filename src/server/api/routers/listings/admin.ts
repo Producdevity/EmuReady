@@ -20,6 +20,7 @@ import {
 } from '@/features/reports/approval/shared/report-review.schemas'
 import { ReportConfigFileSchema } from '@/features/reports/config/shared/report-config.schemas'
 import { assertCanManageDeletedReports } from '@/features/reports/delete/server/report-delete.policy'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
 import { ResourceError } from '@/lib/errors'
 import {
   ApproveListingSchema,
@@ -55,7 +56,11 @@ export const adminRouter = createTRPCRouter({
     .input(GetListingModeratorInfoSchema)
     .output(ModeratorInfoSchema)
     .query(async ({ ctx, input }) => {
-      const info = await createReportReviewService(ctx.prisma).moderatorInfo(input.type, input.id)
+      const info = await createReportReviewService(ctx.prisma).moderatorInfo(
+        input.type,
+        input.id,
+        reportViewer(ctx.session),
+      )
       return info ?? ResourceError.report(input.type).notFound()
     }),
 

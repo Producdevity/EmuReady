@@ -7,6 +7,10 @@ import {
   handheldHardwareFields,
   pcHardwareFields,
 } from '@/features/reports/server/report-search'
+import {
+  reportReviewWhere,
+  type ReportViewer,
+} from '@/features/reports/server/report-visibility.policy'
 import { type ListingType } from '@/schemas/common'
 import { type GetAllListingsAdminSchema, type GetProcessedSchema } from '@/schemas/listing'
 import { type GetAllPcListingsAdminSchema, type GetProcessedPcSchema } from '@/schemas/pcListing'
@@ -266,11 +270,12 @@ export class ReportReviewRepository extends PrismaRepository {
     })
   }
 
-  async moderatorInfo(reportType: ListingType, id: string) {
+  async moderatorInfo(reportType: ListingType, id: string, viewer: ReportViewer) {
+    const where = reportReviewWhere(id, viewer)
     const [report, votes] =
       reportType === 'handheld'
         ? await Promise.all([
-            this.prisma.listing.findUnique({ where: { id }, select: MODERATOR_INFO_SELECT }),
+            this.prisma.listing.findFirst({ where, select: MODERATOR_INFO_SELECT }),
             this.prisma.vote.findMany({
               where: { listingId: id },
               orderBy: { createdAt: Prisma.SortOrder.desc },
@@ -278,7 +283,7 @@ export class ReportReviewRepository extends PrismaRepository {
             }),
           ])
         : await Promise.all([
-            this.prisma.pcListing.findUnique({ where: { id }, select: MODERATOR_INFO_SELECT }),
+            this.prisma.pcListing.findFirst({ where, select: MODERATOR_INFO_SELECT }),
             this.prisma.pcListingVote.findMany({
               where: { pcListingId: id },
               orderBy: { createdAt: Prisma.SortOrder.desc },

@@ -1,3 +1,4 @@
+import { type ReportViewer } from '@/features/reports/server/report-visibility.policy'
 import {
   attachReviewRiskProfiles,
   computeReviewRiskProfiles,
@@ -92,8 +93,8 @@ export class ReportReviewService {
     }
   }
 
-  moderatorInfo(reportType: ListingType, id: string) {
-    return this.repository.moderatorInfo(reportType, id)
+  moderatorInfo(reportType: ListingType, id: string, viewer: ReportViewer) {
+    return this.repository.moderatorInfo(reportType, id, viewer)
   }
 
   private async pending<

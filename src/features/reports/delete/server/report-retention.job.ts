@@ -4,7 +4,7 @@ import { type ListingType } from '@/schemas/common'
 import { ms } from '@/utils/time'
 import { AuditAction } from '@orm'
 import { type PrismaClient } from '@orm/client'
-import { ReportDeleteRepository } from './report-delete.repository'
+import { ReportDeleteRepository, type ReportTarget } from './report-delete.repository'
 
 const RUN_INTERVAL_MS = ms.hours(1)
 const BATCH_SIZE = 100
@@ -38,18 +38,23 @@ export async function eraseExpiredReports(
   return erased
 }
 
-function eraseExpired(
+async function eraseExpired(
   repository: ReportDeleteRepository,
-  target: { reportType: ListingType; reportId: string },
+  target: ReportTarget,
   cutoff: Date,
 ): Promise<boolean> {
-  return repository.transaction(async (transaction) => {
-    const report = await transaction.findForUpdate(target)
-    if (!report?.deletedAt || report.deletedAt >= cutoff) return false
-    await transaction.erase(target)
-    await transaction.recordAudit(AuditAction.ERASE, report, undefined, null)
-    return true
-  })
+  try {
+    return await repository.transaction(async (transaction) => {
+      const report = await transaction.findForUpdate(target)
+      if (!report?.deletedAt || report.deletedAt >= cutoff) return false
+      await transaction.erase(target)
+      await transaction.recordAudit(AuditAction.ERASE, report, undefined, null)
+      return true
+    })
+  } catch (error) {
+    logger.error('[ReportRetention] Failed to erase an expired report', error, { ...target })
+    return false
+  }
 }
 
 export function startReportRetention(prisma: PrismaClient): void {

@@ -47,7 +47,7 @@ const permissions: PermissionDefinition[] = [
   {
     key: 'erase_deleted_content',
     label: 'Erase Deleted Content',
-    description: 'Permanently erase deleted reports before their retention ends',
+    description: 'Can permanently erase content that was already deleted',
     category: PermissionCategory.MODERATION,
     isSystem: true,
   },

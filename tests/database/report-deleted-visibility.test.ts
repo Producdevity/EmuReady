@@ -62,19 +62,22 @@ interface Scene {
   author: User
   reader: User
   moderator: User
+  staffReader: User
+  flagId: string
 }
 
 async function createPeople() {
-  const [author, reader, moderator, game, catalog] = await Promise.all([
+  const [author, reader, moderator, staffReader, game, catalog] = await Promise.all([
     fixtures.createUser(),
     fixtures.createUser(),
     fixtures.createUser({ role: Role.SUPER_ADMIN }),
+    fixtures.createUser({ role: Role.MODERATOR }),
     fixtures.createGame(),
     fixtures.createReportCatalog(),
   ])
   await db.userFollow.create({ data: { followerId: reader.id, followingId: author.id } })
   await db.gameFollow.create({ data: { userId: reader.id, gameId: game.id } })
-  return { author, reader, moderator, game, catalog }
+  return { author, reader, moderator, staffReader, game, catalog }
 }
 
 const STAFF = [
@@ -84,6 +87,9 @@ const STAFF = [
   PERMISSIONS.VIEW_USER_BANS,
   PERMISSIONS.VIEW_STATISTICS,
 ]
+
+/** May review reports and flags, but not manage deleted ones. */
+const STAFF_READER = [PERMISSIONS.APPROVE_LISTINGS, PERMISSIONS.VIEW_USER_BANS]
 
 type Places = Record<string, (scene: Scene) => Promise<number>>
 
@@ -115,7 +121,7 @@ const kinds = [
       await fixtures.createComment(listingId, userId)
       await db.vote.create({ data: { listingId, userId, value: true } })
       await db.listingBookmark.create({ data: { listingId, userId } })
-      await db.listingReport.create({
+      const flag = await db.listingReport.create({
         data: { listingId, reportedById: userId, reason: ReportReason.SPAM },
       })
       return {
@@ -123,6 +129,7 @@ const kinds = [
         gameId: game.id,
         hardwareId: device.id,
         emulatorId: catalog.emulator.id,
+        flagId: flag.id,
         ...people,
       }
     },
@@ -193,6 +200,12 @@ const kinds = [
           ).listings,
           scene.reportId,
         ),
+      'the flag': async (scene) =>
+        found(
+          await api(scene.staffReader, STAFF_READER)
+            .listingReports.byId({ id: scene.flagId })
+            .catch(refused),
+        ),
       'the device list count': async (scene) =>
         (await api(null).devices.byId({ id: scene.hardwareId }))?._count.listings ?? 0,
     } satisfies Places as Places,
@@ -211,7 +224,7 @@ const kinds = [
       await fixtures.createPcComment(pcListingId, userId)
       await db.pcListingVote.create({ data: { pcListingId, userId, value: true } })
       await db.pcListingBookmark.create({ data: { pcListingId, userId } })
-      await db.pcListingReport.create({
+      const flag = await db.pcListingReport.create({
         data: { pcListingId, reportedById: userId, reason: ReportReason.SPAM },
       })
       return {
@@ -219,6 +232,7 @@ const kinds = [
         gameId: game.id,
         hardwareId: cpu.id,
         emulatorId: catalog.emulator.id,
+        flagId: flag.id,
         ...people,
       }
     },
@@ -280,6 +294,12 @@ const kinds = [
           ).pcListings,
           scene.reportId,
         ),
+      'the flag': async (scene) =>
+        found(
+          await api(scene.staffReader, STAFF_READER)
+            .pcListingReports.byId({ id: scene.flagId })
+            .catch(refused),
+        ),
       'the CPU list count': async (scene) =>
         (await api(null).cpus.byId({ id: scene.hardwareId })).pcListingCount,
     } satisfies Places as Places,
@@ -289,6 +309,17 @@ const kinds = [
 describe.each(kinds)('a deleted $kind report', (kind) => {
   const places: Places = {
     ...kind.places,
+    'the report page for staff who cannot restore': async (scene) => {
+      const caller = api(scene.staffReader, STAFF_READER)
+      const page = kind.kind === 'handheld' ? caller.listings : caller.pcListings
+      return found(await page.byId({ id: scene.reportId }).catch(refused))
+    },
+    'the moderator panel': async (scene) =>
+      found(
+        await api(scene.staffReader, STAFF_READER)
+          .listings.moderatorInfo({ id: scene.reportId, type: kind.kind })
+          .catch(refused),
+      ),
     'the activity feed': async (scene) =>
       (await api(scene.reader).social.getActivityFeed({ scope: 'following' })).pagination.total,
     'the public profile': async (scene) => {

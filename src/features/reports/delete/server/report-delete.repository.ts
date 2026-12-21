@@ -121,12 +121,12 @@ export class ReportDeleteRepository extends PrismaRepository {
     return recordReportDeleted(this.prisma, { ...target, actorId, reason })
   }
 
-  /** Removes the sent notice and any that still waits to be sent. */
+  /** Events first: the worker locks its event while it writes the notice. */
   async withdrawAuthorNotice(target: ReportTarget, authorId: string): Promise<void> {
     await this.prisma.notificationEvent.deleteMany({
       where: {
         type: NotificationEventType.LISTING_DELETED,
-        status: NotificationEventStatus.PENDING,
+        status: { in: [NotificationEventStatus.PENDING, NotificationEventStatus.PROCESSING] },
         subjectType: reportSubjectType(target.reportType),
         subjectId: target.reportId,
       },

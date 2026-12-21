@@ -20,8 +20,8 @@ export const USER_MOBILE_OWN_PROFILE_SELECT = {
   _count: {
     select: {
       listings: { where: NOT_DELETED },
-      votes: { where: { nullifiedAt: null } },
-      comments: true,
+      votes: { where: { nullifiedAt: null, listing: NOT_DELETED } },
+      comments: { where: { listing: NOT_DELETED } },
       submittedGames: true,
       pcListings: { where: NOT_DELETED },
     },

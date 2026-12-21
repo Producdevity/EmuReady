@@ -143,6 +143,22 @@ describe.each(endpoints)('$kind report config file', (endpoint) => {
     })
   })
 
+  it('hides the file of a deleted report', async () => {
+    const id = reportIds[endpoint.kind]
+    const setDeletedAt = async (deletedAt: Date | null) => {
+      await db.listing.updateMany({ where: { id }, data: { deletedAt } })
+      await db.pcListing.updateMany({ where: { id }, data: { deletedAt } })
+    }
+    await setDeletedAt(new Date())
+    try {
+      await expect(endpoint.configFile(users.verified, id)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      })
+    } finally {
+      await setDeletedAt(null)
+    }
+  })
+
   it('reports a missing report as not found', async () => {
     await expect(endpoint.configFile(users.admin, randomUUID())).rejects.toMatchObject({
       code: 'NOT_FOUND',

@@ -12,6 +12,7 @@ import {
   EXPORT_PC_REPORT_INCLUDE,
   EXPORT_PC_VOTE_SELECT,
   EXPORT_PROFILE_SELECT,
+  EXPORT_REPORT_OMIT,
 } from './persistence/account-export.prisma'
 
 export class AccountExportRepository extends PrismaRepository {
@@ -36,10 +37,12 @@ export class AccountExportRepository extends PrismaRepository {
     ] = await Promise.all([
       this.prisma.listing.findMany({
         where: { authorId: userId },
+        omit: EXPORT_REPORT_OMIT,
         include: EXPORT_HANDHELD_REPORT_INCLUDE,
       }),
       this.prisma.pcListing.findMany({
         where: { authorId: userId },
+        omit: EXPORT_REPORT_OMIT,
         include: EXPORT_PC_REPORT_INCLUDE,
       }),
       this.prisma.comment.findMany({ where: { userId }, select: EXPORT_HANDHELD_COMMENT_SELECT }),

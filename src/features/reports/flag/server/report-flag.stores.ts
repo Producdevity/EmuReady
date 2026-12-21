@@ -112,7 +112,10 @@ export class HandheldFlagStore extends ReportFlagStore<HandheldFlag, HandheldMod
   }
 
   protected remove(id: string) {
-    return this.prisma.listingReport.delete({ where: { id }, select: { id: true } })
+    return this.prisma.listingReport.delete({
+      where: { id, listing: NOT_DELETED },
+      select: { id: true },
+    })
   }
 
   async countByStatus() {
@@ -147,7 +150,10 @@ export class HandheldFlagStore extends ReportFlagStore<HandheldFlag, HandheldMod
   }
 
   find(id: string) {
-    return this.prisma.listingReport.findUnique({ where: { id }, select: HANDHELD_FLAG_SELECT })
+    return this.prisma.listingReport.findUnique({
+      where: { id, listing: NOT_DELETED },
+      select: HANDHELD_FLAG_SELECT,
+    })
   }
 
   private where(query: FlagPageQuery): Prisma.ListingReportWhereInput {
@@ -220,7 +226,10 @@ export class PcFlagStore extends ReportFlagStore<PcFlag, PcModerationFlag> {
   }
 
   protected remove(id: string) {
-    return this.prisma.pcListingReport.delete({ where: { id }, select: { id: true } })
+    return this.prisma.pcListingReport.delete({
+      where: { id, pcListing: NOT_DELETED },
+      select: { id: true },
+    })
   }
 
   async countByStatus() {
@@ -255,7 +264,10 @@ export class PcFlagStore extends ReportFlagStore<PcFlag, PcModerationFlag> {
   }
 
   find(id: string) {
-    return this.prisma.pcListingReport.findUnique({ where: { id }, select: PC_FLAG_SELECT })
+    return this.prisma.pcListingReport.findUnique({
+      where: { id, pcListing: NOT_DELETED },
+      select: PC_FLAG_SELECT,
+    })
   }
 
   private where(query: FlagPageQuery): Prisma.PcListingReportWhereInput {
