@@ -19,7 +19,7 @@ export const USER_MOBILE_OWN_PROFILE_SELECT = {
   _count: {
     select: {
       listings: true,
-      votes: true,
+      votes: { where: { nullifiedAt: null } },
       comments: true,
       submittedGames: true,
       pcListings: true,

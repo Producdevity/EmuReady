@@ -251,12 +251,12 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     const groups = await Promise.all([
       this.prisma.vote.groupBy({
         by: ['value'],
-        where: { listing: { authorId: userId } },
+        where: { listing: { authorId: userId }, nullifiedAt: null },
         _count: { _all: true },
       }),
       this.prisma.pcListingVote.groupBy({
         by: ['value'],
-        where: { pcListing: { authorId: userId } },
+        where: { pcListing: { authorId: userId }, nullifiedAt: null },
         _count: { _all: true },
       }),
     ])
