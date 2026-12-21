@@ -159,6 +159,31 @@ describe('mobile admin user bans', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 
+  it('refuses staff below moderator, even with the permission to manage users', async () => {
+    const moderator = await moderatorCaller()
+    const developer = await moderatorCaller(Role.DEVELOPER)
+    const target = await fixtures.createUser()
+
+    await expect(
+      developer.caller.createUserBan({ userId: target.id, reason: 'Spam' }),
+    ).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'You need to be at least a Moderator to ban users',
+    })
+    expect(await db.userBan.count({ where: { userId: target.id } })).toBe(0)
+
+    const ban = await moderator.caller.createUserBan({ userId: target.id, reason: 'Spam' })
+    await expect(
+      developer.caller.updateUserBan({ banId: ban.id, expiresAt: tomorrow() }),
+    ).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'You need to be at least a Moderator to update bans',
+    })
+    expect(await db.userBan.findUnique({ where: { id: ban.id } })).toMatchObject({
+      expiresAt: null,
+    })
+  })
+
   it('refuses a super admin banning themself', async () => {
     const { moderator, caller } = await moderatorCaller(Role.SUPER_ADMIN)
 

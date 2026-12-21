@@ -479,8 +479,8 @@ export class ResourceError {
       AppError.forbidden('You need to be at least a Moderator to update bans'),
     requiresModeratorToLift: () =>
       AppError.forbidden('You need to be at least a Moderator to lift bans'),
-    requiresModeratorToDelete: () =>
-      AppError.forbidden('You need to be at least a Moderator to delete bans'),
+    requiresAdminToArchive: () =>
+      AppError.forbidden('You need to be at least an Admin to archive bans'),
   }
 
   static badge = {

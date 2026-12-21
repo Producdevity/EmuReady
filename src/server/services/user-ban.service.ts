@@ -12,6 +12,7 @@ import {
 } from '@/schemas/userBan'
 import { type RoleHolder } from '@/server/auth/actor'
 import { recordUserBanned, recordUserUnbanned } from '@/server/notifications/events/user-events'
+import { assertBanActionRole } from '@/server/policies/user-ban.policy'
 import { appendBanNote, UserBansRepository } from '@/server/repositories/user-bans.repository'
 import { buildDiff, logAudit } from '@/server/services/audit.service'
 import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
@@ -71,16 +72,16 @@ class UserBanService {
     const { nullifyVotes, ...ban } = input
     const { actor, headers } = request
 
+    assertBanActionRole(actor.role, 'create')
     if (ban.userId === actor.id) return ResourceError.userBan.insufficientPermissions()
-    const targetRole = await this.bans.userRole(ban.userId)
-    if (!targetRole) return ResourceError.user.notFound()
-    if (!canBanUser(actor.role, targetRole)) return ResourceError.userBan.cannotBanHigherRole()
+    await this.assertBannable(this.bans, ban.userId, actor)
     assertFutureExpiry(ban.expiresAt)
 
     const { created, nullificationResult } = await withTrustScoreTransaction(
       this.prisma,
       async (tx) => {
         const bans = new UserBansRepository(tx)
+        await this.assertBannable(bans, ban.userId, actor)
         if (await isUserBanned(tx, ban.userId)) return ResourceError.userBan.alreadyBanned()
 
         const created = await bans.create({
@@ -117,6 +118,7 @@ class UserBanService {
   async update(input: z.output<typeof UpdateUserBanSchema>, request: BanRequest) {
     const { id, isActive, ...changes } = input
 
+    assertBanActionRole(request.actor.role, 'update')
     const ban = await this.manageableBan(id, request.actor)
     if (isActive !== undefined) {
       return AppError.operationNotAllowed('Use lift endpoint to change ban status')
@@ -133,6 +135,7 @@ class UserBanService {
   }
 
   async lift(input: z.output<typeof LiftUserBanSchema>, request: BanRequest) {
+    assertBanActionRole(request.actor.role, 'lift')
     const ban = await this.manageableBan(input.id, request.actor)
     if (!ban.isActive) return ResourceError.userBan.alreadyInactive()
 
@@ -154,6 +157,7 @@ class UserBanService {
   /** Archiving an active ban lifts it first, with the same effects as lifting it. */
   async archive(id: string, request: BanRequest) {
     const { actor } = request
+    assertBanActionRole(actor.role, 'archive')
     const ban = await this.manageableBan(id, actor)
     const archiveNote = `Archived by ${actor.id} on ${new Date().toISOString()}`
 
@@ -179,6 +183,12 @@ class UserBanService {
       ...(restorationResult ? { restorationResult } : {}),
     })
     return archived
+  }
+
+  private async assertBannable(bans: UserBansRepository, userId: string, actor: RoleHolder) {
+    const targetRole = await bans.userRole(userId)
+    if (!targetRole) return ResourceError.user.notFound()
+    if (!canBanUser(actor.role, targetRole)) return ResourceError.userBan.cannotBanHigherRole()
   }
 
   private async manageableBan(id: string, actor: RoleHolder) {

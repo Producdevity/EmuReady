@@ -134,7 +134,31 @@ describe('web user bans', () => {
     })
     await expect(moderator.caller.delete({ id: ban.id })).rejects.toMatchObject({
       code: 'FORBIDDEN',
+      message: 'You need to be at least an Admin to archive bans',
     })
+  })
+
+  it('refuses a target promoted between the first check and the transaction', async () => {
+    const { caller } = await staffCaller()
+    const target = await fixtures.createUser()
+    const runTransaction = db.$transaction.bind(db)
+    const transaction = vi
+      .spyOn(db, '$transaction')
+      .mockImplementationOnce(async (operation, options) => {
+        await db.user.update({ where: { id: target.id }, data: { role: Role.MODERATOR } })
+        return runTransaction(operation, options)
+      })
+
+    try {
+      await expect(caller.create({ userId: target.id, reason: 'spam' })).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+        message: 'You cannot ban a user with equal or higher role than yours',
+      })
+      expect(transaction).toHaveBeenCalledOnce()
+    } finally {
+      transaction.mockRestore()
+    }
+    expect(await db.userBan.count({ where: { userId: target.id } })).toBe(0)
   })
 
   it('updates only the given fields and leaves the status to lift', async () => {
