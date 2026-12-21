@@ -10,8 +10,11 @@ import { type PrismaClient } from '@orm/client'
 import {
   HANDHELD_REPORT_SELECT,
   HANDHELD_VERIFICATION_SELECT,
+  MOBILE_DEVELOPER_VERIFICATIONS_INCLUDE,
+  MOBILE_REPORT_VERIFICATIONS_INCLUDE,
   PC_REPORT_SELECT,
   PC_VERIFICATION_SELECT,
+  VERIFICATION_ORDER,
   verificationTrustWhere,
   type HandheldVerificationRecord,
   type PcVerificationRecord,
@@ -101,6 +104,29 @@ export class DeveloperVerificationRepository extends PrismaWriteRepository<Listi
       select: PC_VERIFICATION_SELECT,
     })
     return record ? fromPc(record) : null
+  }
+
+  handheldReportVerifications(listingId: string) {
+    return this.prisma.listingDeveloperVerification.findMany({
+      where: { listingId },
+      include: MOBILE_REPORT_VERIFICATIONS_INCLUDE,
+      orderBy: VERIFICATION_ORDER,
+    })
+  }
+
+  async handheldVerificationsBy(developerId: string, page: { skip: number; take: number }) {
+    const where = { verifiedBy: developerId }
+    const [verifications, total] = await Promise.all([
+      this.prisma.listingDeveloperVerification.findMany({
+        where,
+        include: MOBILE_DEVELOPER_VERIFICATIONS_INCLUDE,
+        orderBy: VERIFICATION_ORDER,
+        skip: page.skip,
+        take: page.take,
+      }),
+      this.prisma.listingDeveloperVerification.count({ where }),
+    ])
+    return { verifications, total }
   }
 
   create(target: VerificationTarget, notes: string | null): Promise<DeveloperVerification> {

@@ -3,6 +3,10 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import {
+  type VerifiedDeveloperPairs,
+  type VerifiedDeveloperRepository,
+} from '@/server/repositories/verified-developers.repository'
 
 interface ListedReport {
   id: string
@@ -16,7 +20,10 @@ export type WithViewerState<Report> = Report & {
 }
 
 export class ReportViewerStateRepository extends PrismaRepository {
-  constructor(prisma: PrismaRepositoryClient) {
+  constructor(
+    prisma: PrismaRepositoryClient,
+    private readonly verifiedDevelopers: VerifiedDeveloperRepository,
+  ) {
     super(prisma)
   }
 
@@ -32,11 +39,10 @@ export class ReportViewerStateRepository extends PrismaRepository {
     return reports.map((report) => ({
       ...report,
       userVote: votes.get(report.id) ?? null,
-      isVerifiedDeveloper: verifiedAuthors.has(verifiedKey(report.authorId, report.emulatorId)),
+      isVerifiedDeveloper: verifiedAuthors.has(report.authorId, report.emulatorId),
     }))
   }
 
-  /** Active bans of the given authors, for moderator views only. */
   async bannedAuthorIds(authorIds: readonly (string | null)[]): Promise<Set<string>> {
     const ids = [...new Set(authorIds.filter((id) => id !== null))]
     if (ids.length === 0) return new Set()
@@ -73,19 +79,11 @@ export class ReportViewerStateRepository extends PrismaRepository {
     return new Map(votes.map((vote) => [vote.pcListingId, vote.value]))
   }
 
-  private async verifiedAuthors(reports: readonly ListedReport[]): Promise<Set<string>> {
-    const pairs = reports.flatMap((report) =>
-      report.authorId ? [{ userId: report.authorId, emulatorId: report.emulatorId }] : [],
+  private verifiedAuthors(reports: readonly ListedReport[]): Promise<VerifiedDeveloperPairs> {
+    return this.verifiedDevelopers.verifiedPairs(
+      reports.flatMap((report) =>
+        report.authorId ? [{ userId: report.authorId, emulatorId: report.emulatorId }] : [],
+      ),
     )
-    if (pairs.length === 0) return new Set()
-    const verified = await this.prisma.verifiedDeveloper.findMany({
-      where: { OR: pairs },
-      select: { userId: true, emulatorId: true },
-    })
-    return new Set(verified.map((developer) => verifiedKey(developer.userId, developer.emulatorId)))
   }
-}
-
-function verifiedKey(userId: string | null, emulatorId: string): string {
-  return `${userId}:${emulatorId}`
 }

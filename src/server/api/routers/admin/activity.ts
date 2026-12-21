@@ -19,12 +19,7 @@ export const activityRouter = createTRPCRouter({
 
   recentComments: protectedProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
     const service = createActivityService(ctx.prisma)
-    return service.getRecentComments(
-      input.timeRange,
-      input.limit,
-      ctx.session.user.role,
-      ctx.session.user.id,
-    )
+    return service.getRecentComments(input.timeRange, input.limit, reportViewer(ctx.session))
   }),
 
   recentReports: moderatorProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
@@ -43,7 +38,7 @@ export const activityRouter = createTRPCRouter({
 
   criticalActions: protectedProcedure.query(async ({ ctx }) => {
     const service = createActivityService(ctx.prisma)
-    return service.getCriticalActions(ctx.session.user.role, ctx.session.user.id)
+    return service.getCriticalActions(reportViewer(ctx.session))
   }),
 
   platformStats: protectedProcedure
@@ -56,6 +51,7 @@ export const activityRouter = createTRPCRouter({
   dashboard: protectedProcedure.input(DashboardQuerySchema).query(async ({ ctx, input }) => {
     const service = createActivityService(ctx.prisma)
     const { user } = ctx.session
+    const viewer = reportViewer(ctx.session)
 
     const canSeeUsers = roleIncludesRole(user.role, Role.MODERATOR)
     const canSeeReports = roleIncludesRole(user.role, Role.MODERATOR)
@@ -70,12 +66,12 @@ export const activityRouter = createTRPCRouter({
       recentBans,
       platformStats,
     ] = await Promise.all([
-      service.getCriticalActions(user.role, user.id),
+      service.getCriticalActions(viewer),
       canSeeUsers
         ? service.getRecentUsers(input.usersTimeRange, 5, user.role)
         : Promise.resolve([]),
-      service.getRecentListings(input.listingsTimeRange, 5, reportViewer(ctx.session)),
-      service.getRecentComments(input.commentsTimeRange, 5, user.role, user.id),
+      service.getRecentListings(input.listingsTimeRange, 5, viewer),
+      service.getRecentComments(input.commentsTimeRange, 5, viewer),
       canSeeReports
         ? service.getRecentReports(input.reportsTimeRange, 5, user.role)
         : Promise.resolve([]),

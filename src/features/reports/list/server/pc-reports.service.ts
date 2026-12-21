@@ -2,6 +2,7 @@ import { type z } from 'zod'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { paginate } from '@/server/utils/pagination'
 import { ApprovalStatus } from '@orm/client'
 import { PcReportsRepository } from './pc-reports.repository'
@@ -56,6 +57,6 @@ export function createPcReportsService(prisma: PrismaRepositoryClient): PcReport
   return new PcReportsService(
     new PcReportsRepository(prisma),
     new UserBlockRepository(prisma),
-    new ReportViewerStateRepository(prisma),
+    new ReportViewerStateRepository(prisma, new VerifiedDeveloperRepository(prisma)),
   )
 }

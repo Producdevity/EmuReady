@@ -12590,8 +12590,7 @@
     },
     "/developers.isVerifiedDeveloper": {
       "get": {
-        "summary": "Check if a user is a verified developer for an emulator",
-        "description": "Check if a user is a verified developer for an emulator",
+        "summary": "isVerifiedDeveloper - developers",
         "tags": [
           "developers"
         ],

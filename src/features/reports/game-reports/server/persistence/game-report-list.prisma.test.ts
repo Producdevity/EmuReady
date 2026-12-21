@@ -1,23 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
-import { prisma } from '@/server/db'
-import { GameReportListRepository } from './game-report-list.repository'
-import {
-  handheldReportSelect,
-  pcReportSelect,
-  pcReportsWhere,
-} from './persistence/game-report-list.prisma'
-
-vi.mock('@/server/db', () => ({ prisma: {} }))
+import { describe, expect, it } from 'vitest'
+import { handheldReportSelect, pcReportSelect, pcReportsWhere } from './game-report-list.prisma'
 
 const gameId = '00000000-0000-4000-a000-000000000001'
 
-describe('GameReportListRepository', () => {
-  it('does not query verified developers for a page without authors', async () => {
-    const repository = new GameReportListRepository(prisma)
-
-    expect(await repository.verifiedDeveloperPairs([])).toEqual([])
-  })
-
+describe('game report list queries', () => {
   it('keeps reports of Windows games, which the PC list pages leave out', () => {
     const where = pcReportsWhere(
       { gameId, cpuIds: [], gpuIds: [], osList: [], emulatorIds: [], performanceIds: [] },
