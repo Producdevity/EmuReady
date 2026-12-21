@@ -48,7 +48,7 @@ test.describe('Admin Reports Management Tests - Requires Admin Role', () => {
     const resolvedOrEmpty = rows
       .filter({ hasText: /resolved/i })
       .first()
-      .or(page.getByText(/no results/i))
+      .or(page.getByText('No reports found matching your criteria.'))
 
     await statusSelect.selectOption({ label: 'Resolved' })
     await expect(resolvedOrEmpty).toBeVisible()
