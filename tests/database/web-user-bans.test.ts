@@ -1,24 +1,13 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { userBansRouter } from '@/server/api/routers/userBans'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { AuditAction, AuditEntityType, NotificationEventType, Role } from '@orm/client'
+import { AuditAction, NotificationEventType, Role } from '@orm/client'
 import { createVoteFixtures } from './vote.fixtures'
 
 const fixtures = createVoteFixtures('web-user-bans')
-const { db, prefix } = fixtures
+const { db } = fixtures
 
-afterAll(async () => {
-  const users = await db.user.findMany({
-    where: { clerkId: { startsWith: prefix } },
-    select: { id: true },
-  })
-  const userIds = users.map((user) => user.id)
-  await db.auditLog.deleteMany({
-    where: { entityType: AuditEntityType.USER_BAN, targetUserId: { in: userIds } },
-  })
-  await db.notificationEvent.deleteMany({ where: { actorId: { in: userIds } } })
-  await fixtures.cleanup()
-})
+afterAll(fixtures.cleanup)
 
 async function staffCaller(role: Role = Role.MODERATOR) {
   const staff = await fixtures.createUser({ role })
@@ -47,12 +36,8 @@ function nullifiedVoteCount(userId: string) {
   return db.vote.count({ where: { userId, nullifiedAt: { not: null } } })
 }
 
-async function waitForAudit(banId: string, action: AuditAction) {
-  return vi.waitFor(async () => {
-    const entry = await db.auditLog.findFirst({ where: { entityId: banId, action } })
-    expect(entry).not.toBeNull()
-    return entry
-  })
+function auditCount(banId: string, action: AuditAction) {
+  return db.auditLog.count({ where: { entityId: banId, action } })
 }
 
 describe('web user bans', () => {
@@ -77,7 +62,7 @@ describe('web user bans', () => {
     })
     expect(await nullifiedVoteCount(target.id)).toBe(2)
     expect(await eventCount(NotificationEventType.USER_BANNED, target.id)).toBe(1)
-    await waitForAudit(ban.id, AuditAction.BAN)
+    expect(await auditCount(ban.id, AuditAction.BAN)).toBe(1)
 
     const lifted = await caller.lift({ id: ban.id, notes: 'Appeal accepted' })
 
@@ -88,7 +73,7 @@ describe('web user bans', () => {
     })
     expect(await nullifiedVoteCount(target.id)).toBe(0)
     expect(await eventCount(NotificationEventType.USER_UNBANNED, target.id)).toBe(1)
-    await waitForAudit(ban.id, AuditAction.UNBAN)
+    expect(await auditCount(ban.id, AuditAction.UNBAN)).toBe(1)
     await expect(caller.lift({ id: ban.id })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
   })
 

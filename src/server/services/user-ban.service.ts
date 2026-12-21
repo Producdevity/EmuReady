@@ -107,7 +107,7 @@ class UserBanService {
       },
     )
 
-    this.audit(AuditAction.BAN, created, request, {
+    await this.audit(AuditAction.BAN, created, request, {
       reason: ban.reason,
       expiresAt: ban.expiresAt,
       ...(nullificationResult ? { nullificationResult } : {}),
@@ -127,7 +127,7 @@ class UserBanService {
 
     const updated = await this.bans.update(id, changes)
 
-    this.audit(AuditAction.UPDATE, updated, request, {
+    await this.audit(AuditAction.UPDATE, updated, request, {
       fieldsUpdated: Object.keys(changes),
       diff: buildDiff(auditedFields(ban), auditedFields(updated)),
     })
@@ -146,7 +146,7 @@ class UserBanService {
         ResourceError.userBan.alreadyInactive(),
     )
 
-    this.audit(AuditAction.UNBAN, lifted, request, {
+    await this.audit(AuditAction.UNBAN, lifted, request, {
       notes: input.notes || undefined,
       diff: buildDiff(auditedFields(ban), auditedFields(lifted)),
       ...(restorationResult ? { restorationResult } : {}),
@@ -177,7 +177,7 @@ class UserBanService {
       },
     )
 
-    this.audit(AuditAction.ARCHIVE, archived, request, {
+    await this.audit(AuditAction.ARCHIVE, archived, request, {
       archived: true,
       diff: buildDiff(auditedFields(ban), auditedFields(archived)),
       ...(restorationResult ? { restorationResult } : {}),
@@ -228,13 +228,13 @@ class UserBanService {
     return { lifted, restorationResult }
   }
 
-  private audit(
+  private async audit(
     action: AuditAction,
     ban: Pick<UserBan, 'id' | 'userId'>,
     { actor, headers }: BanRequest,
     metadata: Record<string, unknown>,
   ) {
-    void logAudit(this.prisma, {
+    await logAudit(this.prisma, {
       actorId: actor.id,
       action,
       entityType: AuditEntityType.USER_BAN,

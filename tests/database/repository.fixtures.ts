@@ -17,6 +17,7 @@ export function createRepositoryFixtures(name: string) {
   async function createUser(
     options: {
       name?: string
+      email?: string
       role?: Role
       settings?: Omit<Prisma.UserSettingsUncheckedCreateInput, 'userId'>
       createdAt?: Date
@@ -26,7 +27,7 @@ export function createRepositoryFixtures(name: string) {
     return db.user.create({
       data: {
         clerkId: id,
-        email: `${id}@example.invalid`,
+        email: options.email ?? `${id}@example.invalid`,
         name: options.name ?? id,
         role: options.role ?? Role.USER,
         ...(options.createdAt ? { createdAt: options.createdAt } : {}),
@@ -168,6 +169,9 @@ export function createRepositoryFixtures(name: string) {
     const subjectIds = [...reportIds, ...comments.map((comment) => comment.id)]
     await db.notificationEvent.deleteMany({
       where: { OR: [{ actorId: { in: userIds } }, { subjectId: { in: subjectIds } }] },
+    })
+    await db.auditLog.deleteMany({
+      where: { OR: [{ actorId: { in: userIds } }, { targetUserId: { in: userIds } }] },
     })
     await db.listing.deleteMany({ where: ownedByTest })
     await db.pcListing.deleteMany({ where: ownedByTest })

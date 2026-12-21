@@ -108,19 +108,6 @@ export function createVoteFixtures(name: string) {
     return reportIds
   }
 
-  async function cleanup() {
-    const users = await db.user.findMany({
-      where: { clerkId: { startsWith: fixtures.prefix } },
-      select: { id: true },
-    })
-    const ids = users.map((user) => user.id)
-    await db.auditLog.deleteMany({
-      where: { OR: [{ actorId: { in: ids } }, { targetUserId: { in: ids } }] },
-    })
-    await db.notificationEvent.deleteMany({ where: { actorId: { in: ids } } })
-    await fixtures.cleanup()
-  }
-
   return {
     ...fixtures,
     createGame,
@@ -128,6 +115,5 @@ export function createVoteFixtures(name: string) {
     createPcReport,
     castHandheldVotes,
     castPcVotes,
-    cleanup,
   }
 }

@@ -370,6 +370,9 @@ export function setupNotificationDatabase() {
     await db.notificationSubjectFanout.deleteMany({
       where: { OR: [{ subjectId: { in: subjectIds } }, { subjectId: { startsWith: prefix } }] },
     })
+    await db.auditLog.deleteMany({
+      where: { OR: [{ actorId: { in: userIds } }, { targetUserId: { in: userIds } }] },
+    })
     await db.listing.deleteMany({ where: { id: { in: listings.map((row) => row.id) } } })
     await db.pcListing.deleteMany({ where: { id: { in: pcListings.map((row) => row.id) } } })
     await db.user.deleteMany({ where: { id: { in: userIds } } })
