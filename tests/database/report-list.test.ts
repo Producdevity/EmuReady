@@ -78,7 +78,8 @@ const kinds = [
     kind: 'pc',
     createHardware: async () => {
       const cpu = await fixtures.createCpu()
-      return { id: cpu.id, names: [cpu.modelName] }
+      const brand = await db.deviceBrand.findUniqueOrThrow({ where: { id: cpu.brandId } })
+      return { id: cpu.id, names: [cpu.modelName, brand.name] }
     },
     createReport: async (
       hardwareId: string,
@@ -171,5 +172,28 @@ describe.each(kinds)('$kind report list', (kind) => {
     }
     expect(await search('metroid halo')).toEqual([])
     expect(await search('   ')).toEqual([report])
+    expect(await search('metroid %')).toEqual([])
   })
+})
+
+it('finds a PC report by its GPU model and brand', async () => {
+  const member = await fixtures.createUser()
+  const game = await fixtures.createGame({ title: 'Metroid Prime' })
+  const cpu = await fixtures.createCpu()
+  const brand = await fixtures.createBrand()
+  const gpu = await db.gpu.create({
+    data: { brandId: brand.id, modelName: fixtures.nextName('gpu') },
+  })
+  const report = await fixtures.createPcListing(
+    catalog,
+    { gameId: game.id, cpuId: cpu.id },
+    { authorId: member.id, gpuId: gpu.id },
+  )
+
+  for (const name of [gpu.modelName, brand.name]) {
+    const page = await pcListingsRouter
+      .createCaller(context(member, []))
+      .get({ cpuIds: [cpu.id], limit: 50, searchTerm: `metroid ${name}` })
+    expect(page.pcListings.map((row) => row.id)).toEqual([report.id])
+  }
 })

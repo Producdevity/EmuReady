@@ -1,6 +1,11 @@
 import { type z } from 'zod'
 import { computeVoteCounts } from '@/features/reports/approval/server/moderator-info'
 import { handheldReportOrderBy, pcReportOrderBy } from '@/features/reports/server/report-list-order'
+import {
+  everyWordMatches,
+  handheldHardwareFields,
+  pcHardwareFields,
+} from '@/features/reports/server/report-search'
 import { type ListingType } from '@/schemas/common'
 import { type GetAllListingsAdminSchema, type GetProcessedSchema } from '@/schemas/listing'
 import { type GetAllPcListingsAdminSchema, type GetProcessedPcSchema } from '@/schemas/pcListing'
@@ -46,29 +51,27 @@ interface PageInput {
   limit: number
 }
 
-const mode = Prisma.QueryMode.insensitive
+type SearchFields = Parameters<typeof everyWordMatches<object>>[1]
 
-function contains(search: string) {
-  return { contains: search, mode }
+function pendingSearch(search: string | null | undefined, hardware: SearchFields) {
+  return everyWordMatches<object>(search, (filter) => [
+    { game: { title: filter } },
+    { game: { system: { name: filter } } },
+    { emulator: { name: filter } },
+    { author: { name: filter } },
+    ...hardware(filter),
+  ])
 }
 
-function reviewedSearch(search: string | null | undefined, hardware: (search: string) => object[]) {
-  const term = search?.trim()
-  if (!term) return {}
-  return {
-    OR: [
-      { game: { title: contains(term) } },
-      { game: { system: { name: contains(term) } } },
-      ...hardware(term),
-      { emulator: { name: contains(term) } },
-      { author: { name: contains(term) } },
-      { processedNotes: contains(term) },
-      { notes: contains(term) },
-    ],
-  }
+function reviewedSearch(search: string | null | undefined, hardware: SearchFields) {
+  return pendingSearch(search, (filter) => [
+    ...hardware(filter),
+    { processedNotes: filter },
+    { notes: filter },
+  ])
 }
 
-function processedWhere(input: ProcessedInput, hardware: (search: string) => object[]) {
+function processedWhere(input: ProcessedInput, hardware: SearchFields) {
   return {
     NOT: { status: ApprovalStatus.PENDING },
     ...(input.filterStatus ? { status: input.filterStatus } : {}),
@@ -76,39 +79,12 @@ function processedWhere(input: ProcessedInput, hardware: (search: string) => obj
   }
 }
 
-function pendingWhere(filters: PendingFilters, hardware: (search: string) => object[]) {
-  const search = filters.search?.trim()
+function pendingWhere(filters: PendingFilters, hardware: SearchFields) {
   return {
     status: ApprovalStatus.PENDING,
     ...(filters.emulatorIds ? { emulatorId: { in: filters.emulatorIds } } : {}),
-    ...(search
-      ? {
-          OR: [
-            { game: { title: contains(search) } },
-            { game: { system: { name: contains(search) } } },
-            ...hardware(search),
-            { emulator: { name: contains(search) } },
-            { author: { name: contains(search) } },
-          ],
-        }
-      : {}),
+    ...pendingSearch(filters.search, hardware),
   }
-}
-
-function handheldHardwareSearch(search: string) {
-  return [
-    { device: { modelName: contains(search) } },
-    { device: { brand: { name: contains(search) } } },
-  ]
-}
-
-function pcHardwareSearch(search: string) {
-  return [
-    { cpu: { modelName: contains(search) } },
-    { cpu: { brand: { name: contains(search) } } },
-    { gpu: { modelName: contains(search) } },
-    { gpu: { brand: { name: contains(search) } } },
-  ]
 }
 
 function pendingOrder(filters: PendingFilters) {
@@ -140,7 +116,7 @@ export class ReportReviewRepository extends PrismaRepository {
   }
 
   async pendingHandheld(filters: PendingFilters, page: PageInput) {
-    const where: Prisma.ListingWhereInput = pendingWhere(filters, handheldHardwareSearch)
+    const where: Prisma.ListingWhereInput = pendingWhere(filters, handheldHardwareFields)
     const order = pendingOrder(filters)
     const [records, total] = await Promise.all([
       this.prisma.listing.findMany({
@@ -155,7 +131,7 @@ export class ReportReviewRepository extends PrismaRepository {
   }
 
   async pendingPc(filters: PendingFilters, page: PageInput) {
-    const where: Prisma.PcListingWhereInput = pendingWhere(filters, pcHardwareSearch)
+    const where: Prisma.PcListingWhereInput = pendingWhere(filters, pcHardwareFields)
     const order = pendingOrder(filters)
     const [records, total] = await Promise.all([
       this.prisma.pcListing.findMany({
@@ -172,7 +148,7 @@ export class ReportReviewRepository extends PrismaRepository {
   pendingHandheldByIds(ids: string[], filters: PendingFilters) {
     if (ids.length === 0) return Promise.resolve([])
     return this.prisma.listing.findMany({
-      where: { AND: [{ id: { in: ids } }, pendingWhere(filters, handheldHardwareSearch)] },
+      where: { AND: [{ id: { in: ids } }, pendingWhere(filters, handheldHardwareFields)] },
       select: handheldPendingSelect(),
     })
   }
@@ -180,7 +156,7 @@ export class ReportReviewRepository extends PrismaRepository {
   pendingPcByIds(ids: string[], filters: PendingFilters) {
     if (ids.length === 0) return Promise.resolve([])
     return this.prisma.pcListing.findMany({
-      where: { AND: [{ id: { in: ids } }, pendingWhere(filters, pcHardwareSearch)] },
+      where: { AND: [{ id: { in: ids } }, pendingWhere(filters, pcHardwareFields)] },
       select: pcPendingSelect(),
     })
   }
@@ -189,12 +165,12 @@ export class ReportReviewRepository extends PrismaRepository {
     const order = pendingOrder(filters)
     return reportType === 'handheld'
       ? this.prisma.listing.findMany({
-          where: pendingWhere(filters, handheldHardwareSearch),
+          where: pendingWhere(filters, handheldHardwareFields),
           select: riskCandidateSelect(),
           orderBy: handheldReportOrderBy(order),
         })
       : this.prisma.pcListing.findMany({
-          where: pendingWhere(filters, pcHardwareSearch),
+          where: pendingWhere(filters, pcHardwareFields),
           select: riskCandidateSelect(),
           orderBy: pcReportOrderBy(order),
         })
@@ -202,7 +178,7 @@ export class ReportReviewRepository extends PrismaRepository {
 
   async processedHandheld(input: z.output<typeof GetProcessedSchema>) {
     const pagination = resolvePagination(input)
-    const where: Prisma.ListingWhereInput = processedWhere(input, handheldHardwareSearch)
+    const where: Prisma.ListingWhereInput = processedWhere(input, handheldHardwareFields)
     const [listings, total] = await Promise.all([
       this.prisma.listing.findMany({
         where,
@@ -217,7 +193,7 @@ export class ReportReviewRepository extends PrismaRepository {
 
   async processedPc(input: z.output<typeof GetProcessedPcSchema>) {
     const pagination = resolvePagination(input)
-    const where: Prisma.PcListingWhereInput = processedWhere(input, pcHardwareSearch)
+    const where: Prisma.PcListingWhereInput = processedWhere(input, pcHardwareFields)
     const [pcListings, total] = await Promise.all([
       this.prisma.pcListing.findMany({
         where,
@@ -234,7 +210,7 @@ export class ReportReviewRepository extends PrismaRepository {
     const pagination = resolvePagination(input)
     const where: Prisma.ListingWhereInput = {
       ...adminListWhere(input),
-      ...reviewedSearch(input.search, handheldHardwareSearch),
+      ...reviewedSearch(input.search, handheldHardwareFields),
     }
     const [listings, total] = await Promise.all([
       this.prisma.listing.findMany({
@@ -253,7 +229,7 @@ export class ReportReviewRepository extends PrismaRepository {
     const where: Prisma.PcListingWhereInput = {
       ...adminListWhere(input),
       ...(input.osFilter ? { os: input.osFilter } : {}),
-      ...reviewedSearch(input.search, pcHardwareSearch),
+      ...reviewedSearch(input.search, pcHardwareFields),
     }
     const [pcListings, total] = await Promise.all([
       this.prisma.pcListing.findMany({

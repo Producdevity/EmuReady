@@ -39,6 +39,8 @@ let otherEmulatorName: string
 let catalog: ReportCatalog
 let otherCatalog: ReportCatalog
 let reportTargets: { gameId: string; deviceId: string; cpuId: string }
+let gameTitle: string
+let hardwareBrands: Record<ReportType, string>
 
 function context(user: User, permissions: string[] = []) {
   return {
@@ -161,6 +163,13 @@ beforeAll(async () => {
   const pending = { status: ApprovalStatus.PENDING }
   const processed = { processedAt: new Date(), processedByUserId: moderator.id }
   reportTargets = { gameId: game.id, deviceId: device.id, cpuId: cpu.id }
+  gameTitle = game.title
+  const [deviceBrand, cpuBrand] = await Promise.all(
+    [device, cpu].map(({ brandId }) =>
+      db.deviceBrand.findUniqueOrThrow({ where: { id: brandId } }),
+    ),
+  )
+  hardwareBrands = { handheld: deviceBrand.name, pc: cpuBrand.name }
 
   const handheld = (
     options: Parameters<typeof fixtures.createListing>[2],
@@ -290,6 +299,25 @@ describe.each(['handheld', 'pc'] as const)('%s review queue', (reportType) => {
     const found = await review(reportType, superAdmin).manage(otherEmulatorName)
 
     expect(ids(found, reportType)).toEqual([reports[reportType].otherEmulator])
+  })
+
+  it('matches every search word in the queue, the processed list and the admin list', async () => {
+    const own = reports[reportType]
+    const search = `  ${otherEmulatorName}  ${gameTitle} ${hardwareBrands[reportType]}`
+    const noMatch = `${search} no-such-word`
+    const queue = review(reportType, moderator)
+    const admins = review(reportType, superAdmin)
+    const processedSearch = `${catalog.emulator.name} ${gameTitle} ${hardwareBrands[reportType]}`
+
+    const pending = await queue.pending({ page: 1, limit, search })
+    expect(ids(pending, reportType)).toEqual([own.otherEmulator])
+    expect(ids(await admins.manage(search), reportType)).toEqual([own.otherEmulator])
+    const processed = await admins.processed({ page: 1, limit, search: processedSearch })
+    expect(ids(processed, reportType).sort()).toEqual([own.approved, own.rejected].sort())
+
+    expect(await queue.pending({ page: 1, limit, search: noMatch })).toEqual([])
+    expect(await admins.manage(noMatch)).toEqual([])
+    expect(await admins.processed({ page: 1, limit, search: noMatch })).toEqual([])
   })
 
   it('lists processed reports by status', async () => {
