@@ -55,6 +55,39 @@ export const PC_REPORT_SUMMARY_SELECT = {
   gpu: { select: PC_HARDWARE_SELECT },
 } satisfies Prisma.PcListingSelect
 
+export const PC_REPORT_WITH_NOTES_SELECT = {
+  ...PC_REPORT_SUMMARY_SELECT,
+  notes: true,
+} satisfies Prisma.PcListingSelect
+
+const REPORT_CARD_FIELDS = {
+  id: true,
+  emulatorId: true,
+  notes: true,
+  createdAt: true,
+  upvoteCount: true,
+  downvoteCount: true,
+  emulator: { select: { name: true } },
+  performance: { select: { label: true, rank: true } },
+} as const
+
+const HARDWARE_NAME_SELECT = { modelName: true, brand: { select: { name: true } } } as const
+
+export const HANDHELD_REPORT_CARD_SELECT = {
+  ...REPORT_CARD_FIELDS,
+  deviceId: true,
+  device: { select: HARDWARE_NAME_SELECT },
+} satisfies Prisma.ListingSelect
+
+export const PC_REPORT_CARD_SELECT = {
+  ...REPORT_CARD_FIELDS,
+  cpuId: true,
+  gpuId: true,
+  os: true,
+  cpu: { select: HARDWARE_NAME_SELECT },
+  gpu: { select: HARDWARE_NAME_SELECT },
+} satisfies Prisma.PcListingSelect
+
 const REPORT_DETAIL_FIELDS = {
   notes: true,
   customFieldValues: { select: REPORT_CUSTOM_FIELD_VALUE_SELECT },

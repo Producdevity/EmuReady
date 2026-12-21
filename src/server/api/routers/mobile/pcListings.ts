@@ -20,12 +20,10 @@ import {
 import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
 import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
-import { createGameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import {
   GetGameReportsPageSchema,
   PcGameReportsPageSchema,
 } from '@/features/reports/game-reports/shared/game-reports.schemas'
-import { createPcReportsService } from '@/features/reports/list/server/pc-reports.service'
 import {
   GetMobilePcReportsSchema,
   MobilePcReportCommentChangeSchema,
@@ -47,7 +45,13 @@ import {
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
-import { pcReportComments, reportDetails, reportVotes } from '@/server/api/reports-composition'
+import {
+  mobileGameReports,
+  mobilePcReports,
+  pcReportComments,
+  reportDetails,
+  reportVotes,
+} from '@/server/api/reports-composition'
 
 export const mobilePcListingsRouter = createMobileTRPCRouter({
   /**
@@ -64,9 +68,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
   get: mobilePublicProcedure
     .input(GetMobilePcReportsSchema)
     .output(MobilePcReportsPageSchema)
-    .query(({ ctx, input }) =>
-      createPcReportsService(ctx.prisma).page(input, reportViewer(ctx.session)),
-    ),
+    .query(({ ctx, input }) => mobilePcReports(ctx.prisma).page(input, reportViewer(ctx.session))),
 
   /**
    * Get a page of a game's PC reports, newest first. Pass the returned nextCursor to read the next
@@ -76,7 +78,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     .input(GetGameReportsPageSchema)
     .output(PcGameReportsPageSchema)
     .query(({ ctx, input }) =>
-      createGameReportsService(ctx.prisma).pcPage(input, reportViewer(ctx.session)),
+      mobileGameReports(ctx.prisma).pcPage(input, reportViewer(ctx.session)),
     ),
 
   /**

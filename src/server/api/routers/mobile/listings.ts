@@ -15,7 +15,6 @@ import { LaunchConfigSchema } from '@/features/reports/config/shared/report-conf
 import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
 import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
-import { createGameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import {
   GameReportsPageSchema,
   GetGameReportsPageSchema,
@@ -52,6 +51,7 @@ import {
 } from '@/server/api/mobileContext'
 import {
   handheldReportComments,
+  mobileGameReports,
   reportConfigs,
   reportDetails,
   reportLists,
@@ -131,7 +131,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .input(GetGameReportsPageSchema)
     .output(GameReportsPageSchema)
     .query(({ ctx, input }) =>
-      createGameReportsService(ctx.prisma).page(input, reportViewer(ctx.session)),
+      mobileGameReports(ctx.prisma).page(input, reportViewer(ctx.session)),
     ),
 
   byId: mobilePublicProcedure
