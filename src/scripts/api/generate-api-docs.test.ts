@@ -75,6 +75,12 @@ describe('generated mobile numeric input contracts', () => {
     expect(schemas.GetPcPresetsSchema).toMatchObject({ properties: { limit } })
   })
 
+  it('documents the device page', () => {
+    expect(schemas.GetDevicesSchema).toMatchObject({
+      properties: { page: { type: 'integer', minimum: 1, default: 1, nullable: true } },
+    })
+  })
+
   it('documents bounded integer device and emulator limits with their existing defaults', () => {
     expect(schemas.GetDevicesSchema).toMatchObject({
       properties: { limit: { type: 'integer', minimum: 1, maximum: 1000, default: 50 } },

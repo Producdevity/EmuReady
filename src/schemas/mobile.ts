@@ -410,6 +410,14 @@ export const GetDevicesSchema = z
       .optional()
       .describe('Search devices by name'),
     brandId: z.uuid().optional().describe('Filter by brand ID'),
+    page: z
+      .number()
+      .int()
+      .min(1)
+      .default(1)
+      .nullable()
+      .transform((val) => val ?? 1)
+      .describe('Page number for pagination'),
     limit: z
       .number()
       .int()
@@ -418,6 +426,7 @@ export const GetDevicesSchema = z
       .default(50)
       .describe('Number of results to return (1-1000)'),
   })
+  .superRefine(refinePaginationOffset)
   .prefault({})
   .describe('Get devices with optional filters')
 

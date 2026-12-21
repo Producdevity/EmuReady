@@ -291,7 +291,9 @@ export class DevicesRepository extends BaseRepository {
     })
   }
 
-  async listMobile(filters: Pick<GetDevicesInput, 'brandId' | 'search' | 'limit'>): Promise<{
+  async listMobile(
+    filters: Pick<GetDevicesInput, 'brandId' | 'search' | 'page' | 'limit'>,
+  ): Promise<{
     devices: {
       id: string
       modelName: string
