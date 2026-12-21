@@ -8,19 +8,20 @@ import { utcDay } from './utc-day'
 const WRITE_INTERVAL_MS = ms.minutes(1)
 const RETENTION_DAYS = 365
 
-// Counts calls in memory and writes them once a minute, so requests never wait for the database. A
-// server that stops loses at most its last minute.
+function isFromOurWebsite(headers: Headers): boolean {
+  return headers.get('sec-fetch-site') === 'same-origin'
+}
+
 export class ClientUsageRecorder {
   private readonly buffer = new ApiCallBuffer()
   private writeTimer: ReturnType<typeof setTimeout> | undefined
+  private isWriting = false
   private lastCleanupDay = ''
 
   constructor(private readonly repository: ClientUsageRepository) {}
 
   record(headers: Headers, endpoints: string[]): void {
-    if (endpoints.length === 0) return
-    // Browsers set this header themselves, so it marks the website's own requests.
-    if (headers.get('sec-fetch-site') === 'same-origin') return
+    if (endpoints.length === 0 || isFromOurWebsite(headers)) return
 
     const day = utcDay(new Date())
     const client = clientName(headers.get('user-agent'))
@@ -29,13 +30,14 @@ export class ClientUsageRecorder {
   }
 
   private scheduleWrite(): void {
-    if (this.writeTimer) return
+    if (this.writeTimer || this.isWriting) return
     this.writeTimer = setTimeout(() => void this.write(), WRITE_INTERVAL_MS)
     this.writeTimer.unref()
   }
 
-  // The timer stays set until the write ends, so a slow database never gets a second write.
   private async write(): Promise<void> {
+    this.writeTimer = undefined
+    this.isWriting = true
     const counts = this.buffer.takeAll()
     try {
       await this.repository.addCalls(counts)
@@ -44,7 +46,7 @@ export class ClientUsageRecorder {
       this.buffer.putBack(counts)
       logger.error('[ClientUsage] Failed to write API call counts', error)
     }
-    this.writeTimer = undefined
+    this.isWriting = false
     if (!this.buffer.isEmpty) this.scheduleWrite()
   }
 

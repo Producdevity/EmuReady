@@ -232,7 +232,6 @@ model ApiKeyUsage {
   @@map("api_key_usage")
 }
 
-// Calls per app and endpoint for each UTC day. The client is the app name from the User-Agent.
 model ApiClientDailyCount {
   day      DateTime @db.Date
   client   String

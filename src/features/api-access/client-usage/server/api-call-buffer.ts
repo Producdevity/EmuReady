@@ -6,7 +6,6 @@ export interface ApiCallCount {
 }
 
 const OTHER_CLIENTS = 'other'
-// Callers choose their own name, so made-up names could otherwise fill the table.
 export const MAX_CLIENTS_PER_DAY = 200
 
 export class ApiCallBuffer {

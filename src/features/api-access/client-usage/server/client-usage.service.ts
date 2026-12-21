@@ -1,8 +1,8 @@
+import { CLIENT_USAGE_WINDOW_DAYS } from '@/features/api-access/client-usage/shared/client-usage.constants'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { ms } from '@/utils/time'
 import { ClientUsageRepository } from './client-usage.repository'
 import { utcDay } from './utc-day'
-import { CLIENT_USAGE_WINDOW_DAYS } from '../shared/client-usage.constants'
 
 const MAX_LISTED_CLIENTS = 100
 

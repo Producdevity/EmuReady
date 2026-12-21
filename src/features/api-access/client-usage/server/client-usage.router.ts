@@ -1,10 +1,10 @@
-import { adminProcedure, createTRPCRouter } from '@/server/api/trpc'
-import { createClientUsageService } from './client-usage.service'
 import {
   ClientEndpointsOutputSchema,
   ClientUsageOutputSchema,
   GetClientEndpointsSchema,
-} from '../shared/client-usage.schemas'
+} from '@/features/api-access/client-usage/shared/client-usage.schemas'
+import { adminProcedure, createTRPCRouter } from '@/server/api/trpc'
+import { createClientUsageService } from './client-usage.service'
 
 export const clientUsageRouter = createTRPCRouter({
   clients: adminProcedure

@@ -1,8 +1,8 @@
 import { AdminTableContainer, AdminTableNoResults } from '@/components/admin'
 import { LoadingSpinner } from '@/components/ui'
+import { CLIENT_USAGE_WINDOW_DAYS } from '@/features/api-access/client-usage/shared/client-usage.constants'
 import { api } from '@/lib/api'
 import { ApiClientRow } from './ApiClientRow'
-import { CLIENT_USAGE_WINDOW_DAYS } from '../../shared/client-usage.constants'
 
 const HEADER_CLASS_NAME =
   'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-300'
