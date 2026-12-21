@@ -37,7 +37,7 @@ const HARDWARE_COLUMNS: ReportListColumn<HandheldReport>[] = [
 function ListingsPage() {
   const state = useReportListState({
     storageKey: storageKeys.pagination.listingsPageSize,
-    maxLimit: PAGINATION.PUBLIC_MAX_LIMIT_LISTINGS,
+    maxLimit: PAGINATION.PUBLIC_MAX_LIMIT,
     sortFields: SORT_FIELDS,
   })
   const hardware = useHandheldHardwareFilters(state)

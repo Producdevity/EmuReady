@@ -26,7 +26,7 @@ export const GetListingsSchema = z
     performanceIds: z.array(SignedInt32Schema).nullable().optional(),
     searchTerm: z.string().nullable().optional(),
     page: z.number().int().positive().default(1),
-    limit: z.number().int().positive().max(PAGINATION.PUBLIC_MAX_LIMIT_LISTINGS).default(10),
+    limit: z.number().int().positive().max(PAGINATION.PUBLIC_MAX_LIMIT).default(10),
     sortField: z
       .enum([
         'game.title',

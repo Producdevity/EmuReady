@@ -58,7 +58,7 @@ const HARDWARE_COLUMNS: ReportListColumn<PcReport>[] = [
 function PcListingsPage() {
   const state = useReportListState({
     storageKey: storageKeys.pagination.pcListingsPageSize,
-    maxLimit: PAGINATION.PUBLIC_MAX_LIMIT_PC_LISTINGS,
+    maxLimit: PAGINATION.PUBLIC_MAX_LIMIT,
     sortFields: SORT_FIELDS,
   })
   const hardware = usePcHardwareFilters(state)

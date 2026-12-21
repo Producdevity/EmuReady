@@ -25,8 +25,7 @@ export const PAGINATION = {
   LARGE_BATCH_SIZE: 50,
   // Public page limits
   PUBLIC_DEFAULT_LIMIT: 10,
-  PUBLIC_MAX_LIMIT_LISTINGS: 100,
-  PUBLIC_MAX_LIMIT_PC_LISTINGS: 50,
+  PUBLIC_MAX_LIMIT: 100,
 } as const
 
 // Page size options for public listings pages

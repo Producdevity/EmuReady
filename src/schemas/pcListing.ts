@@ -24,7 +24,7 @@ export const GetPcListingsSchema = z
     memoryMax: SignedInt32Schema.positive().optional(),
     searchTerm: z.string().optional(),
     page: z.number().int().positive().default(1),
-    limit: z.number().int().positive().max(PAGINATION.PUBLIC_MAX_LIMIT_PC_LISTINGS).default(10),
+    limit: z.number().int().positive().max(PAGINATION.PUBLIC_MAX_LIMIT).default(10),
     sortField: z
       .enum([
         'game.title',

@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { listingsRouter } from '@/server/api/routers/listings'
+import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
+import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
 import { pcListingsRouter } from '@/server/api/routers/pcListings'
 import { ApprovalStatus, Role, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
@@ -146,6 +148,78 @@ describe.each(kinds)('$kind report comments', (kind) => {
     })
     await expect(kind.voteComment(voter, comment.id, true)).rejects.toMatchObject({
       code: 'FORBIDDEN',
+    })
+  })
+})
+
+function mobileContext(user: User) {
+  return { ...context(user), apiKey: null, viewerId: user.id }
+}
+
+function textOfLength(length: number) {
+  const settings = Array.from({ length }, (_, index) => `Setting ${index} runs well.`)
+  return `${settings.join(' ').slice(0, length - 1)}.`
+}
+
+const [handheld, pc] = kinds
+const commentEndpoints = [
+  {
+    name: 'website, handheld',
+    createReport: handheld.createReport,
+    create: (user: User, listingId: string, content: string) =>
+      listingsRouter.createCaller(context(user)).createComment({ listingId, content }),
+    edit: (user: User, commentId: string, content: string) =>
+      listingsRouter.createCaller(context(user)).editComment({ commentId, content }),
+  },
+  {
+    name: 'mobile API, handheld',
+    createReport: handheld.createReport,
+    create: (user: User, listingId: string, content: string) =>
+      mobileListingsRouter.createCaller(mobileContext(user)).createComment({ listingId, content }),
+    edit: (user: User, commentId: string, content: string) =>
+      mobileListingsRouter.createCaller(mobileContext(user)).updateComment({ commentId, content }),
+  },
+  {
+    name: 'website, PC',
+    createReport: pc.createReport,
+    create: (user: User, pcListingId: string, content: string) =>
+      pcListingsRouter.createCaller(context(user)).createComment({ pcListingId, content }),
+    edit: (user: User, commentId: string, content: string) =>
+      pcListingsRouter.createCaller(context(user)).updateComment({ commentId, content }),
+  },
+  {
+    name: 'mobile API, PC',
+    createReport: pc.createReport,
+    create: (user: User, pcListingId: string, content: string) =>
+      mobilePcListingsRouter
+        .createCaller(mobileContext(user))
+        .createComment({ pcListingId, content }),
+    edit: (user: User, commentId: string, content: string) =>
+      mobilePcListingsRouter
+        .createCaller(mobileContext(user))
+        .updateComment({ commentId, content }),
+  },
+]
+
+describe.each(commentEndpoints)('comment length: $name', (endpoint) => {
+  it('accepts 2,000 characters and refuses more, for new and edited comments', async () => {
+    const [author, commenter] = await Promise.all([fixtures.createUser(), fixtures.createUser()])
+    const reportId = await endpoint.createReport(author.id, ApprovalStatus.APPROVED)
+    const longest = textOfLength(2000)
+    const tooLong = textOfLength(2001)
+
+    await expect(endpoint.create(commenter, reportId, tooLong)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    })
+    const comment = await endpoint.create(commenter, reportId, longest)
+    expect(comment.content).toBe(longest)
+
+    await expect(endpoint.edit(commenter, comment.id, tooLong)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    })
+    const edited = longest.replace('Setting', 'Profile')
+    await expect(endpoint.edit(commenter, comment.id, edited)).resolves.toMatchObject({
+      content: edited,
     })
   })
 })

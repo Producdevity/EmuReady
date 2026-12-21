@@ -33,7 +33,7 @@ const catalogs = [
     name: 'PC reports',
     get: pcReports.createCaller(context).get,
     read: reads.pc,
-    maxLimit: 50,
+    maxLimit: 100,
     defaultLimit: 10,
   },
 ]
