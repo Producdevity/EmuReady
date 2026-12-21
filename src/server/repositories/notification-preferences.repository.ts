@@ -48,28 +48,6 @@ export class NotificationPreferencesRepository extends BaseRepository {
     )
   }
 
-  async getListingPreference(userId: string, listingId: string) {
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.listingNotificationPreference.findUnique({
-          where: { userId_listingId: { userId, listingId } },
-        }),
-      'ListingNotificationPreference',
-    )
-  }
-
-  async upsertListingPreference(userId: string, listingId: string, isEnabled: boolean) {
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.listingNotificationPreference.upsert({
-          where: { userId_listingId: { userId, listingId } },
-          update: { isEnabled },
-          create: { userId, listingId, isEnabled },
-        }),
-      'ListingNotificationPreference',
-    )
-  }
-
   private upsert(userId: string, type: NotificationType, preferences: PreferenceChanges) {
     return this.prisma.notificationPreference.upsert({
       where: { userId_type: { userId, type } },

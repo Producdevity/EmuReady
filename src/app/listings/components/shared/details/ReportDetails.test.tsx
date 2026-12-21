@@ -151,6 +151,7 @@ const kinds = [
     router: 'listings',
     reportKey: 'listingId',
     listHref: '/listings',
+    muteKind: 'handheld',
     hardware: ['Brand Odin 2', 'Snapdragon 8 Gen 2'],
     render: (status: ApprovalStatus) => <HandheldReportDetails report={handheld(status)} />,
   },
@@ -159,6 +160,7 @@ const kinds = [
     router: 'pcListings',
     reportKey: 'pcListingId',
     listHref: '/pc-listings',
+    muteKind: 'pc',
     hardware: ['Brand Ryzen 7', 'Integrated Graphics', '32GB RAM', 'Fedora 41'],
     render: (status: ApprovalStatus) => <PcReportDetails report={pc(status)} />,
   },
@@ -167,10 +169,14 @@ const kinds = [
 describe.each(kinds)('$kind report details', (kind) => {
   const vote = vi.fn<(input: unknown) => unknown>()
   const remove = vi.fn<(input: unknown) => unknown>()
+  const muteState = vi.fn<(input: unknown) => unknown>()
+  const setMute = vi.fn<(input: unknown) => unknown>()
 
   beforeEach(() => {
     vote.mockReset().mockReturnValue({ userVote: true })
     remove.mockReset().mockReturnValue({ id: 'deleted' })
+    muteState.mockReset().mockReturnValue({ muted: false, canMute: true })
+    setMute.mockReset().mockReturnValue({ muted: true })
     navigation.push.mockReset()
   })
 
@@ -199,6 +205,8 @@ describe.each(kinds)('$kind report details', (kind) => {
             hasMore: false,
           }),
           'listings.moderatorInfo': () => null,
+          'reportMute.get': muteState,
+          'reportMute.set': setMute,
           'bookmarks.isBookmarked': () => false,
           'bookmarks.status': () => ({ bookmarked: false }),
           'verifiedDevelopers.isVerifiedDeveloper': () => false,
@@ -274,5 +282,48 @@ describe.each(kinds)('$kind report details', (kind) => {
         value: true,
       }),
     )
+  })
+
+  it('shows the new mute state before the server answers and lets the viewer undo it', async () => {
+    const user = userEvent.setup()
+    const saved = Promise.withResolvers<{ muted: boolean }>()
+    setMute.mockReturnValueOnce(saved.promise).mockReturnValue({ muted: false })
+    show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
+
+    await user.click(await screen.findByRole('button', { name: 'Mute notifications' }))
+    expect(await screen.findByRole('button', { name: 'Unmute notifications' })).toBeDisabled()
+    expect(setMute).toHaveBeenLastCalledWith({ kind: kind.muteKind, reportId, muted: true })
+
+    saved.resolve({ muted: true })
+    const unmute = await screen.findByRole('button', { name: 'Unmute notifications' })
+    await waitFor(() => expect(unmute).toBeEnabled())
+    await user.click(unmute)
+
+    expect(await screen.findByRole('button', { name: 'Mute notifications' })).toBeInTheDocument()
+    expect(setMute).toHaveBeenLastCalledWith({ kind: kind.muteKind, reportId, muted: false })
+  })
+
+  it('goes back to the saved mute state when saving fails', async () => {
+    const user = userEvent.setup()
+    setMute.mockImplementation(() => {
+      throw new Error('offline')
+    })
+    show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
+
+    await user.click(await screen.findByRole('button', { name: 'Mute notifications' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Mute notifications' })).toBeEnabled(),
+    )
+    expect(setMute).toHaveBeenCalledOnce()
+  })
+
+  it('does not offer muting to viewers who get no notifications about the report', async () => {
+    muteState.mockReturnValue({ muted: false, canMute: false })
+    show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
+
+    await waitFor(() => expect(muteState).toHaveBeenCalled())
+    await screen.findByText('Runs at full speed')
+    expect(screen.queryByRole('button', { name: /mute notifications/i })).not.toBeInTheDocument()
   })
 })

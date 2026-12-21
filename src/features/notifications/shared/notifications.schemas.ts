@@ -63,8 +63,6 @@ export const NotificationPreferenceItemSchema = z.object({
   description: z.string(),
 })
 
-export const ReportNotificationPreferenceSchema = z.object({ isEnabled: z.boolean() })
-
 export const MobileNotificationPreferenceTypeSchema = z.object({
   type: z.enum(NotificationType),
   category: z.enum(NotificationCategory),
