@@ -110,7 +110,7 @@ it('lifts an active ban before archiving it and records one unban event', async 
       where: { id: banId },
       data: expect.objectContaining({
         isActive: false,
-        unbannedBy: undefined,
+        unbannedById: adminId,
         notes: expect.stringContaining(`Archived by ${adminId}`),
       }),
     }),

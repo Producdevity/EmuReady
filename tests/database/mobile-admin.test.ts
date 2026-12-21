@@ -99,9 +99,10 @@ describe('mobile admin user bans', () => {
       bannedById: moderator.id,
       expiresAt: null,
       isActive: true,
-      user: { id: target.id, name: target.name, email: target.email },
-      bannedBy: { id: moderator.id, name: moderator.name },
     })
+    expect(ban.user).toEqual({ id: target.id, name: target.name, email: target.email })
+    expect(ban.bannedBy).toEqual({ id: moderator.id, name: moderator.name })
+    expect(ban).not.toHaveProperty('unbannedBy')
     const events = await db.notificationEvent.findMany({
       where: { type: NotificationEventType.USER_BANNED, actorId: moderator.id },
     })
@@ -156,6 +157,28 @@ describe('mobile admin user bans', () => {
     await expect(
       caller.updateUserBan({ banId: crypto.randomUUID(), expiresAt }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  it('refuses a super admin banning themself', async () => {
+    const { moderator, caller } = await moderatorCaller(Role.SUPER_ADMIN)
+
+    await expect(
+      caller.createUserBan({ userId: moderator.id, reason: 'self' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    expect(await db.userBan.count({ where: { userId: moderator.id } })).toBe(0)
+  })
+
+  it('keeps one active ban when two moderators ban the same user at once', async () => {
+    const [first, second] = await Promise.all([moderatorCaller(), moderatorCaller()])
+    const target = await fixtures.createUser()
+
+    const results = await Promise.allSettled([
+      first.caller.createUserBan({ userId: target.id, reason: 'spam' }),
+      second.caller.createUserBan({ userId: target.id, reason: 'spam' }),
+    ])
+
+    expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected'])
+    expect(await db.userBan.count({ where: { userId: target.id, isActive: true } })).toBe(1)
   })
 })
 

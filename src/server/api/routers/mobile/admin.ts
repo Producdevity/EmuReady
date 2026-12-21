@@ -25,6 +25,8 @@ import {
   MobileAdminStatsSchema,
   MobileAdminUpdateReportStatusSchema,
   MobileAdminUpdateUserBanSchema,
+  MobileUserBanPageSchema,
+  MobileUserBanSchema,
 } from '@/schemas/mobile'
 import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
 import {
@@ -37,7 +39,7 @@ import {
 } from '@/server/api/mobileContext'
 import { reportFlags } from '@/server/api/reports-composition'
 import { createActorFromSession } from '@/server/auth/actor'
-import { createMobileUserBanService } from '@/server/services/mobile-user-ban.service'
+import { createUserBanService } from '@/server/services/user-ban.service'
 import { ApprovalStatus } from '@orm/client'
 
 export const mobileAdminRouter = createMobileTRPCRouter({
@@ -151,17 +153,35 @@ export const mobileAdminRouter = createMobileTRPCRouter({
 
   getUserBans: mobileManageUsersProcedure
     .input(MobileAdminGetUserBansSchema)
-    .query(({ ctx, input }) => createMobileUserBanService(ctx.prisma).page(input)),
+    .output(MobileUserBanPageSchema)
+    .query(({ ctx, input }) => createUserBanService(ctx.prisma).list(input)),
 
   createUserBan: mobileManageUsersProcedure
     .input(MobileAdminCreateUserBanSchema)
+    .output(MobileUserBanSchema)
     .mutation(({ ctx, input }) =>
-      createMobileUserBanService(ctx.prisma).create(ctx.session.user, input, ctx.headers),
+      createUserBanService(ctx.prisma).create(
+        {
+          userId: input.userId,
+          reason: input.reason,
+          expiresAt: input.expiresAt ? new Date(input.expiresAt) : undefined,
+          nullifyVotes: false,
+        },
+        { actor: ctx.session.user, headers: ctx.headers },
+      ),
     ),
 
   updateUserBan: mobileManageUsersProcedure
     .input(MobileAdminUpdateUserBanSchema)
+    .output(MobileUserBanSchema)
     .mutation(({ ctx, input }) =>
-      createMobileUserBanService(ctx.prisma).updateExpiry(ctx.session.user, input, ctx.headers),
+      createUserBanService(ctx.prisma).update(
+        {
+          id: input.banId,
+          isActive: input.isActive,
+          expiresAt: input.expiresAt ? new Date(input.expiresAt) : undefined,
+        },
+        { actor: ctx.session.user, headers: ctx.headers },
+      ),
     ),
 })

@@ -8,8 +8,7 @@ import {
   recordCommentCreated,
   recordCommentVoted,
 } from '@/server/notifications/events/comment-events'
-import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
-import { liftActiveUserBan } from '@/server/services/user-ban-lift.service'
+import { createUserBanService } from '@/server/services/user-ban.service'
 import {
   ApprovalStatus,
   NotificationEventType,
@@ -321,15 +320,15 @@ describe('producers', () => {
     ).toHaveLength(1)
   })
 
-  it('records one unban when a ban is lifted twice', async () => {
+  it('records one unban when a ban is lifted twice at once', async () => {
     const [banned] = await createUsers('banned')
     const admin = await createUser('admin', Role.ADMIN)
     const ban = await db.userBan.create({ data: { userId: banned.id, reason: 'test' } })
-    const lift = () =>
-      withTrustScoreTransaction(db, (tx) => liftActiveUserBan(tx, { ban, actorId: admin.id }))
+    const lift = () => createUserBanService(db).lift({ id: ban.id }, { actor: admin })
 
-    expect(await lift()).not.toBeNull()
-    expect(await lift()).toBeNull()
+    const lifts = await Promise.allSettled([lift(), lift()])
+
+    expect(lifts.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected'])
     expect(
       await db.notificationEvent.count({
         where: { type: NotificationEventType.USER_UNBANNED, subjectId: banned.id },

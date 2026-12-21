@@ -80,13 +80,15 @@ it('checks for an active ban inside the Serializable creation transaction', asyn
   await expect(caller.create({ userId, reason: 'Spam' })).resolves.toEqual(ban)
   expect(root.userBan.findFirst).not.toHaveBeenCalled()
   expect(root.userBan.create).not.toHaveBeenCalled()
-  expect(models.userBan.findFirst).toHaveBeenCalledWith({
-    where: {
-      userId,
-      isActive: true,
-      OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }],
-    },
-  })
+  expect(models.userBan.findFirst).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: {
+        userId,
+        isActive: true,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }],
+      },
+    }),
+  )
   expect(root.$transaction).toHaveBeenCalledWith(
     expect.any(Function),
     expect.objectContaining({ isolationLevel: Prisma.TransactionIsolationLevel.Serializable }),
