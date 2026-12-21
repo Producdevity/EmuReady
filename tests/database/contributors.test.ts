@@ -158,7 +158,23 @@ describe('top contributors', () => {
     expect((await find('this_week'))?.breakdown.listings).toBe(1)
   })
 
-  it('applies the limit', async () => {
-    expect(await getTopContributorsRaw(db, 'all_time', 1)).toHaveLength(1)
+  it('gives anonymous reports no place in the top, even when nobody is banned', async () => {
+    await handheldReport(await fixtures.createUser(), daysAgo(1))
+
+    await fixtures.rollback(async (tx) => {
+      await tx.userBan.updateMany({ where: { isActive: true }, data: { isActive: false } })
+      const [leader] = await getTopContributorsRaw(tx, 'all_time', 1)
+      await tx.listing.createMany({
+        data: Array.from({ length: leader.breakdown.total + 1 }, () => ({
+          gameId,
+          deviceId,
+          emulatorId: catalog.emulator.id,
+          performanceId: catalog.performance.id,
+          status: ApprovalStatus.APPROVED,
+        })),
+      })
+
+      expect(await getTopContributorsRaw(tx, 'all_time', 1)).toEqual([leader])
+    })
   })
 })

@@ -25,7 +25,7 @@ export const GetAllUsersSchema = z
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 const UserByIdBaseSchema = z.object({
   userId: z.uuid(),

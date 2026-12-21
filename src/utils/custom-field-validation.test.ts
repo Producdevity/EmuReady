@@ -103,4 +103,36 @@ describe('createCustomFieldValuesSchema', () => {
     expect(schema.safeParse([]).success).toBe(true)
     expect(schema.safeParse(undefined).success).toBe(true)
   })
+
+  it.each([
+    { type: CustomFieldType.BOOLEAN, filled: [true, false], empty: [null, undefined] },
+    { type: CustomFieldType.TEXT, filled: ['Vulkan'], empty: ['', '   '] },
+    { type: CustomFieldType.SELECT, filled: ['option-a'], empty: [''] },
+    { type: CustomFieldType.RANGE, filled: [50, 0], empty: [null, undefined] },
+  ])('requires an answer for a required $type field', ({ type, filled, empty }) => {
+    const schema = createCustomFieldValuesSchema([createField(type, { isRequired: true })])
+
+    for (const value of filled) {
+      expect(schema.safeParse(createFieldValue(value)).success).toBe(true)
+    }
+    for (const value of empty) {
+      expect(schema.safeParse(createFieldValue(value)).success).toBe(false)
+    }
+  })
+
+  it('reports every required field that has no answer, each on its own path', () => {
+    const schema = createCustomFieldValuesSchema([
+      createField(CustomFieldType.BOOLEAN, { label: 'Docked', isRequired: true }),
+      createField(CustomFieldType.TEXT, {
+        id: '123e4567-e89b-12d3-a456-426614174011',
+        label: 'Renderer',
+        isRequired: true,
+      }),
+    ])
+
+    expect(schema.safeParse([]).error?.issues).toEqual([
+      expect.objectContaining({ path: [0, 'value'], message: 'Docked is required' }),
+      expect.objectContaining({ path: [1, 'value'], message: 'Renderer is required' }),
+    ])
+  })
 })

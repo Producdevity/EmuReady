@@ -1,6 +1,5 @@
-import { LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
-import { calculateOffset, paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma, type SoC } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
@@ -11,9 +10,6 @@ import type {
   UpdateSoCInput,
 } from '@/schemas/soc'
 
-type SoCFilters = NonNullable<GetSoCsInput>
-type SoCOptionFilters = NonNullable<GetSoCOptionsInput>
-
 export class SoCsRepository extends BaseRepository {
   static readonly includes = {
     default: {} satisfies Prisma.SoCInclude,
@@ -23,14 +19,13 @@ export class SoCsRepository extends BaseRepository {
     } satisfies Prisma.SoCInclude,
   } as const
 
-  async list(filters: SoCFilters = {}): Promise<{
+  async list(filters: GetSoCsInput): Promise<{
     socs: Prisma.SoCGetPayload<{ include: typeof SoCsRepository.includes.withCounts }>[]
     pagination: PaginationResult
   }> {
     const sortDirection = filters.sortDirection ?? this.sortOrder
     const sortField = filters.sortField ?? 'name'
-    const { limit = PAGINATION.DEFAULT_LIMIT, offset = 0, page } = filters
-    const actualOffset = calculateOffset({ page, offset }, limit)
+    const resolved = resolvePagination(filters)
     const where = this.buildWhere(filters)
 
     const orderBy: Prisma.SoCOrderByWithRelationInput =
@@ -46,26 +41,19 @@ export class SoCsRepository extends BaseRepository {
         where,
         include: SoCsRepository.includes.withCounts,
         orderBy,
-        take: limit,
-        skip: actualOffset,
+        take: resolved.take,
+        skip: resolved.skip,
       }),
     ])
 
-    const pagination = paginate({
-      total,
-      page: page ?? Math.floor(actualOffset / limit) + 1,
-      limit,
-    })
-
-    return { socs, pagination }
+    return { socs, pagination: paginationResult(total, resolved) }
   }
 
-  async options(filters: SoCOptionFilters = {}): Promise<{
+  async options(filters: GetSoCOptionsInput): Promise<{
     socs: Pick<SoC, 'id' | 'name' | 'manufacturer'>[]
     hasMore: boolean
   }> {
-    const limit = filters.limit ?? LOOKUP_PAGINATION.DEFAULT_LIMIT
-    const offset = filters.offset ?? 0
+    const { limit, offset } = filters
     // Options are labelled "<manufacturer> <name>", so each word may match either column.
     const terms = filters.search?.trim().split(/\s+/).filter(Boolean) ?? []
     const where: Prisma.SoCWhereInput = {
@@ -145,11 +133,7 @@ export class SoCsRepository extends BaseRepository {
     return { total: withDevices + withoutDevices, withDevices, withoutDevices }
   }
 
-  async count(filters: SoCFilters = {}): Promise<number> {
-    return this.prisma.soC.count({ where: this.buildWhere(filters) })
-  }
-
-  private buildWhere(filters: SoCFilters): Prisma.SoCWhereInput {
+  private buildWhere(filters: GetSoCsInput): Prisma.SoCWhereInput {
     return {
       ...(filters.search && {
         OR: [

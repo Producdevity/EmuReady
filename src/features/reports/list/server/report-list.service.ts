@@ -8,9 +8,14 @@ import {
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { paginate } from '@/server/utils/pagination'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
+import {
+  paginationResult,
+  resolvePagination,
+  type ResolvedPagination,
+} from '@/server/utils/pagination'
 import { andWhere } from '@/server/utils/user-block-filters'
-import { ApprovalStatus, type Prisma } from '@orm/client'
+import { ApprovalStatus, Prisma } from '@orm/client'
 import { ReportListRepository } from './report-list.repository'
 import { presentReports } from './report-view'
 import { ReportViewerStateRepository } from './report-viewer-state.repository'
@@ -34,8 +39,8 @@ function viewerFilters({ showNsfw, ...viewer }: ListViewer) {
   return { viewer, showNsfw: showNsfw ?? undefined }
 }
 
-function pageQuery(input: PageInput) {
-  return { skip: (input.page - 1) * input.limit, take: input.limit }
+function pageQuery({ skip, take }: ResolvedPagination) {
+  return { skip, take }
 }
 
 export class ReportListService {
@@ -46,45 +51,48 @@ export class ReportListService {
   ) {}
 
   async handheldPage(input: HandheldPageInput, viewer: ListViewer) {
+    const pagination = resolvePagination(input)
     const result = await this.repository.handheldSummaries({
       where: await this.handheldWhere(input, viewer),
       orderBy: handheldReportOrderBy(input.sortField, input.sortDirection),
-      ...pageQuery(input),
+      ...pageQuery(pagination),
     })
     return {
       listings: await presentReports(this.viewerState, 'handheld', result.records, viewer),
-      pagination: paginate({ total: result.total, page: input.page, limit: input.limit }),
+      pagination: paginationResult(result.total, pagination),
     }
   }
 
   async handheldDetailPage(input: HandheldPageInput, viewer: ListViewer) {
+    const pagination = resolvePagination(input)
     const result = await this.repository.handheldDetails({
       where: await this.handheldWhere(input, viewer),
       orderBy: handheldReportOrderBy(input.sortField, input.sortDirection),
-      ...pageQuery(input),
+      ...pageQuery(pagination),
     })
     return {
       listings: await presentReports(this.viewerState, 'handheld', result.records, viewer),
-      pagination: paginate({ total: result.total, page: input.page, limit: input.limit }),
+      pagination: paginationResult(result.total, pagination),
     }
   }
 
   async pcPage(input: PcPageInput, viewer: ListViewer) {
+    const pagination = resolvePagination(input)
     const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
     const result = await this.repository.pcSummaries({
       where: pcReportListWhere({ ...input, ...viewerFilters(viewer) }, hiddenUserIds),
       orderBy: pcReportOrderBy(input.sortField, input.sortDirection),
-      ...pageQuery(input),
+      ...pageQuery(pagination),
     })
     return {
       pcListings: await presentReports(this.viewerState, 'pc', result.records, viewer),
-      pagination: paginate({ total: result.total, page: input.page, limit: input.limit }),
+      pagination: paginationResult(result.total, pagination),
     }
   }
 
   async newest(viewer: ListViewer) {
     return this.featured(viewer, {
-      orderBy: [{ createdAt: 'desc' }],
+      orderBy: [{ createdAt: Prisma.SortOrder.desc }],
       take: HOME_FEATURED_COUNT,
     })
   }
@@ -92,7 +100,7 @@ export class ReportListService {
   async bestRated(viewer: ListViewer, limit: number) {
     return this.featured(viewer, {
       extra: { successRate: { gte: FEATURED_MIN_SUCCESS_RATE }, voteCount: { gte: 1 } },
-      orderBy: [{ successRate: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ successRate: Prisma.SortOrder.desc }, { createdAt: Prisma.SortOrder.desc }],
       take: limit,
     })
   }
@@ -136,7 +144,7 @@ export function createReportListService(
 ): ReportListService {
   return new ReportListService(
     new ReportListRepository(prisma),
-    new ReportViewerStateRepository(prisma),
+    new ReportViewerStateRepository(prisma, new VerifiedDeveloperRepository(prisma)),
     blocks,
   )
 }

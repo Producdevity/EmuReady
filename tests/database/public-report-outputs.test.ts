@@ -77,9 +77,13 @@ describe('signed-out report reads match their output contracts', () => {
         customFieldValues: [],
       }),
     ])
-    await expect(app().get({ gameIds: [gameId] })).resolves.toBeDefined()
-    await expect(app().getListings({ gameIds: [gameId] })).resolves.toBeDefined()
-    await expect(app().featured()).resolves.toBeDefined()
+    await expect(app().get({ gameIds: [gameId] })).resolves.toMatchObject({
+      listings: [{ id: handheldId }],
+    })
+    await expect(app().getListings({ gameIds: [gameId] })).resolves.toMatchObject({
+      listings: [{ id: handheldId }],
+    })
+    await expect(app().featured()).resolves.toBeInstanceOf(Array)
   })
 
   it('app PC Report list and detail', async () => {

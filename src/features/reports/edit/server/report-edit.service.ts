@@ -34,7 +34,7 @@ export class ReportEditService {
   async updateHandheld(input: HandheldEditInput, actor: EditActor): Promise<{ id: string }> {
     const report = await this.repository.transaction(async (repository) => {
       const current = await repository.findHandheldForUpdate(input.id)
-      if (!current) return ResourceError.listing.notFound()
+      if (!current) return ResourceError.report('handheld').notFound()
       await this.assertCanSave(repository, 'handheld', current, input, actor)
       await repository.updateHandheld(input)
       return current
@@ -46,7 +46,7 @@ export class ReportEditService {
   async updatePc(input: PcEditInput, actor: EditActor): Promise<{ id: string }> {
     const report = await this.repository.transaction(async (repository) => {
       const current = await repository.findPcForUpdate(input.id)
-      if (!current) return ResourceError.pcListing.notFound()
+      if (!current) return ResourceError.report('pc').notFound()
       await this.assertCanSave(repository, 'pc', current, input, actor)
       await repository.updatePc(input)
       return current

@@ -319,8 +319,7 @@ function UserDetailsPage() {
                       {formatUserRole(userQuery.data.role)}
                     </Badge>
                     <BannedUserBadge
-                      author={userQuery.data}
-                      canView={canViewBannedUsers}
+                      isBanned={userQuery.data.isBanned}
                       size="md"
                       className="text-sm font-bold"
                     />

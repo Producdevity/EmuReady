@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { createGameReportListService } from '@/features/reports/game-reports/server/game-report-list.service'
 import {
   GetGameHandheldReportsSchema,
@@ -9,6 +8,7 @@ import {
 import { updateReportVoteCounts } from '@/features/reports/votes/server/vote-counts'
 import { canUserAutoApprove } from '@/lib/trust/service'
 import { reportDetails as createReportDetails } from '@/server/api/reports-composition'
+import { createAccountDeletionRepository } from '@/server/api/users-composition'
 import { createPrismaClient } from '@/server/prisma-client'
 import { ActivityService } from '@/server/services/activity.service'
 import { calculateWilsonScore } from '@/utils/wilson-score'
@@ -16,7 +16,7 @@ import { ApprovalStatus, PcOs, Role, TrustAction } from '@orm/client'
 import { getBackendPid, waitUntilBlockedBy } from './locks'
 
 const db = createPrismaClient()
-const accounts = new AccountDeletionRepository(db)
+const accounts = createAccountDeletionRepository(db)
 const reportDetails = createReportDetails(db)
 const signedOut = { id: null, role: null, permissions: null }
 const gameReports = createGameReportListService(db)

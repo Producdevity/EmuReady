@@ -2,10 +2,9 @@
 
 import { MessageSquare } from 'lucide-react'
 import Link from 'next/link'
-import { type ReactNode } from 'react'
 import { EmulatorIcon } from '@/components/icons'
+import { ReportAuthor } from '@/components/listings/ReportAuthor'
 import {
-  Badge,
   EditButton,
   LocalizedDate,
   PerformanceBadge,
@@ -96,7 +95,7 @@ export function GameReportsTable<Report extends GameReportRow>(props: Props<Repo
                   />
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap text-sm">
-                  <Author author={report.author} />
+                  <ReportAuthor author={report.author} />
                 </td>
                 <td className="hidden lg:table-cell px-4 py-3 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                   <LocalizedDate date={report.createdAt} format="date" />
@@ -125,24 +124,5 @@ export function GameReportsTable<Report extends GameReportRow>(props: Props<Repo
         </tbody>
       </table>
     </div>
-  )
-}
-
-function Author(props: { author: GameReportRow['author'] }): ReactNode {
-  if (!props.author) return <span className="text-gray-500 dark:text-gray-400">Anonymous</span>
-  return (
-    <span className="inline-flex items-center gap-2">
-      <Link
-        href={`/users/${props.author.id}`}
-        className="text-blue-600 hover:underline dark:text-indigo-400"
-      >
-        {props.author.name ?? 'Anonymous'}
-      </Link>
-      {props.author.isBanned && (
-        <Badge variant="danger" size="sm">
-          BANNED
-        </Badge>
-      )}
-    </span>
   )
 }

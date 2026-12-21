@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { HOME_PAGE_LIMITS, LOOKUP_PAGINATION } from '@/data/constants'
+import { HOME_PAGE_LIMITS, LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 import { DeviceBrandRefSchema, DeviceBrandSchema } from '@/schemas/deviceBrand'
 import {
@@ -16,14 +16,14 @@ export const GetDevicesSchema = z
     search: z.string().nullable().optional(),
     brandId: z.uuid().nullable().optional(),
     socId: z.uuid().nullable().optional(),
-    limit: z.number().int().default(20),
+    limit: z.number().int().default(PAGINATION.DEFAULT_LIMIT),
     offset: z.number().int().default(0),
     page: z.number().int().optional(),
     sortField: DeviceSortField.nullable().optional(),
     sortDirection: SortDirectionSchema.nullable().optional(),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const GetDeviceOptionsSchema = z
   .object({
@@ -32,7 +32,7 @@ export const GetDeviceOptionsSchema = z
     socId: z.uuid().nullable().optional(),
   })
   .extend(LookupPaginationInputSchema.shape)
-  .optional()
+  .prefault({})
 
 export const GetDeviceByIdSchema = z.object({ id: z.uuid() })
 export const GetDevicesByIdsSchema = z.object({
@@ -131,8 +131,8 @@ export const MobileDeviceOutputSchema = DeviceWithRefsSchema.extend({
 
 export type TrendingDevice = z.output<typeof TrendingDeviceSchema>
 export type TrendingDevicesSummary = z.output<typeof TrendingDevicesSummaryOutputSchema>
-export type GetDevicesInput = z.input<typeof GetDevicesSchema>
-export type GetDeviceOptionsInput = z.input<typeof GetDeviceOptionsSchema>
+export type GetDevicesInput = z.output<typeof GetDevicesSchema>
+export type GetDeviceOptionsInput = z.output<typeof GetDeviceOptionsSchema>
 export type CreateDeviceInput = z.infer<typeof CreateDeviceSchema>
 export type UpdateDeviceInput = z.infer<typeof UpdateDeviceSchema>
 export type GetDevicesByIdsInput = z.infer<typeof GetDevicesByIdsSchema>

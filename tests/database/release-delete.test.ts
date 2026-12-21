@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPrismaClient } from '@/server/prisma-client'
-import { ReleaseService } from '@/server/services/release.service'
+import { createReleaseService } from '@/server/services/release.service'
 
 const r2 = vi.hoisted(() => ({
   objects: new Map<string, unknown>(),
@@ -24,7 +24,7 @@ vi.mock('@/server/services/r2.service', () => ({
 }))
 
 const db = createPrismaClient()
-const service = new ReleaseService(db)
+const service = createReleaseService(db)
 const channelPrefix = `test-${randomUUID()}`
 let channel: string
 

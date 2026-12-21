@@ -2,14 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { Prisma, TrustAction } from '@orm'
 import { DeveloperVerificationRepository } from './developer-verification.repository'
-import { DEVELOPER_VERIFICATION_TRUST_SOURCE } from './persistence/developer-verification.prisma'
 
 const database = vi.hoisted(() => ({
   $transaction: vi.fn(),
   listingDeveloperVerification: { create: vi.fn(), delete: vi.fn() },
   pcListingDeveloperVerification: { create: vi.fn(), delete: vi.fn() },
-  trustActionLog: { findMany: vi.fn(), create: vi.fn() },
-  user: { update: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 
@@ -18,14 +15,6 @@ vi.mock('@/server/notifications/events/report-events', () => ({ recordDeveloperV
 
 function prismaError(code: string) {
   return Object.assign(new Error('failed'), { code })
-}
-
-const verificationRecord = {
-  id: 'verification-1',
-  verifiedBy: 'developer-1',
-  verifiedAt: new Date('2026-12-01T00:00:00Z'),
-  notes: null,
-  developer: { id: 'developer-1', name: 'Developer', profileImage: null },
 }
 
 beforeEach(() => {
@@ -90,58 +79,5 @@ describe('DeveloperVerificationRepository', () => {
     await expect(repository.delete('pc', 'verification-1')).rejects.toThrow(
       'Verification not found',
     )
-  })
-
-  it('normalizes created verifications to the report id and author', async () => {
-    database.pcListingDeveloperVerification.create.mockResolvedValue({
-      ...verificationRecord,
-      pcListingId: 'report-1',
-      pcListing: { authorId: 'author-1' },
-    })
-
-    const verification = await repository.create(
-      { reportType: 'pc', reportId: 'report-1', developerId: 'developer-1' },
-      'notes',
-    )
-
-    expect(database.pcListingDeveloperVerification.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: { pcListingId: 'report-1', verifiedBy: 'developer-1', notes: 'notes' },
-      }),
-    )
-    expect(verification).toMatchObject({ reportId: 'report-1', authorId: 'author-1' })
-  })
-
-  it.each([
-    { reportType: 'handheld' as const, key: 'listingId' },
-    { reportType: 'pc' as const, key: 'pcListingId' },
-  ])('reads $reportType trust history by report and developer', async ({ reportType, key }) => {
-    database.trustActionLog.findMany.mockResolvedValue([])
-
-    await repository.trustHistory('author-1', {
-      reportType,
-      reportId: 'report-1',
-      developerId: 'developer-1',
-    })
-
-    expect(database.trustActionLog.findMany).toHaveBeenCalledWith({
-      where: {
-        userId: 'author-1',
-        AND: [
-          { metadata: { path: [key], equals: 'report-1' } },
-          { metadata: { path: ['verifiedBy'], equals: 'developer-1' } },
-          {
-            OR: [
-              { action: TrustAction.LISTING_DEVELOPER_VERIFIED },
-              {
-                action: TrustAction.ADMIN_ADJUSTMENT_NEGATIVE,
-                metadata: { path: ['source'], equals: DEVELOPER_VERIFICATION_TRUST_SOURCE },
-              },
-            ],
-          },
-        ],
-      },
-      select: { action: true, weight: true },
-    })
   })
 })

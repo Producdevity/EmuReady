@@ -1,12 +1,11 @@
 import { BATCH_SIZES } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
-import { ApprovalStatus } from '@orm/client'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
+import { ApprovalStatus, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import { hiddenList, visibleList, hiddenCounts, visibleCounts } from './types'
 import { UserBlockRepository } from './user-block.repository'
 import type { VisibilityContext, VisibilityGatedList, VisibilityGatedCounts } from './types'
-import type { Prisma } from '@orm/client'
 
 const gameFollowSelects = {
   followWithGame: {
@@ -102,7 +101,7 @@ export class GameFollowRepository extends BaseRepository {
       if (isHidden) return hiddenList()
       if (await this.isBlockedFor(userId, ctx)) return hiddenList()
 
-      const offset = calculateOffset({ page }, limit)
+      const pagination = resolvePagination({ page, limit })
       const where: Prisma.GameFollowWhereInput = {
         userId,
         game: {
@@ -116,14 +115,14 @@ export class GameFollowRepository extends BaseRepository {
         this.prisma.gameFollow.findMany({
           where,
           select: GameFollowRepository.selects.followWithGame,
-          orderBy: { createdAt: 'desc' },
-          skip: offset,
-          take: limit,
+          orderBy: { createdAt: Prisma.SortOrder.desc },
+          skip: pagination.skip,
+          take: pagination.take,
         }),
         this.prisma.gameFollow.count({ where }),
       ])
 
-      return visibleList(items, paginate({ total, page, limit }))
+      return visibleList(items, paginationResult(total, pagination))
     }, 'GameFollow')
   }
 
@@ -136,7 +135,7 @@ export class GameFollowRepository extends BaseRepository {
         this.prisma.gameFollow.findMany({
           where: { gameId },
           select: { id: true, userId: true },
-          orderBy: { id: 'asc' },
+          orderBy: { id: Prisma.SortOrder.asc },
           ...params,
         }),
       batchSize,

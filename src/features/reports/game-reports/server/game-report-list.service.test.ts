@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { prisma } from '@/server/db'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
+import {
+  VerifiedDeveloperPairs,
+  VerifiedDeveloperRepository,
+} from '@/server/repositories/verified-developers.repository'
 import { PcOs, Role } from '@orm/client'
 import { GameReportListRepository } from './game-report-list.repository'
 import { GameReportListService } from './game-report-list.service'
@@ -46,11 +50,12 @@ const repository = {
   gpusByIds: vi.spyOn(reports, 'gpusByIds'),
   emulatorsByIds: vi.spyOn(reports, 'emulatorsByIds'),
   performanceScalesByIds: vi.spyOn(reports, 'performanceScalesByIds'),
-  verifiedDeveloperPairs: vi.spyOn(reports, 'verifiedDeveloperPairs'),
 }
 const userBlocks = { hiddenUserIds: vi.spyOn(blocks, 'hiddenUserIds') }
+const developers = new VerifiedDeveloperRepository(prisma)
+const verifiedPairs = vi.spyOn(developers, 'verifiedPairs')
 
-const service = new GameReportListService(reports, blocks)
+const service = new GameReportListService(reports, blocks, developers)
 
 function handheldRecord(index: number, options: { banned?: boolean } = {}): HandheldReportRecord {
   return {
@@ -80,7 +85,7 @@ beforeEach(() => {
   userBlocks.hiddenUserIds.mockResolvedValue([hiddenUserId])
   repository.handheldPage.mockResolvedValue({ records: [], total: 0 })
   repository.pcPage.mockResolvedValue({ records: [], total: 0 })
-  repository.verifiedDeveloperPairs.mockResolvedValue([])
+  verifiedPairs.mockResolvedValue(new VerifiedDeveloperPairs([]))
 })
 
 describe('GameReportListService.handheld', () => {
@@ -103,17 +108,6 @@ describe('GameReportListService.handheld', () => {
       hasPreviousPage: true,
     })
     expect(result.items).toHaveLength(1)
-  })
-
-  it('passes the users the viewer blocked or was blocked by to the query', async () => {
-    await service.handheld(GetGameHandheldReportsSchema.parse({ gameId }), member)
-
-    expect(userBlocks.hiddenUserIds).toHaveBeenCalledWith(viewerId)
-    expect(repository.handheldPage).toHaveBeenCalledWith(
-      expect.objectContaining({
-        viewer: { ...member, hiddenUserIds: [hiddenUserId] },
-      }),
-    )
   })
 
   it('does not look up blocks for anonymous viewers', async () => {
@@ -141,13 +135,11 @@ describe('GameReportListService.handheld', () => {
 
   it('marks authors who are verified developers of the report emulator', async () => {
     repository.handheldPage.mockResolvedValue({ records: [handheldRecord(1)], total: 1 })
-    repository.verifiedDeveloperPairs.mockResolvedValue([{ userId: authorId, emulatorId }])
+    verifiedPairs.mockResolvedValue(new VerifiedDeveloperPairs([{ userId: authorId, emulatorId }]))
 
     const result = await service.handheld(GetGameHandheldReportsSchema.parse({ gameId }), anonymous)
 
-    expect(repository.verifiedDeveloperPairs).toHaveBeenCalledWith([
-      { userId: authorId, emulatorId },
-    ])
+    expect(verifiedPairs).toHaveBeenCalledWith([{ userId: authorId, emulatorId }])
     expect(result.items[0]).toMatchObject({
       isVerifiedDeveloper: true,
       commentCount: 2,

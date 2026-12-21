@@ -23,12 +23,6 @@ test.describe('PC Listings', () => {
       await expect(page.locator('th').filter({ hasText: /emulator/i })).toBeVisible()
     })
 
-    test('should display table rows', async ({ page }) => {
-      await page.goto('/pc-listings')
-
-      await expect(page.locator('tbody tr').first()).toBeVisible()
-    })
-
     test('should sort by CPU column', async ({ page }) => {
       await page.goto('/pc-listings')
       await page.waitForLoadState('domcontentloaded')
@@ -103,17 +97,18 @@ test.describe('PC Listings', () => {
       await expect(page).toHaveURL(/myListings=true/)
     })
 
-    test('should show display toggle buttons', async ({ page }) => {
+    test('should switch between system icons and names', async ({ page }) => {
       await page.goto('/pc-listings')
       await page.waitForLoadState('domcontentloaded')
 
-      const systemToggle = page.getByRole('button', { name: /system icons|system names/i }).first()
+      const systemToggle = page.getByRole('button', { name: /^system (icons|names)$/i })
       await expect(systemToggle).toBeVisible()
+      const labelBefore = await systemToggle.innerText()
 
       await systemToggle.click()
-      await expect(
-        page.getByRole('button', { name: /system icons|system names/i }).first(),
-      ).toBeVisible()
+      await expect(systemToggle).toHaveText(
+        labelBefore === 'System Icons' ? 'System Names' : 'System Icons',
+      )
     })
   })
 })

@@ -13,7 +13,11 @@ import {
   getUserContributionBreakdown,
   type ContributorTimeframe,
 } from '@/server/services/contributors.service'
-import { paginate, paginatedResponse } from '@/server/utils/pagination'
+import {
+  paginationResult,
+  resolvePagination,
+  type ResolvedPagination,
+} from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { Prisma, Role } from '@orm'
 import { getAdminUserIdsByActivityCount, lockUserRole } from '@orm/sql'
@@ -21,7 +25,10 @@ import {
   adminUserQuery,
   adminUserSearchPatterns,
   profileActivityWhere,
+  profileCountsWhere,
+  PUBLIC_ACTIVITY_VISIBILITY,
   userSearchWhere,
+  type ActivityVisibility,
   type ProfileActivityFilters,
   type ProfileVisibility,
 } from './persistence/user-query.prisma'
@@ -98,21 +105,21 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
   limitedProfile(userId: string) {
     return this.prisma.user.findUnique({
       where: { id: userId },
-      select: selects.USER_LIMITED_PROFILE_SELECT,
+      select: selects.limitedProfileSelect(profileCountsWhere(userId, PUBLIC_ACTIVITY_VISIBILITY)),
     })
   }
 
   publicProfile(input: z.output<typeof GetUserByIdSchema>, visibility: ProfileVisibility) {
-    const votesWhere = profileActivityWhere({ ...input, votesSearch: undefined }, visibility)
-    if (visibility.canViewBannedUsers) {
-      return this.prisma.user.findUnique({
-        where: { id: input.userId },
-        select: selects.moderatorProfileSelect(new Date(), votesWhere),
-      })
-    }
     return this.prisma.user.findUnique({
       where: { id: input.userId },
-      select: selects.publicProfileSelect(votesWhere),
+      select: selects.publicProfileSelect(profileCountsWhere(input.userId, visibility)),
+    })
+  }
+
+  mobileProfile(userId: string, visibility: ActivityVisibility) {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      select: selects.mobileProfileSelect(profileCountsWhere(userId, visibility)),
     })
   }
 
@@ -132,43 +139,44 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
 
   async profileReports(input: ProfileReportsQuery, visibility: ProfileVisibility) {
     const where = profileActivityWhere(input, visibility).listings
+    const pagination = resolvePagination({ page: input.listingsPage, limit: input.listingsLimit })
     const [items, total] = await Promise.all([
       this.prisma.listing.findMany({
         where,
         select: selects.USER_PROFILE_REPORT_SELECT,
         orderBy: { createdAt: Prisma.SortOrder.desc },
-        skip: (input.listingsPage - 1) * input.listingsLimit,
-        take: input.listingsLimit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.listing.count({ where }),
     ])
-    return paginatedResponse({ items, total, page: input.listingsPage, limit: input.listingsLimit })
+    return { items, pagination: paginationResult(total, pagination) }
   }
 
   async profilePcReports(input: ProfilePcReportsQuery, visibility: ProfileVisibility) {
     const where = profileActivityWhere(input, visibility).pcListings
+    const pagination = resolvePagination({
+      page: input.pcListingsPage,
+      limit: input.pcListingsLimit,
+    })
     const [items, total] = await Promise.all([
       this.prisma.pcListing.findMany({
         where,
         select: selects.USER_PROFILE_PC_REPORT_SELECT,
         orderBy: { createdAt: Prisma.SortOrder.desc },
-        skip: (input.pcListingsPage - 1) * input.pcListingsLimit,
-        take: input.pcListingsLimit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.pcListing.count({ where }),
     ])
-    return paginatedResponse({
-      items,
-      total,
-      page: input.pcListingsPage,
-      limit: input.pcListingsLimit,
-    })
+    return { items, pagination: paginationResult(total, pagination) }
   }
 
   async profileVotes(input: z.output<typeof GetUserByIdSchema>, visibility: ProfileVisibility) {
     const where = profileActivityWhere(input, visibility)
     const newestFirst = [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }]
-    const newest = input.votesPage * input.votesLimit
+    const pagination = resolvePagination({ page: input.votesPage, limit: input.votesLimit })
+    const newest = pagination.skip + pagination.take
     const [handheld, pc, handheldTotal, pcTotal] = await Promise.all([
       this.prisma.vote.findMany({
         where: where.votes,
@@ -200,33 +208,27 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
       })),
     ]
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id))
-      .slice((input.votesPage - 1) * input.votesLimit, newest)
-    return paginatedResponse({
-      items,
-      total: handheldTotal + pcTotal,
-      page: input.votesPage,
-      limit: input.votesLimit,
-    })
+      .slice(pagination.skip, newest)
+    return { items, pagination: paginationResult(handheldTotal + pcTotal, pagination) }
   }
 
   async profileTrustActions(input: z.output<typeof GetUserByIdSchema>) {
     const where = { userId: input.userId }
+    const pagination = resolvePagination({
+      page: input.trustActionsPage,
+      limit: input.trustActionsLimit,
+    })
     const [items, total] = await Promise.all([
       this.prisma.trustActionLog.findMany({
         where,
         select: selects.USER_PROFILE_TRUST_ACTION_SELECT,
         orderBy: { createdAt: Prisma.SortOrder.desc },
-        skip: (input.trustActionsPage - 1) * input.trustActionsLimit,
-        take: input.trustActionsLimit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.trustActionLog.count({ where }),
     ])
-    return paginatedResponse({
-      items,
-      total,
-      page: input.trustActionsPage,
-      limit: input.trustActionsLimit,
-    })
+    return { items, pagination: paginationResult(total, pagination) }
   }
 
   async profileFilterOptions(userId: string) {
@@ -318,18 +320,17 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
   }
 
   async listAdmin(input: z.output<typeof GetAllUsersSchema>) {
-    const page = input?.page ?? 1
-    const limit = input?.limit ?? 20
+    const pagination = resolvePagination(input)
     const query = adminUserQuery(input)
-    const metric = input?.sortField ? ACTIVITY_SORT_METRICS[input.sortField] : undefined
+    const metric = input.sortField ? ACTIVITY_SORT_METRICS[input.sortField] : undefined
     const [records, total] = await Promise.all([
       metric
-        ? this.adminUsersByActivityCount(input, metric, (page - 1) * limit, limit)
+        ? this.adminUsersByActivityCount(input, metric, pagination)
         : this.prisma.user.findMany({
             ...query,
             select: selects.USER_ADMIN_LIST_SELECT,
-            skip: (page - 1) * limit,
-            take: limit,
+            skip: pagination.skip,
+            take: pagination.take,
           }),
       this.prisma.user.count({ where: query.where }),
     ])
@@ -343,22 +344,21 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
         following: record._count.following,
       },
     }))
-    return { users, pagination: paginate({ total, page, limit }) }
+    return { users, pagination: paginationResult(total, pagination) }
   }
 
   private async adminUsersByActivityCount(
     input: z.output<typeof GetAllUsersSchema>,
     metric: ActivityMetric,
-    offset: number,
-    limit: number,
+    pagination: ResolvedPagination,
   ) {
     const page = await this.prisma.$queryRawTyped(
       getAdminUserIdsByActivityCount(
-        adminUserSearchPatterns(input?.search),
+        adminUserSearchPatterns(input.search),
         metric,
-        input?.sortDirection ?? Prisma.SortOrder.desc,
-        offset,
-        limit,
+        input.sortDirection ?? Prisma.SortOrder.desc,
+        pagination.skip,
+        pagination.take,
       ),
     )
     const ids = page.map((row) => row.id)

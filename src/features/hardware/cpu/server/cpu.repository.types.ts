@@ -1,4 +1,4 @@
-import type { GetCpuOptionsInput, UpdateCpuInput } from '../shared/cpu.types'
+import type { UpdateCpuInput } from '../shared/cpu.types'
 import type {
   CpuDetailRecord,
   CpuMobileListRecord,
@@ -10,7 +10,6 @@ import type { PaginationResult } from '@/schemas/pagination'
 export type {
   CpuDeleteGuardRecord,
   CpuDetailRecord,
-  CpuMobileListRecord,
   CpuModelNameConflictRecord,
   CpuSummaryRecord,
 } from './persistence/cpu.prisma'
@@ -34,7 +33,6 @@ export type CpuMobilePcListingResult = {
   cpus: CpuMobilePcListingRecord[]
 }
 
-export type CpuOptionsFilters = NonNullable<GetCpuOptionsInput>
 export type UpdateCpuData = Omit<UpdateCpuInput, 'id'>
 
 export type CpuModelNameConflictInput = {

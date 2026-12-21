@@ -106,14 +106,6 @@ describe('useColumnVisibility', () => {
   })
 
   describe('column visibility', () => {
-    it('should correctly identify visible columns', () => {
-      const { result } = renderHook(() => useColumnVisibility(mockColumns))
-
-      expect(result.current.isColumnVisible('name')).toBe(true)
-      expect(result.current.isColumnVisible('role')).toBe(false)
-      expect(result.current.isColumnVisible('actions')).toBe(true)
-    })
-
     it('should always show alwaysVisible columns regardless of state', () => {
       const { result } = renderHook(() =>
         useColumnVisibility(mockColumns, {
@@ -294,30 +286,6 @@ describe('useColumnVisibility', () => {
 
       expect(localStorageMock.setItem).not.toHaveBeenCalled()
       expect(localStorageMock.getItem).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('visibleColumns set', () => {
-    it('should return correct visible columns set', () => {
-      const { result } = renderHook(() => useColumnVisibility(mockColumns))
-
-      const visibleColumns = result.current.visibleColumns
-
-      expect(visibleColumns.has('name')).toBe(true)
-      expect(visibleColumns.has('email')).toBe(true)
-      expect(visibleColumns.has('role')).toBe(false)
-      expect(visibleColumns.has('actions')).toBe(true)
-      expect(visibleColumns.has('optional')).toBe(true)
-    })
-
-    it('should update visible columns set when toggling', () => {
-      const { result } = renderHook(() => useColumnVisibility(mockColumns))
-
-      act(() => {
-        result.current.toggleColumn('name')
-      })
-
-      expect(result.current.visibleColumns.has('name')).toBe(false)
     })
   })
 })

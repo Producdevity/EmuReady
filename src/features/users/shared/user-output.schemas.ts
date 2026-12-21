@@ -107,17 +107,8 @@ export const PublicUserProfileOutputSchema = profileIdentity
     limitedProfile: z.literal(true).optional(),
     blockedByViewer: z.literal(true).optional(),
     userBadges: z.array(badge),
-    userBans: z
-      .array(
-        z.object({
-          id: z.uuid(),
-          reason: z.string(),
-          expiresAt: z.date().nullable(),
-          bannedBy: z.object({ name: z.string().nullable() }).nullable(),
-          createdAt: z.date(),
-        }),
-      )
-      .optional(),
+    /** False for viewers who may not see bans. */
+    isBanned: z.boolean(),
     _count: z.object({
       listings: z.number(),
       pcListings: z.number(),

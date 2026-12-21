@@ -219,50 +219,6 @@ describe('useAdminTable', () => {
     })
   })
 
-  describe('type safety', () => {
-    it('should enforce sort field types', () => {
-      type TestSortField = 'name' | 'email' | 'createdAt'
-      const { result } = renderHook(() => useAdminTable<TestSortField>())
-
-      act(() => {
-        result.current.setSortField('name')
-      })
-
-      expect(result.current.sortField).toBe('name')
-    })
-  })
-
-  describe('return value structure', () => {
-    it('should return all expected properties and methods', () => {
-      const { result } = renderHook(() => useAdminTable())
-
-      const returnValue = result.current
-
-      expect(returnValue).toHaveProperty('search')
-      expect(returnValue).toHaveProperty('page')
-      expect(returnValue).toHaveProperty('limit')
-      expect(returnValue).toHaveProperty('sortField')
-      expect(returnValue).toHaveProperty('sortDirection')
-
-      expect(returnValue).toHaveProperty('setSearch')
-      expect(returnValue).toHaveProperty('setPage')
-      expect(returnValue).toHaveProperty('setSortField')
-      expect(returnValue).toHaveProperty('setSortDirection')
-
-      expect(returnValue).toHaveProperty('handleSearchChange')
-      expect(returnValue).toHaveProperty('handleSort')
-      expect(returnValue).toHaveProperty('resetFilters')
-
-      expect(typeof returnValue.setSearch).toBe('function')
-      expect(typeof returnValue.setPage).toBe('function')
-      expect(typeof returnValue.setSortField).toBe('function')
-      expect(typeof returnValue.setSortDirection).toBe('function')
-      expect(typeof returnValue.handleSearchChange).toBe('function')
-      expect(typeof returnValue.handleSort).toBe('function')
-      expect(typeof returnValue.resetFilters).toBe('function')
-    })
-  })
-
   describe('URL navigation', () => {
     function navigate(query: string) {
       window.history.replaceState(null, '', `/admin/reports?${query}`)

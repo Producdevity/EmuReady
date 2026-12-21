@@ -84,14 +84,14 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
       const records = await this.prisma.listing.findMany({
         where: { id: { in: reportIds }, status: ApprovalStatus.PENDING },
         select: HANDHELD_APPROVAL_SELECT,
-        orderBy: { id: 'asc' },
+        orderBy: { id: Prisma.SortOrder.asc },
       })
       return records.map((record) => ({ ...record, reportType }))
     }
     const records = await this.prisma.pcListing.findMany({
       where: { id: { in: reportIds }, status: ApprovalStatus.PENDING },
       select: PC_APPROVAL_SELECT,
-      orderBy: { id: 'asc' },
+      orderBy: { id: Prisma.SortOrder.asc },
     })
     return records.map((record) => ({ ...record, reportType }))
   }

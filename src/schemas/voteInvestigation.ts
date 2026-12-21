@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ListingType, SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
+import { Prisma } from '@orm'
 
 const VoteTypeFilter = z.enum(['all', 'up', 'down'])
 const ListingTypeFilter = z.enum(['all', ...ListingType.options])
@@ -14,7 +15,7 @@ export const GetUserVotesSchema = z
     voteType: VoteTypeFilter.default('all'),
     listingType: ListingTypeFilter.default('all'),
     sortField: VoteSortField.default('createdAt'),
-    sortDirection: SortDirectionSchema.default('desc'),
+    sortDirection: SortDirectionSchema.default(Prisma.SortOrder.desc),
     includeNullified: z.boolean().default(false),
   })
   .superRefine(refinePaginationOffset)

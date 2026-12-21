@@ -1,5 +1,15 @@
+import { type z } from 'zod'
 import { AppError, ResourceError } from '@/lib/errors'
-import { PLAY_CLAIM_SELECT, playOrderClaimsWhere } from '@/server/persistence/entitlements.prisma'
+import { type ListEntitlementsSchema } from '@/schemas/entitlementsAdmin'
+import {
+  ENTITLEMENT_ID_SELECT,
+  ENTITLEMENT_WITH_USER_INCLUDE,
+  PLAY_CLAIM_SELECT,
+  entitlementAdminListOrderBy,
+  entitlementAdminListWhere,
+  playOrderClaimsWhere,
+} from '@/server/persistence/entitlements.prisma'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { hasRolePermission } from '@/utils/permissions'
 import { EntitlementSource, EntitlementStatus, Prisma, Role } from '@orm/client'
@@ -13,9 +23,85 @@ export class EntitlementsRepository extends BaseRepository {
   async listActiveByUser(userId: string) {
     return this.prisma.entitlement.findMany({
       where: { userId, status: EntitlementStatus.ACTIVE },
-      orderBy: { grantedAt: 'asc' },
+      orderBy: { grantedAt: Prisma.SortOrder.asc },
       include: EntitlementsRepository.includes.minimal,
     })
+  }
+
+  listByUser(userId: string) {
+    return this.prisma.entitlement.findMany({
+      where: { userId },
+      orderBy: { grantedAt: Prisma.SortOrder.desc },
+    })
+  }
+
+  async hasActiveFromSource(userId: string, source: EntitlementSource) {
+    const entitlement = await this.prisma.entitlement.findFirst({
+      where: { userId, source, status: EntitlementStatus.ACTIVE },
+      select: ENTITLEMENT_ID_SELECT,
+    })
+    return entitlement !== null
+  }
+
+  async listForAdmin(query: z.output<typeof ListEntitlementsSchema>) {
+    const where = entitlementAdminListWhere(query)
+    const pagination = resolvePagination(query)
+    const [total, items] = await Promise.all([
+      this.prisma.entitlement.count({ where }),
+      this.prisma.entitlement.findMany({
+        where,
+        include: ENTITLEMENT_WITH_USER_INCLUDE,
+        orderBy: entitlementAdminListOrderBy(query.sortField, query.sortDirection),
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+    ])
+    return { items, pagination: paginationResult(total, pagination) }
+  }
+
+  async stats() {
+    const [total, active, revoked, bySource] = await Promise.all([
+      this.prisma.entitlement.count(),
+      this.prisma.entitlement.count({ where: { status: EntitlementStatus.ACTIVE } }),
+      this.prisma.entitlement.count({ where: { status: EntitlementStatus.REVOKED } }),
+      this.prisma.entitlement.groupBy({ by: ['source'], _count: { source: true } }),
+    ])
+    const sourceCounts = Object.fromEntries(bySource.map((g) => [g.source, g._count.source]))
+    return { total, active, revoked, sourceCounts }
+  }
+
+  upsertExternalAccount(account: {
+    userId: string
+    provider: string
+    externalId: string
+    email?: string | null
+    data: Prisma.InputJsonValue
+  }) {
+    return this.prisma.externalAccount.upsert({
+      where: {
+        provider_externalId: { provider: account.provider, externalId: account.externalId },
+      },
+      update: {
+        userId: account.userId,
+        email: account.email ?? undefined,
+        data: account.data,
+      },
+      create: {
+        userId: account.userId,
+        provider: account.provider,
+        externalId: account.externalId,
+        email: account.email ?? null,
+        data: account.data,
+      },
+    })
+  }
+
+  recordProcessedWebhookEvent(event: {
+    source: EntitlementSource
+    eventId: string
+    payload: Prisma.InputJsonValue
+  }) {
+    return this.prisma.webhookEvent.create({ data: { ...event, status: 'PROCESSED' } })
   }
 
   async eligible(userId: string): Promise<boolean> {

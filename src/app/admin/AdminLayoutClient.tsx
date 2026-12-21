@@ -66,13 +66,19 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
 
   const isSuperAdmin = hasRolePermission(userQuery.data?.role, Role.SUPER_ADMIN)
 
-  const reportsStatsQuery = api.listingReports.stats.useQuery(undefined, {
+  const flagStatsOptions = {
     enabled: !!userQuery.data && isSuperAdmin,
     refetchInterval: POLLING_INTERVALS.SHORT,
     staleTime: CACHE_DURATIONS.VERY_SHORT,
     refetchOnMount: true,
     refetchOnWindowFocus: true,
-  })
+  }
+  const handheldFlagStatsQuery = api.listingReports.stats.useQuery(undefined, flagStatsOptions)
+  const pcFlagStatsQuery = api.pcListingReports.stats.useQuery(undefined, flagStatsOptions)
+  const pendingFlags =
+    handheldFlagStatsQuery.data && pcFlagStatsQuery.data
+      ? handheldFlagStatsQuery.data.pending + pcFlagStatsQuery.data.pending
+      : null
   const isAdmin = hasRolePermission(userQuery.data?.role, Role.ADMIN)
   const isModerator = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
   const isDeveloper = userQuery.data?.role === Role.DEVELOPER
@@ -128,8 +134,8 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
   })
 
   const superAdminNavItemsWithCounts = superAdminNavItems.map((item) => {
-    return item.href === ADMIN_ROUTES.REPORTS && reportsStatsQuery.data
-      ? { ...item, count: reportsStatsQuery.data.pending }
+    return item.href === ADMIN_ROUTES.REPORTS && pendingFlags !== null
+      ? { ...item, count: pendingFlags }
       : item
   })
 

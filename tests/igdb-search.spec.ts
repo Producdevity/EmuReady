@@ -51,13 +51,4 @@ test.describe('IGDB Search', () => {
 
     await expect(page.locator('button[type="submit"]').filter({ hasText: /search/i })).toBeEnabled()
   })
-
-  test('should show search description text', async ({ page }) => {
-    await page.goto('/games/new/search/v2')
-    await page.waitForLoadState('domcontentloaded')
-
-    await expect(
-      page.getByText(/comprehensive.*game.*information|metadata.*images/i).first(),
-    ).toBeVisible()
-  })
 })

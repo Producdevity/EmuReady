@@ -1,7 +1,6 @@
-import { PAGINATION } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
 import { ApprovalStatus, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
@@ -9,7 +8,7 @@ import type { PaginationResult } from '@/schemas/pagination'
 
 export interface EmulatorFilters {
   search?: string | null
-  limit?: number | null
+  limit: number
   offset?: number | null
   page?: number | null
   sortField?: string | null
@@ -64,7 +63,7 @@ export class EmulatorsRepository extends BaseRepository {
     withCustomFields: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
       customFieldDefinitions: {
-        orderBy: { displayOrder: 'asc' as const },
+        orderBy: { displayOrder: Prisma.SortOrder.asc },
       },
     } satisfies Prisma.EmulatorInclude,
 
@@ -96,7 +95,7 @@ export class EmulatorsRepository extends BaseRepository {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
       verifiedDevelopers: EmulatorsRepository.VERIFIED_DEVELOPER_SELECTION,
       customFieldDefinitions: {
-        orderBy: { displayOrder: 'asc' as const },
+        orderBy: { displayOrder: Prisma.SortOrder.asc },
       },
       _count: {
         select: {
@@ -127,27 +126,19 @@ export class EmulatorsRepository extends BaseRepository {
     } satisfies Prisma.EmulatorSelect,
   } as const
 
-  list(filters?: EmulatorFilters): EmulatorListResponse<DetailedEmulatorListItem>
+  list(filters: EmulatorFilters): EmulatorListResponse<DetailedEmulatorListItem>
   list(
-    filters: EmulatorFilters | undefined,
+    filters: EmulatorFilters,
     options: { minimal: true },
   ): EmulatorListResponse<MinimalEmulatorListItem>
   async list(
-    filters: EmulatorFilters = {},
+    filters: EmulatorFilters,
     options?: { minimal?: boolean },
   ): Promise<{
     emulators: DetailedEmulatorListItem[] | MinimalEmulatorListItem[]
     pagination: PaginationResult
   }> {
-    const {
-      search,
-      systemId,
-      limit = PAGINATION.DEFAULT_LIMIT,
-      offset = 0,
-      page,
-      sortField,
-      sortDirection,
-    } = filters
+    const { search, systemId, sortField, sortDirection } = filters
 
     const where = this.buildWhereClause(search, systemId, filters.searchNameOnly)
     if (filters.verifiedDeveloperId) {
@@ -157,8 +148,7 @@ export class EmulatorsRepository extends BaseRepository {
       where.pcListings = { some: { status: ApprovalStatus.APPROVED } }
     }
     const orderBy = this.buildOrderBy(sortField, sortDirection)
-    const resolvedLimit = limit ?? PAGINATION.DEFAULT_LIMIT
-    const actualOffset = calculateOffset({ page, offset }, resolvedLimit)
+    const resolved = resolvePagination(filters)
 
     const include = options?.minimal
       ? EmulatorsRepository.includes.minimal
@@ -170,16 +160,12 @@ export class EmulatorsRepository extends BaseRepository {
         where,
         include,
         orderBy,
-        take: resolvedLimit,
-        skip: actualOffset,
+        take: resolved.take,
+        skip: resolved.skip,
       }),
     ])
 
-    const pagination = paginate({
-      total,
-      page: page ?? Math.floor(actualOffset / resolvedLimit) + 1,
-      limit: resolvedLimit,
-    })
+    const pagination = paginationResult(total, resolved)
 
     if (options?.minimal) {
       return {

@@ -32,6 +32,7 @@ import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { Prisma } from '@orm'
 import EditVerifiedDeveloperModal from './components/EditVerifiedDeveloperModal'
 import VerifyDeveloperModal from './components/VerifyDeveloperModal'
 
@@ -54,7 +55,7 @@ function AdminVerifiedDevelopersClientPage() {
   const table = useAdminTable<VerifiedDeveloperSortField>({
     defaultLimit: 20,
     defaultSortField: 'verifiedAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
 
   const columnVisibility = useColumnVisibility(VERIFIED_DEVELOPERS_COLUMNS, {

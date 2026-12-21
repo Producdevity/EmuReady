@@ -4,8 +4,9 @@ import { requireActorPermission, type Actor } from '@/server/auth/actor'
 import { assertCanManageCustomFields } from '@/server/policies/custom-fields.policy'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { formatCountLabel } from '@/utils/text'
+import { type PrismaClient } from '@orm/client'
 import { toCustomField } from './definition.mapper'
-import { type CustomFieldDefinitionRepository } from './definition.repository'
+import { CustomFieldDefinitionRepository } from './definition.repository'
 import {
   type CustomFieldLayoutRecord,
   type ManagedCustomFieldRecord,
@@ -138,4 +139,10 @@ export class CustomFieldDefinitionService {
       return createMutationSuccess()
     }, 'reorder')
   }
+}
+
+export function createCustomFieldDefinitionService(
+  prisma: PrismaClient,
+): CustomFieldDefinitionService {
+  return new CustomFieldDefinitionService(new CustomFieldDefinitionRepository(prisma))
 }

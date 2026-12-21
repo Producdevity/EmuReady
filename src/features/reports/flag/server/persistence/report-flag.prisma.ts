@@ -2,7 +2,9 @@ import { type Prisma } from '@orm/client'
 
 const NAMED_USER_SELECT = { id: true, name: true } as const
 
-const HARDWARE_NAME_SELECT = { select: { modelName: true } } as const
+const HARDWARE_NAME_SELECT = {
+  select: { modelName: true, brand: { select: { name: true } } },
+} as const
 
 const FLAG_FIELDS = {
   id: true,

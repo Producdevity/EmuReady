@@ -245,6 +245,7 @@ export class ResourceError {
   static apiKey = {
     notFound: (): never => AppError.notFound('API key'),
     invalid: (): never => AppError.unauthorized('Invalid or expired API key'),
+    revoked: (): never => AppError.conflict('This API key has been revoked and cannot be rotated'),
   }
 
   static permission = {
@@ -479,8 +480,8 @@ export class ResourceError {
       AppError.forbidden('You need to be at least a Moderator to update bans'),
     requiresModeratorToLift: () =>
       AppError.forbidden('You need to be at least a Moderator to lift bans'),
-    requiresModeratorToDelete: () =>
-      AppError.forbidden('You need to be at least a Moderator to delete bans'),
+    requiresAdminToArchive: () =>
+      AppError.forbidden('You need to be at least an Admin to archive bans'),
   }
 
   static badge = {

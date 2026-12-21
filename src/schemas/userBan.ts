@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 
@@ -32,10 +33,10 @@ export const GetUserBansSchema = z
     sortField: UserBanSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
     page: z.number().int().min(1).default(1),
-    limit: z.number().int().min(1).max(100).default(20),
+    limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const GetUserBanByIdSchema = z.object({
   id: z.uuid(),

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { AccountDeletionRepository } from './account-deletion.repository'
 import { AccountDeletionService } from './account-deletion.service'
+import { AccountIdentityRepository } from './account-identity.repository'
 
 const mocks = vi.hoisted(() => ({ deleteUser: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock('@clerk/nextjs/server', () => ({
@@ -18,14 +19,18 @@ describe('account deletion identity lifecycle', () => {
   })
 
   function setup() {
-    const repository = new AccountDeletionRepository(prisma)
+    const repository = new AccountDeletionRepository(prisma, {
+      reports: vi.fn(),
+      comments: vi.fn(),
+    })
+    const identities = new AccountIdentityRepository(prisma)
     const identity = vi
-      .spyOn(repository, 'findClerkIdentity')
+      .spyOn(identities, 'findClerkId')
       .mockResolvedValue({ clerkId: 'user_removed' })
     const deletion = vi
       .spyOn(repository, 'deleteAccount')
       .mockResolvedValue({ id: 'former-author' })
-    return { identity, deletion, service: new AccountDeletionService(repository) }
+    return { identity, deletion, service: new AccountDeletionService(repository, identities) }
   }
 
   it('removes the sign-in identity before removing database data', async () => {

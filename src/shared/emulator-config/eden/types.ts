@@ -1,6 +1,6 @@
 export type EdenSettingValue = string | number | boolean
 
-export interface EdenConfigValue {
+interface EdenConfigValue {
   /** Eden ignores `value` and uses the person's own global setting while this is true. */
   use_global: boolean
   default?: boolean

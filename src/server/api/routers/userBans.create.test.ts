@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { nullifyUserVotes } from '@/features/reports/votes/server/vote-nullification.service'
 import { prisma } from '@/server/db'
 import { logAudit } from '@/server/services/audit.service'
-import { nullifyUserVotes } from '@/server/services/vote-nullification.service'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { NotificationEventType, NotificationSubjectType, Prisma, Role } from '@orm/client'
 import { userBansRouter } from './userBans'
@@ -19,7 +19,7 @@ const models = vi.hoisted(() => ({
 vi.mock('@/server/db', () => ({ prisma: root }))
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }))
 vi.mock('@/server/services/audit.service', () => ({ logAudit: vi.fn(), buildDiff: vi.fn() }))
-vi.mock('@/server/services/vote-nullification.service', () => ({
+vi.mock('@/features/reports/votes/server/vote-nullification.service', () => ({
   nullifyUserVotes: vi.fn(),
   restoreUserVotes: vi.fn(),
 }))
@@ -80,13 +80,15 @@ it('checks for an active ban inside the Serializable creation transaction', asyn
   await expect(caller.create({ userId, reason: 'Spam' })).resolves.toEqual(ban)
   expect(root.userBan.findFirst).not.toHaveBeenCalled()
   expect(root.userBan.create).not.toHaveBeenCalled()
-  expect(models.userBan.findFirst).toHaveBeenCalledWith({
-    where: {
-      userId,
-      isActive: true,
-      OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }],
-    },
-  })
+  expect(models.userBan.findFirst).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: {
+        userId,
+        isActive: true,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }],
+      },
+    }),
+  )
   expect(root.$transaction).toHaveBeenCalledWith(
     expect.any(Function),
     expect.objectContaining({ isolationLevel: Prisma.TransactionIsolationLevel.Serializable }),

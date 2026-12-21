@@ -5,11 +5,6 @@ import { formatters, localeMap, useLocalizedDate } from '@/utils/date'
 afterEach(() => vi.restoreAllMocks())
 
 describe('date utilities', () => {
-  it('useLocalizedDate hook is exported', () => {
-    expect(useLocalizedDate).toBeDefined()
-    expect(typeof useLocalizedDate).toBe('function')
-  })
-
   it('updates localized formatting when the browser language changes', () => {
     const language = vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US')
     const date = new Date('2025-05-10T12:00:00Z')

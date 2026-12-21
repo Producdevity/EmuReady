@@ -24,13 +24,13 @@ import type {
   GpuMobilePcListingResult,
   GpuModelNameConflictInput,
   GpuModelNameConflictRecord,
-  GpuOptionsFilters,
   GpuOptionsResult,
   GpuSummaryRecord,
   UpdateGpuData,
 } from './gpu.repository.types'
 import type {
   CreateGpuInput,
+  GetGpuOptionsInput,
   GetGpusInput,
   MobileGetGpusInput,
   MobilePcListingGpusInput,
@@ -64,7 +64,7 @@ export class GpuRepository extends PrismaWriteRepository<GpuWriteContext> {
     })
   }
 
-  async list(filters: GetGpusInput = {}): Promise<GpuListResult> {
+  async list(filters: GetGpusInput): Promise<GpuListResult> {
     const query = buildGpuListQuery(filters)
 
     const [gpus, total] = await Promise.all([
@@ -72,8 +72,8 @@ export class GpuRepository extends PrismaWriteRepository<GpuWriteContext> {
         where: query.where,
         select: GPU_DETAIL_SELECT,
         orderBy: query.orderBy,
-        take: query.pagination.limit,
-        skip: query.pagination.offset,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
       }),
       this.prisma.gpu.count({ where: query.where }),
     ])
@@ -84,7 +84,7 @@ export class GpuRepository extends PrismaWriteRepository<GpuWriteContext> {
     }
   }
 
-  async listMobileCompatibility(filters: MobileGetGpusInput = {}): Promise<GpuMobileListResult> {
+  async listMobileCompatibility(filters: MobileGetGpusInput): Promise<GpuMobileListResult> {
     const query = buildMobileGpuListQuery(filters)
 
     const [gpus, total] = await Promise.all([
@@ -92,8 +92,8 @@ export class GpuRepository extends PrismaWriteRepository<GpuWriteContext> {
         where: query.where,
         select: GPU_MOBILE_LIST_SELECT,
         orderBy: query.orderBy,
-        take: query.pagination.limit,
-        skip: query.pagination.offset,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
       }),
       this.prisma.gpu.count({ where: query.where }),
     ])
@@ -125,7 +125,7 @@ export class GpuRepository extends PrismaWriteRepository<GpuWriteContext> {
     return { gpus }
   }
 
-  async options(filters: GpuOptionsFilters = {}): Promise<GpuOptionsResult> {
+  async options(filters: GetGpuOptionsInput): Promise<GpuOptionsResult> {
     const query = buildGpuOptionsQuery(filters)
     const gpus = await this.prisma.gpu.findMany({
       where: query.where,

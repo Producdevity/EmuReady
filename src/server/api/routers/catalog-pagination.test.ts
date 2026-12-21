@@ -115,9 +115,9 @@ it.each([-1, 0.5, 1e40, Number.MAX_SAFE_INTEGER + 1])(
   },
 )
 
-it('preserves the games limit when the entire input is omitted', async () => {
+it('caps an omitted games input like an empty one', async () => {
   await gamesRouter.createCaller(context).get()
-  expect(reads.games).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 20 }))
+  expect(reads.games).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 50 }))
 })
 
 it('preserves a game offset without a page', async () => {

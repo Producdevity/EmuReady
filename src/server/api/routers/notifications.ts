@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
+import { createNotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
 import { listNotificationPreferenceItems } from '@/features/notifications/server/preferences/notification-preference.policy'
 import { canonicalNotificationType } from '@/features/notifications/shared/notification-types'
 import {
@@ -29,20 +29,20 @@ export const notificationsRouter = createTRPCRouter({
     .input(GetNotificationsSchema)
     .output(NotificationInboxPageSchema)
     .query(async ({ ctx, input }) =>
-      new NotificationInboxService(ctx.prisma).list(ctx.session.user.id, input),
+      createNotificationInboxService(ctx.prisma).list(ctx.session.user.id, input),
     ),
 
   getUnreadCount: protectedProcedure
     .output(z.number().int())
     .query(async ({ ctx }) =>
-      new NotificationInboxService(ctx.prisma).unreadCount(ctx.session.user.id),
+      createNotificationInboxService(ctx.prisma).unreadCount(ctx.session.user.id),
     ),
 
   markAsRead: protectedProcedure
     .input(MarkAsReadSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      await new NotificationInboxService(ctx.prisma).markRead(
+      await createNotificationInboxService(ctx.prisma).markRead(
         ctx.session.user.id,
         input.notificationId,
       )
@@ -50,7 +50,7 @@ export const notificationsRouter = createTRPCRouter({
     }),
 
   markAllAsRead: protectedProcedure.output(MutationSuccessSchema).mutation(async ({ ctx }) => {
-    await new NotificationInboxService(ctx.prisma).markAllRead(ctx.session.user.id)
+    await createNotificationInboxService(ctx.prisma).markAllRead(ctx.session.user.id)
     return { success: true as const }
   }),
 
@@ -58,7 +58,7 @@ export const notificationsRouter = createTRPCRouter({
     .input(DeleteNotificationSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      await new NotificationInboxService(ctx.prisma).delete(
+      await createNotificationInboxService(ctx.prisma).delete(
         ctx.session.user.id,
         input.notificationId,
       )
@@ -91,14 +91,11 @@ export const notificationsRouter = createTRPCRouter({
     .input(BulkUpdateNotificationPreferencesSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      const repo = new NotificationPreferencesRepository(ctx.prisma)
-      await Promise.all(
-        input.types.map((type) =>
-          repo.upsertPreference(ctx.session.user.id, canonicalNotificationType(type), {
-            inAppEnabled: input.inAppEnabled,
-            emailEnabled: input.emailEnabled,
-          }),
-        ),
+      const types = new Set(input.types.map(canonicalNotificationType))
+      await new NotificationPreferencesRepository(ctx.prisma).upsertPreferences(
+        ctx.session.user.id,
+        [...types],
+        { inAppEnabled: input.inAppEnabled, emailEnabled: input.emailEnabled },
       )
       return { success: true as const }
     }),
@@ -140,5 +137,7 @@ export const notificationsRouter = createTRPCRouter({
 
   getNotificationStats: protectedProcedure
     .output(NotificationStatsSchema)
-    .query(async ({ ctx }) => new NotificationInboxService(ctx.prisma).stats(ctx.session.user.id)),
+    .query(async ({ ctx }) =>
+      createNotificationInboxService(ctx.prisma).stats(ctx.session.user.id),
+    ),
 })

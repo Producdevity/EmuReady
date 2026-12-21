@@ -20,7 +20,7 @@ import toast from '@/lib/toast'
 import { type ApiKeySortField } from '@/schemas/apiAccess'
 import { formatters, getLocale } from '@/utils/date'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { ApiUsagePeriod } from '@orm'
+import { ApiUsagePeriod, Prisma } from '@orm'
 import { DeveloperKeyTable } from './DeveloperKeyTable'
 import { KeySecretBanner } from './KeySecretBanner'
 import { KeySecretDialog } from './KeySecretDialog'
@@ -51,7 +51,7 @@ export function DeveloperApiAccessPanel(props: Props) {
   const canCreateKeys = props.canCreateKeys
   const table = useAdminTable<ApiKeySortField>({
     defaultSortField: 'createdAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
     defaultLimit: 10,
   })
   const columnVisibility = useColumnVisibility(DEVELOPER_COLUMNS, {

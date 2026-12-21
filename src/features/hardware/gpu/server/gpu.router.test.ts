@@ -139,15 +139,4 @@ describe('gpuRouter', () => {
     expect(mockPrisma.gpu.findFirst).not.toHaveBeenCalled()
     expect(mockPrisma.gpu.create).not.toHaveBeenCalled()
   })
-
-  it('returns GPU stats only when the session has statistics permission', async () => {
-    const { caller } = createCaller({ permissions: [PERMISSIONS.VIEW_STATISTICS] })
-    mockPrisma.gpu.count.mockResolvedValueOnce(3).mockResolvedValueOnce(2)
-
-    await expect(caller.stats()).resolves.toEqual({
-      total: 5,
-      withListings: 3,
-      withoutListings: 2,
-    })
-  })
 })

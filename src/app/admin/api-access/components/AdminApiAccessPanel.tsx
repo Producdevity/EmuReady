@@ -11,7 +11,7 @@ import toast from '@/lib/toast'
 import { type ApiKeySortField } from '@/schemas/apiAccess'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasRolePermission } from '@/utils/permissions'
-import { Role } from '@orm'
+import { Prisma, Role } from '@orm'
 import { AdminCreateKeyForm, type AdminCreateFormState } from './AdminCreateKeyForm'
 import { AdminKeyTable } from './AdminKeyTable'
 import { AdminQuotaDialog, type QuotaFormState } from './AdminQuotaDialog'
@@ -44,7 +44,7 @@ export function AdminApiAccessPanel(props: Props) {
   const confirmDialog = useConfirmDialog()
   const table = useAdminTable<ApiKeySortField>({
     defaultSortField: 'createdAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
   const columnVisibility = useColumnVisibility(ADMIN_COLUMNS, {
     storageKey: storageKeys.columnVisibility.adminApiKeys,

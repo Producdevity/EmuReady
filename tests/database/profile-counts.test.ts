@@ -1,0 +1,187 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { GetUserByIdSchema } from '@/features/users/shared/user.schemas'
+import { mobilePreferencesRouter } from '@/server/api/routers/mobile/preferences'
+import { createUserService } from '@/server/api/users-composition'
+import { type UserActor } from '@/server/auth/actor'
+import { ApprovalStatus, Role } from '@orm/client'
+import { createRepositoryFixtures } from './repository.fixtures'
+
+const fixtures = createRepositoryFixtures('profile-counts')
+const { db } = fixtures
+
+afterAll(fixtures.cleanup)
+
+type ReportKind = 'handheld' | 'pc'
+type User = Awaited<ReturnType<typeof fixtures.createUser>>
+
+function actor(user: User, showNsfw = false): UserActor {
+  return { type: 'user', userId: user.id, role: user.role, permissions: [], showNsfw }
+}
+
+async function catalogTargets() {
+  const catalog = await fixtures.createReportCatalog()
+  const device = await fixtures.createDevice()
+  const cpu = await fixtures.createCpu()
+  return { catalog, deviceId: device.id, cpuId: cpu.id }
+}
+
+async function createReport(
+  kind: ReportKind,
+  authorId: string,
+  status: ApprovalStatus,
+  game: { id: string },
+) {
+  const { catalog, deviceId, cpuId } = await catalogTargets()
+  const options = { authorId, status }
+  return kind === 'handheld'
+    ? fixtures.createListing(catalog, { gameId: game.id, deviceId }, options)
+    : fixtures.createPcListing(catalog, { gameId: game.id, cpuId }, options)
+}
+
+async function vote(kind: ReportKind, userId: string, reportId: string) {
+  return kind === 'handheld'
+    ? db.vote.create({ data: { userId, listingId: reportId, value: true } })
+    : db.pcListingVote.create({ data: { userId, pcListingId: reportId, value: true } })
+}
+
+describe.each<ReportKind>(['handheld', 'pc'])('web profile counts for %s reports', (kind) => {
+  const countKey = kind === 'handheld' ? 'listings' : 'pcListings'
+  let owner: User
+  let stranger: User
+  let moderator: User
+
+  beforeAll(async () => {
+    owner = await fixtures.createUser()
+    stranger = await fixtures.createUser()
+    moderator = await fixtures.createUser({ role: Role.MODERATOR })
+    const otherAuthor = await fixtures.createUser()
+    const game = await fixtures.createGame()
+    const adultGame = await fixtures.createGame({ isErotic: true })
+
+    await createReport(kind, owner.id, ApprovalStatus.APPROVED, game)
+    await createReport(kind, owner.id, ApprovalStatus.APPROVED, adultGame)
+    await createReport(kind, owner.id, ApprovalStatus.PENDING, game)
+    await createReport(kind, owner.id, ApprovalStatus.REJECTED, game)
+
+    const approvedByOther = await createReport(kind, otherAuthor.id, ApprovalStatus.APPROVED, game)
+    const rejectedByOther = await createReport(kind, otherAuthor.id, ApprovalStatus.REJECTED, game)
+    await vote(kind, owner.id, approvedByOther.id)
+    await vote(kind, owner.id, rejectedByOther.id)
+
+    await fixtures.createGame({ submittedBy: owner.id, status: ApprovalStatus.APPROVED })
+    await fixtures.createGame({ submittedBy: owner.id, status: ApprovalStatus.PENDING })
+    await fixtures.createGame({ submittedBy: owner.id, status: ApprovalStatus.REJECTED })
+  })
+
+  async function profile(viewer: UserActor, userId = owner.id) {
+    return createUserService(db).getUserById(viewer, GetUserByIdSchema.parse({ userId }))
+  }
+
+  it.each([
+    { viewer: 'another user', of: () => actor(stranger), reports: 1, votes: 1, games: 1 },
+    {
+      viewer: 'another user who shows adult games',
+      of: () => actor(stranger, true),
+      reports: 2,
+      votes: 1,
+      games: 1,
+    },
+    { viewer: 'the owner', of: () => actor(owner), reports: 2, votes: 1, games: 2 },
+    { viewer: 'a moderator', of: () => actor(moderator), reports: 3, votes: 2, games: 3 },
+  ])('counts for $viewer match the lists they summarise', async ({ of, reports, votes, games }) => {
+    const result = await profile(of())
+
+    expect(result._count[countKey]).toBe(reports)
+    expect(result._count[countKey]).toBe(result[countKey].pagination.total)
+    expect(result._count.votes).toBe(votes)
+    expect(result._count.votes).toBe(result.votes.pagination.total)
+    expect(result._count.submittedGames).toBe(games)
+  })
+
+  it('searches and pages the reports without changing the counts', async () => {
+    const result = await createUserService(db).getUserById(
+      actor(moderator),
+      GetUserByIdSchema.parse({
+        userId: owner.id,
+        [`${countKey}Limit`]: 2,
+        [`${countKey}Page`]: 2,
+        [`${countKey}Search`]: fixtures.prefix,
+        votesSearch: 'no such game',
+      }),
+    )
+
+    expect(result[countKey].items).toHaveLength(1)
+    expect(result[countKey].pagination).toMatchObject({ total: 3, page: 2 })
+    expect(result.votes).toMatchObject({ items: [], pagination: { total: 0 } })
+    expect(result._count.votes).toBe(2)
+  })
+
+  it('shows only public counts on a private profile', async () => {
+    const privateOwner = await fixtures.createUser()
+    const game = await fixtures.createGame({ submittedBy: privateOwner.id })
+    await db.userSettings.create({ data: { userId: privateOwner.id, profilePublic: false } })
+    await createReport(kind, privateOwner.id, ApprovalStatus.PENDING, game)
+    const report = await createReport(kind, privateOwner.id, ApprovalStatus.APPROVED, game)
+    await vote(kind, privateOwner.id, report.id)
+
+    const result = await profile(actor(stranger), privateOwner.id)
+
+    expect(result.limitedProfile).toBe(true)
+    expect(result._count[countKey]).toBe(1)
+    expect(result._count.submittedGames).toBe(1)
+    expect(result._count.votes).toBe(0)
+  })
+})
+
+function mobileProfile(userId: string, viewer: User) {
+  return mobilePreferencesRouter
+    .createCaller({
+      prisma: db,
+      headers: new Headers(),
+      apiKey: null,
+      viewerId: viewer.id,
+      session: { user: { ...viewer, permissions: [], showNsfw: false } },
+    })
+    .profile({ userId })
+}
+
+describe('mobile profile counts', () => {
+  it('count only the Handheld Reports, votes and comments the viewer may see', async () => {
+    const owner = await fixtures.createUser()
+    const stranger = await fixtures.createUser()
+    const otherAuthor = await fixtures.createUser()
+    const game = await fixtures.createGame()
+
+    await createReport('handheld', owner.id, ApprovalStatus.APPROVED, game)
+    await createReport('handheld', owner.id, ApprovalStatus.PENDING, game)
+    await createReport('handheld', owner.id, ApprovalStatus.REJECTED, game)
+    await createReport('pc', owner.id, ApprovalStatus.PENDING, game)
+    const approved = await createReport('handheld', otherAuthor.id, ApprovalStatus.APPROVED, game)
+    const rejected = await createReport('handheld', otherAuthor.id, ApprovalStatus.REJECTED, game)
+    await vote('handheld', owner.id, approved.id)
+    await vote('handheld', owner.id, rejected.id)
+    await fixtures.createComment(approved.id, owner.id)
+    await fixtures.createComment(rejected.id, owner.id)
+    const deleted = await fixtures.createComment(approved.id, owner.id)
+    await db.comment.update({ where: { id: deleted.id }, data: { deletedAt: new Date() } })
+
+    await expect(mobileProfile(owner.id, stranger)).resolves.toMatchObject({
+      _count: { listings: 1, votes: 1, comments: 1 },
+    })
+    await expect(mobileProfile(owner.id, owner)).resolves.toMatchObject({
+      _count: { listings: 2, votes: 1, comments: 1 },
+    })
+
+    await db.userSettings.upsert({
+      where: { userId: owner.id },
+      create: { userId: owner.id, showVotingActivity: false },
+      update: { showVotingActivity: false },
+    })
+    await expect(mobileProfile(owner.id, stranger)).resolves.toMatchObject({
+      _count: { votes: 0 },
+    })
+    await expect(mobileProfile(owner.id, owner)).resolves.toMatchObject({
+      _count: { votes: 1 },
+    })
+  })
+})

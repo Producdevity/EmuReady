@@ -1,4 +1,4 @@
-import { type Prisma } from '@orm/client'
+import { Prisma } from '@orm/client'
 
 type Direction = Prisma.SortOrder
 
@@ -19,7 +19,7 @@ function sharedOrder(sortField: string | null | undefined, direction: Direction)
     case 'status':
       return [{ status: direction }]
     case 'successRate':
-      return [{ successRate: direction }, { createdAt: 'desc' }]
+      return [{ successRate: direction }, { createdAt: Prisma.SortOrder.desc }]
     case 'votes':
       return [{ voteCount: direction }]
     case 'createdAt':
@@ -33,19 +33,19 @@ export function handheldReportOrderBy(
   sortField: string | null | undefined,
   sortDirection: Direction | null | undefined,
 ): Prisma.ListingOrderByWithRelationInput[] {
-  const direction = sortDirection ?? 'desc'
+  const direction = sortDirection ?? Prisma.SortOrder.desc
   const order: Prisma.ListingOrderByWithRelationInput[] =
     sortField === 'device'
       ? [{ device: { brand: { name: direction } } }, { device: { modelName: direction } }]
       : sharedOrder(sortField, direction)
-  return order.length > 0 ? order : [{ createdAt: 'desc' }]
+  return order.length > 0 ? order : [{ createdAt: Prisma.SortOrder.desc }]
 }
 
 export function pcReportOrderBy(
   sortField: string | null | undefined,
   sortDirection: Direction | null | undefined,
 ): Prisma.PcListingOrderByWithRelationInput[] {
-  const direction = sortDirection ?? 'desc'
+  const direction = sortDirection ?? Prisma.SortOrder.desc
   let order: Prisma.PcListingOrderByWithRelationInput[]
   switch (sortField) {
     case 'cpu':
@@ -60,5 +60,5 @@ export function pcReportOrderBy(
     default:
       order = sharedOrder(sortField, direction)
   }
-  return order.length > 0 ? order : [{ createdAt: 'desc' }]
+  return order.length > 0 ? order : [{ createdAt: Prisma.SortOrder.desc }]
 }

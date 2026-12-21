@@ -28,7 +28,7 @@ export const systemsRouter = createTRPCRouter({
     .output(SystemsOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new SystemsRepository(ctx.prisma)
-      return repository.list(input ?? {})
+      return repository.list(input)
     }),
 
   byId: publicProcedure

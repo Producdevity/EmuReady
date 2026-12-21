@@ -310,16 +310,16 @@ describe('legacy pagination forwarding', () => {
     },
   )
 
-  it('preserves pending-games omitted versus object defaults', async () => {
-    expect(GetPendingGamesSchema.parse(undefined)).toBeUndefined()
-    expect(GetPendingGamesSchema.parse({})).toMatchObject({ limit: 50, offset: 0 })
+  it('applies the pending-games defaults whether the input is omitted or empty', async () => {
+    expect(GetPendingGamesSchema.parse(undefined)).toMatchObject({ limit: 20, offset: 0 })
+    expect(GetPendingGamesSchema.parse({})).toMatchObject({ limit: 20, offset: 0 })
     await games.getPendingGames()
     expect(models.game.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({ take: 20, skip: 0 }),
     )
     await games.getPendingGames({})
     expect(models.game.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ take: 50, skip: 0 }),
+      expect.objectContaining({ take: 20, skip: 0 }),
     )
   })
 

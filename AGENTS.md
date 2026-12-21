@@ -61,6 +61,8 @@ Server layers:
   `src/server/api/root.ts` only composes routers.
 - Feature procedures declare `.output(...)` with Zod schemas from the feature's
   `shared/*.schemas.ts` (or `src/schemas/*` for legacy code).
+- Input defaults live once, in the Zod schema. A list input that may be omitted ends in
+  `.prefault({})`, never `.optional()`. Services and repositories take the parsed `z.output` type without fallbacks.
 - All database access goes through repository classes. Feature repositories extend
   `PrismaRepository` or `PrismaWriteRepository` from `src/server/persistence/prisma.repository.ts`.
 - Repositories expose use-case operations with named `select` contracts, not generic CRUD.
@@ -162,7 +164,12 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
   endpoint, the page or a test that calls them). Prisma changes: `pnpm prisma validate`.
 - If a check can't run, report the exact blocker.
 
-## Next.js
+<!-- BEGIN:nextjs-agent-rules -->
 
-Next.js changes faster than model training data. Before Next.js work, read the relevant guide
-in `node_modules/next/dist/docs/`.
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

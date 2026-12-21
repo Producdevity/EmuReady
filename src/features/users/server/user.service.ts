@@ -27,7 +27,9 @@ import { publishRoleToClerk } from '@/server/utils/roleSync'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { sanitizeBio } from '@/utils/sanitization'
 import { Role } from '@orm'
+import { type PrismaClient } from '@orm/client'
 import {
+  canSeeVotingActivity,
   evaluateProfileAccess,
   loadProfileBlockContext,
   PRIVATE_PROFILE_SETTINGS,
@@ -38,6 +40,8 @@ import {
   type UpdateUserOutputSchema,
   type UserReportsProfileOutputSchema,
 } from '../shared/user-output.schemas'
+
+export type UserServiceFactory = (prisma: PrismaClient) => UserService
 
 export class UserService {
   constructor(
@@ -111,6 +115,7 @@ export class UserService {
         filterOptions: { devices: [], emulators: [] },
         contributionSummary: null,
         voteSummary: null,
+        isBanned: false,
         limitedProfile: true,
         ...(access.reason === PROFILE_ACCESS_REASONS.BLOCKED ? { blockedByViewer: true } : {}),
       }
@@ -118,7 +123,7 @@ export class UserService {
 
     const user = await this.repository.publicProfile(input, access)
     if (!user) return ResourceError.user.notFound()
-    const showVotes = access.isOwner || access.isMod || access.privacySettings.showVotingActivity
+    const showVotes = canSeeVotingActivity(access)
     const [
       listings,
       pcListings,
@@ -171,6 +176,7 @@ export class UserService {
       },
       contributionSummary,
       voteSummary,
+      isBanned: access.canViewBannedUsers && access.isBanned,
     }
   }
 

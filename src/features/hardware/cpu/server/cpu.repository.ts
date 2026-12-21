@@ -24,13 +24,13 @@ import type {
   CpuMobilePcListingResult,
   CpuModelNameConflictInput,
   CpuModelNameConflictRecord,
-  CpuOptionsFilters,
   CpuOptionsResult,
   CpuSummaryRecord,
   UpdateCpuData,
 } from './cpu.repository.types'
 import type {
   CreateCpuInput,
+  GetCpuOptionsInput,
   GetCpusInput,
   MobileGetCpusInput,
   MobilePcListingCpusInput,
@@ -64,7 +64,7 @@ export class CpuRepository extends PrismaWriteRepository<CpuWriteContext> {
     })
   }
 
-  async list(filters: GetCpusInput = {}): Promise<CpuListResult> {
+  async list(filters: GetCpusInput): Promise<CpuListResult> {
     const query = buildCpuListQuery(filters)
 
     const [cpus, total] = await Promise.all([
@@ -72,8 +72,8 @@ export class CpuRepository extends PrismaWriteRepository<CpuWriteContext> {
         where: query.where,
         select: CPU_DETAIL_SELECT,
         orderBy: query.orderBy,
-        take: query.pagination.limit,
-        skip: query.pagination.offset,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
       }),
       this.prisma.cpu.count({ where: query.where }),
     ])
@@ -84,7 +84,7 @@ export class CpuRepository extends PrismaWriteRepository<CpuWriteContext> {
     }
   }
 
-  async listMobileCompatibility(filters: MobileGetCpusInput = {}): Promise<CpuMobileListResult> {
+  async listMobileCompatibility(filters: MobileGetCpusInput): Promise<CpuMobileListResult> {
     const query = buildMobileCpuListQuery(filters)
 
     const [cpus, total] = await Promise.all([
@@ -92,8 +92,8 @@ export class CpuRepository extends PrismaWriteRepository<CpuWriteContext> {
         where: query.where,
         select: CPU_MOBILE_LIST_SELECT,
         orderBy: query.orderBy,
-        take: query.pagination.limit,
-        skip: query.pagination.offset,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
       }),
       this.prisma.cpu.count({ where: query.where }),
     ])
@@ -125,7 +125,7 @@ export class CpuRepository extends PrismaWriteRepository<CpuWriteContext> {
     return { cpus }
   }
 
-  async options(filters: CpuOptionsFilters = {}): Promise<CpuOptionsResult> {
+  async options(filters: GetCpuOptionsInput): Promise<CpuOptionsResult> {
     const query = buildCpuOptionsQuery(filters)
     const cpus = await this.prisma.cpu.findMany({
       where: query.where,

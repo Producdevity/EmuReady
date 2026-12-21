@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AppError } from '@/lib/errors'
 
 const mocks = vi.hoisted(() => ({
   validateAndConsumeApiKey: vi.fn(),
@@ -25,6 +26,13 @@ vi.mock('@/server/db', () => ({ prisma: mocks.prisma }))
 const { GET } = await import('./route')
 
 const deviceId = '7f1b6a52-2f1c-4c3e-9d55-1b0a3c9e4f21'
+const systemIds = ['0a4c2a0e-6a53-4f0a-9f43-0f4b1c5f7a01', '0a4c2a0e-6a53-4f0a-9f43-0f4b1c5f7a02']
+
+function get(query: Record<string, string>) {
+  const url = new URL('https://www.emuready.com/api/catalog/compatibility')
+  url.search = new URLSearchParams(query).toString()
+  return GET(new NextRequest(url))
+}
 
 describe('GET /api/catalog/compatibility', () => {
   beforeEach(() => {
@@ -33,17 +41,64 @@ describe('GET /api/catalog/compatibility', () => {
     mocks.getDeviceCompatibility.mockResolvedValue({ systems: [] })
   })
 
-  it('returns public results whoever owns the API key', async () => {
-    const response = await GET(
-      new NextRequest(`https://www.emuready.com/api/catalog/compatibility?deviceId=${deviceId}`, {
-        headers: { 'x-api-key': 'ERK.prefix.secret' },
-      }),
-    )
+  it('reads the filters from the query string', async () => {
+    await get({
+      deviceId,
+      systemIds: systemIds.join(','),
+      includeEmulatorBreakdown: 'true',
+      minListingCount: '3',
+    })
 
-    expect(response.status).toBe(200)
-    expect(mocks.getDeviceCompatibility).toHaveBeenCalledWith(
-      expect.objectContaining({ deviceId }),
+    expect(mocks.getDeviceCompatibility).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        deviceId,
+        systemIds,
+        includeEmulatorBreakdown: true,
+        minListingCount: 3,
+      }),
       { prisma: mocks.prisma },
     )
+  })
+
+  it('keeps shared caches from answering, because every request uses API key quota', async () => {
+    const response = await get({ deviceId })
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+  })
+
+  it('refuses a request without a valid API key before reading any data', async () => {
+    mocks.validateAndConsumeApiKey.mockImplementation(async () =>
+      AppError.unauthorized('API key required'),
+    )
+
+    const response = await get({ deviceId })
+
+    expect(response.status).toBe(401)
+    await expect(response.json()).resolves.toEqual({
+      error: { code: 'UNAUTHORIZED', message: 'API key required' },
+    })
+    expect(mocks.getDeviceCompatibility).not.toHaveBeenCalled()
+  })
+
+  it('answers invalid query parameters with 400 and the reason', async () => {
+    const response = await get({ deviceId: 'not-a-uuid' })
+
+    expect(response.status).toBe(400)
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: 'BAD_REQUEST', details: [{ path: ['deviceId'] }] },
+    })
+    expect(mocks.getDeviceCompatibility).not.toHaveBeenCalled()
+  })
+
+  it('does not reveal an unexpected failure', async () => {
+    mocks.getDeviceCompatibility.mockRejectedValue(new Error('connection to 10.0.0.1 refused'))
+
+    const response = await get({ deviceId })
+
+    expect(response.status).toBe(500)
+    await expect(response.json()).resolves.toEqual({
+      error: { code: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred' },
+    })
   })
 })

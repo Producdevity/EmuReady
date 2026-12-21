@@ -8,7 +8,7 @@ import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { bypassesSettingVisibility } from '@/server/policies/setting-visibility.policy'
 import { hiddenList, visibleList, hiddenCounts, visibleCounts } from '@/server/repositories/types'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus } from '@orm/client'
@@ -56,7 +56,7 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
         select: { id: true, status: true },
       })
 
-      if (!listing) throw ResourceError.listing.notFound()
+      if (!listing) throw ResourceError.report('handheld').notFound()
       if (listing.status !== ApprovalStatus.APPROVED) {
         throw ResourceError.bookmark.cannotBookmarkNonApproved()
       }
@@ -114,7 +114,7 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
     const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
     if (hiddenUserIds.includes(input.userId)) return hiddenList()
 
-    const offset = calculateOffset({ page: input.page }, input.limit)
+    const pagination = resolvePagination({ page: input.page, limit: input.limit })
     const { where, orderBy } = buildListingBookmarkQuery(input, hiddenUserIds)
 
     const [items, total] = await Promise.all([
@@ -122,13 +122,13 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
         where,
         select: BookmarkRepository.selects.listingBookmark,
         orderBy,
-        skip: offset,
-        take: input.limit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.listingBookmark.count({ where }),
     ])
 
-    return visibleList(items, paginate({ total, page: input.page, limit: input.limit }))
+    return visibleList(items, paginationResult(total, pagination))
   }
 
   async pcBookmark(userId: string, pcListingId: string) {
@@ -138,7 +138,7 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
         select: { id: true, status: true },
       })
 
-      if (!pcListing) throw ResourceError.pcListing.notFound()
+      if (!pcListing) throw ResourceError.report('pc').notFound()
       if (pcListing.status !== ApprovalStatus.APPROVED) {
         throw ResourceError.bookmark.cannotBookmarkNonApproved()
       }
@@ -196,7 +196,7 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
     const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
     if (hiddenUserIds.includes(input.userId)) return hiddenList()
 
-    const offset = calculateOffset({ page: input.page }, input.limit)
+    const pagination = resolvePagination({ page: input.page, limit: input.limit })
     const { where, orderBy } = buildPcListingBookmarkQuery(input, hiddenUserIds)
 
     const [items, total] = await Promise.all([
@@ -204,13 +204,13 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
         where,
         select: BookmarkRepository.selects.pcListingBookmark,
         orderBy,
-        skip: offset,
-        take: input.limit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.pcListingBookmark.count({ where }),
     ])
 
-    return visibleList(items, paginate({ total, page: input.page, limit: input.limit }))
+    return visibleList(items, paginationResult(total, pagination))
   }
 
   async counts(

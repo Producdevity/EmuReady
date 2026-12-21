@@ -1,7 +1,7 @@
 import { type z } from 'zod'
 import { type GetProcessedSchema } from '@/schemas/listing'
 import { type GetProcessedPcSchema } from '@/schemas/pcListing'
-import { type Prisma } from '@orm/client'
+import { Prisma } from '@orm/client'
 
 type HandheldProcessedOrder = Pick<
   z.output<typeof GetProcessedSchema>,
@@ -14,7 +14,7 @@ export function handheldProcessedOrderBy({
   sortDirection,
 }: HandheldProcessedOrder):
   Prisma.ListingOrderByWithRelationInput | Prisma.ListingOrderByWithRelationInput[] {
-  const direction: Prisma.SortOrder = sortDirection ?? 'desc'
+  const direction: Prisma.SortOrder = sortDirection ?? Prisma.SortOrder.desc
   switch (sortField) {
     case 'device':
       return [{ device: { brand: { name: direction } } }, { device: { modelName: direction } }]
@@ -28,7 +28,7 @@ export function pcProcessedOrderBy({
   sortDirection,
 }: PcProcessedOrder):
   Prisma.PcListingOrderByWithRelationInput | Prisma.PcListingOrderByWithRelationInput[] {
-  const direction: Prisma.SortOrder = sortDirection ?? 'desc'
+  const direction: Prisma.SortOrder = sortDirection ?? Prisma.SortOrder.desc
   switch (sortField) {
     case 'cpu':
       return [{ cpu: { brand: { name: direction } } }, { cpu: { modelName: direction } }]

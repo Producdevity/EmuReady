@@ -116,14 +116,4 @@ export class GameReportListRepository extends PrismaRepository {
       select: PERFORMANCE_FACET_SELECT,
     })
   }
-
-  async verifiedDeveloperPairs(
-    pairs: { userId: string; emulatorId: string }[],
-  ): Promise<{ userId: string; emulatorId: string }[]> {
-    if (pairs.length === 0) return []
-    return this.prisma.verifiedDeveloper.findMany({
-      where: { OR: pairs },
-      select: { userId: true, emulatorId: true },
-    })
-  }
 }

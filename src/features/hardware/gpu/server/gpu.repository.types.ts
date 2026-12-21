@@ -1,4 +1,4 @@
-import type { GetGpuOptionsInput, UpdateGpuInput } from '../shared/gpu.types'
+import type { UpdateGpuInput } from '../shared/gpu.types'
 import type {
   GpuDetailRecord,
   GpuMobileListRecord,
@@ -10,7 +10,6 @@ import type { PaginationResult } from '@/schemas/pagination'
 export type {
   GpuDeleteGuardRecord,
   GpuDetailRecord,
-  GpuMobileListRecord,
   GpuModelNameConflictRecord,
   GpuSummaryRecord,
 } from './persistence/gpu.prisma'
@@ -34,7 +33,6 @@ export type GpuMobilePcListingResult = {
   gpus: GpuMobilePcListingRecord[]
 }
 
-export type GpuOptionsFilters = NonNullable<GetGpuOptionsInput>
 export type UpdateGpuData = Omit<UpdateGpuInput, 'id'>
 
 export type GpuModelNameConflictInput = {

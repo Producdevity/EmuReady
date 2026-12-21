@@ -13,7 +13,7 @@ import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { ApprovalStatus } from '@orm'
+import { ApprovalStatus, Prisma } from '@orm'
 
 type ProcessedListing = RouterOutput['listings']['getProcessed']['listings'][number]
 type ProcessedListingSortField = NonNullable<RouterInput['listings']['getProcessed']['sortField']>
@@ -51,7 +51,7 @@ function ProcessedListingsClientPage() {
   const table = useAdminTable<ProcessedListingSortField>({
     defaultLimit: 20,
     defaultSortField: 'processedAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
 
   const [filterStatus, setFilterStatus] = useState<ApprovalStatus | null>(null)

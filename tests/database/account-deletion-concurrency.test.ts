@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { handleListingVoteTrustEffects } from '@/features/reports/server/vote-trust-effects'
 import { updateReportVoteCounts } from '@/features/reports/votes/server/vote-counts'
+import { createAccountDeletionRepository } from '@/server/api/users-composition'
 import { createPrismaClient } from '@/server/prisma-client'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { PcOs, TrustAction } from '@orm/client'
 import { getBackendPid, waitUntilBlockedBy } from './locks'
 
 const db = createPrismaClient()
-const accounts = new AccountDeletionRepository(db)
+const accounts = createAccountDeletionRepository(db)
 const prefix = `account-deletion-concurrency-${randomUUID()}`
 
 async function createFixtures() {

@@ -1,17 +1,16 @@
 import { startOfMinute, startOfWeek, startOfMonth, subHours } from 'date-fns'
-import { API_KEY_LIMITS, PAGINATION } from '@/data/constants'
+import { API_KEY_LIMITS } from '@/data/constants'
 import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import {
   CreateApiKeySchema,
-  ListApiKeysSchema,
   UpdateApiKeyQuotaSchema,
   type CreateApiKeyInput,
   type ListApiKeysInput,
   type UpdateApiKeyQuotaInput,
 } from '@/schemas/apiAccess'
-import { calculateOffset, paginate, buildOrderBy } from '@/server/utils/pagination'
-import { Prisma, ApiUsagePeriod } from '@orm/client'
+import { buildOrderBy, paginationResult, resolvePagination } from '@/server/utils/pagination'
+import { ApiUsagePeriod, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
 
@@ -116,22 +115,20 @@ export class ApiKeysRepository extends BaseRepository {
   }
 
   async list(
-    filters: ListApiKeysInput = {},
+    input: ListApiKeysInput,
   ): Promise<{ keys: ApiKeyWithUser[]; pagination: PaginationResult }> {
-    const parsed = ListApiKeysSchema.parse(filters)
-    const limit = parsed.limit ?? PAGINATION.DEFAULT_LIMIT
-    const offset = calculateOffset({ page: parsed.page }, limit)
+    const pagination = resolvePagination(input)
 
     const where: Prisma.ApiKeyWhereInput = {
-      ...(parsed.search && {
+      ...(input.search && {
         OR: [
-          { prefix: { contains: parsed.search, mode: this.mode } },
-          { name: { contains: parsed.search, mode: this.mode } },
-          { user: { email: { contains: parsed.search, mode: this.mode } } },
+          { prefix: { contains: input.search, mode: this.mode } },
+          { name: { contains: input.search, mode: this.mode } },
+          { user: { email: { contains: input.search, mode: this.mode } } },
         ],
       }),
-      ...(parsed.userId && { userId: parsed.userId }),
-      ...(parsed.includeRevoked
+      ...(input.userId && { userId: input.userId }),
+      ...(input.includeRevoked
         ? {}
         : {
             revokedAt: null,
@@ -146,8 +143,8 @@ export class ApiKeysRepository extends BaseRepository {
         lastUsedAt: (direction) => ({ lastUsedAt: direction }),
         monthlyQuota: (direction) => ({ monthlyQuota: direction }),
       },
-      parsed.sortField,
-      parsed.sortDirection,
+      input.sortField,
+      input.sortDirection,
       { createdAt: Prisma.SortOrder.desc },
     )
 
@@ -160,18 +157,23 @@ export class ApiKeysRepository extends BaseRepository {
           where,
           include: ApiKeysRepository.includes.base,
           orderBy: orderClauses,
-          take: limit,
-          skip: offset,
+          take: pagination.take,
+          skip: pagination.skip,
         }),
       ]),
     )
 
-    const page = parsed.page ?? Math.floor(offset / limit) + 1
+    return { keys, pagination: paginationResult(total, pagination) }
+  }
 
-    return {
-      keys,
-      pagination: paginate({ total, page, limit }),
-    }
+  async listSystemKeys(): Promise<ApiKeyWithUser[]> {
+    return this.handleDatabaseOperation(() =>
+      this.prisma.apiKey.findMany({
+        where: { isSystemKey: true },
+        include: ApiKeysRepository.includes.base,
+        orderBy: { createdAt: Prisma.SortOrder.desc },
+      }),
+    )
   }
 
   async updateQuotas(input: UpdateApiKeyQuotaInput): Promise<ApiKeyWithUser> {
@@ -208,6 +210,16 @@ export class ApiKeysRepository extends BaseRepository {
         data: { revokedAt, updatedAt: new Date() },
       })
     })
+  }
+
+  async revokeIfActive(id: string, revokedAt = new Date()): Promise<boolean> {
+    const { count } = await this.handleDatabaseOperation(() =>
+      this.prisma.apiKey.updateMany({
+        where: { id, revokedAt: null },
+        data: { revokedAt, updatedAt: revokedAt },
+      }),
+    )
+    return count === 1
   }
 
   async markUsage(id: string, timestamp = new Date()): Promise<void> {
@@ -358,7 +370,7 @@ export class ApiKeyUsageRepository extends BaseRepository {
       this.prisma.apiKeyUsage.findMany({
         where: { apiKeyId, period },
         select: ApiKeyUsageRepository.selectors.series,
-        orderBy: { windowStart: 'desc' },
+        orderBy: { windowStart: Prisma.SortOrder.desc },
         take: limit,
       }),
     )

@@ -1,5 +1,6 @@
+import { activeBanWhere } from '@/server/persistence/user-bans.prisma'
 import { hasRolePermission } from '@/utils/permissions'
-import { type Prisma, type PrismaClient, Role } from '@orm/client'
+import { Prisma, type PrismaClient, Role } from '@orm/client'
 
 export function buildShadowBanFilter(
   userRole?: Role | null,
@@ -10,12 +11,7 @@ export function buildShadowBanFilter(
   }
 
   const visibleAuthorFilter: Prisma.UserWhereInput = {
-    userBans: {
-      none: {
-        isActive: true,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-      },
-    },
+    userBans: { none: activeBanWhere() },
   }
 
   if (!userId) return visibleAuthorFilter
@@ -63,7 +59,7 @@ function createNestedContains(field: string, value: string): SearchCondition {
   const parts = field.split('.')
   let condition: Record<string, unknown> = {
     contains: escapeLikePattern(value),
-    mode: 'insensitive',
+    mode: Prisma.QueryMode.insensitive,
   }
 
   for (let i = parts.length - 1; i >= 0; i--) {
@@ -85,11 +81,7 @@ export async function isUserBanned(
   userId: string,
 ): Promise<boolean> {
   const activeBan = await prisma.userBan.findFirst({
-    where: {
-      userId,
-      isActive: true,
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-    },
+    where: { userId, ...activeBanWhere() },
     select: { id: true },
   })
   return activeBan !== null

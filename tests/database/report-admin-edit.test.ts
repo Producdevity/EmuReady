@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
+import { UpdatePcListingAdminSchema } from '@/schemas/pcListing'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, CustomFieldType, PcOs, Role, type User } from '@orm/client'
 import {
@@ -8,6 +9,7 @@ import {
   createPcReport,
   createUser,
   db,
+  nextId,
   setupNotificationDatabase,
 } from './notifications.fixtures'
 
@@ -91,6 +93,7 @@ const reportTypes = [
           id,
           gameId: report.gameId,
           cpuId: report.cpuId,
+          gpuId: report.gpuId,
           emulatorId: report.emulatorId,
           performanceId: report.performanceId,
           memorySize: report.memorySize,
@@ -143,6 +146,27 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
     expect((await reportType.read(report.id)).customFieldValues).toMatchObject([answer])
   })
 
+  it('replaces the saved answers, and clears them when given none', async () => {
+    const author = await createUser('author', Role.AUTHOR)
+    const moderator = await createUser('moderator', Role.MODERATOR)
+    const report = await reportType.create(author)
+    const renderer = await createSelectField('Renderer')
+    const backend = await createSelectField('Backend')
+    const answer = { customFieldDefinitionId: backend.id, value: 'vulkan' }
+    await reportType.saveAnswer(report.id, {
+      customFieldDefinitionId: renderer.id,
+      value: 'vulkan',
+    })
+
+    await reportType.edit(report.id, moderator, [answer])
+    const replaced = await reportType.read(report.id)
+    await reportType.edit(report.id, moderator, [])
+    const cleared = await reportType.read(report.id)
+
+    expect(replaced.customFieldValues).toMatchObject([answer])
+    expect(cleared.customFieldValues).toEqual([])
+  })
+
   it('refuses an answer that is not one of the options', async () => {
     const author = await createUser('author', Role.AUTHOR)
     const moderator = await createUser('moderator', Role.MODERATOR)
@@ -178,11 +202,54 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
     const author = await createUser('author', Role.AUTHOR)
     const moderator = await createUser('moderator', Role.MODERATOR)
     const report = await reportType.create(author)
+    const emulator = await db.emulator.create({ data: { name: nextId() } })
+    const field = await db.customFieldDefinition.create({
+      data: {
+        emulatorId: emulator.id,
+        name: 'vsync',
+        label: 'VSync',
+        type: CustomFieldType.BOOLEAN,
+      },
+    })
 
     await expect(
-      reportType.edit(report.id, moderator, [
-        { customFieldDefinitionId: '00000000-0000-4000-a000-0000000000ff', value: true },
-      ]),
+      reportType.edit(report.id, moderator, [{ customFieldDefinitionId: field.id, value: true }]),
     ).rejects.toThrow('Invalid custom field definition ID')
+  })
+})
+
+describe('moderator edits of a PC report GPU', () => {
+  it('clears the GPU when the field is left empty', async () => {
+    const author = await createUser('author', Role.AUTHOR)
+    const moderator = await createUser('moderator', Role.MODERATOR)
+    const { pcListing } = await createPcReport(author)
+    const gpu = await db.gpu.create({
+      data: { brandId: catalog().pcBrand.id, modelName: 'RTX 4070' },
+    })
+    await db.pcListing.update({ where: { id: pcListing.id }, data: { gpuId: gpu.id } })
+
+    try {
+      await service.updatePc(
+        UpdatePcListingAdminSchema.parse({
+          id: pcListing.id,
+          gameId: pcListing.gameId,
+          cpuId: pcListing.cpuId,
+          emulatorId: pcListing.emulatorId,
+          performanceId: pcListing.performanceId,
+          memorySize: pcListing.memorySize,
+          os: PcOs.WINDOWS,
+          osVersion: '11',
+          status: pcListing.status,
+        }),
+        { id: moderator.id, role: moderator.role, permissions: [PERMISSIONS.APPROVE_LISTINGS] },
+      )
+
+      expect(await db.pcListing.findUniqueOrThrow({ where: { id: pcListing.id } })).toMatchObject({
+        gpuId: null,
+      })
+    } finally {
+      await db.pcListing.update({ where: { id: pcListing.id }, data: { gpuId: null } })
+      await db.gpu.delete({ where: { id: gpu.id } })
+    }
   })
 })

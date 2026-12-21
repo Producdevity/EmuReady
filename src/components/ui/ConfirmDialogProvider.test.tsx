@@ -25,7 +25,7 @@ function ConfirmDialogHarness(props: { onConfirm: (confirmed: boolean) => void }
 }
 
 describe('ConfirmDialogProvider', () => {
-  it('renders detail rows and destructive confirm styling', async () => {
+  it('shows the details and resolves true when confirmed', async () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn()
 
@@ -39,12 +39,8 @@ describe('ConfirmDialogProvider', () => {
 
     expect(screen.getByText('Will reject')).toBeInTheDocument()
     expect(screen.getByText('3 handheld reports')).toBeInTheDocument()
-    expect(screen.getByText('Rule')).toBeInTheDocument()
 
-    const confirmButton = screen.getByRole('button', { name: /reject 3 reports/i })
-    expect(confirmButton).toHaveClass('bg-red-600')
-
-    await user.click(confirmButton)
+    await user.click(screen.getByRole('button', { name: /reject 3 reports/i }))
 
     expect(onConfirm).toHaveBeenCalledWith(true)
   })

@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { DevicesRepository } from '@/server/repositories/devices.repository'
 import { EmulatorsRepository } from '@/server/repositories/emulators.repository'
+import { ReleasesRepository } from '@/server/repositories/releases.repository'
 import { SystemsRepository } from '@/server/repositories/systems.repository'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -75,6 +76,16 @@ describe('systems', () => {
   })
 })
 
+describe('system lookups', () => {
+  it('returns only the ids that exist', async () => {
+    const system = await fixtures.createSystem()
+
+    expect(
+      await new SystemsRepository(db).findExistingIds([system.id, crypto.randomUUID()]),
+    ).toEqual([system.id])
+  })
+})
+
 describe('emulators', () => {
   const repository = new EmulatorsRepository(db)
 
@@ -105,6 +116,18 @@ describe('emulators', () => {
     expect(stored?.systems.map((system) => system.id).sort()).toEqual([second.id, third.id].sort())
   })
 
+  it('refuses to delete an emulator that has only PC reports', async () => {
+    const catalog = await fixtures.createReportCatalog()
+    const game = await fixtures.createGame()
+    const cpu = await fixtures.createCpu()
+    await fixtures.createPcListing(catalog, { gameId: game.id, cpuId: cpu.id })
+
+    await expect(repository.delete(catalog.emulator.id)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    })
+    expect(await db.emulator.findUnique({ where: { id: catalog.emulator.id } })).not.toBeNull()
+  })
+
   it('counts emulators with reports and with systems', async () => {
     const before = await repository.stats()
     const emulator = await repository.create({ name: `${prefix}-stats` })
@@ -116,5 +139,36 @@ describe('emulators', () => {
     expect(after.total - before.total).toBe(1)
     expect(after.withSystems - before.withSystems).toBe(1)
     expect(after.withListings).toBe(before.withListings)
+  })
+})
+
+describe('releases', () => {
+  it('records a download with the client details', async () => {
+    const user = await fixtures.createUser()
+    const release = await db.release.create({
+      data: {
+        channel: `${prefix}-stable`,
+        versionCode: 1,
+        versionName: '1.0.0',
+        fileKey: `${prefix}.apk`,
+        fileSha256: 'sha',
+        sizeBytes: BigInt(1),
+      },
+    })
+
+    try {
+      await new ReleasesRepository(db).recordDownload({
+        userId: user.id,
+        releaseId: release.id,
+        ip: '203.0.113.7',
+        userAgent: null,
+      })
+
+      expect(await db.download.findMany({ where: { releaseId: release.id } })).toMatchObject([
+        { userId: user.id, ip: '203.0.113.7', userAgent: null },
+      ])
+    } finally {
+      await db.release.delete({ where: { id: release.id } })
+    }
   })
 })

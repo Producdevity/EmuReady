@@ -1,6 +1,6 @@
 import { ResourceError } from '@/lib/errors'
 import { roleIncludesRole } from '@/utils/permission-system'
-import { type Prisma, Role } from '@orm/client'
+import { Prisma, Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 export class UserPcPresetsRepository extends BaseRepository {
@@ -69,7 +69,7 @@ export class UserPcPresetsRepository extends BaseRepository {
     return this.prisma.userPcPreset.findMany({
       where: { userId },
       ...(options.limit && { take: options.limit }),
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
       include: options.limited
         ? UserPcPresetsRepository.includes.limited
         : UserPcPresetsRepository.includes.full,

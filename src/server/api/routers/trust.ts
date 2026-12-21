@@ -1,7 +1,7 @@
 import { payMonthlyBonus } from '@/features/trust/monthly-bonus/server/monthly-bonus.service'
 import { MonthlyBonusResultSchema } from '@/features/trust/monthly-bonus/shared/monthly-bonus.schemas'
 import { TRUST_LEVELS } from '@/lib/trust/config'
-import { TrustService } from '@/lib/trust/service'
+import { createTrustService } from '@/lib/trust/service'
 import {
   GetTrustLogsSchema,
   GetTrustStatsSchema,
@@ -10,7 +10,7 @@ import {
 } from '@/schemas/trust'
 import { createTRPCRouter, protectedProcedure, superAdminProcedure } from '@/server/api/trpc'
 import { TrustAdminRepository } from '@/server/repositories/trust-admin.repository'
-import { TrustAdminService } from '@/server/services/trust-admin.service'
+import { createTrustAdminService } from '@/server/services/trust-admin.service'
 
 export const trustRouter = createTRPCRouter({
   getTrustLogs: superAdminProcedure.input(GetTrustLogsSchema).query(async ({ ctx, input }) => {
@@ -18,8 +18,7 @@ export const trustRouter = createTRPCRouter({
   }),
 
   getTrustStats: superAdminProcedure.input(GetTrustStatsSchema).query(async ({ ctx }) => {
-    const repository = new TrustAdminRepository(ctx.prisma)
-    return new TrustAdminService(repository).statistics()
+    return createTrustAdminService(ctx.prisma).statistics()
   }),
 
   runMonthlyActiveBonus: superAdminProcedure
@@ -30,7 +29,7 @@ export const trustRouter = createTRPCRouter({
   adjustTrustScore: superAdminProcedure
     .input(ManualTrustAdjustmentSchema)
     .mutation(async ({ ctx, input }) => {
-      await new TrustService(ctx.prisma).applyManualAdjustment({
+      await createTrustService(ctx.prisma).applyManualAdjustment({
         userId: input.userId,
         adjustment: input.adjustment,
         reason: input.reason,

@@ -11,7 +11,9 @@ const database = vi.hoisted(() => ({
     findUnique: vi.fn(),
     findFirst: vi.fn(),
     update: vi.fn(),
+    delete: vi.fn(),
   },
+  system: { findMany: vi.fn() },
   verifiedDeveloper: { findUnique: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
@@ -168,5 +170,58 @@ describe('emulator updates', () => {
       caller(Role.DEVELOPER, permissions).update({ id, name: 'Eden' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     expect(database.emulator.update).not.toHaveBeenCalled()
+  })
+})
+
+describe('emulator deletion and supported systems', () => {
+  const id = '00000000-0000-4000-a000-000000000001'
+  const systemId = '00000000-0000-4000-a000-000000000002'
+  const unknownSystemId = '00000000-0000-4000-a000-000000000003'
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    database.emulator.findUnique.mockResolvedValue({
+      id,
+      name: 'Eden',
+      _count: { listings: 0, pcListings: 0 },
+    })
+    database.system.findMany.mockResolvedValue([{ id: systemId }])
+  })
+
+  it('lets only admins delete an emulator', async () => {
+    const permissions = [PERMISSIONS.MANAGE_EMULATORS]
+
+    await expect(caller(Role.DEVELOPER, permissions).delete({ id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect(database.emulator.delete).not.toHaveBeenCalled()
+
+    await caller(Role.ADMIN, permissions).delete({ id })
+    expect(database.emulator.delete).toHaveBeenCalledExactlyOnceWith({ where: { id } })
+  })
+
+  it('names the unknown systems and changes nothing', async () => {
+    await expect(
+      caller(Role.SUPER_ADMIN, []).updateSupportedSystems({
+        emulatorId: id,
+        systemIds: [systemId, unknownSystemId],
+      }),
+    ).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: `One or more system IDs are invalid: ${unknownSystemId}.`,
+    })
+    expect(database.emulator.update).not.toHaveBeenCalled()
+  })
+
+  it('reports a missing emulator before checking its systems', async () => {
+    database.emulator.findUnique.mockResolvedValue(null)
+
+    await expect(
+      caller(Role.SUPER_ADMIN, []).updateSupportedSystems({
+        emulatorId: id,
+        systemIds: [systemId],
+      }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(database.system.findMany).not.toHaveBeenCalled()
   })
 })

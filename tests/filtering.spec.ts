@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test'
 async function waitForListingsTableIdle(page: Page) {
   const tableBody = page.locator('table tbody').first()
   const firstRow = page.locator('table tbody tr').first()
-  const noListingsMessage = page.getByText(/no reports found|no results|empty|nothing found/i)
+  const noListingsMessage = page.getByText(/no reports found/i)
 
   await expect(firstRow.or(noListingsMessage)).toBeVisible()
   if (await tableBody.isVisible()) {
@@ -71,25 +71,15 @@ test.describe('Filtering Tests', () => {
     await expect(listingsPage.systemFilter).toBeVisible()
   })
 
-  test('should show listings table with seed data', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.verifyPageLoaded()
-
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-  })
-
   test('should filter listings by device', async ({ page }) => {
     const listingsPage = new ListingsPage(page)
     await listingsPage.goto()
     await listingsPage.verifyPageLoaded()
     await expect(listingsPage.listingItems.first()).toBeVisible()
 
-    const deviceName = await listingsPage.getFirstListingDeviceName()
+    const deviceName = await listingsPage.getFirstListingCell('Device')
     await selectFirstFilterOption(page, 'Devices', 'deviceIds', deviceName)
-
-    await expect(page).toHaveURL(/[?&]deviceIds=/)
-    await expect(listingsPage.listingItems.first().or(listingsPage.noListingsMessage)).toBeVisible()
+    await listingsPage.expectColumn('Device', deviceName)
   })
 
   test('should filter listings by emulator', async ({ page }) => {
@@ -98,10 +88,11 @@ test.describe('Filtering Tests', () => {
     await listingsPage.verifyPageLoaded()
     await expect(listingsPage.listingItems.first()).toBeVisible()
 
-    await selectFirstFilterOption(page, 'Emulators', 'emulatorIds')
-
-    await expect(page).toHaveURL(/[?&]emulatorIds=/)
-    await expect(listingsPage.listingItems.first().or(listingsPage.noListingsMessage)).toBeVisible()
+    await page.getByRole('button', { name: 'Emulator Names' }).click()
+    await expect(page.getByRole('button', { name: 'Emulator Logos' })).toBeVisible()
+    const emulatorName = await listingsPage.getFirstListingCell('Emulator')
+    await selectFirstFilterOption(page, 'Emulators', 'emulatorIds', emulatorName)
+    await listingsPage.expectColumn('Emulator', emulatorName)
   })
 
   test('should filter listings by performance rating', async ({ page }) => {
@@ -110,10 +101,9 @@ test.describe('Filtering Tests', () => {
     await listingsPage.verifyPageLoaded()
     await expect(listingsPage.listingItems.first()).toBeVisible()
 
-    await selectFirstFilterOption(page, 'Performance', 'performanceIds')
-
-    await expect(page).toHaveURL(/[?&]performanceIds=/)
-    await expect(listingsPage.listingItems.first().or(listingsPage.noListingsMessage)).toBeVisible()
+    const performance = await listingsPage.getFirstListingCell('Performance')
+    await selectFirstFilterOption(page, 'Performance', 'performanceIds', performance)
+    await listingsPage.expectColumn('Performance', performance)
   })
 
   test('should apply multiple filters and clear them', async ({ page }) => {
@@ -122,7 +112,7 @@ test.describe('Filtering Tests', () => {
     await listingsPage.verifyPageLoaded()
     await expect(listingsPage.listingItems.first()).toBeVisible()
 
-    const deviceName = await listingsPage.getFirstListingDeviceName()
+    const deviceName = await listingsPage.getFirstListingCell('Device')
     await selectFirstFilterOption(page, 'Emulators', 'emulatorIds')
     await expect(page).toHaveURL(/[?&]emulatorIds=/)
 
@@ -137,25 +127,13 @@ test.describe('Filtering Tests', () => {
     await expect(listingsPage.listingItems.first()).toBeVisible()
   })
 
-  test('should update URL with filter parameters when a filter is applied', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.verifyPageLoaded()
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-
-    const deviceName = await listingsPage.getFirstListingDeviceName()
-    await selectFirstFilterOption(page, 'Devices', 'deviceIds', deviceName)
-
-    await expect(page).toHaveURL(/[?&]deviceIds=/)
-  })
-
   test('should persist filters after navigating back from a listing detail', async ({ page }) => {
     const listingsPage = new ListingsPage(page)
     await listingsPage.goto()
     await listingsPage.verifyPageLoaded()
     await expect(listingsPage.listingItems.first()).toBeVisible()
 
-    const deviceName = await listingsPage.getFirstListingDeviceName()
+    const deviceName = await listingsPage.getFirstListingCell('Device')
     await selectFirstFilterOption(page, 'Devices', 'deviceIds', deviceName)
     await expect(page).toHaveURL(/[?&]deviceIds=/)
 

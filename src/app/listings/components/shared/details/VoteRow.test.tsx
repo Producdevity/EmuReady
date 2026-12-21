@@ -34,33 +34,27 @@ function renderRow(vote: ReturnType<typeof makeVote>) {
 }
 
 describe('VoteRow', () => {
-  it('renders an active (non-nullified) upvote row without strike-through or Nullified badge', () => {
-    const vote = makeVote({ value: true, nullifiedAt: null })
-    renderRow(vote)
+  it('does not label an active vote as nullified', () => {
+    renderRow(makeVote({ nullifiedAt: null }))
 
     expect(screen.queryByText('Nullified')).not.toBeInTheDocument()
-
-    const row = screen.getByRole('row')
-    expect(row.className).not.toContain('line-through')
-    expect(row.className).not.toContain('opacity-60')
   })
 
-  it('renders a nullified vote row with reduced opacity and a Nullified badge, but no line-through', () => {
-    const vote = makeVote({ value: true, nullifiedAt: new Date('2026-01-02T00:00:00Z') })
-    renderRow(vote)
+  it('labels a nullified vote and still names its direction', () => {
+    renderRow(makeVote({ value: true, nullifiedAt: new Date('2026-01-02T00:00:00Z') }))
 
     expect(screen.getByText('Nullified')).toBeInTheDocument()
-
-    const row = screen.getByRole('row')
-    expect(row.className).toContain('opacity-60')
-    expect(row.innerHTML).not.toContain('line-through')
+    expect(screen.getByText('Upvote')).toBeInTheDocument()
   })
 
   it('links to the voter user in admin', () => {
     const vote = makeVote({ userName: 'Alice' })
     renderRow(vote)
 
-    expect(screen.getByText('Alice')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Alice' })).toHaveAttribute(
+      'href',
+      '/admin/users?userId=user-1',
+    )
   })
 
   it('falls back to "Unknown User" when voter name is null', () => {

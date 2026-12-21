@@ -14,7 +14,7 @@ import toast from '@/lib/toast'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
-import { ApprovalStatus } from '@orm'
+import { ApprovalStatus, Prisma } from '@orm'
 
 type ProcessedPcListing = RouterOutput['pcListings']['getProcessed']['pcListings'][number]
 type ProcessedPcListingSortField = NonNullable<
@@ -59,7 +59,7 @@ function PcProcessedListingsClientPage() {
   const table = useAdminTable<ProcessedPcListingSortField>({
     defaultLimit: 20,
     defaultSortField: 'processedAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
 
   const [filterStatus, setFilterStatus] = useState<ApprovalStatus | null>(null)

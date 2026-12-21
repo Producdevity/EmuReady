@@ -1,7 +1,4 @@
-import { createClerkClient } from '@clerk/backend'
-import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
-import { AccountDeletionService } from '@/features/accounts/server/account-deletion.service'
-import { ResourceError } from '@/lib/errors'
+import { createAccountProfileService } from '@/features/accounts/server/account-profile.service'
 import { logger } from '@/lib/logger'
 import {
   DeleteMobileAccountSchema,
@@ -15,16 +12,10 @@ import {
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
+import { createAccountDeletionService } from '@/server/api/users-composition'
 import getErrorMessage from '@/utils/getErrorMessage'
 
-const clerkClient = createClerkClient({
-  secretKey: process.env.CLERK_SECRET_KEY,
-})
-
 export const mobileAuthRouter = createMobileTRPCRouter({
-  /**
-   * Validate JWT token
-   */
   validateToken: mobilePublicProcedure
     .input(ValidateTokenSchema)
     .output(ValidateTokenOutputSchema)
@@ -53,22 +44,11 @@ export const mobileAuthRouter = createMobileTRPCRouter({
         }
       }
     }),
-  /**
-   * Get current user session info
-   */
   getSession: mobileProtectedProcedure
     .input(MobileSessionSchema.optional())
     .query(async ({ ctx }) => {
-      const user = ctx.session.user
-
-      const userData = await ctx.prisma.user.findUnique({
-        where: { id: user.id },
-        select: {
-          trustScore: true,
-          profileImage: true,
-        },
-      })
-
+      const { user } = ctx.session
+      const details = await createAccountProfileService(ctx.prisma).sessionDetails(user.id)
       return {
         user: {
           id: user.id,
@@ -76,52 +56,23 @@ export const mobileAuthRouter = createMobileTRPCRouter({
           name: user.name,
           role: user.role,
           permissions: user.permissions,
-          trustScore: userData?.trustScore ?? 0,
-          profileImage: userData?.profileImage ?? null,
+          trustScore: details.trustScore,
+          profileImage: details.profileImage,
         },
         isAuthenticated: true,
       }
     }),
 
-  /**
-   * Update mobile profile
-   */
   updateProfile: mobileProtectedProcedure
     .input(UpdateMobileProfileSchema)
-    .mutation(async ({ ctx, input }) => {
-      const userId = ctx.session.user.id
+    .mutation(({ ctx, input }) =>
+      createAccountProfileService(ctx.prisma).updateProfile(ctx.session.user.id, input),
+    ),
 
-      const user = await ctx.prisma.user.findUnique({
-        where: { id: userId },
-        select: { clerkId: true },
-      })
-
-      if (!user?.clerkId) return ResourceError.user.notFound()
-
-      const updateData: Record<string, string> = {}
-      if (input.firstName) updateData.firstName = input.firstName
-      if (input.lastName) updateData.lastName = input.lastName
-      if (input.profileImageUrl) updateData.profileImageUrl = input.profileImageUrl
-
-      if (Object.keys(updateData).length > 0) {
-        await clerkClient.users.updateUser(user.clerkId, updateData)
-      }
-
-      return await ctx.prisma.user.findUnique({
-        where: { id: userId },
-        select: { id: true, email: true, name: true, role: true },
-      })
-    }),
-
-  /**
-   * Delete account
-   */
   deleteAccount: mobileProtectedProcedure
     .input(DeleteMobileAccountSchema)
     .mutation(async ({ ctx }) => {
-      await new AccountDeletionService(new AccountDeletionRepository(ctx.prisma)).deleteAccount(
-        ctx.session.user.id,
-      )
+      await createAccountDeletionService(ctx.prisma).deleteAccount(ctx.session.user.id)
 
       return { success: true, message: 'Account deleted successfully' }
     }),

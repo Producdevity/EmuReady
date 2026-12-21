@@ -6,6 +6,7 @@ import { attachReviewRiskProfileForViewer } from '@/features/reports/server/revi
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
+import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { type SubmissionForRisk } from '@/server/services/submission-risk.service'
 import { type PrismaClient } from '@orm/client'
 import { ReportDetailRepository } from './report-detail.repository'
@@ -32,7 +33,7 @@ export class ReportDetailService {
 
   async pcVerifications(id: string, viewer: ReportViewer) {
     const report = await this.repository.pcVerifications(reportDetailWhere(id, viewer))
-    if (!report) return ResourceError.pcListing.notFound()
+    if (!report) return ResourceError.report('pc').notFound()
     await this.blocks.assertReportVisible(viewer.id, report.authorId)
     return report.developerVerifications
   }
@@ -72,7 +73,7 @@ export function createReportDetailService(
   return new ReportDetailService(
     prisma,
     new ReportDetailRepository(prisma),
-    new ReportViewerStateRepository(prisma),
+    new ReportViewerStateRepository(prisma, new VerifiedDeveloperRepository(prisma)),
     blocks,
   )
 }

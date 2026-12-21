@@ -82,7 +82,7 @@ function PcListingEditForm(props: Props) {
       id: props.pcListing.id,
       gameId: props.pcListing.gameId,
       cpuId: props.pcListing.cpuId,
-      gpuId: props.pcListing.gpuId ?? undefined,
+      gpuId: props.pcListing.gpuId,
       emulatorId: props.pcListing.emulatorId,
       performanceId: props.pcListing.performanceId,
       memorySize: props.pcListing.memorySize,

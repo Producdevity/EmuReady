@@ -2,7 +2,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma } from '@orm'
 import type { GetTrustLogsSchema } from '@/schemas/trust'
 import type { z } from 'zod'
@@ -43,18 +43,19 @@ export class TrustAdminRepository extends PrismaRepository {
           : { [input.sortField]: input.sortDirection }
     }
 
+    const pagination = resolvePagination(input)
     const [logs, total] = await Promise.all([
       this.prisma.trustActionLog.findMany({
         where,
         orderBy: [orderBy, { id: Prisma.SortOrder.asc }],
-        skip: (input.page - 1) * input.limit,
-        take: input.limit,
+        skip: pagination.skip,
+        take: pagination.take,
         select: TRUST_LOG_SELECT,
       }),
       this.prisma.trustActionLog.count({ where }),
     ])
 
-    return { logs, pagination: paginate({ total, page: input.page, limit: input.limit }) }
+    return { logs, pagination: paginationResult(total, pagination) }
   }
 
   async statistics() {

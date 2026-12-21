@@ -7,7 +7,11 @@ import type { SentryBuildOptions } from '@sentry/nextjs/config'
 import type { NextConfig } from 'next'
 import type { Configuration as WebpackConfiguration } from 'webpack'
 
-type Header = Awaited<ReturnType<NonNullable<NextConfig['headers']>>>[number]
+const PAGE_PATHS = '/((?!api/|_next/).*)'
+const UNCACHED_PAGE_RESPONSE = {
+  key: 'Cache-Control',
+  value: 'private, no-cache, no-store, max-age=0, must-revalidate',
+}
 
 const isSentryEnabled = process.env.NEXT_PUBLIC_ENABLE_SENTRY === 'true'
 const nextBuildId = process.env.NEXT_BUILD_ID
@@ -24,8 +28,7 @@ const nextConfig: NextConfig = {
     ]
   },
 
-  // Keep build identity stable and protect clients from version skew while
-  // Coolify briefly overlaps the old and new containers during deployment.
+  // Coolify runs the old and new containers side by side during a deploy.
   ...(nextBuildId ? { deploymentId: nextBuildId, generateBuildId: () => nextBuildId } : {}),
 
   images: {
@@ -43,9 +46,6 @@ const nextConfig: NextConfig = {
   },
 
   allowedDevOrigins: ['dev.emuready.com', '127.0.0.1'],
-
-  // AGENTS.md has its own Next.js section; stop `next dev` from writing managed blocks into it.
-  agentRules: false,
 
   cacheComponents: true,
 
@@ -111,7 +111,6 @@ const nextConfig: NextConfig = {
   },
 
   outputFileTracingExcludes: {
-    // apply to all server routes
     '/*': [
       'backups/**/*',
       'test-results/**/*',
@@ -151,13 +150,11 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    const isProduction = process.env.NODE_ENV === 'production'
-    const headers: Header[] = [
+    return [
       {
         source: '/sw.js',
         headers: [{ key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate' }],
       },
-      // Images and other assets - cache with revalidation
       {
         source: '/favicon/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, must-revalidate' }],
@@ -174,21 +171,17 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
-    ]
-
-    // In dev disable HTML caching to avoid stale content via proxies
-    if (!isProduction) {
-      headers.push({
-        source: '/:path*',
+      {
+        source: PAGE_PATHS,
         has: [{ type: 'header', key: 'accept', value: '.*text/html.*' }],
-        headers: [
-          { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate' },
-          { key: 'Pragma', value: 'no-cache' },
-        ],
-      })
-    }
-
-    return headers
+        headers: [UNCACHED_PAGE_RESPONSE],
+      },
+      {
+        source: PAGE_PATHS,
+        has: [{ type: 'header', key: 'rsc' }],
+        headers: [UNCACHED_PAGE_RESPONSE],
+      },
+    ]
   },
 }
 

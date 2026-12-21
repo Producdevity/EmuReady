@@ -55,19 +55,24 @@ test.describe('Error Handling Tests', () => {
     await gamesPage.goto()
 
     await page.route('**/api/trpc/**', (route) => route.abort('failed'))
-
-    await gamesPage.searchInput.fill('Mario')
-    await page.keyboard.press('Enter')
-
-    await expect(gamesPage.searchInput).toBeVisible()
-    await expect(gamesPage.searchInput).toBeEnabled()
-
+    const failedSearch = page.waitForEvent('requestfailed', (request) =>
+      request.url().includes('games.get'),
+    )
+    await gamesPage.searchGames('Zelda')
+    await failedSearch
     await page.unroute('**/api/trpc/**')
+
+    await gamesPage.searchGames('Mario')
+    await expect(gamesPage.gameItems.filter({ hasText: /mario/i }).first()).toBeVisible()
   })
 
   test('should not crash with invalid filter query parameters', async ({ page }) => {
     await page.goto(
-      '/listings?device=invalid-device-123&emulator=non-existent-emulator&performance=super-invalid',
+      `/listings?${new URLSearchParams({
+        deviceIds: '["invalid-device-123"]',
+        emulatorIds: 'not-json',
+        performanceIds: '["super-invalid"]',
+      })}`,
     )
 
     const listingsPage = new ListingsPage(page)
@@ -93,18 +98,6 @@ test.describe('Error Handling Tests', () => {
 
     await page.unroute('**/*.{png,jpg,jpeg,gif,webp}')
   })
-
-  test('should allow public page access after cookies are cleared', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await page.context().clearCookies()
-
-    await homePage.navigateToGames()
-
-    const gamesPage = new GamesPage(page)
-    await gamesPage.verifyPageLoaded()
-  })
 })
 
 test.describe('Browser Navigation Error Tests', () => {
@@ -122,7 +115,7 @@ test.describe('Browser Navigation Error Tests', () => {
     await homePage.verifyHeroSectionVisible()
   })
 
-  test('should remain functional even if console errors occur', async ({ page }) => {
+  test('should navigate between pages without uncaught errors', async ({ page }) => {
     const jsErrors: string[] = []
     page.on('pageerror', (error) => {
       jsErrors.push(error.message)
@@ -135,5 +128,6 @@ test.describe('Browser Navigation Error Tests', () => {
 
     await gamesPage.navigateToHome()
     await expect(page).toHaveURL('/')
+    expect(jsErrors).toEqual([])
   })
 })

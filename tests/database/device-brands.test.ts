@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
+import { GetDeviceBrandsSchema } from '@/schemas/deviceBrand'
 import { DeviceBrandsRepository } from '@/server/repositories/device-brands.repository'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -28,7 +29,9 @@ describe('listing brands', () => {
     await createBrand('list-Mid')
     await createBrand('other')
 
-    const brands = await repository.list({ search: search.toUpperCase() })
+    const brands = await repository.list(
+      GetDeviceBrandsSchema.parse({ search: search.toUpperCase() }),
+    )
 
     expect(brandNames(brands)).toEqual(['list-alpha', 'list-Mid', 'list-Zeta'])
   })
@@ -37,11 +40,13 @@ describe('listing brands', () => {
     await createBrand('dir-a')
     await createBrand('dir-b')
 
-    const brands = await repository.list({
-      search: `${prefix}-dir`,
-      sortField: 'name',
-      sortDirection: 'desc',
-    })
+    const brands = await repository.list(
+      GetDeviceBrandsSchema.parse({
+        search: `${prefix}-dir`,
+        sortField: 'name',
+        sortDirection: 'desc',
+      }),
+    )
 
     expect(brandNames(brands)).toEqual(['dir-b', 'dir-a'])
   })
@@ -54,16 +59,20 @@ describe('listing brands', () => {
     await addDevice(two.id)
     await addDevice(two.id)
 
-    const descending = await repository.list({
-      search: `${prefix}-count`,
-      sortField: 'devicesCount',
-      sortDirection: 'desc',
-    })
-    const ascending = await repository.list({
-      search: `${prefix}-count`,
-      sortField: 'devicesCount',
-      sortDirection: 'asc',
-    })
+    const descending = await repository.list(
+      GetDeviceBrandsSchema.parse({
+        search: `${prefix}-count`,
+        sortField: 'devicesCount',
+        sortDirection: 'desc',
+      }),
+    )
+    const ascending = await repository.list(
+      GetDeviceBrandsSchema.parse({
+        search: `${prefix}-count`,
+        sortField: 'devicesCount',
+        sortDirection: 'asc',
+      }),
+    )
 
     expect(descending.map((brand) => [brand.id, brand._count.devices])).toEqual([
       [two.id, 2],
@@ -81,13 +90,15 @@ describe('listing brands', () => {
     await db.gpu.create({ data: { brandId: gpuBrand.id, modelName: 'Radeon' } })
     const search = `${prefix}-cat`
 
-    const cpuBrands = await repository.list({ search, category: 'cpu' })
-    const gpuBrands = await repository.list({ search, category: 'gpu' })
+    const cpuBrands = await repository.list(
+      GetDeviceBrandsSchema.parse({ search, category: 'cpu' }),
+    )
+    const gpuBrands = await repository.list(
+      GetDeviceBrandsSchema.parse({ search, category: 'gpu' }),
+    )
 
     expect(brandNames(cpuBrands)).toEqual(['cat-cpu'])
     expect(brandNames(gpuBrands)).toEqual(['cat-gpu'])
-    expect(await repository.count({ search, category: 'cpu' })).toBe(1)
-    expect(await repository.count({ search })).toBe(3)
   })
 
   it('returns at most 50 brands by default and honours a smaller limit', async () => {
@@ -98,13 +109,12 @@ describe('listing brands', () => {
     })
     const search = `${prefix}-bulk`
 
-    const defaultPage = await repository.list({ search })
-    const small = await repository.list({ search, limit: 10 })
+    const defaultPage = await repository.list(GetDeviceBrandsSchema.parse({ search }))
+    const small = await repository.list(GetDeviceBrandsSchema.parse({ search, limit: 10 }))
 
     expect(defaultPage).toHaveLength(50)
     expect(small).toHaveLength(10)
     expect(small[0]?.name).toBe(`${prefix}-bulk-00`)
-    expect(await repository.count({ search })).toBe(51)
   })
 })
 

@@ -1,7 +1,9 @@
-import { paginate, calculateOffset, buildSearchConditions } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { ms } from '@/utils/time'
 import { BaseRepository } from './base.repository'
+import type { GetAuditLogsSchema } from '@/schemas/audit'
 import type { Prisma, AuditAction, AuditEntityType } from '@orm/client'
+import type { z } from 'zod'
 
 export class AuditLogsRepository extends BaseRepository {
   static readonly includes = {
@@ -57,22 +59,8 @@ export class AuditLogsRepository extends BaseRepository {
     return { totalLogs, logsLast24h, logsLast7d, logsLast30d }
   }
 
-  async list(params: {
-    page?: number
-    limit?: number
-    search?: string
-    action?: AuditAction
-    entityType?: AuditEntityType
-    actorId?: string
-    targetUserId?: string
-    dateFrom?: string
-    dateTo?: string
-    sortField?: 'createdAt' | 'action' | 'entityType' | 'actorId' | 'targetUserId'
-    sortDirection?: 'asc' | 'desc'
-  }) {
+  async list(params: z.output<typeof GetAuditLogsSchema>) {
     const {
-      page = 1,
-      limit = 50,
       search,
       action,
       entityType,
@@ -80,11 +68,11 @@ export class AuditLogsRepository extends BaseRepository {
       targetUserId,
       dateFrom,
       dateTo,
-      sortField = 'createdAt',
-      sortDirection = 'desc',
+      sortField,
+      sortDirection,
     } = params
 
-    const actualOffset = calculateOffset({ page }, limit)
+    const pagination = resolvePagination(params)
 
     const where: Prisma.AuditLogWhereInput = {}
 
@@ -102,23 +90,23 @@ export class AuditLogsRepository extends BaseRepository {
 
     if (search && search.trim()) {
       const term = search.trim()
-      where.OR = buildSearchConditions<Prisma.AuditLogWhereInput>(term, [
-        (s) => ({ actor: { name: { contains: s, mode: 'insensitive' } } }),
-        (s) => ({ actor: { email: { contains: s, mode: 'insensitive' } } }),
-        (s) => ({ targetUser: { name: { contains: s, mode: 'insensitive' } } }),
-        (s) => ({ targetUser: { email: { contains: s, mode: 'insensitive' } } }),
-        (s) => ({ entityId: { contains: s, mode: 'insensitive' } }),
-        (s) => ({ requestId: { contains: s, mode: 'insensitive' } }),
-        (s) => ({ ipAddress: { contains: s, mode: 'insensitive' } }),
-        (s) => ({ userAgent: { contains: s, mode: 'insensitive' } }),
-      ])
+      where.OR = [
+        { actor: { name: { contains: term, mode: this.mode } } },
+        { actor: { email: { contains: term, mode: this.mode } } },
+        { targetUser: { name: { contains: term, mode: this.mode } } },
+        { targetUser: { email: { contains: term, mode: this.mode } } },
+        { entityId: { contains: term, mode: this.mode } },
+        { requestId: { contains: term, mode: this.mode } },
+        { ipAddress: { contains: term, mode: this.mode } },
+        { userAgent: { contains: term, mode: this.mode } },
+      ]
     }
 
     const [logs, total] = await Promise.all([
       this.prisma.auditLog.findMany({
         where,
-        skip: actualOffset,
-        take: limit,
+        skip: pagination.skip,
+        take: pagination.take,
         orderBy: { [sortField]: sortDirection },
         include: AuditLogsRepository.includes.default,
       }),
@@ -127,7 +115,7 @@ export class AuditLogsRepository extends BaseRepository {
 
     return {
       logs,
-      pagination: paginate({ total, page, limit }),
+      pagination: paginationResult(total, pagination),
     }
   }
 

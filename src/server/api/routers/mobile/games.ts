@@ -1,3 +1,8 @@
+import { createReportVerdictService } from '@/features/reports/verdicts/server/report-verdict.service'
+import {
+  GetReportVerdictsSchema,
+  ReportVerdictsSchema,
+} from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import { AppError } from '@/lib/errors'
 import {
   BestSteamAppIdOutputSchema,
@@ -90,6 +95,16 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       const repository = new GamesRepository(ctx.prisma)
       return repository.byIdMobile(input.id, canSeeAdultGames(ctx.session?.user))
     }),
+
+  /**
+   * Verdict per game from approved reports: on the device, else on its SoC (Handheld), on the CPU (PC), or across all hardware
+   */
+  verdicts: mobilePublicProcedure
+    .input(GetReportVerdictsSchema)
+    .output(ReportVerdictsSchema)
+    .query(({ ctx, input }) =>
+      createReportVerdictService(ctx.prisma).verdicts(input, ctx.session?.user?.showNsfw === true),
+    ),
 
   /**
    * Find Nintendo Switch title IDs by game name (fuzzy search)

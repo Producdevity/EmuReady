@@ -2,7 +2,12 @@ import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { HumanVerificationTokenSchema } from '@/features/human-verification/shared/schema'
 import { CreateHandheldCommentSchema } from '@/features/reports/comments/shared/report-comment.schemas'
-import { JsonValueSchema, ListingType, SignedInt32Schema } from '@/schemas/common'
+import {
+  JsonValueSchema,
+  ListingType,
+  SignedInt32Schema,
+  SortDirectionSchema,
+} from '@/schemas/common'
 import { CreateListingBaseSchema } from '@/schemas/listingCreate'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { REVIEW_RISK_FILTERS, ReviewRiskFilterSchema } from '@/schemas/submissionRisk'
@@ -35,14 +40,11 @@ export const GetListingsSchema = z
       ])
       .nullable()
       .optional(),
-    sortDirection: z.enum(['asc', 'desc']).nullable().optional(),
+    sortDirection: SortDirectionSchema.nullable().optional(),
     approvalStatus: z.enum(ApprovalStatus).nullable().optional(),
     myListings: z.boolean().nullable().optional(),
   })
-  .refine((input) => Number.isSafeInteger((input.page - 1) * input.limit), {
-    message: 'Pagination offset exceeds the supported range',
-    path: ['page'],
-  })
+  .superRefine(refinePaginationOffset)
 
 export const GetListingByIdSchema = z.object({ id: z.uuid() })
 
@@ -67,24 +69,16 @@ export const GetPendingListingsSchema = z
       ])
       .nullable()
       .optional(),
-    sortDirection: z.enum(['asc', 'desc']).nullable().optional(),
+    sortDirection: SortDirectionSchema.nullable().optional(),
     riskFilter: ReviewRiskFilterSchema.default(REVIEW_RISK_FILTERS.ALL),
   })
-  .superRefine((input, context) =>
-    refinePaginationOffset(
-      input.riskFilter === REVIEW_RISK_FILTERS.RISKY
-        ? { offset: (input.page - 1) * input.limit }
-        : input,
-      context,
-      ['page'],
-    ),
-  )
-  .optional()
+  .superRefine(refinePaginationOffset)
+  .prefault({})
 
 export const GetProcessedSchema = z
   .object({
     page: z.number().int().positive().default(1),
-    limit: z.number().int().positive().default(10),
+    limit: z.number().int().positive().default(PAGINATION.PUBLIC_DEFAULT_LIMIT),
     filterStatus: z.enum(ApprovalStatus).nullable().optional(),
     search: z.string().nullable().optional(),
     sortField: z
@@ -100,11 +94,9 @@ export const GetProcessedSchema = z
       ])
       .nullable()
       .optional(),
-    sortDirection: z.enum(['asc', 'desc']).nullable().optional(),
+    sortDirection: SortDirectionSchema.nullable().optional(),
   })
-  .superRefine((input, context) =>
-    refinePaginationOffset({ offset: (input.page - 1) * input.limit }, context, ['page']),
-  )
+  .superRefine(refinePaginationOffset)
 
 export const OverrideApprovalStatusSchema = z.object({
   listingId: z.uuid(),
@@ -155,7 +147,7 @@ export const GetAllListingsAdminSchema = z
       ])
       .nullable()
       .optional(),
-    sortDirection: z.enum(['asc', 'desc']).nullable().optional(),
+    sortDirection: SortDirectionSchema.nullable().optional(),
     search: z.string().min(1).nullable().optional(),
     statusFilter: z.enum(ApprovalStatus).nullable().optional(),
     systemFilter: z.uuid().nullable().optional(),

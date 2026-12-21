@@ -1,6 +1,6 @@
 import { PAGINATION } from '@/data/constants'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { hasRolePermission } from '@/utils/permissions'
@@ -25,7 +25,7 @@ export interface GameFilters {
   status?: ApprovalStatus | null
   submittedBy?: string | null
   listingFilter?: 'all' | 'withListings' | 'noListings' | null
-  limit?: number | null
+  limit: number
   offset?: number | null
   page?: number | null
   sortField?: string | null
@@ -161,26 +161,18 @@ export class GamesRepository extends BaseRepository {
     } satisfies Prisma.GameSelect,
   } as const
 
-  async list(filters: GameFilters = {}): Promise<{
+  async list(filters: GameFilters): Promise<{
     games: (
       | Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.withSubmitter }>
       | Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.withCounts }>
     )[]
     pagination: PaginationResult
   }> {
-    const {
-      limit = PAGINATION.DEFAULT_LIMIT,
-      offset = 0,
-      page,
-      sortField,
-      sortDirection,
-      userRole,
-    } = filters
+    const { sortField, sortDirection, userRole } = filters
 
     const where = this.buildWhereClause(filters)
     const orderBy = this.buildOrderBy(sortField, sortDirection)
-    const actualOffset = calculateOffset({ page, offset }, limit ?? PAGINATION.DEFAULT_LIMIT)
-
+    const pagination = resolvePagination(filters)
     const includeSubmitter = hasRolePermission(userRole, Role.ADMIN)
 
     const [total, games] = await Promise.all([
@@ -192,32 +184,19 @@ export class GamesRepository extends BaseRepository {
           : GamesRepository.selects.withCounts,
         // The same title exists on several systems, so pages need a fixed order.
         orderBy: [orderBy, { id: Prisma.SortOrder.asc }],
-        skip: actualOffset,
-        take: limit ?? PAGINATION.DEFAULT_LIMIT,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
     ])
 
-    const pagination = paginate({
-      total: total,
-      page: page ?? Math.floor(actualOffset / (limit ?? PAGINATION.DEFAULT_LIMIT)) + 1,
-      limit: limit ?? PAGINATION.DEFAULT_LIMIT,
-    })
-
-    return { games, pagination }
+    return { games, pagination: paginationResult(total, pagination) }
   }
 
-  async listMobile(filters: GameFilters = {}): Promise<{
+  async listMobile(filters: GameFilters): Promise<{
     games: Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]
     pagination: PaginationResult
   }> {
-    const {
-      systemId,
-      search,
-      showNsfw = false,
-      page,
-      offset,
-      limit = PAGINATION.DEFAULT_LIMIT,
-    } = filters
+    const { systemId, search, showNsfw = false } = filters
 
     const where: Prisma.GameWhereInput = {
       status: ApprovalStatus.APPROVED,
@@ -233,33 +212,23 @@ export class GamesRepository extends BaseRepository {
       }))
     }
 
-    const actualOffset = calculateOffset({ page, offset }, limit ?? PAGINATION.DEFAULT_LIMIT)
-
+    const pagination = resolvePagination(filters)
     const [games, total] = await Promise.all([
       this.prisma.game.findMany({
         where,
         select: GamesRepository.selects.mobile,
         orderBy: [
-          { listings: { _count: 'desc' } },
-          { createdAt: 'desc' },
+          { listings: { _count: Prisma.SortOrder.desc } },
+          { createdAt: Prisma.SortOrder.desc },
           { title: this.sortOrder },
         ],
-        skip: actualOffset,
-        take: limit ?? PAGINATION.DEFAULT_LIMIT,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.game.count({ where }),
     ])
 
-    const pagination = paginate({
-      total: total,
-      page: page ?? Math.floor(actualOffset / (limit ?? PAGINATION.DEFAULT_LIMIT)) + 1,
-      limit: limit ?? PAGINATION.DEFAULT_LIMIT,
-    })
-
-    return {
-      games,
-      pagination,
-    }
+    return { games, pagination: paginationResult(total, pagination) }
   }
 
   async listPopularMobile(
@@ -361,26 +330,6 @@ export class GamesRepository extends BaseRepository {
 
   async delete(id: string): Promise<void> {
     await this.handleDatabaseOperation(() => this.prisma.game.delete({ where: { id } }), 'Game')
-  }
-
-  async stats(): Promise<{
-    pending: number
-    approved: number
-    rejected: number
-    total: number
-  }> {
-    const [pending, approved, rejected] = await Promise.all([
-      this.prisma.game.count({ where: { status: ApprovalStatus.PENDING } }),
-      this.prisma.game.count({ where: { status: ApprovalStatus.APPROVED } }),
-      this.prisma.game.count({ where: { status: ApprovalStatus.REJECTED } }),
-    ])
-
-    return {
-      pending,
-      approved,
-      rejected,
-      total: pending + approved + rejected,
-    }
   }
 
   private buildWhereClause(filters: GameFilters): Prisma.GameWhereInput {

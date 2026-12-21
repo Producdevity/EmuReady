@@ -35,7 +35,7 @@ export const devicesRouter = createTRPCRouter({
     .output(DevicesOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
-      return repository.list(input ?? {})
+      return repository.list(input)
     }),
 
   options: publicProcedure
@@ -43,7 +43,7 @@ export const devicesRouter = createTRPCRouter({
     .output(DeviceOptionsOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
-      return repository.options(input ?? {})
+      return repository.options(input)
     }),
 
   byId: publicProcedure

@@ -1,8 +1,7 @@
 import { MutationSuccessSchema } from '@/schemas/common'
 import { createTRPCRouter, adminProcedure, superAdminProcedure } from '@/server/api/trpc'
 import { createActorFromSession } from '@/server/auth/actor'
-import { CustomFieldTemplateRepository } from './template.repository'
-import { CustomFieldTemplateService } from './template.service'
+import { createCustomFieldTemplateService } from './template.service'
 import { TemplateOutputSchema, ApplyTemplateOutputSchema } from '../shared/template-output.schemas'
 import {
   CreateCustomFieldTemplateSchema,
@@ -16,15 +15,13 @@ export const customFieldTemplateRouter = createTRPCRouter({
   get: adminProcedure
     .output(TemplateOutputSchema.array())
     .query(({ ctx }) =>
-      new CustomFieldTemplateService(new CustomFieldTemplateRepository(ctx.prisma)).list(
-        createActorFromSession(ctx.session),
-      ),
+      createCustomFieldTemplateService(ctx.prisma).list(createActorFromSession(ctx.session)),
     ),
   byId: adminProcedure
     .input(GetCustomFieldTemplateByIdSchema)
     .output(TemplateOutputSchema)
     .query(({ ctx, input }) =>
-      new CustomFieldTemplateService(new CustomFieldTemplateRepository(ctx.prisma)).get(
+      createCustomFieldTemplateService(ctx.prisma).get(
         createActorFromSession(ctx.session),
         input.id,
       ),
@@ -33,7 +30,7 @@ export const customFieldTemplateRouter = createTRPCRouter({
     .input(CreateCustomFieldTemplateSchema)
     .output(MutationSuccessSchema)
     .mutation(({ ctx, input }) =>
-      new CustomFieldTemplateService(new CustomFieldTemplateRepository(ctx.prisma)).create(
+      createCustomFieldTemplateService(ctx.prisma).create(
         createActorFromSession(ctx.session),
         input,
       ),
@@ -42,7 +39,7 @@ export const customFieldTemplateRouter = createTRPCRouter({
     .input(UpdateCustomFieldTemplateSchema)
     .output(MutationSuccessSchema)
     .mutation(({ ctx, input }) =>
-      new CustomFieldTemplateService(new CustomFieldTemplateRepository(ctx.prisma)).update(
+      createCustomFieldTemplateService(ctx.prisma).update(
         createActorFromSession(ctx.session),
         input,
       ),
@@ -51,7 +48,7 @@ export const customFieldTemplateRouter = createTRPCRouter({
     .input(DeleteCustomFieldTemplateSchema)
     .output(MutationSuccessSchema)
     .mutation(({ ctx, input }) =>
-      new CustomFieldTemplateService(new CustomFieldTemplateRepository(ctx.prisma)).delete(
+      createCustomFieldTemplateService(ctx.prisma).delete(
         createActorFromSession(ctx.session),
         input.id,
       ),
@@ -60,7 +57,7 @@ export const customFieldTemplateRouter = createTRPCRouter({
     .input(GetCustomFieldTemplateByIdSchema)
     .output(MutationSuccessSchema)
     .mutation(({ ctx, input }) =>
-      new CustomFieldTemplateService(new CustomFieldTemplateRepository(ctx.prisma)).duplicate(
+      createCustomFieldTemplateService(ctx.prisma).duplicate(
         createActorFromSession(ctx.session),
         input.id,
       ),
@@ -69,7 +66,7 @@ export const customFieldTemplateRouter = createTRPCRouter({
     .input(ApplyCustomFieldTemplateSchema)
     .output(ApplyTemplateOutputSchema)
     .mutation(({ ctx, input }) =>
-      new CustomFieldTemplateService(new CustomFieldTemplateRepository(ctx.prisma)).apply(
+      createCustomFieldTemplateService(ctx.prisma).apply(
         createActorFromSession(ctx.session),
         input,
       ),

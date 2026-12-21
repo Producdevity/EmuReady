@@ -51,15 +51,6 @@ test.describe('Listing Approval Workflow Tests - Requires Admin Role', () => {
     expect(await rejectButtons.count()).toBeGreaterThan(0)
   })
 
-  test('should track approval metrics', async ({ page }) => {
-    const statsText = page.getByText(/total|pending|approved|rejected/i)
-    await expect(statsText.first()).toBeVisible()
-
-    const mainContent = page.locator('main').first()
-    const numbersOnPage = await mainContent.locator('text=/\\d+/').count()
-    expect(numbersOnPage).toBeGreaterThan(0)
-  })
-
   test('should show submission details for review', async ({ page }) => {
     const table = page.locator('table').first()
     await expect(table).toBeVisible()

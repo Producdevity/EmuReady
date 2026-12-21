@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { LOOKUP_PAGINATION } from '@/data/constants'
+import { LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 import {
   LookupPaginationInputSchema,
@@ -12,21 +12,21 @@ const SoCSortField = z.enum(['name', 'manufacturer', 'devicesCount'])
 export const GetSoCsSchema = z
   .object({
     search: z.string().optional(),
-    limit: z.number().int().default(20),
+    limit: z.number().int().default(PAGINATION.DEFAULT_LIMIT),
     offset: z.number().int().default(0),
     page: z.number().int().optional(),
     sortField: SoCSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const GetSoCOptionsSchema = z
   .object({
     search: z.string().optional(),
   })
   .extend(LookupPaginationInputSchema.shape)
-  .optional()
+  .prefault({})
 
 export const GetSoCByIdSchema = z.object({
   id: z.uuid(),
@@ -91,7 +91,7 @@ export const SoCStatsOutputSchema = z.object({
 })
 export const SoCManufacturersOutputSchema = z.array(z.string())
 
-export type GetSoCsInput = z.input<typeof GetSoCsSchema>
-export type GetSoCOptionsInput = z.input<typeof GetSoCOptionsSchema>
+export type GetSoCsInput = z.output<typeof GetSoCsSchema>
+export type GetSoCOptionsInput = z.output<typeof GetSoCOptionsSchema>
 export type CreateSoCInput = z.infer<typeof CreateSoCSchema>
 export type UpdateSoCInput = z.infer<typeof UpdateSoCSchema>

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { NotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
+import { createNotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
 import { listNotificationPreferenceItems } from '@/features/notifications/server/preferences/notification-preference.policy'
 import {
   canonicalNotificationType,
@@ -24,12 +24,10 @@ export const mobileNotificationsRouter = createMobileTRPCRouter({
     .input(GetNotificationsSchema)
     .output(MobileNotificationPageSchema)
     .query(async ({ ctx, input }) => {
-      const page = input?.page ?? 1
-      const limit = input?.limit ?? 20
-      const result = await new NotificationInboxService(ctx.prisma).list(ctx.session.user.id, {
-        page,
-        limit,
-        isRead: input?.unreadOnly ? false : undefined,
+      const result = await createNotificationInboxService(ctx.prisma).list(ctx.session.user.id, {
+        page: input.page,
+        limit: input.limit,
+        isRead: input.unreadOnly ? false : undefined,
       })
       return {
         notifications: result.notifications.map((notification) => ({
@@ -49,7 +47,7 @@ export const mobileNotificationsRouter = createMobileTRPCRouter({
   unreadCount: mobileProtectedProcedure
     .output(z.number().int())
     .query(async ({ ctx }) =>
-      new NotificationInboxService(ctx.prisma).unreadCount(ctx.session.user.id),
+      createNotificationInboxService(ctx.prisma).unreadCount(ctx.session.user.id),
     ),
 
   /** Mark notification as read */
@@ -57,7 +55,7 @@ export const mobileNotificationsRouter = createMobileTRPCRouter({
     .input(MarkNotificationReadSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      await new NotificationInboxService(ctx.prisma).markRead(
+      await createNotificationInboxService(ctx.prisma).markRead(
         ctx.session.user.id,
         input.notificationId,
       )
@@ -68,7 +66,7 @@ export const mobileNotificationsRouter = createMobileTRPCRouter({
   markAllAsRead: mobileProtectedProcedure
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx }) => {
-      await new NotificationInboxService(ctx.prisma).markAllRead(ctx.session.user.id)
+      await createNotificationInboxService(ctx.prisma).markAllRead(ctx.session.user.id)
       return { success: true as const }
     }),
 

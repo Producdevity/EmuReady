@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
 import { NotificationDeliveryRepository } from '@/features/notifications/server/recipients/notification-delivery.repository'
 import { NotificationFanoutRepository } from '@/features/notifications/server/recipients/notification-fanout.repository'
 import {
@@ -9,6 +8,7 @@ import {
 } from '@/features/notifications/server/recipients/notification-recipient.repository'
 import { NotificationRecipientsService } from '@/features/notifications/server/recipients/notification-recipients.service'
 import { MAX_ATTEMPTS } from '@/features/notifications/server/worker/notification.worker'
+import { createAccountDeletionRepository } from '@/server/api/users-composition'
 import { recordCommentCreated } from '@/server/notifications/events/comment-events'
 import { NotificationEventRepository } from '@/server/notifications/events/notification-event.repository'
 import {
@@ -281,7 +281,7 @@ describe('grouping', () => {
 
     // Bob comments again, and deletes his account before the event is delivered.
     await comment(bob)
-    await new AccountDeletionRepository(db).deleteAccount({ id: bob.id })
+    await createAccountDeletionRepository(db).deleteAccount({ id: bob.id })
     await drain()
 
     const after = await db.notification.findUniqueOrThrow({ where: { id: row?.id } })
@@ -315,7 +315,7 @@ describe('grouping', () => {
     await comment(bob)
     const [emptied] = await notificationsFor(author.id, NotificationType.LISTING_COMMENT)
 
-    await new AccountDeletionRepository(db).deleteAccount({ id: bob.id })
+    await createAccountDeletionRepository(db).deleteAccount({ id: bob.id })
     const closed = await db.notification.findUniqueOrThrow({ where: { id: emptied?.id } })
     expect(closed.eventCount).toBe(1)
     expect(closed.groupKey).toBeNull()
@@ -463,7 +463,7 @@ describe('inbox', () => {
     const [notification] = await notificationsFor(alice.id, NotificationType.FEATURE_ANNOUNCEMENT)
     const id = notification?.id ?? ''
 
-    await expect(inbox.markRead(bob.id, id)).rejects.toThrow()
+    await expect(inbox.markRead(bob.id, id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
     await inbox.delete(bob.id, id)
     expect(await db.notification.findUnique({ where: { id }, select: { isRead: true } })).toEqual({
       isRead: false,
@@ -827,9 +827,9 @@ describe('outbox', () => {
       ).toHaveLength(1)
       const device = await notificationsFor(bob.id, NotificationType.NEW_DEVICE_LISTING)
       expect(device.map((row) => row.eventCount)).toEqual([1])
-      const [first, second] = await publications()
-      expect(second).toBeDefined()
-      expect(await claim()).toEqual({ eventId: first?.id })
+      const published = await publications()
+      expect(published).toHaveLength(2)
+      expect(await claim()).toEqual({ eventId: published[0].id })
     })
 
     it('notifies once when it was rejected again before the worker ran', async () => {

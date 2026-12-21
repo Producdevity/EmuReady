@@ -2,13 +2,12 @@ import { isClerkAPIResponseError } from '@clerk/nextjs/errors'
 import { clerkClient, type User } from '@clerk/nextjs/server'
 import { verifyWebhook } from '@clerk/nextjs/webhooks'
 import { NextResponse } from 'next/server'
-import { AccountDeletionRepository } from '@/features/accounts/server/account-deletion.repository'
-import { AccountDeletionService } from '@/features/accounts/server/account-deletion.service'
 import { UserRepository } from '@/features/users/server/user.repository'
+import { createAccountDeletionService } from '@/server/api/users-composition'
 import { prisma } from '@/server/db'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { publishRoleToClerk } from '@/server/utils/roleSync'
-import { Role } from '@orm'
+import { Prisma, Role } from '@orm'
 import type { NextRequest } from 'next/server'
 
 interface ClerkWebhookEvent {
@@ -118,7 +117,7 @@ async function handleUserUpdated(data: ClerkWebhookEvent['data']) {
   if (displayName) {
     const existingUserWithName = await prisma.user.findFirst({
       where: {
-        name: { equals: displayName, mode: 'insensitive' },
+        name: { equals: displayName, mode: Prisma.QueryMode.insensitive },
         clerkId: { not: data.id },
       },
     })
@@ -155,7 +154,7 @@ async function handleUserUpdated(data: ClerkWebhookEvent['data']) {
 
 async function handleUserDeleted(data: ClerkWebhookEvent['data']) {
   try {
-    await new AccountDeletionService(new AccountDeletionRepository(prisma)).deleteAccountData({
+    await createAccountDeletionService(prisma).deleteAccountData({
       clerkId: data.id,
     })
   } catch (error) {

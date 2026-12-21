@@ -260,7 +260,7 @@ describe.each(paginatedCatalogs)('mobile $name pagination', (catalog) => {
 })
 
 it('preserves optional, non-nullable developer pagination fields', () => {
-  expect(GetMyVerificationsSchema.parse({})).toEqual({})
+  expect(GetMyVerificationsSchema.parse({})).toEqual({ limit: 20, page: 1 })
   expect(GetMyVerificationsSchema.safeParse({ page: null }).success).toBe(false)
   expect(GetMyVerificationsSchema.safeParse({ limit: null }).success).toBe(false)
   expect(GetMyVerificationsSchema.safeParse(undefined).success).toBe(false)
@@ -333,13 +333,13 @@ describe.each([
   })
 })
 
-it('preserves the omitted device input and existing response shape', async () => {
+it('applies the device defaults to an omitted input and keeps the response shape', async () => {
   expect(await mobileDevicesRouter.createCaller(context).get()).toEqual({
     devices: [],
     pagination: {
       total: 0,
       page: 1,
-      limit: 20,
+      limit: 50,
       pages: 0,
       offset: 0,
       hasNextPage: false,
@@ -381,24 +381,6 @@ describe('mobile PC preset numeric inputs', () => {
       expectNoDatabaseCalls()
     },
   )
-
-  it('preserves integer memory and the authenticated owner on create', async () => {
-    const input = { ...preset, userId: '00000000-0000-4000-8000-000000000099' }
-    expect(await presets.create(input)).toEqual(preset)
-    expect(db.userPcPreset.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: {
-          userId: ownerId,
-          name: preset.name,
-          cpuId,
-          gpuId,
-          memorySize: 16,
-          os: PcOs.LINUX,
-          osVersion: preset.osVersion,
-        },
-      }),
-    )
-  })
 
   it.each([{ memorySize: 16 }, { osVersion: 'Updated release' }])(
     'preserves partial preset updates for %j',

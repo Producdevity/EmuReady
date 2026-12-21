@@ -4,6 +4,7 @@ import { Gpu } from 'lucide-react'
 import { AdminTableNoResults } from '@/components/admin'
 import { Badge, DeleteButton, EditButton, SortableHeader, ViewButton } from '@/components/ui'
 import type { GpuDetail } from '../../shared/gpu.types'
+import type { SortDirection } from '@/types/api'
 
 interface Props {
   gpus: GpuDetail[]
@@ -14,7 +15,7 @@ interface Props {
     isColumnVisible: (key: string) => boolean
   }
   sortField: string | null
-  sortDirection: 'asc' | 'desc' | null
+  sortDirection: SortDirection | null
   onSort: (field: string) => void
   onView: (gpu: GpuDetail) => void
   onEdit: (gpu: GpuDetail) => void

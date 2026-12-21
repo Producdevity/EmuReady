@@ -473,6 +473,7 @@
         ]
       },
       "MobileGetCpusSchema": {
+        "default": {},
         "type": "object",
         "properties": {
           "search": {
@@ -937,6 +938,7 @@
         ]
       },
       "GetDeviceBrandsSchema": {
+        "default": {},
         "type": "object",
         "properties": {
           "search": {
@@ -1057,6 +1059,7 @@
       },
       "GetDevicesSchema": {
         "description": "Get devices with optional filters",
+        "default": {},
         "type": "object",
         "properties": {
           "search": {
@@ -1550,6 +1553,7 @@
         "nullable": true
       },
       "GetGamesSchema": {
+        "default": {},
         "type": "object",
         "properties": {
           "search": {
@@ -1866,6 +1870,109 @@
         },
         "required": [
           "id"
+        ]
+      },
+      "GetReportVerdictsSchema": {
+        "type": "object",
+        "properties": {
+          "gameIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "Up to 50 game IDs; duplicates are answered once"
+          },
+          "kind": {
+            "default": "handheld",
+            "description": "Handheld or PC Reports",
+            "type": "string",
+            "enum": [
+              "handheld",
+              "pc"
+            ]
+          },
+          "deviceId": {
+            "description": "Handheld only: reports on this device, else on devices with its SoC",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "socId": {
+            "description": "Handheld only: the SoC to fall back to; defaults to the device's SoC",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cpuId": {
+            "description": "PC only: reports on this CPU",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "gameIds"
+        ]
+      },
+      "ReportVerdictsSchema": {
+        "type": "object",
+        "properties": {
+          "verdicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "gameId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "scope": {
+                  "description": "null when no approved report matches",
+                  "type": "string",
+                  "enum": [
+                    "device",
+                    "soc",
+                    "cpu",
+                    "all"
+                  ],
+                  "nullable": true
+                },
+                "rank": {
+                  "description": "Performance rank most reports in the scope give (1 is best); a tie goes to the worse rank",
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "reportCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "latestReportAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "gameId",
+                "scope",
+                "rank",
+                "reportCount",
+                "latestReportAt"
+              ]
+            },
+            "description": "One per requested game, in request order"
+          }
+        },
+        "required": [
+          "verdicts"
         ]
       },
       "FindSwitchTitleIdMobileSchema": {
@@ -3001,6 +3108,7 @@
         }
       },
       "MobileGetGpusSchema": {
+        "default": {},
         "type": "object",
         "properties": {
           "search": {
@@ -3344,6 +3452,7 @@
       },
       "GetListingsSchema": {
         "description": "Get listings with optional filters and pagination",
+        "default": {},
         "type": "object",
         "properties": {
           "page": {
@@ -3596,42 +3705,15 @@
                       "type": "string",
                       "nullable": true
                     },
-                    "userBans": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "reason": {
-                            "type": "string"
-                          },
-                          "bannedAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "expiresAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "nullable": true
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "reason",
-                          "bannedAt",
-                          "expiresAt"
-                        ]
-                      }
+                    "isBanned": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "profileImage"
+                    "profileImage",
+                    "isBanned"
                   ],
                   "nullable": true
                 },
@@ -4196,42 +4278,15 @@
                   "type": "string",
                   "nullable": true
                 },
-                "userBans": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                      },
-                      "reason": {
-                        "type": "string"
-                      },
-                      "bannedAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "expiresAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "nullable": true
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "reason",
-                      "bannedAt",
-                      "expiresAt"
-                    ]
-                  }
+                "isBanned": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "id",
                 "name",
-                "profileImage"
+                "profileImage",
+                "isBanned"
               ],
               "nullable": true
             },
@@ -4732,42 +4787,15 @@
                 "type": "string",
                 "nullable": true
               },
-              "userBans": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "reason": {
-                      "type": "string"
-                    },
-                    "bannedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "expiresAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "nullable": true
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "reason",
-                    "bannedAt",
-                    "expiresAt"
-                  ]
-                }
+              "isBanned": {
+                "type": "boolean"
               }
             },
             "required": [
               "id",
               "name",
-              "profileImage"
+              "profileImage",
+              "isBanned"
             ],
             "nullable": true
           },
@@ -5859,6 +5887,7 @@
       },
       "GetNotificationsSchema": {
         "description": "Get notifications with optional filters and pagination",
+        "default": {},
         "type": "object",
         "properties": {
           "page": {
@@ -6251,42 +6280,15 @@
                 "type": "string",
                 "nullable": true
               },
-              "userBans": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "reason": {
-                      "type": "string"
-                    },
-                    "bannedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "expiresAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "nullable": true
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "reason",
-                    "bannedAt",
-                    "expiresAt"
-                  ]
-                }
+              "isBanned": {
+                "type": "boolean"
               }
             },
             "required": [
               "id",
               "name",
-              "profileImage"
+              "profileImage",
+              "isBanned"
             ],
             "nullable": true
           },
@@ -7005,12 +7007,16 @@
                     "profileImage": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "isBanned": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "profileImage"
+                    "profileImage",
+                    "isBanned"
                   ],
                   "nullable": true
                 },
@@ -9950,6 +9956,7 @@
         ]
       },
       "GetSoCsSchema": {
+        "default": {},
         "type": "object",
         "properties": {
           "search": {
@@ -10681,6 +10688,37 @@
           "data"
         ]
       },
+      "MyTrustInfoOutputSchema": {
+        "type": "object",
+        "properties": {
+          "trustScore": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "trustLevel": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "minScore": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "name",
+              "minScore"
+            ]
+          }
+        },
+        "required": [
+          "trustScore",
+          "trustLevel"
+        ]
+      },
       "GetUserTrustInfoSchema": {
         "type": "object",
         "properties": {
@@ -11383,8 +11421,7 @@
   "paths": {
     "/auth.validateToken": {
       "get": {
-        "summary": "Validate JWT token",
-        "description": "Validate JWT token",
+        "summary": "validateToken - auth",
         "tags": [
           "auth"
         ],
@@ -11520,8 +11557,7 @@
     },
     "/auth.getSession": {
       "get": {
-        "summary": "Get current user session info",
-        "description": "Get current user session info",
+        "summary": "getSession - auth",
         "tags": [
           "auth"
         ],
@@ -11653,8 +11689,7 @@
     },
     "/auth.updateProfile": {
       "post": {
-        "summary": "Update mobile profile",
-        "description": "Update mobile profile",
+        "summary": "updateProfile - auth",
         "tags": [
           "auth"
         ],
@@ -11798,8 +11833,7 @@
     },
     "/auth.deleteAccount": {
       "post": {
-        "summary": "Delete account",
-        "description": "Delete account",
+        "summary": "deleteAccount - auth",
         "tags": [
           "auth"
         ],
@@ -12591,8 +12625,7 @@
     },
     "/developers.isVerifiedDeveloper": {
       "get": {
-        "summary": "Check if a user is a verified developer for an emulator",
-        "description": "Check if a user is a verified developer for an emulator",
+        "summary": "isVerifiedDeveloper - developers",
         "tags": [
           "developers"
         ],
@@ -14608,6 +14641,149 @@
         "security": []
       }
     },
+    "/games.verdicts": {
+      "get": {
+        "summary": "Verdict per game from approved reports: on the device, else on its SoC (Handheld), on the CPU (PC), or across all hardware",
+        "description": "Verdict per game from approved reports: on the device, else on its SoC (Handheld), on the CPU (PC), or across all hardware",
+        "tags": [
+          "games"
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetReportVerdictsSchema schema. See components/schemas/GetReportVerdictsSchema for structure.",
+            "example": "{\"json\":{\"gameIds\":[\"00000000-0000-4000-8000-000000000011\",\"00000000-0000-4000-8000-000000000012\"]}}"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ReportVerdictsSchema"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "verdicts": [
+                            {
+                              "gameId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                              "scope": "example",
+                              "rank": 1,
+                              "reportCount": 1,
+                              "latestReportAt": "example"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "games.verdicts",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/games.findSwitchTitleId": {
       "get": {
         "summary": "Find Nintendo Switch title IDs by game name (fuzzy search)",
@@ -16070,8 +16246,7 @@
     },
     "/general.stats": {
       "get": {
-        "summary": "Get app statistics",
-        "description": "Get app statistics",
+        "summary": "stats - general",
         "tags": [
           "general"
         ],
@@ -16199,8 +16374,7 @@
     },
     "/general.systems": {
       "get": {
-        "summary": "Get all systems",
-        "description": "Get all systems",
+        "summary": "systems - general",
         "tags": [
           "general"
         ],
@@ -16327,8 +16501,7 @@
     },
     "/general.performanceScales": {
       "get": {
-        "summary": "Get performance scales",
-        "description": "Get performance scales",
+        "summary": "performanceScales - general",
         "tags": [
           "general"
         ],
@@ -16454,8 +16627,7 @@
     },
     "/general.searchSuggestions": {
       "get": {
-        "summary": "Get search suggestions",
-        "description": "Get search suggestions",
+        "summary": "searchSuggestions - general",
         "tags": [
           "general"
         ],
@@ -16593,8 +16765,7 @@
     },
     "/general.trustLevels": {
       "get": {
-        "summary": "Get trust levels (for mobile trust system integration)",
-        "description": "Get trust levels (for mobile trust system integration)",
+        "summary": "trustLevels - general",
         "tags": [
           "general"
         ],
@@ -17428,8 +17599,7 @@
     },
     "/listings.get": {
       "get": {
-        "summary": "Get listings with pagination and filtering",
-        "description": "Get listings with pagination and filtering",
+        "summary": "get - listings",
         "tags": [
           "listings"
         ],
@@ -17509,7 +17679,8 @@
                               "author": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "isBanned": false
                               },
                               "developerVerifications": [
                                 {
@@ -17748,7 +17919,8 @@
                               "author": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "isBanned": false
                               },
                               "developerVerifications": [
                                 {
@@ -17906,8 +18078,7 @@
     },
     "/listings.featured": {
       "get": {
-        "summary": "Get featured listings",
-        "description": "Get featured listings",
+        "summary": "featured - listings",
         "tags": [
           "listings"
         ],
@@ -17974,7 +18145,8 @@
                             "author": {
                               "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                               "name": null,
-                              "profileImage": null
+                              "profileImage": null,
+                              "isBanned": false
                             },
                             "developerVerifications": [
                               {
@@ -18178,7 +18350,8 @@
                               "author": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "isBanned": false
                               },
                               "developerVerifications": [
                                 {
@@ -18496,8 +18669,7 @@
     },
     "/listings.byId": {
       "get": {
-        "summary": "Get listing by ID",
-        "description": "Get listing by ID",
+        "summary": "byId - listings",
         "tags": [
           "listings"
         ],
@@ -18575,7 +18747,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
@@ -18722,8 +18895,7 @@
     },
     "/listings.byUser": {
       "get": {
-        "summary": "Get user listings",
-        "description": "Get user listings",
+        "summary": "byUser - listings",
         "tags": [
           "listings"
         ],
@@ -18803,7 +18975,8 @@
                               "author": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "isBanned": false
                               },
                               "developerVerifications": [
                                 {
@@ -18965,8 +19138,7 @@
     },
     "/listings.create": {
       "post": {
-        "summary": "Create a new listing",
-        "description": "Create a new listing",
+        "summary": "create - listings",
         "tags": [
           "listings"
         ],
@@ -19049,7 +19221,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
@@ -19281,7 +19454,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
@@ -19715,8 +19889,7 @@
     },
     "/listings.userVote": {
       "get": {
-        "summary": "Get user's vote on a listing",
-        "description": "Get user's vote on a listing",
+        "summary": "userVote - listings",
         "tags": [
           "listings"
         ],
@@ -20046,8 +20219,7 @@
     },
     "/listings.createComment": {
       "post": {
-        "summary": "Create a comment",
-        "description": "Create a comment",
+        "summary": "createComment - listings",
         "tags": [
           "listings"
         ],
@@ -20201,8 +20373,7 @@
     },
     "/listings.updateComment": {
       "post": {
-        "summary": "Update a comment",
-        "description": "Update a comment",
+        "summary": "updateComment - listings",
         "tags": [
           "listings"
         ],
@@ -20356,8 +20527,7 @@
     },
     "/listings.deleteComment": {
       "post": {
-        "summary": "Delete a comment",
-        "description": "Delete a comment",
+        "summary": "deleteComment - listings",
         "tags": [
           "listings"
         ],
@@ -20775,8 +20945,7 @@
     },
     "/listings.getUserCommentVotes": {
       "get": {
-        "summary": "Get user votes for multiple comments",
-        "description": "Get user votes for multiple comments",
+        "summary": "getUserCommentVotes - listings",
         "tags": [
           "listings"
         ],
@@ -21693,7 +21862,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
@@ -21946,7 +22116,8 @@
                               "author": {
                                 "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                                 "name": null,
-                                "profileImage": null
+                                "profileImage": null,
+                                "isBanned": false
                               },
                               "userVote": null,
                               "isVerifiedDeveloper": false
@@ -23223,7 +23394,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
@@ -23604,7 +23776,8 @@
                           "author": {
                             "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                             "name": null,
-                            "profileImage": null
+                            "profileImage": null,
+                            "isBanned": false
                           },
                           "developerVerifications": [
                             {
@@ -28778,8 +28951,7 @@
     },
     "/socs.get": {
       "get": {
-        "summary": "Get SoCs with search, filtering, and pagination",
-        "description": "Get SoCs with search, filtering, and pagination",
+        "summary": "get - socs",
         "tags": [
           "socs"
         ],
@@ -28933,8 +29105,7 @@
     },
     "/socs.getById": {
       "get": {
-        "summary": "Get SoC by ID",
-        "description": "Get SoC by ID",
+        "summary": "getById - socs",
         "tags": [
           "socs"
         ],
@@ -29754,8 +29925,7 @@
     },
     "/trust.myInfo": {
       "get": {
-        "summary": "Get current user's trust score and level",
-        "description": "Get current user's trust score and level",
+        "summary": "myInfo - trust",
         "tags": [
           "trust"
         ],
@@ -29773,8 +29943,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from trust.myInfo"
+                          "$ref": "#/components/schemas/MyTrustInfoOutputSchema"
                         }
                       }
                     }
@@ -29789,10 +29958,10 @@
                     "value": {
                       "result": {
                         "data": {
-                          "message": "Response from trust.myInfo",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
+                          "trustScore": 1,
+                          "trustLevel": {
+                            "name": "example",
+                            "minScore": 1
                           }
                         }
                       }
@@ -29886,8 +30055,7 @@
     },
     "/trust.userInfo": {
       "get": {
-        "summary": "Get trust info for a specific user (public)",
-        "description": "Get trust info for a specific user (public)",
+        "summary": "userInfo - trust",
         "tags": [
           "trust"
         ],

@@ -13,6 +13,7 @@ import * as gameReportsSchemas from '@/features/reports/game-reports/shared/game
 import * as pcReportsSchemas from '@/features/reports/list/shared/pc-reports.schemas'
 import * as reportListSchemas from '@/features/reports/list/shared/report-list.schemas'
 import * as reportSchemas from '@/features/reports/shared/report.schemas'
+import * as reportVerdictSchemas from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import * as reportVoteSchemas from '@/features/reports/votes/shared/report-vote.schemas'
 import * as userBlockOutputSchemas from '@/features/user-blocks/shared/user-block-output.schemas'
 import * as userOutputSchemas from '@/features/users/shared/user-output.schemas'
@@ -56,6 +57,7 @@ const schemaModules: Record<string, Record<string, unknown>> = {
   '@/features/reports/list/shared/pc-reports.schemas': pcReportsSchemas,
   '@/features/reports/list/shared/report-list.schemas': reportListSchemas,
   '@/features/reports/shared/report.schemas': reportSchemas,
+  '@/features/reports/verdicts/shared/report-verdict.schemas': reportVerdictSchemas,
   '@/features/reports/votes/shared/report-vote.schemas': reportVoteSchemas,
   '@/features/user-blocks/shared/user-block-output.schemas': userBlockOutputSchemas,
   '@/features/users/shared/user-output.schemas': userOutputSchemas,

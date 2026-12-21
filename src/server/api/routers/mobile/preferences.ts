@@ -1,8 +1,4 @@
-import {
-  checkProfileAccess,
-  PROFILE_ACCESS_REASONS,
-} from '@/features/users/server/profile-access.service'
-import { ResourceError } from '@/lib/errors'
+import { createUserSummaryService } from '@/features/users/server/user-summary.service'
 import {
   AddDevicePreferenceSchema,
   BulkUpdateDevicePreferencesSchema,
@@ -62,46 +58,11 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
     return repo.getCurrentProfile(ctx.session.user.id)
   }),
 
-  profile: mobileProtectedProcedure.input(GetUserProfileSchema).query(async ({ ctx, input }) => {
-    const access = await checkProfileAccess(ctx.prisma, input.userId, {
-      currentUserId: ctx.session.user.id,
-      currentUserRole: ctx.session.user.role,
-    })
-
-    if (!access.accessible) {
-      if (access.reason === PROFILE_ACCESS_REASONS.NOT_FOUND) return null
-      if (
-        access.reason === PROFILE_ACCESS_REASONS.BANNED ||
-        access.reason === PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER
-      ) {
-        return ResourceError.user.profileNotAccessible()
-      }
-
-      const user = await ctx.prisma.user.findUnique({
-        where: { id: input.userId },
-        select: { id: true, name: true, createdAt: true },
-      })
-      if (!user) return null
-      return {
-        ...user,
-        bio: null,
-        _count: { listings: 0, votes: 0, comments: 0 },
-        blockedByViewer: access.reason === PROFILE_ACCESS_REASONS.BLOCKED,
-      }
-    }
-
-    const user = await ctx.prisma.user.findUnique({
-      where: { id: input.userId },
-      select: {
-        id: true,
-        name: true,
-        bio: true,
-        createdAt: true,
-        _count: { select: { listings: true, votes: true, comments: true } },
-      },
-    })
-    return user ? { ...user, blockedByViewer: false } : null
-  }),
+  profile: mobileProtectedProcedure
+    .input(GetUserProfileSchema)
+    .query(({ ctx, input }) =>
+      createUserSummaryService(ctx.prisma).profile(input.userId, ctx.session.user),
+    ),
 
   updateProfile: mobileProtectedProcedure
     .input(UpdateProfileSchema)

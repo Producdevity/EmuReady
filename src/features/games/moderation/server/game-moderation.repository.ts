@@ -1,11 +1,17 @@
 import { TRPCError } from '@trpc/server'
 import { AppError, ResourceError } from '@/lib/errors'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
+import { type ResolvedPagination } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { ApprovalStatus, Prisma } from '@orm'
 import { type PrismaClient } from '@orm/client'
-import { GAME_MODERATION_SELECT } from './persistence/game-moderation.prisma'
+import {
+  GAME_MODERATION_SELECT,
+  GAME_REVIEW_QUEUE_ORDER,
+  GAME_REVIEW_QUEUE_SELECT,
+  gameReviewQueueWhere,
+} from './persistence/game-moderation.prisma'
 import { type GameModerationStatus } from '../shared/game-moderation.schemas'
 
 type WriteContext = 'review' | 'bulk review' | 'status override'
@@ -44,6 +50,21 @@ export class GameModerationRepository extends PrismaWriteRepository<WriteContext
       select: GAME_MODERATION_SELECT,
       orderBy: { id: Prisma.SortOrder.asc },
     })
+  }
+
+  async reviewQueue(input: { search?: string; pagination: ResolvedPagination }) {
+    const where = gameReviewQueueWhere(input.search)
+    const [total, games] = await Promise.all([
+      this.prisma.game.count({ where }),
+      this.prisma.game.findMany({
+        where,
+        select: GAME_REVIEW_QUEUE_SELECT,
+        orderBy: GAME_REVIEW_QUEUE_ORDER,
+        skip: input.pagination.skip,
+        take: input.pagination.take,
+      }),
+    ])
+    return { games, total }
   }
 
   setStatus(id: string, status: GameModerationStatus, actorId: string) {

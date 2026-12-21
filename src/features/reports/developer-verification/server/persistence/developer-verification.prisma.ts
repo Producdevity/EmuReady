@@ -1,5 +1,5 @@
 import { type ListingType } from '@/schemas/common'
-import { TrustAction, type Prisma } from '@orm'
+import { TrustAction, Prisma } from '@orm'
 
 export interface VerificationTarget {
   reportType: ListingType
@@ -44,7 +44,26 @@ export type PcVerificationRecord = Prisma.PcListingDeveloperVerificationGetPaylo
   select: typeof PC_VERIFICATION_SELECT
 }>
 
-export const DEVELOPER_VERIFICATION_TRUST_SOURCE = 'developer_verification'
+export const MOBILE_REPORT_VERIFICATIONS_INCLUDE = {
+  developer: { select: { id: true, name: true, profileImage: true } },
+} satisfies Prisma.ListingDeveloperVerificationInclude
+
+export const MOBILE_DEVELOPER_VERIFICATIONS_INCLUDE = {
+  listing: {
+    include: {
+      game: { select: { title: true } },
+      emulator: { select: { name: true } },
+      device: { include: { brand: { select: { name: true } } } },
+    },
+  },
+} satisfies Prisma.ListingDeveloperVerificationInclude
+
+export const VERIFICATION_ORDER = [
+  { verifiedAt: Prisma.SortOrder.desc },
+  { id: Prisma.SortOrder.desc },
+] satisfies Prisma.ListingDeveloperVerificationOrderByWithRelationInput[]
+
+const DEVELOPER_VERIFICATION_TRUST_SOURCE = 'developer_verification'
 
 function reportIdKey(reportType: ListingType) {
   return reportType === 'handheld' ? 'listingId' : 'pcListingId'

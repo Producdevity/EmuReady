@@ -1,8 +1,10 @@
 import { type z } from 'zod'
+import { GAME_STATS_CACHE_KEY } from '@/features/games/server/game-stats-cache'
 import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { TrustService } from '@/lib/trust/service'
 import { type ApproveGameInput, type OverrideGameStatusSchema } from '@/schemas/game'
+import { type MobileAdminGetPendingGamesSchema } from '@/schemas/mobile'
 import { requireActorPermission, type Actor } from '@/server/auth/actor'
 import {
   invalidateGameRelatedContent,
@@ -11,19 +13,28 @@ import {
 } from '@/server/cache/invalidation'
 import { recordGameSubmissionReviewed } from '@/server/notifications/events/game-events'
 import { gameStatsCache } from '@/server/utils/cache'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, TrustAction } from '@orm'
+import { type PrismaClient } from '@orm/client'
 import { requireGameStatusOverride } from './game-moderation.policy'
-import { type GameModerationRepository } from './game-moderation.repository'
+import { GameModerationRepository } from './game-moderation.repository'
 import { type GameModerationRecord } from './persistence/game-moderation.prisma'
 import { type GameModerationStatus } from '../shared/game-moderation.schemas'
 
 type GameStatusOverride = Pick<z.infer<typeof OverrideGameStatusSchema>, 'gameId' | 'newStatus'>
 
-export const GAME_STATS_CACHE_KEY = 'game-stats'
-
 export class GameModerationService {
   constructor(private readonly repository: GameModerationRepository) {}
+
+  async reviewQueue(input: z.output<typeof MobileAdminGetPendingGamesSchema>) {
+    const pagination = resolvePagination(input)
+    const { games, total } = await this.repository.reviewQueue({
+      search: input.search,
+      pagination,
+    })
+    return { games, pagination: paginationResult(total, pagination) }
+  }
 
   async review(actor: Actor, input: ApproveGameInput) {
     const user = requireActorPermission(actor, PERMISSIONS.APPROVE_GAMES)
@@ -159,4 +170,8 @@ async function applyDecisionTrust(
       ...(bulk ? { bulkOperation: true } : {}),
     },
   })
+}
+
+export function createGameModerationService(prisma: PrismaClient): GameModerationService {
+  return new GameModerationService(new GameModerationRepository(prisma))
 }

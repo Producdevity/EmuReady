@@ -1,21 +1,13 @@
 import { PAGINATION } from '@/data/constants'
-import { GameModerationRepository } from '@/features/games/moderation/server/game-moderation.repository'
-import {
-  GameModerationService,
-  GAME_STATS_CACHE_KEY,
-} from '@/features/games/moderation/server/game-moderation.service'
+import { createGameCatalogService } from '@/features/games/catalog/server/game-catalog.service'
+import { createGameModerationService } from '@/features/games/moderation/server/game-moderation.service'
 import {
   GameModerationResultSchema,
   BulkGameApprovalResultSchema,
   BulkGameRejectionResultSchema,
 } from '@/features/games/moderation/shared/game-moderation.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
-import { logger } from '@/lib/logger'
-import {
-  createMutationSuccess,
-  EntityIdOutputSchema,
-  MutationSuccessSchema,
-} from '@/schemas/common'
+import { EntityIdOutputSchema, MutationSuccessSchema } from '@/schemas/common'
 import {
   ApproveGameSchema,
   ExistingGamesByNameAndSystemOutputSchema,
@@ -49,7 +41,6 @@ import {
   FindThreeDsTitleIdOutputSchema,
   GamesCacheStatsOutputSchema,
 } from '@/schemas/gameLookup'
-import { createGameMetadata, getTgdbGameId } from '@/schemas/gameMetadata'
 import {
   approveGamesProcedure,
   createTRPCRouter,
@@ -61,23 +52,8 @@ import {
   viewStatisticsProcedure,
 } from '@/server/api/trpc'
 import { createActorFromSession } from '@/server/auth/actor'
-import {
-  invalidateGame,
-  invalidateListPages,
-  invalidateSitemap,
-  revalidateByTag,
-  withdrawGameFromPublicCaches,
-} from '@/server/cache/invalidation'
-import { assertCanEditOwnPendingGame } from '@/server/policies/game-edit.policy'
-import { assertGameImageUrlsAllowed } from '@/server/policies/game-image-url.policy'
 import { canSeeAdultGames } from '@/server/policies/game-visibility.policy'
 import { GamesRepository } from '@/server/repositories/games.repository'
-import { gameStatsCache } from '@/server/utils/cache'
-import { buildOrderBy, paginate } from '@/server/utils/pagination'
-import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
-import { buildSearchFilter } from '@/server/utils/query-builders'
-import { checkSpamContent } from '@/server/utils/spam-check'
-import { getSubmissionBalance } from '@/server/utils/submission-balance'
 import {
   findTitleIdForGameName,
   getBestTitleIdMatch,
@@ -88,119 +64,28 @@ import {
   getBestThreeDsTitleIdMatch,
   getThreeDsGamesStats,
 } from '@/server/utils/threeDsGameSearch'
-import { roleIncludesRole } from '@/utils/permission-system'
-import { normalizeString } from '@/utils/text'
-import { ApprovalStatus, Role, type Prisma } from '@orm/client'
-import type { z } from 'zod'
-
-async function validateGameConflicts(
-  prisma: Prisma.TransactionClient,
-  id: string,
-  data: { title?: string; systemId?: string },
-  existingGame: { title: string; systemId: string; system: { name: string } },
-) {
-  if (data.systemId && data.systemId !== existingGame.systemId) {
-    const systemConflict = await prisma.game.findFirst({
-      where: {
-        title: data.title ?? existingGame.title,
-        systemId: data.systemId,
-        NOT: { id },
-      },
-      include: { system: true },
-    })
-
-    if (systemConflict) {
-      return ResourceError.game.alreadyExists(
-        data.title ?? existingGame.title,
-        systemConflict.system.name,
-      )
-    }
-  }
-
-  if (data.title && data.title !== existingGame.title) {
-    const titleConflict = await prisma.game.findFirst({
-      where: {
-        title: data.title,
-        systemId: data.systemId ?? existingGame.systemId,
-        NOT: { id },
-      },
-    })
-
-    if (titleConflict) {
-      return ResourceError.game.alreadyExists(data.title, existingGame.system.name)
-    }
-  }
-}
-
-const GAME_UPDATE_SELECT = {
-  id: true,
-  title: true,
-  systemId: true,
-  imageUrl: true,
-  boxartUrl: true,
-  bannerUrl: true,
-  isErotic: true,
-} satisfies Prisma.GameSelect
-
-async function performGameUpdate(
-  prisma: Prisma.TransactionClient,
-  id: string,
-  data: Omit<z.output<typeof UpdateGameSchema>, 'id'>,
-  existingGame: { title: string; system: { name: string } },
-) {
-  try {
-    return await prisma.game.update({
-      where: { id },
-      data: { ...data, ...(data.title && { normalizedTitle: normalizeString(data.title) }) },
-      select: GAME_UPDATE_SELECT,
-    })
-  } catch (error) {
-    if (isPrismaError(error, PRISMA_ERROR_CODES.UNIQUE_CONSTRAINT_VIOLATION)) {
-      return ResourceError.game.alreadyExists(
-        data.title ?? existingGame.title,
-        existingGame.system.name,
-      )
-    }
-    throw error
-  }
-}
 
 export const gamesRouter = createTRPCRouter({
   get: publicProcedure
     .input(GetGamesSchema)
     .output(GamesListOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repository = new GamesRepository(ctx.prisma)
+    .query(({ ctx, input }) => {
+      const isUnfilteredFirstPage = !input.search && input.offset === 0 && !input.page
 
-      const limit = input?.limit ?? PAGINATION.DEFAULT_LIMIT
-
-      const effectiveLimit =
-        !input?.search && input?.offset === 0 && !input?.page ? Math.min(limit, 50) : limit
-
-      const filters = {
+      return new GamesRepository(ctx.prisma).list({
         ...input,
-        search: input?.search?.trim() || undefined,
-        listingFilter: input?.listingFilter ?? 'all',
-        limit: effectiveLimit,
+        limit: isUnfilteredFirstPage
+          ? Math.min(input.limit, PAGINATION.LARGE_BATCH_SIZE)
+          : input.limit,
         userRole: ctx.session?.user?.role,
         userId: ctx.session?.user?.id,
         showNsfw: canSeeAdultGames(ctx.session?.user),
-      }
-
-      return repository.list(filters)
+      })
     }),
 
-  stats: viewStatisticsProcedure.output(GameStatsOutputSchema).query(async ({ ctx }) => {
-    const cached = gameStatsCache.get(GAME_STATS_CACHE_KEY)
-    if (cached) return cached
-
-    const repository = new GamesRepository(ctx.prisma)
-    const stats = await repository.stats()
-
-    gameStatsCache.set(GAME_STATS_CACHE_KEY, stats)
-
-    return stats
-  }),
+  stats: viewStatisticsProcedure
+    .output(GameStatsOutputSchema)
+    .query(({ ctx }) => createGameCatalogService(ctx.prisma).stats()),
 
   byId: publicProcedure
     .input(GetGameByIdSchema)
@@ -219,346 +104,61 @@ export const gamesRouter = createTRPCRouter({
   checkExistingByTgdbIds: publicProcedure
     .input(CheckExistingByTgdbIdsSchema)
     .output(ExistingGamesByTgdbIdOutputSchema)
-    .query(async ({ ctx, input }) => {
-      // Check both tgdbGameId field and metadata.tgdbId for backward compatibility
-      const existingGames = await ctx.prisma.game.findMany({
-        where: {
-          OR: [
-            { tgdbGameId: { in: input.tgdbGameIds } },
-            ...input.tgdbGameIds.map((id) => ({
-              metadata: {
-                path: ['tgdbId'],
-                equals: id,
-              },
-            })),
-          ],
-        },
-        select: {
-          id: true,
-          tgdbGameId: true,
-          metadata: true,
-          title: true,
-          system: { select: { name: true } },
-        },
-      })
-
-      return Object.fromEntries(
-        existingGames.flatMap((game) => {
-          const tgdbId = getTgdbGameId(game)
-          return tgdbId
-            ? [[tgdbId, { id: game.id, title: game.title, systemName: game.system.name }]]
-            : []
-        }),
-      )
-    }),
+    .query(({ ctx, input }) => createGameCatalogService(ctx.prisma).existingByTgdbIds(input)),
 
   checkExistingByNamesAndSystems: publicProcedure
     .input(CheckExistingByNamesAndSystemsSchema)
     .output(ExistingGamesByNameAndSystemOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const where: Prisma.GameWhereInput = {
-        OR: input.games.map((game) => ({
-          title: game.name,
-          systemId: game.systemId,
-        })),
-      }
-
-      if (roleIncludesRole(ctx.session?.user?.role, Role.ADMIN)) {
-      } else if (ctx.session?.user) {
-        where.AND = {
-          OR: [
-            { status: ApprovalStatus.APPROVED },
-            {
-              status: ApprovalStatus.PENDING,
-              submittedBy: ctx.session.user.id,
-            },
-          ],
-        }
-      } else {
-        where.status = ApprovalStatus.APPROVED
-      }
-
-      const existingGames = await ctx.prisma.game.findMany({
-        where,
-        select: { id: true, title: true, systemId: true },
-      })
-
-      return Object.fromEntries(
-        existingGames.map((game) => [`${game.title}_${game.systemId}`, game.id]),
-      )
-    }),
+    .query(({ ctx, input }) =>
+      createGameCatalogService(ctx.prisma).existingByNamesAndSystems(
+        createActorFromSession(ctx.session),
+        input,
+      ),
+    ),
 
   create: protectedProcedure
     .input(CreateGameSchema)
     .output(EntityIdOutputSchema)
-    .mutation(async ({ ctx, input }) => {
-      const gameInput = {
-        title: input.title,
-        systemId: input.systemId,
-        imageUrl: input.imageUrl,
-        boxartUrl: input.boxartUrl,
-        bannerUrl: input.bannerUrl,
-        tgdbGameId: input.tgdbGameId,
-        igdbGameId: input.igdbGameId,
-        isErotic: input.isErotic,
-      }
-
-      assertGameImageUrlsAllowed(gameInput, ctx.session.user)
-
-      const system = await ctx.prisma.system.findUnique({
-        where: { id: gameInput.systemId },
-      })
-
-      if (!system) return ResourceError.system.notFound()
-
-      const isAuthorOrHigher = roleIncludesRole(ctx.session.user.role, Role.AUTHOR)
-      if (!isAuthorOrHigher) {
-        const balance = await getSubmissionBalance(ctx.prisma, ctx.session.user.id)
-        if (!balance.canSubmitGame) {
-          return ResourceError.game.submissionLimitExceeded(
-            balance.gamesCount,
-            balance.totalListingsCount,
-            balance.buffer,
-          )
-        }
-      }
-
-      const existingGame = await ctx.prisma.game.findFirst({
-        where: { title: gameInput.title, systemId: gameInput.systemId },
-      })
-
-      if (existingGame) {
-        return ResourceError.game.alreadyExists(gameInput.title, system.name, existingGame.id)
-      }
-
-      await checkSpamContent({
-        prisma: ctx.prisma,
-        userId: ctx.session.user.id,
-        content: gameInput.title,
-        entityType: 'game',
-        challengeMode: 'challenge',
-        enableRateLimiting: false,
-        enableDuplicateDetection: false,
-        humanVerificationToken: input.humanVerificationToken,
-        headers: ctx.headers,
-      })
-
-      try {
-        const { igdbGameId, ...gameData } = gameInput
-
-        const metadata = createGameMetadata({
-          ...(gameData.tgdbGameId && { tgdbId: gameData.tgdbGameId }),
-          ...(igdbGameId && { igdbId: igdbGameId }),
-        })
-
-        const result = await ctx.prisma.game.create({
-          data: {
-            ...gameData,
-            normalizedTitle: normalizeString(gameData.title),
-            metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
-            status: isAuthorOrHigher ? ApprovalStatus.APPROVED : ApprovalStatus.PENDING,
-            submittedBy: ctx.session.user.id,
-            submittedAt: new Date(),
-            ...(isAuthorOrHigher && {
-              approvedBy: ctx.session.user.id,
-              approvedAt: new Date(),
-            }),
-          },
-          select: { id: true, status: true },
-        })
-
-        gameStatsCache.delete(GAME_STATS_CACHE_KEY)
-
-        if (result.status === ApprovalStatus.APPROVED) {
-          Promise.all([
-            invalidateListPages(),
-            invalidateSitemap(),
-            revalidateByTag('games'),
-            revalidateByTag(`system-${gameInput.systemId}`),
-          ]).catch((error) => {
-            logger.error('[Games Router] Cache invalidation failed:', error)
-          })
-        }
-
-        return { id: result.id }
-      } catch (error) {
-        if (isPrismaError(error, PRISMA_ERROR_CODES.UNIQUE_CONSTRAINT_VIOLATION)) {
-          return ResourceError.game.alreadyExists(gameInput.title, system.name)
-        }
-        throw error
-      }
-    }),
+    .mutation(({ ctx, input }) =>
+      createGameCatalogService(ctx.prisma).create(
+        createActorFromSession(ctx.session),
+        input,
+        ctx.headers,
+      ),
+    ),
 
   update: editGamesProcedure
     .input(UpdateGameSchema)
     .output(GameUpdateOutputSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { id, ...data } = input
-
-      const existingGame = await ctx.prisma.game.findUnique({
-        where: { id },
-        include: { system: true },
-      })
-
-      if (!existingGame) return ResourceError.game.notFound()
-
-      assertGameImageUrlsAllowed(data, ctx.session.user)
-
-      await validateGameConflicts(ctx.prisma, id, data, existingGame!)
-
-      const result = await performGameUpdate(ctx.prisma, id, data, existingGame!)
-
-      if (result.isErotic !== existingGame.isErotic) {
-        await withdrawGameFromPublicCaches(id)
-      } else {
-        await invalidateGame(id)
-      }
-
-      Promise.all([
-        invalidateListPages(),
-        revalidateByTag('games'),
-        revalidateByTag(`system-${result.systemId}`),
-      ]).catch((error) => {
-        console.error('[Games Router] Cache invalidation failed after update:', error)
-      })
-
-      return result
-    }),
+    .mutation(({ ctx, input }) =>
+      createGameCatalogService(ctx.prisma).update(createActorFromSession(ctx.session), input),
+    ),
 
   updateOwnPendingGame: protectedProcedure
     .input(UpdateGameSchema)
     .output(GameUpdateOutputSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { id, ...data } = input
-
-      const existingGame = await ctx.prisma.game.findUnique({
-        where: { id },
-        include: { system: true },
-      })
-
-      if (!existingGame) return ResourceError.game.notFound()
-
-      assertCanEditOwnPendingGame(existingGame, ctx.session.user.id)
-
-      assertGameImageUrlsAllowed(data, ctx.session.user)
-
-      await validateGameConflicts(ctx.prisma, id, data, existingGame)
-
-      const result = await performGameUpdate(ctx.prisma, id, data, existingGame)
-
-      Promise.all([
-        invalidateGame(id),
-        invalidateListPages(),
-        revalidateByTag('games'),
-        revalidateByTag(`game-${id}`),
-        revalidateByTag(`system-${result.systemId}`),
-      ]).catch((error) => {
-        logger.error('[Games Router] Cache invalidation failed after update:', error)
-      })
-
-      return result
-    }),
+    .mutation(({ ctx, input }) =>
+      createGameCatalogService(ctx.prisma).updateOwnPending(
+        createActorFromSession(ctx.session),
+        input,
+      ),
+    ),
 
   delete: deleteGamesProcedure
     .input(DeleteGameSchema)
     .output(MutationSuccessSchema)
-    .mutation(async ({ ctx, input }) => {
-      const game = await ctx.prisma.game.findUnique({
-        where: { id: input.id },
-        include: { listings: true },
-      })
-
-      if (!game) return ResourceError.game.notFound()
-
-      if (game.listings.length > 0) return ResourceError.game.inUse(game.listings.length)
-
-      try {
-        await ctx.prisma.game.delete({
-          where: { id: input.id },
-        })
-
-        gameStatsCache.delete(GAME_STATS_CACHE_KEY)
-
-        return createMutationSuccess()
-      } catch (error) {
-        if (isPrismaError(error, PRISMA_ERROR_CODES.FOREIGN_KEY_CONSTRAINT_VIOLATION)) {
-          return ResourceError.game.inUse(0)
-        }
-        throw error
-      }
-    }),
+    .mutation(({ ctx, input }) => createGameCatalogService(ctx.prisma).delete(input.id)),
 
   getPendingGames: approveGamesProcedure
     .input(GetPendingGamesSchema)
     .output(PendingGamesOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const {
-        search,
-        limit = 20,
-        offset = 0,
-        page,
-        sortField = 'submittedAt',
-        sortDirection = 'desc',
-      } = input ?? {}
-
-      const where: Prisma.GameWhereInput = { status: ApprovalStatus.PENDING }
-
-      const searchConditions = buildSearchFilter(search, ['title', 'system.name', 'submitter.name'])
-      if (searchConditions) where.OR = searchConditions
-
-      const sortConfig = {
-        title: (dir: 'asc' | 'desc') => ({ title: dir }),
-        submittedAt: (dir: 'asc' | 'desc') => ({ submittedAt: dir }),
-        'system.name': (dir: 'asc' | 'desc') => ({ system: { name: dir } }),
-      }
-
-      const orderBy = buildOrderBy<Prisma.GameOrderByWithRelationInput>(
-        sortConfig,
-        sortField,
-        sortDirection,
-        { submittedAt: 'desc' },
-      )
-
-      const actualOffset = page ? (page - 1) * limit : (offset ?? 0)
-
-      const [total, games] = await Promise.all([
-        ctx.prisma.game.count({ where }),
-        ctx.prisma.game.findMany({
-          where,
-          select: {
-            id: true,
-            title: true,
-            imageUrl: true,
-            boxartUrl: true,
-            bannerUrl: true,
-            tgdbGameId: true,
-            metadata: true,
-            isErotic: true,
-            status: true,
-            submittedAt: true,
-            system: { select: { id: true, name: true, key: true, tgdbPlatformId: true } },
-            submitter: { select: { id: true, name: true, email: true, profileImage: true } },
-          },
-          orderBy: orderBy as Prisma.GameOrderByWithRelationInput,
-          skip: actualOffset,
-          take: limit,
-        }),
-      ])
-
-      const pagination = paginate({
-        total: total,
-        page: page ?? Math.floor(actualOffset / limit) + 1,
-        limit: limit,
-      })
-
-      return { games, pagination }
-    }),
+    .query(({ ctx, input }) => createGameCatalogService(ctx.prisma).listPending(input)),
 
   approveGame: approveGamesProcedure
     .input(ApproveGameSchema)
     .output(GameModerationResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const game = await new GameModerationService(new GameModerationRepository(ctx.prisma)).review(
+      const game = await createGameModerationService(ctx.prisma).review(
         createActorFromSession(ctx.session),
         input,
       )
@@ -569,9 +169,10 @@ export const gamesRouter = createTRPCRouter({
     .input(BulkApproveGamesSchema)
     .output(BulkGameApprovalResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const approvedCount = await new GameModerationService(
-        new GameModerationRepository(ctx.prisma),
-      ).approveMany(createActorFromSession(ctx.session), input.gameIds)
+      const approvedCount = await createGameModerationService(ctx.prisma).approveMany(
+        createActorFromSession(ctx.session),
+        input.gameIds,
+      )
       return {
         success: true,
         approvedCount,
@@ -583,9 +184,10 @@ export const gamesRouter = createTRPCRouter({
     .input(BulkRejectGamesSchema)
     .output(BulkGameRejectionResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const rejectedCount = await new GameModerationService(
-        new GameModerationRepository(ctx.prisma),
-      ).rejectMany(createActorFromSession(ctx.session), input.gameIds)
+      const rejectedCount = await createGameModerationService(ctx.prisma).rejectMany(
+        createActorFromSession(ctx.session),
+        input.gameIds,
+      )
       return {
         success: true,
         rejectedCount,
@@ -709,9 +311,10 @@ export const gamesRouter = createTRPCRouter({
     .input(OverrideGameStatusSchema)
     .output(GameModerationResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const game = await new GameModerationService(
-        new GameModerationRepository(ctx.prisma),
-      ).overrideStatus(createActorFromSession(ctx.session), input)
+      const game = await createGameModerationService(ctx.prisma).overrideStatus(
+        createActorFromSession(ctx.session),
+        input,
+      )
       return { status: game.status }
     }),
 
@@ -719,9 +322,10 @@ export const gamesRouter = createTRPCRouter({
     .input(OverrideGameStatusSchema)
     .output(GameModerationResultSchema)
     .mutation(async ({ ctx, input }) => {
-      const game = await new GameModerationService(
-        new GameModerationRepository(ctx.prisma),
-      ).overrideStatus(createActorFromSession(ctx.session), input)
+      const game = await createGameModerationService(ctx.prisma).overrideStatus(
+        createActorFromSession(ctx.session),
+        input,
+      )
       return { status: game.status }
     }),
 })

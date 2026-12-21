@@ -1,34 +1,23 @@
-import { PAGINATION } from '@/data/constants'
+import {
+  getPaginationOffset,
+  type PageRequest,
+  type PaginatedResponse,
+  type PaginationResult,
+} from '@/schemas/pagination'
 import { toArray } from '@/utils/array'
-import type { PaginatedResponse, PaginationInput, PaginationResult } from '@/schemas/pagination'
 import type { SortDirection } from '@/types/api'
 
 export interface ResolvedPagination {
-  limit: number
-  offset: number
   page: number
+  skip: number
+  take: number
 }
 
-export function calculateOffset(
-  input: { page?: number | null; offset?: number | null },
-  limit: number,
-): number {
-  const { page, offset = 0 } = input
-  return page ? (page - 1) * limit : (offset ?? 0)
-}
+export function resolvePagination(input: PageRequest): ResolvedPagination {
+  const take = input.limit
+  const skip = getPaginationOffset(input)
 
-export function resolvePagination(
-  input: PaginationInput | undefined,
-  defaultLimit = PAGINATION.DEFAULT_LIMIT,
-): ResolvedPagination {
-  const limit = input?.limit ?? defaultLimit
-  const offset = calculateOffset({ page: input?.page, offset: input?.offset ?? 0 }, limit)
-
-  return {
-    limit,
-    offset,
-    page: input?.page ?? Math.floor(offset / limit) + 1,
-  }
+  return { page: input.page ?? Math.floor(skip / take) + 1, skip, take }
 }
 
 interface PaginateParams {
@@ -37,7 +26,7 @@ interface PaginateParams {
   limit: number
 }
 export function paginate(params: PaginateParams): PaginationResult {
-  const offset = (params.page - 1) * params.limit
+  const offset = getPaginationOffset(params)
   const pages = Math.ceil(params.total / params.limit)
 
   return {
@@ -52,7 +41,7 @@ export function paginate(params: PaginateParams): PaginationResult {
 }
 
 export function paginationResult(total: number, pagination: ResolvedPagination): PaginationResult {
-  return paginate({ total, page: pagination.page, limit: pagination.limit })
+  return paginate({ total, page: pagination.page, limit: pagination.take })
 }
 
 export function paginatedResponse<T>(params: {
@@ -102,11 +91,4 @@ function shouldApplyDefaultSort<T>(
   if (orderBy.length === 0) return true
 
   return sortField !== 'createdAt'
-}
-
-export function buildSearchConditions<T = unknown>(
-  searchTerm: string,
-  fields: ((term: string) => T)[],
-): T[] {
-  return fields.map((fieldConfig) => fieldConfig(searchTerm))
 }

@@ -12,10 +12,9 @@ import {
   UnbookmarkListingSchema,
   UnbookmarkPcListingSchema,
 } from '@/features/bookmarks/shared/bookmark.schemas'
-import { AppError } from '@/lib/errors'
 import { MutationSuccessSchema } from '@/schemas/common'
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
-import { isUserBanned } from '@/server/utils/query-builders'
+import { assertNotShadowBanned } from '@/server/policies/shadow-ban.policy'
 import {
   BookmarkCountsOutputSchema,
   BookmarkStatusOutputSchema,
@@ -29,9 +28,7 @@ export const bookmarksRouter = createTRPCRouter({
     .input(BookmarkListingSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      if (await isUserBanned(ctx.prisma, ctx.session.user.id)) {
-        return AppError.shadowBanned()
-      }
+      await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
       const repo = new BookmarkRepository(ctx.prisma)
       await repo.bookmark(ctx.session.user.id, input.listingId)
       return { success: true }
@@ -80,9 +77,7 @@ export const bookmarksRouter = createTRPCRouter({
     .input(BookmarkPcListingSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      if (await isUserBanned(ctx.prisma, ctx.session.user.id)) {
-        return AppError.shadowBanned()
-      }
+      await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
       const repo = new BookmarkRepository(ctx.prisma)
       await repo.pcBookmark(ctx.session.user.id, input.pcListingId)
       return { success: true }

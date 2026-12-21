@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { type GetUserVotesInput } from '@/schemas/voteInvestigation'
 import {
   analyzeVotePatterns,
   getUserVotes,
   getVotesOnAuthorListings,
-} from '@/server/services/vote-investigation.service'
+} from '@/features/reports/votes/server/vote-investigation.service'
+import { type GetUserVotesInput } from '@/schemas/voteInvestigation'
 import { createVoteFixtures, type VoteSpec } from './vote.fixtures'
 
 const fixtures = createVoteFixtures('vote-investigation')
@@ -514,35 +514,6 @@ describe('analysing voting patterns', () => {
   })
 
   describe('rapid voting', () => {
-    it('flags more than 10 votes within 5 minutes', async () => {
-      const voter = await fixtures.createUser()
-      const start = Date.now() - 12 * 20_000
-      await fixtures.castHandheldVotes(
-        voter.id,
-        null,
-        votes(12, (index) => ({ value: true, createdAt: new Date(start + index * 20_000) })),
-      )
-
-      const flag = flagsOf(await analyzeVotePatterns(db, voter.id), 'RAPID_VOTING')
-
-      expect(flag).toMatchObject({ severity: 'medium' })
-      expect(flag?.description).toContain('12 votes')
-    })
-
-    it('rates more than 20 votes in the window as high severity', async () => {
-      const voter = await fixtures.createUser()
-      const start = Date.now() - 25 * 10_000
-      await fixtures.castHandheldVotes(
-        voter.id,
-        null,
-        votes(25, (index) => ({ value: true, createdAt: new Date(start + index * 10_000) })),
-      )
-
-      expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'RAPID_VOTING')?.severity).toBe(
-        'high',
-      )
-    })
-
     it.each([
       { count: 10, severity: undefined },
       { count: 11, severity: 'medium' },
@@ -562,8 +533,13 @@ describe('analysing voting patterns', () => {
 
       const flag = flagsOf(await analyzeVotePatterns(db, voter.id), 'RAPID_VOTING')
 
-      expect(flag?.severity).toBe(scenario.severity)
-      if (flag) expect(flag.description).toBe(`${scenario.count} votes within a 5-minute window`)
+      expect(flag).toEqual(
+        scenario.severity && {
+          type: 'RAPID_VOTING',
+          severity: scenario.severity,
+          description: `${scenario.count} votes within a 5-minute window`,
+        },
+      )
     })
 
     it('does not flag votes spread over hours', async () => {
@@ -679,8 +655,10 @@ describe('analysing voting patterns', () => {
       ])
 
       expect(flagsOf(await analyzeVotePatterns(db, lowShare.id), 'ALL_DOWNVOTES')).toBeUndefined()
-      expect(flagsOf(await analyzeVotePatterns(db, highShare.id), 'ALL_DOWNVOTES')).toMatchObject({
+      expect(flagsOf(await analyzeVotePatterns(db, highShare.id), 'ALL_DOWNVOTES')).toEqual({
+        type: 'ALL_DOWNVOTES',
         severity: 'medium',
+        description: '91% of all votes are downvotes (10/11)',
       })
     })
 
@@ -692,20 +670,6 @@ describe('analysing voting patterns', () => {
       ])
 
       expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'ALL_DOWNVOTES')).toBeUndefined()
-    })
-
-    it('describes 10 of 11 downvotes as medium', async () => {
-      const voter = await fixtures.createUser()
-      await fixtures.castHandheldVotes(voter.id, null, [
-        ...votes(10, () => ({ value: false })),
-        { value: true },
-      ])
-
-      expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'ALL_DOWNVOTES')).toEqual({
-        type: 'ALL_DOWNVOTES',
-        severity: 'medium',
-        description: '91% of all votes are downvotes (10/11)',
-      })
     })
 
     it('rates more than 95 percent as high severity', async () => {
@@ -733,20 +697,6 @@ describe('analysing voting patterns', () => {
   })
 
   describe('high volume', () => {
-    it('flags more than 30 votes in 24 hours', async () => {
-      const voter = await fixtures.createUser()
-      await fixtures.castHandheldVotes(
-        voter.id,
-        null,
-        votes(35, (index) => ({ value: true, createdAt: minutesAgo(index * 10) })),
-      )
-
-      const flag = flagsOf(await analyzeVotePatterns(db, voter.id), 'HIGH_VOLUME')
-
-      expect(flag).toMatchObject({ severity: 'medium' })
-      expect(flag?.description).toContain('35 votes')
-    })
-
     it.each([
       { count: 30, severity: undefined },
       { count: 31, severity: 'medium' },
@@ -762,19 +712,13 @@ describe('analysing voting patterns', () => {
 
       const flag = flagsOf(await analyzeVotePatterns(db, voter.id), 'HIGH_VOLUME')
 
-      expect(flag?.severity).toBe(scenario.severity)
-      if (flag) expect(flag.description).toBe(`${scenario.count} votes in the last 24 hours`)
-    })
-
-    it('rates more than 50 votes as high severity', async () => {
-      const voter = await fixtures.createUser()
-      await fixtures.castHandheldVotes(
-        voter.id,
-        null,
-        votes(55, (index) => ({ value: true, createdAt: minutesAgo(index * 5) })),
+      expect(flag).toEqual(
+        scenario.severity && {
+          type: 'HIGH_VOLUME',
+          severity: scenario.severity,
+          description: `${scenario.count} votes in the last 24 hours`,
+        },
       )
-
-      expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'HIGH_VOLUME')?.severity).toBe('high')
     })
   })
 

@@ -499,6 +499,32 @@ export async function ensureApprovedPcListing(): Promise<string> {
   return (await createApprovedPcListingFixture(REPORTER_EMAIL)).path
 }
 
+export async function createCommentFixture(): Promise<{ content: string; reportPath: string }> {
+  const prisma = createPrismaClient()
+
+  try {
+    const report = await prisma.listing.findFirst({
+      where: { status: ApprovalStatus.APPROVED },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    })
+    if (!report) throw new Error('Could not find approved report for comment fixture')
+
+    const content = `E2E comment ${randomUUID()}`
+    await prisma.comment.create({
+      data: {
+        content,
+        listingId: report.id,
+        userId: await getE2EUserId(prisma, REPORTER_EMAIL),
+      },
+    })
+
+    return { content, reportPath: `/listings/${report.id}` }
+  } finally {
+    await prisma.$disconnect()
+  }
+}
+
 async function submitReportDialog(page: Page, description: string): Promise<Locator> {
   const dialog = page.locator('[role="dialog"]')
   await expect(dialog).toBeVisible()

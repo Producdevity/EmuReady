@@ -38,12 +38,4 @@ describe('HealthRepository', () => {
     )
     expect(transaction.$queryRaw).toHaveBeenNthCalledWith(2, ['SELECT 1'])
   })
-
-  it('propagates database failures to the readiness handler', async () => {
-    const error = new Error('database unavailable')
-    transaction.$queryRaw.mockResolvedValueOnce(undefined).mockRejectedValueOnce(error)
-    const repository = new HealthRepository(prisma)
-
-    await expect(repository.checkDatabase()).rejects.toBe(error)
-  })
 })

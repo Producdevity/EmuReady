@@ -4,6 +4,7 @@ import {
   pcReportListWhere,
 } from '@/features/reports/server/report-list-where'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
+import { type VerifiedDeveloperPairs } from '@/server/repositories/verified-developers.repository'
 import { ApprovalStatus, Prisma } from '@orm/client'
 import type {
   GameHandheldReportSchema,
@@ -154,11 +155,7 @@ export const PERFORMANCE_FACET_SELECT = {
 
 interface RowContext {
   canSeeBannedAuthors: boolean
-  verifiedDeveloperKeys: ReadonlySet<string>
-}
-
-export function verifiedDeveloperKey(userId: string, emulatorId: string): string {
-  return `${userId}:${emulatorId}`
+  verifiedAuthors: VerifiedDeveloperPairs
 }
 
 function mapReportRow(
@@ -175,9 +172,7 @@ function mapReportRow(
       name: record.author.name,
       isBanned: context.canSeeBannedAuthors && record.author.userBans.length > 0,
     },
-    isVerifiedDeveloper:
-      record.author !== null &&
-      context.verifiedDeveloperKeys.has(verifiedDeveloperKey(record.author.id, record.emulator.id)),
+    isVerifiedDeveloper: context.verifiedAuthors.has(record.author?.id, record.emulator.id),
     successRate: record.successRate,
     voteCount: record.voteCount,
     commentCount: record._count.comments,

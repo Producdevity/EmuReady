@@ -23,6 +23,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { Prisma } from '@orm'
 import { GpuFormModal } from './GpuFormModal'
 import { GpuTable } from './GpuTable'
 import { GpuViewModal } from './GpuViewModal'
@@ -38,7 +39,7 @@ const GPUS_COLUMNS: ColumnDefinition[] = [
 export default function AdminGpusView() {
   const table = useAdminTable<GpuSortField>({
     defaultSortField: 'brand',
-    defaultSortDirection: 'asc',
+    defaultSortDirection: Prisma.SortOrder.asc,
   })
   const search = table.debouncedSearch.trim()
 

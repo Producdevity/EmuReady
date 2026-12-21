@@ -1,11 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import {
-  paginate,
-  paginatedResponse,
-  buildOrderBy,
-  buildSearchConditions,
-  resolvePagination,
-} from './pagination'
+import { paginate, paginatedResponse, buildOrderBy, resolvePagination } from './pagination'
 
 type TestOrderBy = Record<string, unknown>
 
@@ -14,16 +8,16 @@ describe('pagination utilities', () => {
     it('resolves page-based pagination to database offset', () => {
       expect(resolvePagination({ page: 3, limit: 25 })).toEqual({
         page: 3,
-        limit: 25,
-        offset: 50,
+        skip: 50,
+        take: 25,
       })
     })
 
     it('resolves offset-based pagination back to the matching page', () => {
       expect(resolvePagination({ offset: 40, limit: 20 })).toEqual({
         page: 3,
-        limit: 20,
-        offset: 40,
+        skip: 40,
+        take: 20,
       })
     })
   })
@@ -206,29 +200,6 @@ describe('pagination utilities', () => {
 
       const result = buildOrderBy<TestOrderBy>(sortConfig, null, null)
       expect(result).toEqual([])
-    })
-  })
-
-  describe('buildSearchConditions', () => {
-    it('should build search conditions for multiple fields', () => {
-      type SearchCondition =
-        | { title: { contains: string } }
-        | { description: { contains: string } }
-        | { author: { name: { contains: string } } }
-
-      const fields: ((term: string) => SearchCondition)[] = [
-        (term: string) => ({ title: { contains: term } }),
-        (term: string) => ({ description: { contains: term } }),
-        (term: string) => ({ author: { name: { contains: term } } }),
-      ]
-
-      const conditions = buildSearchConditions('test', fields)
-
-      expect(conditions).toEqual([
-        { title: { contains: 'test' } },
-        { description: { contains: 'test' } },
-        { author: { name: { contains: 'test' } } },
-      ])
     })
   })
 })

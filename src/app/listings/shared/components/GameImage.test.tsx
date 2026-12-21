@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { GameImage } from './GameImage'
 import type { ImgHTMLAttributes } from 'react'
@@ -19,36 +19,32 @@ vi.mock('next/image', () => ({
 const game = {
   id: 'game-1',
   title: 'Wide Cover Game',
-  boxartUrl: 'https://example.com/large-cover.jpg',
+  boxartUrl: 'https://example.com/boxart.jpg',
+  bannerUrl: 'https://example.com/banner.jpg',
 }
 
 describe('GameImage', () => {
-  it('keeps rendered images contained inside their parent flex column', () => {
-    const { container } = render(
-      <GameImage game={game} aspectRatio="video" className="rounded-lg shadow-md" />,
-    )
+  it('shows the box art, or the banner when that is preferred', () => {
+    const { rerender } = render(<GameImage game={game} />)
+    expect(screen.getByAltText(game.title)).toHaveAttribute('src', game.boxartUrl)
 
-    const wrapper = container.firstElementChild
-
-    expect(wrapper).toHaveClass('w-full')
-    expect(wrapper).toHaveClass('max-w-full')
-    expect(wrapper).toHaveClass('min-w-0')
-    expect(wrapper).toHaveClass('overflow-hidden')
-    expect(wrapper).toHaveClass('aspect-video')
-    expect(screen.getByAltText(game.title)).toBeInTheDocument()
+    rerender(<GameImage game={game} prioritizeBanner />)
+    expect(screen.getByAltText(game.title)).toHaveAttribute('src', game.bannerUrl)
   })
 
-  it('keeps fallback images contained when no art is available', () => {
-    const { container } = render(
-      <GameImage game={{ id: 'game-2', title: 'Missing Art' }} showFallback={true} />,
-    )
+  it('shows the title when the image cannot be loaded', () => {
+    render(<GameImage game={game} />)
+    fireEvent.error(screen.getByAltText(game.title))
 
-    const wrapper = container.firstElementChild
+    expect(screen.queryByRole('img', { name: game.title })).not.toBeInTheDocument()
+    expect(screen.getByText(game.title)).toBeInTheDocument()
+  })
 
-    expect(wrapper).toHaveClass('w-full')
-    expect(wrapper).toHaveClass('max-w-full')
-    expect(wrapper).toHaveClass('min-w-0')
-    expect(wrapper).toHaveClass('overflow-hidden')
-    expect(screen.getByText('Missing Art')).toBeInTheDocument()
+  it('shows the title of a game without art only when a fallback is wanted', () => {
+    const { container, rerender } = render(<GameImage game={{ id: 'game-2', title: 'No Art' }} />)
+    expect(container).toBeEmptyDOMElement()
+
+    rerender(<GameImage game={{ id: 'game-2', title: 'No Art' }} showFallback />)
+    expect(screen.getByText('No Art')).toBeInTheDocument()
   })
 })

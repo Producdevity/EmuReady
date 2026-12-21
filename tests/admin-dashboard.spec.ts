@@ -57,15 +57,6 @@ test.describe('Admin Dashboard', () => {
     }
   })
 
-  test('should have functional quick action nav links', async ({ page }) => {
-    const quickNav = page.locator('[data-testid="admin-nav"]')
-    await expect(quickNav).toBeVisible()
-
-    const navLinks = quickNav.locator('a')
-    const linkCount = await navLinks.count()
-    expect(linkCount).toBeGreaterThanOrEqual(2)
-  })
-
   test('should navigate to games admin page via nav link', async ({ page }) => {
     const quickNav = page.locator('[data-testid="admin-nav"]')
     const gamesLink = quickNav.locator('a').filter({ hasText: /games/i }).first()
@@ -96,14 +87,6 @@ test.describe('Admin Dashboard Data Visualizations', () => {
     await page.goto('/admin', { waitUntil: 'domcontentloaded' })
     await expect(page).toHaveURL(/\/admin/)
     await page.locator('[data-testid="admin-nav"]').waitFor({ state: 'visible', timeout: 15000 })
-  })
-
-  test('should display numeric data on dashboard', async ({ page }) => {
-    const numbers = page.locator('text=/\\d+/')
-    await expect(numbers.first()).toBeVisible()
-
-    const count = await numbers.count()
-    expect(count).toBeGreaterThan(0)
   })
 
   test('should have a refresh button on activity cards', async ({ page }) => {

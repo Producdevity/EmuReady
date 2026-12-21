@@ -8,7 +8,6 @@ const config: KnipConfig = {
   ignore: [
     'public/sw.js', // generated service worker
     'tests/auth.setup.ts', // Playwright setup project
-    'src/components/listings/AuthorDisplay.tsx', // EMU-180
   ],
   ignoreIssues: {
     'src/types/igdb.ts': ['enumMembers'], // IGDB's game type values

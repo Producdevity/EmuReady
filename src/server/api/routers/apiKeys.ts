@@ -1,7 +1,5 @@
-import { AppError } from '@/lib/errors'
 import { maskApiKey } from '@/lib/security/apiKey'
 import {
-  type AdminCreateApiKeyInput,
   AdminCreateApiKeySchema,
   DeveloperCreateApiKeySchema,
   DeveloperListApiKeysSchema,
@@ -17,11 +15,8 @@ import {
   developerProcedure,
   superAdminProcedure,
 } from '@/server/api/trpc'
-import { ApiAccessService } from '@/server/services/api-access.service'
-import { hasRolePermission } from '@/utils/permissions'
-import { Role } from '@orm/client'
+import { createApiAccessService } from '@/server/services/api-access.service'
 import type { ApiKeyWithUser } from '@/server/repositories/api-keys.repository'
-import type { PrismaClient } from '@orm/client'
 
 function mapApiKey(apiKey: ApiKeyWithUser) {
   return {
@@ -47,164 +42,86 @@ function mapApiKey(apiKey: ApiKeyWithUser) {
   }
 }
 
-function ensureKeyOwnership(apiKey: ApiKeyWithUser, userId: string, role: Role) {
-  if (apiKey.user.id === userId) return
-  if (hasRolePermission(role, Role.ADMIN)) return
-  AppError.forbidden()
-}
-
-function assertSystemKeyPrivilege(input: AdminCreateApiKeyInput, role: Role) {
-  if (input.isSystemKey && !hasRolePermission(role, Role.SUPER_ADMIN)) {
-    AppError.insufficientRole(Role.SUPER_ADMIN)
-  }
-}
-
-type DeveloperContext = {
-  prisma: PrismaClient
-  session: { user: { id: string; role: Role } }
-}
-
-async function getDeveloperKey(ctx: DeveloperContext, id: string) {
-  const service = new ApiAccessService(ctx.prisma)
-  const key = await service.getKeyByIdOrThrow(id)
-
-  ensureKeyOwnership(key, ctx.session.user.id, ctx.session.user.role)
-
-  return { service, key }
-}
-
-function assertWritableByDeveloper(key: ApiKeyWithUser, role: Role) {
-  if (key.isSystemKey && !hasRolePermission(role, Role.SUPER_ADMIN)) {
-    AppError.insufficientRole(Role.SUPER_ADMIN)
-  }
+function mapIssuedKey({ apiKey, plaintext }: { apiKey: ApiKeyWithUser; plaintext: string }) {
+  return { apiKey: mapApiKey(apiKey), plaintext, masked: maskApiKey(plaintext) }
 }
 
 export const apiKeysRouter = createTRPCRouter({
-  create: adminProcedure.input(DeveloperCreateApiKeySchema).mutation(async ({ ctx, input }) => {
-    const service = new ApiAccessService(ctx.prisma)
-    const { apiKey, plaintext } = await service.createKeyForUser(ctx.session.user.id, input)
+  create: adminProcedure
+    .input(DeveloperCreateApiKeySchema)
+    .mutation(async ({ ctx, input }) =>
+      mapIssuedKey(
+        await createApiAccessService(ctx.prisma).createKeyForUser(ctx.session.user.id, input),
+      ),
+    ),
 
-    return {
-      apiKey: mapApiKey(apiKey),
-      plaintext,
-      masked: maskApiKey(plaintext),
-    }
+  listMine: developerProcedure.input(DeveloperListApiKeysSchema).query(async ({ ctx, input }) => {
+    const { keys, pagination } = await createApiAccessService(ctx.prisma).list({
+      ...input,
+      userId: ctx.session.user.id,
+    })
+    return { keys: keys.map(mapApiKey), pagination }
   }),
 
-  listMine: developerProcedure
-    .input(DeveloperListApiKeysSchema.optional())
-    .query(async ({ ctx, input }) => {
-      const service = new ApiAccessService(ctx.prisma)
-      const { keys, pagination } = await service.list({
-        ...(input ?? {}),
-        userId: ctx.session.user.id,
-      })
-      return {
-        keys: keys.map(mapApiKey),
-        pagination,
-      }
-    }),
-
-  rotate: developerProcedure.input(RotateApiKeySchema).mutation(async ({ ctx, input }) => {
-    const { service, key: existing } = await getDeveloperKey(ctx, input.id)
-    assertWritableByDeveloper(existing, ctx.session.user.role)
-
-    const { apiKey, plaintext } = await service.rotateKey(input.id)
-    return {
-      apiKey: mapApiKey(apiKey),
-      plaintext,
-      masked: maskApiKey(plaintext),
-    }
-  }),
+  rotate: developerProcedure
+    .input(RotateApiKeySchema)
+    .mutation(async ({ ctx, input }) =>
+      mapIssuedKey(await createApiAccessService(ctx.prisma).rotateKey(ctx.session.user, input.id)),
+    ),
 
   revoke: developerProcedure.input(RevokeApiKeySchema).mutation(async ({ ctx, input }) => {
-    const { service, key: existing } = await getDeveloperKey(ctx, input.id)
-    assertWritableByDeveloper(existing, ctx.session.user.role)
-
-    await service.revokeKey(existing.id)
+    await createApiAccessService(ctx.prisma).revokeKey(ctx.session.user, input.id)
     return { success: true }
   }),
 
-  usage: developerProcedure.input(GetApiKeyUsageSchema).query(async ({ ctx, input }) => {
-    const { service } = await getDeveloperKey(ctx, input.id)
-
-    return await service.getUsageSeries(input)
-  }),
+  usage: developerProcedure
+    .input(GetApiKeyUsageSchema)
+    .query(({ ctx, input }) =>
+      createApiAccessService(ctx.prisma).getOwnUsageSeries(ctx.session.user, input),
+    ),
 
   adminList: adminProcedure.input(ListApiKeysSchema).query(async ({ ctx, input }) => {
-    const service = new ApiAccessService(ctx.prisma)
-    const { keys, pagination } = await service.list(input)
-    return {
-      keys: keys.map(mapApiKey),
-      pagination,
-    }
+    const { keys, pagination } = await createApiAccessService(ctx.prisma).list(input)
+    return { keys: keys.map(mapApiKey), pagination }
   }),
 
-  adminCreate: adminProcedure.input(AdminCreateApiKeySchema).mutation(async ({ ctx, input }) => {
-    assertSystemKeyPrivilege(input, ctx.session.user.role)
-    const service = new ApiAccessService(ctx.prisma)
-    const { apiKey, plaintext } = await service.createKeyForUser(input.userId, input)
-    return {
-      apiKey: mapApiKey(apiKey),
-      plaintext,
-      masked: maskApiKey(plaintext),
-    }
-  }),
+  adminCreate: adminProcedure
+    .input(AdminCreateApiKeySchema)
+    .mutation(async ({ ctx, input }) =>
+      mapIssuedKey(
+        await createApiAccessService(ctx.prisma).createKeyAsAdmin(ctx.session.user, input),
+      ),
+    ),
 
   adminUpdateQuota: adminProcedure
     .input(UpdateApiKeyQuotaSchema)
-    .mutation(async ({ ctx, input }) => {
-      const service = new ApiAccessService(ctx.prisma)
-      const updated = await service.updateQuota(input)
-      return mapApiKey(updated)
-    }),
+    .mutation(async ({ ctx, input }) =>
+      mapApiKey(await createApiAccessService(ctx.prisma).updateQuota(input)),
+    ),
 
-  adminRotate: adminProcedure.input(RotateApiKeySchema).mutation(async ({ ctx, input }) => {
-    const service = new ApiAccessService(ctx.prisma)
-    const existing = await service.getKeyByIdOrThrow(input.id)
-
-    if (existing.isSystemKey && !hasRolePermission(ctx.session.user.role, Role.SUPER_ADMIN)) {
-      AppError.insufficientRole(Role.SUPER_ADMIN)
-    }
-
-    const { apiKey, plaintext } = await service.rotateKey(input.id)
-    return {
-      apiKey: mapApiKey(apiKey),
-      plaintext,
-      masked: maskApiKey(plaintext),
-    }
-  }),
+  adminRotate: adminProcedure
+    .input(RotateApiKeySchema)
+    .mutation(async ({ ctx, input }) =>
+      mapIssuedKey(await createApiAccessService(ctx.prisma).rotateKey(ctx.session.user, input.id)),
+    ),
 
   adminRevoke: adminProcedure.input(RevokeApiKeySchema).mutation(async ({ ctx, input }) => {
-    const service = new ApiAccessService(ctx.prisma)
-    const existing = await service.getKeyByIdOrThrow(input.id)
-
-    if (existing.isSystemKey && !hasRolePermission(ctx.session.user.role, Role.SUPER_ADMIN)) {
-      AppError.insufficientRole(Role.SUPER_ADMIN)
-    }
-
-    await service.revokeKey(existing.id)
+    await createApiAccessService(ctx.prisma).revokeKey(ctx.session.user, input.id)
     return { success: true }
   }),
 
-  adminUsage: adminProcedure.input(GetApiKeyUsageSchema).query(async ({ ctx, input }) => {
-    const service = new ApiAccessService(ctx.prisma)
-    return await service.getUsageSeries(input)
-  }),
+  adminUsage: adminProcedure
+    .input(GetApiKeyUsageSchema)
+    .query(({ ctx, input }) => createApiAccessService(ctx.prisma).getUsageSeries(input)),
 
   adminSystemKeys: superAdminProcedure.query(async ({ ctx }) => {
-    const service = new ApiAccessService(ctx.prisma)
-    const { keys } = await service.list({ includeRevoked: true })
-    return keys.filter((key) => key.isSystemKey).map(mapApiKey)
+    const keys = await createApiAccessService(ctx.prisma).listSystemKeys()
+    return keys.map(mapApiKey)
   }),
 
-  myStats: developerProcedure.query(async ({ ctx }) => {
-    const service = new ApiAccessService(ctx.prisma)
-    return service.getDeveloperStats(ctx.session.user.id)
-  }),
+  myStats: developerProcedure.query(({ ctx }) =>
+    createApiAccessService(ctx.prisma).getDeveloperStats(ctx.session.user.id),
+  ),
 
-  adminStats: adminProcedure.query(async ({ ctx }) => {
-    const service = new ApiAccessService(ctx.prisma)
-    return service.getAdminStats()
-  }),
+  adminStats: adminProcedure.query(({ ctx }) => createApiAccessService(ctx.prisma).getAdminStats()),
 })

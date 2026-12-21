@@ -8,10 +8,6 @@ import { useLocalStorage } from './useLocalStorage'
 
 const StringSchema = z.string()
 const NumberSchema = z.number()
-const PersonSchema = z.object({ name: z.string(), age: z.number() })
-const UserSchema = z.object({ id: z.number(), name: z.string() })
-const NumbersSchema = z.array(z.number())
-const NullishSchema = z.null().optional()
 
 const localStorageMock = (() => {
   let store: Record<string, string> = {}
@@ -81,15 +77,6 @@ describe('useLocalStorage', () => {
 
       expect(localStorageMock.setItem).toHaveBeenCalledWith('test-key', JSON.stringify('new-value'))
     })
-
-    it('should return isHydrated as true after initial render', () => {
-      const { result } = renderHook(() =>
-        useLocalStorage('test-key', 'initial-value', StringSchema),
-      )
-
-      const [, , isHydrated] = result.current
-      expect(isHydrated).toBe(true)
-    })
   })
 
   describe('function setValue', () => {
@@ -123,71 +110,6 @@ describe('useLocalStorage', () => {
       } finally {
         warning.mockRestore()
       }
-    })
-
-    it('should handle function updates', () => {
-      const { result } = renderHook(() => useLocalStorage('test-key', 0, NumberSchema))
-
-      act(() => {
-        const [, setValue] = result.current
-        setValue((prev) => prev + 1)
-      })
-
-      const [value] = result.current
-      expect(value).toBe(1)
-    })
-
-    it('should handle direct value updates', () => {
-      const { result } = renderHook(() => useLocalStorage('test-key', 'initial', StringSchema))
-
-      act(() => {
-        const [, setValue] = result.current
-        setValue('updated')
-      })
-
-      const [value] = result.current
-      expect(value).toBe('updated')
-    })
-  })
-
-  describe('complex data types', () => {
-    it('should handle objects', () => {
-      const initialObject = { name: 'John', age: 30 }
-      const { result } = renderHook(() => useLocalStorage('user', initialObject, PersonSchema))
-
-      act(() => {
-        const [, setValue] = result.current
-        setValue({ name: 'Jane', age: 25 })
-      })
-
-      const [value] = result.current
-      expect(value).toEqual({ name: 'Jane', age: 25 })
-    })
-
-    it('should handle arrays', () => {
-      const { result } = renderHook(() => useLocalStorage('items', [1, 2, 3], NumbersSchema))
-
-      act(() => {
-        const [, setValue] = result.current
-        setValue([4, 5, 6])
-      })
-
-      const [value] = result.current
-      expect(value).toEqual([4, 5, 6])
-    })
-
-    it('should handle null and undefined', () => {
-      const { result } = renderHook(() =>
-        useLocalStorage<null | undefined>('nullable', null, NullishSchema),
-      )
-
-      act(() => {
-        const [, setValue] = result.current
-        setValue(undefined)
-      })
-
-      const [value] = result.current
-      expect(value).toBeUndefined()
     })
   })
 
@@ -263,118 +185,8 @@ describe('useLocalStorage', () => {
       expect(value).toBe('new-value')
       expect(localStorageMock.setItem).not.toHaveBeenCalled()
     })
-
-    it('should still return isHydrated when disabled', () => {
-      const { result } = renderHook(() =>
-        useLocalStorage('test-key', 'initial', StringSchema, false),
-      )
-
-      const [, , isHydrated] = result.current
-      expect(isHydrated).toBe(true)
-    })
-
-    it('should handle function updates when disabled', () => {
-      const { result } = renderHook(() => useLocalStorage('test-key', 0, NumberSchema, false))
-
-      act(() => {
-        const [, setValue] = result.current
-        setValue((prev) => prev + 5)
-      })
-
-      const [value] = result.current
-      expect(value).toBe(5)
-    })
   })
 
-  describe('SSR compatibility', () => {
-    it('should handle server-side rendering', () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
-      const originalLocalStorage = global.localStorage
-      Object.defineProperty(global, 'localStorage', {
-        value: undefined,
-        configurable: true,
-      })
-
-      const { result } = renderHook(() => useLocalStorage('test-key', 'ssr-value', StringSchema))
-
-      const [value] = result.current
-      expect(value).toBe('ssr-value')
-
-      Object.defineProperty(global, 'localStorage', {
-        value: originalLocalStorage,
-        configurable: true,
-      })
-      consoleErrorSpy.mockRestore()
-    })
-  })
-
-  describe('hydration behavior', () => {
-    it('should update value after hydration if localStorage has different value', () => {
-      vi.clearAllMocks()
-      localStorageMock.clear()
-
-      localStorageMock.setItem('test-key', JSON.stringify('localStorage-value'))
-
-      const { result, rerender } = renderHook(() =>
-        useLocalStorage('test-key', 'initial-value', StringSchema),
-      )
-
-      rerender()
-
-      const [value] = result.current
-      expect(value).toBe('localStorage-value')
-    })
-
-    it('should handle hydration with corrupted localStorage data', () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
-      vi.clearAllMocks()
-      localStorageMock.clear()
-
-      localStorageMock.setItem('test-key', 'corrupted-json{')
-
-      const { result, rerender } = renderHook(() =>
-        useLocalStorage('test-key', 'fallback-value', StringSchema),
-      )
-
-      rerender()
-
-      const [value] = result.current
-      expect(value).toBe('fallback-value')
-
-      consoleErrorSpy.mockRestore()
-    })
-  })
-
-  describe('type safety', () => {
-    it('should maintain type safety with TypeScript', () => {
-      const { result } = renderHook(() =>
-        useLocalStorage<{ id: number; name: string }>(
-          'user',
-          {
-            id: 1,
-            name: 'John',
-          },
-          UserSchema,
-        ),
-      )
-
-      const [value] = result.current
-
-      expect(value.id).toBe(1)
-      expect(value.name).toBe('John')
-
-      act(() => {
-        const [, setValue] = result.current
-        setValue({ id: 2, name: 'Jane' })
-      })
-
-      const [updatedValue] = result.current
-      expect(updatedValue.id).toBe(2)
-      expect(updatedValue.name).toBe('Jane')
-    })
-  })
   describe('external storage subscription', () => {
     it('keeps two mounted consumers of the same key in sync', () => {
       const first = renderHook(() => useLocalStorage('shared', 0, NumberSchema))

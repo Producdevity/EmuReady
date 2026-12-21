@@ -190,10 +190,51 @@ const rawServerError: Selector = {
   message: 'Throw AppError or ResourceError from @/lib/errors.',
 }
 
-const routerPrismaQuery: Selector = {
+const routerPrismaQueryMessage =
+  'Routers call a service or repository; keep Prisma queries in repositories.'
+const routerPrismaAliasMessage =
+  'Pass ctx.prisma straight to a create…Service or repository factory; do not keep it in a variable.'
+
+const routerPrismaAccess: Selector[] = [
+  {
+    selector:
+      "MemberExpression:matches([object.property.name='prisma'], [object.property.value='prisma'])",
+    message: routerPrismaQueryMessage,
+  },
+  {
+    selector: "MemberExpression[object.type='Identifier'][object.name='prisma']",
+    message: routerPrismaQueryMessage,
+  },
+  {
+    selector:
+      ":matches(VariableDeclarator[init.property.name='prisma'], AssignmentExpression[right.property.name='prisma'], ObjectPattern > Property[key.name='prisma'])",
+    message: routerPrismaAliasMessage,
+  },
+  {
+    selector:
+      ":matches(TSTypeReference[typeName.name='PrismaClient'], TSQualifiedName[right.name='TransactionClient'])",
+    message: routerPrismaQueryMessage,
+  },
+  {
+    selector:
+      "CallExpression[callee.object.object.type='Identifier'][callee.property.name=/^(findUnique|findUniqueOrThrow|findFirst|findFirstOrThrow|findMany|create|createMany|createManyAndReturn|update|updateMany|updateManyAndReturn|upsert|delete|deleteMany|aggregate|groupBy|count)$/]",
+    message: routerPrismaQueryMessage,
+  },
+  {
+    selector:
+      'MemberExpression[property.name=/^[$](transaction|queryRaw|queryRawTyped|queryRawUnsafe|executeRaw|executeRawUnsafe)$/]',
+    message: routerPrismaQueryMessage,
+  },
+  {
+    selector: 'CallExpression[callee.name=/^with[A-Za-z]*Transaction$/]',
+    message: 'Open transactions in a service, not in a router.',
+  },
+]
+
+const routerInlineService: Selector = {
   selector:
-    "MemberExpression[object.type='MemberExpression'][object.object.type='MemberExpression'][object.object.property.name='prisma']",
-  message: 'Routers call a service or repository; keep Prisma queries in repositories.',
+    'NewExpression:matches([callee.name=/Service$/], [callee.property.name=/Service$/], [callee.property.value=/Service$/])',
+  message: 'Build the service with its create…Service(prisma) factory, next to the service.',
 }
 
 const legacyRepositoryBase: Selector = {
@@ -380,7 +421,11 @@ export default defineConfig({
     },
     {
       files: ['src/features/**/server/**/*.router.ts'],
-      rules: restrictSyntax([...featureServerRules, routerPrismaQuery]),
+      rules: restrictSyntax([...featureServerRules, ...routerPrismaAccess, routerInlineService]),
+    },
+    {
+      files: ['src/server/api/routers/**/*.ts'],
+      rules: restrictSyntax([...sourceRules, ...routerPrismaAccess, routerInlineService]),
     },
     {
       files: ['src/lib/errors.ts'],

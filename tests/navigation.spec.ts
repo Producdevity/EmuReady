@@ -30,21 +30,6 @@ test.describe('Navigation Tests', () => {
     await homePage.verifyHeroSectionVisible()
   })
 
-  test('should display correct page headings', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-    await expect(homePage.heroHeading).toBeVisible()
-    await expect(homePage.latestReportsSection).toBeVisible()
-
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-    await expect(gamesPage.pageHeading).toBeVisible()
-
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await expect(listingsPage.pageHeading).toBeVisible()
-  })
-
   test('should navigate home via logo click', async ({ page }) => {
     const homePage = new HomePage(page)
     await homePage.goto()
@@ -58,14 +43,6 @@ test.describe('Navigation Tests', () => {
     await expect(page).toHaveURL('/')
 
     await homePage.verifyHeroSectionVisible()
-  })
-
-  test('should show sign-in and sign-up buttons when not logged in', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await expect(homePage.signInButton).toBeVisible()
-    await expect(homePage.signUpButton).toBeVisible()
   })
 
   test('should handle browser back and forward navigation', async ({ page }) => {
@@ -91,23 +68,6 @@ test.describe('Navigation Tests', () => {
 })
 
 test.describe('Page Content Tests', () => {
-  test('should display games page with heading and game items', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    await gamesPage.verifyPageLoaded()
-    await expect(gamesPage.gameItems.first()).toBeVisible()
-  })
-
-  test('should display listings page with heading and listing items', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-
-    await listingsPage.verifyPageLoaded()
-    await expect(listingsPage.filtersHeading).toBeVisible()
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-  })
-
   test('should search games from the games page', async ({ page }) => {
     const gamesPage = new GamesPage(page)
     await gamesPage.goto()
@@ -138,22 +98,6 @@ test.describe('Page Content Tests', () => {
 
 test.describe('Mobile Navigation', () => {
   test.use({ viewport: { width: 375, height: 667 } })
-
-  test('should show mobile menu button', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await expect(homePage.mobileMenuButton).toBeVisible()
-  })
-
-  test('should open mobile menu and show navigation links', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await expect(homePage.mobileMenuButton).toBeVisible()
-    await homePage.openMobileMenu()
-    await expect(homePage.mobileMenu).toBeVisible()
-  })
 
   test('should toggle mobile menu open and closed', async ({ page }) => {
     const homePage = new HomePage(page)

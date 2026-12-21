@@ -1,12 +1,16 @@
 import { isClerkAPIResponseError } from '@clerk/nextjs/errors'
 import { revalidateTag } from 'next/cache'
 import { type AccountDeletionRepository } from './account-deletion.repository'
+import { type AccountIdentityRepository } from './account-identity.repository'
 
 export class AccountDeletionService {
-  constructor(private readonly accounts: AccountDeletionRepository) {}
+  constructor(
+    private readonly accounts: AccountDeletionRepository,
+    private readonly identities: AccountIdentityRepository,
+  ) {}
 
   async deleteAccount(userId: string) {
-    const identity = await this.accounts.findClerkIdentity(userId)
+    const identity = await this.identities.findClerkId(userId)
     if (identity) {
       const { clerkClient } = await import('@clerk/nextjs/server')
       const clerk = await clerkClient()

@@ -13,13 +13,6 @@ test.describe('Notification System', () => {
   test.describe('Notification Bell', () => {
     test.use({ storageState: 'tests/.auth/user.json' })
 
-    test('should display notification bell when authenticated', async ({ page }) => {
-      await page.goto('/')
-      await page.waitForLoadState('domcontentloaded')
-
-      await expect(bellButton(page)).toBeVisible()
-    })
-
     test('should open notification dropdown on bell click', async ({ page }) => {
       await page.goto('/')
       await page.waitForLoadState('domcontentloaded')
@@ -29,7 +22,7 @@ test.describe('Notification System', () => {
       await expect(notificationDropdown(page)).toBeVisible()
     })
 
-    test('should show close button in dropdown', async ({ page }) => {
+    test('should close the dropdown with its close button', async ({ page }) => {
       await page.goto('/')
       await page.waitForLoadState('domcontentloaded')
 
@@ -40,6 +33,7 @@ test.describe('Notification System', () => {
       })
       await expect(closeButton).toBeVisible()
       await closeButton.click()
+      await expect(notificationDropdown(page)).toBeHidden()
     })
 
     test('should show empty state or notification items in dropdown', async ({ page }) => {
@@ -76,14 +70,6 @@ test.describe('Notification System', () => {
       await expect(allCategoryFilter).toBeVisible()
       await expect(page.getByText(/engagement/i).first()).toBeVisible()
       await expect(page.getByText(/moderation/i).first()).toBeVisible()
-    })
-
-    test('should search notifications', async ({ page }) => {
-      await page.goto('/notifications')
-      await page.waitForLoadState('domcontentloaded')
-
-      await page.getByPlaceholder(/search notifications/i).fill('test')
-      await page.waitForLoadState('domcontentloaded')
     })
   })
 

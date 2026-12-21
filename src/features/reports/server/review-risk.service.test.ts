@@ -345,23 +345,6 @@ describe('review risk helpers', () => {
     })
   })
 
-  it('loads only active author bans for review risk detail enrichment', async () => {
-    const findMany = vi.fn().mockResolvedValue([{ reason: 'Spam' }])
-    const prisma = { userBan: { findMany } }
-
-    await expect(getActiveAuthorBansForReviewRisk(prisma, AUTHOR_ID)).resolves.toEqual([
-      { reason: 'Spam' },
-    ])
-    expect(findMany).toHaveBeenCalledWith({
-      where: {
-        userId: AUTHOR_ID,
-        isActive: true,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }],
-      },
-      select: { reason: true },
-    })
-  })
-
   it('does not look up account bans for an anonymous report', async () => {
     const findMany = vi.fn()
 

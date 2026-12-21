@@ -17,7 +17,7 @@ export const mobileDeviceBrandsRouter = createMobileTRPCRouter({
     .output(DeviceBrandsOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DeviceBrandsRepository(ctx.prisma)
-      return repository.list(input ?? {})
+      return repository.list(input)
     }),
 
   /**

@@ -45,7 +45,7 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { hasRolePermission } from '@/utils/permissions'
 import { truncateText } from '@/utils/text'
-import { ApprovalStatus, Role } from '@orm'
+import { ApprovalStatus, Prisma, Role } from '@orm'
 import ConfirmationModal from './components/ConfirmationModal'
 import GameDetailsModal from './components/GameDetailsModal'
 
@@ -121,7 +121,7 @@ function GameApprovalsClientPage() {
   const table = useAdminTable<GameSortField>({
     defaultLimit: 20,
     defaultSortField: 'submittedAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
 
   const columnVisibility = useColumnVisibility(GAME_APPROVALS_COLUMNS, {
@@ -138,7 +138,7 @@ function GameApprovalsClientPage() {
     limit: table.limit,
     page: table.page,
     sortField: table.sortField ?? 'submittedAt',
-    sortDirection: table.sortDirection ?? 'desc',
+    sortDirection: table.sortDirection ?? Prisma.SortOrder.desc,
     search: isEmpty(table.search) ? undefined : table.search,
   })
 

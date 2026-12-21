@@ -13,25 +13,6 @@ async function navigateToFirstPcListing(page: Page) {
 }
 
 test.describe('PC Listing Voting Functionality Tests', () => {
-  test('should display vote section on PC listing detail page', async ({ page }) => {
-    await navigateToFirstPcListing(page)
-
-    const verificationHeading = page.getByRole('heading', {
-      name: /community verification/i,
-    })
-    await expect(verificationHeading).toBeVisible()
-  })
-
-  test('should display confirm and inaccurate vote buttons', async ({ page }) => {
-    await navigateToFirstPcListing(page)
-
-    const confirmButton = page.getByRole('button', { name: /confirm/i })
-    const inaccurateButton = page.getByRole('button', { name: /inaccurate/i })
-
-    await expect(confirmButton).toBeVisible()
-    await expect(inaccurateButton).toBeVisible()
-  })
-
   test('should display success rate percentage and voter count', async ({ page }) => {
     await navigateToFirstPcListing(page)
 

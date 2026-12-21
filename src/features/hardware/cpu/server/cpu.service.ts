@@ -38,8 +38,8 @@ import type {
 export class CpuService {
   constructor(private readonly repository: CpuRepository) {}
 
-  async list(input: GetCpusInput = {}): Promise<CpuListResponse> {
-    const result = await this.repository.list(input ?? {})
+  async list(input: GetCpusInput): Promise<CpuListResponse> {
+    const result = await this.repository.list(input)
 
     return CpuListResponseSchema.parse({
       cpus: result.cpus.map((cpu) => toCpuDetailDto(cpu)),
@@ -47,8 +47,8 @@ export class CpuService {
     })
   }
 
-  async listMobileCompatibility(input: MobileGetCpusInput = {}): Promise<MobileCpuListResponse> {
-    const result = await this.repository.listMobileCompatibility(input ?? {})
+  async listMobileCompatibility(input: MobileGetCpusInput): Promise<MobileCpuListResponse> {
+    const result = await this.repository.listMobileCompatibility(input)
     return MobileCpuListResponseSchema.parse(result)
   }
 
@@ -66,8 +66,8 @@ export class CpuService {
     return MobilePcListingCpuResponseSchema.parse(result)
   }
 
-  async options(input: GetCpuOptionsInput = {}): Promise<CpuOptionsResponse> {
-    const result = await this.repository.options(input ?? {})
+  async options(input: GetCpuOptionsInput): Promise<CpuOptionsResponse> {
+    const result = await this.repository.options(input)
 
     return CpuOptionsResponseSchema.parse({
       cpus: result.cpus.map((cpu) => toCpuSummaryDto(cpu)),

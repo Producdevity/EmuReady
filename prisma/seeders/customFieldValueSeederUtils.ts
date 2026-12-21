@@ -1,4 +1,4 @@
-import { CustomFieldType, type Prisma, type PrismaClient } from '@orm/client'
+import { CustomFieldType, Prisma, type PrismaClient } from '@orm/client'
 
 type CustomFieldDefinitionForSeed = {
   id: string
@@ -120,7 +120,7 @@ async function getCustomFieldDefinitions(
       rangeMin: true,
       rangeMax: true,
     },
-    orderBy: [{ categoryOrder: 'asc' }, { displayOrder: 'asc' }],
+    orderBy: [{ categoryOrder: Prisma.SortOrder.asc }, { displayOrder: Prisma.SortOrder.asc }],
   })
 
   definitionCache.set(emulatorId, definitions)

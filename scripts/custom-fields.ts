@@ -20,6 +20,7 @@ import { CONFIG_EMULATOR_SELECT } from '@/features/emulators/custom-field-config
 import { CustomFieldConfigSchema } from '@/features/emulators/custom-field-config/shared/config.schemas'
 import { createPrismaClient } from '@/server/prisma-client'
 import getErrorMessage from '@/utils/getErrorMessage'
+import { Prisma } from '@orm/client'
 import {
   EXPORTED_HEADER,
   renderEmulatorModule,
@@ -115,7 +116,7 @@ async function exportConfigs(names: string[], all: boolean, environment: string)
       return tx.emulator.findMany({
         where: all ? {} : { name: { in: names } },
         select: { name: true, ...CONFIG_EMULATOR_SELECT },
-        orderBy: { name: 'asc' },
+        orderBy: { name: Prisma.SortOrder.asc },
       })
     })
     const found = new Set(records.map((record) => record.name))
@@ -180,7 +181,7 @@ async function diffConfigs(names: string[], environment: string) {
           name: { notIn: CUSTOM_FIELD_CONFIGS.map((item) => item.emulator) },
         },
         select: { name: true },
-        orderBy: { name: 'asc' },
+        orderBy: { name: Prisma.SortOrder.asc },
       })
       if (inDatabase.length > 0) {
         console.info(`Only in ${environment}: ${inDatabase.map((item) => item.name).join(', ')}`)
