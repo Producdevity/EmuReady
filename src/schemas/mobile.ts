@@ -348,6 +348,12 @@ export const GetListingsSchema = z
       .max(MOBILE_SEARCH_QUERY_MAX_LENGTH)
       .optional()
       .describe('Search listings by game name'),
+    includeCustomFieldValues: z
+      .boolean()
+      .default(true)
+      .describe(
+        'Set to false to leave out customFieldValues, which makes the response much smaller. byId always returns them',
+      ),
   })
   .superRefine(refinePaginationOffset)
   .prefault({})

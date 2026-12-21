@@ -7,6 +7,7 @@ import {
   HANDHELD_REPORT_CARD_SELECT,
   HANDHELD_REPORT_DETAIL_SELECT,
   HANDHELD_REPORT_SUMMARY_SELECT,
+  HANDHELD_REPORT_WITH_NOTES_SELECT,
   PC_REPORT_CARD_SELECT,
   PC_REPORT_SUMMARY_SELECT,
   PC_REPORT_WITH_NOTES_SELECT,
@@ -30,6 +31,14 @@ export class ReportListRepository extends PrismaRepository {
   async handheldSummaries(query: HandheldPageQuery) {
     const [records, total] = await Promise.all([
       this.prisma.listing.findMany({ ...query, select: HANDHELD_REPORT_SUMMARY_SELECT }),
+      this.prisma.listing.count({ where: query.where }),
+    ])
+    return { records, total }
+  }
+
+  async handheldSummariesWithNotes(query: HandheldPageQuery) {
+    const [records, total] = await Promise.all([
+      this.prisma.listing.findMany({ ...query, select: HANDHELD_REPORT_WITH_NOTES_SELECT }),
       this.prisma.listing.count({ where: query.where }),
     ])
     return { records, total }

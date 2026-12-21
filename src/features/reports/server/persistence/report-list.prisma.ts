@@ -44,6 +44,11 @@ export const HANDHELD_REPORT_SUMMARY_SELECT = {
   device: { select: REPORT_DEVICE_SELECT },
 } satisfies Prisma.ListingSelect
 
+export const HANDHELD_REPORT_WITH_NOTES_SELECT = {
+  ...HANDHELD_REPORT_SUMMARY_SELECT,
+  notes: true,
+} satisfies Prisma.ListingSelect
+
 export const PC_REPORT_SUMMARY_SELECT = {
   ...REPORT_SUMMARY_FIELDS,
   cpuId: true,
