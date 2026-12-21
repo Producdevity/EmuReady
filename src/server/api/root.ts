@@ -1,3 +1,4 @@
+import { clientUsageRouter } from '@/features/api-access/client-usage/server/client-usage.router'
 import { bookmarksRouter } from '@/features/bookmarks/server/bookmarks.router'
 import { driverVersionsRouter } from '@/features/custom-fields/driver/server/driver.router'
 import { customFieldConfigRouter } from '@/features/emulators/custom-field-config/server/config.router'
@@ -57,6 +58,7 @@ export const appRouter = createTRPCRouter({
   pcListings: pcListingsRouter,
   pcListingReports: pcListingReportsRouter,
   apiKeys: apiKeysRouter,
+  apiClientUsage: clientUsageRouter,
   devices: devicesRouter,
   cpus: cpuRouter,
   gpus: gpuRouter,

@@ -1,0 +1,3 @@
+export const CLIENT_USAGE_WINDOW_DAYS = 30
+export const MAX_CLIENT_NAME_LENGTH = 64
+export const MAX_CLIENT_VERSION_LENGTH = 32

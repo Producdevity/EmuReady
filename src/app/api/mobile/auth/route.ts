@@ -1,10 +1,12 @@
 import { auth } from '@clerk/nextjs/server'
 import { connection, type NextRequest, NextResponse } from 'next/server'
 import { getCORSHeaders } from '@/lib/cors'
+import { recordApiCall } from '@/server/api/client-usage'
 import { prisma } from '@/server/db'
 
 export async function GET(request: NextRequest) {
   await connection()
+  recordApiCall(request.headers, '/api/mobile/auth')
 
   try {
     const { userId } = await auth()

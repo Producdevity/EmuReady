@@ -232,6 +232,17 @@ model ApiKeyUsage {
   @@map("api_key_usage")
 }
 
+model ApiClientDailyCount {
+  day      DateTime @db.Date
+  client   String
+  version  String
+  endpoint String
+  calls    Int
+
+  @@id([day, client, version, endpoint])
+  @@map("api_client_daily_counts")
+}
+
 model UserDevicePreference {
   id        String   @id @default(uuid())
   userId    String

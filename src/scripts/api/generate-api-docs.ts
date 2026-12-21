@@ -880,6 +880,8 @@ API documentation for the mobile-compatible public integration surface built wit
 
 Protected routes require authentication via Clerk JWT token in the Authorization header. Public integration requests can also include an issued API key in \`x-api-key\` for attribution and quota tracking. Invalid \`Authorization: ApiKey\` credentials are rejected.
 
+Send a \`User-Agent\` that starts with your app's name and version, such as \`MyApp/1.2\`. This tells us which apps and versions a change to an endpoint affects.
+
 tRPC uses HTTP method semantics with fetchRequestHandler:
 - **Queries** use **GET** requests with input as query parameter
 - **Mutations** use **POST** requests with input in request body
@@ -1112,6 +1114,9 @@ function generateMarkdownDocs(openApiSpec: ReturnType<typeof generateOpenAPISpec
 
 ## Authentication
 Protected endpoints require Bearer token authentication using Clerk JWT. Public integration requests can also include an issued API key in \`x-api-key\`.
+
+## Identify your app
+Send a \`User-Agent\` that starts with your app's name and version, such as \`MyApp/1.2\`. This tells us which apps and versions a change to an endpoint affects.
 
 ## Interactive Documentation
 - **Swagger UI**: [/docs/api/swagger](https://emuready.com/docs/api/swagger)

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { appRouter } from './root'
 
 const ROUTERS_WITH_OUTPUT_CONTRACTS = [
+  'apiClientUsage',
   'deviceBrands',
   'devices',
   'emulators',
