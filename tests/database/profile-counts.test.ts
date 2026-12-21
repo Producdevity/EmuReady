@@ -73,8 +73,8 @@ describe.each<ReportKind>(['handheld', 'pc'])('web profile counts for %s reports
     await fixtures.createGame({ submittedBy: owner.id, status: ApprovalStatus.REJECTED })
   })
 
-  async function profile(viewer: UserActor) {
-    return createUserService(db).getUserById(viewer, GetUserByIdSchema.parse({ userId: owner.id }))
+  async function profile(viewer: UserActor, userId = owner.id) {
+    return createUserService(db).getUserById(viewer, GetUserByIdSchema.parse({ userId }))
   }
 
   it.each([
@@ -98,20 +98,38 @@ describe.each<ReportKind>(['handheld', 'pc'])('web profile counts for %s reports
     expect(result._count.submittedGames).toBe(games)
   })
 
-  it('shows only public counts on a private profile', async () => {
-    await db.userSettings.upsert({
-      where: { userId: owner.id },
-      create: { userId: owner.id, profilePublic: false },
-      update: { profilePublic: false },
-    })
+  it('searches and pages the reports without changing the counts', async () => {
+    const result = await createUserService(db).getUserById(
+      actor(moderator),
+      GetUserByIdSchema.parse({
+        userId: owner.id,
+        [`${countKey}Limit`]: 2,
+        [`${countKey}Page`]: 2,
+        [`${countKey}Search`]: fixtures.prefix,
+        votesSearch: 'no such game',
+      }),
+    )
 
-    const result = await profile(actor(stranger))
+    expect(result[countKey].items).toHaveLength(1)
+    expect(result[countKey].pagination).toMatchObject({ total: 3, page: 2 })
+    expect(result.votes).toMatchObject({ items: [], pagination: { total: 0 } })
+    expect(result._count.votes).toBe(2)
+  })
+
+  it('shows only public counts on a private profile', async () => {
+    const privateOwner = await fixtures.createUser()
+    const game = await fixtures.createGame({ submittedBy: privateOwner.id })
+    await db.userSettings.create({ data: { userId: privateOwner.id, profilePublic: false } })
+    await createReport(kind, privateOwner.id, ApprovalStatus.PENDING, game)
+    const report = await createReport(kind, privateOwner.id, ApprovalStatus.APPROVED, game)
+    await vote(kind, privateOwner.id, report.id)
+
+    const result = await profile(actor(stranger), privateOwner.id)
 
     expect(result.limitedProfile).toBe(true)
     expect(result._count[countKey]).toBe(1)
     expect(result._count.submittedGames).toBe(1)
     expect(result._count.votes).toBe(0)
-    await db.userSettings.update({ where: { userId: owner.id }, data: { profilePublic: true } })
   })
 })
 

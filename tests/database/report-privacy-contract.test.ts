@@ -282,6 +282,7 @@ describe.each(['web', 'app'] as const)('other viewers on the %s', (transport) =>
     async (reportType) => {
       for (const viewer of [null, otherUser, author]) {
         const list = await reportClient(transport, reportType, viewer).list()
+        expect(list.map((report) => report.id)).toContain(reports[reportType].approved)
         expect(list.every((report) => report.author?.isBanned === false)).toBe(true)
       }
     },

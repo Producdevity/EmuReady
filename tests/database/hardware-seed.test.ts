@@ -1,11 +1,12 @@
+import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { createPrismaClient } from '@/server/prisma-client'
 import { type HardwareCatalog } from '../../prisma/seeders/hardware/schema'
 import { seedCpus, seedDevices, seedGpus, seedSocs } from '../../prisma/seeders/hardware/seed'
 
 const db = createPrismaClient()
-const BRAND = 'Hardware Seed Test Brand'
-const SOC = 'Hardware Seed Test SoC'
+const BRAND = `hardware-seed-${randomUUID()}`
+const SOC = `${BRAND}-soc`
 
 const catalog: HardwareCatalog = {
   socs: [

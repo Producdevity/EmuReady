@@ -232,7 +232,7 @@ export async function approve(listingId: string, moderator: User) {
 
 export const ANNOUNCEMENT_PARAMS = {
   kind: 'announcement',
-  title: 'Hello',
+  title: prefix,
   message: 'World',
   actionUrl: null,
 } as const
@@ -362,6 +362,10 @@ export function setupNotificationDatabase() {
           { subjectId: { in: [...subjectIds, ...userIds] } },
         ],
       },
+    })
+    // The announcement to everyone also reaches users this run did not create.
+    await db.notification.deleteMany({
+      where: { params: { path: ['title'], equals: ANNOUNCEMENT_PARAMS.title } },
     })
     await db.notificationSubjectFanout.deleteMany({
       where: { OR: [{ subjectId: { in: subjectIds } }, { subjectId: { startsWith: prefix } }] },

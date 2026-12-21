@@ -125,6 +125,22 @@ export function createRepositoryFixtures(name: string) {
     return db.cpu.create({ data: { brandId: brand.id, modelName: nextName('cpu') } })
   }
 
+  /** For a test that must change rows it does not own: other sessions never see the changes. */
+  async function rollback(run: (tx: Prisma.TransactionClient) => Promise<void>) {
+    const done = new Error('Rolled back')
+    await db
+      .$transaction(
+        async (tx) => {
+          await run(tx)
+          throw done
+        },
+        { isolationLevel: 'RepeatableRead', timeout: 20_000 },
+      )
+      .catch((error: unknown) => {
+        if (error !== done) throw error
+      })
+  }
+
   async function cleanup() {
     const users = await db.user.findMany({
       where: { clerkId: { startsWith: prefix } },
@@ -138,13 +154,20 @@ export function createRepositoryFixtures(name: string) {
       ...(await db.listing.findMany({ where: ownedByTest, select: { id: true } })),
       ...(await db.pcListing.findMany({ where: ownedByTest, select: { id: true } })),
     ]
+    const reportIds = reports.map((report) => report.id)
+    const comments = [
+      ...(await db.comment.findMany({
+        where: { listingId: { in: reportIds } },
+        select: { id: true },
+      })),
+      ...(await db.pcListingComment.findMany({
+        where: { pcListingId: { in: reportIds } },
+        select: { id: true },
+      })),
+    ]
+    const subjectIds = [...reportIds, ...comments.map((comment) => comment.id)]
     await db.notificationEvent.deleteMany({
-      where: {
-        OR: [
-          { actorId: { in: userIds } },
-          { subjectId: { in: reports.map((report) => report.id) } },
-        ],
-      },
+      where: { OR: [{ actorId: { in: userIds } }, { subjectId: { in: subjectIds } }] },
     })
     await db.listing.deleteMany({ where: ownedByTest })
     await db.pcListing.deleteMany({ where: ownedByTest })
@@ -177,6 +200,7 @@ export function createRepositoryFixtures(name: string) {
     createPcListing,
     createComment,
     createPcComment,
+    rollback,
     cleanup,
   }
 }

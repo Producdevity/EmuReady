@@ -124,7 +124,7 @@ afterAll(async () => {
 })
 
 describe('game page Handheld Reports', () => {
-  it('shows only approved reports, even to their author', async () => {
+  it('shows only approved reports, even to moderators', async () => {
     const result = await repository.handheldPage({
       filters: noHandheldFilters(),
       viewer: moderator,

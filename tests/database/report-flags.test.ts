@@ -254,7 +254,8 @@ describe.each(kinds)('$kind report flags', (kind) => {
     const [author, reporter] = await Promise.all([fixtures.createUser(), fixtures.createUser()])
     const reportId = await kind.createReport(author.id, ApprovalStatus.PENDING)
 
-    await expect(kind.flag(reporter, reportId)).resolves.toBeDefined()
+    await kind.flag(reporter, reportId)
+    await expect(kind.flag(reporter, reportId)).rejects.toMatchObject({ code: 'CONFLICT' })
   })
 
   it('refuses a flag on someone else’s rejected report it cannot open', async () => {

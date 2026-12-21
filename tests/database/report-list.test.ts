@@ -40,39 +40,72 @@ afterAll(async () => {
 const kinds = [
   {
     kind: 'handheld',
-    createHardware: async () => (await fixtures.createDevice()).id,
-    createReport: async (hardwareId: string, authorId: string, status: ApprovalStatus) => {
-      const game = await fixtures.createGame()
+    createHardware: async () => {
+      const device = await fixtures.createDevice()
+      const brand = await db.deviceBrand.findUniqueOrThrow({ where: { id: device.brandId } })
+      return { id: device.id, names: [device.modelName, brand.name] }
+    },
+    createReport: async (
+      hardwareId: string,
+      authorId: string,
+      status: ApprovalStatus,
+      words: { title?: string; notes?: string } = {},
+    ) => {
+      const game = await fixtures.createGame(words.title ? { title: words.title } : {})
       const report = await fixtures.createListing(
         catalog,
         { gameId: game.id, deviceId: hardwareId },
-        { authorId, status },
+        { authorId, status, notes: words.notes },
       )
       return report.id
     },
-    listIds: async (user: User, permissions: string[], hardwareId: string) => {
+    setSuccessRate: (id: string, successRate: number) =>
+      db.listing.update({ where: { id }, data: { successRate } }),
+    sortByVerified: async (user: User, hardwareId: string, sortDirection: 'asc' | 'desc') => {
+      const page = await listingsRouter
+        .createCaller(context(user))
+        .get({ deviceIds: [hardwareId], sortField: 'successRate', sortDirection })
+      return page.listings.map((report) => report.id)
+    },
+    listIds: async (user: User, permissions: string[], hardwareId: string, search?: string) => {
       const page = await listingsRouter
         .createCaller(context(user, permissions))
-        .get({ deviceIds: [hardwareId], limit: 50 })
+        .get({ deviceIds: [hardwareId], limit: 50, searchTerm: search })
       return page.listings.map((report) => report.id)
     },
   },
   {
     kind: 'pc',
-    createHardware: async () => (await fixtures.createCpu()).id,
-    createReport: async (hardwareId: string, authorId: string, status: ApprovalStatus) => {
-      const game = await fixtures.createGame()
+    createHardware: async () => {
+      const cpu = await fixtures.createCpu()
+      return { id: cpu.id, names: [cpu.modelName] }
+    },
+    createReport: async (
+      hardwareId: string,
+      authorId: string,
+      status: ApprovalStatus,
+      words: { title?: string; notes?: string } = {},
+    ) => {
+      const game = await fixtures.createGame(words.title ? { title: words.title } : {})
       const report = await fixtures.createPcListing(
         catalog,
         { gameId: game.id, cpuId: hardwareId },
-        { authorId, status },
+        { authorId, status, notes: words.notes },
       )
       return report.id
     },
-    listIds: async (user: User, permissions: string[], hardwareId: string) => {
+    setSuccessRate: (id: string, successRate: number) =>
+      db.pcListing.update({ where: { id }, data: { successRate } }),
+    sortByVerified: async (user: User, hardwareId: string, sortDirection: 'asc' | 'desc') => {
+      const page = await pcListingsRouter
+        .createCaller(context(user))
+        .get({ cpuIds: [hardwareId], sortField: 'successRate', sortDirection })
+      return page.pcListings.map((report) => report.id)
+    },
+    listIds: async (user: User, permissions: string[], hardwareId: string, search?: string) => {
       const page = await pcListingsRouter
         .createCaller(context(user, permissions))
-        .get({ cpuIds: [hardwareId], limit: 50 })
+        .get({ cpuIds: [hardwareId], limit: 50, searchTerm: search })
       return page.pcListings.map((report) => report.id)
     },
   },
@@ -81,7 +114,7 @@ const kinds = [
 describe.each(kinds)('$kind report list', (kind) => {
   async function catalogOfReports() {
     const [author, bannedAuthor] = await Promise.all([fixtures.createUser(), fixtures.createUser()])
-    const hardwareId = await kind.createHardware()
+    const { id: hardwareId } = await kind.createHardware()
     const [approved, pending, banned] = await Promise.all([
       kind.createReport(hardwareId, author.id, ApprovalStatus.APPROVED),
       kind.createReport(hardwareId, author.id, ApprovalStatus.PENDING),
@@ -107,5 +140,36 @@ describe.each(kinds)('$kind report list', (kind) => {
     const ids = await kind.listIds(approver, [PERMISSIONS.APPROVE_LISTINGS], reports.hardwareId)
 
     expect(ids).toEqual(expect.arrayContaining([reports.approved, reports.pending, reports.banned]))
+  })
+
+  it('sorts by success rate in both directions', async () => {
+    const member = await fixtures.createUser()
+    const { id: hardwareId } = await kind.createHardware()
+    const ids: string[] = []
+    for (const successRate of [0.5, 0.9, 0.1]) {
+      const id = await kind.createReport(hardwareId, member.id, ApprovalStatus.APPROVED)
+      await kind.setSuccessRate(id, successRate)
+      ids.push(id)
+    }
+    const [middle, best, worst] = ids
+
+    expect(await kind.sortByVerified(member, hardwareId, 'asc')).toEqual([worst, middle, best])
+    expect(await kind.sortByVerified(member, hardwareId, 'desc')).toEqual([best, middle, worst])
+  })
+
+  it('finds a report only when every word matches its game, emulator, notes or hardware', async () => {
+    const member = await fixtures.createUser()
+    const hardware = await kind.createHardware()
+    const report = await kind.createReport(hardware.id, member.id, ApprovalStatus.APPROVED, {
+      title: 'Metroid Prime',
+      notes: 'Stable frames',
+    })
+    const search = (words: string) => kind.listIds(member, [], hardware.id, words)
+
+    for (const name of [catalog.emulator.name, 'STABLE', ...hardware.names]) {
+      expect(await search(`  metroid   ${name} `)).toEqual([report])
+    }
+    expect(await search('metroid halo')).toEqual([])
+    expect(await search('   ')).toEqual([report])
   })
 })
