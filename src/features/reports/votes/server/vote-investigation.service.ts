@@ -3,7 +3,7 @@ import {
   type GetUserVotesInput,
   type GetVotesOnAuthorListingsInput,
 } from '@/schemas/voteInvestigation'
-import { paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { type PrismaClient } from '@orm/client'
 
 interface UnifiedVote {
@@ -50,9 +50,8 @@ export interface VotePatternAnalysis {
 }
 
 export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInput) {
-  const { userId, page, limit, voteType, listingType, sortField, sortDirection, includeNullified } =
-    params
-  const offset = (page - 1) * limit
+  const { userId, voteType, listingType, sortField, sortDirection, includeNullified } = params
+  const pagination = resolvePagination(params)
 
   const valueFilter = voteType === 'up' ? true : voteType === 'down' ? false : undefined
   const nullifiedFilter = includeNullified ? {} : { nullifiedAt: null }
@@ -88,8 +87,8 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
             : sortField === 'listingTitle'
               ? { listing: { game: { title: sortDirection } } }
               : { createdAt: sortDirection },
-        skip: listingType === 'handheld' ? offset : undefined,
-        take: listingType === 'handheld' ? limit : undefined,
+        skip: listingType === 'handheld' ? pagination.skip : undefined,
+        take: listingType === 'handheld' ? pagination.take : undefined,
       }),
     ])
 
@@ -136,8 +135,8 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
             : sortField === 'listingTitle'
               ? { pcListing: { game: { title: sortDirection } } }
               : { createdAt: sortDirection },
-        skip: listingType === 'pc' ? offset : undefined,
-        take: listingType === 'pc' ? limit : undefined,
+        skip: listingType === 'pc' ? pagination.skip : undefined,
+        take: listingType === 'pc' ? pagination.take : undefined,
       }),
     ])
 
@@ -175,11 +174,14 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
         ? totalHandheld
         : totalPc
 
-  const paginatedResults = listingType === 'all' ? results.slice(offset, offset + limit) : results
+  const paginatedResults =
+    listingType === 'all'
+      ? results.slice(pagination.skip, pagination.skip + pagination.take)
+      : results
 
   return {
     items: paginatedResults,
-    pagination: paginate({ total, page, limit }),
+    pagination: paginationResult(total, pagination),
   }
 }
 
@@ -187,8 +189,8 @@ export async function getVotesOnAuthorListings(
   prisma: PrismaClient,
   params: GetVotesOnAuthorListingsInput,
 ) {
-  const { authorId, voterId, page, limit } = params
-  const offset = (page - 1) * limit
+  const { authorId, voterId } = params
+  const pagination = resolvePagination(params)
 
   const voterFilter = voterId ? { userId: voterId } : {}
 
@@ -293,11 +295,11 @@ export async function getVotesOnAuthorListings(
 
   const allVoters = [...voterMap.values()].sort((a, b) => b.downvotes - a.downvotes)
   const total = allVoters.length
-  const paginatedVoters = allVoters.slice(offset, offset + limit)
+  const paginatedVoters = allVoters.slice(pagination.skip, pagination.skip + pagination.take)
 
   return {
     items: paginatedVoters,
-    pagination: paginate({ total, page, limit }),
+    pagination: paginationResult(total, pagination),
   }
 }
 

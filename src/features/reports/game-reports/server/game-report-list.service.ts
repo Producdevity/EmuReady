@@ -6,7 +6,7 @@ import {
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
-import { paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { brandedName } from '@/utils/hardware-label'
 import { GameReportListRepository } from './game-report-list.repository'
 import {
@@ -38,18 +38,19 @@ export class GameReportListService {
     input: z.output<typeof GetGameHandheldReportsSchema>,
     session: ListViewer,
   ): Promise<z.output<typeof GameHandheldReportsPageSchema>> {
+    const pagination = resolvePagination(input)
     const viewer = await this.viewer(session)
     const page = await this.repository.handheldPage({
       filters: input,
       viewer,
       sort: input.sort,
-      skip: (input.page - 1) * input.limit,
-      take: input.limit,
+      skip: pagination.skip,
+      take: pagination.take,
     })
     const context = await this.rowContext(page.records, viewer)
     return {
       items: page.records.map((record) => mapHandheldReport(record, context)),
-      pagination: paginate({ total: page.total, page: input.page, limit: input.limit }),
+      pagination: paginationResult(page.total, pagination),
     }
   }
 
@@ -57,18 +58,19 @@ export class GameReportListService {
     input: z.output<typeof GetGamePcReportsSchema>,
     session: ListViewer,
   ): Promise<z.output<typeof GamePcReportsPageSchema>> {
+    const pagination = resolvePagination(input)
     const viewer = await this.viewer(session)
     const page = await this.repository.pcPage({
       filters: input,
       viewer,
       sort: input.sort,
-      skip: (input.page - 1) * input.limit,
-      take: input.limit,
+      skip: pagination.skip,
+      take: pagination.take,
     })
     const context = await this.rowContext(page.records, viewer)
     return {
       items: page.records.map((record) => mapPcReport(record, context)),
-      pagination: paginate({ total: page.total, page: input.page, limit: input.limit }),
+      pagination: paginationResult(page.total, pagination),
     }
   }
 

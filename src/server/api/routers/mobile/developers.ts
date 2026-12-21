@@ -18,7 +18,7 @@ import {
   mobileProtectedProcedure,
 } from '@/server/api/mobileContext'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
-import { paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 
 export const mobileDevelopersRouter = createMobileTRPCRouter({
   getMyVerifiedEmulators: mobileDeveloperProcedure.query(({ ctx }) =>
@@ -66,11 +66,13 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
   getMyVerifications: mobileDeveloperProcedure
     .input(GetMyVerificationsSchema)
     .query(async ({ ctx, input }) => {
-      const limit = input?.limit ?? 20
-      const page = input?.page ?? 1
+      const pagination = resolvePagination(input, 20)
       const { verifications, total } = await new DeveloperVerificationRepository(
         ctx.prisma,
-      ).handheldVerificationsBy(ctx.session.user.id, { skip: (page - 1) * limit, take: limit })
-      return { verifications, pagination: paginate({ total, page, limit }) }
+      ).handheldVerificationsBy(ctx.session.user.id, {
+        skip: pagination.skip,
+        take: pagination.take,
+      })
+      return { verifications, pagination: paginationResult(total, pagination) }
     }),
 })

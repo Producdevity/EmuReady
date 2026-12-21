@@ -14,7 +14,7 @@ export class SystemsRepository extends BaseRepository {
     withApprovedGames: {
       games: {
         where: { status: ApprovalStatus.APPROVED },
-        orderBy: { title: 'asc' as const },
+        orderBy: { title: Prisma.SortOrder.asc },
         select: {
           id: true,
           title: true,
@@ -142,6 +142,14 @@ export class SystemsRepository extends BaseRepository {
 
   async byKey(key: string): Promise<System | null> {
     return this.prisma.system.findFirst({ where: { key } })
+  }
+
+  async findExistingIds(ids: string[]): Promise<string[]> {
+    const systems = await this.prisma.system.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    })
+    return systems.map((system) => system.id)
   }
 
   async existsByName(name: string, excludeId?: string): Promise<boolean> {

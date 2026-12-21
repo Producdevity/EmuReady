@@ -23,11 +23,9 @@ vi.mock('@/server/db', () => ({
 }))
 
 vi.mock('@/server/services/api-access.service', () => ({
-  ApiAccessService: vi.fn().mockImplementation(function MockApiAccessService() {
-    return {
-      authorize: authorizeApiKeyMock,
-      consumeRequest: consumeRequestMock,
-    }
+  createApiAccessService: () => ({
+    authorize: authorizeApiKeyMock,
+    consumeRequest: consumeRequestMock,
   }),
 }))
 

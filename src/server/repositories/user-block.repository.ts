@@ -1,6 +1,6 @@
 import { AppError, ResourceError } from '@/lib/errors'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
-import { calculateOffset, paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { blockBetweenWhere } from '@/server/utils/user-block-filters'
 import { ROLE_HIERARCHY, roleIncludesRole } from '@/utils/permission-system'
@@ -140,19 +140,20 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
         ? { blocked: { name: { contains: query.search, mode: Prisma.QueryMode.insensitive } } }
         : {}),
     }
+    const pagination = resolvePagination({ page: query.page, limit: query.limit })
     const [rows, total] = await Promise.all([
       this.prisma.userBlock.findMany({
         where,
         select: BLOCK_ROW_SELECT,
         orderBy: [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }],
-        skip: calculateOffset({ page: query.page }, query.limit),
-        take: query.limit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.userBlock.count({ where }),
     ])
     return {
       items: rows.map((row) => ({ id: row.id, createdAt: row.createdAt, receiver: row.blocked })),
-      pagination: paginate({ total, page: query.page, limit: query.limit }),
+      pagination: paginationResult(total, pagination),
     }
   }
 

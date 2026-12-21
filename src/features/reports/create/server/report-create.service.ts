@@ -1,5 +1,5 @@
 import { refreshReportCaches } from '@/features/reports/server/report-caches'
-import { checkSpamContent } from '@/server/utils/spam-check'
+import { SpamCheckService } from '@/server/utils/spam-check'
 import { type PrismaClient } from '@orm/client'
 import { ReportCreateRepository, type CreateReportInput } from './report-create.repository'
 
@@ -10,14 +10,13 @@ interface SpamChallenge {
 
 class ReportCreateService {
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly spam: SpamCheckService,
     private readonly repository: ReportCreateRepository,
   ) {}
 
   async create(input: CreateReportInput, spamChallenge?: SpamChallenge) {
     const authorId = input.author.id
-    await checkSpamContent({
-      prisma: this.prisma,
+    await this.spam.check({
       userId: authorId,
       content: input.report.notes ?? '',
       entityType: input.reportType === 'handheld' ? 'listing' : 'pcListing',
@@ -33,5 +32,5 @@ class ReportCreateService {
 }
 
 export function createReportCreateService(prisma: PrismaClient) {
-  return new ReportCreateService(prisma, new ReportCreateRepository(prisma))
+  return new ReportCreateService(new SpamCheckService(prisma), new ReportCreateRepository(prisma))
 }

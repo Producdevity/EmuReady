@@ -7,12 +7,9 @@ import {
   REPORT_PERFORMANCE_SELECT,
 } from '@/features/reports/server/persistence/report.prisma'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
+import { activeBanWhere } from '@/server/persistence/user-bans.prisma'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { type Prisma } from '@orm/client'
-
-function activeBanWhere(): Prisma.UserBanWhereInput {
-  return { isActive: true, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] }
-}
 
 const PC_HARDWARE_FIELDS = {
   cpuId: true,

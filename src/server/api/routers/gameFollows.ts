@@ -1,4 +1,3 @@
-import { AppError } from '@/lib/errors'
 import {
   BulkGameFollowStatusesOutputSchema,
   FollowedGamesOutputSchema,
@@ -12,12 +11,12 @@ import {
   UnfollowGameSchema,
 } from '@/schemas/gameFollow'
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
+import { assertNotShadowBanned } from '@/server/policies/shadow-ban.policy'
 import { GameFollowRepository } from '@/server/repositories/game-follow.repository'
-import { isUserBanned } from '@/server/utils/query-builders'
 
 export const gameFollowsRouter = createTRPCRouter({
   follow: protectedProcedure.input(FollowGameSchema).mutation(async ({ ctx, input }) => {
-    if (await isUserBanned(ctx.prisma, ctx.session.user.id)) return AppError.shadowBanned()
+    await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
     const repo = new GameFollowRepository(ctx.prisma)
     await repo.follow(ctx.session.user.id, input.gameId)
     return { success: true }

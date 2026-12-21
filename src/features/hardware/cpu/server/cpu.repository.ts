@@ -72,8 +72,8 @@ export class CpuRepository extends PrismaWriteRepository<CpuWriteContext> {
         where: query.where,
         select: CPU_DETAIL_SELECT,
         orderBy: query.orderBy,
-        take: query.pagination.limit,
-        skip: query.pagination.offset,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
       }),
       this.prisma.cpu.count({ where: query.where }),
     ])
@@ -92,8 +92,8 @@ export class CpuRepository extends PrismaWriteRepository<CpuWriteContext> {
         where: query.where,
         select: CPU_MOBILE_LIST_SELECT,
         orderBy: query.orderBy,
-        take: query.pagination.limit,
-        skip: query.pagination.offset,
+        skip: query.pagination.skip,
+        take: query.pagination.take,
       }),
       this.prisma.cpu.count({ where: query.where }),
     ])

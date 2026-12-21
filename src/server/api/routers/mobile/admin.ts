@@ -1,3 +1,4 @@
+import { createGameCatalogService } from '@/features/games/catalog/server/game-catalog.service'
 import { createGameModerationService } from '@/features/games/moderation/server/game-moderation.service'
 import { createReportApprovalService } from '@/features/reports/approval/server/report-approval.service'
 import { ReportReviewRepository } from '@/features/reports/approval/server/report-review.repository'
@@ -10,7 +11,6 @@ import {
   HandheldFlagPageSchema,
 } from '@/features/reports/flag/shared/report-flag.schemas'
 import { UserRepository } from '@/features/users/server/user.repository'
-import { ResourceError, AppError } from '@/lib/errors'
 import {
   MobileAdminApproveGameSchema,
   MobileAdminApproveListingSchema,
@@ -25,6 +25,8 @@ import {
   MobileAdminStatsSchema,
   MobileAdminUpdateReportStatusSchema,
   MobileAdminUpdateUserBanSchema,
+  MobileUserBanPageSchema,
+  MobileUserBanSchema,
 } from '@/schemas/mobile'
 import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
 import {
@@ -37,13 +39,8 @@ import {
 } from '@/server/api/mobileContext'
 import { reportFlags } from '@/server/api/reports-composition'
 import { createActorFromSession } from '@/server/auth/actor'
-import { recordUserBanned } from '@/server/notifications/events/user-events'
-import { GamesRepository } from '@/server/repositories/games.repository'
-import { logAudit } from '@/server/services/audit.service'
-import { paginate } from '@/server/utils/pagination'
-import { buildSearchFilter } from '@/server/utils/query-builders'
-import { canBanUser } from '@/utils/permission-system'
-import { ApprovalStatus, type Prisma, AuditAction, AuditEntityType } from '@orm/client'
+import { createUserBanService } from '@/server/services/user-ban.service'
+import { ApprovalStatus } from '@orm/client'
 
 export const mobileAdminRouter = createMobileTRPCRouter({
   getStats: mobileViewStatisticsProcedure
@@ -52,7 +49,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
     .query(async ({ ctx }) => {
       const [listings, games, reports, users] = await Promise.all([
         cachedReportStats(new ReportReviewRepository(ctx.prisma), 'handheld'),
-        new GamesRepository(ctx.prisma).stats(),
+        createGameCatalogService(ctx.prisma).stats(),
         reportFlags(ctx.prisma, 'handheld').stats(),
         new UserRepository(ctx.prisma).statistics(),
       ])
@@ -110,49 +107,10 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }),
     ),
 
-  /**
-   * Get pending games for approval
-   */
   getPendingGames: mobileApproveGamesProcedure
     .input(MobileAdminGetPendingGamesSchema)
-    .query(async ({ ctx, input }) => {
-      const { search, page = 1, limit = 20 } = input ?? {}
-      const skip = (page - 1) * limit
+    .query(({ ctx, input }) => createGameModerationService(ctx.prisma).reviewQueue(input)),
 
-      const where: Prisma.GameWhereInput = { status: ApprovalStatus.PENDING }
-
-      const searchConditions = buildSearchFilter(search, ['title', 'system.name'])
-      if (searchConditions) where.OR = searchConditions
-
-      const [total, games] = await Promise.all([
-        ctx.prisma.game.count({ where }),
-        ctx.prisma.game.findMany({
-          where,
-          select: {
-            id: true,
-            title: true,
-            imageUrl: true,
-            isErotic: true,
-            status: true,
-            submittedAt: true,
-            system: { select: { id: true, name: true } },
-            submitter: { select: { id: true, name: true } },
-          },
-          orderBy: { submittedAt: 'desc' },
-          skip,
-          take: limit,
-        }),
-      ])
-
-      return {
-        games,
-        pagination: paginate({ total, page, limit }),
-      }
-    }),
-
-  /**
-   * Approve a game
-   */
   approveGame: mobileApproveGamesProcedure
     .input(MobileAdminApproveGameSchema)
     .mutation(({ ctx, input }) =>
@@ -162,9 +120,6 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }),
     ),
 
-  /**
-   * Reject a game
-   */
   rejectGame: mobileApproveGamesProcedure
     .input(MobileAdminRejectGameSchema)
     .mutation(({ ctx, input }) =>
@@ -196,153 +151,37 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       ),
     ),
 
-  /**
-   * Get user bans
-   */
   getUserBans: mobileManageUsersProcedure
     .input(MobileAdminGetUserBansSchema)
-    .query(async ({ ctx, input }) => {
-      const { isActive, page = 1, limit = 20 } = input ?? {}
-      const skip = (page - 1) * limit
+    .output(MobileUserBanPageSchema)
+    .query(({ ctx, input }) => createUserBanService(ctx.prisma).list(input)),
 
-      const where: Prisma.UserBanWhereInput = {
-        ...(isActive !== undefined && { isActive }),
-      }
-
-      const [total, bans] = await Promise.all([
-        ctx.prisma.userBan.count({ where }),
-        ctx.prisma.userBan.findMany({
-          where,
-          include: {
-            user: { select: { id: true, name: true, email: true } },
-            bannedBy: { select: { id: true, name: true } },
-          },
-          orderBy: { createdAt: 'desc' },
-          skip,
-          take: limit,
-        }),
-      ])
-
-      return {
-        bans,
-        pagination: paginate({ total: total, page, limit: limit }),
-      }
-    }),
-
-  /**
-   * Create a user ban
-   */
   createUserBan: mobileManageUsersProcedure
     .input(MobileAdminCreateUserBanSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { userId, reason, expiresAt } = input
-      const adminUserId = ctx.session.user.id
-
-      const user = await ctx.prisma.user.findUnique({
-        where: { id: userId },
-        select: { id: true },
-      })
-
-      if (!user) return ResourceError.user.notFound()
-
-      const existingBan = await ctx.prisma.userBan.findFirst({
-        where: {
-          userId,
-          isActive: true,
-          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+    .output(MobileUserBanSchema)
+    .mutation(({ ctx, input }) =>
+      createUserBanService(ctx.prisma).create(
+        {
+          userId: input.userId,
+          reason: input.reason,
+          expiresAt: input.expiresAt ? new Date(input.expiresAt) : undefined,
+          nullifyVotes: false,
         },
-      })
+        { actor: ctx.session.user, headers: ctx.headers },
+      ),
+    ),
 
-      if (existingBan) return ResourceError.userBan.alreadyBanned()
-
-      const target = await ctx.prisma.user.findUnique({
-        where: { id: userId },
-        select: { role: true },
-      })
-      if (!target) return ResourceError.user.notFound()
-      if (!canBanUser(ctx.session.user.role, target.role)) {
-        return ResourceError.userBan.cannotBanHigherRole()
-      }
-
-      if (expiresAt && new Date(expiresAt) <= new Date()) {
-        return AppError.badRequest('Expiration date must be in the future')
-      }
-
-      const created = await ctx.prisma.$transaction(async (tx) => {
-        const ban = await tx.userBan.create({
-          data: {
-            userId,
-            reason,
-            bannedById: adminUserId,
-            expiresAt: expiresAt ? new Date(expiresAt) : null,
-            isActive: true,
-          },
-          include: {
-            user: { select: { id: true, name: true, email: true } },
-            bannedBy: { select: { id: true, name: true } },
-          },
-        })
-        await recordUserBanned(tx, { userId, actorId: adminUserId, expiresAt: ban.expiresAt })
-        return ban
-      })
-      void logAudit(ctx.prisma, {
-        actorId: adminUserId,
-        action: AuditAction.BAN,
-        entityType: AuditEntityType.USER_BAN,
-        entityId: created.id,
-        targetUserId: userId,
-        metadata: { reason, expiresAt },
-        headers: ctx.headers,
-      })
-      return created
-    }),
-
-  /**
-   * Update a user ban
-   */
   updateUserBan: mobileManageUsersProcedure
     .input(MobileAdminUpdateUserBanSchema)
-    .mutation(async ({ ctx, input }) => {
-      const { banId, isActive, expiresAt } = input
-
-      const ban = await ctx.prisma.userBan.findUnique({
-        where: { id: banId },
-        include: { user: { select: { role: true } } },
-      })
-
-      if (!ban) return ResourceError.userBan.notFound()
-
-      if (!canBanUser(ctx.session.user.role, ban.user.role)) {
-        return ResourceError.userBan.insufficientPermissions()
-      }
-
-      if (typeof isActive !== 'undefined') {
-        return AppError.operationNotAllowed('Use lift endpoint to change ban status')
-      }
-
-      if (expiresAt && new Date(expiresAt) <= new Date()) {
-        return AppError.badRequest('Expiration date must be in the future')
-      }
-
-      const updated = await ctx.prisma.userBan.update({
-        where: { id: banId },
-        data: {
-          expiresAt: expiresAt ? new Date(expiresAt) : undefined,
+    .output(MobileUserBanSchema)
+    .mutation(({ ctx, input }) =>
+      createUserBanService(ctx.prisma).update(
+        {
+          id: input.banId,
+          isActive: input.isActive,
+          expiresAt: input.expiresAt ? new Date(input.expiresAt) : undefined,
         },
-        include: {
-          user: { select: { id: true, name: true, email: true } },
-          bannedBy: { select: { id: true, name: true } },
-        },
-      })
-      void logAudit(ctx.prisma, {
-        actorId: ctx.session.user.id,
-        action: AuditAction.UPDATE,
-        entityType: AuditEntityType.USER_BAN,
-        entityId: banId,
-        targetUserId: updated.user.id,
-        metadata: { fieldsUpdated: ['expiresAt'] },
-        headers: ctx.headers,
-      })
-      return updated
-    }),
+        { actor: ctx.session.user, headers: ctx.headers },
+      ),
+    ),
 })

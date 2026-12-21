@@ -684,6 +684,29 @@ export const MobileAdminUpdateUserBanSchema = z.object({
   expiresAt: z.iso.datetime().optional(),
 })
 
+export const MobileUserBanSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  bannedById: z.string().nullable(),
+  reason: z.string(),
+  notes: z.string().nullable(),
+  isActive: z.boolean(),
+  bannedAt: z.date(),
+  expiresAt: z.date().nullable(),
+  unbannedAt: z.date().nullable(),
+  unbannedById: z.string().nullable(),
+  votesNullified: z.boolean(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+  user: z.object({ id: z.string(), name: z.string().nullable(), email: z.string() }),
+  bannedBy: z.object({ id: z.string(), name: z.string().nullable() }).nullable(),
+})
+
+export const MobileUserBanPageSchema = z.object({
+  bans: z.array(MobileUserBanSchema),
+  pagination: PaginationResultSchema,
+})
+
 export const GetDeviceCompatibilitySchema = z
   .object({
     deviceId: z.uuid().optional().describe('Device UUID to fetch compatibility data for'),

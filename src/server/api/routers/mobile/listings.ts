@@ -57,10 +57,10 @@ import {
   reportLists,
   reportVotes,
 } from '@/server/api/reports-composition'
-import { ApprovalStatus, type PrismaClient } from '@orm/client'
+import { ApprovalStatus } from '@orm/client'
 
 function approvedReportsPage(
-  ctx: { prisma: PrismaClient; session: Parameters<typeof reportViewer>[0] },
+  ctx: { prisma: Parameters<typeof reportLists>[0]; session: Parameters<typeof reportViewer>[0] },
   input: GetListingsInput,
 ) {
   return reportLists(ctx.prisma).handheldDetailPage(
@@ -81,7 +81,7 @@ function approvedReportsPage(
 }
 
 function reportForApp(
-  ctx: { prisma: PrismaClient; session: Parameters<typeof reportViewer>[0] },
+  ctx: { prisma: Parameters<typeof reportLists>[0]; session: Parameters<typeof reportViewer>[0] },
   id: string,
 ) {
   return reportDetails(ctx.prisma).handheld(id, reportViewer(ctx.session))
@@ -93,9 +93,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   driverVersions: mobilePublicProcedure.output(DriverVersionsSchema).query(getDriverVersions),
 
-  /**
-   * Get listings with pagination and filtering
-   */
   get: mobilePublicProcedure
     .input(GetListingsSchema)
     .output(MobileHandheldReportsPageSchema)
@@ -109,9 +106,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .output(MobileHandheldReportsPageSchema)
     .query(({ ctx, input }) => approvedReportsPage(ctx, input)),
 
-  /**
-   * Get featured listings
-   */
   featured: mobilePublicProcedure
     .output(FeaturedHandheldReportsSchema)
     .query(({ ctx }) => reportLists(ctx.prisma).bestRated(reportViewer(ctx.session), 10)),
@@ -140,17 +134,11 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       createGameReportsService(ctx.prisma).page(input, reportViewer(ctx.session)),
     ),
 
-  /**
-   * Get listing by ID
-   */
   byId: mobilePublicProcedure
     .input(GetListingByIdSchema)
     .output(HandheldReportDetailSchema)
     .query(({ ctx, input }) => reportForApp(ctx, input.id)),
 
-  /**
-   * Get user listings
-   */
   byUser: mobileProtectedProcedure
     .input(GetUserListingsSchema)
     .output(MobileHandheldReportsPageSchema)
@@ -161,9 +149,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       ),
     ),
 
-  /**
-   * Create a new listing
-   */
   create: mobileCreateListingProcedure
     .input(CreateListingSchema)
     .output(HandheldReportDetailSchema)
@@ -214,9 +199,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       ),
     ),
 
-  /**
-   * Get user's vote on a listing
-   */
   userVote: mobileProtectedProcedure
     .input(GetUserVoteSchema)
     .output(ReportVoteResultSchema.shape.userVote)
@@ -234,9 +216,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       handheldReportComments(ctx.prisma).flatThread(input.listingId, reportViewer(ctx.session)),
     ),
 
-  /**
-   * Create a comment
-   */
   createComment: mobileProtectedProcedure
     .input(CreateHandheldCommentSchema)
     .output(MobileListingCommentSchema)
@@ -251,9 +230,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       }),
     ),
 
-  /**
-   * Update a comment
-   */
   updateComment: mobileProtectedProcedure
     .input(EditReportCommentSchema)
     .output(MobileListingCommentSchema)
@@ -261,9 +237,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
       handheldReportComments(ctx.prisma).edit({ ...input, actor: ctx.session.user }),
     ),
 
-  /**
-   * Delete a comment
-   */
   deleteComment: mobileProtectedProcedure
     .input(ReportCommentIdSchema)
     .output(DeletedCommentSchema)
@@ -289,9 +262,6 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .output(CommentVoteResultSchema)
     .mutation(({ ctx, input }) => handheldReportComments(ctx.prisma).vote(input, ctx.session.user)),
 
-  /**
-   * Get user votes for multiple comments
-   */
   getUserCommentVotes: mobileProtectedProcedure
     .input(GetUserVotesSchema)
     .output(CommentVotesSchema)

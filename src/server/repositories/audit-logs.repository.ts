@@ -1,4 +1,8 @@
-import { paginate, calculateOffset, buildSearchConditions } from '@/server/utils/pagination'
+import {
+  buildSearchConditions,
+  paginationResult,
+  resolvePagination,
+} from '@/server/utils/pagination'
 import { ms } from '@/utils/time'
 import { BaseRepository } from './base.repository'
 import type { Prisma, AuditAction, AuditEntityType } from '@orm/client'
@@ -71,8 +75,6 @@ export class AuditLogsRepository extends BaseRepository {
     sortDirection?: 'asc' | 'desc'
   }) {
     const {
-      page = 1,
-      limit = 50,
       search,
       action,
       entityType,
@@ -84,7 +86,7 @@ export class AuditLogsRepository extends BaseRepository {
       sortDirection = 'desc',
     } = params
 
-    const actualOffset = calculateOffset({ page }, limit)
+    const pagination = resolvePagination({ page: params.page, limit: params.limit }, 50)
 
     const where: Prisma.AuditLogWhereInput = {}
 
@@ -117,8 +119,8 @@ export class AuditLogsRepository extends BaseRepository {
     const [logs, total] = await Promise.all([
       this.prisma.auditLog.findMany({
         where,
-        skip: actualOffset,
-        take: limit,
+        skip: pagination.skip,
+        take: pagination.take,
         orderBy: { [sortField]: sortDirection },
         include: AuditLogsRepository.includes.default,
       }),
@@ -127,7 +129,7 @@ export class AuditLogsRepository extends BaseRepository {
 
     return {
       logs,
-      pagination: paginate({ total, page, limit }),
+      pagination: paginationResult(total, pagination),
     }
   }
 

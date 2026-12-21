@@ -46,7 +46,11 @@ const database = vi.hoisted(() => ({
 }))
 const transaction = vi.hoisted(() => vi.fn())
 vi.mock('@/server/db', () => ({ prisma: { ...database, $transaction: transaction } }))
-vi.mock('@/server/utils/spam-check', () => ({ checkSpamContent: vi.fn() }))
+vi.mock('@/server/utils/spam-check', () => ({
+  SpamCheckService: class {
+    check = vi.fn()
+  },
+}))
 
 const id = '00000000-0000-4000-8000-000000000001'
 const context = {
@@ -245,12 +249,14 @@ describe('preserved stored integer contracts', () => {
     await categories.create({ emulatorId: id, name: 'Test' })
     expect(database.customFieldCategory.create).toHaveBeenCalledWith({
       data: { emulatorId: id, name: 'Test', displayOrder: 0 },
+      select: expect.any(Object),
     })
     database.customFieldCategory.findUnique.mockResolvedValue({ id, emulatorId: id })
     await categories.update({ id })
     expect(database.customFieldCategory.update).toHaveBeenCalledWith({
       where: { id },
       data: { name: undefined, displayOrder: undefined },
+      select: expect.any(Object),
     })
   })
 

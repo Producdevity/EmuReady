@@ -91,14 +91,11 @@ export const notificationsRouter = createTRPCRouter({
     .input(BulkUpdateNotificationPreferencesSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      const repo = new NotificationPreferencesRepository(ctx.prisma)
-      await Promise.all(
-        input.types.map((type) =>
-          repo.upsertPreference(ctx.session.user.id, canonicalNotificationType(type), {
-            inAppEnabled: input.inAppEnabled,
-            emailEnabled: input.emailEnabled,
-          }),
-        ),
+      const types = new Set(input.types.map(canonicalNotificationType))
+      await new NotificationPreferencesRepository(ctx.prisma).upsertPreferences(
+        ctx.session.user.id,
+        [...types],
+        { inAppEnabled: input.inAppEnabled, emailEnabled: input.emailEnabled },
       )
       return { success: true as const }
     }),

@@ -12,7 +12,7 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
-import { checkSpamContent } from '@/server/utils/spam-check'
+import { SpamCheckService } from '@/server/utils/spam-check'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { canDeleteComment, canEditComment } from '@/utils/permissions'
 import { AuditAction, type PrismaClient, Role } from '@orm/client'
@@ -62,7 +62,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
   constructor(
     private readonly store: ReportCommentStore<Comment>,
     private readonly blocks: ReportBlockGuard,
-    private readonly prisma: PrismaClient,
+    private readonly spam: SpamCheckService,
     private readonly developers: Pick<VerifiedDeveloperRepository, 'isVerified'>,
   ) {}
 
@@ -129,8 +129,7 @@ export class ReportCommentService<Comment extends ThreadComment> {
     }
 
     await this.blocks.assertCanInteract(userId, [report.authorId, ...replyChainAuthorIds])
-    await checkSpamContent({
-      prisma: this.prisma,
+    await this.spam.check({
       userId,
       content: input.content,
       entityType: this.store.spamEntityType,
@@ -322,8 +321,9 @@ export function createReportCommentService(
   reportType: ListingType,
   blocks: ReportBlockGuard,
 ) {
+  const spam = new SpamCheckService(prisma)
   const developers = new VerifiedDeveloperRepository(prisma)
   return reportType === 'handheld'
-    ? new ReportCommentService(new HandheldCommentStore(prisma), blocks, prisma, developers)
-    : new ReportCommentService(new PcCommentStore(prisma), blocks, prisma, developers)
+    ? new ReportCommentService(new HandheldCommentStore(prisma), blocks, spam, developers)
+    : new ReportCommentService(new PcCommentStore(prisma), blocks, spam, developers)
 }

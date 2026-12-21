@@ -1,54 +1,40 @@
-import { ResourceError } from '@/lib/errors'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
-import { canBanUser } from '@/utils/permission-system'
-import { BaseRepository } from './base.repository'
-import type { Prisma, Role, UserBan } from '@orm/client'
+import { TRPCError } from '@trpc/server'
+import { type z } from 'zod'
+import { AppError, ResourceError } from '@/lib/errors'
+import { type GetUserBansSchema } from '@/schemas/userBan'
+import {
+  type PrismaRepositoryClient,
+  PrismaWriteRepository,
+} from '@/server/persistence/prisma.repository'
+import {
+  AUTHOR_LISTING_REPORT_INCLUDE,
+  AUTHOR_PC_LISTING_REPORT_INCLUDE,
+  USER_BAN_REPORTS_LIMIT,
+} from '@/server/persistence/user-ban-reports.prisma'
+import {
+  activeBanWhere,
+  USER_BAN_DETAILS_INCLUDE,
+  userBansWhere,
+} from '@/server/persistence/user-bans.prisma'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
+import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
+import { Prisma } from '@orm/client'
 
-type BanWithDetails = UserBan & {
-  user: {
-    id: string
-    name: string | null
-    email: string
-    profileImage: string | null
-    role: Role
-    createdAt: Date
-  }
-  bannedBy: { id: string; name: string | null; email: string }
-  unbannedBy: { id: string; name: string | null; email: string } | null
+type WriteContext = 'create' | 'update' | 'lift'
+
+export function appendBanNote(notes: string | null, note: string) {
+  return notes ? `${notes}\n\n${note}` : note
 }
 
-type BanStatusDetailed = { isBanned: boolean; ban: BanWithDetails | null }
-type BanStatusBasic = { isBanned: boolean; ban: UserBan | null }
-
-export class UserBansRepository extends BaseRepository {
-  static readonly includes = {
-    default: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          profileImage: true,
-          role: true,
-          createdAt: true,
-        },
-      },
-      bannedBy: { select: { id: true, name: true, email: true } },
-      unbannedBy: { select: { id: true, name: true, email: true } },
-    } satisfies Prisma.UserBanInclude,
-
-    minimal: { bannedBy: { select: { name: true } } } satisfies Prisma.UserBanInclude,
-  } as const
+export class UserBansRepository extends PrismaWriteRepository<WriteContext> {
+  constructor(prisma: PrismaRepositoryClient) {
+    super(prisma)
+  }
 
   async stats() {
     const [total, active, expired, permanent, temporary] = await Promise.all([
       this.prisma.userBan.count(),
-      this.prisma.userBan.count({
-        where: {
-          isActive: true,
-          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-        },
-      }),
+      this.prisma.userBan.count({ where: activeBanWhere() }),
       this.prisma.userBan.count({ where: { isActive: true, expiresAt: { lt: new Date() } } }),
       this.prisma.userBan.count({ where: { isActive: true, expiresAt: null } }),
       this.prisma.userBan.count({ where: { isActive: true, expiresAt: { not: null } } }),
@@ -57,133 +43,19 @@ export class UserBansRepository extends BaseRepository {
     return { total, active, expired, permanent, temporary }
   }
 
-  async checkBanStatus(userId: string, includeDetails: true): Promise<BanStatusDetailed>
-  async checkBanStatus(userId: string, includeDetails?: false): Promise<BanStatusBasic>
-  async checkBanStatus(userId: string, includeDetails = false) {
-    const activeBanFilter = {
-      userId,
-      isActive: true,
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-    } satisfies Prisma.UserBanWhereInput
-
-    if (includeDetails) {
-      const ban = await this.prisma.userBan.findFirst({
-        where: activeBanFilter,
-        include: UserBansRepository.includes.default,
-      })
-      return { isBanned: !!ban, ban } as BanStatusDetailed
-    }
-
+  async status(userId: string) {
     const ban = await this.prisma.userBan.findFirst({
-      where: activeBanFilter,
+      where: { userId, ...activeBanWhere() },
+      include: USER_BAN_DETAILS_INCLUDE,
     })
-    return { isBanned: !!ban, ban } as BanStatusBasic
+    return { isBanned: ban !== null, ban }
   }
 
-  async create(data: {
-    userId: string
-    bannedById: string
-    reason: string
-    notes?: string | null
-    expiresAt?: Date | null
-  }) {
-    const [bannerRole, targetRole] = await Promise.all([
-      this.getUserRole(data.bannedById),
-      this.getUserRole(data.userId),
-    ])
-
-    if (!bannerRole || !targetRole) throw ResourceError.user.notFound()
-
-    if (!canBanUser(bannerRole, targetRole)) {
-      throw ResourceError.userBan.insufficientPermissions()
-    }
-
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.userBan.create({
-          data: { ...data, isActive: true },
-          include: UserBansRepository.includes.default,
-        }),
-      'UserBan',
-    )
+  byId(id: string) {
+    return this.prisma.userBan.findUnique({ where: { id }, include: USER_BAN_DETAILS_INCLUDE })
   }
 
-  async update(id: string, data: Prisma.UserBanUpdateInput) {
-    const ban = await this.byId(id)
-    if (!ban) throw ResourceError.userBan.notFound()
-
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.userBan.update({
-          where: { id },
-          data,
-          include: UserBansRepository.includes.default,
-        }),
-      'UserBan',
-    )
-  }
-
-  async lift(id: string, unbannedById: string, unbannedNotes?: string) {
-    const ban = await this.prisma.userBan.findUnique({
-      where: { id },
-      select: { notes: true },
-    })
-
-    if (!ban) throw ResourceError.userBan.notFound()
-
-    const { count } = await this.handleDatabaseOperation(
-      () =>
-        this.prisma.userBan.updateMany({
-          where: { id, isActive: true },
-          data: {
-            isActive: false,
-            unbannedById,
-            unbannedAt: new Date(),
-            notes: unbannedNotes
-              ? ban.notes
-                ? `${ban.notes}\n\nUnban notes: ${unbannedNotes}`
-                : `Unban notes: ${unbannedNotes}`
-              : ban.notes,
-          },
-        }),
-      'UserBan',
-    )
-    if (count === 0) return null
-
-    const lifted = await this.prisma.userBan.findUnique({
-      where: { id },
-      include: UserBansRepository.includes.default,
-    })
-    if (!lifted) throw ResourceError.userBan.notFound()
-    return lifted
-  }
-
-  // A ban that is not lifted keeps its nullified votes nullified, expired or not.
-  async hasOtherVoteNullifyingBan(userId: string, banId: string) {
-    const count = await this.prisma.userBan.count({
-      where: { userId, id: { not: banId }, isActive: true, votesNullified: true },
-    })
-    return count > 0
-  }
-
-  async delete(id: string) {
-    const ban = await this.byId(id)
-    if (!ban) throw ResourceError.userBan.notFound()
-
-    return this.handleDatabaseOperation(
-      () => this.prisma.userBan.delete({ where: { id } }),
-      'UserBan',
-    )
-  }
-
-  async byId(id: string, includeDetails = false) {
-    return this.prisma.userBan.findUnique({
-      where: { id },
-      include: includeDetails ? UserBansRepository.includes.default : undefined,
-    })
-  }
-
-  async getUserRole(userId: string): Promise<Role | null> {
+  async userRole(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { role: true },
@@ -191,64 +63,93 @@ export class UserBansRepository extends BaseRepository {
     return user?.role ?? null
   }
 
-  async listByUserId(userId: string) {
-    return this.prisma.userBan.findMany({
-      where: {
-        userId,
-        isActive: true,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-      },
-      orderBy: { createdAt: 'desc' },
-    })
-  }
-
-  async list(params: {
-    page?: number
-    limit?: number
-    search?: string
-    isActive?: boolean
-    sortField?: string
-    sortDirection?: 'asc' | 'desc'
-  }) {
-    const {
-      page = 1,
-      limit = 20,
-      search,
-      isActive,
-      sortField = 'createdAt',
-      sortDirection = 'desc',
-    } = params
-    const actualOffset = calculateOffset({ page }, limit)
-
-    const where: Prisma.UserBanWhereInput = {}
-
-    if (isActive !== undefined) {
-      where.isActive = isActive
-    }
-
-    if (search) {
-      where.OR = [
-        { user: { name: { contains: search, mode: 'insensitive' } } },
-        { user: { email: { contains: search, mode: 'insensitive' } } },
-        { reason: { contains: search, mode: 'insensitive' } },
-        { notes: { contains: search, mode: 'insensitive' } },
-      ]
-    }
+  async list(input: z.output<typeof GetUserBansSchema>) {
+    const pagination = resolvePagination(input)
+    const where = userBansWhere({ search: input?.search, isActive: input?.isActive })
 
     const [bans, total] = await Promise.all([
       this.prisma.userBan.findMany({
         where,
-        skip: actualOffset,
-        take: limit,
-        orderBy: { [sortField]: sortDirection },
-        include: UserBansRepository.includes.default,
+        skip: pagination.skip,
+        take: pagination.take,
+        orderBy: {
+          [input?.sortField ?? 'createdAt']: input?.sortDirection ?? Prisma.SortOrder.desc,
+        },
+        include: USER_BAN_DETAILS_INCLUDE,
       }),
       this.prisma.userBan.count({ where }),
     ])
 
-    return {
-      bans,
-      pagination: paginate({ total, page, limit }),
+    return { bans, pagination: paginationResult(total, pagination) }
+  }
+
+  create(data: Prisma.UserBanUncheckedCreateInput) {
+    return this.executeWrite(
+      () => this.prisma.userBan.create({ data, include: USER_BAN_DETAILS_INCLUDE }),
+      'create',
+    )
+  }
+
+  update(id: string, data: Prisma.UserBanUncheckedUpdateInput) {
+    return this.executeWrite(
+      () => this.prisma.userBan.update({ where: { id }, data, include: USER_BAN_DETAILS_INCLUDE }),
+      'update',
+    )
+  }
+
+  /** Returns null when the ban was no longer active. */
+  async lift(id: string, unbannedById: string, liftNote?: string) {
+    const ban = await this.prisma.userBan.findUnique({ where: { id }, select: { notes: true } })
+    if (!ban) return ResourceError.userBan.notFound()
+
+    const { count } = await this.executeWrite(
+      () =>
+        this.prisma.userBan.updateMany({
+          where: { id, isActive: true },
+          data: {
+            isActive: false,
+            unbannedById,
+            unbannedAt: new Date(),
+            notes: liftNote ? appendBanNote(ban.notes, `Unban notes: ${liftNote}`) : ban.notes,
+          },
+        }),
+      'lift',
+    )
+    return count === 0 ? null : this.byId(id)
+  }
+
+  /** A ban that is not lifted keeps its nullified votes nullified, expired or not. */
+  async hasOtherVoteNullifyingBan(userId: string, banId: string) {
+    const count = await this.prisma.userBan.count({
+      where: { userId, id: { not: banId }, isActive: true, votesNullified: true },
+    })
+    return count > 0
+  }
+
+  async authorReports(authorId: string) {
+    const [listingReports, pcListingReports] = await Promise.all([
+      this.prisma.listingReport.findMany({
+        where: { listing: { authorId } },
+        include: AUTHOR_LISTING_REPORT_INCLUDE,
+        orderBy: { createdAt: Prisma.SortOrder.desc },
+        take: USER_BAN_REPORTS_LIMIT,
+      }),
+      this.prisma.pcListingReport.findMany({
+        where: { pcListing: { authorId } },
+        include: AUTHOR_PC_LISTING_REPORT_INCLUDE,
+        orderBy: { createdAt: Prisma.SortOrder.desc },
+        take: USER_BAN_REPORTS_LIMIT,
+      }),
+    ])
+    return { listingReports, pcListingReports }
+  }
+
+  protected translateWriteError(error: unknown, context: WriteContext): never {
+    if (error instanceof TRPCError) throw error
+    if (isPrismaError(error, PRISMA_ERROR_CODES.TRANSACTION_FAILED)) throw error
+    if (isPrismaError(error, PRISMA_ERROR_CODES.RECORD_NOT_FOUND)) {
+      return ResourceError.userBan.notFound()
     }
+    return AppError.databaseError(`user ban ${context}`, error instanceof Error ? error : undefined)
   }
 }

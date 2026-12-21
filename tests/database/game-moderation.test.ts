@@ -1,9 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameModerationRepository } from '@/features/games/moderation/server/game-moderation.repository'
-import {
-  GAME_STATS_CACHE_KEY,
-  GameModerationService,
-} from '@/features/games/moderation/server/game-moderation.service'
+import { GameModerationService } from '@/features/games/moderation/server/game-moderation.service'
+import { GAME_STATS_CACHE_KEY } from '@/features/games/server/game-stats-cache'
 import { gamesRouter } from '@/server/api/routers/games'
 import { createActorFromSession } from '@/server/auth/actor'
 import {

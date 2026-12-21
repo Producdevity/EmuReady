@@ -12,27 +12,16 @@ import { gamesRouter } from './games'
 
 const mocks = vi.hoisted(() => ({
   db: {},
-  checkSpamContent: vi.fn().mockResolvedValue(undefined),
-  getSubmissionBalance: vi.fn().mockResolvedValue({
-    gamesCount: 0,
-    listingsCount: 1,
-    pcListingsCount: 0,
-    totalListingsCount: 1,
-    buffer: 2,
-    canSubmitGame: true,
-    reportsNeeded: 0,
-  }),
+  spamCheck: vi.fn().mockResolvedValue(undefined),
   gameStatsCacheDelete: vi.fn(),
 }))
 
 vi.mock('@/server/db', () => ({ prisma: mocks.db }))
 
 vi.mock('@/server/utils/spam-check', () => ({
-  checkSpamContent: mocks.checkSpamContent,
-}))
-
-vi.mock('@/server/utils/submission-balance', () => ({
-  getSubmissionBalance: mocks.getSubmissionBalance,
+  SpamCheckService: class {
+    check = mocks.spamCheck
+  },
 }))
 
 vi.mock('@/server/utils/cache', () => ({
@@ -57,7 +46,10 @@ function createMockPrisma() {
     system: {
       findUnique: vi.fn().mockResolvedValue({ id: SYSTEM_ID, name: 'Nintendo Switch' }),
     },
+    listing: { count: vi.fn().mockResolvedValue(1) },
+    pcListing: { count: vi.fn().mockResolvedValue(0) },
     game: {
+      count: vi.fn().mockResolvedValue(0),
       findFirst: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({
         id: GAME_ID,
@@ -107,8 +99,7 @@ describe('games router', () => {
         humanVerificationToken: 'verification-token',
       })
 
-      expect(mocks.checkSpamContent).toHaveBeenCalledWith({
-        prisma,
+      expect(mocks.spamCheck).toHaveBeenCalledWith({
         userId: USER_ID,
         content: 'Amazing!! This runs perfectly!!',
         entityType: 'game',

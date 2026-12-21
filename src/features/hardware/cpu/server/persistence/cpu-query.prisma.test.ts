@@ -54,9 +54,9 @@ describe('cpu query builders', () => {
       where: {},
       orderBy: [{ modelName: 'asc' }],
       pagination: {
-        limit: 25,
-        offset: 50,
         page: 3,
+        skip: 50,
+        take: 25,
       },
     })
   })
@@ -95,9 +95,9 @@ describe('cpu query builders', () => {
       },
       orderBy: [{ brand: { name: 'asc' } }, { modelName: 'asc' }],
       pagination: {
-        limit: 1000,
-        offset: 1000,
         page: 2,
+        skip: 1000,
+        take: 1000,
       },
     })
   })

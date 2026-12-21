@@ -3,6 +3,7 @@ import { type ReportWhere } from '@/features/reports/server/report-visibility.po
 import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { PrismaRepository } from '@/server/persistence/prisma.repository'
+import { resolvePagination } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import {
@@ -85,7 +86,8 @@ export function flagPageOrder(query: FlagPageQuery) {
 }
 
 export function flagPageRange(query: FlagPageQuery) {
-  return { skip: (query.page - 1) * query.limit, take: query.limit }
+  const { skip, take } = resolvePagination(query)
+  return { skip, take }
 }
 
 export abstract class ReportFlagStore<Flag, ModerationFlag> extends PrismaRepository {

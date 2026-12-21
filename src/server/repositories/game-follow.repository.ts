@@ -1,6 +1,6 @@
 import { BATCH_SIZES } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { ApprovalStatus } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import { hiddenList, visibleList, hiddenCounts, visibleCounts } from './types'
@@ -102,7 +102,7 @@ export class GameFollowRepository extends BaseRepository {
       if (isHidden) return hiddenList()
       if (await this.isBlockedFor(userId, ctx)) return hiddenList()
 
-      const offset = calculateOffset({ page }, limit)
+      const pagination = resolvePagination({ page, limit })
       const where: Prisma.GameFollowWhereInput = {
         userId,
         game: {
@@ -117,13 +117,13 @@ export class GameFollowRepository extends BaseRepository {
           where,
           select: GameFollowRepository.selects.followWithGame,
           orderBy: { createdAt: 'desc' },
-          skip: offset,
-          take: limit,
+          skip: pagination.skip,
+          take: pagination.take,
         }),
         this.prisma.gameFollow.count({ where }),
       ])
 
-      return visibleList(items, paginate({ total, page, limit }))
+      return visibleList(items, paginationResult(total, pagination))
     }, 'GameFollow')
   }
 

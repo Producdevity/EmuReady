@@ -14,16 +14,16 @@ describe('pagination utilities', () => {
     it('resolves page-based pagination to database offset', () => {
       expect(resolvePagination({ page: 3, limit: 25 })).toEqual({
         page: 3,
-        limit: 25,
-        offset: 50,
+        skip: 50,
+        take: 25,
       })
     })
 
     it('resolves offset-based pagination back to the matching page', () => {
       expect(resolvePagination({ offset: 40, limit: 20 })).toEqual({
         page: 3,
-        limit: 20,
-        offset: 40,
+        skip: 40,
+        take: 20,
       })
     })
   })

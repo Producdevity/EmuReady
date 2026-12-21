@@ -3,7 +3,7 @@ import { type ListViewer } from '@/features/reports/server/report-visibility.pol
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
-import { paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { ApprovalStatus } from '@orm/client'
 import { PcReportsRepository } from './pc-reports.repository'
 import { mapMobilePcReport } from './persistence/pc-reports.prisma'
@@ -25,6 +25,7 @@ export class PcReportsService {
     input: z.output<typeof GetMobilePcReportsSchema>,
     viewer: ListViewer,
   ): Promise<z.output<typeof MobilePcReportsPageSchema>> {
+    const pagination = resolvePagination(input)
     const hiddenUserIds = viewer.id ? await this.userBlocks.hiddenUserIds(viewer.id) : []
     const result = await this.repository.page({
       gameId: input.gameId,
@@ -38,8 +39,8 @@ export class PcReportsService {
       approvalStatus: ApprovalStatus.APPROVED,
       viewer,
       hiddenUserIds,
-      skip: (input.page - 1) * input.limit,
-      take: input.limit,
+      skip: pagination.skip,
+      take: pagination.take,
     })
 
     const [records, bannedAuthorIds] = await Promise.all([
@@ -48,7 +49,7 @@ export class PcReportsService {
     ])
     return {
       listings: records.map((record) => mapMobilePcReport(record, bannedAuthorIds)),
-      pagination: paginate({ total: result.total, page: input.page, limit: input.limit }),
+      pagination: paginationResult(result.total, pagination),
     }
   }
 }

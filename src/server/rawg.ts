@@ -1,6 +1,7 @@
 import axios, { type AxiosResponse } from 'axios'
 import { logger } from '@/lib/logger'
 import { isValidImageUrl } from '@/lib/rawg-utils'
+import { resolvePagination } from '@/server/utils/pagination'
 import scoreGameMatch from '@/server/utils/scoreGameMatch'
 import getErrorMessage from '@/utils/getErrorMessage'
 import type {
@@ -85,9 +86,8 @@ export async function searchGames(query: string, page = 1, pageSize = 10): Promi
     b.score !== a.score ? b.score - a.score : a.originalIndex - b.originalIndex,
   )
 
-  const startIndex = (page - 1) * pageSize
-  const endIndex = startIndex + pageSize
-  const paginatedResults = scoredResults.slice(startIndex, endIndex).map((item) => item.game)
+  const { skip, take } = resolvePagination({ page, limit: pageSize })
+  const paginatedResults = scoredResults.slice(skip, skip + take).map((item) => item.game)
 
   return { count: rawResponse.count, results: paginatedResults }
 }

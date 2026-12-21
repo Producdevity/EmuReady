@@ -2,6 +2,11 @@ import { isInAppEnabledByDefault } from '@/features/notifications/shared/notific
 import { BaseRepository } from './base.repository'
 import type { NotificationType, Prisma } from '@orm/client'
 
+interface PreferenceChanges {
+  inAppEnabled?: boolean
+  emailEnabled?: boolean
+}
+
 export class NotificationPreferencesRepository extends BaseRepository {
   static readonly selects = {
     default: {
@@ -25,23 +30,20 @@ export class NotificationPreferencesRepository extends BaseRepository {
     )
   }
 
-  async upsertPreference(
+  async upsertPreference(userId: string, type: NotificationType, preferences: PreferenceChanges) {
+    return this.handleDatabaseOperation(
+      () => this.upsert(userId, type, preferences),
+      'NotificationPreference',
+    )
+  }
+
+  async upsertPreferences(
     userId: string,
-    type: NotificationType,
-    preferences: { inAppEnabled?: boolean; emailEnabled?: boolean },
+    types: NotificationType[],
+    preferences: PreferenceChanges,
   ) {
     return this.handleDatabaseOperation(
-      () =>
-        this.prisma.notificationPreference.upsert({
-          where: { userId_type: { userId, type } },
-          update: preferences,
-          create: {
-            userId,
-            type,
-            inAppEnabled: preferences.inAppEnabled ?? isInAppEnabledByDefault(type),
-            emailEnabled: preferences.emailEnabled ?? false,
-          },
-        }),
+      () => this.prisma.$transaction(types.map((type) => this.upsert(userId, type, preferences))),
       'NotificationPreference',
     )
   }
@@ -66,5 +68,18 @@ export class NotificationPreferencesRepository extends BaseRepository {
         }),
       'ListingNotificationPreference',
     )
+  }
+
+  private upsert(userId: string, type: NotificationType, preferences: PreferenceChanges) {
+    return this.prisma.notificationPreference.upsert({
+      where: { userId_type: { userId, type } },
+      update: preferences,
+      create: {
+        userId,
+        type,
+        inAppEnabled: preferences.inAppEnabled ?? isInAppEnabledByDefault(type),
+        emailEnabled: preferences.emailEnabled ?? false,
+      },
+    })
   }
 }

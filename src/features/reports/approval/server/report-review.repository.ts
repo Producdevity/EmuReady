@@ -8,7 +8,11 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { paginate } from '@/server/utils/pagination'
+import {
+  paginationResult,
+  resolvePagination,
+  type ResolvedPagination,
+} from '@/server/utils/pagination'
 import { ApprovalStatus, Prisma } from '@orm/client'
 import { handheldProcessedOrderBy, pcProcessedOrderBy } from './persistence/processed-order.prisma'
 import {
@@ -123,8 +127,8 @@ function adminListWhere(input: {
   }
 }
 
-function pageQuery(input: PageInput) {
-  return { skip: (input.page - 1) * input.limit, take: input.limit }
+function pageQuery({ skip, take }: ResolvedPagination) {
+  return { skip, take }
 }
 
 export class ReportReviewRepository extends PrismaRepository {
@@ -140,7 +144,7 @@ export class ReportReviewRepository extends PrismaRepository {
         where,
         select: handheldPendingSelect(),
         orderBy: handheldReportOrderBy(order.field, order.direction),
-        ...pageQuery(page),
+        ...pageQuery(resolvePagination(page)),
       }),
       this.prisma.listing.count({ where }),
     ])
@@ -155,7 +159,7 @@ export class ReportReviewRepository extends PrismaRepository {
         where,
         select: pcPendingSelect(),
         orderBy: pcReportOrderBy(order.field, order.direction),
-        ...pageQuery(page),
+        ...pageQuery(resolvePagination(page)),
       }),
       this.prisma.pcListing.count({ where }),
     ])
@@ -194,34 +198,37 @@ export class ReportReviewRepository extends PrismaRepository {
   }
 
   async processedHandheld(input: z.output<typeof GetProcessedSchema>) {
+    const pagination = resolvePagination(input)
     const where: Prisma.ListingWhereInput = processedWhere(input, handheldHardwareSearch)
     const [listings, total] = await Promise.all([
       this.prisma.listing.findMany({
         where,
         select: HANDHELD_PROCESSED_SELECT,
         orderBy: handheldProcessedOrderBy(input),
-        ...pageQuery(input),
+        ...pageQuery(pagination),
       }),
       this.prisma.listing.count({ where }),
     ])
-    return { listings, pagination: paginate({ total, page: input.page, limit: input.limit }) }
+    return { listings, pagination: paginationResult(total, pagination) }
   }
 
   async processedPc(input: z.output<typeof GetProcessedPcSchema>) {
+    const pagination = resolvePagination(input)
     const where: Prisma.PcListingWhereInput = processedWhere(input, pcHardwareSearch)
     const [pcListings, total] = await Promise.all([
       this.prisma.pcListing.findMany({
         where,
         select: PC_PROCESSED_SELECT,
         orderBy: pcProcessedOrderBy(input),
-        ...pageQuery(input),
+        ...pageQuery(pagination),
       }),
       this.prisma.pcListing.count({ where }),
     ])
-    return { pcListings, pagination: paginate({ total, page: input.page, limit: input.limit }) }
+    return { pcListings, pagination: paginationResult(total, pagination) }
   }
 
   async adminHandheldPage(input: z.output<typeof GetAllListingsAdminSchema>) {
+    const pagination = resolvePagination(input)
     const where: Prisma.ListingWhereInput = {
       ...adminListWhere(input),
       ...reviewedSearch(input.search, handheldHardwareSearch),
@@ -231,14 +238,15 @@ export class ReportReviewRepository extends PrismaRepository {
         where,
         select: HANDHELD_ADMIN_LIST_SELECT,
         orderBy: handheldReportOrderBy(input.sortField, input.sortDirection),
-        ...pageQuery(input),
+        ...pageQuery(pagination),
       }),
       this.prisma.listing.count({ where }),
     ])
-    return { listings, pagination: paginate({ total, page: input.page, limit: input.limit }) }
+    return { listings, pagination: paginationResult(total, pagination) }
   }
 
   async adminPcPage(input: z.output<typeof GetAllPcListingsAdminSchema>) {
+    const pagination = resolvePagination(input)
     const where: Prisma.PcListingWhereInput = {
       ...adminListWhere(input),
       ...(input.osFilter ? { os: input.osFilter } : {}),
@@ -249,11 +257,11 @@ export class ReportReviewRepository extends PrismaRepository {
         where,
         select: PC_ADMIN_LIST_SELECT,
         orderBy: pcReportOrderBy(input.sortField, input.sortDirection),
-        ...pageQuery(input),
+        ...pageQuery(pagination),
       }),
       this.prisma.pcListing.count({ where }),
     ])
-    return { pcListings, pagination: paginate({ total, page: input.page, limit: input.limit }) }
+    return { pcListings, pagination: paginationResult(total, pagination) }
   }
 
   adminHandheldEditForm(id: string) {
