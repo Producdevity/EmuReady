@@ -12,6 +12,22 @@ test.describe('Browsing Tests', () => {
     await homePage.verifyLatestListingsVisible()
   })
 
+  test('should show matching games while typing on the home page', async ({ page }) => {
+    await page.goto('/games')
+    const game = new GamesPage(page).gameItems.first()
+    const title = (await game.getByRole('heading').innerText()).trim()
+
+    await page.goto('/')
+    const search = page.getByRole('main').getByRole('searchbox', { name: 'Search games' })
+    await search.fill(title)
+
+    const result = page.getByRole('list', { name: 'Games' }).getByRole('link').first()
+    await expect(result).toContainText(title)
+    await result.click()
+    await expect(page).toHaveURL(/\/games\/[\w-]+$/)
+    await expect(page.getByRole('heading', { name: title }).first()).toBeVisible()
+  })
+
   test('should display games library with game items', async ({ page }) => {
     const gamesPage = new GamesPage(page)
     await gamesPage.goto()
