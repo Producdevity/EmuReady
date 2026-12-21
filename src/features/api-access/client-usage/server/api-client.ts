@@ -14,7 +14,7 @@ const UNKNOWN: ApiClient = { name: 'unknown', version: NO_VERSION }
 
 const IOS_ENCODED_SPACE = '%20'
 const SLASH_BEFORE_VERSION = /^([^/(]+)\/([^\s(]+)/
-const SPACE_BEFORE_VERSION = /^([^/(]+?) (v?\d[^\s/(]*)/i
+const SPACE_BEFORE_VERSION = /^([^/(]+?) (v?\d[^\s/(]*)(?=[\s(]|$)/i
 const NAME_ONLY = /^([^/(]+)/
 
 const VALID_NAME = /^[a-z][\w .-]*$/i
@@ -22,8 +22,8 @@ const VALID_VERSION = /^v?\d[\w.+-]*$/i
 
 function splitUserAgent(userAgent: string): ApiClient {
   const [, name = '', version = NO_VERSION] =
-    userAgent.match(SLASH_BEFORE_VERSION) ??
     userAgent.match(SPACE_BEFORE_VERSION) ??
+    userAgent.match(SLASH_BEFORE_VERSION) ??
     userAgent.match(NAME_ONLY) ??
     []
   return { name: name.replaceAll(IOS_ENCODED_SPACE, ' ').trim(), version }

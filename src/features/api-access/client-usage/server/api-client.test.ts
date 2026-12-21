@@ -15,6 +15,8 @@ describe('identifyApiClient', () => {
     ['My%20App/3 CFNetwork/1568.200.51', 'My App', '3'],
     ['MyApp/v2.0-beta.1 (Linux; Android 15; Pixel 9)', 'MyApp', 'v2.0-beta.1'],
     ['MyApp 1.2.3 (iPhone; iOS 27.0)', 'MyApp', '1.2.3'],
+    ['MyApp 1.2 CFNetwork/1568.200.51', 'MyApp', '1.2'],
+    ['MyApp 1.2', 'MyApp', '1.2'],
     ['My App 2/3.1', 'My App 2', '3.1'],
     ['python-requests/2.32.3', 'python-requests', '2.32.3'],
   ])('reads the name and version from %s', (userAgent, name, version) => {
