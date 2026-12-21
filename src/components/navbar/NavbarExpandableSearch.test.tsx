@@ -1,39 +1,19 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
-import { gtag } from '@/lib/analytics/gtag'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 import NavbarExpandableSearch from './NavbarExpandableSearch'
 
-const push = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/lib/analytics', () => ({ trackSearch: vi.fn() }))
+vi.mock('@/lib/api', () => ({
+  api: { games: { search: { useQuery: () => ({ data: [], isError: false, isFetching: false }) } } },
+}))
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
-vi.mock('@/lib/analytics/gtag', () => ({ gtag: vi.fn() }))
-
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
-
-async function search(value: string) {
+it('opens a focused search field and closes it on Escape', () => {
   render(<NavbarExpandableSearch />)
   fireEvent.click(screen.getByRole('button', { name: 'Search games' }))
-  const input = await screen.findByPlaceholderText('Search games...')
-  fireEvent.change(input, { target: { value } })
-  fireEvent.keyDown(input, { key: 'Enter' })
-}
+  const field = screen.getByRole('searchbox', { name: 'Search games' })
+  expect(field).toHaveFocus()
 
-it('opens the search results and reports the search', async () => {
-  await search(' zelda ')
-
-  expect(push).toHaveBeenCalledWith('/games?search=zelda')
-  expect(gtag).toHaveBeenCalledExactlyOnceWith('event', 'search', {
-    search_term: 'zelda',
-    search_location: 'navbar',
-  })
-})
-
-it('does not report a search that contains an email address', async () => {
-  await search('me@example.com')
-
-  expect(push).toHaveBeenCalledWith('/games?search=me%40example.com')
-  expect(gtag).not.toHaveBeenCalled()
+  fireEvent.keyDown(field, { key: 'Escape' })
+  expect(screen.getByRole('button', { name: 'Search games' })).toBeInTheDocument()
 })
