@@ -19,7 +19,7 @@ export const GetCpusSchema = z
   })
   .extend(PaginationInputSchema.shape)
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const GetCpuOptionsSchema = z
   .object({
@@ -27,7 +27,7 @@ export const GetCpuOptionsSchema = z
     brandId: z.uuid().optional(),
   })
   .extend(LookupPaginationInputSchema.shape)
-  .optional()
+  .prefault({})
 
 // Mobile/public compatibility contract for the existing CPU catalog route.
 export const MobileGetCpusSchema = z
@@ -41,7 +41,7 @@ export const MobileGetCpusSchema = z
     sortDirection: SortDirectionSchema.optional(),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const MobilePcListingCpusSchema = z.object({
   search: z.string().optional(),

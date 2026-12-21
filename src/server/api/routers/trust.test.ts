@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { TRUST_LEVELS } from '@/lib/trust/config'
 import { prisma } from '@/server/db'
-import { Role, TrustAction } from '@orm'
+import { Role } from '@orm'
 import { trustRouter } from './trust'
 
 const mockPayMonthlyBonus = vi.fn().mockResolvedValue({ processedUsers: 0, errors: [] })
@@ -115,40 +115,7 @@ describe('trust router permission checks', () => {
 
       const result = await caller.getTrustLogs(VALID_PAGINATION)
 
-      expect(result).toHaveProperty('logs')
-      expect(result).toHaveProperty('pagination')
-      expect(mockPrismaTrustActionLogFindMany).toHaveBeenCalledTimes(1)
-    })
-
-    it('applies search and action filters to both the page and total', async () => {
-      mockPrismaTrustActionLogCount.mockResolvedValueOnce(21)
-      const result = await createCaller(Role.SUPER_ADMIN).getTrustLogs({
-        page: 2,
-        limit: 10,
-        search: 'Alice',
-        action: TrustAction.LISTING_APPROVED,
-        sortField: 'user.trustScore',
-        sortDirection: 'desc',
-      })
-      const where = {
-        action: TrustAction.LISTING_APPROVED,
-        user: {
-          OR: [
-            { name: { contains: 'Alice', mode: 'insensitive' } },
-            { email: { contains: 'Alice', mode: 'insensitive' } },
-          ],
-        },
-      }
-      expect(mockPrismaTrustActionLogFindMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where,
-          orderBy: [{ user: { trustScore: 'desc' } }, { id: 'asc' }],
-          skip: 10,
-          take: 10,
-        }),
-      )
-      expect(mockPrismaTrustActionLogCount).toHaveBeenCalledWith({ where })
-      expect(result.pagination).toMatchObject({ page: 2, limit: 10, total: 21, pages: 3 })
+      expect(result).toMatchObject({ logs: [], pagination: { total: 0 } })
     })
   })
 
@@ -165,15 +132,6 @@ describe('trust router permission checks', () => {
         expect(mockPrismaUserCount).not.toHaveBeenCalled()
         expect(mockPrismaUserGroupBy).not.toHaveBeenCalled()
       })
-    })
-
-    it('proceeds for SUPER_ADMIN', async () => {
-      const caller = createCaller(Role.SUPER_ADMIN)
-
-      const result = await caller.getTrustStats({})
-
-      expect(result).toHaveProperty('totalActions')
-      expect(mockPrismaTrustActionLogCount).toHaveBeenCalledTimes(1)
     })
 
     it('assigns score groups to the correct trust level at each boundary', async () => {

@@ -20,7 +20,7 @@ import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import { getBadgeColor } from '@/utils/badge-colors'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { TailwindColor } from '@orm'
+import { Prisma, TailwindColor } from '@orm'
 
 type User = Pick<RouterOutput['users']['get']['users'][number], 'id' | 'name' | 'email'>
 
@@ -95,7 +95,7 @@ function UserBadgeForm(props: FormProps) {
   const [knownPages, setKnownPages] =
     useState<RouterOutput['badges']['get']['pagination']['pages']>(1)
   const badgesQuery = api.badges.get.useQuery(
-    { isActive: true, limit: 100, page, sortField: 'name', sortDirection: 'asc' },
+    { isActive: true, limit: 100, page, sortField: 'name', sortDirection: Prisma.SortOrder.asc },
     { placeholderData: (previous) => previous },
   )
   const userBadgesQuery = api.users.getUserById.useQuery({ userId: props.user.id })

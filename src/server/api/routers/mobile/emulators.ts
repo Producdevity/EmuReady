@@ -2,6 +2,7 @@ import { MobileEmulatorOutputSchema, MobileEmulatorsOutputSchema } from '@/schem
 import { GetEmulatorByIdSchema, GetEmulatorsSchema } from '@/schemas/mobile'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 import { EmulatorsRepository } from '@/server/repositories/emulators.repository'
+import { Prisma } from '@orm/client'
 
 export const mobileEmulatorsRouter = createMobileTRPCRouter({
   /**
@@ -14,11 +15,11 @@ export const mobileEmulatorsRouter = createMobileTRPCRouter({
       const repository = new EmulatorsRepository(ctx.prisma)
       const { emulators } = await repository.list(
         {
-          search: input?.search,
-          systemId: input?.systemId ?? null,
-          limit: input?.limit,
+          search: input.search,
+          systemId: input.systemId,
+          limit: input.limit,
           sortField: 'listingCount',
-          sortDirection: 'desc',
+          sortDirection: Prisma.SortOrder.desc,
         },
         { minimal: true },
       )

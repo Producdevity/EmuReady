@@ -1,11 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { Role } from '@orm/client'
-import {
-  checkProfileAccess,
-  PRIVATE_PROFILE_SETTINGS,
-  PROFILE_ACCESS_REASONS,
-} from './profile-access.service'
+import { checkProfileAccess, PROFILE_ACCESS_REASONS } from './profile-access.service'
 
 const database = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
@@ -17,19 +13,6 @@ describe('profile access service', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     database.userBlock.findMany.mockResolvedValue([])
-  })
-
-  describe('PRIVATE_PROFILE_SETTINGS', () => {
-    it('should have all fields set to false', () => {
-      expect(PRIVATE_PROFILE_SETTINGS).toEqual({
-        profilePublic: false,
-        showVotingActivity: false,
-        allowFollows: false,
-        allowFriendRequests: false,
-        followersVisible: false,
-        followingVisible: false,
-      })
-    })
   })
 
   describe('checkProfileAccess', () => {

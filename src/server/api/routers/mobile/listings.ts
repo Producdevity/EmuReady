@@ -65,16 +65,16 @@ function approvedReportsPage(
 ) {
   return reportLists(ctx.prisma).handheldDetailPage(
     {
-      gameId: input?.gameIds?.[0],
-      systemIds: input?.systemIds,
-      deviceIds: input?.deviceIds,
-      socIds: input?.socIds,
-      emulatorIds: input?.emulatorIds,
-      performanceIds: input?.performanceIds,
-      search: input?.search,
+      gameId: input.gameIds?.[0],
+      systemIds: input.systemIds,
+      deviceIds: input.deviceIds,
+      socIds: input.socIds,
+      emulatorIds: input.emulatorIds,
+      performanceIds: input.performanceIds,
+      search: input.search,
       approvalStatus: ApprovalStatus.APPROVED,
-      page: input?.page ?? 1,
-      limit: input?.limit ?? 20,
+      page: input.page,
+      limit: input.limit,
     },
     reportViewer(ctx.session),
   )

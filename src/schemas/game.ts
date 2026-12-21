@@ -37,21 +37,14 @@ export const GetGamesSchema = z
     sortField: GameSortField.nullable().optional(),
     sortDirection: SortDirectionSchema.nullable().optional(),
   })
-  .refine(
-    (input) => input.page === undefined || Number.isSafeInteger((input.page - 1) * input.limit),
-    { message: 'Pagination offset exceeds the supported range', path: ['page'] },
-  )
-  .optional()
-  .transform((data) => {
-    if (!data) return data
-
-    // Clean up any "undefined" strings that might come from URL parameters
-    return {
-      ...data,
-      systemId: data.systemId === 'undefined' ? undefined : data.systemId,
-      search: data.search === 'undefined' ? undefined : data.search,
-    }
-  })
+  .superRefine(refinePaginationOffset)
+  .transform((data) => ({
+    ...data,
+    // Older clients put the string "undefined" in URL parameters.
+    systemId: data.systemId === 'undefined' ? undefined : data.systemId,
+    search: data.search === 'undefined' ? undefined : data.search,
+  }))
+  .prefault({})
 
 export const GetGameByIdSchema = z.object({ id: z.uuid() })
 
@@ -124,7 +117,7 @@ export const BulkRejectGamesSchema = z.object({
 export const GetPendingGamesSchema = z
   .object({
     search: z.string().optional(),
-    limit: z.number().int().default(50),
+    limit: z.number().int().default(PAGINATION.DEFAULT_LIMIT),
     offset: z.number().int().default(0),
     page: z.number().int().optional(),
     sortField: GameSortField.optional(),

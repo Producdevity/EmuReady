@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { gamesRouter } from '@/server/api/routers/games'
-import { GamesRepository } from '@/server/repositories/games.repository'
+import { type GameFilters, GamesRepository } from '@/server/repositories/games.repository'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { normalizeString } from '@/utils/text'
 import { ApprovalStatus, Role } from '@orm/client'
@@ -9,6 +9,14 @@ import { createRepositoryFixtures } from './repository.fixtures'
 const fixtures = createRepositoryFixtures('games')
 const { db, prefix } = fixtures
 const repository = new GamesRepository(db)
+
+function listGames(filters: Partial<GameFilters>) {
+  return repository.list({ limit: 20, ...filters })
+}
+
+function listMobileGames(filters: Partial<GameFilters>) {
+  return repository.listMobile({ limit: 20, ...filters })
+}
 
 let catalog: Awaited<ReturnType<typeof fixtures.createReportCatalog>>
 let device: Awaited<ReturnType<typeof fixtures.createDevice>>
@@ -49,7 +57,7 @@ describe('listing games', () => {
       status: ApprovalStatus.REJECTED,
     })
 
-    const result = await repository.list({ systemId: system.id })
+    const result = await listGames({ systemId: system.id })
 
     expect(titles(result.games)).toEqual(['a', 'b'])
     expect(result.pagination.total).toBe(2)
@@ -76,8 +84,8 @@ describe('listing games', () => {
       submittedBy: user.id,
     })
 
-    const all = await repository.list({ systemId: system.id, userId: user.id })
-    const onlyPending = await repository.list({
+    const all = await listGames({ systemId: system.id, userId: user.id })
+    const onlyPending = await listGames({
       systemId: system.id,
       userId: user.id,
       status: ApprovalStatus.PENDING,
@@ -103,9 +111,9 @@ describe('listing games', () => {
     })
     const asAdmin = { systemId: system.id, userId: admin.id, userRole: Role.ADMIN }
 
-    const all = await repository.list(asAdmin)
-    const rejected = await repository.list({ ...asAdmin, status: ApprovalStatus.REJECTED })
-    const bySubmitter = await repository.list({ ...asAdmin, submittedBy: submitter.id })
+    const all = await listGames(asAdmin)
+    const rejected = await listGames({ ...asAdmin, status: ApprovalStatus.REJECTED })
+    const bySubmitter = await listGames({ ...asAdmin, submittedBy: submitter.id })
 
     expect(titles(all.games)).toEqual(['approved', 'pending', 'rejected'])
     expect(titles(rejected.games)).toEqual(['rejected'])
@@ -120,7 +128,7 @@ describe('listing games', () => {
     const system = await fixtures.createSystem()
     await createGame(`${prefix}-game`, { systemId: system.id })
 
-    const moderator = await repository.list({ systemId: system.id, userRole: Role.MODERATOR })
+    const moderator = await listGames({ systemId: system.id, userRole: Role.MODERATOR })
 
     expect(moderator.games[0]).not.toHaveProperty('submitter')
   })
@@ -130,10 +138,10 @@ describe('listing games', () => {
     await createGame(`${prefix} Pokémon Légends`, { systemId: system.id })
     await createGame(`${prefix} Pokémon Snap`, { systemId: system.id })
 
-    const both = await repository.list({ systemId: system.id, search: 'POKEMON legends' })
-    const shared = await repository.list({ systemId: system.id, search: 'pokemon' })
-    const none = await repository.list({ systemId: system.id, search: 'pokemon zelda' })
-    const blank = await repository.list({ systemId: system.id, search: '   ' })
+    const both = await listGames({ systemId: system.id, search: 'POKEMON legends' })
+    const shared = await listGames({ systemId: system.id, search: 'pokemon' })
+    const none = await listGames({ systemId: system.id, search: 'pokemon zelda' })
+    const blank = await listGames({ systemId: system.id, search: '   ' })
 
     expect(titles(both.games)).toEqual(['Pokémon Légends'])
     expect(shared.games).toHaveLength(2)
@@ -149,15 +157,15 @@ describe('listing games', () => {
     await addHandheldReport(handheld.id)
     await addPcReport(pc.id)
 
-    const withReports = await repository.list({
+    const withReports = await listGames({
       systemId: system.id,
       listingFilter: 'withListings',
     })
-    const withoutReports = await repository.list({
+    const withoutReports = await listGames({
       systemId: system.id,
       listingFilter: 'noListings',
     })
-    const everything = await repository.list({ systemId: system.id, listingFilter: 'all' })
+    const everything = await listGames({ systemId: system.id, listingFilter: 'all' })
 
     expect(titles(withReports.games)).toEqual(['handheld', 'pc'])
     expect(titles(withoutReports.games)).toEqual(['none'])
@@ -182,12 +190,12 @@ describe('listing games', () => {
     await addHandheldReport(withReport.id)
     await addHandheldReport(pendingWithReport.id)
 
-    const withReports = await repository.list({
+    const withReports = await listGames({
       systemId: system.id,
       userId: user.id,
       listingFilter: 'withListings',
     })
-    const withoutReports = await repository.list({
+    const withoutReports = await listGames({
       systemId: system.id,
       userId: user.id,
       listingFilter: 'noListings',
@@ -204,12 +212,12 @@ describe('listing games', () => {
     await createGame(`${prefix} Mario Unreported`, { systemId: system.id })
     await addHandheldReport(reported.id)
 
-    const withoutReports = await repository.list({
+    const withoutReports = await listGames({
       systemId: system.id,
       search: 'zelda',
       listingFilter: 'noListings',
     })
-    const withReports = await repository.list({
+    const withReports = await listGames({
       systemId: system.id,
       search: 'zelda',
       listingFilter: 'withListings',
@@ -238,14 +246,14 @@ describe('listing games', () => {
     await addHandheldReport(many.id)
 
     const sorted = async (sortField: string, sortDirection: 'asc' | 'desc') =>
-      titles((await repository.list({ ...admin, sortField, sortDirection })).games)
+      titles((await listGames({ ...admin, sortField, sortDirection })).games)
 
     expect(await sorted('title', 'desc')).toEqual(['sort-none', 'sort-many', 'sort-few'])
     expect(await sorted('listingsCount', 'desc')).toEqual(['sort-many', 'sort-few', 'sort-none'])
     expect(await sorted('listingsCount', 'asc')).toEqual(['sort-none', 'sort-few', 'sort-many'])
     expect(await sorted('system.name', 'desc')).toEqual(['sort-none', 'sort-few', 'sort-many'])
     expect(await sorted('status', 'asc')).toEqual(['sort-many', 'sort-few', 'sort-none'])
-    expect(titles((await repository.list({ ...admin, sortField: 'unknown' })).games)).toEqual([
+    expect(titles((await listGames({ ...admin, sortField: 'unknown' })).games)).toEqual([
       'sort-few',
       'sort-many',
       'sort-none',
@@ -258,10 +266,10 @@ describe('listing games', () => {
       await createGame(`${prefix}-${letter}`, { systemId: system.id })
     }
 
-    const first = await repository.list({ systemId: system.id, page: 1, limit: 2 })
-    const second = await repository.list({ systemId: system.id, page: 2, limit: 2 })
-    const last = await repository.list({ systemId: system.id, page: 3, limit: 2 })
-    const byOffset = await repository.list({ systemId: system.id, offset: 3, limit: 2 })
+    const first = await listGames({ systemId: system.id, page: 1, limit: 2 })
+    const second = await listGames({ systemId: system.id, page: 2, limit: 2 })
+    const last = await listGames({ systemId: system.id, page: 3, limit: 2 })
+    const byOffset = await listGames({ systemId: system.id, offset: 3, limit: 2 })
 
     expect(titles(first.games)).toEqual(['a', 'b'])
     expect(titles(second.games)).toEqual(['c', 'd'])
@@ -278,8 +286,8 @@ describe('listing games', () => {
     for (const system of systems) await createGame(title, { systemId: system.id })
     const query = { search: title, sortField: 'title', limit: 2 }
 
-    const first = await repository.list({ ...query, page: 1 })
-    const second = await repository.list({ ...query, page: 2 })
+    const first = await listGames({ ...query, page: 1 })
+    const second = await listGames({ ...query, page: 2 })
 
     const seen = [...first.games, ...second.games].map((game) => game.id)
     expect(new Set(seen).size).toBe(4)
@@ -292,7 +300,7 @@ describe('listing games', () => {
     await addHandheldReport(game.id)
     await addPcReport(game.id)
 
-    const result = await repository.list({ systemId: system.id })
+    const result = await listGames({ systemId: system.id })
 
     expect(result.games[0]).toMatchObject({
       system: { id: system.id, name: system.name },
@@ -312,8 +320,8 @@ describe('mobile game lists', () => {
     await addHandheldReport(popular.id)
     await addHandheldReport(adult.id)
 
-    const safe = await repository.listMobile({ systemId: system.id })
-    const everything = await repository.listMobile({ systemId: system.id, showNsfw: true })
+    const safe = await listMobileGames({ systemId: system.id })
+    const everything = await listMobileGames({ systemId: system.id, showNsfw: true })
 
     expect(titles(safe.games)).toEqual(['popular', 'quiet'])
     expect(safe.games[0]).toMatchObject({
@@ -330,7 +338,7 @@ describe('mobile game lists', () => {
     await addHandheldReport(game.id)
     await addHandheldReport(game.id, { status: ApprovalStatus.PENDING })
 
-    const result = await repository.listMobile({ systemId: system.id })
+    const result = await listMobileGames({ systemId: system.id })
 
     expect(result.games[0]?._count.listings).toBe(1)
   })
@@ -341,9 +349,9 @@ describe('mobile game lists', () => {
     await createGame(`${prefix} Super Mario Galaxy`, { systemId: system.id })
     await createGame(`${prefix} Metroid`, { systemId: system.id })
 
-    const matching = await repository.listMobile({ systemId: system.id, search: 'MARIO super' })
-    const firstPage = await repository.listMobile({ systemId: system.id, page: 1, limit: 2 })
-    const secondPage = await repository.listMobile({ systemId: system.id, page: 2, limit: 2 })
+    const matching = await listMobileGames({ systemId: system.id, search: 'MARIO super' })
+    const firstPage = await listMobileGames({ systemId: system.id, page: 1, limit: 2 })
+    const secondPage = await listMobileGames({ systemId: system.id, page: 2, limit: 2 })
 
     expect(matching.games).toHaveLength(2)
     expect(firstPage.games).toHaveLength(2)
@@ -364,6 +372,7 @@ describe('mobile game lists', () => {
 
     expect(titles(safe)).toEqual(['Findable Popular', 'Findable Quiet'])
     expect(everything).toHaveLength(3)
+    expect(unfiltered.length).toBeGreaterThan(0)
     expect(unfiltered.length).toBeLessThanOrEqual(20)
   })
 
@@ -376,13 +385,16 @@ describe('mobile game lists', () => {
     for (let index = 0; index < 3; index += 1) await addHandheldReport(second.id)
     for (let index = 0; index < 5; index += 1) await addHandheldReport(adult.id)
 
-    const popular = await repository.listPopularMobile()
-    const withAdult = await repository.listPopularMobile(true)
+    await fixtures.rollback(async (tx) => {
+      await tx.game.updateMany({
+        where: { systemId: { not: system.id } },
+        data: { status: ApprovalStatus.PENDING },
+      })
+      const games = new GamesRepository(tx)
 
-    const mine = popular.filter((game) => game.title.startsWith(prefix))
-    expect(titles(mine).slice(0, 2)).toEqual(['top', 'second'])
-    expect(popular.map((game) => game.id)).not.toContain(adult.id)
-    expect(withAdult[0]?.id).toBe(adult.id)
+      expect(titles(await games.listPopularMobile())).toEqual(['top', 'second'])
+      expect(titles(await games.listPopularMobile(true))).toEqual(['top-adult', 'top', 'second'])
+    })
   })
 
   it('loads one game for mobile and returns null for an unknown id', async () => {
@@ -672,7 +684,7 @@ describe('renaming a game through the API', () => {
 
     await caller.update({ id: game.id, title: `${prefix} Pokémon Café`, systemId: system.id })
 
-    const results = await repository.list({ search: 'pokemon cafe', limit: 10 })
+    const results = await listGames({ search: 'pokemon cafe', limit: 10 })
     expect(results.games.map((found) => found.id)).toContain(game.id)
   })
 })

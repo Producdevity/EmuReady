@@ -16,16 +16,7 @@ import { createVerifiedDeveloperService } from '@/server/services/verified-devel
 export const verifiedDevelopersRouter = createTRPCRouter({
   getVerifiedDevelopers: manageEmulatorVerifiedDevelopersProcedure
     .input(GetVerifiedDevelopersSchema)
-    .query(({ ctx, input }) =>
-      createVerifiedDeveloperService(ctx.prisma).list({
-        emulatorId: input?.emulatorId,
-        userId: input?.userId,
-        emulatorFilter: input?.emulatorFilter,
-        search: input?.search,
-        page: input?.page ?? 1,
-        limit: input?.limit ?? 50,
-      }),
-    ),
+    .query(({ ctx, input }) => createVerifiedDeveloperService(ctx.prisma).list(input)),
 
   verifyDeveloper: manageEmulatorVerifiedDevelopersProcedure
     .input(VerifyDeveloperSchema)

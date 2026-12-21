@@ -1,7 +1,11 @@
 import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { PublicAuthorSchema } from '@/schemas/common'
-import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
+import {
+  PaginationResultSchema,
+  getPaginationOffset,
+  refinePaginationOffset,
+} from '@/schemas/pagination'
 import { Role } from '@orm'
 
 export const FollowUserSchema = z.object({
@@ -75,7 +79,7 @@ export const GetActivityFeedSchema = z
     scope: z.enum(['following', 'community']).default('following'),
     type: z.enum(['all', 'listing', 'pcListing']).default('all'),
   })
-  .refine((input) => Number.isSafeInteger((input.page - 1) * input.limit + input.limit), {
+  .refine((input) => Number.isSafeInteger(getPaginationOffset(input) + input.limit), {
     message: 'Pagination fetch count exceeds the supported range',
     path: ['page'],
   })

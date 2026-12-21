@@ -4,14 +4,13 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import {
   CreateApiKeySchema,
-  ListApiKeysSchema,
   UpdateApiKeyQuotaSchema,
   type CreateApiKeyInput,
   type ListApiKeysInput,
   type UpdateApiKeyQuotaInput,
 } from '@/schemas/apiAccess'
 import { buildOrderBy, paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { Prisma, ApiUsagePeriod } from '@orm/client'
+import { ApiUsagePeriod, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
 
@@ -116,21 +115,20 @@ export class ApiKeysRepository extends BaseRepository {
   }
 
   async list(
-    filters: ListApiKeysInput = {},
+    input: ListApiKeysInput,
   ): Promise<{ keys: ApiKeyWithUser[]; pagination: PaginationResult }> {
-    const parsed = ListApiKeysSchema.parse(filters)
-    const pagination = resolvePagination({ page: parsed.page, limit: parsed.limit })
+    const pagination = resolvePagination(input)
 
     const where: Prisma.ApiKeyWhereInput = {
-      ...(parsed.search && {
+      ...(input.search && {
         OR: [
-          { prefix: { contains: parsed.search, mode: this.mode } },
-          { name: { contains: parsed.search, mode: this.mode } },
-          { user: { email: { contains: parsed.search, mode: this.mode } } },
+          { prefix: { contains: input.search, mode: this.mode } },
+          { name: { contains: input.search, mode: this.mode } },
+          { user: { email: { contains: input.search, mode: this.mode } } },
         ],
       }),
-      ...(parsed.userId && { userId: parsed.userId }),
-      ...(parsed.includeRevoked
+      ...(input.userId && { userId: input.userId }),
+      ...(input.includeRevoked
         ? {}
         : {
             revokedAt: null,
@@ -145,8 +143,8 @@ export class ApiKeysRepository extends BaseRepository {
         lastUsedAt: (direction) => ({ lastUsedAt: direction }),
         monthlyQuota: (direction) => ({ monthlyQuota: direction }),
       },
-      parsed.sortField,
-      parsed.sortDirection,
+      input.sortField,
+      input.sortDirection,
       { createdAt: Prisma.SortOrder.desc },
     )
 
@@ -166,6 +164,16 @@ export class ApiKeysRepository extends BaseRepository {
     )
 
     return { keys, pagination: paginationResult(total, pagination) }
+  }
+
+  async listSystemKeys(): Promise<ApiKeyWithUser[]> {
+    return this.handleDatabaseOperation(() =>
+      this.prisma.apiKey.findMany({
+        where: { isSystemKey: true },
+        include: ApiKeysRepository.includes.base,
+        orderBy: { createdAt: Prisma.SortOrder.desc },
+      }),
+    )
   }
 
   async updateQuotas(input: UpdateApiKeyQuotaInput): Promise<ApiKeyWithUser> {
@@ -352,7 +360,7 @@ export class ApiKeyUsageRepository extends BaseRepository {
       this.prisma.apiKeyUsage.findMany({
         where: { apiKeyId, period },
         select: ApiKeyUsageRepository.selectors.series,
-        orderBy: { windowStart: 'desc' },
+        orderBy: { windowStart: Prisma.SortOrder.desc },
         take: limit,
       }),
     )

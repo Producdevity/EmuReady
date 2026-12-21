@@ -233,7 +233,7 @@ describe.each(kinds)('$kind report verdicts', (kind) => {
 
     await expect(
       verdicts.verdicts({ gameIds: ids(MAX_VERDICT_GAMES + 1), kind: kind.kind }),
-    ).rejects.toThrow()
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' })
   })
 })
 

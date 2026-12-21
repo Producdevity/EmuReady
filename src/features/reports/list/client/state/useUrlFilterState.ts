@@ -6,6 +6,7 @@ import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { PageSizePreferenceSchema } from '@/schemas/preferences'
 import { type SortDirection } from '@/types/api'
+import { Prisma } from '@orm'
 import { parseLimit } from './pagination'
 
 const storedPageSizeSchema = PageSizePreferenceSchema.catch(PAGINATION.PUBLIC_DEFAULT_LIMIT)
@@ -23,7 +24,7 @@ function isOneOf<TValue extends string>(
   return values.some((candidate) => candidate === value)
 }
 
-const SORT_DIRECTIONS: readonly SortDirection[] = ['asc', 'desc']
+const SORT_DIRECTIONS: readonly SortDirection[] = [Prisma.SortOrder.asc, Prisma.SortOrder.desc]
 
 export function useUrlFilterState<TSortField extends string>(config: Config<TSortField>) {
   const urlParams = useUrlParams()
@@ -108,17 +109,17 @@ export function useUrlFilterState<TSortField extends string>(config: Config<TSor
       let newSortDirection: SortDirection | null
 
       if (sortField === field) {
-        if (sortDirection === 'asc') {
-          newSortDirection = 'desc'
-        } else if (sortDirection === 'desc') {
+        if (sortDirection === Prisma.SortOrder.asc) {
+          newSortDirection = Prisma.SortOrder.desc
+        } else if (sortDirection === Prisma.SortOrder.desc) {
           newSortField = null
           newSortDirection = null
         } else {
-          newSortDirection = 'asc'
+          newSortDirection = Prisma.SortOrder.asc
         }
       } else {
         newSortField = field
-        newSortDirection = 'asc'
+        newSortDirection = Prisma.SortOrder.asc
       }
 
       updateFilters({

@@ -4,9 +4,9 @@ import { refinePaginationOffset } from './pagination'
 
 describe('effective pagination offsets', () => {
   it.each([
-    { input: { offset: Number.MAX_SAFE_INTEGER + 1 }, path: ['offset'] },
-    { input: { offset: -1 }, path: ['offset'] },
-    { input: { page: 0, offset: -1 }, path: ['offset'] },
+    { input: { offset: Number.MAX_SAFE_INTEGER + 1, limit: 20 }, path: ['offset'] },
+    { input: { offset: -1, limit: 20 }, path: ['offset'] },
+    { input: { page: 0, offset: -1, limit: 20 }, path: ['offset'] },
     { input: { page: Number.MAX_SAFE_INTEGER, limit: 20 }, path: ['page'] },
     { input: { page: 2, limit: -20 }, path: ['page'] },
   ])('rejects the invalid effective offset for $input', (testCase) => {
@@ -18,7 +18,7 @@ describe('effective pagination offsets', () => {
   })
 
   it.each([
-    {},
+    { limit: 20 },
     { page: 1, offset: -1, limit: 20 },
     { page: 0, offset: 5, limit: 20 },
     { page: 1, limit: -20 },

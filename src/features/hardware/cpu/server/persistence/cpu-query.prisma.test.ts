@@ -50,7 +50,7 @@ describe('cpu query builders', () => {
   })
 
   it('builds paginated list query primitives', () => {
-    expect(buildCpuListQuery({ page: 3, limit: 25, sortField: 'modelName' })).toEqual({
+    expect(buildCpuListQuery({ page: 3, offset: 0, limit: 25, sortField: 'modelName' })).toEqual({
       where: {},
       orderBy: [{ modelName: 'asc' }],
       pagination: {
@@ -78,7 +78,9 @@ describe('cpu query builders', () => {
   })
 
   it('builds mobile CPU list query primitives with the old search behavior', () => {
-    expect(buildMobileCpuListQuery({ search: 'Intel Core i7', page: 2, limit: 1000 })).toEqual({
+    expect(
+      buildMobileCpuListQuery({ search: 'Intel Core i7', page: 2, offset: 0, limit: 1000 }),
+    ).toEqual({
       where: {
         OR: [
           { modelName: { equals: 'Intel Core i7', mode: 'insensitive' } },

@@ -36,10 +36,10 @@ describe.each(catalogs)('$name pagination', (catalog) => {
   })
 })
 
-it('preserves an omitted games input and its optional page', () => {
-  expect(GetGamesSchema.parse(undefined)).toBeUndefined()
-  expect(GetGamesSchema.parse({})?.page).toBeUndefined()
-  expect(GetGamesSchema.parse({})?.offset).toBe(0)
+it('gives an omitted games input the same defaults as an empty one', () => {
+  expect(GetGamesSchema.parse(undefined)).toEqual(GetGamesSchema.parse({}))
+  expect(GetGamesSchema.parse({}).page).toBeUndefined()
+  expect(GetGamesSchema.parse({}).offset).toBe(0)
 })
 
 it.each([-1, 0.5, Infinity, NaN, 1e40, Number.MAX_SAFE_INTEGER + 1])(

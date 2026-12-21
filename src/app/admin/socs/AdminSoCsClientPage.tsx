@@ -29,6 +29,7 @@ import toast from '@/lib/toast'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { Prisma } from '@orm'
 import SocModal from './components/SocModal'
 import SocViewModal from './components/SocViewModal'
 
@@ -45,7 +46,7 @@ const SOCS_COLUMNS: ColumnDefinition[] = [
 function AdminSoCsClientPage() {
   const table = useAdminTable<SocSortField>({
     defaultSortField: 'name',
-    defaultSortDirection: 'asc',
+    defaultSortDirection: Prisma.SortOrder.asc,
   })
 
   const columnVisibility = useColumnVisibility(SOCS_COLUMNS, {

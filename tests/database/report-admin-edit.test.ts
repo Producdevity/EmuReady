@@ -9,6 +9,7 @@ import {
   createPcReport,
   createUser,
   db,
+  nextId,
   setupNotificationDatabase,
 } from './notifications.fixtures'
 
@@ -145,6 +146,27 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
     expect((await reportType.read(report.id)).customFieldValues).toMatchObject([answer])
   })
 
+  it('replaces the saved answers, and clears them when given none', async () => {
+    const author = await createUser('author', Role.AUTHOR)
+    const moderator = await createUser('moderator', Role.MODERATOR)
+    const report = await reportType.create(author)
+    const renderer = await createSelectField('Renderer')
+    const backend = await createSelectField('Backend')
+    const answer = { customFieldDefinitionId: backend.id, value: 'vulkan' }
+    await reportType.saveAnswer(report.id, {
+      customFieldDefinitionId: renderer.id,
+      value: 'vulkan',
+    })
+
+    await reportType.edit(report.id, moderator, [answer])
+    const replaced = await reportType.read(report.id)
+    await reportType.edit(report.id, moderator, [])
+    const cleared = await reportType.read(report.id)
+
+    expect(replaced.customFieldValues).toMatchObject([answer])
+    expect(cleared.customFieldValues).toEqual([])
+  })
+
   it('refuses an answer that is not one of the options', async () => {
     const author = await createUser('author', Role.AUTHOR)
     const moderator = await createUser('moderator', Role.MODERATOR)
@@ -180,11 +202,18 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
     const author = await createUser('author', Role.AUTHOR)
     const moderator = await createUser('moderator', Role.MODERATOR)
     const report = await reportType.create(author)
+    const emulator = await db.emulator.create({ data: { name: nextId() } })
+    const field = await db.customFieldDefinition.create({
+      data: {
+        emulatorId: emulator.id,
+        name: 'vsync',
+        label: 'VSync',
+        type: CustomFieldType.BOOLEAN,
+      },
+    })
 
     await expect(
-      reportType.edit(report.id, moderator, [
-        { customFieldDefinitionId: '00000000-0000-4000-a000-0000000000ff', value: true },
-      ]),
+      reportType.edit(report.id, moderator, [{ customFieldDefinitionId: field.id, value: true }]),
     ).rejects.toThrow('Invalid custom field definition ID')
   })
 })

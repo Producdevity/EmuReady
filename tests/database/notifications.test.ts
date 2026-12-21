@@ -463,7 +463,7 @@ describe('inbox', () => {
     const [notification] = await notificationsFor(alice.id, NotificationType.FEATURE_ANNOUNCEMENT)
     const id = notification?.id ?? ''
 
-    await expect(inbox.markRead(bob.id, id)).rejects.toThrow()
+    await expect(inbox.markRead(bob.id, id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
     await inbox.delete(bob.id, id)
     expect(await db.notification.findUnique({ where: { id }, select: { isRead: true } })).toEqual({
       isRead: false,
@@ -827,9 +827,9 @@ describe('outbox', () => {
       ).toHaveLength(1)
       const device = await notificationsFor(bob.id, NotificationType.NEW_DEVICE_LISTING)
       expect(device.map((row) => row.eventCount)).toEqual([1])
-      const [first, second] = await publications()
-      expect(second).toBeDefined()
-      expect(await claim()).toEqual({ eventId: first?.id })
+      const published = await publications()
+      expect(published).toHaveLength(2)
+      expect(await claim()).toEqual({ eventId: published[0].id })
     })
 
     it('notifies once when it was rejected again before the worker ran', async () => {

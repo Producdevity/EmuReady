@@ -2,7 +2,7 @@
 
 import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import { ApprovalStatus } from '@orm'
+import { ApprovalStatus, Prisma } from '@orm'
 
 const STATUSES: readonly string[] = Object.values(ApprovalStatus)
 
@@ -42,7 +42,7 @@ export function useManageReportsState<THardware extends string>() {
   const table = useAdminTable<ManagedReportSortField<THardware>>({
     defaultLimit: 20,
     defaultSortField: 'createdAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
   const filterState = useAdminFilters<{
     status: ApprovalStatus | ''

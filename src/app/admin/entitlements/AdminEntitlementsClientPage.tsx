@@ -29,7 +29,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import { exportCsv } from '@/utils/export-csv'
-import { EntitlementSource, EntitlementStatus } from '@orm'
+import { EntitlementSource, EntitlementStatus, Prisma } from '@orm'
 import EntitlementDetailsModal from './components/EntitlementDetailsModal'
 import GrantEntitlementModal from './components/GrantEntitlementModal'
 
@@ -70,7 +70,7 @@ export default function AdminEntitlementsClientPage() {
   const table = useAdminTable<SortField>({
     defaultLimit: 20,
     defaultSortField: 'grantedAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
   const confirm = useConfirmDialog()
   const columnVisibility = useColumnVisibility(COLUMNS, {

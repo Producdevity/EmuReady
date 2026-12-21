@@ -7,6 +7,7 @@ import { Button, Input, MultiSelect, Select, type SelectChoice } from '@/compone
 import { api } from '@/lib/api'
 import { type SortDirectionSchema } from '@/schemas/common'
 import { emulatorOptions, performanceOptions, systemOptions } from '@/utils/options'
+import { Prisma } from '@orm'
 import BookmarkEmptyState from './BookmarkEmptyState'
 import BookmarkGrid from './BookmarkGrid'
 import BookmarkSubTabButton from './BookmarkSubTabButton'
@@ -22,8 +23,8 @@ const sortFieldOptions: SelectChoice<z.output<typeof BookmarkSortFieldSchema>>[]
 ]
 
 const sortDirectionOptions: SelectChoice<z.output<typeof SortDirectionSchema>>[] = [
-  { value: 'desc', label: 'Descending' },
-  { value: 'asc', label: 'Ascending' },
+  { value: Prisma.SortOrder.desc, label: 'Descending' },
+  { value: Prisma.SortOrder.asc, label: 'Ascending' },
 ]
 
 interface Props {

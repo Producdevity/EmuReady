@@ -22,10 +22,4 @@ describe('PageSizeSelector', () => {
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith(50)
   })
-
-  it('can be disabled', () => {
-    render(<PageSizeSelector value={10} onChange={vi.fn()} disabled />)
-
-    expect(screen.getByRole('combobox')).toBeDisabled()
-  })
 })

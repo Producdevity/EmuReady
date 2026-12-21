@@ -132,7 +132,7 @@ describe('permission writes', () => {
         category: PermissionCategory.CONTENT,
         isSystem: false,
       }),
-    ).rejects.toThrow()
+    ).rejects.toMatchObject({ code: 'CONFLICT' })
     const updated = await permissions.update(actor.id, { id: created.id, label: 'Renamed' })
     const deleted = await permissions.delete(actor.id, created.id)
 
@@ -168,7 +168,9 @@ describe('permission writes', () => {
     await expect(permissions.delete(actor.id, system.id)).rejects.toThrow(
       'System permissions cannot be deleted',
     )
-    await expect(permissions.delete(actor.id, assigned.id)).rejects.toThrow()
+    await expect(permissions.delete(actor.id, assigned.id)).rejects.toThrow(
+      'Cannot delete permission that',
+    )
     await expect(permissions.delete(actor.id, crypto.randomUUID())).rejects.toThrow(
       'Permission not found',
     )
@@ -282,7 +284,7 @@ describe('role assignments', () => {
     })
     await db.rolePermission.create({ data: { role: Role.MODERATOR, permissionId: regular.id } })
 
-    const full = await permissions.matrix(undefined)
+    const full = await permissions.matrix({ includeSystemPermissions: true })
     const withoutSystem = await permissions.matrix({ includeSystemPermissions: false })
 
     const row = full.permissions.find((permission) => permission.id === regular.id)

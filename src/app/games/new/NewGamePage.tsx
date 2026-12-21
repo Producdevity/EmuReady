@@ -63,9 +63,13 @@ function AddGamePage() {
     }
   }, [isLoaded, user, userQuery.data, router])
 
-  if (!isLoaded || userQuery.isPending) return <LoadingSpinner />
+  if (!isLoaded) return <LoadingSpinner />
 
-  if (!user || !userQuery.data) return <NotSignedInMessage />
+  if (!user) return <NotSignedInMessage />
+
+  if (userQuery.isPending) return <LoadingSpinner />
+
+  if (!userQuery.data) return <NotSignedInMessage />
 
   const isAuthor = hasRolePermission(userQuery.data.role, Role.AUTHOR)
 

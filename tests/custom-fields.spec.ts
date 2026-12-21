@@ -43,41 +43,16 @@ test.describe('Custom Fields System', () => {
       ).toBeVisible()
     })
 
-    test('should show template cards or empty state in the list', async ({ page }) => {
-      await page.goto('/admin/custom-field-templates')
-      await page.waitForLoadState('domcontentloaded')
-
-      const templateCards = page.locator('h3')
-      const emptyState = page.getByText(/no custom field templates/i)
-      await expect(templateCards.first().or(emptyState)).toBeVisible()
-    })
-
     test('should toggle field visibility on template card', async ({ page }) => {
       await page.goto('/admin/custom-field-templates')
       await page.waitForLoadState('domcontentloaded')
 
-      const showFieldsButton = page
-        .getByRole('button', { name: /show fields|hide fields/i })
-        .first()
-      await expect(showFieldsButton).toBeVisible()
+      const fieldList = page.getByRole('heading', { name: 'Template Fields:' })
+      await page.getByRole('button', { name: 'Show Fields' }).first().click()
+      await expect(fieldList).toBeVisible()
 
-      await showFieldsButton.click()
-
-      await expect(page.getByText(/template fields:|hide fields/i).first()).toBeVisible()
-    })
-  })
-
-  test.describe('Custom Fields in Listing Form', () => {
-    test.use({ storageState: 'tests/.auth/user.json' })
-
-    test('should show custom fields section when emulator is selected', async ({ page }) => {
-      await page.goto('/listings/new')
-      await page.waitForLoadState('domcontentloaded')
-
-      await expect(page.getByText(/game/i).first()).toBeVisible()
-      await expect(page.getByText(/device/i).first()).toBeVisible()
-      await expect(page.getByText(/emulator/i).first()).toBeVisible()
-      await expect(page.getByText(/select an emulator/i)).toBeVisible()
+      await page.getByRole('button', { name: 'Hide Fields' }).click()
+      await expect(fieldList).toHaveCount(0)
     })
   })
 })

@@ -45,26 +45,6 @@ test.describe('Admin Permissions Tests - Requires Admin Role', () => {
     await cancelButton.click()
   })
 
-  test('should manage individual permissions', async ({ page }) => {
-    const table = page.locator('table').first()
-    await expect(table).toBeVisible()
-
-    const rows = table.locator('tbody tr')
-    const rowCount = await rows.count()
-    expect(rowCount).toBeGreaterThan(0)
-
-    const firstRow = rows.first()
-    await expect(firstRow).toBeVisible()
-
-    const cells = firstRow.locator('td')
-    const cellCount = await cells.count()
-    expect(cellCount).toBeGreaterThan(0)
-
-    const firstCell = cells.first()
-    const cellText = await firstCell.textContent()
-    expect(cellText?.trim().length).toBeGreaterThan(0)
-  })
-
   test('should create custom permissions', async ({ page }) => {
     const addButton = page.locator('button').filter({ hasText: /add permission/i })
     await expect(addButton).toBeVisible()

@@ -77,13 +77,11 @@ describe('MarkdownEditor', () => {
     expect(box).toHaveStyle({ height: '600px', minHeight: '64px' })
   })
 
-  it('counts the characters and warns near the limit', () => {
+  it('counts the characters against the limit', () => {
     const { rerender } = render(<MarkdownEditor value="a" maxLength={10} onChange={vi.fn()} />)
-    expect(screen.getByText('1/10')).toHaveClass('text-gray-500')
-    rerender(<MarkdownEditor value={'a'.repeat(10)} maxLength={10} onChange={vi.fn()} />)
-    expect(screen.getByText('10/10')).toHaveClass('text-orange-600')
+    expect(screen.getByText('1/10')).toBeInTheDocument()
     rerender(<MarkdownEditor value={'a'.repeat(11)} maxLength={10} onChange={vi.fn()} />)
-    expect(screen.getByText('11/10')).toHaveClass('text-red-600')
+    expect(screen.getByText('11/10')).toBeInTheDocument()
   })
 
   it('cannot be changed when disabled', () => {

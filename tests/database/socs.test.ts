@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
+import { GetSoCOptionsSchema, GetSoCsSchema } from '@/schemas/soc'
 import { SoCsRepository } from '@/server/repositories/socs.repository'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -21,8 +22,8 @@ describe('listing SoCs', () => {
     const search = `${prefix}-page`
     for (const letter of ['a', 'b', 'c', 'd', 'e']) await createSoc(`page-${letter}`)
 
-    const second = await repository.list({ search, page: 2, limit: 2 })
-    const last = await repository.list({ search, page: 3, limit: 2 })
+    const second = await repository.list(GetSoCsSchema.parse({ search, page: 2, limit: 2 }))
+    const last = await repository.list(GetSoCsSchema.parse({ search, page: 3, limit: 2 }))
 
     expect(socNames(second.socs)).toEqual(['page-c', 'page-d'])
     expect(second.pagination).toMatchObject({
@@ -41,8 +42,10 @@ describe('listing SoCs', () => {
     const search = `${prefix}-offs`
     for (const letter of ['a', 'b', 'c', 'd', 'e']) await createSoc(`offs-${letter}`)
 
-    const byOffset = await repository.list({ search, offset: 3, limit: 2 })
-    const both = await repository.list({ search, page: 1, offset: 4, limit: 2 })
+    const byOffset = await repository.list(GetSoCsSchema.parse({ search, offset: 3, limit: 2 }))
+    const both = await repository.list(
+      GetSoCsSchema.parse({ search, page: 1, offset: 4, limit: 2 }),
+    )
 
     expect(socNames(byOffset.socs)).toEqual(['offs-d', 'offs-e'])
     expect(byOffset.pagination).toMatchObject({ page: 2, offset: 2 })
@@ -52,7 +55,9 @@ describe('listing SoCs', () => {
   it('returns an empty page beyond the last result', async () => {
     await createSoc('beyond-a')
 
-    const result = await repository.list({ search: `${prefix}-beyond`, page: 5, limit: 10 })
+    const result = await repository.list(
+      GetSoCsSchema.parse({ search: `${prefix}-beyond`, page: 5, limit: 10 }),
+    )
 
     expect(result.socs).toEqual([])
     expect(result.pagination).toMatchObject({ total: 1, hasNextPage: false })
@@ -73,16 +78,17 @@ describe('listing SoCs', () => {
       gpuModel: `${prefix}-Adreno`,
     })
 
-    const byName = await repository.list({ search: `${prefix}-S-NAME` })
-    const byManufacturer = await repository.list({ search: manufacturer.toUpperCase() })
-    const byArchitecture = await repository.list({ search: `${prefix}-armv9` })
-    const byGpu = await repository.list({ search: `${prefix}-ADRENO` })
+    const byName = await repository.list(GetSoCsSchema.parse({ search: `${prefix}-S-NAME` }))
+    const byManufacturer = await repository.list(
+      GetSoCsSchema.parse({ search: manufacturer.toUpperCase() }),
+    )
+    const byArchitecture = await repository.list(GetSoCsSchema.parse({ search: `${prefix}-armv9` }))
+    const byGpu = await repository.list(GetSoCsSchema.parse({ search: `${prefix}-ADRENO` }))
 
     expect(socNames(byName.socs)).toEqual(['s-name'])
     expect(socNames(byManufacturer.socs)).toEqual(['s-maker'])
     expect(socNames(byArchitecture.socs)).toEqual(['s-arch'])
     expect(socNames(byGpu.socs)).toEqual(['s-gpu'])
-    expect(await repository.count({ search: `${prefix}-s-` })).toBe(4)
   })
 
   it('sorts by name, manufacturer and device count in either direction', async () => {
@@ -97,11 +103,13 @@ describe('listing SoCs', () => {
     const sorted = async (sortField: 'name' | 'manufacturer' | 'devicesCount', desc: boolean) =>
       socNames(
         (
-          await repository.list({
-            search,
-            sortField,
-            sortDirection: desc ? 'desc' : 'asc',
-          })
+          await repository.list(
+            GetSoCsSchema.parse({
+              search,
+              sortField,
+              sortDirection: desc ? 'desc' : 'asc',
+            }),
+          )
         ).socs,
       )
 
@@ -118,7 +126,9 @@ describe('listing SoCs', () => {
       'sort-bravo',
       'sort-charlie',
     ])
-    const withCounts = (await repository.list({ search, sortField: 'devicesCount' })).socs
+    const withCounts = (
+      await repository.list(GetSoCsSchema.parse({ search, sortField: 'devicesCount' }))
+    ).socs
     expect(withCounts.map((soc) => soc._count.devices)).toEqual([0, 1, 2])
     expect(alpha.id).toBe(withCounts[0]?.id)
   })
@@ -131,8 +141,10 @@ describe('SoC options', () => {
     await fixtures.createSoc({ name: `${prefix}-Snapdragon G3x`, manufacturer: maker })
     await fixtures.createSoc({ name: `${prefix}-Dimensity`, manufacturer: `${prefix}-MediaTek` })
 
-    const both = await repository.options({ search: `  ${maker.toUpperCase()}   snapdragon gen ` })
-    const makerOnly = await repository.options({ search: maker })
+    const both = await repository.options(
+      GetSoCOptionsSchema.parse({ search: `  ${maker.toUpperCase()}   snapdragon gen ` }),
+    )
+    const makerOnly = await repository.options(GetSoCOptionsSchema.parse({ search: maker }))
 
     expect(socNames(both.socs)).toEqual(['Snapdragon 8 Gen 3'])
     expect(socNames(makerOnly.socs)).toEqual(['Snapdragon 8 Gen 3', 'Snapdragon G3x'])
@@ -143,7 +155,7 @@ describe('SoC options', () => {
     await fixtures.createSoc({ name: `${prefix}-o-z`, manufacturer: `${prefix}-o-one` })
     await fixtures.createSoc({ name: `${prefix}-o-a`, manufacturer: `${prefix}-o-two` })
 
-    const result = await repository.options({ search: '', limit: 1000 })
+    const result = await repository.options(GetSoCOptionsSchema.parse({ search: '', limit: 1000 }))
 
     const mine = result.socs.filter((soc) => soc.name.startsWith(`${prefix}-o-`))
     expect(socNames(mine)).toEqual(['o-z', 'o-a', 'o-b'])
@@ -153,9 +165,11 @@ describe('SoC options', () => {
     const search = `${prefix}-more`
     for (const letter of ['a', 'b', 'c']) await createSoc(`more-${letter}`)
 
-    const first = await repository.options({ search, limit: 2 })
-    const exact = await repository.options({ search, limit: 3 })
-    const rest = await repository.options({ search, limit: 2, offset: 2 })
+    const first = await repository.options(GetSoCOptionsSchema.parse({ search, limit: 2 }))
+    const exact = await repository.options(GetSoCOptionsSchema.parse({ search, limit: 3 }))
+    const rest = await repository.options(
+      GetSoCOptionsSchema.parse({ search, limit: 2, offset: 2 }),
+    )
 
     expect(socNames(first.socs)).toEqual(['more-a', 'more-b'])
     expect(first.hasMore).toBe(true)
@@ -168,7 +182,7 @@ describe('SoC options', () => {
   it('returns only id, name and manufacturer', async () => {
     const soc = await createSoc('shape')
 
-    const result = await repository.options({ search: soc.name })
+    const result = await repository.options(GetSoCOptionsSchema.parse({ search: soc.name }))
 
     expect(result.socs).toEqual([{ id: soc.id, name: soc.name, manufacturer: soc.manufacturer }])
   })

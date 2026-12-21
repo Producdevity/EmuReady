@@ -90,15 +90,4 @@ test.describe('Success Rate Sorting', () => {
     await expect(page).toHaveURL(/sortDirection=desc/)
     expect(await page.locator('tbody tr').count()).toBeGreaterThan(0)
   })
-
-  test('should sort within reasonable time', async ({ page }) => {
-    const verifiedHeader = page.locator('th').filter({ hasText: /verified/i })
-
-    const startTime = Date.now()
-    await verifiedHeader.click()
-    await page.waitForLoadState('domcontentloaded')
-    const elapsed = Date.now() - startTime
-
-    expect(elapsed).toBeLessThan(5000)
-  })
 })

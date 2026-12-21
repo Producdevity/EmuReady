@@ -1,4 +1,4 @@
-import { type Prisma } from '@orm'
+import { Prisma } from '@orm'
 
 export const NOTIFICATION_INBOX_SELECT = {
   id: true,
@@ -19,6 +19,6 @@ export type NotificationInboxRecord = Prisma.NotificationGetPayload<{
 }> & { latestActorName: string | null; actorCount: number }
 
 export const NOTIFICATION_INBOX_ORDER = [
-  { lastEventAt: 'desc' },
-  { id: 'desc' },
+  { lastEventAt: Prisma.SortOrder.desc },
+  { id: Prisma.SortOrder.desc },
 ] satisfies Prisma.NotificationOrderByWithRelationInput[]

@@ -97,16 +97,18 @@ describe.each(kinds)('$kind report developer verification removal', (kind) => {
       .then((result) => result._sum.weight ?? 0)
   }
 
-  it('lets the developer remove their verification and reverses the author credit', async () => {
+  it('lets the developer remove their verification and reverses only its credit', async () => {
     const { author, developer, verificationId } = await verifiedReport()
-    expect(await trustTotal(author.id)).toBeGreaterThan(0)
+    const creditForOne = await trustTotal(author.id)
+    await kind.verify(developer, await kind.createReport(author.id))
 
     await expect(kind.remove(developer, verificationId)).resolves.toEqual({
       message: 'Verification removed successfully',
     })
 
     expect(await kind.exists(verificationId)).toBe(false)
-    expect(await trustTotal(author.id)).toBe(0)
+    expect(creditForOne).toBeGreaterThan(0)
+    expect(await trustTotal(author.id)).toBe(creditForOne)
   })
 
   it("refuses another developer's removal", async () => {

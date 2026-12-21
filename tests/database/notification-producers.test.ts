@@ -234,7 +234,7 @@ describe('producers', () => {
       createPc(author, hardware.game.id, [
         { customFieldDefinitionId: randomUUID(), value: 'missing definition' },
       ]),
-    ).rejects.toThrow()
+    ).rejects.toThrow('Invalid custom field definition ID')
     expect(await db.pcListing.count({ where: { authorId: author.id } })).toBe(0)
     expect(await db.notificationEvent.count({ where: { actorId: author.id } })).toBe(0)
   })
@@ -293,7 +293,7 @@ describe('producers', () => {
         { id: listingReport.id, status: ReportStatus.DISMISSED },
         moderator.id,
       ),
-    ).rejects.toThrow()
+    ).rejects.toMatchObject({ code: 'CONFLICT' })
 
     // Events of one transaction share a timestamp, so they are compared as sets.
     expect((await eventsAbout(handheld.listing.id)).map((event) => event.type).sort()).toEqual(

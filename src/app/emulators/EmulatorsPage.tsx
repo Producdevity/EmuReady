@@ -20,7 +20,9 @@ import storageKeys from '@/data/storageKeys'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
+import { Prisma } from '@orm'
 import EmulatorViewModal from './components/EmulatorViewModal'
+import type { SortDirection } from '@/types/api'
 
 type EmulatorSortField = 'name'
 type EmulatorData = RouterOutput['emulators']['get']['emulators'][number]
@@ -38,7 +40,7 @@ function EmulatorsPage() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [sortField, setSortField] = useState<EmulatorSortField>('name')
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+  const [sortDirection, setSortDirection] = useState<SortDirection>(Prisma.SortOrder.asc)
 
   const columnVisibility = useColumnVisibility(EMULATORS_COLUMNS, {
     storageKey: storageKeys.columnVisibility.emulators,
@@ -102,10 +104,12 @@ function EmulatorsPage() {
   const handleSort = (field: string) => {
     const typedField = field as EmulatorSortField
     if (sortField === typedField) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+      setSortDirection(
+        sortDirection === Prisma.SortOrder.asc ? Prisma.SortOrder.desc : Prisma.SortOrder.asc,
+      )
     } else {
       setSortField(typedField)
-      setSortDirection('asc')
+      setSortDirection(Prisma.SortOrder.asc)
     }
     setPage(1)
   }

@@ -9,7 +9,7 @@ export const GetSystemsSchema = z
     sortField: SystemSortField.nullable().optional(),
     sortDirection: SortDirectionSchema.nullable().optional(),
   })
-  .optional()
+  .prefault({})
 
 export const GetSystemByIdSchema = z.object({ id: z.uuid() })
 
@@ -65,6 +65,6 @@ export const SystemStatsOutputSchema = z.object({
 
 export const MobileSystemsOutputSchema = z.array(SystemSchema)
 
-export type GetSystemsInput = z.input<typeof GetSystemsSchema>
+export type GetSystemsInput = z.output<typeof GetSystemsSchema>
 export type CreateSystemInput = z.infer<typeof CreateSystemSchema>
 export type UpdateSystemInput = z.infer<typeof UpdateSystemSchema>

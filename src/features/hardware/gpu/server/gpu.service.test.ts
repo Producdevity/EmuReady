@@ -5,12 +5,11 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm/client'
 import { GpuRepository } from './gpu.repository'
 import { GpuService } from './gpu.service'
-import type { GpuDetailRecord, GpuMobileListRecord } from './gpu.repository.types'
+import type { GpuDetailRecord } from './gpu.repository.types'
 import type { Actor } from '@/server/auth/actor'
 
 const GPU_ID = '00000000-0000-4000-a000-000000000001'
 const BRAND_ID = '00000000-0000-4000-a000-000000000002'
-const CREATED_AT = new Date('2024-01-01T00:00:00.000Z')
 
 const gpuWithCounts = {
   id: GPU_ID,
@@ -18,15 +17,6 @@ const gpuWithCounts = {
   brand: { id: BRAND_ID, name: 'NVIDIA' },
   _count: { pcListings: 4 },
 } satisfies GpuDetailRecord
-
-const mobileGpuRecord = {
-  id: GPU_ID,
-  brandId: BRAND_ID,
-  modelName: 'GeForce RTX 4090',
-  createdAt: CREATED_AT,
-  brand: { id: BRAND_ID, name: 'NVIDIA' },
-  _count: { pcListings: 4 },
-} satisfies GpuMobileListRecord
 
 const mockPrisma = vi.hoisted(() => ({
   gpu: {
@@ -57,17 +47,11 @@ function createMockRepository() {
 
   return {
     repository,
-    byIdWithCounts: vi.spyOn(repository, 'byIdWithCounts'),
-    byIdMobileCompatibility: vi.spyOn(repository, 'byIdMobileCompatibility'),
     create: vi.spyOn(repository, 'create'),
     delete: vi.spyOn(repository, 'delete'),
     findDeleteGuardById: vi.spyOn(repository, 'findDeleteGuardById'),
     findModelNameConflict: vi.spyOn(repository, 'findModelNameConflict'),
     list: vi.spyOn(repository, 'list'),
-    listByIds: vi.spyOn(repository, 'listByIds'),
-    listMobileCompatibility: vi.spyOn(repository, 'listMobileCompatibility'),
-    options: vi.spyOn(repository, 'options'),
-    pcListingMobileGpuCompatibility: vi.spyOn(repository, 'pcListingMobileGpuCompatibility'),
     stats: vi.spyOn(repository, 'stats'),
     update: vi.spyOn(repository, 'update'),
   }
@@ -102,7 +86,7 @@ describe('GpuService', () => {
       },
     })
 
-    const result = await service.list({ page: 1, limit: PAGINATION.DEFAULT_LIMIT })
+    const result = await service.list({ page: 1, offset: 0, limit: PAGINATION.DEFAULT_LIMIT })
 
     expect(result.gpus).toEqual([
       {
@@ -113,69 +97,6 @@ describe('GpuService', () => {
       },
     ])
     expect(result.gpus[0]).not.toHaveProperty('_count')
-  })
-
-  it('preserves mobile GPU list compatibility responses', async () => {
-    const { repository, service } = createService()
-    repository.listMobileCompatibility.mockResolvedValueOnce({
-      gpus: [mobileGpuRecord],
-      pagination: {
-        total: 1,
-        pages: 1,
-        page: 1,
-        offset: 0,
-        limit: 1000,
-        hasNextPage: false,
-        hasPreviousPage: false,
-      },
-    })
-
-    await expect(service.listMobileCompatibility({ page: 1, limit: 1000 })).resolves.toEqual({
-      gpus: [mobileGpuRecord],
-      pagination: {
-        total: 1,
-        pages: 1,
-        page: 1,
-        offset: 0,
-        limit: 1000,
-        hasNextPage: false,
-        hasPreviousPage: false,
-      },
-    })
-  })
-
-  it('preserves mobile GPU detail compatibility responses', async () => {
-    const { repository, service } = createService()
-    repository.byIdMobileCompatibility.mockResolvedValueOnce(mobileGpuRecord)
-
-    await expect(service.byIdMobileCompatibility(GPU_ID)).resolves.toEqual(mobileGpuRecord)
-  })
-
-  it('preserves mobile PC listing GPU compatibility responses', async () => {
-    const { repository, service } = createService()
-    repository.pcListingMobileGpuCompatibility.mockResolvedValueOnce({
-      gpus: [
-        {
-          id: GPU_ID,
-          brandId: BRAND_ID,
-          modelName: 'GeForce RTX 4090',
-          createdAt: CREATED_AT,
-          brand: { id: BRAND_ID, name: 'NVIDIA' },
-        },
-      ],
-    })
-
-    await expect(service.pcListingMobileGpuCompatibility({ limit: 100 })).resolves.toEqual({
-      gpus: [
-        {
-          id: GPU_ID,
-          brandId: BRAND_ID,
-          modelName: 'GeForce RTX 4090',
-          createdAt: CREATED_AT,
-          brand: { id: BRAND_ID, name: 'NVIDIA' },
-        },
-      ],
-    })
   })
 
   it('normalizes model names before creating a GPU', async () => {

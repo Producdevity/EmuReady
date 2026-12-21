@@ -1,4 +1,3 @@
-import { PAGINATION } from '@/data/constants'
 import {
   attachReviewRiskProfiles,
   computeReviewRiskProfiles,
@@ -21,12 +20,6 @@ export interface PendingQuery extends Omit<PendingFilters, 'emulatorIds'> {
   riskFilter: ReviewRiskFilter
 }
 
-const FIRST_PENDING_PAGE: PendingQuery = {
-  page: 1,
-  limit: PAGINATION.DEFAULT_LIMIT,
-  riskFilter: REVIEW_RISK_FILTERS.ALL,
-}
-
 interface Reviewer {
   id: string
   role: Role
@@ -41,8 +34,7 @@ export class ReportReviewService {
     private readonly verifiedDevelopers: VerifiedDeveloperRepository,
   ) {}
 
-  async pendingHandheld(input: PendingQuery | undefined, reviewer: Reviewer) {
-    const query = input ?? FIRST_PENDING_PAGE
+  async pendingHandheld(query: PendingQuery, reviewer: Reviewer) {
     const page = await this.pending(query, reviewer, {
       page: (filters) => this.repository.pendingHandheld(filters, query),
       byIds: (ids, filters) => this.repository.pendingHandheldByIds(ids, filters),
@@ -51,8 +43,7 @@ export class ReportReviewService {
     return { listings: page.items, pagination: page.pagination }
   }
 
-  async pendingPc(input: PendingQuery | undefined, reviewer: Reviewer) {
-    const query = input ?? FIRST_PENDING_PAGE
+  async pendingPc(query: PendingQuery, reviewer: Reviewer) {
     const page = await this.pending(query, reviewer, {
       page: (filters) => this.repository.pendingPc(filters, query),
       byIds: (ids, filters) => this.repository.pendingPcByIds(ids, filters),

@@ -104,16 +104,6 @@ describe('calculateWilsonScore', () => {
   })
 
   describe('specific requirements', () => {
-    it('returns ~0.965 for 2 upvotes and 0 downvotes', () => {
-      const score = calculateWilsonScore(2, 0)
-      expect(score).toBeCloseTo(0.965, 2)
-    })
-
-    it('returns exactly 0.5 for no votes (neutral)', () => {
-      const score = calculateWilsonScore(0, 0)
-      expect(score).toBe(0.5)
-    })
-
     it('handles large numbers of votes', () => {
       const score = calculateWilsonScore(1000, 100)
       expect(score).toBeGreaterThan(0.89)

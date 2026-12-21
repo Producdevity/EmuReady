@@ -74,7 +74,7 @@ describe('public catalog responses', () => {
   it('shows verified developers without the verifier or moderation notes', async () => {
     const repository = new EmulatorsRepository(db)
     const detail = await repository.byId(fixtures!.emulator.id)
-    const list = await repository.list({ search: prefix })
+    const list = await repository.list({ search: prefix, limit: 20 })
     const listed = list.emulators.find((emulator) => emulator.id === fixtures!.emulator.id)
 
     const expected = [

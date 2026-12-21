@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAdminTable, useReviewRiskFilter } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { hasRolePermission } from '@/utils/permissions'
-import { Role } from '@orm'
+import { Prisma, Role } from '@orm'
 
 type PendingReportSortField<THardwareSortField extends string> =
   | 'game.title'
@@ -15,7 +15,7 @@ type PendingReportSortField<THardwareSortField extends string> =
 export function usePendingReportsState<THardwareSortField extends string>() {
   const table = useAdminTable<PendingReportSortField<THardwareSortField>>({
     defaultSortField: 'createdAt',
-    defaultSortDirection: 'asc',
+    defaultSortDirection: Prisma.SortOrder.asc,
   })
   const currentUserQuery = api.users.me.useQuery()
   const [selection, setSelection] = useState({ view: '', ids: [] as string[] })

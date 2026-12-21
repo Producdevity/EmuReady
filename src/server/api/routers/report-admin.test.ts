@@ -205,11 +205,14 @@ describe.each(['handheld', 'pc'] as const)('%s report admin', (reportType) => {
     expect(model.count).toHaveBeenCalledTimes(6)
   })
 
-  it.each(['get', 'getForEdit'] as const)('lets only approvers use %s', async (procedure) => {
+  it.each([
+    { procedure: 'get', result: { pagination: { total: 2 } } },
+    { procedure: 'getForEdit', result: { id: ids.REPORT_ID, status: ApprovalStatus.PENDING } },
+  ] as const)('lets only approvers use $procedure', async ({ procedure, result }) => {
     await expect(admin(reportType, { role: Role.SUPER_ADMIN })[procedure]()).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
-    await expect(admin(reportType, approver)[procedure]()).resolves.toBeDefined()
+    await expect(admin(reportType, approver)[procedure]()).resolves.toMatchObject(result)
   })
 
   it('keeps the pending queue to developers and above', async () => {

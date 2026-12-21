@@ -61,6 +61,8 @@ Server layers:
   `src/server/api/root.ts` only composes routers.
 - Feature procedures declare `.output(...)` with Zod schemas from the feature's
   `shared/*.schemas.ts` (or `src/schemas/*` for legacy code).
+- Input defaults live once, in the Zod schema. A list input that may be omitted ends in
+  `.prefault({})`, never `.optional()`. Services and repositories take the parsed `z.output` type without fallbacks.
 - All database access goes through repository classes. Feature repositories extend
   `PrismaRepository` or `PrismaWriteRepository` from `src/server/persistence/prisma.repository.ts`.
 - Repositories expose use-case operations with named `select` contracts, not generic CRUD.

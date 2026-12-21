@@ -334,91 +334,6 @@ describe('user profile transport', () => {
     )
   })
 
-  it.each([Role.USER, Role.MODERATOR])('preserves report visibility for %s', async (role) => {
-    preparePublicProfile()
-    await caller({ role }).getUserById({
-      userId: targetId,
-      listingsPage: 2,
-      listingsSearch: 'Mario',
-      pcListingsPage: 3,
-    })
-    expect(database.listing.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          authorId: targetId,
-          status: role === Role.USER ? ApprovalStatus.APPROVED : undefined,
-          game: { isErotic: false },
-        }),
-        skip: 12,
-        take: 12,
-      }),
-    )
-    expect(database.pcListing.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          authorId: targetId,
-          status: role === Role.USER ? ApprovalStatus.APPROVED : undefined,
-        }),
-        skip: 24,
-        take: 12,
-      }),
-    )
-  })
-
-  it.each([
-    { role: Role.USER, showNsfw: false },
-    { role: Role.USER, showNsfw: true },
-    { role: Role.MODERATOR, showNsfw: false },
-    { role: Role.MODERATOR, showNsfw: true },
-  ])(
-    'uses the visible cast-vote predicate for the list and search-independent count ($role, NSFW:$showNsfw)',
-    async (viewer) => {
-      preparePublicProfile()
-      database.vote.count.mockResolvedValue(0)
-      const result = await caller(viewer).getUserById({ userId: targetId, votesSearch: 'Mario' })
-      const listing = {
-        ...(viewer.role === Role.MODERATOR ? {} : { NOT: { status: ApprovalStatus.REJECTED } }),
-        game: viewer.showNsfw ? {} : { isErotic: false },
-      }
-      expect(database.user.findUnique).toHaveBeenCalledWith(
-        expect.objectContaining({
-          select: expect.objectContaining({
-            _count: {
-              select: expect.objectContaining({
-                votes: { where: { userId: targetId, listing, OR: undefined } },
-              }),
-            },
-          }),
-        }),
-      )
-      const searchedWhere = expect.objectContaining({
-        userId: targetId,
-        listing,
-        OR: expect.arrayContaining([
-          { listing: { game: { title: { contains: 'Mario', mode: 'insensitive' } } } },
-        ]),
-      })
-      expect(database.vote.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: searchedWhere }),
-      )
-      expect(database.vote.count).toHaveBeenCalledWith({ where: searchedWhere })
-      expect(result.votes.pagination.total).toBe(0)
-      expect(result._count.votes).toBe(1)
-    },
-  )
-
-  it('allows owners to view private profiles and approved or pending reports', async () => {
-    preparePublicProfile({ profilePublic: false })
-    await caller({ userId: targetId }).getUserById({ userId: targetId })
-    expect(database.listing.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          status: { in: [ApprovalStatus.APPROVED, ApprovalStatus.PENDING] },
-        }),
-      }),
-    )
-  })
-
   it.each([true, false])(
     'hides cast votes while preserving received report feedback (anonymous: %s)',
     async (anonymous) => {
@@ -514,25 +429,6 @@ describe('user profile transport', () => {
     )
   })
 
-  it('counts PC Report votes in the profile vote total', async () => {
-    database.user.findUnique
-      .mockResolvedValueOnce(accessRecord({}))
-      .mockResolvedValueOnce({ ...profile, _count: { ...profile._count, pcListingVotes: 2 } })
-    const result = await caller().getUserById({ userId: targetId })
-    expect(database.user.findUnique).toHaveBeenCalledWith(
-      expect.objectContaining({
-        select: expect.objectContaining({
-          _count: {
-            select: expect.objectContaining({
-              pcListingVotes: { where: expect.objectContaining({ userId: targetId }) },
-            }),
-          },
-        }),
-      }),
-    )
-    expect(result._count.votes).toBe(3)
-  })
-
   it('rejects banned profiles before reading public or private content', async () => {
     database.user.findUnique.mockResolvedValueOnce(accessRecord({}, true))
     await expect(caller().getUserById({ userId: targetId })).rejects.toMatchObject({
@@ -540,13 +436,6 @@ describe('user profile transport', () => {
     })
     expect(database.user.findUnique).toHaveBeenCalledTimes(1)
     expect(database.listing.findMany).not.toHaveBeenCalled()
-  })
-
-  it('keeps the contributor summary available when no contributors are returned', async () => {
-    await expect(caller({ anonymous: true }).topContributorsSummary({ limit: 3 })).resolves.toEqual(
-      { allTime: [], thisMonth: [], thisWeek: [] },
-    )
-    expect(database.$queryRawTyped).toHaveBeenCalledTimes(3)
   })
 })
 

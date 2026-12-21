@@ -2,7 +2,7 @@ import {
   reportAuthorVisibilityWhere,
   type ReportViewer,
 } from '@/features/reports/server/report-visibility.policy'
-import { ApprovalStatus, type Prisma } from '@orm/client'
+import { ApprovalStatus, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 interface CompatibilityFilter {
@@ -39,7 +39,7 @@ export class ListingsRepository extends BaseRepository {
     return this.prisma.listing.findMany({
       where: compatibilityWhere({ deviceId }, filter),
       include: ListingsRepository.includes.forCompatibilityScoring,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
     })
   }
 
@@ -51,7 +51,7 @@ export class ListingsRepository extends BaseRepository {
     return this.prisma.listing.findMany({
       where: compatibilityWhere({ device: { socId, id: { not: excludeDeviceId } } }, filter),
       include: ListingsRepository.includes.forCompatibilityScoring,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
     })
   }
 }

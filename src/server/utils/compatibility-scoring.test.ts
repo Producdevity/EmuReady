@@ -11,7 +11,6 @@ import {
   calculateConfidenceLevel,
   aggregateByEmulator,
   aggregateBySystem,
-  MINIMUM_DEVICE_LISTINGS,
   type ScoringListingWithMetadata,
 } from './compatibility-scoring'
 
@@ -24,12 +23,6 @@ function verifications(count: number): ListingDeveloperVerification[] {
     notes: null,
   }))
 }
-
-describe('MINIMUM_DEVICE_LISTINGS constant', () => {
-  it('should be set to 5 for SoC fallback threshold', () => {
-    expect(MINIMUM_DEVICE_LISTINGS).toBe(5)
-  })
-})
 
 describe('Trust Boost Calculation', () => {
   it('should return 0 for negative trust scores', () => {
@@ -360,11 +353,8 @@ describe('Aggregate System Score', () => {
   })
 
   it('should return listing score for single listing', () => {
-    const listings = createMockListings(1, 85, 10)
-    const aggregated = aggregateSystemScore(listings)
-
-    expect(aggregated).toBeGreaterThan(0)
-    expect(aggregated).toBeLessThanOrEqual(100)
+    // Performance 85 * 0.5 + votes 85 * 0.3
+    expect(aggregateSystemScore(createMockListings(1, 85, 10))).toBe(68)
   })
 
   it('should weight by vote count (more votes = more influence)', () => {
@@ -504,7 +494,7 @@ describe('Aggregate by Emulator', () => {
     expect(result).toHaveLength(1)
     expect(result[0]?.emulatorId).toBe('emulator-1')
     expect(result[0]?.listings).toHaveLength(2)
-    expect(result[0]?.avgCompatibilityScore).toBeGreaterThan(0)
+    expect(result[0]?.avgCompatibilityScore).toBe(72)
   })
 
   it('should sort emulators by score descending', () => {
@@ -663,7 +653,6 @@ describe('Aggregate by System', () => {
 
     const result = aggregateBySystem(listings)
 
-    expect(result[0]?.emulatorBreakdown).toBeDefined()
-    expect(result[0]?.emulatorBreakdown.length).toBeGreaterThan(0)
+    expect(result[0]?.emulatorBreakdown).toMatchObject([{ listings }])
   })
 })

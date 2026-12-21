@@ -69,25 +69,18 @@ export const gamesRouter = createTRPCRouter({
   get: publicProcedure
     .input(GetGamesSchema)
     .output(GamesListOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repository = new GamesRepository(ctx.prisma)
+    .query(({ ctx, input }) => {
+      const isUnfilteredFirstPage = !input.search && input.offset === 0 && !input.page
 
-      const limit = input?.limit ?? PAGINATION.DEFAULT_LIMIT
-
-      const effectiveLimit =
-        !input?.search && input?.offset === 0 && !input?.page ? Math.min(limit, 50) : limit
-
-      const filters = {
+      return new GamesRepository(ctx.prisma).list({
         ...input,
-        search: input?.search?.trim() || undefined,
-        listingFilter: input?.listingFilter ?? 'all',
-        limit: effectiveLimit,
+        limit: isUnfilteredFirstPage
+          ? Math.min(input.limit, PAGINATION.LARGE_BATCH_SIZE)
+          : input.limit,
         userRole: ctx.session?.user?.role,
         userId: ctx.session?.user?.id,
         showNsfw: canSeeAdultGames(ctx.session?.user),
-      }
-
-      return repository.list(filters)
+      })
     }),
 
   stats: viewStatisticsProcedure

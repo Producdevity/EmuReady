@@ -2,37 +2,6 @@ import { test, expect } from './fixtures'
 import { ListingsPage } from './pages/ListingsPage'
 
 test.describe('Voting Functionality Tests', () => {
-  test('should display vote section on listing detail page', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-
-    await listingsPage.clickFirstListing()
-    await page.waitForLoadState('domcontentloaded')
-
-    const verificationHeading = page.getByRole('heading', {
-      name: /community verification/i,
-    })
-    await expect(verificationHeading).toBeVisible()
-  })
-
-  test('should display confirm and inaccurate vote buttons', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-
-    await listingsPage.clickFirstListing()
-    await page.waitForLoadState('domcontentloaded')
-
-    const confirmButton = page.getByRole('button', { name: /confirm/i })
-    const inaccurateButton = page.getByRole('button', { name: /inaccurate/i })
-
-    await expect(confirmButton).toBeVisible()
-    await expect(inaccurateButton).toBeVisible()
-  })
-
   test('should display success rate percentage and voter count', async ({ page }) => {
     const listingsPage = new ListingsPage(page)
     await listingsPage.goto()

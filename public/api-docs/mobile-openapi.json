@@ -473,6 +473,7 @@
         ]
       },
       "MobileGetCpusSchema": {
+        "default": {},
         "type": "object",
         "properties": {
           "search": {
@@ -937,6 +938,7 @@
         ]
       },
       "GetDeviceBrandsSchema": {
+        "default": {},
         "type": "object",
         "properties": {
           "search": {
@@ -1057,6 +1059,7 @@
       },
       "GetDevicesSchema": {
         "description": "Get devices with optional filters",
+        "default": {},
         "type": "object",
         "properties": {
           "search": {
@@ -1550,6 +1553,7 @@
         "nullable": true
       },
       "GetGamesSchema": {
+        "default": {},
         "type": "object",
         "properties": {
           "search": {
@@ -3104,6 +3108,7 @@
         }
       },
       "MobileGetGpusSchema": {
+        "default": {},
         "type": "object",
         "properties": {
           "search": {
@@ -3447,6 +3452,7 @@
       },
       "GetListingsSchema": {
         "description": "Get listings with optional filters and pagination",
+        "default": {},
         "type": "object",
         "properties": {
           "page": {
@@ -5881,6 +5887,7 @@
       },
       "GetNotificationsSchema": {
         "description": "Get notifications with optional filters and pagination",
+        "default": {},
         "type": "object",
         "properties": {
           "page": {
@@ -9949,6 +9956,7 @@
         ]
       },
       "GetSoCsSchema": {
+        "default": {},
         "type": "object",
         "properties": {
           "search": {

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { ApiUsagePeriod } from '@orm'
@@ -48,8 +49,8 @@ const listApiKeysSchema = z.object({
   search: z.string().trim().max(200).optional(),
   userId: z.uuid().optional(),
   includeRevoked: z.boolean().optional(),
-  limit: z.number().int().positive().max(100).optional(),
-  page: z.number().int().positive().optional(),
+  limit: z.number().int().positive().max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
+  page: z.number().int().positive().default(1),
   sortField: ApiKeySortFieldSchema.optional(),
   sortDirection: SortDirectionSchema.optional(),
 })
@@ -58,6 +59,7 @@ export const ListApiKeysSchema = listApiKeysSchema.superRefine(refinePaginationO
 export const DeveloperListApiKeysSchema = listApiKeysSchema
   .omit({ userId: true })
   .superRefine(refinePaginationOffset)
+  .prefault({})
 
 export const GetApiKeyUsageSchema = z.object({
   id: z.uuid(),
@@ -68,6 +70,6 @@ export const GetApiKeyUsageSchema = z.object({
 export type CreateApiKeyInput = z.infer<typeof CreateApiKeySchema>
 export type AdminCreateApiKeyInput = z.infer<typeof AdminCreateApiKeySchema>
 export type UpdateApiKeyQuotaInput = z.infer<typeof UpdateApiKeyQuotaSchema>
-export type ListApiKeysInput = z.infer<typeof ListApiKeysSchema>
+export type ListApiKeysInput = z.output<typeof ListApiKeysSchema>
 export type GetApiKeyUsageInput = z.infer<typeof GetApiKeyUsageSchema>
 export type ApiKeySortField = z.infer<typeof ApiKeySortFieldSchema>

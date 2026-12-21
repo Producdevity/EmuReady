@@ -37,15 +37,11 @@ test.describe('Admin User Management Tests - Requires Admin Role', () => {
     const searchInput = page.getByPlaceholder(/search/i)
     await expect(searchInput).toBeVisible()
 
-    await searchInput.fill('test')
-    await page.keyboard.press('Enter')
+    await searchInput.fill('author@emuready.com')
 
-    await expect(
-      page
-        .locator('tbody tr')
-        .first()
-        .or(page.getByText(/no users found|no results/i)),
-    ).toBeVisible()
+    const rows = page.locator('tbody tr')
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toContainText('author@emuready.com')
   })
 
   test('should handle user role changes', async ({ page }) => {
@@ -61,20 +57,6 @@ test.describe('Admin User Management Tests - Requires Admin Role', () => {
     const cancelButton = dialog.locator('button').filter({ hasText: /cancel/i })
     await expect(cancelButton).toBeVisible()
     await cancelButton.click()
-  })
-
-  test('should display user details modal', async ({ page }) => {
-    const viewButton = page.locator('button[title="View User Details"]').first()
-    await expect(viewButton).toBeVisible()
-
-    await viewButton.click()
-
-    const modal = page.locator('[role="dialog"]')
-    await expect(modal).toBeVisible()
-
-    const closeButton = modal.locator('button').filter({ hasText: /close/i }).first()
-    await expect(closeButton).toBeVisible()
-    await closeButton.click()
   })
 
   test('should handle user banning navigation', async ({ page }) => {
@@ -113,14 +95,9 @@ test.describe('Admin User Management Tests - Requires Admin Role', () => {
   })
 
   test('should display user statistics', async ({ page }) => {
-    const statsLabels = [/total users/i, /authors/i]
-
-    for (const label of statsLabels) {
-      await expect(page.getByText(label).first()).toBeVisible()
+    for (const label of ['Total Users', 'Authors']) {
+      const stat = page.getByText(label, { exact: true }).locator('..')
+      await expect(stat).toHaveText(new RegExp(`^[1-9][\\d,.]*\\s*${label}$`))
     }
-
-    const mainContent = page.locator('main').first()
-    const numbersOnPage = await mainContent.locator('text=/\\d+/').count()
-    expect(numbersOnPage).toBeGreaterThan(0)
   })
 })

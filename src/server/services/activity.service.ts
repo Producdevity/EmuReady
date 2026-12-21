@@ -13,7 +13,7 @@ import { type TimeRange } from '@/schemas/activity'
 import { type ListingType } from '@/schemas/common'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { roleIncludesRole } from '@/utils/permission-system'
-import { Role, ReportStatus, ApprovalStatus, type PrismaClient, type Prisma } from '@orm/client'
+import { Role, ReportStatus, ApprovalStatus, type PrismaClient, Prisma } from '@orm/client'
 
 const PREVIEW_ITEMS_COUNT = 3
 const CRITICAL_ACTIONS_COUNT = 5
@@ -167,7 +167,7 @@ export class ActivityService {
         role: true,
         createdAt: true,
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
       take: limit,
     })
   }
@@ -207,7 +207,7 @@ export class ActivityService {
           status: true,
           createdAt: true,
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         take: handheldLimit,
       }),
       this.prisma.pcListing.findMany({
@@ -221,7 +221,7 @@ export class ActivityService {
           status: true,
           createdAt: true,
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         take: pcLimit,
       }),
     ])
@@ -296,7 +296,7 @@ export class ActivityService {
         user: { select: { id: true, name: true } },
         createdAt: true,
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
       take: limit,
     })
 
@@ -335,7 +335,7 @@ export class ActivityService {
         include: {
           reportedBy: { select: { id: true, name: true } },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         take: halfLimit,
       }),
       this.prisma.pcListingReport.findMany({
@@ -346,7 +346,7 @@ export class ActivityService {
         include: {
           reportedBy: { select: { id: true, name: true } },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         take: halfLimit,
       }),
     ])
@@ -399,7 +399,7 @@ export class ActivityService {
         user: { select: { name: true } },
         bannedBy: { select: { name: true } },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
       take: limit,
     })
 
@@ -433,7 +433,7 @@ export class ActivityService {
         createdAt: true,
         submitter: { select: { id: true, name: true } },
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: Prisma.SortOrder.asc },
       take: PREVIEW_ITEMS_COUNT,
     })
     return games.map((game) => ({
@@ -456,7 +456,7 @@ export class ActivityService {
     const query = {
       where,
       select: PENDING_REPORT_SELECT,
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: Prisma.SortOrder.asc },
       take: PREVIEW_ITEMS_COUNT,
     } as const
     const [handheld, pc] = await Promise.all([

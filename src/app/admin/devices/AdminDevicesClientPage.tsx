@@ -29,6 +29,7 @@ import toast from '@/lib/toast'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { Prisma } from '@orm'
 import DeviceModal from './components/DeviceModal'
 import DeviceViewModal from './components/DeviceViewModal'
 
@@ -46,7 +47,7 @@ const DEVICES_COLUMNS: ColumnDefinition[] = [
 function AdminDevicesClientPage() {
   const table = useAdminTable<DeviceSortField>({
     defaultSortField: 'brand',
-    defaultSortDirection: 'asc',
+    defaultSortDirection: Prisma.SortOrder.asc,
   })
 
   const columnVisibility = useColumnVisibility(DEVICES_COLUMNS, {

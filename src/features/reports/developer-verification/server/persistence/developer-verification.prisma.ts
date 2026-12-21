@@ -1,5 +1,5 @@
 import { type ListingType } from '@/schemas/common'
-import { TrustAction, type Prisma } from '@orm'
+import { TrustAction, Prisma } from '@orm'
 
 export interface VerificationTarget {
   reportType: ListingType
@@ -59,11 +59,11 @@ export const MOBILE_DEVELOPER_VERIFICATIONS_INCLUDE = {
 } satisfies Prisma.ListingDeveloperVerificationInclude
 
 export const VERIFICATION_ORDER = [
-  { verifiedAt: 'desc' },
-  { id: 'desc' },
+  { verifiedAt: Prisma.SortOrder.desc },
+  { id: Prisma.SortOrder.desc },
 ] satisfies Prisma.ListingDeveloperVerificationOrderByWithRelationInput[]
 
-export const DEVELOPER_VERIFICATION_TRUST_SOURCE = 'developer_verification'
+const DEVELOPER_VERIFICATION_TRUST_SOURCE = 'developer_verification'
 
 function reportIdKey(reportType: ListingType) {
   return reportType === 'handheld' ? 'listingId' : 'pcListingId'

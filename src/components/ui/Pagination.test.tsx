@@ -30,20 +30,12 @@ describe('Pagination', () => {
     expect(screen.getAllByTestId('page-size-selector')).toHaveLength(2)
   })
 
-  it('should render basic pagination with few pages', () => {
-    render(<Pagination page={2} totalPages={5} onPageChange={mockOnPageChange} />)
-
-    expect(screen.getAllByLabelText('Go to previous page')).toHaveLength(2)
-    expect(screen.getAllByLabelText('Go to next page')).toHaveLength(2)
-  })
-
   it('should disable previous button on first page', () => {
     render(<Pagination page={1} totalPages={5} onPageChange={mockOnPageChange} />)
 
     const prevButtons = screen.getAllByLabelText('Go to previous page')
     prevButtons.forEach((btn) => {
       expect(btn).toBeDisabled()
-      expect(btn).toHaveClass('cursor-not-allowed')
     })
   })
 
@@ -53,7 +45,6 @@ describe('Pagination', () => {
     const nextButtons = screen.getAllByLabelText('Go to next page')
     nextButtons.forEach((btn) => {
       expect(btn).toBeDisabled()
-      expect(btn).toHaveClass('cursor-not-allowed')
     })
   })
 
@@ -74,12 +65,11 @@ describe('Pagination', () => {
     expect(mockOnPageChange).toHaveBeenCalledWith(4)
   })
 
-  it('should highlight current page', () => {
+  it('should mark the current page', () => {
     render(<Pagination page={3} totalPages={5} onPageChange={mockOnPageChange} />)
 
     const currentPageButtons = screen.getAllByLabelText('Go to page 3')
     currentPageButtons.forEach((btn) => {
-      expect(btn).toHaveClass('bg-blue-600', 'text-white')
       expect(btn).toHaveAttribute('aria-current', 'page')
     })
   })
@@ -141,32 +131,6 @@ describe('Pagination', () => {
     expect(screen.getAllByLabelText('Go to page 8').length).toBeGreaterThan(0)
     expect(screen.getAllByLabelText('Go to page 9').length).toBeGreaterThan(0)
     expect(screen.getAllByLabelText('Go to page 10').length).toBeGreaterThan(0)
-  })
-
-  it('should have proper accessibility attributes', () => {
-    render(<Pagination page={5} totalPages={10} onPageChange={mockOnPageChange} />)
-
-    const nav = screen.getByRole('navigation')
-    expect(nav).toHaveAttribute('aria-label', 'Pagination navigation')
-
-    const ellipsisElements = document.querySelectorAll('span[aria-hidden="true"]')
-    ellipsisElements.forEach((el) => {
-      expect(el).toHaveAttribute('aria-hidden', 'true')
-    })
-  })
-
-  it('should prevent going below page 1 or above total pages', () => {
-    const { rerender } = render(
-      <Pagination page={1} totalPages={5} onPageChange={mockOnPageChange} />,
-    )
-
-    const prevButtons = screen.getAllByLabelText('Go to previous page')
-    expect(prevButtons[0]).toBeDisabled()
-
-    rerender(<Pagination page={5} totalPages={5} onPageChange={mockOnPageChange} />)
-
-    const nextButtons = screen.getAllByLabelText('Go to next page')
-    expect(nextButtons[0]).toBeDisabled()
   })
 
   describe('unified pagination bar with pageSizeSelector', () => {

@@ -29,7 +29,7 @@ import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { formatEnumLabel } from '@/utils/format'
-import { AuditAction, AuditEntityType } from '@orm'
+import { AuditAction, AuditEntityType, Prisma } from '@orm'
 
 type AuditLogSortField = 'createdAt' | 'action' | 'entityType' | 'actorId' | 'targetUserId'
 
@@ -105,7 +105,7 @@ function AdminAuditLogsClientPage() {
   const table = useAdminTable<AuditLogSortField>({
     defaultLimit: 50,
     defaultSortField: 'createdAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
 
   const [selectedAction, setSelectedAction] = useState<AuditAction | ''>('')

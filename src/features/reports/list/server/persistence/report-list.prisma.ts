@@ -8,7 +8,7 @@ import {
 } from '@/features/reports/server/persistence/report.prisma'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { calculateWilsonScore } from '@/utils/wilson-score'
-import { type Prisma } from '@orm/client'
+import { Prisma } from '@orm/client'
 
 const REPORT_VERIFICATION_SELECT = {
   id: true,
@@ -33,7 +33,7 @@ const REPORT_SUMMARY_FIELDS = {
   author: { select: USER_PUBLIC_IDENTITY_SELECT },
   developerVerifications: {
     select: REPORT_VERIFICATION_SELECT,
-    orderBy: { verifiedAt: 'desc' },
+    orderBy: { verifiedAt: Prisma.SortOrder.desc },
   },
   _count: { select: { comments: { where: { deletedAt: null } } } },
 } as const
@@ -62,7 +62,10 @@ const REPORT_DETAIL_FIELDS = {
 
 export const PC_REPORT_VERIFICATIONS_SELECT = {
   authorId: true,
-  developerVerifications: { select: REPORT_VERIFICATION_SELECT, orderBy: { verifiedAt: 'desc' } },
+  developerVerifications: {
+    select: REPORT_VERIFICATION_SELECT,
+    orderBy: { verifiedAt: Prisma.SortOrder.desc },
+  },
 } satisfies Prisma.PcListingSelect
 
 export const HANDHELD_REPORT_DETAIL_SELECT = {

@@ -6,16 +6,6 @@ import { HomePage } from './pages/HomePage'
 import { ListingsPage } from './pages/ListingsPage'
 
 test.describe('Unauthenticated User - Auth Buttons', () => {
-  test('should show sign in and sign up buttons on homepage', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    const authPage = new AuthPage(page)
-    await authPage.verifyUserNotAuthenticated()
-    await expect(authPage.signInButton).toBeVisible()
-    await expect(authPage.signUpButton).toBeVisible()
-  })
-
   test('should show auth buttons consistently across pages', async ({ page }) => {
     const homePage = new HomePage(page)
     const gamesPage = new GamesPage(page)
@@ -82,21 +72,23 @@ test.describe('Unauthenticated User - Mobile', () => {
 
 test.describe('Protected Routes', () => {
   test('should require authentication for add game page', async ({ page }) => {
-    const authPage = new AuthPage(page)
     await page.goto('/games/new')
-    await authPage.verifyAuthRequired()
+    await expect(page.getByRole('heading', { name: /please sign in to add a game/i })).toBeVisible()
+    await expect(page.locator('main form')).toHaveCount(0)
   })
 
   test('should require authentication for add listing page', async ({ page }) => {
-    const authPage = new AuthPage(page)
     await page.goto('/listings/new')
-    await authPage.verifyAuthRequired()
+    await expect(
+      page.getByText('Please sign in to create a new compatibility report.'),
+    ).toBeVisible()
+    await expect(page.locator('main form')).toHaveCount(0)
   })
 
   test('should require authentication for profile page', async ({ page }) => {
-    const authPage = new AuthPage(page)
     await page.goto('/profile')
-    await authPage.verifyAuthRequired()
+    await expect(page.getByText('Sign in to access your profile')).toBeVisible()
+    await expect(page.getByRole('tab')).toHaveCount(0)
   })
 })
 
@@ -109,27 +101,8 @@ test.describe('Authenticated User', () => {
 
     const authPage = new AuthPage(page)
     await expect(authPage.userButton).toBeVisible()
-  })
-})
-
-test.describe('Navigation with Auth State', () => {
-  test('should remain unauthenticated after visiting protected route and navigating back', async ({
-    page,
-  }) => {
-    const homePage = new HomePage(page)
-    const gamesPage = new GamesPage(page)
-    const authPage = new AuthPage(page)
-
-    await homePage.goto()
-    await authPage.verifyUserNotAuthenticated()
-
-    await gamesPage.goto()
-    await authPage.verifyUserNotAuthenticated()
-
-    await page.goto('/games/new')
-    await page.goBack()
-    await expect(page).toHaveURL(/localhost|127\.0\.0\.1/)
-    await authPage.verifyUserNotAuthenticated()
+    await expect(authPage.signInButton).toHaveCount(0)
+    await expect(authPage.signUpButton).toHaveCount(0)
   })
 })
 

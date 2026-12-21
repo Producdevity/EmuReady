@@ -37,6 +37,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { formatCountLabel } from '@/utils/text'
+import { Prisma } from '@orm'
 import VoteStatCard from './VoteStatCard'
 
 type VoteSortField = 'createdAt' | 'value' | 'listingTitle'
@@ -74,7 +75,7 @@ function VoterSection() {
   const table = useAdminTable<VoteSortField>({
     defaultLimit: 25,
     defaultSortField: 'createdAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
     enableUrlState: false,
   })
 
@@ -93,7 +94,7 @@ function VoterSection() {
       page: table.page,
       limit: table.limit,
       sortField: table.sortField ?? 'createdAt',
-      sortDirection: (table.sortDirection as 'asc' | 'desc') ?? 'desc',
+      sortDirection: table.sortDirection ?? Prisma.SortOrder.desc,
       voteType: voteTypeFilter,
       listingType: reportTypeFilter,
       includeNullified: true,

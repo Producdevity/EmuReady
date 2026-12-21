@@ -32,7 +32,7 @@ import toast from '@/lib/toast'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { type RouterOutput } from '@/types/trpc'
 import { getTrustActionBadgeColor } from '@/utils/badge-colors'
-import { TrustAction } from '@orm'
+import { Prisma, TrustAction } from '@orm'
 
 const ACTION_OPTIONS: SelectChoice<TrustAction | ''>[] = [
   { value: '', label: 'All Actions' },
@@ -58,7 +58,7 @@ function AdminTrustLogsClientPage() {
   const table = useAdminTable<TrustSortField>({
     defaultLimit: 50,
     defaultSortField: 'createdAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
 
   const columnVisibility = useColumnVisibility(TRUST_LOGS_COLUMNS, {

@@ -50,7 +50,7 @@ describe('gpu query builders', () => {
   })
 
   it('builds paginated list query primitives', () => {
-    expect(buildGpuListQuery({ page: 3, limit: 25, sortField: 'modelName' })).toEqual({
+    expect(buildGpuListQuery({ page: 3, offset: 0, limit: 25, sortField: 'modelName' })).toEqual({
       where: {},
       orderBy: [{ modelName: 'asc' }],
       pagination: {
@@ -78,7 +78,9 @@ describe('gpu query builders', () => {
   })
 
   it('builds mobile GPU list query primitives with the old search behavior', () => {
-    expect(buildMobileGpuListQuery({ search: 'NVIDIA RTX 4090', page: 2, limit: 1000 })).toEqual({
+    expect(
+      buildMobileGpuListQuery({ search: 'NVIDIA RTX 4090', page: 2, offset: 0, limit: 1000 }),
+    ).toEqual({
       where: {
         OR: [
           { modelName: { equals: 'NVIDIA RTX 4090', mode: 'insensitive' } },

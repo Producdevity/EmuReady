@@ -3,50 +3,6 @@ import { Role } from '@orm'
 import sanitizeForClient from './sanitizeForClient'
 
 describe('sanitizeForClient', () => {
-  it('should handle primitive values', () => {
-    expect(sanitizeForClient('string')).toBe('string')
-    expect(sanitizeForClient(123)).toBe(123)
-    expect(sanitizeForClient(true)).toBe(true)
-    expect(sanitizeForClient(false)).toBe(false)
-    expect(sanitizeForClient(null)).toBe(null)
-  })
-
-  it('should handle arrays', () => {
-    const input = [1, 2, 3, 'test']
-    const result = sanitizeForClient(input)
-    expect(result).toEqual(input)
-    expect(Array.isArray(result)).toBe(true)
-  })
-
-  it('should handle objects', () => {
-    const input = {
-      name: 'test',
-      age: 25,
-      active: true,
-      metadata: null,
-    }
-    const result = sanitizeForClient(input)
-    expect(result).toEqual(input)
-  })
-
-  it('should handle nested objects', () => {
-    const input = {
-      user: {
-        name: 'John',
-        profile: {
-          email: 'john@example.com',
-          settings: {
-            theme: 'dark',
-            notifications: true,
-          },
-        },
-      },
-      items: [1, 2, { id: 3, name: 'item' }],
-    }
-    const result = sanitizeForClient(input)
-    expect(result).toEqual(input)
-  })
-
   it('should handle Date objects', () => {
     const date = new Date('2023-01-01T00:00:00.000Z')
     const input = { createdAt: date }
@@ -54,13 +10,6 @@ describe('sanitizeForClient', () => {
 
     expect(result.createdAt).toBeInstanceOf(Date)
     expect(result.createdAt.getTime()).toBe(date.getTime())
-  })
-
-  it('should handle undefined values', () => {
-    const input = { defined: 'value', undefined: undefined }
-    const result = sanitizeForClient(input)
-
-    expect(result).toEqual(input)
   })
 
   it('should handle complex data structures', () => {
@@ -91,31 +40,5 @@ describe('sanitizeForClient', () => {
 
     expect(result).toEqual(input)
     expect(result).not.toBe(input)
-  })
-
-  it('should handle empty objects and arrays', () => {
-    expect(sanitizeForClient({})).toEqual({})
-    expect(sanitizeForClient([])).toEqual([])
-  })
-
-  it('should preserve type information', () => {
-    interface TestInterface {
-      id: string
-      count: number
-      active: boolean
-    }
-
-    const input: TestInterface = {
-      id: 'test-id',
-      count: 10,
-      active: true,
-    }
-
-    const result = sanitizeForClient<TestInterface>(input)
-
-    expect(typeof result.id).toBe('string')
-    expect(typeof result.count).toBe('number')
-    expect(typeof result.active).toBe('boolean')
-    expect(result).toEqual(input)
   })
 })

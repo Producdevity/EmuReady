@@ -1,12 +1,11 @@
 import { BATCH_SIZES } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { ApprovalStatus } from '@orm/client'
+import { ApprovalStatus, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import { hiddenList, visibleList, hiddenCounts, visibleCounts } from './types'
 import { UserBlockRepository } from './user-block.repository'
 import type { VisibilityContext, VisibilityGatedList, VisibilityGatedCounts } from './types'
-import type { Prisma } from '@orm/client'
 
 const gameFollowSelects = {
   followWithGame: {
@@ -116,7 +115,7 @@ export class GameFollowRepository extends BaseRepository {
         this.prisma.gameFollow.findMany({
           where,
           select: GameFollowRepository.selects.followWithGame,
-          orderBy: { createdAt: 'desc' },
+          orderBy: { createdAt: Prisma.SortOrder.desc },
           skip: pagination.skip,
           take: pagination.take,
         }),
@@ -136,7 +135,7 @@ export class GameFollowRepository extends BaseRepository {
         this.prisma.gameFollow.findMany({
           where: { gameId },
           select: { id: true, userId: true },
-          orderBy: { id: 'asc' },
+          orderBy: { id: Prisma.SortOrder.asc },
           ...params,
         }),
       batchSize,

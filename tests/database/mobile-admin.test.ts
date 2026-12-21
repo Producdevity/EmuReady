@@ -1,24 +1,13 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { mobileAdminRouter } from '@/server/api/routers/mobile/admin'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, AuditEntityType, NotificationEventType, Role } from '@orm/client'
+import { ApprovalStatus, NotificationEventType, Role } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('mobile-admin')
-const { db, prefix } = fixtures
+const { db } = fixtures
 
-afterAll(async () => {
-  const users = await db.user.findMany({
-    where: { clerkId: { startsWith: prefix } },
-    select: { id: true },
-  })
-  const userIds = users.map((user) => user.id)
-  await db.auditLog.deleteMany({
-    where: { entityType: AuditEntityType.USER_BAN, targetUserId: { in: userIds } },
-  })
-  await db.notificationEvent.deleteMany({ where: { actorId: { in: userIds } } })
-  await fixtures.cleanup()
-})
+afterAll(fixtures.cleanup)
 
 function callerFor(user: { id: string; role: Role }, permissions: string[]) {
   return mobileAdminRouter.createCaller({

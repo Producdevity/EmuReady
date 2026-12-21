@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toggleScoreVote, toggleVote } from './vote'
+import { getBarWidth, toggleScoreVote, toggleVote } from './vote'
 
 describe('toggleVote', () => {
   it.each([
@@ -31,5 +31,13 @@ describe('toggleScoreVote', () => {
       vote: change.vote,
       score: change.score,
     })
+  })
+})
+
+describe('getBarWidth', () => {
+  it('fills the bar when every vote is a downvote, so it differs from no votes', () => {
+    expect(getBarWidth(0, 2)).toBe(100)
+    expect(getBarWidth(0, 0)).toBe(0)
+    expect(getBarWidth(42, 100)).toBe(42)
   })
 })

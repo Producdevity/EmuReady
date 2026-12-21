@@ -1,4 +1,3 @@
-import { LOOKUP_PAGINATION } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma, type SoC } from '@orm/client'
@@ -11,9 +10,6 @@ import type {
   UpdateSoCInput,
 } from '@/schemas/soc'
 
-type SoCFilters = NonNullable<GetSoCsInput>
-type SoCOptionFilters = NonNullable<GetSoCOptionsInput>
-
 export class SoCsRepository extends BaseRepository {
   static readonly includes = {
     default: {} satisfies Prisma.SoCInclude,
@@ -23,7 +19,7 @@ export class SoCsRepository extends BaseRepository {
     } satisfies Prisma.SoCInclude,
   } as const
 
-  async list(filters: SoCFilters = {}): Promise<{
+  async list(filters: GetSoCsInput): Promise<{
     socs: Prisma.SoCGetPayload<{ include: typeof SoCsRepository.includes.withCounts }>[]
     pagination: PaginationResult
   }> {
@@ -53,12 +49,11 @@ export class SoCsRepository extends BaseRepository {
     return { socs, pagination: paginationResult(total, resolved) }
   }
 
-  async options(filters: SoCOptionFilters = {}): Promise<{
+  async options(filters: GetSoCOptionsInput): Promise<{
     socs: Pick<SoC, 'id' | 'name' | 'manufacturer'>[]
     hasMore: boolean
   }> {
-    const limit = filters.limit ?? LOOKUP_PAGINATION.DEFAULT_LIMIT
-    const offset = filters.offset ?? 0
+    const { limit, offset } = filters
     // Options are labelled "<manufacturer> <name>", so each word may match either column.
     const terms = filters.search?.trim().split(/\s+/).filter(Boolean) ?? []
     const where: Prisma.SoCWhereInput = {
@@ -138,11 +133,7 @@ export class SoCsRepository extends BaseRepository {
     return { total: withDevices + withoutDevices, withDevices, withoutDevices }
   }
 
-  async count(filters: SoCFilters = {}): Promise<number> {
-    return this.prisma.soC.count({ where: this.buildWhere(filters) })
-  }
-
-  private buildWhere(filters: SoCFilters): Prisma.SoCWhereInput {
+  private buildWhere(filters: GetSoCsInput): Prisma.SoCWhereInput {
     return {
       ...(filters.search && {
         OR: [

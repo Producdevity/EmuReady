@@ -83,10 +83,12 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark transport', (variant) =>
       : caller().getPcListingBookmarks(input)
   }
 
-  it('validates the existing visible response shape and nullable fields', async () => {
-    const result = await read({ userId, sortField: 'title' })
-    expect(result).toMatchObject({ visibility: 'visible', pagination: { total: 1, page: 1 } })
-    if (result.visibility === 'visible') expect(result.items).toHaveLength(1)
+  it('returns the bookmarked reports of a visible profile', async () => {
+    await expect(read({ userId, sortField: 'title' })).resolves.toMatchObject({
+      visibility: 'visible',
+      items: [{ id: reportId }],
+      pagination: { total: 1, page: 1 },
+    })
   })
 
   it('keeps a bookmarked report readable after its author has been deleted', async () => {

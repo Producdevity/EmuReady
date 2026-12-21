@@ -120,6 +120,16 @@ describe('API keys', () => {
     })
   })
 
+  it('lists every system key, including one older than a full page of other keys', async () => {
+    const { user, caller } = await callerAs(Role.SUPER_ADMIN)
+    const systemKey = await createKey(user.id, true)
+    for (let index = 0; index < 20; index++) await createKey(user.id)
+
+    const listed = (await caller.adminSystemKeys()).filter((key) => key.user.id === user.id)
+
+    expect(listed.map((key) => key.id)).toEqual([systemKey.id])
+  })
+
   it('reports a missing key', async () => {
     const { caller } = await callerAs(Role.ADMIN)
 

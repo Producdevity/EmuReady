@@ -31,27 +31,6 @@ test.describe('Browsing Tests', () => {
     await expect(listingsPage.listingItems.first()).toBeVisible()
   })
 
-  test('should navigate between home, games, and listings', async ({ page }) => {
-    const homePage = new HomePage(page)
-    const gamesPage = new GamesPage(page)
-    const listingsPage = new ListingsPage(page)
-
-    await homePage.goto()
-    await homePage.verifyHeroSectionVisible()
-
-    await homePage.waitForOverlaysToDisappear()
-    await homePage.navigateToGames()
-    await gamesPage.verifyPageLoaded()
-
-    await gamesPage.waitForOverlaysToDisappear()
-    await gamesPage.navigateToHandheld()
-    await listingsPage.verifyPageLoaded()
-
-    await listingsPage.waitForOverlaysToDisappear()
-    await listingsPage.clickLogo()
-    await homePage.verifyHeroSectionVisible()
-  })
-
   test('should load PC listings page', async ({ page }) => {
     await page.goto('/pc-listings')
     await page.waitForLoadState('domcontentloaded')
@@ -95,40 +74,8 @@ test.describe('Content Display Tests', () => {
     await expect(homePage.logo).toBeVisible()
   })
 
-  test('should display EmuReady branding on games page', async ({ page }) => {
-    await page.goto('/games')
-    await page.waitForLoadState('domcontentloaded')
-
-    const homePage = new HomePage(page)
-    await expect(homePage.logo).toBeVisible()
-  })
-
-  test('should display EmuReady branding on listings page', async ({ page }) => {
-    await page.goto('/listings')
-    await page.waitForLoadState('domcontentloaded')
-
-    const homePage = new HomePage(page)
-    await expect(homePage.logo).toBeVisible()
-  })
-
   test('should display footer on home page', async ({ page }) => {
     await page.goto('/')
-
-    const footer = page.locator('footer').first()
-    await expect(footer).toBeVisible()
-    await expect(footer.getByText(/emuready/i).first()).toBeVisible()
-  })
-
-  test('should display footer on games page', async ({ page }) => {
-    await page.goto('/games')
-
-    const footer = page.locator('footer').first()
-    await expect(footer).toBeVisible()
-    await expect(footer.getByText(/emuready/i).first()).toBeVisible()
-  })
-
-  test('should display footer on listings page', async ({ page }) => {
-    await page.goto('/listings')
 
     const footer = page.locator('footer').first()
     await expect(footer).toBeVisible()
@@ -175,23 +122,6 @@ test.describe('Responsive Design - Tablet', () => {
 
 test.describe('Responsive Design - Mobile', () => {
   test.use({ viewport: { width: 375, height: 667 } })
-
-  test('should load home page on mobile viewport', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await expect(page).toHaveURL('/')
-    await expect(homePage.mobileMenuButton).toBeVisible()
-  })
-
-  test('should open mobile menu on mobile viewport', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await expect(homePage.mobileMenuButton).toBeVisible()
-    await homePage.openMobileMenu()
-    await expect(homePage.mobileMenu).toBeVisible()
-  })
 
   test('should display desktop nav after resizing from mobile to desktop', async ({ page }) => {
     const homePage = new HomePage(page)

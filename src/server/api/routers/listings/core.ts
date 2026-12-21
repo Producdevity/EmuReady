@@ -47,6 +47,7 @@ import {
   publicProcedure,
 } from '@/server/api/trpc'
 import { PerformanceScalesRepository } from '@/server/repositories/performance-scales.repository'
+import { Prisma } from '@orm/client'
 
 export const coreRouter = createTRPCRouter({
   get: publicProcedure
@@ -110,11 +111,12 @@ export const coreRouter = createTRPCRouter({
       ),
     ),
 
-  performanceScales: publicProcedure
-    .output(PerformanceScalesOutputSchema)
-    .query(({ ctx }) =>
-      new PerformanceScalesRepository(ctx.prisma).list({ sortField: 'rank', sortDirection: 'asc' }),
-    ),
+  performanceScales: publicProcedure.output(PerformanceScalesOutputSchema).query(({ ctx }) =>
+    new PerformanceScalesRepository(ctx.prisma).list({
+      sortField: 'rank',
+      sortDirection: Prisma.SortOrder.asc,
+    }),
+  ),
 
   statistics: publicProcedure
     .output(CatalogStatisticsSchema)

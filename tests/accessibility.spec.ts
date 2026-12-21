@@ -21,52 +21,28 @@ test.describe('Accessibility Tests', () => {
     }
   })
 
-  test('should have proper ARIA labels for interactive elements', async ({ page }) => {
+  test('should give every button and link an accessible name', async ({ page }) => {
     const gamesPage = new GamesPage(page)
     await gamesPage.goto()
+    await expect(gamesPage.gameItems.first()).toBeVisible()
 
-    const buttonData = await page.locator('button').evaluateAll((elements) =>
-      elements.slice(0, 5).map((el) => ({
-        ariaLabel: el.getAttribute('aria-label'),
-        text: el.textContent,
-        title: el.getAttribute('title'),
-      })),
-    )
-
-    for (const btn of buttonData) {
-      const name = btn.ariaLabel || btn.text || btn.title
-      expect(name).toBeTruthy()
-      expect(name!.trim().length).toBeGreaterThan(0)
-    }
-
-    const linkData = await page.locator('a').evaluateAll((elements) =>
-      elements.slice(0, 5).map((el) => ({
-        text: el.textContent,
-        ariaLabel: el.getAttribute('aria-label'),
-      })),
-    )
-
-    for (const link of linkData) {
-      const text = link.text || link.ariaLabel
-      expect(text?.toLowerCase()).not.toMatch(/^(click here|here|link)$/)
+    for (const role of ['button', 'link'] as const) {
+      const controls = await page.getByRole(role).all()
+      expect(controls.length).toBeGreaterThan(0)
+      for (const control of controls) await expect(control).toHaveAccessibleName(/\S/)
     }
   })
 
   test('should have alt text for all images', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.verifyPageLoaded()
+    const gamesPage = new GamesPage(page)
+    await gamesPage.goto()
+    await expect(gamesPage.gameItems.first().locator('img')).toBeAttached()
 
     const altTexts = await page
       .locator('img')
       .evaluateAll((elements) => elements.map((el) => el.getAttribute('alt')))
 
-    for (const altText of altTexts) {
-      expect(altText).toBeDefined()
-      if (altText !== '') {
-        expect(altText!.length).toBeGreaterThan(3)
-      }
-    }
+    expect(altTexts).not.toContain(null)
   })
 
   test('should be navigable with keyboard only', async ({ page }) => {
@@ -84,62 +60,23 @@ test.describe('Accessibility Tests', () => {
     }
   })
 
-  test('should have sufficient color contrast', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    const styles = await page
-      .locator('p, span, div, h1, h2, h3, h4, h5, h6')
-      .filter({ hasText: /\S+/ })
-      .evaluateAll((elements) =>
-        elements.slice(0, 10).map((el) => {
-          const computed = window.getComputedStyle(el)
-          return {
-            color: computed.color,
-            backgroundColor: computed.backgroundColor,
-            fontSize: computed.fontSize,
-          }
-        }),
-      )
-
-    for (const s of styles) {
-      if (s.backgroundColor === 'rgba(0, 0, 0, 0)' || s.backgroundColor === 'transparent') {
-        continue
-      }
-
-      if (s.color !== 'rgba(0, 0, 0, 0)' && s.color !== 'transparent') {
-        expect(s.color).not.toBe(s.backgroundColor)
-      }
-
-      expect(parseInt(s.fontSize)).toBeGreaterThanOrEqual(12)
-    }
-  })
-
   test('should have focus indicators', async ({ page }) => {
     const homePage = new HomePage(page)
     await homePage.goto()
+    await homePage.verifyNavigationVisible()
 
-    const firstLink = page.locator('a').first()
-    await firstLink.focus()
+    const readStyle = (element: Element) => {
+      const { outline, boxShadow, borderColor, backgroundColor } = getComputedStyle(element)
+      return { outline, boxShadow, borderColor, backgroundColor }
+    }
 
-    const focusStyles = await firstLink.evaluate((el) => {
-      const computed = window.getComputedStyle(el)
-      return {
-        outline: computed.outline,
-        outlineWidth: computed.outlineWidth,
-        outlineColor: computed.outlineColor,
-        boxShadow: computed.boxShadow,
-        border: computed.border,
-      }
-    })
+    const unfocused = await homePage.logo.evaluate(readStyle)
+    await expect(async () => {
+      await page.keyboard.press('Tab')
+      await expect(homePage.logo).toBeFocused({ timeout: 100 })
+    }).toPass()
 
-    const hasFocusIndicator =
-      (focusStyles.outline && focusStyles.outline !== 'none') ||
-      (focusStyles.outlineWidth && focusStyles.outlineWidth !== '0px') ||
-      (focusStyles.boxShadow && focusStyles.boxShadow !== 'none') ||
-      (focusStyles.border && !focusStyles.border.includes('none'))
-
-    expect(hasFocusIndicator).toBe(true)
+    expect(await homePage.logo.evaluate(readStyle)).not.toEqual(unfocused)
   })
 
   test('should have proper form labels', async ({ page }) => {
@@ -168,40 +105,13 @@ test.describe('Accessibility Tests', () => {
     }
   })
 
-  test('should announce page changes to screen readers', async ({ page }) => {
+  test('should update the document title after navigation', async ({ page }) => {
     const homePage = new HomePage(page)
     await homePage.goto()
 
     await homePage.navigateToGames()
 
-    await page.waitForLoadState('domcontentloaded')
-    const title = await page.title()
-    expect(title.toLowerCase()).toMatch(/games|emuready/)
-  })
-
-  test('should have skip links for keyboard navigation', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    const skipLinkData = await page
-      .locator('a')
-      .filter({ hasText: /skip to (content|main|navigation)/i })
-      .evaluateAll((elements) =>
-        elements.map((el) => ({
-          href: el.getAttribute('href'),
-          text: el.textContent,
-        })),
-      )
-
-    if (skipLinkData.length > 0) {
-      expect(skipLinkData[0].href).toMatch(/^#\w+/)
-    } else {
-      const hasMainLandmark = await page
-        .locator('main, [role="main"]')
-        .count()
-        .then((c) => c > 0)
-      expect(hasMainLandmark).toBe(true)
-    }
+    await expect(page).toHaveTitle(/games/i)
   })
 
   test('should have proper language attributes', async ({ page }) => {
@@ -233,24 +143,5 @@ test.describe('Screen Reader Tests', () => {
 
     await expect(nav.first()).toBeVisible()
     await expect(main.first()).toBeVisible()
-  })
-
-  test('should provide context for icon buttons', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    const buttonData = await page.locator('button').evaluateAll((elements) =>
-      elements.slice(0, 10).map((el) => ({
-        text: el.textContent?.trim() ?? '',
-        ariaLabel: el.getAttribute('aria-label'),
-        title: el.getAttribute('title'),
-      })),
-    )
-
-    for (const btn of buttonData) {
-      if (btn.text.length === 0) {
-        expect(btn.ariaLabel || btn.title).toBeTruthy()
-      }
-    }
   })
 })

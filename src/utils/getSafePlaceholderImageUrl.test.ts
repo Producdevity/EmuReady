@@ -11,15 +11,8 @@ describe('getSafePlaceholderImageUrl', () => {
     expect(result).toContain(encodeURIComponent(title))
   })
 
-  it('handles null or undefined title', () => {
-    const resultNull = getSafePlaceholderImageUrl(null)
-    const resultUndefined = getSafePlaceholderImageUrl(undefined)
-
-    expect(resultNull).toContain('https://placehold.co/')
-    expect(resultNull).toContain(encodeURIComponent(''))
-
-    expect(resultUndefined).toContain('https://placehold.co/')
-    expect(resultUndefined).toContain(encodeURIComponent(''))
+  it.each([null, undefined])('leaves the text empty for %s', (title) => {
+    expect(new URL(getSafePlaceholderImageUrl(title)).searchParams.get('text')).toBe('')
   })
 
   it('removes non-printable ASCII characters', () => {

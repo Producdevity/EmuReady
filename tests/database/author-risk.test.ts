@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { getActiveAuthorBansForReviewRisk } from '@/features/reports/server/review-risk.service'
 import { RISK_SIGNAL_TYPES } from '@/schemas/authorRisk'
 import { computeAuthorRiskProfiles } from '@/server/services/author-risk.service'
 import { ApprovalStatus, ReportReason, ReportStatus, type User } from '@orm/client'
@@ -109,6 +110,24 @@ function signal(profile: Awaited<ReturnType<typeof profileOf>>, type: string, la
   return profile.signals.find((s) => s.type === type && (!label || s.label === label))
 }
 
+describe('getActiveAuthorBansForReviewRisk', () => {
+  it('returns bans that still apply, not expired or lifted ones', async () => {
+    const user = await fixtures.createUser()
+    await db.userBan.createMany({
+      data: [
+        { userId: user.id, reason: 'expired', expiresAt: hoursAgo(1) },
+        { userId: user.id, reason: 'lifted', isActive: false },
+      ],
+    })
+    expect(await getActiveAuthorBansForReviewRisk(db, user.id)).toEqual([])
+
+    await db.userBan.create({
+      data: { userId: user.id, reason: 'temporary', expiresAt: hoursAgo(-1) },
+    })
+    expect(await getActiveAuthorBansForReviewRisk(db, user.id)).toEqual([{ reason: 'temporary' }])
+  })
+})
+
 describe('computeAuthorRiskProfiles', () => {
   it('returns an empty map for an empty author list', async () => {
     expect((await computeAuthorRiskProfiles(db, [], new Map())).size).toBe(0)
@@ -126,7 +145,7 @@ describe('computeAuthorRiskProfiles', () => {
     expect(profile.highestSeverity).toBeNull()
   })
 
-  it.each([ApprovalStatus.APPROVED])('does not count a pending report as approved', async () => {
+  it('does not count a pending report as approved', async () => {
     const user = await fixtures.createUser()
     await createHandheldReports(user.id, 1, ApprovalStatus.PENDING)
     expect(signal(await profileOf(user), RISK_SIGNAL_TYPES.NEW_AUTHOR)).toBeDefined()
@@ -312,7 +331,12 @@ describe('computeAuthorRiskProfiles', () => {
     const user = await fixtures.createUser()
     await reportAuthor(user.id, 1)
     const profile = await profileOf(user, [{ reason: 'spam' }])
-    expect(profile.signals.length).toBeGreaterThan(1)
+    expect(profile.signals.map((s) => [s.type, s.severity])).toEqual(
+      expect.arrayContaining([
+        [RISK_SIGNAL_TYPES.ACTIVE_REPORTS, 'low'],
+        [RISK_SIGNAL_TYPES.ACTIVE_BAN, 'high'],
+      ]),
+    )
     expect(profile.highestSeverity).toBe('high')
   })
 

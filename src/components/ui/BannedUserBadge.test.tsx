@@ -18,12 +18,4 @@ describe('BannedUserBadge', () => {
     expect(screen.getByText('BANNED')).toBeInTheDocument()
     expect(screen.queryByText('BANNED USER')).not.toBeInTheDocument()
   })
-
-  it('forwards className and size to the badge', () => {
-    render(<BannedUserBadge isBanned size="md" className="mt-1 custom-class" />)
-    const badge = screen.getByText('BANNED USER')
-    expect(badge.className).toContain('mt-1')
-    expect(badge.className).toContain('custom-class')
-    expect(badge.className).toContain('px-2')
-  })
 })

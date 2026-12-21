@@ -193,9 +193,7 @@ export class PermissionService {
   }
 
   async matrix(input: z.output<typeof GetPermissionMatrixSchema>) {
-    const { includeSystemPermissions = true } = input || {}
-
-    const permissions = await this.repository.listWithRoles(includeSystemPermissions)
+    const permissions = await this.repository.listWithRoles(input.includeSystemPermissions)
 
     const roles = Object.values(Role)
 

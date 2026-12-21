@@ -23,6 +23,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { Prisma } from '@orm'
 import { CpuFormModal } from './CpuFormModal'
 import { CpuTable } from './CpuTable'
 import { CpuViewModal } from './CpuViewModal'
@@ -38,7 +39,7 @@ const CPUS_COLUMNS: ColumnDefinition[] = [
 export default function AdminCpusView() {
   const table = useAdminTable<CpuSortField>({
     defaultSortField: 'brand',
-    defaultSortDirection: 'asc',
+    defaultSortDirection: Prisma.SortOrder.asc,
   })
   const search = table.debouncedSearch.trim()
 

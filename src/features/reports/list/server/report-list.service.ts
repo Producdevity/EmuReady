@@ -15,7 +15,7 @@ import {
   type ResolvedPagination,
 } from '@/server/utils/pagination'
 import { andWhere } from '@/server/utils/user-block-filters'
-import { ApprovalStatus, type Prisma } from '@orm/client'
+import { ApprovalStatus, Prisma } from '@orm/client'
 import { ReportListRepository } from './report-list.repository'
 import { presentReports } from './report-view'
 import { ReportViewerStateRepository } from './report-viewer-state.repository'
@@ -92,7 +92,7 @@ export class ReportListService {
 
   async newest(viewer: ListViewer) {
     return this.featured(viewer, {
-      orderBy: [{ createdAt: 'desc' }],
+      orderBy: [{ createdAt: Prisma.SortOrder.desc }],
       take: HOME_FEATURED_COUNT,
     })
   }
@@ -100,7 +100,7 @@ export class ReportListService {
   async bestRated(viewer: ListViewer, limit: number) {
     return this.featured(viewer, {
       extra: { successRate: { gte: FEATURED_MIN_SUCCESS_RATE }, voteCount: { gte: 1 } },
-      orderBy: [{ successRate: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ successRate: Prisma.SortOrder.desc }, { createdAt: Prisma.SortOrder.desc }],
       take: limit,
     })
   }

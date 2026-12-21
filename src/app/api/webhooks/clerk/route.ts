@@ -7,7 +7,7 @@ import { createAccountDeletionService } from '@/server/api/users-composition'
 import { prisma } from '@/server/db'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { publishRoleToClerk } from '@/server/utils/roleSync'
-import { Role } from '@orm'
+import { Prisma, Role } from '@orm'
 import type { NextRequest } from 'next/server'
 
 interface ClerkWebhookEvent {
@@ -117,7 +117,7 @@ async function handleUserUpdated(data: ClerkWebhookEvent['data']) {
   if (displayName) {
     const existingUserWithName = await prisma.user.findFirst({
       where: {
-        name: { equals: displayName, mode: 'insensitive' },
+        name: { equals: displayName, mode: Prisma.QueryMode.insensitive },
         clerkId: { not: data.id },
       },
     })

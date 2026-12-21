@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { listingsRouter } from '@/server/api/routers/listings'
 import { pcListingsRouter } from '@/server/api/routers/pcListings'
-import { Role, type User } from '@orm/client'
+import { CustomFieldType, Role, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
@@ -10,8 +10,10 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 const fixtures = createRepositoryFixtures('report-config')
 const db = fixtures.db
 const CONFIG_EMULATOR = 'Azahar'
+const SETTING = 'internal_resolution'
 
 let createdEmulatorId: string | null = null
+let createdSettingId: string | null = null
 let reportIds: { handheld: string; pc: string }
 let users: Record<'admin' | 'verified' | 'unverified' | 'moderator' | 'user', User>
 
@@ -85,12 +87,33 @@ beforeAll(async () => {
       )
     ).id,
   }
+  const existingSetting = await db.customFieldDefinition.findUnique({
+    where: { emulatorId_name: { emulatorId: emulator.id, name: SETTING } },
+  })
+  const definition =
+    existingSetting ??
+    (await db.customFieldDefinition.create({
+      data: {
+        emulatorId: emulator.id,
+        name: SETTING,
+        label: 'Resolution',
+        type: CustomFieldType.SELECT,
+        options: [{ value: '3', label: '3x' }],
+      },
+    }))
+  createdSettingId = existingSetting ? null : definition.id
+  const answer = { customFieldDefinitionId: definition.id, value: '3' }
+  await db.listingCustomFieldValue.create({ data: { listingId: reportIds.handheld, ...answer } })
+  await db.pcListingCustomFieldValue.create({ data: { pcListingId: reportIds.pc, ...answer } })
 })
 
 afterAll(async () => {
   await db.listing.deleteMany({ where: { id: reportIds.handheld } })
   await db.pcListing.deleteMany({ where: { id: reportIds.pc } })
   await db.verifiedDeveloper.deleteMany({ where: { userId: users.verified.id } })
+  if (createdSettingId) {
+    await db.customFieldDefinition.delete({ where: { id: createdSettingId } })
+  }
   if (createdEmulatorId) await db.emulator.delete({ where: { id: createdEmulatorId } })
   await fixtures.cleanup()
 })
@@ -104,7 +127,7 @@ describe.each(endpoints)('$kind report config file', (endpoint) => {
         filename: `azahar-${reportIds[endpoint.kind]}.ini`,
         listing: { id: reportIds[endpoint.kind], emulator: CONFIG_EMULATOR },
       })
-      expect(typeof file.content).toBe('string')
+      expect(file.content).toBe('[Renderer]\nresolution_factor=3')
     }
   })
 
