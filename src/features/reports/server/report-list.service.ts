@@ -80,6 +80,19 @@ export class ReportListService {
     }
   }
 
+  async handheldPageWithNotes(input: HandheldPageInput, viewer: ListViewer) {
+    const pagination = resolvePagination(input)
+    const result = await this.repository.handheldSummariesWithNotes({
+      where: await this.handheldWhere(input, viewer),
+      orderBy: handheldReportOrderBy(input),
+      ...pageQuery(pagination),
+    })
+    return {
+      listings: await presentReports(this.viewerState, 'handheld', result.records, viewer),
+      pagination: paginationResult(result.total, pagination),
+    }
+  }
+
   async handheldDetailPage(input: HandheldPageInput, viewer: ListViewer) {
     const pagination = resolvePagination(input)
     const result = await this.repository.handheldDetails({

@@ -22,6 +22,7 @@ import {
 import {
   FeaturedHandheldReportsSchema,
   HandheldReportDetailSchema,
+  MobileHandheldReportListSchema,
   MobileHandheldReportsPageSchema,
 } from '@/features/reports/list/shared/report-list.schemas'
 import { reportViewer } from '@/features/reports/server/report-visibility.policy'
@@ -63,21 +64,23 @@ function approvedReportsPage(
   ctx: { prisma: Parameters<typeof reportLists>[0]; session: Parameters<typeof reportViewer>[0] },
   input: GetListingsInput,
 ) {
-  return reportLists(ctx.prisma).handheldDetailPage(
-    {
-      gameId: input.gameIds?.[0],
-      systemIds: input.systemIds,
-      deviceIds: input.deviceIds,
-      socIds: input.socIds,
-      emulatorIds: input.emulatorIds,
-      performanceIds: input.performanceIds,
-      search: input.search,
-      approvalStatus: ApprovalStatus.APPROVED,
-      page: input.page,
-      limit: input.limit,
-    },
-    reportViewer(ctx.session),
-  )
+  const lists = reportLists(ctx.prisma)
+  const viewer = reportViewer(ctx.session)
+  const query = {
+    gameId: input.gameIds?.[0],
+    systemIds: input.systemIds,
+    deviceIds: input.deviceIds,
+    socIds: input.socIds,
+    emulatorIds: input.emulatorIds,
+    performanceIds: input.performanceIds,
+    search: input.search,
+    approvalStatus: ApprovalStatus.APPROVED,
+    page: input.page,
+    limit: input.limit,
+  }
+  return input.includeCustomFieldValues
+    ? lists.handheldDetailPage(query, viewer)
+    : lists.handheldPageWithNotes(query, viewer)
 }
 
 function reportForApp(
@@ -95,7 +98,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
 
   get: mobilePublicProcedure
     .input(GetListingsSchema)
-    .output(MobileHandheldReportsPageSchema)
+    .output(MobileHandheldReportListSchema)
     .query(({ ctx, input }) => approvedReportsPage(ctx, input)),
 
   /**
@@ -103,7 +106,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   getListings: mobilePublicProcedure
     .input(GetListingsSchema)
-    .output(MobileHandheldReportsPageSchema)
+    .output(MobileHandheldReportListSchema)
     .query(({ ctx, input }) => approvedReportsPage(ctx, input)),
 
   featured: mobilePublicProcedure

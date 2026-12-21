@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
+import { reportLists } from '@/server/api/reports-composition'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
 import { calculateWilsonScore } from '@/utils/wilson-score'
@@ -397,6 +399,13 @@ describe('response fields', () => {
     const caller = handheld(moderator)
     expect((await caller.get({ gameIds: [game.id] })).listings).toEqual([detail])
     expect((await caller.getListings({ gameIds: [game.id] })).listings).toEqual([detail])
+    const { customFieldValues, ...withoutSettings } = detail
+    const small = { gameIds: [game.id], includeCustomFieldValues: false }
+    const smallPage = await caller.get(small)
+    expect(smallPage.listings).toStrictEqual([withoutSettings])
+    expect(smallPage.pagination).toEqual((await caller.get({ gameIds: [game.id] })).pagination)
+    expect((await caller.getListings(small)).listings).toStrictEqual([withoutSettings])
+    expect((await caller.byId({ id: report.id })).customFieldValues).toEqual(customFieldValues)
     expect((await caller.byGame({ gameId: game.id })).listings).toEqual([detail])
     expect((await caller.byUser({ userId: author.id })).listings).toEqual([detail])
     expect(await caller.byGamePaged({ gameId: game.id })).toEqual({
@@ -425,7 +434,7 @@ describe('response fields', () => {
   })
 
   it('returns the same PC Report fields as before', async () => {
-    const { author, viewer, moderator, game, system } = await context()
+    const { author, viewer, moderator, game, system, definition } = await context()
     const cpu = await fixtures.createCpu()
     const cpuBrand = await db.deviceBrand.findUniqueOrThrow({ where: { id: cpu.brandId } })
     const gpu = await db.gpu.create({
@@ -436,6 +445,9 @@ describe('response fields', () => {
       { gameId: game.id, cpuId: cpu.id },
       { authorId: author.id, gpuId: gpu.id, notes: 'Runs well', createdAt, ...votes },
     )
+    await db.pcListingCustomFieldValue.create({
+      data: { pcListingId: report.id, customFieldDefinitionId: definition.id, value: 'Turnip' },
+    })
     await db.pcListingVote.create({
       data: { userId: moderator.id, pcListingId: report.id, value: false },
     })
@@ -479,6 +491,9 @@ describe('response fields', () => {
         isVerifiedDeveloper: true,
       },
     ])
+    expect((await caller.byId({ id: report.id })).customFieldValues).toMatchObject([
+      { value: 'Turnip', customFieldDefinition: { id: definition.id } },
+    ])
     expect(await caller.byGamePaged({ gameId: game.id })).toEqual({
       items: [
         {
@@ -499,6 +514,26 @@ describe('response fields', () => {
       ],
       nextCursor: null,
     })
+  })
+})
+
+describe('lists without settings', () => {
+  it('does not read the settings from the database for either report kind', async () => {
+    const author = await fixtures.createUser()
+    const game = await fixtures.createGame()
+    await createHandheld(game.id, { authorId: author.id })
+    await createPc(game.id, { authorId: author.id })
+    const query = { gameId: game.id, page: 1, limit: 20 }
+    const viewer = reportViewer(null)
+
+    const handheldPage = await reportLists(db).handheldPageWithNotes(query, viewer)
+    const pcPage = await reportLists(db).pcPageWithNotes(query, viewer)
+
+    for (const reports of [handheldPage.listings, pcPage.pcListings]) {
+      expect(reports).toHaveLength(1)
+      expect(reports[0]).toHaveProperty('notes')
+      expect(reports[0]).not.toHaveProperty('customFieldValues')
+    }
   })
 })
 

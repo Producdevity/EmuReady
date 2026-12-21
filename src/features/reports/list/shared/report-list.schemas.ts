@@ -78,6 +78,12 @@ export const MobileHandheldReportsPageSchema = z.object({
   pagination: PaginationResultSchema,
 })
 
+/** `customFieldValues` is missing only when the request turned `includeCustomFieldValues` off. */
+export const MobileHandheldReportListSchema = z.object({
+  listings: z.array(HandheldReportDetailSchema.partial({ customFieldValues: true })),
+  pagination: PaginationResultSchema,
+})
+
 export const FeaturedHandheldReportsSchema = z.array(HandheldReportSummarySchema)
 
 export const CatalogStatisticsSchema = z.object({
