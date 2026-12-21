@@ -136,6 +136,7 @@ describe.each(kinds)('$kind report management', (kind) => {
   async function deleteWithReason(user: ReturnType<typeof userEvent.setup>, note?: string) {
     await user.click(await screen.findByRole('button', { name: 'Delete Compatibility Report' }))
     const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Test Game')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeDisabled()
     await user.selectOptions(within(dialog).getByLabelText('Reason'), 'Duplicate')
     if (note) await user.type(within(dialog).getByLabelText('Private note (optional)'), note)

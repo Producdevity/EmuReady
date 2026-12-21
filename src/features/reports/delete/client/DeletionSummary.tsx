@@ -18,7 +18,7 @@ export function DeletionSummary(props: Props) {
       </p>
       {deletion.note && <p className="break-words whitespace-pre-line">Note: {deletion.note}</p>}
       <p>
-        Erased on <LocalizedDate date={deletion.erasedAt} format="date" />
+        Will be erased on <LocalizedDate date={deletion.erasedAt} format="date" />
       </p>
     </div>
   )

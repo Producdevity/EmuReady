@@ -3,7 +3,10 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button, useConfirmDialog } from '@/components/ui'
-import { DeleteReportDialog } from '@/features/reports/delete/client/DeleteReportDialog'
+import {
+  DeleteReportDialog,
+  type NamedReport,
+} from '@/features/reports/delete/client/DeleteReportDialog'
 import { useReportDeletion } from '@/features/reports/delete/client/useReportDeletion'
 import {
   canDeleteReport,
@@ -13,7 +16,7 @@ import { type ListingType } from '@/schemas/common'
 
 interface Props {
   reportType: ListingType
-  report: Parameters<typeof canDeleteReport>[0] & { id: string }
+  report: Parameters<typeof canDeleteReport>[0] & NamedReport & { id: string }
   viewer: Parameters<typeof canDeleteReport>[1]
   onDeleted: () => void
 }
@@ -52,6 +55,7 @@ export function DeleteReportButton(props: Props) {
       </Button>
       {isDialogOpen && (
         <DeleteReportDialog
+          report={props.report}
           isDeleting={deletion.isDeleting}
           onClose={() => setIsDialogOpen(false)}
           onDelete={async (details) => {

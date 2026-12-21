@@ -79,6 +79,7 @@ export class ReportDeleteService {
         authorId: current.authorId,
         actorId: actor.id,
       })
+      if (current.authorId) await repository.withdrawAuthorNotice(target, current.authorId)
       await repository.recordAudit(AuditAction.RESTORE, current, actor.id, null)
       return current
     })

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { NotificationWorker } from '@/features/notifications/server/worker/notification.worker'
 import { ReportDeleteRepository } from '@/features/reports/delete/server/report-delete.repository'
 import { eraseExpiredReports } from '@/features/reports/delete/server/report-retention.job'
 import { REPORT_STATS_CACHE_KEYS } from '@/features/reports/server/report-caches'
@@ -246,6 +247,12 @@ describe.each(endpoints)('$client $kind report delete', (kind) => {
   })
 })
 
+const worker = new NotificationWorker(db)
+
+async function deliverNotifications() {
+  while ((await worker.runOnce()) > 0);
+}
+
 const STAFF = [PERMISSIONS.DELETE_ANY_LISTING]
 const ERASER = [...STAFF, PERMISSIONS.ERASE_DELETED_CONTENT]
 
@@ -397,6 +404,28 @@ describe.each(kinds)('deleted $kind report', (kind) => {
     expect(event?.params).toEqual({ reason: ReportDeletionReason.WRONG_GAME_OR_HARDWARE })
     expect(JSON.stringify(event)).not.toContain('Private remark')
   })
+
+  it.each(['before', 'after'] as const)(
+    'withdraws the notice when the report is restored %s it was sent',
+    async (moment) => {
+      const { author, moderator } = await createPeople()
+      const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+      const notices = () => db.notification.count({ where: { userId: author.id } })
+      await kind.router(moderator, STAFF).delete({ id: reportId })
+      if (moment === 'after') {
+        await deliverNotifications()
+        expect(await notices()).toBe(1)
+      }
+
+      await kind.router(moderator, STAFF).restore({ id: reportId })
+      await deliverNotifications()
+      expect(await notices()).toBe(0)
+
+      await kind.router(moderator, STAFF).delete({ id: reportId })
+      await deliverNotifications()
+      expect(await notices()).toBe(1)
+    },
+  )
 
   it('sends no notice when the author deletes their own report', async () => {
     const author = await fixtures.createUser()

@@ -7,7 +7,14 @@ import { DELETED_REPORT_RETENTION_DAYS } from '@/features/reports/shared/report-
 import { type ReportDeletionReason } from '@orm'
 import { DELETION_NOTE_MAX_LENGTH } from '../shared/report-delete.schemas'
 
+export interface NamedReport {
+  game: { title: string }
+  emulator: { name: string }
+  author: { name: string | null } | null
+}
+
 interface Props {
+  report: NamedReport
   isDeleting: boolean
   onClose: () => void
   onDelete: (details: { reason: ReportDeletionReason; note: string }) => void
@@ -35,6 +42,10 @@ export function DeleteReportDialog(props: Props) {
           if (reason) props.onDelete({ reason, note })
         }}
       >
+        <p className="text-sm text-gray-700 dark:text-gray-300">
+          <strong className="font-semibold">{props.report.game.title}</strong> on{' '}
+          {props.report.emulator.name}, by {props.report.author?.name ?? 'an unknown author'}
+        </p>
         <div>
           <Select
             label="Reason"

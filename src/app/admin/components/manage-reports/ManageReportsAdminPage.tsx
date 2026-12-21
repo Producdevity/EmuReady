@@ -142,7 +142,7 @@ export function ManageReportsAdminPage<TReport extends ManagedReport, THardware 
 ) {
   const deletion = useReportDeletion(props.reportType)
   const eraseReport = useEraseReport(deletion.erase)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [reportToDelete, setReportToDelete] = useState<TReport | null>(null)
   const copy = KIND_COPY[props.reportType]
   const table = props.state.table
   const filters = props.state.filters
@@ -421,7 +421,7 @@ export function ManageReportsAdminPage<TReport extends ManagedReport, THardware 
                         {canDelete && !report.deletion && (
                           <DeleteButton
                             title="Delete Compatibility Report"
-                            onClick={() => setDeletingId(report.id)}
+                            onClick={() => setReportToDelete(report)}
                           />
                         )}
                       </div>
@@ -444,16 +444,17 @@ export function ManageReportsAdminPage<TReport extends ManagedReport, THardware 
         )}
       </AdminTableContainer>
 
-      {deletingId && (
+      {reportToDelete && (
         <DeleteReportDialog
+          report={reportToDelete}
           isDeleting={deletion.isDeleting}
-          onClose={() => setDeletingId(null)}
+          onClose={() => setReportToDelete(null)}
           onDelete={async (details) => {
             const isDeleted = await deletion.remove(
-              { id: deletingId, ...details },
+              { id: reportToDelete.id, ...details },
               { canUndo: true },
             )
-            if (isDeleted) setDeletingId(null)
+            if (isDeleted) setReportToDelete(null)
           }}
         />
       )}

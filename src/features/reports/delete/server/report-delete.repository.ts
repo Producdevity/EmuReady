@@ -2,12 +2,21 @@ import { lockReport } from '@/features/reports/server/report-lock'
 import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
 import { type ListingType } from '@/schemas/common'
 import { recordReportDeleted } from '@/server/notifications/events/report-events'
+import { reportSubjectType } from '@/server/notifications/events/report-subjects'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { logAudit } from '@/server/services/audit.service'
-import { type AuditAction, AuditEntityType, Prisma, type ReportDeletionReason } from '@orm/client'
+import {
+  type AuditAction,
+  AuditEntityType,
+  NotificationEventStatus,
+  NotificationEventType,
+  NotificationType,
+  Prisma,
+  type ReportDeletionReason,
+} from '@orm/client'
 import {
   DELETION_NOTICE_SELECT,
   HANDHELD_DELETE_TARGET_SELECT,
@@ -110,6 +119,25 @@ export class ReportDeleteRepository extends PrismaRepository {
 
   notifyAuthor(target: ReportTarget, actorId: string, reason: ReportDeletionReason): Promise<void> {
     return recordReportDeleted(this.prisma, { ...target, actorId, reason })
+  }
+
+  /** Removes the sent notice and any that still waits to be sent. */
+  async withdrawAuthorNotice(target: ReportTarget, authorId: string): Promise<void> {
+    await this.prisma.notificationEvent.deleteMany({
+      where: {
+        type: NotificationEventType.LISTING_DELETED,
+        status: NotificationEventStatus.PENDING,
+        subjectType: reportSubjectType(target.reportType),
+        subjectId: target.reportId,
+      },
+    })
+    await this.prisma.notification.deleteMany({
+      where: {
+        userId: authorId,
+        type: NotificationType.LISTING_DELETED,
+        params: { path: ['report', 'id'], equals: target.reportId },
+      },
+    })
   }
 
   recordAudit(
