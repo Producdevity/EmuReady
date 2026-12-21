@@ -333,6 +333,16 @@ describe.each([
   })
 })
 
+it.each([{ page: 1.5 }, { page: 0 }, { page: Number.MAX_SAFE_INTEGER, limit: 1000 }])(
+  'rejects device page %j before any database operation',
+  async (input) => {
+    await expect(mobileDevicesRouter.createCaller(context).get(input)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    })
+    expectNoDatabaseCalls()
+  },
+)
+
 it('applies the device defaults to an omitted input and keeps the response shape', async () => {
   expect(await mobileDevicesRouter.createCaller(context).get()).toEqual({
     devices: [],
