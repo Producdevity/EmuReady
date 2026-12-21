@@ -3,6 +3,7 @@ import { AdminPageLayout, AdminSearchFilters, AdminStatsDisplay } from '@/compon
 import { Button, Card, Checkbox, ColumnVisibilityControl, useConfirmDialog } from '@/components/ui'
 import { POLLING_INTERVALS } from '@/data/constants'
 import storageKeys from '@/data/storageKeys'
+import { ApiClientUsageCard } from '@/features/api-access/client-usage/client/admin/ApiClientUsageCard'
 import { useColumnVisibility } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { type ColumnDefinition } from '@/hooks/useColumnVisibility'
@@ -264,6 +265,8 @@ export function AdminApiAccessPanel(props: Props) {
         onRevokeKey={handleRevokeKey}
         onOpenQuotaDialog={(keyId) => setQuotaKeyId(keyId)}
       />
+
+      <ApiClientUsageCard />
 
       {quotaKeyId ? (
         <AdminQuotaDialog

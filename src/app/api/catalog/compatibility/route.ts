@@ -6,11 +6,13 @@ import { validateAndConsumeApiKey } from '@/lib/api/validateApiKey'
 import { ERROR_CODES } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { GetDeviceCompatibilitySchema } from '@/schemas/mobile'
+import { recordApiCall } from '@/server/api/client-usage'
 import { prisma } from '@/server/db'
 import { getDeviceCompatibility } from '@/server/services/catalog.service'
 
 export async function GET(request: NextRequest) {
   await connection()
+  recordApiCall(request.headers, '/api/catalog/compatibility')
 
   try {
     await validateAndConsumeApiKey(request)

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ClientUsageRecorder } from '@/features/api-access/client-usage/server/client-usage.recorder'
 import { AppError } from '@/lib/errors'
 
 const mocks = vi.hoisted(() => ({
@@ -39,6 +40,15 @@ describe('GET /api/catalog/compatibility', () => {
     vi.clearAllMocks()
     mocks.validateAndConsumeApiKey.mockResolvedValue(undefined)
     mocks.getDeviceCompatibility.mockResolvedValue({ systems: [] })
+  })
+
+  it('counts the call', async () => {
+    const record = vi.spyOn(ClientUsageRecorder.prototype, 'record').mockReturnValueOnce()
+    await get({ deviceId })
+
+    expect(record).toHaveBeenCalledExactlyOnceWith(expect.any(Headers), [
+      '/api/catalog/compatibility',
+    ])
   })
 
   it('reads the filters from the query string', async () => {

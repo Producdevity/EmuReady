@@ -232,6 +232,17 @@ model ApiKeyUsage {
   @@map("api_key_usage")
 }
 
+// Calls per app and endpoint for each UTC day. The client is the app name from the User-Agent.
+model ApiClientDailyCount {
+  day      DateTime @db.Date
+  client   String
+  endpoint String
+  calls    Int
+
+  @@id([day, client, endpoint])
+  @@map("api_client_daily_counts")
+}
+
 model UserDevicePreference {
   id        String   @id @default(uuid())
   userId    String
