@@ -10,7 +10,7 @@ import {
   type UpdateApiKeyQuotaInput,
 } from '@/schemas/apiAccess'
 import { buildOrderBy, paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { Prisma, ApiUsagePeriod } from '@orm/client'
+import { ApiUsagePeriod, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
 
@@ -360,7 +360,7 @@ export class ApiKeyUsageRepository extends BaseRepository {
       this.prisma.apiKeyUsage.findMany({
         where: { apiKeyId, period },
         select: ApiKeyUsageRepository.selectors.series,
-        orderBy: { windowStart: 'desc' },
+        orderBy: { windowStart: Prisma.SortOrder.desc },
         take: limit,
       }),
     )

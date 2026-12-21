@@ -1,6 +1,6 @@
 import { publicReportsWhere } from '@/features/reports/server/report-visibility.policy'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
-import { ApprovalStatus, type Prisma } from '@orm/client'
+import { ApprovalStatus, Prisma } from '@orm/client'
 
 const SEO_GAME_SELECT = { title: true, imageUrl: true, isErotic: true } as const
 
@@ -49,7 +49,10 @@ export const SEO_USER_SELECT = {
 
 export const SITEMAP_ENTRY_SELECT = { id: true, createdAt: true } as const
 
-export const SITEMAP_ORDER = [{ createdAt: 'desc' }, { id: 'desc' }] as const
+export const SITEMAP_ORDER = [
+  { createdAt: Prisma.SortOrder.desc },
+  { id: Prisma.SortOrder.desc },
+] as const
 
 const NO_ADULT_GAMES = adultGamesWhere(false)
 

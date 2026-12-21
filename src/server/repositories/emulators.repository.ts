@@ -63,7 +63,7 @@ export class EmulatorsRepository extends BaseRepository {
     withCustomFields: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
       customFieldDefinitions: {
-        orderBy: { displayOrder: 'asc' as const },
+        orderBy: { displayOrder: Prisma.SortOrder.asc },
       },
     } satisfies Prisma.EmulatorInclude,
 
@@ -95,7 +95,7 @@ export class EmulatorsRepository extends BaseRepository {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
       verifiedDevelopers: EmulatorsRepository.VERIFIED_DEVELOPER_SELECTION,
       customFieldDefinitions: {
-        orderBy: { displayOrder: 'asc' as const },
+        orderBy: { displayOrder: Prisma.SortOrder.asc },
       },
       _count: {
         select: {

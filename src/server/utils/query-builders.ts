@@ -1,6 +1,6 @@
 import { activeBanWhere } from '@/server/persistence/user-bans.prisma'
 import { hasRolePermission } from '@/utils/permissions'
-import { type Prisma, type PrismaClient, Role } from '@orm/client'
+import { Prisma, type PrismaClient, Role } from '@orm/client'
 
 export function buildShadowBanFilter(
   userRole?: Role | null,
@@ -59,7 +59,7 @@ function createNestedContains(field: string, value: string): SearchCondition {
   const parts = field.split('.')
   let condition: Record<string, unknown> = {
     contains: escapeLikePattern(value),
-    mode: 'insensitive',
+    mode: Prisma.QueryMode.insensitive,
   }
 
   for (let i = parts.length - 1; i >= 0; i--) {

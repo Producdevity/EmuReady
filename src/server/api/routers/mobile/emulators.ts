@@ -2,6 +2,7 @@ import { MobileEmulatorOutputSchema, MobileEmulatorsOutputSchema } from '@/schem
 import { GetEmulatorByIdSchema, GetEmulatorsSchema } from '@/schemas/mobile'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 import { EmulatorsRepository } from '@/server/repositories/emulators.repository'
+import { Prisma } from '@orm/client'
 
 export const mobileEmulatorsRouter = createMobileTRPCRouter({
   /**
@@ -18,7 +19,7 @@ export const mobileEmulatorsRouter = createMobileTRPCRouter({
           systemId: input.systemId,
           limit: input.limit,
           sortField: 'listingCount',
-          sortDirection: 'desc',
+          sortDirection: Prisma.SortOrder.desc,
         },
         { minimal: true },
       )

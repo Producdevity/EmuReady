@@ -26,6 +26,7 @@ import toast from '@/lib/toast'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { Prisma } from '@orm'
 import SystemModal from './components/SystemModal'
 
 type SystemSortField = 'name' | 'key' | 'gamesCount'
@@ -40,7 +41,7 @@ const SYSTEMS_COLUMNS: ColumnDefinition[] = [
 function AdminSystemsClientPage() {
   const table = useAdminTable<SystemSortField>({
     defaultSortField: 'name',
-    defaultSortDirection: 'asc',
+    defaultSortDirection: Prisma.SortOrder.asc,
   })
 
   const columnVisibility = useColumnVisibility(SYSTEMS_COLUMNS, {

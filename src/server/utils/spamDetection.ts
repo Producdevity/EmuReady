@@ -1,4 +1,4 @@
-import { Role, type PrismaClient } from '@orm/client'
+import { Prisma, Role, type PrismaClient } from '@orm/client'
 
 export interface SpamDetectionResult {
   isSpam: boolean
@@ -367,7 +367,7 @@ export class SpamDetectionService {
         },
         select: { notes: true },
         take: SPAM_DETECTION_THRESHOLDS.MAX_RECENT_ITEMS_TO_CHECK,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
       }),
       this.prisma.pcListing.findMany({
         where: {
@@ -377,7 +377,7 @@ export class SpamDetectionService {
         },
         select: { notes: true },
         take: SPAM_DETECTION_THRESHOLDS.MAX_RECENT_ITEMS_TO_CHECK,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
       }),
     ])
 
@@ -394,7 +394,7 @@ export class SpamDetectionService {
       },
       select: { title: true },
       take: SPAM_DETECTION_THRESHOLDS.MAX_RECENT_ITEMS_TO_CHECK,
-      orderBy: { submittedAt: 'desc' },
+      orderBy: { submittedAt: Prisma.SortOrder.desc },
     })
 
     return recentGames.map((entry) => entry.title).filter(isNonEmptyString)
@@ -409,7 +409,7 @@ export class SpamDetectionService {
         },
         select: { content: true },
         take: SPAM_DETECTION_THRESHOLDS.MAX_RECENT_ITEMS_TO_CHECK,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
       }),
       this.prisma.pcListingComment.findMany({
         where: {
@@ -418,7 +418,7 @@ export class SpamDetectionService {
         },
         select: { content: true },
         take: SPAM_DETECTION_THRESHOLDS.MAX_RECENT_ITEMS_TO_CHECK,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
       }),
     ])
 

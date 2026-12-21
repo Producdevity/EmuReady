@@ -83,6 +83,6 @@ export function verifiedDeveloperWhere(
 }
 
 export const VERIFIED_DEVELOPER_ORDER = [
-  { verifiedAt: 'desc' },
-  { id: 'desc' },
+  { verifiedAt: Prisma.SortOrder.desc },
+  { id: Prisma.SortOrder.desc },
 ] satisfies Prisma.VerifiedDeveloperOrderByWithRelationInput[]

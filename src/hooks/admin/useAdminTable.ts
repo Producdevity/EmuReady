@@ -3,13 +3,13 @@ import { useState, useEffect, useCallback, useRef, type ChangeEvent } from 'reac
 import { PAGINATION, UI_CONSTANTS } from '@/data/constants'
 import { AdminTableParamsSchema } from '@/schemas/common'
 import { validateClientData } from '@/utils/client-validation'
-
-type SortDirection = 'asc' | 'desc' | null
+import { Prisma } from '@orm'
+import type { SortDirection } from '@/types/api'
 
 export interface UseAdminTableOptions<TSortField extends string> {
   defaultLimit?: number
   defaultSortField?: TSortField | null
-  defaultSortDirection?: SortDirection
+  defaultSortDirection?: SortDirection | null
   enableUrlState?: boolean
   searchDebounceMs?: number
   additionalParams?: Record<string, string>
@@ -28,8 +28,8 @@ export interface UseAdminTableReturn<TSortField extends string> {
 
   sortField: TSortField | null
   setSortField: (field: TSortField | null) => void
-  sortDirection: SortDirection
-  setSortDirection: (direction: SortDirection) => void
+  sortDirection: SortDirection | null
+  setSortDirection: (direction: SortDirection | null) => void
   handleSort: (field: string) => void
 
   additionalParams: Record<string, string>
@@ -106,7 +106,9 @@ export function useAdminTable<TSortField extends string>(
   const [debouncedSearch, setDebouncedSearch] = useState(initial.search)
   const [page, setPageState] = useState(initial.page)
   const [sortField, setSortFieldState] = useState<TSortField | null>(initial.sortField)
-  const [sortDirection, setSortDirectionState] = useState<SortDirection>(initial.sortDirection)
+  const [sortDirection, setSortDirectionState] = useState<SortDirection | null>(
+    initial.sortDirection,
+  )
   const [additionalParams, setAdditionalParams] = useState(initial.additionalParams)
   const isSearching = search !== debouncedSearch
 
@@ -203,7 +205,7 @@ export function useAdminTable<TSortField extends string>(
     setPageState(1)
   }
 
-  const setSortDirection = (direction: SortDirection) => {
+  const setSortDirection = (direction: SortDirection | null) => {
     setSortDirectionState(direction)
     setPageState(1)
   }
@@ -230,20 +232,20 @@ export function useAdminTable<TSortField extends string>(
 
   const handleSort = (field: string) => {
     let newSortField: TSortField | null = sortField
-    let newSortDirection: SortDirection
+    let newSortDirection: SortDirection | null
 
     if (sortField === field) {
-      if (sortDirection === 'asc') {
-        newSortDirection = 'desc'
-      } else if (sortDirection === 'desc') {
+      if (sortDirection === Prisma.SortOrder.asc) {
+        newSortDirection = Prisma.SortOrder.desc
+      } else if (sortDirection === Prisma.SortOrder.desc) {
         newSortField = null
         newSortDirection = null
       } else {
-        newSortDirection = 'asc'
+        newSortDirection = Prisma.SortOrder.asc
       }
     } else {
       newSortField = field as TSortField
-      newSortDirection = 'asc'
+      newSortDirection = Prisma.SortOrder.asc
     }
 
     setSortField(newSortField)

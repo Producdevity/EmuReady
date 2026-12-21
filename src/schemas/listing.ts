@@ -44,10 +44,7 @@ export const GetListingsSchema = z
     approvalStatus: z.enum(ApprovalStatus).nullable().optional(),
     myListings: z.boolean().nullable().optional(),
   })
-  .refine((input) => Number.isSafeInteger((input.page - 1) * input.limit), {
-    message: 'Pagination offset exceeds the supported range',
-    path: ['page'],
-  })
+  .superRefine(refinePaginationOffset)
 
 export const GetListingByIdSchema = z.object({ id: z.uuid() })
 

@@ -2,7 +2,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { type ReportStatus } from '@orm/client'
+import { Prisma, type ReportStatus } from '@orm/client'
 import {
   HANDHELD_AUTHOR_FLAG_SELECT,
   PC_AUTHOR_FLAG_SELECT,
@@ -31,13 +31,13 @@ export class FlaggedAuthorRepository extends PrismaRepository {
       this.prisma.listingReport.findMany({
         where: handheldWhere,
         select: HANDHELD_AUTHOR_FLAG_SELECT,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         take: query.take,
       }),
       this.prisma.pcListingReport.findMany({
         where: pcWhere,
         select: PC_AUTHOR_FLAG_SELECT,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         take: query.take,
       }),
       this.prisma.listingReport.count({ where: handheldWhere }),

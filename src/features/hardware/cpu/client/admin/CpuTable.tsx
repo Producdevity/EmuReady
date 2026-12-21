@@ -4,6 +4,7 @@ import { Cpu } from 'lucide-react'
 import { AdminTableNoResults } from '@/components/admin'
 import { Badge, DeleteButton, EditButton, SortableHeader, ViewButton } from '@/components/ui'
 import type { CpuDetail } from '../../shared/cpu.types'
+import type { SortDirection } from '@/types/api'
 
 interface Props {
   cpus: CpuDetail[]
@@ -14,7 +15,7 @@ interface Props {
     isColumnVisible: (key: string) => boolean
   }
   sortField: string | null
-  sortDirection: 'asc' | 'desc' | null
+  sortDirection: SortDirection | null
   onSort: (field: string) => void
   onView: (cpu: CpuDetail) => void
   onEdit: (cpu: CpuDetail) => void

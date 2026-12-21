@@ -43,10 +43,7 @@ export const GetPcListingsSchema = z
     approvalStatus: z.enum(ApprovalStatus).optional(),
     myListings: z.boolean().optional(),
   })
-  .refine((input) => Number.isSafeInteger((input.page - 1) * input.limit), {
-    message: 'Pagination offset exceeds the supported range',
-    path: ['page'],
-  })
+  .superRefine(refinePaginationOffset)
 
 export const GetPcListingByIdSchema = z.object({ id: z.uuid() })
 

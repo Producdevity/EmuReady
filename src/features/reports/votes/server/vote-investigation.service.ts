@@ -4,7 +4,7 @@ import {
   type GetVotesOnAuthorListingsInput,
 } from '@/schemas/voteInvestigation'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { type PrismaClient } from '@orm/client'
+import { Prisma, type PrismaClient } from '@orm/client'
 
 interface UnifiedVote {
   id: string
@@ -157,7 +157,7 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
   }
 
   results.sort((a, b) => {
-    const dir = sortDirection === 'asc' ? 1 : -1
+    const dir = sortDirection === Prisma.SortOrder.asc ? 1 : -1
     if (sortField === 'listingTitle') {
       return a.listingTitle.localeCompare(b.listingTitle) * dir
     }
@@ -210,7 +210,7 @@ export async function getVotesOnAuthorListings(
           },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
     }),
     prisma.pcListingVote.findMany({
       where: {
@@ -227,7 +227,7 @@ export async function getVotesOnAuthorListings(
           },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: Prisma.SortOrder.desc },
     }),
   ])
 
@@ -318,7 +318,7 @@ export async function analyzeVotePatterns(
           },
         },
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: Prisma.SortOrder.asc },
     }),
     prisma.pcListingVote.findMany({
       where: { userId, nullifiedAt: null },
@@ -330,7 +330,7 @@ export async function analyzeVotePatterns(
           },
         },
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: Prisma.SortOrder.asc },
     }),
   ])
 

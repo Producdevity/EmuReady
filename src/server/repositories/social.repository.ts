@@ -5,11 +5,10 @@ import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { excludeUserIds } from '@/server/utils/user-block-filters'
 import { hasRolePermission } from '@/utils/permissions'
 import { TIME_CONSTANTS } from '@/utils/time'
-import { ApprovalStatus, RelationshipStatus, RelationshipType, Role } from '@orm/client'
+import { ApprovalStatus, Prisma, RelationshipStatus, RelationshipType, Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import { hiddenList, visibleList } from './types'
 import type { VisibilityContext, VisibilityGatedList } from './types'
-import type { Prisma } from '@orm/client'
 
 const socialUserSelect = {
   id: true,
@@ -175,7 +174,7 @@ export class SocialRepository extends BaseRepository {
       this.prisma.userFollow.findMany({
         where,
         select: SocialRepository.includes.followerWithUser,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         skip: pagination.skip,
         take: pagination.take,
       }),
@@ -220,7 +219,7 @@ export class SocialRepository extends BaseRepository {
       this.prisma.userFollow.findMany({
         where,
         select: SocialRepository.includes.followingWithUser,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         skip: pagination.skip,
         take: pagination.take,
       }),
@@ -376,7 +375,7 @@ export class SocialRepository extends BaseRepository {
       this.prisma.userRelationship.findMany({
         where,
         select: SocialRepository.includes.relationshipWithUsers,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         skip: pagination.skip,
         take: pagination.take,
       }),
@@ -421,7 +420,7 @@ export class SocialRepository extends BaseRepository {
       this.prisma.userRelationship.findMany({
         where,
         select: SocialRepository.includes.relationshipWithUsers,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: Prisma.SortOrder.desc },
         skip: pagination.skip,
         take: pagination.take,
       }),
@@ -514,7 +513,7 @@ export class SocialRepository extends BaseRepository {
         : this.prisma.listing.findMany({
             where: listingWhere,
             select: SocialRepository.includes.listingFeedItem,
-            orderBy: { createdAt: 'desc' },
+            orderBy: { createdAt: Prisma.SortOrder.desc },
             take: fetchCount,
           }),
       type === 'listing'
@@ -522,7 +521,7 @@ export class SocialRepository extends BaseRepository {
         : this.prisma.pcListing.findMany({
             where: pcListingWhere,
             select: SocialRepository.includes.pcListingFeedItem,
-            orderBy: { createdAt: 'desc' },
+            orderBy: { createdAt: Prisma.SortOrder.desc },
             take: fetchCount,
           }),
       type === 'pcListing'
@@ -664,7 +663,7 @@ export class SocialRepository extends BaseRepository {
           this.prisma.userFollow.findMany({
             where,
             select: SocialRepository.includes.followerWithUser,
-            orderBy: { createdAt: 'desc' },
+            orderBy: { createdAt: Prisma.SortOrder.desc },
             skip: pagination.skip,
             take: pagination.take,
           }),
@@ -684,7 +683,7 @@ export class SocialRepository extends BaseRepository {
           this.prisma.userFollow.findMany({
             where,
             select: SocialRepository.includes.followingWithUser,
-            orderBy: { createdAt: 'desc' },
+            orderBy: { createdAt: Prisma.SortOrder.desc },
             skip: pagination.skip,
             take: pagination.take,
           }),
@@ -708,7 +707,7 @@ export class SocialRepository extends BaseRepository {
           this.prisma.userRelationship.findMany({
             where,
             select: SocialRepository.includes.relationshipWithUsers,
-            orderBy: { createdAt: 'desc' },
+            orderBy: { createdAt: Prisma.SortOrder.desc },
             skip: pagination.skip,
             take: pagination.take,
           }),

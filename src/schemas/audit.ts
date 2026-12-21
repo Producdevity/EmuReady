@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
-import { AuditAction, AuditEntityType } from '@orm'
+import { AuditAction, AuditEntityType, Prisma } from '@orm'
 
 const AuditLogSortField = z.enum(['createdAt', 'action', 'entityType', 'actorId', 'targetUserId'])
 
@@ -14,7 +14,7 @@ export const GetAuditLogsSchema = z
     actorId: z.uuid().optional(),
     targetUserId: z.uuid().optional(),
     sortField: AuditLogSortField.default('createdAt'),
-    sortDirection: SortDirectionSchema.default('desc'),
+    sortDirection: SortDirectionSchema.default(Prisma.SortOrder.desc),
     page: z.number().int().min(1).default(1),
     limit: z
       .number()

@@ -37,6 +37,7 @@ import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { Prisma } from '@orm'
 import BadgeDetailsModal from './components/BadgeDetailsModal'
 import BadgeModal from './components/BadgeModal'
 
@@ -94,7 +95,7 @@ export default function AdminBadgesClientPage() {
   const table = useAdminTable<BadgeSortField>({
     defaultLimit: 20,
     defaultSortField: 'createdAt',
-    defaultSortDirection: 'desc',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
 
   const columnVisibility = useColumnVisibility(BADGE_COLUMNS, {
@@ -108,7 +109,7 @@ export default function AdminBadgesClientPage() {
     search: table.search || undefined,
     isActive: statusFilter === 'all' ? undefined : statusFilter === 'active',
     sortField: table.sortField || 'createdAt',
-    sortDirection: table.sortDirection || 'desc',
+    sortDirection: table.sortDirection || Prisma.SortOrder.desc,
   })
 
   const statsQuery = api.badges.stats.useQuery()

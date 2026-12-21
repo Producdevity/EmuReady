@@ -20,7 +20,9 @@ import storageKeys from '@/data/storageKeys'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
+import { Prisma } from '@orm'
 import DeviceViewModal from './components/DeviceViewModal'
+import type { SortDirection } from '@/types/api'
 
 type DeviceSortField = 'brand' | 'modelName' | 'soc'
 type DeviceData = RouterOutput['devices']['get']['devices'][number]
@@ -39,7 +41,7 @@ function DevicesPage() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [sortField, setSortField] = useState<DeviceSortField>('brand')
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+  const [sortDirection, setSortDirection] = useState<SortDirection>(Prisma.SortOrder.asc)
 
   const columnVisibility = useColumnVisibility(DEVICES_COLUMNS, {
     storageKey: storageKeys.columnVisibility.devices,
@@ -100,10 +102,12 @@ function DevicesPage() {
   const handleSort = (field: string) => {
     const typedField = field as DeviceSortField
     if (sortField === typedField) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+      setSortDirection(
+        sortDirection === Prisma.SortOrder.asc ? Prisma.SortOrder.desc : Prisma.SortOrder.asc,
+      )
     } else {
       setSortField(typedField)
-      setSortDirection('asc')
+      setSortDirection(Prisma.SortOrder.asc)
     }
     setPage(1)
   }

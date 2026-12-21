@@ -112,7 +112,10 @@ function pcHardwareSearch(search: string) {
 }
 
 function pendingOrder(filters: PendingFilters) {
-  return { field: filters.sortField ?? 'createdAt', direction: filters.sortDirection ?? 'asc' }
+  return {
+    field: filters.sortField ?? 'createdAt',
+    direction: filters.sortDirection ?? Prisma.SortOrder.asc,
+  }
 }
 
 function adminListWhere(input: {
@@ -279,7 +282,7 @@ export class ReportReviewRepository extends PrismaRepository {
             this.prisma.listing.findUnique({ where: { id }, select: MODERATOR_INFO_SELECT }),
             this.prisma.vote.findMany({
               where: { listingId: id },
-              orderBy: { createdAt: 'desc' },
+              orderBy: { createdAt: Prisma.SortOrder.desc },
               select: MODERATOR_INFO_VOTE_SELECT,
             }),
           ])
@@ -287,7 +290,7 @@ export class ReportReviewRepository extends PrismaRepository {
             this.prisma.pcListing.findUnique({ where: { id }, select: MODERATOR_INFO_SELECT }),
             this.prisma.pcListingVote.findMany({
               where: { pcListingId: id },
-              orderBy: { createdAt: 'desc' },
+              orderBy: { createdAt: Prisma.SortOrder.desc },
               select: MODERATOR_INFO_VOTE_SELECT,
             }),
           ])
