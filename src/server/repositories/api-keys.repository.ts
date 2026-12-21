@@ -1,5 +1,5 @@
 import { startOfMinute, startOfWeek, startOfMonth, subHours } from 'date-fns'
-import { API_KEY_LIMITS, PAGINATION } from '@/data/constants'
+import { API_KEY_LIMITS } from '@/data/constants'
 import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import {
@@ -10,7 +10,7 @@ import {
   type ListApiKeysInput,
   type UpdateApiKeyQuotaInput,
 } from '@/schemas/apiAccess'
-import { calculateOffset, paginate, buildOrderBy } from '@/server/utils/pagination'
+import { buildOrderBy, paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma, ApiUsagePeriod } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
@@ -119,8 +119,7 @@ export class ApiKeysRepository extends BaseRepository {
     filters: ListApiKeysInput = {},
   ): Promise<{ keys: ApiKeyWithUser[]; pagination: PaginationResult }> {
     const parsed = ListApiKeysSchema.parse(filters)
-    const limit = parsed.limit ?? PAGINATION.DEFAULT_LIMIT
-    const offset = calculateOffset({ page: parsed.page }, limit)
+    const pagination = resolvePagination({ page: parsed.page, limit: parsed.limit })
 
     const where: Prisma.ApiKeyWhereInput = {
       ...(parsed.search && {
@@ -160,18 +159,13 @@ export class ApiKeysRepository extends BaseRepository {
           where,
           include: ApiKeysRepository.includes.base,
           orderBy: orderClauses,
-          take: limit,
-          skip: offset,
+          take: pagination.take,
+          skip: pagination.skip,
         }),
       ]),
     )
 
-    const page = parsed.page ?? Math.floor(offset / limit) + 1
-
-    return {
-      keys,
-      pagination: paginate({ total, page, limit }),
-    }
+    return { keys, pagination: paginationResult(total, pagination) }
   }
 
   async updateQuotas(input: UpdateApiKeyQuotaInput): Promise<ApiKeyWithUser> {

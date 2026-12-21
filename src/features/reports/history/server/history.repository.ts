@@ -3,7 +3,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { paginatedResponse } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma } from '@orm'
 import {
   HANDHELD_REPORT_HISTORY_SELECT,
@@ -26,40 +26,35 @@ export class ReportHistoryRepository extends PrismaRepository {
         ? { game: { title: { contains: input.search, mode: Prisma.QueryMode.insensitive } } }
         : {}),
     } satisfies Prisma.ListingWhereInput & Prisma.PcListingWhereInput
-    const pagination = { skip: (input.page - 1) * input.limit, take: input.limit }
+    const pagination = resolvePagination(input)
 
     if (input.kind === 'pc') {
       const [reports, total] = await Promise.all([
         this.prisma.pcListing.findMany({
           where,
-          ...pagination,
+          skip: pagination.skip,
+          take: pagination.take,
           orderBy: [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }],
           select: PC_REPORT_HISTORY_SELECT,
         }),
         this.prisma.pcListing.count({ where }),
       ])
-      return paginatedResponse({
-        items: reports.map(mapPcReport),
-        total,
-        page: input.page,
-        limit: input.limit,
-      })
+      return { items: reports.map(mapPcReport), pagination: paginationResult(total, pagination) }
     }
 
     const [reports, total] = await Promise.all([
       this.prisma.listing.findMany({
         where,
-        ...pagination,
+        skip: pagination.skip,
+        take: pagination.take,
         orderBy: [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }],
         select: HANDHELD_REPORT_HISTORY_SELECT,
       }),
       this.prisma.listing.count({ where }),
     ])
-    return paginatedResponse({
+    return {
       items: reports.map(mapHandheldReport),
-      total,
-      page: input.page,
-      limit: input.limit,
-    })
+      pagination: paginationResult(total, pagination),
+    }
   }
 }

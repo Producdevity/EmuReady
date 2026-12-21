@@ -9,20 +9,12 @@ export interface ResolvedPagination {
   take: number
 }
 
-export function calculateOffset(
-  input: { page?: number | null; offset?: number | null },
-  limit: number,
-): number {
-  const { page, offset = 0 } = input
-  return page ? (page - 1) * limit : (offset ?? 0)
-}
-
 export function resolvePagination(
   input: { page?: number | null; offset?: number | null; limit?: number | null } | undefined,
   defaultLimit: number = PAGINATION.DEFAULT_LIMIT,
 ): ResolvedPagination {
   const take = input?.limit ?? defaultLimit
-  const skip = calculateOffset({ page: input?.page, offset: input?.offset }, take)
+  const skip = input?.page ? (input.page - 1) * take : (input?.offset ?? 0)
 
   return { page: input?.page ?? Math.floor(skip / take) + 1, skip, take }
 }

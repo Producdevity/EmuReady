@@ -10,6 +10,7 @@ import {
   computeSubmissionRiskProfiles,
   type SubmissionForRisk,
 } from '@/server/services/submission-risk.service'
+import { resolvePagination } from '@/server/utils/pagination'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { formatCountLabel } from '@/utils/text'
 import { Role } from '@orm/client'
@@ -324,8 +325,8 @@ export async function getRiskOnlyReviewPage<
   const candidates = await params.loadCandidates()
   const profiles = await computeReviewRiskProfiles(params.prisma, candidates)
   const riskyItemIds = getRiskyReviewItemIds(candidates, profiles)
-  const offset = (params.page - 1) * params.limit
-  const pageItemIds = riskyItemIds.slice(offset, offset + params.limit)
+  const { skip, take } = resolvePagination(params)
+  const pageItemIds = riskyItemIds.slice(skip, skip + take)
   const pageItems = pageItemIds.length > 0 ? await params.loadItemsByIds(pageItemIds) : []
   const pageItemMap = new Map(pageItems.map((item) => [item.id, item]))
   const sortedPageItems = pageItemIds.flatMap((itemId) => {

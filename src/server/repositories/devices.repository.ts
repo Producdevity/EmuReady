@@ -1,8 +1,8 @@
 import { startOfMonth, subDays } from 'date-fns'
 import { LRUCache } from 'lru-cache'
-import { CACHE_DURATIONS, HOME_PAGE_LIMITS, LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
+import { CACHE_DURATIONS, HOME_PAGE_LIMITS, LOOKUP_PAGINATION } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma, ApprovalStatus } from '@orm/client'
 import { getTrendingDevices } from '@orm/sql'
 import { BaseRepository } from './base.repository'
@@ -210,8 +210,7 @@ export class DevicesRepository extends BaseRepository {
     devices: Prisma.DeviceGetPayload<{ include: typeof DevicesRepository.includes.withCounts }>[]
     pagination: PaginationResult
   }> {
-    const limit = input.limit ?? PAGINATION.DEFAULT_LIMIT
-    const actualOffset = calculateOffset({ page: input.page, offset: input.offset }, limit)
+    const pagination = resolvePagination(input)
 
     const where = this.buildWhere(input)
     const orderBy = this.buildOrderBy(input)
@@ -222,18 +221,12 @@ export class DevicesRepository extends BaseRepository {
         where,
         include: DevicesRepository.includes.withCounts,
         orderBy,
-        skip: actualOffset,
-        take: limit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
     ])
 
-    const pagination = paginate({
-      total,
-      page: input.page ?? Math.floor(actualOffset / limit) + 1,
-      limit,
-    })
-
-    return { devices, pagination }
+    return { devices, pagination: paginationResult(total, pagination) }
   }
 
   async options(input: DeviceOptionFilters = {}): Promise<{
@@ -310,9 +303,7 @@ export class DevicesRepository extends BaseRepository {
     }[]
     pagination: PaginationResult
   }> {
-    const limit = filters.limit ?? PAGINATION.DEFAULT_LIMIT
-    const page = filters.page ?? 1
-    const actualOffset = calculateOffset({ page }, limit)
+    const pagination = resolvePagination({ page: filters.page, limit: filters.limit })
 
     const where = this.buildWhere(filters)
 
@@ -331,8 +322,8 @@ export class DevicesRepository extends BaseRepository {
           { brand: { name: this.sortOrder } },
           { modelName: this.sortOrder },
         ],
-        skip: actualOffset,
-        take: limit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.device.count({ where }),
     ])
@@ -345,7 +336,7 @@ export class DevicesRepository extends BaseRepository {
         socName: device.soc?.name ?? null,
         listingsCount: device._count.listings,
       })),
-      pagination: paginate({ total, page, limit }),
+      pagination: paginationResult(total, pagination),
     }
   }
 

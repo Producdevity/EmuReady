@@ -1,7 +1,7 @@
 import { ResourceError } from '@/lib/errors'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { excludeUserIds } from '@/server/utils/user-block-filters'
 import { hasRolePermission } from '@/utils/permissions'
 import { TIME_CONSTANTS } from '@/utils/time'
@@ -163,7 +163,7 @@ export class SocialRepository extends BaseRepository {
       }
     }
 
-    const offset = calculateOffset({ page }, limit)
+    const pagination = resolvePagination({ page, limit })
     const hiddenFilter = excludeUserIds(hiddenUserIds)
     const where: Prisma.UserFollowWhereInput = {
       followingId: userId,
@@ -176,13 +176,13 @@ export class SocialRepository extends BaseRepository {
         where,
         select: SocialRepository.includes.followerWithUser,
         orderBy: { createdAt: 'desc' },
-        skip: offset,
-        take: limit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.userFollow.count({ where }),
     ])
 
-    return visibleList(items, paginate({ total, page, limit }))
+    return visibleList(items, paginationResult(total, pagination))
   }
 
   async getFollowing(
@@ -208,7 +208,7 @@ export class SocialRepository extends BaseRepository {
       }
     }
 
-    const offset = calculateOffset({ page }, limit)
+    const pagination = resolvePagination({ page, limit })
     const hiddenFilter = excludeUserIds(hiddenUserIds)
     const where: Prisma.UserFollowWhereInput = {
       followerId: userId,
@@ -221,13 +221,13 @@ export class SocialRepository extends BaseRepository {
         where,
         select: SocialRepository.includes.followingWithUser,
         orderBy: { createdAt: 'desc' },
-        skip: offset,
-        take: limit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.userFollow.count({ where }),
     ])
 
-    return visibleList(items, paginate({ total, page, limit }))
+    return visibleList(items, paginationResult(total, pagination))
   }
 
   async isFollowing(currentUserId: string, targetUserId: string): Promise<boolean> {
@@ -357,7 +357,7 @@ export class SocialRepository extends BaseRepository {
     page: number,
     limit: number,
   ) {
-    const offset = calculateOffset({ page }, limit)
+    const pagination = resolvePagination({ page, limit })
 
     const where: Prisma.UserRelationshipWhereInput =
       direction === 'received'
@@ -377,13 +377,13 @@ export class SocialRepository extends BaseRepository {
         where,
         select: SocialRepository.includes.relationshipWithUsers,
         orderBy: { createdAt: 'desc' },
-        skip: offset,
-        take: limit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.userRelationship.count({ where }),
     ])
 
-    return { items, pagination: paginate({ total, page, limit }) }
+    return { items, pagination: paginationResult(total, pagination) }
   }
 
   async getFriends(
@@ -396,7 +396,7 @@ export class SocialRepository extends BaseRepository {
     const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
     if (hiddenUserIds.includes(userId)) throw ResourceError.social.userBlocked()
 
-    const offset = calculateOffset({ page }, limit)
+    const pagination = resolvePagination({ page, limit })
 
     const searchFilter = search ? { name: { contains: search, mode: this.mode } } : undefined
     const hiddenFilter = excludeUserIds(hiddenUserIds)
@@ -422,13 +422,13 @@ export class SocialRepository extends BaseRepository {
         where,
         select: SocialRepository.includes.relationshipWithUsers,
         orderBy: { createdAt: 'desc' },
-        skip: offset,
-        take: limit,
+        skip: pagination.skip,
+        take: pagination.take,
       }),
       this.prisma.userRelationship.count({ where }),
     ])
 
-    return { items, pagination: paginate({ total, page, limit }) }
+    return { items, pagination: paginationResult(total, pagination) }
   }
 
   async getRelationshipStatus(currentUserId: string, targetUserId: string) {
@@ -469,6 +469,7 @@ export class SocialRepository extends BaseRepository {
   ) {
     const scope = options?.scope ?? 'following'
     const type = options?.type ?? 'all'
+    const pagination = resolvePagination({ page, limit })
 
     let authorFilter: Prisma.ListingWhereInput['authorId'] | undefined
     let pcAuthorFilter: Prisma.PcListingWhereInput['authorId'] | undefined
@@ -481,7 +482,7 @@ export class SocialRepository extends BaseRepository {
       const followedIds = followedUsers.map((f) => f.followingId)
 
       if (followedIds.length === 0) {
-        return { items: [], pagination: paginate({ total: 0, page, limit }) }
+        return { items: [], pagination: paginationResult(0, pagination) }
       }
 
       authorFilter = { in: followedIds }
@@ -494,8 +495,7 @@ export class SocialRepository extends BaseRepository {
       ...(hiddenFilter ? { AND: [{ authorId: hiddenFilter }] } : {}),
     }
 
-    const offset = calculateOffset({ page }, limit)
-    const fetchCount = offset + limit
+    const fetchCount = pagination.skip + pagination.take
 
     const listingWhere = {
       ...(authorFilter ? { authorId: authorFilter } : {}),
@@ -542,10 +542,10 @@ export class SocialRepository extends BaseRepository {
       ...pcListings.map((l) => ({ type: 'pcListing' as const, data: l })),
     ].sort((a, b) => b.data.createdAt.getTime() - a.data.createdAt.getTime())
 
-    const paged = merged.slice(offset, offset + limit)
+    const paged = merged.slice(pagination.skip, fetchCount)
     const total = listingCount + pcListingCount
 
-    return { items: paged, pagination: paginate({ total, page, limit }) }
+    return { items: paged, pagination: paginationResult(total, pagination) }
   }
 
   async adminGetSocialOverview(userId: string) {
@@ -649,7 +649,7 @@ export class SocialRepository extends BaseRepository {
     limit: number,
     search?: string,
   ) {
-    const offset = calculateOffset({ page }, limit)
+    const pagination = resolvePagination({ page, limit })
     const nameFilter = search
       ? { name: { contains: search, mode: this.mode } as Prisma.StringFilter }
       : undefined
@@ -665,14 +665,14 @@ export class SocialRepository extends BaseRepository {
             where,
             select: SocialRepository.includes.followerWithUser,
             orderBy: { createdAt: 'desc' },
-            skip: offset,
-            take: limit,
+            skip: pagination.skip,
+            take: pagination.take,
           }),
           this.prisma.userFollow.count({ where }),
         ])
         return {
           items: items.map((i) => ({ id: i.id, user: i.follower, date: i.createdAt })),
-          pagination: paginate({ total, page, limit }),
+          pagination: paginationResult(total, pagination),
         }
       }
       case 'following': {
@@ -685,14 +685,14 @@ export class SocialRepository extends BaseRepository {
             where,
             select: SocialRepository.includes.followingWithUser,
             orderBy: { createdAt: 'desc' },
-            skip: offset,
-            take: limit,
+            skip: pagination.skip,
+            take: pagination.take,
           }),
           this.prisma.userFollow.count({ where }),
         ])
         return {
           items: items.map((i) => ({ id: i.id, user: i.following, date: i.createdAt })),
-          pagination: paginate({ total, page, limit }),
+          pagination: paginationResult(total, pagination),
         }
       }
       case 'friends': {
@@ -709,8 +709,8 @@ export class SocialRepository extends BaseRepository {
             where,
             select: SocialRepository.includes.relationshipWithUsers,
             orderBy: { createdAt: 'desc' },
-            skip: offset,
-            take: limit,
+            skip: pagination.skip,
+            take: pagination.take,
           }),
           this.prisma.userRelationship.count({ where }),
         ])
@@ -720,7 +720,7 @@ export class SocialRepository extends BaseRepository {
             user: i.sender.id === userId ? i.receiver : i.sender,
             date: i.createdAt,
           })),
-          pagination: paginate({ total, page, limit }),
+          pagination: paginationResult(total, pagination),
         }
       }
       case 'blocked': {

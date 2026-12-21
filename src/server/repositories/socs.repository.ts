@@ -1,6 +1,6 @@
-import { LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
+import { LOOKUP_PAGINATION } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
-import { calculateOffset, paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma, type SoC } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
@@ -29,8 +29,7 @@ export class SoCsRepository extends BaseRepository {
   }> {
     const sortDirection = filters.sortDirection ?? this.sortOrder
     const sortField = filters.sortField ?? 'name'
-    const { limit = PAGINATION.DEFAULT_LIMIT, offset = 0, page } = filters
-    const actualOffset = calculateOffset({ page, offset }, limit)
+    const resolved = resolvePagination(filters)
     const where = this.buildWhere(filters)
 
     const orderBy: Prisma.SoCOrderByWithRelationInput =
@@ -46,18 +45,12 @@ export class SoCsRepository extends BaseRepository {
         where,
         include: SoCsRepository.includes.withCounts,
         orderBy,
-        take: limit,
-        skip: actualOffset,
+        take: resolved.take,
+        skip: resolved.skip,
       }),
     ])
 
-    const pagination = paginate({
-      total,
-      page: page ?? Math.floor(actualOffset / limit) + 1,
-      limit,
-    })
-
-    return { socs, pagination }
+    return { socs, pagination: paginationResult(total, resolved) }
   }
 
   async options(filters: SoCOptionFilters = {}): Promise<{

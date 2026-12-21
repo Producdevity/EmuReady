@@ -1,7 +1,6 @@
-import { PAGINATION } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
-import { paginate, calculateOffset } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
 import { ApprovalStatus, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
@@ -139,15 +138,7 @@ export class EmulatorsRepository extends BaseRepository {
     emulators: DetailedEmulatorListItem[] | MinimalEmulatorListItem[]
     pagination: PaginationResult
   }> {
-    const {
-      search,
-      systemId,
-      limit = PAGINATION.DEFAULT_LIMIT,
-      offset = 0,
-      page,
-      sortField,
-      sortDirection,
-    } = filters
+    const { search, systemId, sortField, sortDirection } = filters
 
     const where = this.buildWhereClause(search, systemId, filters.searchNameOnly)
     if (filters.verifiedDeveloperId) {
@@ -157,8 +148,7 @@ export class EmulatorsRepository extends BaseRepository {
       where.pcListings = { some: { status: ApprovalStatus.APPROVED } }
     }
     const orderBy = this.buildOrderBy(sortField, sortDirection)
-    const resolvedLimit = limit ?? PAGINATION.DEFAULT_LIMIT
-    const actualOffset = calculateOffset({ page, offset }, resolvedLimit)
+    const resolved = resolvePagination(filters)
 
     const include = options?.minimal
       ? EmulatorsRepository.includes.minimal
@@ -170,16 +160,12 @@ export class EmulatorsRepository extends BaseRepository {
         where,
         include,
         orderBy,
-        take: resolvedLimit,
-        skip: actualOffset,
+        take: resolved.take,
+        skip: resolved.skip,
       }),
     ])
 
-    const pagination = paginate({
-      total,
-      page: page ?? Math.floor(actualOffset / resolvedLimit) + 1,
-      limit: resolvedLimit,
-    })
+    const pagination = paginationResult(total, resolved)
 
     if (options?.minimal) {
       return {

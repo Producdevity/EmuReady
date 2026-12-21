@@ -1,4 +1,4 @@
-import { paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { type ReportStatus } from '@orm/client'
 import { type FlaggedAuthorRepository } from './flagged-author.repository'
 
@@ -16,11 +16,12 @@ export class FlaggedAuthorService {
   }
 
   async flags(query: { userId: string; status?: ReportStatus; page: number; limit: number }) {
-    const offset = (query.page - 1) * query.limit
+    const pagination = resolvePagination(query)
+    const end = pagination.skip + pagination.take
     const newest = await this.repository.newest({
       authorId: query.userId,
       status: query.status,
-      take: offset + query.limit,
+      take: end,
     })
     const merged = [
       ...newest.handheld.map((flag) => ({
@@ -52,8 +53,8 @@ export class FlaggedAuthorService {
     ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
 
     return {
-      reports: merged.slice(offset, offset + query.limit),
-      pagination: paginate({ total: newest.total, page: query.page, limit: query.limit }),
+      reports: merged.slice(pagination.skip, end),
+      pagination: paginationResult(newest.total, pagination),
     }
   }
 }

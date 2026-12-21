@@ -1,6 +1,6 @@
 import { AppError, ResourceError } from '@/lib/errors'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
-import { paginate } from '@/server/utils/pagination'
+import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { hasRolePermission } from '@/utils/permissions'
 import { Role, type PrismaClient } from '@orm/client'
 
@@ -34,17 +34,18 @@ export class VerifiedDeveloperService {
   constructor(private readonly repository: VerifiedDeveloperRepository) {}
 
   async list(input: ListInput) {
+    const pagination = resolvePagination(input)
     const { records, total } = await this.repository.page(
       {
         emulatorId: input.emulatorFilter || input.emulatorId,
         userId: input.userId,
         search: input.search,
       },
-      { skip: (input.page - 1) * input.limit, take: input.limit },
+      { skip: pagination.skip, take: pagination.take },
     )
     return {
       verifiedDevelopers: records,
-      pagination: paginate({ total, page: input.page, limit: input.limit }),
+      pagination: paginationResult(total, pagination),
     }
   }
 
