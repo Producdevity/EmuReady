@@ -28,6 +28,7 @@ interface Props {
   reportOwnerId: string | null
   emulatorId: string
   onBlockUser: (author: CommentUser) => void
+  onCommentsChange: () => void
 }
 
 export function ReportCommentThread(props: Props) {
@@ -63,6 +64,7 @@ function CommentThreadView(props: ViewProps) {
 
   async function createComment(comment: NewReportComment) {
     await comments.create(comment)
+    props.onCommentsChange()
     trackEvent('comment_create', {
       report_type: props.reportType,
       is_reply: Boolean(comment.parentId),
@@ -102,6 +104,7 @@ function CommentThreadView(props: ViewProps) {
       onVote={comments.vote}
       onDelete={async (commentId) => {
         await comments.remove(commentId)
+        props.onCommentsChange()
       }}
       currentUserId={userQuery.data?.id}
       onBlockUser={props.onBlockUser}

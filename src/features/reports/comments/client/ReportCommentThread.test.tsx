@@ -77,9 +77,11 @@ const kinds = [
 describe.each(kinds)('$reportType report comments', (kind) => {
   const thread = vi.fn((input: unknown) => threadPage(input as ThreadInput))
   const create = vi.fn<(input: unknown) => unknown>()
+  const onCommentsChange = vi.fn()
 
   beforeEach(() => {
     thread.mockClear()
+    onCommentsChange.mockClear()
     create.mockReset().mockReturnValue({ id: 'new' })
   })
 
@@ -92,6 +94,7 @@ describe.each(kinds)('$reportType report comments', (kind) => {
           reportOwnerId={null}
           emulatorId="00000000-0000-4000-a000-000000000003"
           onBlockUser={vi.fn()}
+          onCommentsChange={onCommentsChange}
         />
       </ConfirmDialogProvider>,
       {
@@ -154,5 +157,6 @@ describe.each(kinds)('$reportType report comments', (kind) => {
         expect.objectContaining({ [kind.reportKey]: reportId, content: 'Runs fine on my setup' }),
       ),
     )
+    await waitFor(() => expect(onCommentsChange).toHaveBeenCalledOnce())
   })
 })

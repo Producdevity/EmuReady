@@ -21,6 +21,7 @@ import BookmarkButton from '@/features/bookmarks/client/components/BookmarkButto
 import { type BookmarkConfig } from '@/features/bookmarks/client/hooks/useBookmarkToggle'
 import { ReportCommentThread } from '@/features/reports/comments/client/ReportCommentThread'
 import { FlagReportButton } from '@/features/reports/flag/client/components/FlagReportButton'
+import { ReportMuteButton } from '@/features/reports/mute/client/ReportMuteButton'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import { trackEvent, type AnalyticsEventParams, type ReportType } from '@/lib/analytics'
 import { api } from '@/lib/api'
@@ -232,6 +233,7 @@ function reportVoteError(error: unknown, reportId: string) {
 
 function ReportDetailsView(props: ViewProps) {
   const router = useRouter()
+  const utils = api.useUtils()
   const currentUserQuery = api.users.me.useQuery()
   const blockActions = useUserBlockActions()
   const report = props.report
@@ -244,6 +246,14 @@ function ReportDetailsView(props: ViewProps) {
     props.actions.refresh().catch((error: unknown) => {
       logger.error('[ReportDetails] refresh failed:', error)
     })
+  }
+
+  const refreshMute = () => {
+    utils.reportMute.get
+      .invalidate({ kind: props.reportType, reportId: report.id })
+      .catch((error: unknown) => {
+        logger.error('[ReportDetails] mute refresh failed:', error)
+      })
   }
 
   const { report_type, emulator_name, system_name, device_name, performance_label } =
@@ -352,7 +362,10 @@ function ReportDetailsView(props: ViewProps) {
                   reportId={report.id}
                   authorId={report.authorId}
                   currentUserId={viewer?.id}
-                  onSuccess={refresh}
+                  onSuccess={() => {
+                    refresh()
+                    refreshMute()
+                  }}
                 />
                 <GenericVerifyButton
                   type={props.reportType === 'handheld' ? 'listing' : 'pcListing'}
@@ -363,6 +376,7 @@ function ReportDetailsView(props: ViewProps) {
                   verificationId={viewerVerification?.id}
                   onSuccess={refresh}
                 />
+                <ReportMuteButton reportType={props.reportType} reportId={report.id} />
                 {props.configButton}
                 <CompatibilityReportApprovalActions
                   listing={report}
@@ -394,6 +408,7 @@ function ReportDetailsView(props: ViewProps) {
               reportId={report.id}
               reportOwnerId={report.authorId}
               emulatorId={report.emulatorId}
+              onCommentsChange={refreshMute}
               onBlockUser={(author) => {
                 blockActions.block(author).catch((error: unknown) => {
                   logger.error('[ReportDetails] block failed:', error)

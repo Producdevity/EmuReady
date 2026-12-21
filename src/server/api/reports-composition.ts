@@ -13,6 +13,7 @@ import { GameReportListService } from '@/features/reports/game-reports/server/ga
 import { GameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import { PcReportsService } from '@/features/reports/list/server/pc-reports.service'
 import { createReportDetailService } from '@/features/reports/list/server/report-detail.service'
+import { createReportMuteService } from '@/features/reports/mute/server/report-mute.service'
 import { createReportListService } from '@/features/reports/server/report-list.service'
 import { createReportVoteService } from '@/features/reports/votes/server/report-vote.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
@@ -41,6 +42,10 @@ export function reportDetails(prisma: PrismaClient) {
 
 export function reportConfigs(prisma: PrismaClient, reportType: ListingType) {
   return createReportConfigService(prisma, reportType, createUserBlockService(prisma))
+}
+
+export function reportMutes(prisma: PrismaClient, reportType: ListingType) {
+  return createReportMuteService(prisma, reportType, createUserBlockService(prisma))
 }
 
 export function reportVotes(prisma: PrismaClient, reportType: ListingType) {

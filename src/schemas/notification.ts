@@ -35,11 +35,6 @@ export const BulkUpdateNotificationPreferencesSchema = z.object({
   emailEnabled: z.boolean().optional(),
 })
 
-export const UpdateListingNotificationPreferenceSchema = z.object({
-  listingId: z.uuid(),
-  isEnabled: z.boolean(),
-})
-
 export const CreateSystemNotificationSchema = z.object({
   title: z.string().max(255),
   message: z.string(),
@@ -53,8 +48,4 @@ export const MarkAsReadSchema = z.object({
 
 export const DeleteNotificationSchema = z.object({
   notificationId: NotificationIdSchema,
-})
-
-export const GetListingPreferencesSchema = z.object({
-  listingId: z.uuid(),
 })
