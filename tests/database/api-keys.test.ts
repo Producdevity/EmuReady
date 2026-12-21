@@ -89,6 +89,14 @@ describe('API keys', () => {
     ])
   })
 
+  it('reports a deleted key as not found when it is rotated', async () => {
+    const { user, caller } = await callerAs(Role.DEVELOPER)
+    const key = await createKey(user.id)
+    await db.apiKey.delete({ where: { id: key.id } })
+
+    await expect(caller.rotate({ id: key.id })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
   it('revokes the old key and returns a working one when an active key is rotated', async () => {
     const { user, caller } = await callerAs(Role.DEVELOPER)
     const key = await createKey(user.id)

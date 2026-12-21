@@ -76,7 +76,11 @@ class ApiAccessService {
 
     const apiKey = await this.prisma.$transaction(async (tx) => {
       const apiKeys = new ApiKeysRepository(tx)
-      if (!(await apiKeys.revokeIfActive(keyId))) return ResourceError.apiKey.revoked()
+      if (!(await apiKeys.revokeIfActive(keyId))) {
+        return (await apiKeys.byId(keyId))
+          ? ResourceError.apiKey.revoked()
+          : ResourceError.apiKey.notFound()
+      }
       return apiKeys.create({
         userId: existing.userId,
         prefix: generated.prefix,
