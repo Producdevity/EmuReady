@@ -1,29 +1,38 @@
 import { API_KEY_LIMITS } from '@/data/constants'
-import { ResourceError } from '@/lib/errors'
+import { AppError, ResourceError } from '@/lib/errors'
 import { generateApiKey, parseApiKey, verifyApiKey } from '@/lib/security/apiKey'
 import {
+  type AdminCreateApiKeyInput,
   type CreateApiKeyInput,
   type ListApiKeysInput,
   type UpdateApiKeyQuotaInput,
   type GetApiKeyUsageInput,
 } from '@/schemas/apiAccess'
+import { type RoleHolder } from '@/server/auth/actor'
 import {
   ApiKeysRepository,
   ApiKeyUsageRepository,
   type ApiKeyWithUser,
 } from '@/server/repositories/api-keys.repository'
-import { type PrismaClient, ApiUsagePeriod } from '@orm/client'
+import { hasRolePermission } from '@/utils/permissions'
+import { type PrismaClient, ApiUsagePeriod, Role } from '@orm/client'
 
 interface GenerateKeyResult {
   apiKey: ApiKeyWithUser
   plaintext: string
 }
 
-function assertApiKeyExists(key: ApiKeyWithUser | null): asserts key is ApiKeyWithUser {
-  if (!key) ResourceError.apiKey.notFound()
+function assertCanUseKey(actor: RoleHolder, key: ApiKeyWithUser) {
+  if (key.user.id !== actor.id && !hasRolePermission(actor.role, Role.ADMIN)) AppError.forbidden()
 }
 
-export class ApiAccessService {
+function assertCanWriteKey(actor: RoleHolder, key: { isSystemKey?: boolean }) {
+  if (key.isSystemKey && !hasRolePermission(actor.role, Role.SUPER_ADMIN)) {
+    AppError.insufficientRole(Role.SUPER_ADMIN)
+  }
+}
+
+class ApiAccessService {
   private readonly apiKeys: ApiKeysRepository
   private readonly usage: ApiKeyUsageRepository
 
@@ -56,30 +65,37 @@ export class ApiAccessService {
     return { apiKey, plaintext: generated.key }
   }
 
-  async rotateKey(keyId: string): Promise<GenerateKeyResult> {
-    const existing = await this.getKeyByIdOrThrow(keyId)
+  async createKeyAsAdmin(actor: RoleHolder, input: AdminCreateApiKeyInput) {
+    assertCanWriteKey(actor, input)
+    return this.createKeyForUser(input.userId, input)
+  }
 
-    await this.apiKeys.revoke(keyId)
-
+  async rotateKey(actor: RoleHolder, keyId: string): Promise<GenerateKeyResult> {
+    const existing = await this.writableKey(actor, keyId)
     const generated = generateApiKey()
 
-    const apiKey = await this.apiKeys.create({
-      userId: existing.userId,
-      prefix: generated.prefix,
-      secretHash: generated.hash,
-      salt: generated.salt,
-      name: existing.name ?? undefined,
-      monthlyQuota: existing.monthlyQuota,
-      weeklyQuota: existing.weeklyQuota,
-      burstQuota: existing.burstQuota,
-      expiresAt: existing.expiresAt?.toISOString(),
-      isSystemKey: existing.isSystemKey,
+    const apiKey = await this.prisma.$transaction(async (tx) => {
+      const apiKeys = new ApiKeysRepository(tx)
+      await apiKeys.revoke(keyId)
+      return apiKeys.create({
+        userId: existing.userId,
+        prefix: generated.prefix,
+        secretHash: generated.hash,
+        salt: generated.salt,
+        name: existing.name ?? undefined,
+        monthlyQuota: existing.monthlyQuota,
+        weeklyQuota: existing.weeklyQuota,
+        burstQuota: existing.burstQuota,
+        expiresAt: existing.expiresAt?.toISOString(),
+        isSystemKey: existing.isSystemKey,
+      })
     })
 
     return { apiKey, plaintext: generated.key }
   }
 
-  async revokeKey(keyId: string): Promise<void> {
+  async revokeKey(actor: RoleHolder, keyId: string): Promise<void> {
+    await this.writableKey(actor, keyId)
     await this.apiKeys.revoke(keyId)
   }
 
@@ -91,14 +107,9 @@ export class ApiAccessService {
     return this.apiKeys.list(keysFilters)
   }
 
-  async getKeyById(id: string) {
-    return this.apiKeys.byId(id)
-  }
-
-  async getKeyByIdOrThrow(id: string): Promise<ApiKeyWithUser> {
-    const existing = await this.apiKeys.byId(id)
-    assertApiKeyExists(existing)
-    return existing
+  async getOwnUsageSeries(actor: RoleHolder, input: GetApiKeyUsageInput) {
+    await this.usableKey(actor, input.id)
+    return this.getUsageSeries(input)
   }
 
   async getUsageSeries(input: GetApiKeyUsageInput) {
@@ -158,8 +169,21 @@ export class ApiAccessService {
   async getDeveloperStats(userId: string) {
     return this.apiKeys.stats({ userId })
   }
+
+  private async usableKey(actor: RoleHolder, id: string) {
+    const key = await this.apiKeys.byId(id)
+    if (!key) return ResourceError.apiKey.notFound()
+    assertCanUseKey(actor, key)
+    return key
+  }
+
+  private async writableKey(actor: RoleHolder, id: string) {
+    const key = await this.usableKey(actor, id)
+    assertCanWriteKey(actor, key)
+    return key
+  }
 }
 
-export function createApiAccessService(prisma: PrismaClient): ApiAccessService {
+export function createApiAccessService(prisma: PrismaClient) {
   return new ApiAccessService(prisma)
 }

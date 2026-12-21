@@ -211,8 +211,23 @@ const routerPrismaAccess: Selector[] = [
     message: routerPrismaAliasMessage,
   },
   {
-    selector: "TSTypeReference[typeName.name='PrismaClient']",
+    selector:
+      ":matches(TSTypeReference[typeName.name='PrismaClient'], TSQualifiedName[right.name='TransactionClient'])",
     message: routerPrismaQueryMessage,
+  },
+  {
+    selector:
+      "CallExpression[callee.object.object.type='Identifier'][callee.property.name=/^(findUnique|findUniqueOrThrow|findFirst|findFirstOrThrow|findMany|create|createMany|createManyAndReturn|update|updateMany|updateManyAndReturn|upsert|delete|deleteMany|aggregate|groupBy|count)$/]",
+    message: routerPrismaQueryMessage,
+  },
+  {
+    selector:
+      'MemberExpression[property.name=/^[$](transaction|queryRaw|queryRawTyped|queryRawUnsafe|executeRaw|executeRawUnsafe)$/]',
+    message: routerPrismaQueryMessage,
+  },
+  {
+    selector: 'CallExpression[callee.name=/^with[A-Za-z]*Transaction$/]',
+    message: 'Open transactions in a service, not in a router.',
   },
 ]
 

@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
+import { notificationsRouter } from '@/server/api/routers/notifications'
 import { NotificationPreferencesRepository } from '@/server/repositories/notification-preferences.repository'
-import { NotificationType } from '@orm/client'
+import { NotificationType, Role } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('notification-preferences')
@@ -108,5 +109,40 @@ describe('report notification preferences', () => {
       isEnabled: true,
     })
     expect(await db.listingNotificationPreference.count({ where: { userId: user.id } })).toBe(1)
+  })
+})
+
+describe('bulk preference updates', () => {
+  it('sets every type, and stores one row when two types share a preference', async () => {
+    const user = await fixtures.createUser()
+    const caller = notificationsRouter.createCaller({
+      prisma: db,
+      headers: new Headers(),
+      session: {
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: Role.USER,
+          permissions: [],
+          showNsfw: false,
+        },
+      },
+    })
+
+    await caller.bulkUpdatePreferences({
+      types: [
+        NotificationType.COMMENT_REPLY,
+        NotificationType.LISTING_COMMENT,
+        NotificationType.LISTING_COMMENT,
+      ],
+      inAppEnabled: false,
+    })
+
+    const preferences = await repository.list(user.id)
+    expect(preferences.map(({ type, inAppEnabled }) => ({ type, inAppEnabled }))).toEqual([
+      { type: NotificationType.LISTING_COMMENT, inAppEnabled: false },
+      { type: NotificationType.COMMENT_REPLY, inAppEnabled: false },
+    ])
   })
 })

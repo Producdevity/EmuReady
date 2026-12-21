@@ -6,7 +6,7 @@ import { z, ZodError } from 'zod'
 import { getSerializableAppError } from '@/lib/app-error-cause'
 import { AppError } from '@/lib/errors'
 import { prisma } from '@/server/db'
-import { ApiAccessService } from '@/server/services/api-access.service'
+import { createApiAccessService } from '@/server/services/api-access.service'
 import { type Nullable } from '@/types/utils'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { hasRolePermission } from '@/utils/permissions'
@@ -115,7 +115,7 @@ async function resolveApiKey(headers: Headers): Promise<ApiKeyWithUser | null> {
   const credential = extractApiKey(headers)
   if (!credential) return null
 
-  const apiAccessService = new ApiAccessService(prisma)
+  const apiAccessService = createApiAccessService(prisma)
   const apiKey = await apiAccessService.authorize(credential.rawKey)
   if (apiKey) return apiKey
 
@@ -205,7 +205,7 @@ export const createMobileTRPCRouter = mt.router
 const mobileRateLimitMiddleware = mt.middleware(async ({ ctx, next }) => {
   // TODO(EMU-125): decide whether an API key raises the rate limit.
   if (ctx.apiKey) {
-    const apiAccessService = new ApiAccessService(ctx.prisma)
+    const apiAccessService = createApiAccessService(ctx.prisma)
     await apiAccessService.consumeRequest(ctx.apiKey)
   }
 

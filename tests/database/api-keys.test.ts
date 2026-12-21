@@ -1,0 +1,130 @@
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { apiKeysRouter } from '@/server/api/routers/apiKeys'
+import { Role } from '@orm/client'
+import { createRepositoryFixtures } from './repository.fixtures'
+import type * as apiKeySecurity from '@/lib/security/apiKey'
+
+const security = vi.hoisted(() => ({ generateApiKey: vi.fn() }))
+
+vi.mock('@/lib/security/apiKey', async (importOriginal) => ({
+  ...(await importOriginal<typeof apiKeySecurity>()),
+  generateApiKey: security.generateApiKey,
+}))
+
+const { generateApiKey } = await vi.importActual<typeof apiKeySecurity>('@/lib/security/apiKey')
+const fixtures = createRepositoryFixtures('api-keys')
+const { db } = fixtures
+
+beforeEach(() => {
+  security.generateApiKey.mockImplementation(generateApiKey)
+})
+
+afterAll(fixtures.cleanup)
+
+async function callerAs(role: Role) {
+  const user = await fixtures.createUser({ role })
+  const caller = apiKeysRouter.createCaller({
+    prisma: db,
+    headers: new Headers(),
+    session: {
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role,
+        permissions: [],
+        showNsfw: false,
+      },
+    },
+  })
+  return { user, caller }
+}
+
+async function createKey(userId: string, isSystemKey = false) {
+  const generated = generateApiKey()
+  return db.apiKey.create({
+    data: {
+      userId,
+      name: 'Build server',
+      prefix: generated.prefix,
+      secretHash: generated.hash,
+      salt: generated.salt,
+      monthlyQuota: 7,
+      isSystemKey,
+    },
+  })
+}
+
+function keysOf(userId: string) {
+  return db.apiKey.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } })
+}
+
+describe('API keys', () => {
+  it('replaces a rotated key with one that keeps its name and quota', async () => {
+    const { user, caller } = await callerAs(Role.DEVELOPER)
+    const key = await createKey(user.id)
+
+    const rotated = await caller.rotate({ id: key.id })
+
+    expect(rotated.plaintext).toContain(rotated.apiKey.prefix)
+    expect(rotated.apiKey).toMatchObject({ name: 'Build server', monthlyQuota: 7, revokedAt: null })
+    expect(rotated.apiKey).not.toHaveProperty('secretHash')
+    const [previous, replacement] = await keysOf(user.id)
+    expect(previous.revokedAt).not.toBeNull()
+    expect(replacement.id).toBe(rotated.apiKey.id)
+  })
+
+  it('keeps the old key working when the replacement cannot be stored', async () => {
+    const { user, caller } = await callerAs(Role.DEVELOPER)
+    const key = await createKey(user.id)
+    security.generateApiKey.mockReturnValue({ ...generateApiKey(), prefix: key.prefix })
+
+    await expect(caller.rotate({ id: key.id })).rejects.toMatchObject({ code: 'CONFLICT' })
+
+    expect(await keysOf(user.id)).toEqual([
+      expect.objectContaining({ id: key.id, revokedAt: null }),
+    ])
+  })
+
+  it('refuses a developer another user’s key, and lets an admin revoke it', async () => {
+    const { user } = await callerAs(Role.DEVELOPER)
+    const { caller: stranger } = await callerAs(Role.DEVELOPER)
+    const { caller: admin } = await callerAs(Role.ADMIN)
+    const key = await createKey(user.id)
+
+    await expect(stranger.rotate({ id: key.id })).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(stranger.revoke({ id: key.id })).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(stranger.usage({ id: key.id, period: 'WEEK' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect(await keysOf(user.id)).toEqual([expect.objectContaining({ revokedAt: null })])
+
+    await expect(admin.adminRevoke({ id: key.id })).resolves.toEqual({ success: true })
+    expect((await keysOf(user.id))[0].revokedAt).not.toBeNull()
+  })
+
+  it('leaves system keys to super admins', async () => {
+    const { user, caller: admin } = await callerAs(Role.ADMIN)
+    const { caller: superAdmin } = await callerAs(Role.SUPER_ADMIN)
+    const key = await createKey(user.id, true)
+
+    await expect(admin.rotate({ id: key.id })).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(admin.adminRevoke({ id: key.id })).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(admin.adminCreate({ userId: user.id, isSystemKey: true })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect(await keysOf(user.id)).toEqual([expect.objectContaining({ revokedAt: null })])
+
+    await expect(superAdmin.adminRotate({ id: key.id })).resolves.toMatchObject({
+      apiKey: { isSystemKey: true },
+    })
+  })
+
+  it('reports a missing key', async () => {
+    const { caller } = await callerAs(Role.ADMIN)
+
+    await expect(caller.adminRotate({ id: crypto.randomUUID() })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+  })
+})
