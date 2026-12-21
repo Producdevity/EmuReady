@@ -1,5 +1,6 @@
 import { BATCH_SIZES } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { ApprovalStatus, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
@@ -17,7 +18,9 @@ const gameFollowSelects = {
         title: true,
         imageUrl: true,
         system: { select: { id: true, name: true, key: true } },
-        _count: { select: { listings: true, pcListings: true } },
+        _count: {
+          select: { listings: { where: NOT_DELETED }, pcListings: { where: NOT_DELETED } },
+        },
       },
     },
   } satisfies Prisma.GameFollowSelect,

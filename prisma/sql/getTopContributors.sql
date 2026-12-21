@@ -9,6 +9,7 @@ WITH listing_counts AS (
     MAX(l."createdAt") as "lastDate"
   FROM "Listing" l
   WHERE l.status IN ('APPROVED', 'PENDING')
+    AND l.deleted_at IS NULL
     AND ($1::timestamp IS NULL OR l."createdAt" >= $1)
   GROUP BY l."authorId"
 ),
@@ -19,6 +20,7 @@ pc_listing_counts AS (
     MAX(pc."createdAt") as "lastDate"
   FROM "pc_listings" pc
   WHERE pc.status IN ('APPROVED', 'PENDING')
+    AND pc.deleted_at IS NULL
     AND ($1::timestamp IS NULL OR pc."createdAt" >= $1)
   GROUP BY pc."authorId"
 ),

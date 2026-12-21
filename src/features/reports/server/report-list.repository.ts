@@ -2,6 +2,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { ApprovalStatus, type Prisma } from '@orm/client'
 import {
   HANDHELD_REPORT_CARD_SELECT,
@@ -99,9 +100,10 @@ export class ReportListRepository extends PrismaRepository {
 
   async catalogCounts() {
     const approved = { status: ApprovalStatus.APPROVED }
+    const approvedReports = { ...approved, ...NOT_DELETED }
     const [listings, pcListings, games, emulators, devices] = await Promise.all([
-      this.prisma.listing.count({ where: approved }),
-      this.prisma.pcListing.count({ where: approved }),
+      this.prisma.listing.count({ where: approvedReports }),
+      this.prisma.pcListing.count({ where: approvedReports }),
       this.prisma.game.count({ where: approved }),
       this.prisma.emulator.count(),
       this.prisma.device.count(),

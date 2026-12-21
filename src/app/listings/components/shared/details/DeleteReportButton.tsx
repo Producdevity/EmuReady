@@ -1,50 +1,67 @@
 'use client'
 
 import { Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { Button, useConfirmDialog } from '@/components/ui'
-import { canDeleteReport } from '@/features/reports/delete/shared/report-delete.rules'
-import toast from '@/lib/toast'
-import getErrorMessage from '@/utils/getErrorMessage'
+import { DeleteReportDialog } from '@/features/reports/delete/client/DeleteReportDialog'
+import { useReportDeletion } from '@/features/reports/delete/client/useReportDeletion'
+import {
+  canDeleteReport,
+  canManageDeletedReports,
+} from '@/features/reports/delete/shared/report-delete.rules'
+import { type ListingType } from '@/schemas/common'
 
 interface Props {
-  report: Parameters<typeof canDeleteReport>[0]
+  reportType: ListingType
+  report: Parameters<typeof canDeleteReport>[0] & { id: string }
   viewer: Parameters<typeof canDeleteReport>[1]
-  isDeleting: boolean
-  onDelete: () => Promise<void>
+  onDeleted: () => void
 }
 
 export function DeleteReportButton(props: Props) {
   const confirm = useConfirmDialog()
+  const deletion = useReportDeletion(props.reportType)
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
   if (!canDeleteReport(props.report, props.viewer)) return null
 
-  async function handleDelete() {
+  const isStaff = canManageDeletedReports(props.viewer?.permissions)
+
+  async function handleAuthorDelete() {
     const confirmed = await confirm({
       title: 'Delete Compatibility Report',
-      description:
-        'Are you sure you want to delete this Compatibility Report? This cannot be undone.',
+      description: 'It disappears from the site right away, and you cannot bring it back.',
       confirmText: 'Delete',
       confirmVariant: 'destructive',
     })
     if (!confirmed) return
-    try {
-      await props.onDelete()
-      toast.success('Compatibility Report deleted')
-    } catch (error) {
-      toast.error(`Failed to delete the Compatibility Report: ${getErrorMessage(error)}`)
-    }
+    if (await deletion.remove({ id: props.report.id }, { canUndo: false })) props.onDeleted()
   }
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      icon={Trash2}
-      onClick={() => void handleDelete()}
-      isLoading={props.isDeleting}
-      disabled={props.isDeleting}
-      className="w-full text-red-600 dark:text-red-400"
-    >
-      Delete
-    </Button>
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        icon={Trash2}
+        onClick={() => (isStaff ? setIsDialogOpen(true) : void handleAuthorDelete())}
+        isLoading={deletion.isDeleting}
+        disabled={deletion.isDeleting}
+        className="w-full text-red-600 dark:text-red-400"
+      >
+        Delete
+      </Button>
+      {isDialogOpen && (
+        <DeleteReportDialog
+          isDeleting={deletion.isDeleting}
+          onClose={() => setIsDialogOpen(false)}
+          onDelete={async (details) => {
+            if (!(await deletion.remove({ id: props.report.id, ...details }, { canUndo: true })))
+              return
+            setIsDialogOpen(false)
+            props.onDeleted()
+          }}
+        />
+      )}
+    </>
   )
 }

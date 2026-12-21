@@ -5,6 +5,7 @@ import { type ListingType } from '@/schemas/common'
 import { type UpdateListingUserSchema } from '@/schemas/listing'
 import { type UpdatePcListingUserSchema } from '@/schemas/pcListing'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { validateCustomFields } from '@/server/utils/validate-custom-fields'
@@ -27,19 +28,31 @@ export class ReportEditRepository extends PrismaWriteRepository<ListingType> {
   }
 
   findHandheld(id: string) {
-    return this.prisma.listing.findUnique({ where: { id }, select: HANDHELD_EDIT_SELECT })
+    return this.prisma.listing.findUnique({
+      where: { id, ...NOT_DELETED },
+      select: HANDHELD_EDIT_SELECT,
+    })
   }
 
   findPc(id: string) {
-    return this.prisma.pcListing.findUnique({ where: { id }, select: PC_EDIT_SELECT })
+    return this.prisma.pcListing.findUnique({
+      where: { id, ...NOT_DELETED },
+      select: PC_EDIT_SELECT,
+    })
   }
 
   findHandheldEditForm(id: string) {
-    return this.prisma.listing.findUnique({ where: { id }, select: HANDHELD_EDIT_FORM_SELECT })
+    return this.prisma.listing.findUnique({
+      where: { id, ...NOT_DELETED },
+      select: HANDHELD_EDIT_FORM_SELECT,
+    })
   }
 
   findPcEditForm(id: string) {
-    return this.prisma.pcListing.findUnique({ where: { id }, select: PC_EDIT_FORM_SELECT })
+    return this.prisma.pcListing.findUnique({
+      where: { id, ...NOT_DELETED },
+      select: PC_EDIT_FORM_SELECT,
+    })
   }
 
   async findHandheldForUpdate(id: string) {

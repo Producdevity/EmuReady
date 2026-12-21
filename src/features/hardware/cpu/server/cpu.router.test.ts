@@ -116,7 +116,7 @@ describe('cpuRouter', () => {
         id: true,
         modelName: true,
         brand: { select: { id: true, name: true } },
-        _count: { select: { pcListings: true } },
+        _count: { select: { pcListings: { where: { deletedAt: null } } } },
       },
     })
     expect(result).toEqual({

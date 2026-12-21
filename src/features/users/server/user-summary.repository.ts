@@ -2,6 +2,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { ApprovalStatus } from '@orm'
 import {
   USER_BASIC_PROFILE_SELECT,
@@ -41,7 +42,7 @@ export class UserSummaryRepository extends PrismaRepository {
   }
 
   async approvedReportTotals(userId: string) {
-    const where = { authorId: userId, status: ApprovalStatus.APPROVED }
+    const where = { authorId: userId, status: ApprovalStatus.APPROVED, ...NOT_DELETED }
     const totals = await Promise.all([
       this.prisma.listing.aggregate({ where, _count: true, _sum: { voteCount: true } }),
       this.prisma.pcListing.aggregate({ where, _count: true, _sum: { voteCount: true } }),

@@ -1,4 +1,5 @@
 import { startOfMonth, subDays } from 'date-fns'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { ApprovalStatus, type Role } from '@orm/client'
 import { getTopContributors } from '@orm/sql'
 import type { PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
@@ -124,12 +125,14 @@ export async function aggregateContributions(
   const contributionMap: AggregateResult = {}
 
   const listingWhere = {
+    ...NOT_DELETED,
     status: { in: [ApprovalStatus.APPROVED, ApprovalStatus.PENDING] },
     ...(startDate ? { createdAt: { gte: startDate } } : {}),
     authorId: { not: null, ...(userIds ? { in: userIds } : {}) },
   }
 
   const pcListingWhere = {
+    ...NOT_DELETED,
     status: { in: [ApprovalStatus.APPROVED, ApprovalStatus.PENDING] },
     ...(startDate ? { createdAt: { gte: startDate } } : {}),
     authorId: { not: null, ...(userIds ? { in: userIds } : {}) },

@@ -1,0 +1,84 @@
+'use client'
+
+import { useId, useState } from 'react'
+import { Button, Modal, Select, TextArea } from '@/components/ui'
+import { REPORT_DELETION_REASON_OPTIONS } from '@/data/report-deletion-reasons'
+import { DELETED_REPORT_RETENTION_DAYS } from '@/features/reports/shared/report-retention'
+import { type ReportDeletionReason } from '@orm'
+import { DELETION_NOTE_MAX_LENGTH } from '../shared/report-delete.schemas'
+
+interface Props {
+  isDeleting: boolean
+  onClose: () => void
+  onDelete: (details: { reason: ReportDeletionReason; note: string }) => void
+}
+
+/** Mount it only while it is open, so every report starts with an empty form. */
+export function DeleteReportDialog(props: Props) {
+  const noteId = useId()
+  const reasonHintId = useId()
+  const [reason, setReason] = useState<ReportDeletionReason | ''>('')
+  const [note, setNote] = useState('')
+
+  return (
+    <Modal
+      isOpen
+      onClose={props.onClose}
+      title="Delete Compatibility Report"
+      description={`It disappears from the site right away. You can restore it for ${DELETED_REPORT_RETENTION_DAYS} days; after that it is erased.`}
+      isBusy={props.isDeleting}
+    >
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (reason) props.onDelete({ reason, note })
+        }}
+      >
+        <div>
+          <Select
+            label="Reason"
+            options={REPORT_DELETION_REASON_OPTIONS}
+            value={reason}
+            onChange={setReason}
+            placeholder="Choose a reason"
+            aria-describedby={reasonHintId}
+            required
+          />
+          <p id={reasonHintId} className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            The author gets a notification with this reason.
+          </p>
+        </div>
+        <div>
+          <label
+            htmlFor={noteId}
+            className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            Private note (optional)
+          </label>
+          <TextArea
+            id={noteId}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            maxLength={DELETION_NOTE_MAX_LENGTH}
+            rows={3}
+            placeholder="Only staff can read this"
+          />
+        </div>
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" onClick={props.onClose} disabled={props.isDeleting}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="destructive"
+            disabled={!reason || props.isDeleting}
+            isLoading={props.isDeleting}
+          >
+            Delete
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}

@@ -122,7 +122,7 @@ describe('public emulator list', () => {
   it('offers only emulators with an approved PC report when asked to', async () => {
     await caller(Role.USER, []).get({ hasPcReports: true })
 
-    const where = { pcListings: { some: { status: ApprovalStatus.APPROVED } } }
+    const where = { pcListings: { some: { status: ApprovalStatus.APPROVED, deletedAt: null } } }
     expect(database.emulator.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
     expect(database.emulator.count).toHaveBeenCalledWith({ where })
   })

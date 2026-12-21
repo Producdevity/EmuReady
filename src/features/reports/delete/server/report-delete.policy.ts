@@ -1,7 +1,13 @@
-import { ResourceError } from '@/lib/errors'
+import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
+import { PERMISSIONS } from '@/utils/permission-system'
 import { type ApprovalStatus } from '@orm'
-import { canDeleteReport, type DeleteActor } from '../shared/report-delete.rules'
+import {
+  canDeleteReport,
+  canEraseDeletedReports,
+  canManageDeletedReports,
+  type DeleteActor,
+} from '../shared/report-delete.rules'
 
 interface DeletableReport {
   reportType: ListingType
@@ -14,4 +20,14 @@ export function assertCanDeleteReport(report: DeletableReport, actor: DeleteActo
   const errors = ResourceError.report(report.reportType)
   if (report.authorId !== actor.id) return errors.canOnlyDeleteOwn()
   return errors.canOnlyDeletePending()
+}
+
+export function assertCanManageDeletedReports(actor: Pick<DeleteActor, 'permissions'>): void {
+  if (canManageDeletedReports(actor.permissions)) return
+  return AppError.insufficientPermissions(PERMISSIONS.DELETE_ANY_LISTING)
+}
+
+export function assertCanEraseDeletedReports(actor: Pick<DeleteActor, 'permissions'>): void {
+  if (canEraseDeletedReports(actor.permissions)) return
+  return AppError.insufficientPermissions(PERMISSIONS.ERASE_DELETED_CONTENT)
 }

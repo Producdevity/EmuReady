@@ -40,8 +40,15 @@ const permissions: PermissionDefinition[] = [
   {
     key: 'delete_any_listing',
     label: 'Delete Any Listing',
-    description: "Delete any user's listing",
+    description: "Delete and restore any user's report",
     category: PermissionCategory.CONTENT,
+    isSystem: true,
+  },
+  {
+    key: 'erase_deleted_content',
+    label: 'Erase Deleted Content',
+    description: 'Permanently erase deleted reports before their retention ends',
+    category: PermissionCategory.MODERATION,
     isSystem: true,
   },
 
@@ -309,6 +316,7 @@ const rolePermissionAssignments: RolePermissionAssignment[] = [
       'approve_listings',
       'edit_any_listing',
       'delete_any_listing',
+      'erase_deleted_content',
       'delete_any_comment',
       'edit_any_comment',
       'edit_games',
@@ -342,6 +350,7 @@ const rolePermissionAssignments: RolePermissionAssignment[] = [
       'approve_listings',
       'edit_any_listing',
       'delete_any_listing',
+      'erase_deleted_content',
       'edit_any_comment',
       'delete_any_comment',
       'edit_games',

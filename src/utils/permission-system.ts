@@ -24,6 +24,7 @@ export const PERMISSIONS = {
   APPROVE_LISTINGS: 'approve_listings',
   EDIT_ANY_LISTING: 'edit_any_listing',
   DELETE_ANY_LISTING: 'delete_any_listing',
+  ERASE_DELETED_CONTENT: 'erase_deleted_content',
 
   EDIT_OWN_COMMENT: 'edit_own_comment',
   DELETE_OWN_COMMENT: 'delete_own_comment',

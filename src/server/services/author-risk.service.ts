@@ -5,6 +5,7 @@ import {
   type RiskSignalType,
 } from '@/schemas/authorRisk'
 import { type Severity } from '@/schemas/common'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { TIME_CONSTANTS } from '@/utils/time'
 import { ApprovalStatus, type PrismaClient } from '@orm/client'
 import { getAuthorReportStats, getAuthorVoteStats, getAuthorsWithApprovedListings } from '@orm/sql'
@@ -123,12 +124,12 @@ async function batchGetRejectionCounts(
   const [listingRejections, pcListingRejections] = await Promise.all([
     prisma.listing.groupBy({
       by: ['authorId'],
-      where: { authorId: { in: authorIds }, status: ApprovalStatus.REJECTED },
+      where: { authorId: { in: authorIds }, status: ApprovalStatus.REJECTED, ...NOT_DELETED },
       _count: true,
     }),
     prisma.pcListing.groupBy({
       by: ['authorId'],
-      where: { authorId: { in: authorIds }, status: ApprovalStatus.REJECTED },
+      where: { authorId: { in: authorIds }, status: ApprovalStatus.REJECTED, ...NOT_DELETED },
       _count: true,
     }),
   ])

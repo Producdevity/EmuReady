@@ -67,16 +67,11 @@ const HARDWARE_COLUMNS: ReportHardwareColumn<PcReport, PcHardwareSortField>[] = 
 function AdminPcListingsClientPage() {
   const state = useManageReportsState<PcHardwareSortField>()
   const osFilter = useAdminFilters<{ os: PcOs | '' }>(state.table, OS_FILTER)
-  const utils = api.useUtils()
   const reportsQuery = api.pcListings.getAll.useQuery({
     ...state.queryInput,
     osFilter: osFilter.filters.os || undefined,
   })
   const statsQuery = api.pcListings.stats.useQuery()
-  const deleteReport = api.pcListings.delete.useMutation({
-    onSuccess: () =>
-      Promise.all([utils.pcListings.getAll.invalidate(), utils.pcListings.stats.invalidate()]),
-  })
 
   return (
     <ManageReportsAdminPage
@@ -108,7 +103,6 @@ function AdminPcListingsClientPage() {
         onRetry: () => void reportsQuery.refetch(),
       }}
       stats={{ data: statsQuery.data, isPending: statsQuery.isPending }}
-      onDelete={(id) => deleteReport.mutateAsync({ id })}
     />
   )
 }

@@ -4,6 +4,7 @@ import {
   NotificationEventType,
   NotificationSubjectType,
   NotificationType,
+  ReportDeletionReason,
   ReportStatus,
   Role,
 } from '@orm'
@@ -76,6 +77,11 @@ export const notificationEventSchema = z.discriminatedUnion('type', [
     type: z.literal(NotificationEventType.LISTING_REJECTED),
     ...reportEventFields,
     params: z.object({ reason: z.string().nullable() }),
+  }),
+  z.object({
+    type: z.literal(NotificationEventType.LISTING_DELETED),
+    ...reportEventFields,
+    params: z.object({ reason: z.enum(ReportDeletionReason) }),
   }),
   z.object({
     type: z.literal(NotificationEventType.LISTING_DEVELOPER_VERIFIED),

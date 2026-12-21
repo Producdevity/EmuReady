@@ -5,6 +5,8 @@ import {
   APPROVAL_TRUST_SOURCE,
   approvalReportIdKey,
   type ApprovalTrustInput,
+  REPORT_DELETION_CAUSE,
+  type ReportTrustTarget,
 } from '../shared/approval-trust.types'
 
 function approvalAction(status: ApprovalStatus) {
@@ -54,5 +56,41 @@ export class ApprovalTrustService {
     if (entries.length === 0) return
 
     await this.repository.appendReconciliation(input.authorId, entries)
+  }
+
+  /** Takes back what an approval earned. The penalty for a rejected report stays. */
+  async withdrawForDeletion(target: ReportTrustTarget): Promise<void> {
+    if (!target.authorId) return
+    const earned = await this.repository.statusContribution(target.authorId, target)
+    if (earned > 0) await this.adjustForDeletion(target, target.authorId, -earned)
+  }
+
+  async returnForRestore(target: ReportTrustTarget): Promise<void> {
+    if (!target.authorId) return
+    const withdrawn = await this.repository.deletionContribution(target.authorId, target)
+    if (withdrawn < 0) await this.adjustForDeletion(target, target.authorId, -withdrawn)
+  }
+
+  private adjustForDeletion(
+    target: ReportTrustTarget,
+    authorId: string,
+    weight: number,
+  ): Promise<void> {
+    const isReturned = weight > 0
+    return this.repository.appendReconciliation(authorId, [
+      {
+        action: isReturned
+          ? TrustAction.ADMIN_ADJUSTMENT_POSITIVE
+          : TrustAction.ADMIN_ADJUSTMENT_NEGATIVE,
+        weight,
+        metadata: {
+          [approvalReportIdKey(target.reportType)]: target.reportId,
+          source: APPROVAL_TRUST_SOURCE,
+          cause: REPORT_DELETION_CAUSE,
+          adminUserId: target.actorId,
+          reason: isReturned ? 'Report restored' : 'Report deleted',
+        },
+      },
+    ])
   }
 }

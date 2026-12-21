@@ -1,3 +1,4 @@
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { type Prisma } from '@orm/client'
 import { USER_OWN_PROFILE_SELECT } from './user.prisma'
 
@@ -18,11 +19,11 @@ export const USER_MOBILE_OWN_PROFILE_SELECT = {
   ...USER_OWN_PROFILE_SELECT,
   _count: {
     select: {
-      listings: true,
+      listings: { where: NOT_DELETED },
       votes: { where: { nullifiedAt: null } },
       comments: true,
       submittedGames: true,
-      pcListings: true,
+      pcListings: { where: NOT_DELETED },
     },
   },
 } satisfies Prisma.UserSelect

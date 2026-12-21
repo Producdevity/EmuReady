@@ -110,6 +110,8 @@ model User {
   pcListingCommentVotes      PcListingCommentVote[]
   pinnedListings             Listing[]                         @relation("ListingPinnedBy")
   pinnedPcListings           PcListing[]                       @relation("PcListingPinnedBy")
+  deletedListings            Listing[]                         @relation("ListingsDeletedBy")
+  deletedPcListings          PcListing[]                       @relation("PcListingsDeletedBy")
   devicePreferences          UserDevicePreference[]
   socPreferences             UserSocPreference[]
   pcPresets                  UserPcPreset[]
@@ -460,21 +462,25 @@ model PerformanceScale {
 }
 
 model Listing {
-  id                String         @id @default(uuid())
+  id                String                @id @default(uuid())
   deviceId          String
   gameId            String
   emulatorId        String
   performanceId     Int
   notes             String?
   authorId          String?
-  createdAt         DateTime       @default(now())
-  status            ApprovalStatus @default(PENDING)
+  createdAt         DateTime              @default(now())
+  status            ApprovalStatus        @default(PENDING)
   processedAt       DateTime?
   processedNotes    String?
   processedByUserId String?
-  pinnedCommentId   String?        @unique
+  pinnedCommentId   String?               @unique
   pinnedByUserId    String?
   pinnedAt          DateTime?
+  deletedAt         DateTime?             @map("deleted_at")
+  deletedById       String?               @map("deleted_by_id")
+  deletionReason    ReportDeletionReason? @map("deletion_reason")
+  deletionNote      String?               @map("deletion_note")
 
   // Vote statistics (materialized for performance)
   upvoteCount   Int   @default(0)
@@ -497,6 +503,7 @@ model Listing {
   bookmarks              ListingBookmark[]
   pinnedComment          Comment?                        @relation("ListingPinnedComment", fields: [pinnedCommentId], references: [id], onDelete: SetNull)
   pinnedByUser           User?                           @relation("ListingPinnedBy", fields: [pinnedByUserId], references: [id], onDelete: SetNull)
+  deletedBy              User?                           @relation("ListingsDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
 
   @@index([processedByUserId])
   @@index([status, createdAt, deviceId])
@@ -508,6 +515,8 @@ model Listing {
   @@index([voteCount])
   @@index([pinnedCommentId])
   @@index([pinnedByUserId])
+  @@index([deletedAt])
+  @@index([deletedById])
 }
 
 model Vote {
@@ -732,6 +741,7 @@ enum NotificationEventType {
   LISTING_APPROVED
   LISTING_PUBLISHED
   LISTING_REJECTED
+  LISTING_DELETED
   LISTING_DEVELOPER_VERIFIED
   ABUSE_REPORT_CREATED
   ABUSE_REPORT_RESOLVED
@@ -799,6 +809,7 @@ enum NotificationType {
   // Moderation notifications
   LISTING_APPROVED
   LISTING_REJECTED
+  LISTING_DELETED
   CONTENT_FLAGGED
   ACCOUNT_WARNING
   ROLE_CHANGED
@@ -1111,19 +1122,19 @@ model Gpu {
 }
 
 model PcListing {
-  id                String         @id @default(uuid())
+  id                String                @id @default(uuid())
   gameId            String
   emulatorId        String
   performanceId     Int
   notes             String?
   authorId          String?
-  updatedAt         DateTime       @updatedAt
-  createdAt         DateTime       @default(now())
-  status            ApprovalStatus @default(PENDING)
+  updatedAt         DateTime              @updatedAt
+  createdAt         DateTime              @default(now())
+  status            ApprovalStatus        @default(PENDING)
   processedAt       DateTime?
   processedNotes    String?
   processedByUserId String?
-  pinnedCommentId   String?        @unique
+  pinnedCommentId   String?               @unique
   pinnedByUserId    String?
   pinnedAt          DateTime?
   memorySize        Int // in GB
@@ -1131,6 +1142,10 @@ model PcListing {
   gpuId             String? // Optional for integrated graphics
   os                PcOs
   osVersion         String
+  deletedAt         DateTime?             @map("deleted_at")
+  deletedById       String?               @map("deleted_by_id")
+  deletionReason    ReportDeletionReason? @map("deletion_reason")
+  deletionNote      String?               @map("deletion_note")
 
   // Vote statistics (materialized for performance)
   upvoteCount   Int   @default(0)
@@ -1155,6 +1170,7 @@ model PcListing {
   comments               PcListingComment[]
   pinnedComment          PcListingComment?                 @relation("PcListingPinnedComment", fields: [pinnedCommentId], references: [id], onDelete: SetNull)
   pinnedByUser           User?                             @relation("PcListingPinnedBy", fields: [pinnedByUserId], references: [id], onDelete: SetNull)
+  deletedBy              User?                             @relation("PcListingsDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
 
   @@index([processedByUserId])
   @@index([status])
@@ -1173,6 +1189,8 @@ model PcListing {
   @@index([voteCount])
   @@index([pinnedCommentId])
   @@index([pinnedByUserId])
+  @@index([deletedAt])
+  @@index([deletedById])
   @@map("pc_listings")
 }
 
@@ -1356,6 +1374,17 @@ model UserBadge {
 }
 
 // ===== Generic Audit Logging =====
+enum ReportDeletionReason {
+  DUPLICATE
+  SPAM
+  WRONG_GAME_OR_HARDWARE
+  BREAKS_RULES
+  AUTHOR_REQUEST
+  OTHER
+
+  @@map("report_deletion_reason")
+}
+
 enum AuditEntityType {
   USER
   USER_BAN
@@ -1377,6 +1406,8 @@ enum AuditAction {
   UPDATE
   DELETE
   ARCHIVE
+  RESTORE
+  ERASE
   APPROVE
   REJECT
   ASSIGN

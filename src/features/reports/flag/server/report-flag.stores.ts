@@ -1,4 +1,5 @@
 import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { ApprovalStatus, type Prisma } from '@orm/client'
 import {
   FLAG_STATUS_SELECT,
@@ -81,7 +82,7 @@ export class HandheldFlagStore extends ReportFlagStore<HandheldFlag, HandheldMod
 
   async findForModeration(id: string): Promise<FlagModerationRecord | null> {
     const flag = await this.prisma.listingReport.findUnique({
-      where: { id },
+      where: { id, listing: NOT_DELETED },
       select: HANDHELD_FLAG_MODERATION_SELECT,
     })
     if (!flag) return null
@@ -117,6 +118,7 @@ export class HandheldFlagStore extends ReportFlagStore<HandheldFlag, HandheldMod
   async countByStatus() {
     const groups = await this.prisma.listingReport.groupBy({
       by: ['status'],
+      where: { listing: NOT_DELETED },
       _count: { _all: true },
     })
     return groups.map((group) => ({ status: group.status, count: group._count._all }))
@@ -150,9 +152,10 @@ export class HandheldFlagStore extends ReportFlagStore<HandheldFlag, HandheldMod
 
   private where(query: FlagPageQuery): Prisma.ListingReportWhereInput {
     const where = flagPageWhere(query)
-    if (!where.search) return where.filters
+    const filters = { ...where.filters, listing: NOT_DELETED }
+    if (!where.search) return filters
     return {
-      ...where.filters,
+      ...filters,
       OR: [{ listing: { game: { title: where.search.title } } }, ...where.search.text],
     }
   }
@@ -187,7 +190,7 @@ export class PcFlagStore extends ReportFlagStore<PcFlag, PcModerationFlag> {
 
   async findForModeration(id: string): Promise<FlagModerationRecord | null> {
     const flag = await this.prisma.pcListingReport.findUnique({
-      where: { id },
+      where: { id, pcListing: NOT_DELETED },
       select: PC_FLAG_MODERATION_SELECT,
     })
     if (!flag) return null
@@ -223,6 +226,7 @@ export class PcFlagStore extends ReportFlagStore<PcFlag, PcModerationFlag> {
   async countByStatus() {
     const groups = await this.prisma.pcListingReport.groupBy({
       by: ['status'],
+      where: { pcListing: NOT_DELETED },
       _count: { _all: true },
     })
     return groups.map((group) => ({ status: group.status, count: group._count._all }))
@@ -256,9 +260,10 @@ export class PcFlagStore extends ReportFlagStore<PcFlag, PcModerationFlag> {
 
   private where(query: FlagPageQuery): Prisma.PcListingReportWhereInput {
     const where = flagPageWhere(query)
-    if (!where.search) return where.filters
+    const filters = { ...where.filters, pcListing: NOT_DELETED }
+    if (!where.search) return filters
     return {
-      ...where.filters,
+      ...filters,
       OR: [{ pcListing: { game: { title: where.search.title } } }, ...where.search.text],
     }
   }

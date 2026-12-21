@@ -80,6 +80,8 @@ export class NotificationRecipientsService {
         return this.notifyNewReport(eventId, event)
       case NotificationEventType.LISTING_REJECTED:
         return this.notifyRejection(eventId, event)
+      case NotificationEventType.LISTING_DELETED:
+        return this.notifyDeletion(eventId, event)
       case NotificationEventType.ABUSE_REPORT_CREATED:
         // Moderators see every abuse report, so blocks do not apply.
         return [
@@ -379,6 +381,24 @@ export class NotificationRecipientsService {
         NotificationType.LISTING_REJECTED,
         { kind: 'reportRejected', report: report.snapshot, reason: event.params.reason },
         { report },
+      ),
+    ]
+  }
+
+  private async notifyDeletion(
+    eventId: string,
+    event: NotificationEventOf<typeof NotificationEventType.LISTING_DELETED>,
+  ): Promise<NotificationDraft[]> {
+    const report = await this.subjects.findDeletedReport(event.subjectType, event.subjectId)
+    if (!report) return []
+    return [
+      this.draft(
+        eventId,
+        event,
+        users(report.authorId),
+        NotificationType.LISTING_DELETED,
+        { kind: 'reportDeleted', report: report.snapshot, reason: event.params.reason },
+        { report, actorId: null },
       ),
     ]
   }

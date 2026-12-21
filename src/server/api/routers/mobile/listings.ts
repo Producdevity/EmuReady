@@ -13,7 +13,6 @@ import {
 } from '@/features/reports/comments/shared/report-comment.schemas'
 import { LaunchConfigSchema } from '@/features/reports/config/shared/report-config.schemas'
 import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
-import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import {
   GameReportsPageSchema,
@@ -54,6 +53,7 @@ import {
   handheldReportComments,
   mobileGameReports,
   reportConfigs,
+  reportDeletion,
   reportDetails,
   reportLists,
   reportVotes,
@@ -183,7 +183,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .input(ReportIdSchema)
     .output(DeletedReportSchema)
     .mutation(({ ctx, input }) =>
-      createReportDeleteService(ctx.prisma).delete(
+      reportDeletion(ctx.prisma).delete(
         { reportType: 'handheld', reportId: input.id },
         ctx.session.user,
       ),

@@ -6,6 +6,7 @@ import {
   type PrismaRepositoryClient,
   PrismaWriteRepository,
 } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import {
   AUTHOR_LISTING_REPORT_INCLUDE,
   AUTHOR_PC_LISTING_REPORT_INCLUDE,
@@ -129,13 +130,13 @@ export class UserBansRepository extends PrismaWriteRepository<WriteContext> {
   async authorReports(authorId: string) {
     const [listingReports, pcListingReports] = await Promise.all([
       this.prisma.listingReport.findMany({
-        where: { listing: { authorId } },
+        where: { listing: { authorId, ...NOT_DELETED } },
         include: AUTHOR_LISTING_REPORT_INCLUDE,
         orderBy: { createdAt: Prisma.SortOrder.desc },
         take: USER_BAN_REPORTS_LIMIT,
       }),
       this.prisma.pcListingReport.findMany({
-        where: { pcListing: { authorId } },
+        where: { pcListing: { authorId, ...NOT_DELETED } },
         include: AUTHOR_PC_LISTING_REPORT_INCLUDE,
         orderBy: { createdAt: Prisma.SortOrder.desc },
         take: USER_BAN_REPORTS_LIMIT,

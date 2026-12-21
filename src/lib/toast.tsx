@@ -8,6 +8,7 @@ const DEFAULT_TOAST_OPTIONS: ExternalToast = {
 
 interface ToastOptions {
   duration?: number
+  action?: { label: string; onClick: () => void }
   description?: ReactNode
 }
 

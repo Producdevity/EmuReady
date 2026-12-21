@@ -139,6 +139,7 @@ export const GetAllPcListingsAdminSchema = z
         'performance.rank',
         'author.name',
         'createdAt',
+        'deletedAt',
         'status',
         'memorySize',
       ])
@@ -146,6 +147,7 @@ export const GetAllPcListingsAdminSchema = z
     sortDirection: SortDirectionSchema.optional(),
     search: z.string().min(1).optional(),
     statusFilter: z.enum(ApprovalStatus).optional(),
+    deletedOnly: z.boolean().default(false),
     systemFilter: z.uuid().optional(),
     emulatorFilter: z.uuid().optional(),
     osFilter: z.enum(PcOs).optional(),

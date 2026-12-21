@@ -7,6 +7,7 @@ import {
 import { AppError, ResourceError } from '@/lib/errors'
 import { recordRoleChanged } from '@/server/notifications/events/user-events'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import {
   aggregateContributions,
   getTopContributorsRaw,
@@ -234,12 +235,12 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
   async profileFilterOptions(userId: string) {
     const [devices, emulators] = await Promise.all([
       this.prisma.listing.findMany({
-        where: { authorId: userId },
+        where: { authorId: userId, ...NOT_DELETED },
         select: selects.USER_PROFILE_DEVICE_SELECT,
         distinct: ['deviceId'],
       }),
       this.prisma.listing.findMany({
-        where: { authorId: userId },
+        where: { authorId: userId, ...NOT_DELETED },
         select: selects.USER_PROFILE_EMULATOR_SELECT,
         distinct: ['emulatorId'],
       }),
@@ -251,12 +252,12 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     const groups = await Promise.all([
       this.prisma.vote.groupBy({
         by: ['value'],
-        where: { listing: { authorId: userId }, nullifiedAt: null },
+        where: { listing: { authorId: userId, ...NOT_DELETED }, nullifiedAt: null },
         _count: { _all: true },
       }),
       this.prisma.pcListingVote.groupBy({
         by: ['value'],
-        where: { pcListing: { authorId: userId }, nullifiedAt: null },
+        where: { pcListing: { authorId: userId, ...NOT_DELETED }, nullifiedAt: null },
         _count: { _all: true },
       }),
     ])

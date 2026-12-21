@@ -2,6 +2,7 @@ import { ApprovalTrustRepository } from '@/features/reports/approval/server/appr
 import { ApprovalTrustService } from '@/features/reports/approval/server/approval-trust.service'
 import { createReportCommentService } from '@/features/reports/comments/server/report-comment.service'
 import { createReportConfigService } from '@/features/reports/config/server/report-config.service'
+import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { FlaggedAuthorRepository } from '@/features/reports/flag/server/flagged-author.repository'
 import { FlaggedAuthorService } from '@/features/reports/flag/server/flagged-author.service'
 import {
@@ -66,6 +67,13 @@ function reconcileRejectionTrust(tx: Prisma.TransactionClient, rejection: FlagRe
     previousStatus: ApprovalStatus.APPROVED,
     newStatus: ApprovalStatus.REJECTED,
   })
+}
+
+export function reportDeletion(prisma: PrismaClient) {
+  return createReportDeleteService(
+    prisma,
+    (tx) => new ApprovalTrustService(new ApprovalTrustRepository(tx)),
+  )
 }
 
 export function reportFlags<Kind extends ListingType>(prisma: PrismaClient, reportType: Kind) {

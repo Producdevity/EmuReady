@@ -2,6 +2,7 @@ import { startOfMonth, subDays } from 'date-fns'
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS, HOME_PAGE_LIMITS } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma, ApprovalStatus } from '@orm/client'
 import { getTrendingDevices } from '@orm/sql'
@@ -55,13 +56,13 @@ export class DevicesRepository extends BaseRepository {
     withCounts: {
       brand: BRAND_SELECTION,
       soc: SOC_SELECTION,
-      _count: { select: { listings: true } },
+      _count: { select: { listings: { where: NOT_DELETED } } },
     } satisfies Prisma.DeviceInclude,
 
     forMobile: {
       brand: { select: { id: true, name: true } },
       soc: { select: { id: true, name: true, manufacturer: true } },
-      _count: { select: { listings: true } },
+      _count: { select: { listings: { where: NOT_DELETED } } },
     } satisfies Prisma.DeviceInclude,
   } as const
 
@@ -315,7 +316,9 @@ export class DevicesRepository extends BaseRepository {
           modelName: true,
           brand: { select: { name: true } },
           soc: { select: { name: true } },
-          _count: { select: { listings: { where: { status: ApprovalStatus.APPROVED } } } },
+          _count: {
+            select: { listings: { where: { status: ApprovalStatus.APPROVED, ...NOT_DELETED } } },
+          },
         },
         orderBy: [
           { listings: { _count: Prisma.SortOrder.desc } },
@@ -355,8 +358,8 @@ export class DevicesRepository extends BaseRepository {
     withoutListings: number
   }> {
     const [withListings, withoutListings] = await Promise.all([
-      this.prisma.device.count({ where: { listings: { some: {} } } }),
-      this.prisma.device.count({ where: { listings: { none: {} } } }),
+      this.prisma.device.count({ where: { listings: { some: NOT_DELETED } } }),
+      this.prisma.device.count({ where: { listings: { none: NOT_DELETED } } }),
     ])
 
     return {

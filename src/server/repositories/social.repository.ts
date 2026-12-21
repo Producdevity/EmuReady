@@ -1,4 +1,5 @@
 import { ResourceError } from '@/lib/errors'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
@@ -499,11 +500,13 @@ export class SocialRepository extends BaseRepository {
     const listingWhere = {
       ...(authorFilter ? { authorId: authorFilter } : {}),
       status: ApprovalStatus.APPROVED,
+      ...NOT_DELETED,
       ...activityFilter,
     }
     const pcListingWhere = {
       ...(pcAuthorFilter ? { authorId: pcAuthorFilter } : {}),
       status: ApprovalStatus.APPROVED,
+      ...NOT_DELETED,
       ...activityFilter,
     }
 

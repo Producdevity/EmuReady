@@ -1,7 +1,9 @@
+import { withDeletion } from '@/features/reports/server/report-deletion.mapper'
 import { type PresentableReport, presentReports } from '@/features/reports/server/report-view'
 import { ReportViewerStateRepository } from '@/features/reports/server/report-viewer-state.repository'
 import {
   reportDetailWhere,
+  reportReviewWhere,
   type ReportViewer,
 } from '@/features/reports/server/report-visibility.policy'
 import { attachReviewRiskProfileForViewer } from '@/features/reports/server/review-risk.service'
@@ -39,11 +41,15 @@ export class ReportDetailService {
   }
 
   async handheldForReview(id: string, viewer: ReportViewer) {
-    return this.withReviewRisk(await this.handheld(id, viewer), viewer)
+    const record = await this.repository.handheldForReview(reportReviewWhere(id, viewer))
+    const report = await this.present('handheld', record && withDeletion(record), viewer)
+    return this.withReviewRisk(report, viewer)
   }
 
   async pcForReview(id: string, viewer: ReportViewer) {
-    return this.withReviewRisk(await this.pc(id, viewer), viewer)
+    const record = await this.repository.pcForReview(reportReviewWhere(id, viewer))
+    const report = await this.present('pc', record && withDeletion(record), viewer)
+    return this.withReviewRisk(report, viewer)
   }
 
   private async present<Report extends PresentableReport>(

@@ -3,6 +3,7 @@ import {
   type GetListingBookmarksSchema,
   type GetPcListingBookmarksSchema,
 } from '@/features/bookmarks/shared/bookmark.schemas'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, Prisma } from '@orm'
 
@@ -16,6 +17,7 @@ function reportFilters(input: z.output<typeof GetListingBookmarksSchema>, hidden
   }
   return {
     status: ApprovalStatus.APPROVED,
+    ...NOT_DELETED,
     ...hiddenAuthorsWhere(hiddenUserIds),
     game,
     emulatorId: input.emulatorIds.length ? { in: input.emulatorIds } : undefined,

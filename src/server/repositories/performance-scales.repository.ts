@@ -1,4 +1,5 @@
 import { AppError, ResourceError } from '@/lib/errors'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { Prisma, type PerformanceScale } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type {
@@ -12,7 +13,7 @@ export class PerformanceScalesRepository extends BaseRepository {
     default: {} satisfies Prisma.PerformanceScaleInclude,
 
     withCounts: {
-      _count: { select: { listings: true, pcListings: true } },
+      _count: { select: { listings: { where: NOT_DELETED }, pcListings: { where: NOT_DELETED } } },
     } satisfies Prisma.PerformanceScaleInclude,
   } as const
 
@@ -213,12 +214,12 @@ export class PerformanceScalesRepository extends BaseRepository {
     const [withListings, withoutListings] = await Promise.all([
       this.prisma.performanceScale.count({
         where: {
-          OR: [{ listings: { some: {} } }, { pcListings: { some: {} } }],
+          OR: [{ listings: { some: NOT_DELETED } }, { pcListings: { some: NOT_DELETED } }],
         },
       }),
       this.prisma.performanceScale.count({
         where: {
-          AND: [{ listings: { none: {} } }, { pcListings: { none: {} } }],
+          AND: [{ listings: { none: NOT_DELETED } }, { pcListings: { none: NOT_DELETED } }],
         },
       }),
     ])

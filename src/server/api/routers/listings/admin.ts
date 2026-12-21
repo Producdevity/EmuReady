@@ -19,6 +19,7 @@ import {
   ReportStatsSchema,
 } from '@/features/reports/approval/shared/report-review.schemas'
 import { ReportConfigFileSchema } from '@/features/reports/config/shared/report-config.schemas'
+import { assertCanManageDeletedReports } from '@/features/reports/delete/server/report-delete.policy'
 import { ResourceError } from '@/lib/errors'
 import {
   ApproveListingSchema,
@@ -164,7 +165,10 @@ export const adminRouter = createTRPCRouter({
   get: permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)
     .input(GetAllListingsAdminSchema)
     .output(AdminHandheldReportsPageSchema)
-    .query(({ ctx, input }) => new ReportReviewRepository(ctx.prisma).adminHandheldPage(input)),
+    .query(({ ctx, input }) => {
+      if (input.deletedOnly) assertCanManageDeletedReports(ctx.session.user)
+      return new ReportReviewRepository(ctx.prisma).adminHandheldPage(input)
+    }),
 
   getForEdit: permissionProcedure(PERMISSIONS.APPROVE_LISTINGS)
     .input(GetListingForEditSchema)

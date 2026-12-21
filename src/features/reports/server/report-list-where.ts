@@ -4,6 +4,7 @@ import {
   reportStatusWhere,
   type ReportViewer,
 } from '@/features/reports/server/report-visibility.policy'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, type PcOs, type Prisma } from '@orm/client'
@@ -57,6 +58,7 @@ function authorScope(filters: ReportListFilters): string | undefined {
 function sharedConditions(filters: ReportListFilters, hiddenUserIds: readonly string[]) {
   const authorId = authorScope(filters)
   return [
+    NOT_DELETED,
     filters.gameId ? { gameId: filters.gameId } : undefined,
     authorId ? { authorId } : undefined,
     nonEmpty(filters.emulatorIds) ? { emulatorId: { in: filters.emulatorIds } } : undefined,

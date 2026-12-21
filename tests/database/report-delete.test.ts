@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { ReportDeleteRepository } from '@/features/reports/delete/server/report-delete.repository'
+import { eraseExpiredReports } from '@/features/reports/delete/server/report-retention.job'
 import { REPORT_STATS_CACHE_KEYS } from '@/features/reports/server/report-caches'
 import { listingsRouter } from '@/server/api/routers/listings'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
@@ -6,7 +8,17 @@ import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
 import { pcListingsRouter } from '@/server/api/routers/pcListings'
 import { listingStatsCache } from '@/server/utils/cache/instances'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, AuditAction, AuditEntityType, type User } from '@orm/client'
+import { ms } from '@/utils/time'
+import {
+  ApprovalStatus,
+  AuditAction,
+  AuditEntityType,
+  NotificationEventType,
+  ReportDeletionReason,
+  Role,
+  TrustAction,
+  type User,
+} from '@orm/client'
 import { getBackendPid, waitUntilBlockedBy } from './locks'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -46,6 +58,16 @@ afterAll(async () => {
   await fixtures.cleanup()
 })
 
+const DELETION_FIELDS = {
+  status: true,
+  deletedAt: true,
+  deletedById: true,
+  deletionReason: true,
+  deletionNote: true,
+} as const
+
+const KEPT = { deletedAt: null, deletedById: null, deletionReason: null, deletionNote: null }
+
 const kinds = [
   {
     kind: 'handheld' as const,
@@ -66,7 +88,10 @@ const kinds = [
       mobile: (user: User, permissions: string[], reportId: string) =>
         mobileListingsRouter.createCaller(context(user, permissions)).delete({ id: reportId }),
     },
-    exists: async (reportId: string) => (await db.listing.count({ where: { id: reportId } })) === 1,
+    find: (reportId: string) =>
+      db.listing.findUnique({ where: { id: reportId }, select: DELETION_FIELDS }),
+    router: (user: User, permissions: string[]) =>
+      listingsRouter.createCaller(context(user, permissions)),
   },
   {
     kind: 'pc' as const,
@@ -87,8 +112,10 @@ const kinds = [
       mobile: (user: User, permissions: string[], reportId: string) =>
         mobilePcListingsRouter.createCaller(context(user, permissions)).delete({ id: reportId }),
     },
-    exists: async (reportId: string) =>
-      (await db.pcListing.count({ where: { id: reportId } })) === 1,
+    find: (reportId: string) =>
+      db.pcListing.findUnique({ where: { id: reportId }, select: DELETION_FIELDS }),
+    router: (user: User, permissions: string[]) =>
+      pcListingsRouter.createCaller(context(user, permissions)),
   },
 ]
 
@@ -110,7 +137,13 @@ describe.each(endpoints)('$client $kind report delete', (kind) => {
 
     await expect(kind.remove(author, [], reportId)).resolves.toEqual({ id: reportId })
 
-    expect(await kind.exists(reportId)).toBe(false)
+    expect(await kind.find(reportId)).toEqual({
+      status: ApprovalStatus.PENDING,
+      deletedAt: expect.any(Date),
+      deletedById: author.id,
+      deletionReason: ReportDeletionReason.AUTHOR_REQUEST,
+      deletionNote: null,
+    })
     expect(await auditEntries(reportId)).toEqual([
       {
         action: AuditAction.DELETE,
@@ -132,7 +165,7 @@ describe.each(endpoints)('$client $kind report delete', (kind) => {
         message: expect.stringContaining('while it is waiting for review'),
       })
 
-      expect(await kind.exists(reportId)).toBe(true)
+      expect(await kind.find(reportId)).toMatchObject(KEPT)
       expect(await auditEntries(reportId)).toEqual([])
     },
   )
@@ -156,7 +189,7 @@ describe.each(endpoints)('$client $kind report delete', (kind) => {
     }
 
     expect(await removal).toMatchObject([{ status: 'rejected', reason: { code: 'FORBIDDEN' } }])
-    expect(await kind.exists(reportId)).toBe(true)
+    expect(await kind.find(reportId)).toMatchObject(KEPT)
     expect(await auditEntries(reportId)).toEqual([])
   })
 
@@ -166,7 +199,7 @@ describe.each(endpoints)('$client $kind report delete', (kind) => {
 
     await expect(kind.remove(other, [], reportId)).rejects.toMatchObject({ code: 'FORBIDDEN' })
 
-    expect(await kind.exists(reportId)).toBe(true)
+    expect(await kind.find(reportId)).toMatchObject(KEPT)
   })
 
   it('lets a holder of DELETE_ANY_LISTING delete any report, records who did it and clears the cached counts', async () => {
@@ -177,7 +210,12 @@ describe.each(endpoints)('$client $kind report delete', (kind) => {
 
     await kind.remove(moderator, [PERMISSIONS.DELETE_ANY_LISTING], reportId)
 
-    expect(await kind.exists(reportId)).toBe(false)
+    expect(await kind.find(reportId)).toMatchObject({
+      status: ApprovalStatus.APPROVED,
+      deletedAt: expect.any(Date),
+      deletedById: moderator.id,
+      deletionReason: ReportDeletionReason.OTHER,
+    })
     expect(listingStatsCache.has(statsKey)).toBe(false)
     expect(await auditEntries(reportId)).toEqual([
       {
@@ -189,11 +227,211 @@ describe.each(endpoints)('$client $kind report delete', (kind) => {
     ])
   })
 
+  it('refuses a report that is already deleted', async () => {
+    const [author, moderator] = await Promise.all([fixtures.createUser(), fixtures.createUser()])
+    const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    await kind.remove(moderator, [PERMISSIONS.DELETE_ANY_LISTING], reportId)
+
+    await expect(
+      kind.remove(moderator, [PERMISSIONS.DELETE_ANY_LISTING], reportId),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
   it('refuses a missing report', async () => {
     const user = await fixtures.createUser()
 
     await expect(
       kind.remove(user, [PERMISSIONS.DELETE_ANY_LISTING], '00000000-0000-4000-a000-000000000000'),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+})
+
+const STAFF = [PERMISSIONS.DELETE_ANY_LISTING]
+const ERASER = [...STAFF, PERMISSIONS.ERASE_DELETED_CONTENT]
+
+describe.each(kinds)('deleted $kind report', (kind) => {
+  async function createPeople() {
+    const [author, moderator] = await Promise.all([
+      fixtures.createUser(),
+      fixtures.createUser({ role: Role.ADMIN }),
+    ])
+    return { author, moderator }
+  }
+
+  function trustScore(user: User) {
+    return db.user.findUniqueOrThrow({ where: { id: user.id }, select: { trustScore: true } })
+  }
+
+  async function recordTrust(user: User, reportId: string, action: TrustAction, weight: number) {
+    const reportKey = kind.kind === 'handheld' ? 'listingId' : 'pcListingId'
+    await db.user.update({ where: { id: user.id }, data: { trustScore: { increment: weight } } })
+    await db.trustActionLog.create({
+      data: { userId: user.id, action, weight, metadata: { [reportKey]: reportId } },
+    })
+  }
+
+  it('stores the reason and the private note, and shows the author only the reason', async () => {
+    const { author, moderator } = await createPeople()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+
+    await kind.router(moderator, STAFF).delete({
+      id: reportId,
+      reason: ReportDeletionReason.DUPLICATE,
+      note: '  Same as the other one  ',
+    })
+
+    await expect(kind.router(moderator, STAFF).byId({ id: reportId })).resolves.toMatchObject({
+      deletion: {
+        reason: ReportDeletionReason.DUPLICATE,
+        note: 'Same as the other one',
+        deletedBy: { id: moderator.id },
+      },
+    })
+    await expect(kind.router(author, []).byId({ id: reportId })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+    await expect(kind.router(author, []).deletionNotice({ id: reportId })).resolves.toEqual({
+      deletedAt: expect.any(Date),
+      reason: ReportDeletionReason.DUPLICATE,
+    })
+    const stranger = await fixtures.createUser()
+    await expect(kind.router(stranger, []).deletionNotice({ id: reportId })).resolves.toBeNull()
+  })
+
+  it('ignores a reason and note sent by the author', async () => {
+    const author = await fixtures.createUser()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.PENDING)
+
+    await kind
+      .router(author, [])
+      .delete({ id: reportId, reason: ReportDeletionReason.SPAM, note: 'Mine' })
+
+    expect(await kind.find(reportId)).toMatchObject({
+      deletionReason: ReportDeletionReason.AUTHOR_REQUEST,
+      deletionNote: null,
+    })
+  })
+
+  it('restores the report with its status and records it', async () => {
+    const { author, moderator } = await createPeople()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    await kind.router(moderator, STAFF).delete({ id: reportId, note: 'Oops' })
+
+    await expect(kind.router(author, []).restore({ id: reportId })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    await kind.router(moderator, STAFF).restore({ id: reportId })
+
+    expect(await kind.find(reportId)).toEqual({ status: ApprovalStatus.APPROVED, ...KEPT })
+    await expect(kind.router(author, []).byId({ id: reportId })).resolves.toMatchObject({
+      id: reportId,
+      deletion: null,
+    })
+    expect(
+      await db.auditLog.count({ where: { entityId: reportId, action: AuditAction.RESTORE } }),
+    ).toBe(1)
+    await expect(kind.router(moderator, STAFF).restore({ id: reportId })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+  })
+
+  it('erases only deleted reports, and only for holders of the erase permission', async () => {
+    const { author, moderator } = await createPeople()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+
+    await expect(kind.router(moderator, ERASER).erase({ id: reportId })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+    await kind.router(moderator, STAFF).delete({ id: reportId })
+    await expect(kind.router(moderator, STAFF).erase({ id: reportId })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    await kind.router(moderator, ERASER).erase({ id: reportId })
+
+    expect(await kind.find(reportId)).toBeNull()
+    expect(
+      await db.auditLog.count({ where: { entityId: reportId, action: AuditAction.ERASE } }),
+    ).toBe(1)
+  })
+
+  it('takes back the points of an approval and returns them on restore, every time', async () => {
+    const { author, moderator } = await createPeople()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    const before = await trustScore(author)
+    await recordTrust(author, reportId, TrustAction.LISTING_APPROVED, 5)
+    const earned = { trustScore: before.trustScore + 5 }
+
+    for (let round = 0; round < 2; round += 1) {
+      await kind.router(moderator, STAFF).delete({ id: reportId })
+      expect(await trustScore(author)).toEqual(before)
+      await kind.router(moderator, STAFF).restore({ id: reportId })
+      expect(await trustScore(author)).toEqual(earned)
+    }
+  })
+
+  it('keeps the penalty of a rejected report', async () => {
+    const { author, moderator } = await createPeople()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.REJECTED)
+    await recordTrust(author, reportId, TrustAction.LISTING_REJECTED, -3)
+    const penalised = await trustScore(author)
+
+    await kind.router(moderator, STAFF).delete({ id: reportId })
+    expect(await trustScore(author)).toEqual(penalised)
+    await kind.router(moderator, STAFF).restore({ id: reportId })
+    expect(await trustScore(author)).toEqual(penalised)
+  })
+
+  it('tells the author why, without the note or the name of the moderator', async () => {
+    const { author, moderator } = await createPeople()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    await kind.router(moderator, STAFF).delete({
+      id: reportId,
+      reason: ReportDeletionReason.WRONG_GAME_OR_HARDWARE,
+      note: 'Private remark',
+    })
+
+    const [event, ...others] = await db.notificationEvent.findMany({
+      where: { subjectId: reportId, type: NotificationEventType.LISTING_DELETED },
+    })
+    expect(others).toEqual([])
+    expect(event?.params).toEqual({ reason: ReportDeletionReason.WRONG_GAME_OR_HARDWARE })
+    expect(JSON.stringify(event)).not.toContain('Private remark')
+  })
+
+  it('sends no notice when the author deletes their own report', async () => {
+    const author = await fixtures.createUser()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.PENDING)
+    await kind.router(author, []).delete({ id: reportId })
+
+    expect(await db.notificationEvent.count({ where: { subjectId: reportId } })).toBe(0)
+  })
+
+  it('erases a deleted report once its 90 days are over', async () => {
+    const { author, moderator } = await createPeople()
+    const [recent, expired] = await Promise.all([
+      kind.createReport(author.id, ApprovalStatus.APPROVED),
+      kind.createReport(author.id, ApprovalStatus.APPROVED),
+    ])
+    const now = new Date()
+    for (const [reportId, days] of [
+      [recent, 89],
+      [expired, 91],
+    ] as const) {
+      await kind.router(moderator, STAFF).delete({ id: reportId })
+      const deletedAt = new Date(now.getTime() - ms.days(days))
+      await db.listing.updateMany({ where: { id: reportId }, data: { deletedAt } })
+      await db.pcListing.updateMany({ where: { id: reportId }, data: { deletedAt } })
+    }
+
+    await eraseExpiredReports(new ReportDeleteRepository(db), now)
+
+    expect(await kind.find(recent)).not.toBeNull()
+    expect(await kind.find(expired)).toBeNull()
+    expect(
+      await db.auditLog.findMany({
+        where: { entityId: expired, action: AuditAction.ERASE },
+        select: { actorId: true },
+      }),
+    ).toEqual([{ actorId: null }])
   })
 })
