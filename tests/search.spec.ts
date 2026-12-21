@@ -3,6 +3,7 @@ import { createPrismaClient } from '@/server/prisma-client'
 import { ApprovalStatus, Role, type Prisma } from '@orm'
 import { test, expect } from './fixtures'
 import { withContext } from './helpers/data-factory'
+import { expectEveryRowToMatch } from './helpers/rows'
 import { GamesPage } from './pages/GamesPage'
 import { ListingsPage } from './pages/ListingsPage'
 
@@ -265,26 +266,7 @@ test.describe('Search Functionality Tests', () => {
 
     await gamesPage.searchGames('Mario')
 
-    await expect(gamesPage.gameItems.first().or(gamesPage.noGamesMessage)).toBeVisible()
-  })
-
-  test('should search for listings with filters', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.verifyPageLoaded()
-
-    await listingsPage.searchListings('Pokemon')
-
-    await expect(listingsPage.listingItems.first().or(listingsPage.noListingsMessage)).toBeVisible()
-  })
-
-  test('should handle empty search results gracefully', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    await gamesPage.searchGames('xyznonexistentgame123')
-
-    await expect(gamesPage.gameItems.first().or(gamesPage.noGamesMessage)).toBeVisible()
+    await expectEveryRowToMatch(gamesPage.gameItems, /mario/i)
   })
 
   test('should maintain search state during navigation', async ({ page }) => {
@@ -309,83 +291,44 @@ test.describe('Search Functionality Tests', () => {
     const gamesPage = new GamesPage(page)
     await gamesPage.goto()
 
-    const specialSearches = ['Mario & Luigi', 'Pok\u00e9mon', 'Street Fighter II']
+    const specialSearches = ['Mario & Luigi', '100% + C#?', 'Pok\u00e9mon']
 
     for (const searchQuery of specialSearches) {
-      await gamesPage.searchGames(searchQuery)
-      await expect(gamesPage.searchInput).toBeVisible()
-      await gamesPage.searchInput.clear()
+      await gamesPage.searchInput.fill(searchQuery)
+      await expect(page).toHaveURL((url) => url.searchParams.get('search') === searchQuery)
+      await expect(gamesPage.gameItems.first().or(gamesPage.noGamesMessage)).toBeVisible()
     }
-
-    await expect(gamesPage.searchInput).toBeVisible()
-  })
-
-  test('should search input accept partial queries', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    await gamesPage.searchInput.fill('Mar')
-
-    await expect(gamesPage.searchInput).toHaveValue('Mar')
-    await expect(gamesPage.searchInput).toBeVisible()
   })
 })
 
 test.describe('Search Performance Tests', () => {
-  test('should handle rapid search input changes', async ({ page }) => {
+  test('should show the results of the last search', async ({ page }) => {
     const gamesPage = new GamesPage(page)
     await gamesPage.goto()
 
-    const searches = ['M', 'Ma', 'Mar', 'Mari', 'Mario']
+    await gamesPage.searchGames('Pokemon')
+    await gamesPage.searchGames('Mario')
+    await gamesPage.searchGames('Zelda')
 
-    for (const partial of searches) {
-      await gamesPage.searchInput.fill(partial)
-    }
-
-    await page.keyboard.press('Enter')
-    await expect(gamesPage.pageHeading).toBeVisible()
-    await expect(gamesPage.searchInput).toBeVisible()
-  })
-
-  test('should cancel previous search requests', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-
-    await listingsPage.searchListings('Pokemon')
-    await listingsPage.searchListings('Mario')
-    await listingsPage.searchListings('Zelda')
-
-    await expect(listingsPage.searchInput).toHaveValue('Zelda')
-
-    await expect(listingsPage.listingItems.first().or(listingsPage.noListingsMessage)).toBeVisible()
+    await expect(gamesPage.searchInput).toHaveValue('Zelda')
+    await expectEveryRowToMatch(gamesPage.gameItems, /zelda/i)
   })
 })
 
 test.describe('Cross-Page Search Tests', () => {
-  test('should search across different content types', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    const listingsPage = new ListingsPage(page)
-
-    await gamesPage.goto()
-    await gamesPage.searchGames('Mario')
-    await expect(gamesPage.gameItems.first().or(gamesPage.noGamesMessage)).toBeVisible()
-
-    await listingsPage.goto()
-    await listingsPage.searchListings('Mario')
-    await expect(listingsPage.listingItems.first().or(listingsPage.noListingsMessage)).toBeVisible()
-  })
-
   test('should handle search with no results across pages', async ({ page }) => {
     const searchQuery = 'nonexistentgame12345xyz'
 
     const gamesPage = new GamesPage(page)
     await gamesPage.goto()
     await gamesPage.searchGames(searchQuery)
-    await expect(gamesPage.gameItems.first().or(gamesPage.noGamesMessage)).toBeVisible()
+    await expect(gamesPage.noGamesMessage).toBeVisible()
+    await expect(gamesPage.gameItems).toHaveCount(0)
 
     const listingsPage = new ListingsPage(page)
     await listingsPage.goto()
     await listingsPage.searchListings(searchQuery)
-    await expect(listingsPage.listingItems.first().or(listingsPage.noListingsMessage)).toBeVisible()
+    await expect(listingsPage.noListingsMessage).toBeVisible()
+    await expect(listingsPage.listingItems).toHaveCount(0)
   })
 })

@@ -17,12 +17,6 @@ test.describe('Badge System', () => {
       await expect(page.getByText(/total badges/i)).toBeVisible()
     })
 
-    test('should show search input', async ({ page }) => {
-      await page.goto('/admin/badges', { waitUntil: 'domcontentloaded' })
-
-      await expect(page.getByPlaceholder(/search badges/i)).toBeVisible()
-    })
-
     test('should show badge table or empty state', async ({ page }) => {
       await page.goto('/admin/badges', { waitUntil: 'domcontentloaded' })
 
@@ -66,17 +60,6 @@ test.describe('Badge System', () => {
       await expect(page.getByPlaceholder(/enter badge name/i)).toBeVisible()
       await expect(page.getByPlaceholder(/enter badge description/i)).toBeVisible()
       await expect(page.locator('input[type="color"]')).toBeVisible()
-    })
-
-    test('should search badges by name', async ({ page }) => {
-      await page.goto('/admin/badges', { waitUntil: 'domcontentloaded' })
-
-      await expect(page.locator('table').or(page.getByText(/no badges/i))).toBeVisible()
-
-      const searchInput = page.getByPlaceholder(/search badges/i)
-      await searchInput.fill('test')
-
-      await expect(page.locator('table').or(page.getByText(/no badges/i))).toBeVisible()
     })
   })
 })

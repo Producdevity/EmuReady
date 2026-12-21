@@ -53,8 +53,10 @@ test.describe('User Ban & Moderation System', () => {
       await expect(searchInput).toBeVisible()
 
       await searchInput.fill(USER_BAN_TABLE_FIXTURE.name)
-
       await expect(banRow(page, USER_BAN_TABLE_FIXTURE.reason)).toBeVisible()
+
+      await searchInput.fill(`no ban matches ${randomUUID()}`)
+      await expect(banRow(page, USER_BAN_TABLE_FIXTURE.reason)).toHaveCount(0)
     })
 
     test('should filter by status', async ({ page }) => {
@@ -65,8 +67,10 @@ test.describe('User Ban & Moderation System', () => {
         .filter({ hasText: /all statuses|active|inactive/i })
       await expect(statusFilter).toBeVisible()
 
-      await statusFilter.selectOption('false')
+      await statusFilter.selectOption('true')
+      await expect(banRow(page, USER_BAN_TABLE_FIXTURE.reason)).toHaveCount(0)
 
+      await statusFilter.selectOption('false')
       await expect(banRow(page, USER_BAN_TABLE_FIXTURE.reason)).toBeVisible()
     })
 

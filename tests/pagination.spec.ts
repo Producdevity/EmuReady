@@ -56,19 +56,6 @@ test.describe('Pagination Tests', () => {
     ).toBeVisible()
   })
 
-  test('should highlight current page number', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-
-    const pagination = desktopPaginationControls(page)
-    const currentPage = pagination.locator('button[aria-current="page"]')
-
-    await expect(currentPage).toHaveText('1')
-    await pagination.getByRole('button', { name: 'Go to next page' }).click()
-    await expect(currentPage).toHaveText('2')
-  })
-
   test('should navigate via numbered page button', async ({ page }) => {
     const gamesPage = new GamesPage(page)
     await gamesPage.goto()

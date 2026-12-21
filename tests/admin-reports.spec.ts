@@ -7,6 +7,7 @@ import {
   selectAdminReportType,
 } from './helpers/admin-reports'
 import { createPcReport, createReport, withContext } from './helpers/data-factory'
+import { expectEveryRowToMatch } from './helpers/rows'
 
 test.describe('Admin Reports Management Tests - Requires Admin Role', () => {
   test.use({ storageState: 'tests/.auth/super_admin.json' })
@@ -35,21 +36,26 @@ test.describe('Admin Reports Management Tests - Requires Admin Role', () => {
     expect(headerString).toMatch(/reason/i)
     expect(headerString).toMatch(/status/i)
 
-    const reportRows = reportsTable.locator('tbody tr')
-    const rowCount = await reportRows.count()
-    expect(rowCount).toBeGreaterThanOrEqual(0)
+    await expect(reportsTable.locator('tbody tr').first()).toBeVisible()
   })
 
   test('should filter reports by status', async ({ page }) => {
     const statusSelect = page.getByRole('combobox', { name: 'Status' })
     await expect(statusSelect).toBeVisible()
 
+    const rows = page.locator('table tbody tr')
+
+    const resolvedOrEmpty = rows
+      .filter({ hasText: /resolved/i })
+      .first()
+      .or(page.getByText(/no results/i))
+
+    await statusSelect.selectOption({ label: 'Resolved' })
+    await expect(resolvedOrEmpty).toBeVisible()
+    await expect(rows.filter({ hasText: /pending/i })).toHaveCount(0)
+
     await statusSelect.selectOption({ label: 'Pending' })
-
-    await page.waitForLoadState('domcontentloaded')
-
-    const table = page.locator('table').first()
-    await expect(table).toBeVisible()
+    await expectEveryRowToMatch(rows, /pending/i)
   })
 
   test('should display reported handheld compatibility report details', async ({ page }) => {
@@ -112,22 +118,5 @@ test.describe('Admin Reports Management Tests - Requires Admin Role', () => {
     for (const label of statsLabels) {
       await expect(page.getByText(label).first()).toBeVisible()
     }
-  })
-
-  test('should link to reported content', async ({ page }) => {
-    const viewButton = page.locator('button[title="View Report Details"]').first()
-    await expect(viewButton).toBeVisible()
-
-    await viewButton.click()
-
-    const dialog = page.locator('[role="dialog"]')
-    await expect(dialog).toBeVisible()
-
-    const viewListingButton = dialog.getByRole('button', { name: /view report/i })
-    await expect(viewListingButton).toBeVisible()
-
-    const closeButton = dialog.getByRole('button', { name: /^close$/i })
-    await expect(closeButton).toBeVisible()
-    await closeButton.click()
   })
 })

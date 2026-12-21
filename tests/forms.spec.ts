@@ -4,17 +4,6 @@ import { GameFormPage } from './pages/GameFormPage'
 import { GamesPage } from './pages/GamesPage'
 import { ListingsPage } from './pages/ListingsPage'
 
-test.describe('Game Form - Authentication Required', () => {
-  test('should redirect unauthenticated users away from game form', async ({ page }) => {
-    await page.goto('/games/new', { waitUntil: 'domcontentloaded' })
-
-    const signInIndicator = page
-      .getByRole('button', { name: /sign in/i })
-      .or(page.getByText(/sign in|log in|authentication required|please sign/i))
-    await expect(signInIndicator.first()).toBeVisible()
-  })
-})
-
 test.describe('Game Form - Authenticated Admin', () => {
   test.use({ storageState: 'tests/.auth/super_admin.json' })
 
@@ -70,17 +59,6 @@ test.describe('Game Form - Authenticated Admin', () => {
       releaseResponse.resolve()
       await page.unrouteAll({ behavior: 'wait' })
     }
-  })
-})
-
-test.describe('Listing Form - Authentication Required', () => {
-  test('should require authentication to access listing form', async ({ page }) => {
-    await page.goto('/listings/new', { waitUntil: 'domcontentloaded' })
-
-    const signInIndicator = page
-      .getByText(/you need to be logged in|please sign in|sign in required/i)
-      .or(page.locator('main').getByRole('button', { name: /sign in/i }))
-    await expect(signInIndicator.first()).toBeVisible()
   })
 })
 

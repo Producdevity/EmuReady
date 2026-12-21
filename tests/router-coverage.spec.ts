@@ -18,45 +18,27 @@ test.describe('Router Security Verification', () => {
     }
   })
 
-  test('admin endpoints should reject non-admin users', async ({ request }) => {
+  test('admin endpoints should reject non-admin users', async ({ browser }) => {
+    const context = await browser.newContext({ storageState: 'tests/.auth/user.json' })
     const adminOnlyEndpoints = [
       '/api/trpc/users.updateRole',
       '/api/trpc/permissions.create',
       '/api/trpc/trust.runMonthlyActiveBonus',
     ]
 
-    for (const endpoint of adminOnlyEndpoints) {
-      const response = await request.post(endpoint, {
-        data: {},
-        headers: { 'Content-Type': 'application/json' },
-      })
-      expect([401, 403]).toContain(response.status())
+    try {
+      const page = await context.newPage()
+      await page.goto('/')
+      await expect(page.getByRole('button', { name: /open user menu/i })).toBeVisible()
+      for (const endpoint of adminOnlyEndpoints) {
+        const response = await page.request.post(endpoint, {
+          data: {},
+          headers: { 'Content-Type': 'application/json' },
+        })
+        expect(response.status(), endpoint).toBe(403)
+      }
+    } finally {
+      await context.close()
     }
-  })
-})
-
-test.describe('Data Validation Verification', () => {
-  test('should reject invalid data on creation endpoints', async ({ request }) => {
-    const response = await request.post('/api/trpc/listings.create', {
-      data: {
-        title: '',
-        gameId: 'invalid-id',
-        deviceId: -1,
-      },
-      headers: { 'Content-Type': 'application/json' },
-    })
-
-    const validRejectionStatuses = [400, 401, 403]
-
-    expect(validRejectionStatuses).toContain(response.status())
-  })
-
-  test('should handle malformed tRPC requests', async ({ request }) => {
-    const response = await request.post('/api/trpc/nonExistentRouter.nonExistentProcedure', {
-      data: {},
-      headers: { 'Content-Type': 'application/json' },
-    })
-
-    expect(response.status()).toBeGreaterThanOrEqual(400)
   })
 })

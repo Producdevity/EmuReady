@@ -3,6 +3,8 @@ import { BasePage } from './BasePage'
 import { getPicker } from '../helpers/pickers'
 import type { Page } from '@playwright/test'
 
+type Column = 'Device' | 'Emulator' | 'Performance'
+
 export class ListingsPage extends BasePage {
   constructor(page: Page) {
     super(page)
@@ -30,12 +32,8 @@ export class ListingsPage extends BasePage {
     })
   }
 
-  get firstListingDeviceCell() {
-    return this.listingItems.first().locator('td').nth(2)
-  }
-
   get noListingsMessage() {
-    return this.page.getByText(/no reports found|no results|empty|nothing found/i)
+    return this.page.getByText(/no reports found/i)
   }
 
   get deviceFilter() {
@@ -81,9 +79,29 @@ export class ListingsPage extends BasePage {
     await expect(this.page).toHaveURL(/\/listings\/[^/]+/)
   }
 
-  async getFirstListingDeviceName() {
-    await expect(this.firstListingDeviceCell).toBeVisible()
-    return (await this.firstListingDeviceCell.innerText()).trim()
+  async getFirstListingCell(column: Column) {
+    const cell = this.listingItems
+      .first()
+      .locator('td')
+      .nth(await this.columnIndex(column))
+    await expect(cell).toBeVisible()
+    return (await cell.innerText()).trim()
+  }
+
+  async expectColumn(column: Column, value: string) {
+    const cells = this.listingItems.locator(`td:nth-child(${(await this.columnIndex(column)) + 1})`)
+    await expect
+      .poll(async () => [...new Set((await cells.allInnerTexts()).map((text) => text.trim()))])
+      .toEqual([value])
+  }
+
+  private async columnIndex(column: Column) {
+    const headers = await this.page.locator('table thead th').allInnerTexts()
+    const index = headers.findIndex(
+      (header) => header.trim().toLowerCase() === column.toLowerCase(),
+    )
+    if (index < 0) throw new Error(`Column "${column}" is not in the reports table`)
+    return index
   }
 
   async verifyPageLoaded() {

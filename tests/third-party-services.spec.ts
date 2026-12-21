@@ -21,7 +21,7 @@ test.describe('Optional browser services', () => {
     })
 
     await page.goto('/')
-    await page.waitForLoadState('domcontentloaded')
+    await page.waitForLoadState('networkidle')
 
     expect(optionalServiceRequests).toEqual([])
   })

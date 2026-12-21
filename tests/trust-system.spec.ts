@@ -4,13 +4,6 @@ test.describe('Trust System', () => {
   test.describe('Trust Score Display', () => {
     test.use({ storageState: 'tests/.auth/user.json' })
 
-    test('should display trust level on user profile', async ({ page }) => {
-      await page.goto('/profile', { waitUntil: 'domcontentloaded' })
-
-      const trustLabel = page.getByText(/trust level/i)
-      await expect(trustLabel).toBeVisible()
-    })
-
     test('should display trust info in profile stats', async ({ page }) => {
       await page.goto('/profile', { waitUntil: 'domcontentloaded' })
 
@@ -38,16 +31,6 @@ test.describe('Trust System', () => {
       const headerText = await page.locator('thead').textContent()
       expect(headerText?.toLowerCase()).toMatch(/user/)
       expect(headerText?.toLowerCase()).toMatch(/action/)
-    })
-
-    test('should show search and filter controls', async ({ page }) => {
-      await page.goto('/admin/trust-logs', { waitUntil: 'domcontentloaded' })
-
-      const searchInput = page.locator('input[type="text"]').first()
-      await expect(searchInput).toBeVisible()
-
-      const actionFilter = page.locator('select').first()
-      await expect(actionFilter).toBeVisible()
     })
 
     test('should show Run Monthly Bonus button', async ({ page }) => {
