@@ -15,7 +15,7 @@
 Protected endpoints require Bearer token authentication using Clerk JWT. Public integration requests can also include an issued API key in `x-api-key`.
 
 ## Identify your app
-Send a `User-Agent` that starts with your app's name, such as `MyApp/1.2`. This tells us which apps a change to an endpoint affects.
+Send a `User-Agent` that starts with your app's name and version, such as `MyApp/1.2`. This tells us which apps and versions a change to an endpoint affects.
 
 ## Interactive Documentation
 - **Swagger UI**: [/docs/api/swagger](https://emuready.com/docs/api/swagger)

@@ -17,6 +17,7 @@ export class ClientUsageRepository extends PrismaRepository {
       addApiClientCalls(
         counts.map((count) => count.day),
         counts.map((count) => count.client),
+        counts.map((count) => count.version),
         counts.map((count) => count.endpoint),
         counts.map((count) => count.calls),
       ),
@@ -43,6 +44,15 @@ export class ClientUsageRepository extends PrismaRepository {
       where: { client, ...calledSinceWhere(since) },
       ...USAGE_TOTALS,
       orderBy: [MOST_CALLS_FIRST, { endpoint: Prisma.SortOrder.asc }],
+    })
+  }
+
+  versionTotals(client: string, endpoint: string, since: Date) {
+    return this.prisma.apiClientDailyCount.groupBy({
+      by: ['version'],
+      where: { client, endpoint, ...calledSinceWhere(since) },
+      ...USAGE_TOTALS,
+      orderBy: [MOST_CALLS_FIRST, { version: Prisma.SortOrder.asc }],
     })
   }
 }

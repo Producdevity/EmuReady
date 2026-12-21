@@ -1,30 +1,29 @@
+import { type ApiClient } from './api-client'
+
 export interface ApiCallCount {
   day: string
   client: string
+  version: string
   endpoint: string
   calls: number
 }
 
-const OTHER_CLIENTS = 'other'
-export const MAX_CLIENTS_PER_DAY = 200
+const OTHER_CLIENTS: ApiClient = { name: 'other', version: '' }
+export const MAX_CLIENT_VERSIONS_PER_DAY = 200
 
 export class ApiCallBuffer {
   private counts = new Map<string, ApiCallCount>()
-  private readonly clients = new Set<string>()
+  private readonly clientVersions = new Set<string>()
   private currentDay = ''
 
-  add(day: string, client: string, endpoint: string): void {
+  add(day: string, client: ApiClient, endpoint: string): void {
     if (day !== this.currentDay) {
       this.currentDay = day
-      this.clients.clear()
+      this.clientVersions.clear()
     }
 
-    this.merge({
-      day,
-      client: this.admits(client) ? client : OTHER_CLIENTS,
-      endpoint,
-      calls: 1,
-    })
+    const { name, version } = this.admits(client) ? client : OTHER_CLIENTS
+    this.merge({ day, client: name, version, endpoint, calls: 1 })
   }
 
   get isEmpty(): boolean {
@@ -41,16 +40,17 @@ export class ApiCallBuffer {
     for (const count of counts) this.merge(count)
   }
 
-  private admits(client: string): boolean {
-    if (this.clients.has(client)) return true
-    if (this.clients.size >= MAX_CLIENTS_PER_DAY) return false
+  private admits(client: ApiClient): boolean {
+    const clientVersion = `${client.name}/${client.version}`
+    if (this.clientVersions.has(clientVersion)) return true
+    if (this.clientVersions.size >= MAX_CLIENT_VERSIONS_PER_DAY) return false
 
-    this.clients.add(client)
+    this.clientVersions.add(clientVersion)
     return true
   }
 
   private merge(count: ApiCallCount): void {
-    const key = `${count.day} ${count.client} ${count.endpoint}`
+    const key = [count.day, count.client, count.version, count.endpoint].join('/')
     const existing = this.counts.get(key)
     if (existing) existing.calls += count.calls
     else this.counts.set(key, { ...count })

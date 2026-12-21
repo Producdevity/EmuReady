@@ -2,7 +2,8 @@ import { AdminTableContainer, AdminTableNoResults } from '@/components/admin'
 import { LoadingSpinner } from '@/components/ui'
 import { CLIENT_USAGE_WINDOW_DAYS } from '@/features/api-access/client-usage/shared/client-usage.constants'
 import { api } from '@/lib/api'
-import { ApiClientRow } from './ApiClientRow'
+import { ApiClientEndpointRows } from './ApiClientEndpointRows'
+import { UsageRow } from './UsageRow'
 
 const HEADER_CLASS_NAME =
   'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-300'
@@ -14,7 +15,7 @@ export function ApiClientUsageCard() {
     <section className="mt-8">
       <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Apps using the API</h2>
       <p className="mt-1 mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {`API calls in the last ${CLIENT_USAGE_WINDOW_DAYS} days, by the name each app sends in its User-Agent. This website's own calls are not counted.`}
+        {`API calls in the last ${CLIENT_USAGE_WINDOW_DAYS} days, by the name each app sends in its User-Agent. Open an app for its endpoints, and an endpoint for the versions that call it. This website's own calls are not counted.`}
       </p>
       <AdminTableContainer>
         {clientsQuery.isPending ? (
@@ -42,7 +43,9 @@ export function ApiClientUsageCard() {
             </thead>
             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
               {clientsQuery.data.map((usage) => (
-                <ApiClientRow key={usage.client} usage={usage} />
+                <UsageRow key={usage.client} level="client" label={usage.client} usage={usage}>
+                  <ApiClientEndpointRows client={usage.client} />
+                </UsageRow>
               ))}
             </tbody>
           </table>

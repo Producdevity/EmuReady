@@ -23,8 +23,13 @@ function daysAgo(days: number) {
   return utcDay(new Date(NOW.getTime() - ms.days(days)))
 }
 
-function count(day: string, endpoint: string, calls: number, client = CLIENT) {
-  return { day, client, endpoint, calls }
+function count(
+  day: string,
+  endpoint: string,
+  calls: number,
+  { client = CLIENT, version = '1.0' } = {},
+) {
+  return { day, client, version, endpoint, calls }
 }
 
 async function callerAs(role: Role) {
@@ -62,19 +67,21 @@ afterAll(async () => {
 })
 
 describe('API client usage', () => {
-  it('adds calls to the row of the same day, client and endpoint', async () => {
+  it('adds calls to the row of the same day, client, version and endpoint', async () => {
     await repository.addCalls([count(today, GAMES, 2), count(yesterday, GAMES, 5)])
     await repository.addCalls([count(today, GAMES, 3), count(today, LISTINGS, 1)])
+    await repository.addCalls([count(today, GAMES, 4, { version: '1.1' })])
 
     await expect(
       db.apiClientDailyCount.findMany({
         where: { client: CLIENT },
-        orderBy: [{ day: 'asc' }, { endpoint: 'asc' }],
+        orderBy: [{ day: 'asc' }, { endpoint: 'asc' }, { version: 'asc' }],
       }),
     ).resolves.toEqual([
-      { day: new Date(yesterday), client: CLIENT, endpoint: GAMES, calls: 5 },
-      { day: new Date(today), client: CLIENT, endpoint: GAMES, calls: 5 },
-      { day: new Date(today), client: CLIENT, endpoint: LISTINGS, calls: 1 },
+      { day: new Date(yesterday), client: CLIENT, version: '1.0', endpoint: GAMES, calls: 5 },
+      { day: new Date(today), client: CLIENT, version: '1.0', endpoint: GAMES, calls: 5 },
+      { day: new Date(today), client: CLIENT, version: '1.1', endpoint: GAMES, calls: 4 },
+      { day: new Date(today), client: CLIENT, version: '1.0', endpoint: LISTINGS, calls: 1 },
     ])
   })
 
@@ -103,7 +110,7 @@ describe('API client usage', () => {
       count(today, GAMES, 2),
       count(daysAgo(29), LISTINGS, 3),
       count(daysAgo(30), LISTINGS, 100),
-      count(yesterday, GAMES, 9, OTHER_CLIENT),
+      count(yesterday, GAMES, 9, { client: OTHER_CLIENT }),
     ])
     const caller = await callerAs(Role.ADMIN)
 
@@ -118,10 +125,31 @@ describe('API client usage', () => {
     ])
   })
 
+  it('shows admins which versions of an app call an endpoint', async () => {
+    await repository.addCalls([
+      count(today, GAMES, 2, { version: '2.0' }),
+      count(yesterday, GAMES, 7, { version: '1.0' }),
+      count(yesterday, GAMES, 1, { version: '' }),
+      count(daysAgo(30), GAMES, 100, { version: '0.9' }),
+      count(today, LISTINGS, 50, { version: '2.0' }),
+      count(today, GAMES, 50, { client: OTHER_CLIENT }),
+    ])
+    const caller = await callerAs(Role.ADMIN)
+
+    await expect(caller.versions({ client: CLIENT, endpoint: GAMES })).resolves.toEqual([
+      { version: '1.0', calls: 7, lastCalledOn: yesterday },
+      { version: '2.0', calls: 2, lastCalledOn: today },
+      { version: '', calls: 1, lastCalledOn: yesterday },
+    ])
+  })
+
   it('refuses everyone below admin', async () => {
     const caller = await callerAs(Role.MODERATOR)
 
     await expect(caller.clients()).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(caller.endpoints({ client: CLIENT })).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(caller.versions({ client: CLIENT, endpoint: GAMES })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
   })
 })

@@ -2,18 +2,22 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiClientUsageCard } from './ApiClientUsageCard'
 
-const mocks = vi.hoisted(() => ({ clients: vi.fn(), endpoints: vi.fn() }))
+const mocks = vi.hoisted(() => ({ clients: vi.fn(), endpoints: vi.fn(), versions: vi.fn() }))
 
 vi.mock('@/lib/api', () => ({
   api: {
     apiClientUsage: {
       clients: { useQuery: mocks.clients },
       endpoints: { useQuery: mocks.endpoints },
+      versions: { useQuery: mocks.versions },
     },
   },
 }))
 
+const ENDPOINT = '/api/mobile/trpc/games.get'
+
 beforeEach(() => {
+  vi.clearAllMocks()
   mocks.clients.mockReturnValue({
     data: [
       { client: 'GameNative', calls: 41250, lastCalledOn: '2026-12-21' },
@@ -21,7 +25,13 @@ beforeEach(() => {
     ],
   })
   mocks.endpoints.mockReturnValue({
-    data: [{ endpoint: '/api/mobile/trpc/games.get', calls: 41000, lastCalledOn: '2026-12-21' }],
+    data: [{ endpoint: ENDPOINT, calls: 41000, lastCalledOn: '2026-12-21' }],
+  })
+  mocks.versions.mockReturnValue({
+    data: [
+      { version: '1.4.2', calls: 40900, lastCalledOn: '2026-12-21' },
+      { version: '', calls: 100, lastCalledOn: '2026-12-02' },
+    ],
   })
 })
 
@@ -37,9 +47,22 @@ describe('ApiClientUsageCard', () => {
     expect(mocks.endpoints).toHaveBeenLastCalledWith({ client: 'GameNative' })
     expect(
       screen.getByRole('row', {
-        name: `/api/mobile/trpc/games.get ${(41000).toLocaleString()} Dec 21, 2026`,
+        name: `${ENDPOINT} ${(41000).toLocaleString()} Dec 21, 2026`,
       }),
     ).toBeVisible()
+  })
+
+  it('loads the versions that call an endpoint when the endpoint is opened', () => {
+    render(<ApiClientUsageCard />)
+    fireEvent.click(screen.getByRole('button', { name: 'GameNative' }))
+    expect(mocks.versions).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: ENDPOINT }))
+    expect(mocks.versions).toHaveBeenLastCalledWith({ client: 'GameNative', endpoint: ENDPOINT })
+    expect(
+      screen.getByRole('row', { name: `1.4.2 ${(40900).toLocaleString()} Dec 21, 2026` }),
+    ).toBeVisible()
+    expect(screen.getByRole('row', { name: 'No version sent 100 Dec 2, 2026' })).toBeVisible()
   })
 
   it('says so when nothing has been counted', () => {

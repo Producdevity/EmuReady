@@ -1,7 +1,7 @@
 import { logger } from '@/lib/logger'
 import { ms } from '@/utils/time'
 import { ApiCallBuffer } from './api-call-buffer'
-import { clientName } from './client-name'
+import { parseApiClient } from './api-client'
 import { type ClientUsageRepository } from './client-usage.repository'
 import { utcDay } from './utc-day'
 
@@ -24,7 +24,7 @@ export class ClientUsageRecorder {
     if (endpoints.length === 0 || isFromOurWebsite(headers)) return
 
     const day = utcDay(new Date())
-    const client = clientName(headers.get('user-agent'))
+    const client = parseApiClient(headers.get('user-agent'))
     for (const endpoint of endpoints) this.buffer.add(day, client, endpoint)
     this.scheduleWrite()
   }

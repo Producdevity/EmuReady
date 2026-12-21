@@ -21,7 +21,7 @@ function createRecorder() {
 }
 
 function counted(calls: number, day = '2026-12-21') {
-  return [{ day, client: 'GameNative', endpoint: ENDPOINT, calls }]
+  return [{ day, client: 'GameNative', version: '1.4.2', endpoint: ENDPOINT, calls }]
 }
 
 beforeEach(() => {

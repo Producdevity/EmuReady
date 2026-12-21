@@ -32,6 +32,11 @@ export class ClientUsageService {
     const totals = await this.repository.endpointTotals(client, windowStart())
     return totals.map((total) => ({ endpoint: total.endpoint, ...toUsage(total) }))
   }
+
+  async versions(client: string, endpoint: string) {
+    const totals = await this.repository.versionTotals(client, endpoint, windowStart())
+    return totals.map((total) => ({ version: total.version, ...toUsage(total) }))
+  }
 }
 
 export function createClientUsageService(prisma: PrismaRepositoryClient): ClientUsageService {
