@@ -10,7 +10,7 @@ class ReportDeleteService {
 
   async delete(target: ReportTarget, actor: DeleteActor): Promise<{ id: string }> {
     const report = await this.repository.transaction(async (repository) => {
-      const current = await repository.find(target)
+      const current = await repository.findForUpdate(target)
       if (!current) return ResourceError.report(target.reportType).notFound()
       assertCanDeleteReport(current, actor)
       await repository.delete(target)

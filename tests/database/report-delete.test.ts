@@ -7,6 +7,7 @@ import { pcListingsRouter } from '@/server/api/routers/pcListings'
 import { listingStatsCache } from '@/server/utils/cache/instances'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, AuditAction, AuditEntityType, type User } from '@orm/client'
+import { getBackendPid, waitUntilBlockedBy } from './locks'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
@@ -135,6 +136,29 @@ describe.each(endpoints)('$client $kind report delete', (kind) => {
       expect(await auditEntries(reportId)).toEqual([])
     },
   )
+
+  it('refuses the author when the report is approved during the delete', async () => {
+    const author = await fixtures.createUser()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.PENDING)
+    const decision = { status: ApprovalStatus.APPROVED, processedAt: new Date() }
+
+    let removal: Promise<PromiseSettledResult<unknown>[]> | undefined
+    try {
+      await db.$transaction(async (tx) => {
+        const pid = await getBackendPid(tx)
+        await tx.listing.updateMany({ where: { id: reportId }, data: decision })
+        await tx.pcListing.updateMany({ where: { id: reportId }, data: decision })
+        removal = Promise.allSettled([kind.remove(author, [], reportId)])
+        await waitUntilBlockedBy(db, pid)
+      })
+    } finally {
+      await removal
+    }
+
+    expect(await removal).toMatchObject([{ status: 'rejected', reason: { code: 'FORBIDDEN' } }])
+    expect(await kind.exists(reportId)).toBe(true)
+    expect(await auditEntries(reportId)).toEqual([])
+  })
 
   it('refuses another user', async () => {
     const [author, other] = await Promise.all([fixtures.createUser(), fixtures.createUser()])
