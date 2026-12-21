@@ -1,4 +1,10 @@
-import { handheldReportOrderBy, pcReportOrderBy } from '@/features/reports/server/report-list-order'
+import {
+  handheldReportOrderBy,
+  pcReportOrderBy,
+  type ReportPosition,
+  reportsAfterWhere,
+  type ReportSort,
+} from '@/features/reports/server/report-list-order'
 import {
   handheldReportListWhere,
   type HandheldReportFilters,
@@ -15,22 +21,27 @@ import {
   type ResolvedPagination,
 } from '@/server/utils/pagination'
 import { andWhere } from '@/server/utils/user-block-filters'
-import { ApprovalStatus, Prisma } from '@orm/client'
+import { ApprovalStatus, type Prisma } from '@orm/client'
 import { ReportListRepository } from './report-list.repository'
 import { presentReports } from './report-view'
 import { ReportViewerStateRepository } from './report-viewer-state.repository'
 
 type ViewerFilterKeys = 'viewer' | 'showNsfw'
 
-interface PageInput {
+interface PageInput extends ReportSort {
   page: number
   limit: number
-  sortField?: string | null
-  sortDirection?: Prisma.SortOrder | null
 }
 
-export type HandheldPageInput = Omit<HandheldReportFilters, ViewerFilterKeys> & PageInput
-export type PcPageInput = Omit<PcReportFilters, ViewerFilterKeys> & PageInput
+interface CursorInput {
+  cursor?: ReportPosition
+  limit: number
+}
+
+export type HandheldListFilters = Omit<HandheldReportFilters, ViewerFilterKeys>
+export type PcListFilters = Omit<PcReportFilters, ViewerFilterKeys>
+type HandheldPageInput = HandheldListFilters & PageInput
+type PcPageInput = PcListFilters & PageInput
 
 const FEATURED_MIN_SUCCESS_RATE = 0.7
 const HOME_FEATURED_COUNT = 3
@@ -41,6 +52,12 @@ function viewerFilters({ showNsfw, ...viewer }: ListViewer) {
 
 function pageQuery({ skip, take }: ResolvedPagination) {
   return { skip, take }
+}
+
+/** Expects one record more than `limit`, which shows whether another page follows. */
+function cursorPage<Report extends ReportPosition>(records: Report[], limit: number) {
+  const items = records.slice(0, limit)
+  return { items, next: records.length > limit ? (items.at(-1) ?? null) : null }
 }
 
 export class ReportListService {
@@ -54,7 +71,7 @@ export class ReportListService {
     const pagination = resolvePagination(input)
     const result = await this.repository.handheldSummaries({
       where: await this.handheldWhere(input, viewer),
-      orderBy: handheldReportOrderBy(input.sortField, input.sortDirection),
+      orderBy: handheldReportOrderBy(input),
       ...pageQuery(pagination),
     })
     return {
@@ -67,7 +84,7 @@ export class ReportListService {
     const pagination = resolvePagination(input)
     const result = await this.repository.handheldDetails({
       where: await this.handheldWhere(input, viewer),
-      orderBy: handheldReportOrderBy(input.sortField, input.sortDirection),
+      orderBy: handheldReportOrderBy(input),
       ...pageQuery(pagination),
     })
     return {
@@ -78,10 +95,9 @@ export class ReportListService {
 
   async pcPage(input: PcPageInput, viewer: ListViewer) {
     const pagination = resolvePagination(input)
-    const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
     const result = await this.repository.pcSummaries({
-      where: pcReportListWhere({ ...input, ...viewerFilters(viewer) }, hiddenUserIds),
-      orderBy: pcReportOrderBy(input.sortField, input.sortDirection),
+      where: await this.pcWhere(input, viewer),
+      orderBy: pcReportOrderBy(input),
       ...pageQuery(pagination),
     })
     return {
@@ -90,9 +106,54 @@ export class ReportListService {
     }
   }
 
+  async pcPageWithNotes(input: PcPageInput, viewer: ListViewer) {
+    const pagination = resolvePagination(input)
+    const result = await this.repository.pcSummariesWithNotes({
+      where: await this.pcWhere(input, viewer),
+      orderBy: pcReportOrderBy(input),
+      ...pageQuery(pagination),
+    })
+    return {
+      pcListings: await presentReports(this.viewerState, 'pc', result.records, viewer),
+      pagination: paginationResult(result.total, pagination),
+    }
+  }
+
+  /** Newest first, starting after `cursor`. */
+  async handheldCards(input: HandheldListFilters & CursorInput, viewer: ListViewer) {
+    const { cursor, limit, ...filters } = input
+    const visible = await this.handheldWhere(filters, viewer)
+    const records = await this.repository.handheldCards({
+      where: andWhere(visible, cursor && reportsAfterWhere(cursor)),
+      orderBy: handheldReportOrderBy(),
+      take: limit + 1,
+    })
+    return cursorPage(records, limit)
+  }
+
+  /** Newest first, starting after `cursor`. */
+  async pcCards(input: PcListFilters & CursorInput, viewer: ListViewer) {
+    const { cursor, limit, ...filters } = input
+    const visible = await this.pcWhere(filters, viewer)
+    const records = await this.repository.pcCards({
+      where: andWhere(visible, cursor && reportsAfterWhere(cursor)),
+      orderBy: pcReportOrderBy(),
+      take: limit + 1,
+    })
+    return cursorPage(records, limit)
+  }
+
+  async handheldCombinations(filters: HandheldListFilters, viewer: ListViewer) {
+    return this.repository.handheldCombinations(await this.handheldWhere(filters, viewer))
+  }
+
+  async pcCombinations(filters: PcListFilters, viewer: ListViewer) {
+    return this.repository.pcCombinations(await this.pcWhere(filters, viewer))
+  }
+
   async newest(viewer: ListViewer) {
     return this.featured(viewer, {
-      orderBy: [{ createdAt: Prisma.SortOrder.desc }],
+      orderBy: handheldReportOrderBy(),
       take: HOME_FEATURED_COUNT,
     })
   }
@@ -100,7 +161,7 @@ export class ReportListService {
   async bestRated(viewer: ListViewer, limit: number) {
     return this.featured(viewer, {
       extra: { successRate: { gte: FEATURED_MIN_SUCCESS_RATE }, voteCount: { gte: 1 } },
-      orderBy: [{ successRate: Prisma.SortOrder.desc }, { createdAt: Prisma.SortOrder.desc }],
+      orderBy: handheldReportOrderBy({ sortField: 'successRate' }),
       take: limit,
     })
   }
@@ -109,9 +170,14 @@ export class ReportListService {
     return this.repository.catalogCounts()
   }
 
-  private async handheldWhere(input: HandheldPageInput, viewer: ListViewer) {
+  private async handheldWhere(filters: HandheldListFilters, viewer: ListViewer) {
     const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
-    return handheldReportListWhere({ ...input, ...viewerFilters(viewer) }, hiddenUserIds)
+    return handheldReportListWhere({ ...filters, ...viewerFilters(viewer) }, hiddenUserIds)
+  }
+
+  private async pcWhere(filters: PcListFilters, viewer: ListViewer) {
+    const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
+    return pcReportListWhere({ ...filters, ...viewerFilters(viewer) }, hiddenUserIds)
   }
 
   /** Featured lists show everyone, moderators included, what members see: no banned authors. */

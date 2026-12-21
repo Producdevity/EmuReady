@@ -37,7 +37,7 @@ export const GetGameReportsPageSchema = z.object({
   cursor: GameReportsCursorSchema.optional(),
 })
 
-export const GameReportSchema = z.object({
+const GameReportSchema = z.object({
   id: z.uuid(),
   deviceId: z.uuid(),
   emulatorId: z.uuid(),
@@ -63,7 +63,7 @@ const HardwareNameSchema = z.object({
   brand: z.object({ name: z.string() }),
 })
 
-export const PcGameReportSchema = z.object({
+const PcGameReportSchema = z.object({
   id: z.uuid(),
   cpuId: z.uuid(),
   gpuId: z.uuid().nullable(),

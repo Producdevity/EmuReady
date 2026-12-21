@@ -113,8 +113,8 @@ function pcHardwareSearch(search: string) {
 
 function pendingOrder(filters: PendingFilters) {
   return {
-    field: filters.sortField ?? 'createdAt',
-    direction: filters.sortDirection ?? Prisma.SortOrder.asc,
+    sortField: filters.sortField ?? 'createdAt',
+    sortDirection: filters.sortDirection ?? Prisma.SortOrder.asc,
   }
 }
 
@@ -146,7 +146,7 @@ export class ReportReviewRepository extends PrismaRepository {
       this.prisma.listing.findMany({
         where,
         select: handheldPendingSelect(),
-        orderBy: handheldReportOrderBy(order.field, order.direction),
+        orderBy: handheldReportOrderBy(order),
         ...pageQuery(resolvePagination(page)),
       }),
       this.prisma.listing.count({ where }),
@@ -161,7 +161,7 @@ export class ReportReviewRepository extends PrismaRepository {
       this.prisma.pcListing.findMany({
         where,
         select: pcPendingSelect(),
-        orderBy: pcReportOrderBy(order.field, order.direction),
+        orderBy: pcReportOrderBy(order),
         ...pageQuery(resolvePagination(page)),
       }),
       this.prisma.pcListing.count({ where }),
@@ -191,12 +191,12 @@ export class ReportReviewRepository extends PrismaRepository {
       ? this.prisma.listing.findMany({
           where: pendingWhere(filters, handheldHardwareSearch),
           select: riskCandidateSelect(),
-          orderBy: handheldReportOrderBy(order.field, order.direction),
+          orderBy: handheldReportOrderBy(order),
         })
       : this.prisma.pcListing.findMany({
           where: pendingWhere(filters, pcHardwareSearch),
           select: riskCandidateSelect(),
-          orderBy: pcReportOrderBy(order.field, order.direction),
+          orderBy: pcReportOrderBy(order),
         })
   }
 
@@ -240,7 +240,7 @@ export class ReportReviewRepository extends PrismaRepository {
       this.prisma.listing.findMany({
         where,
         select: HANDHELD_ADMIN_LIST_SELECT,
-        orderBy: handheldReportOrderBy(input.sortField, input.sortDirection),
+        orderBy: handheldReportOrderBy(input),
         ...pageQuery(pagination),
       }),
       this.prisma.listing.count({ where }),
@@ -259,7 +259,7 @@ export class ReportReviewRepository extends PrismaRepository {
       this.prisma.pcListing.findMany({
         where,
         select: PC_ADMIN_LIST_SELECT,
-        orderBy: pcReportOrderBy(input.sortField, input.sortDirection),
+        orderBy: pcReportOrderBy(input),
         ...pageQuery(pagination),
       }),
       this.prisma.pcListing.count({ where }),

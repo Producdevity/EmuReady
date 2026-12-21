@@ -1,13 +1,13 @@
 import {
+  HANDHELD_REPORT_DETAIL_SELECT,
+  PC_REPORT_DETAIL_SELECT,
+  PC_REPORT_VERIFICATIONS_SELECT,
+} from '@/features/reports/server/persistence/report-list.prisma'
+import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { type Prisma } from '@orm/client'
-import {
-  HANDHELD_REPORT_DETAIL_SELECT,
-  PC_REPORT_DETAIL_SELECT,
-  PC_REPORT_VERIFICATIONS_SELECT,
-} from './persistence/report-list.prisma'
 
 export class ReportDetailRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {

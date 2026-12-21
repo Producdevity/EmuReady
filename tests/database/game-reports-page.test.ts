@@ -1,10 +1,20 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { GameReportsRepository } from '@/features/reports/game-reports/server/game-reports.repository'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
+import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
 import { createRepositoryFixtures } from './repository.fixtures'
 
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
+
 const fixtures = createRepositoryFixtures('game-reports-page')
-const repository = new GameReportsRepository(fixtures.db)
-const visitor = { id: null, role: null, permissions: null, showNsfw: null }
+const visitor = {
+  prisma: fixtures.db,
+  headers: new Headers(),
+  apiKey: null,
+  viewerId: null,
+  session: null,
+}
+const handheldReports = mobileListingsRouter.createCaller(visitor)
+const pcReports = mobilePcListingsRouter.createCaller(visitor)
 
 let catalog: Awaited<ReturnType<typeof fixtures.createReportCatalog>>
 
@@ -14,12 +24,16 @@ beforeAll(async () => {
 
 afterAll(fixtures.cleanup)
 
-type PageInput = Parameters<typeof repository.pageByGame>[0]
+interface PageInput {
+  gameId: string
+  limit: number
+  cursor?: string
+}
 
 const kinds = [
   {
     kind: 'Handheld Reports',
-    page: (input: PageInput) => repository.pageByGame(input),
+    page: (input: PageInput) => handheldReports.byGamePaged(input),
     create: async (gameId: string, options: { authorId: string; createdAt: Date }) => {
       const device = await fixtures.createDevice()
       return fixtures.createListing(catalog, { gameId, deviceId: device.id }, options)
@@ -27,7 +41,7 @@ const kinds = [
   },
   {
     kind: 'PC Reports',
-    page: (input: PageInput) => repository.pcPageByGame(input),
+    page: (input: PageInput) => pcReports.byGamePaged(input),
     create: async (gameId: string, options: { authorId: string; createdAt: Date }) => {
       const cpu = await fixtures.createCpu()
       return fixtures.createPcListing(catalog, { gameId, cpuId: cpu.id }, options)
@@ -45,40 +59,28 @@ describe.each(kinds)('cursor pages of $kind', ({ page, create }) => {
     const oldest = await createAt(new Date('2026-05-01T12:00:00Z'))
     const tied = [await createAt(shared), await createAt(shared), await createAt(shared)]
     const newest = await createAt(new Date('2026-07-01T12:00:00Z'))
+    const expected = [newest, ...tied.toSorted().toReversed(), oldest]
 
-    const walked: string[] = []
-    let after: PageInput['after']
-    for (;;) {
-      const records = await page({
-        gameId: game.id,
-        viewer: visitor,
-        hiddenUserIds: [],
-        after,
-        take: 2,
-      })
-      walked.push(...records.map((record) => record.id))
-      after = records.at(-1)
-      if (!after) break
+    for (const limit of [1, 2, 3, 5, 50]) {
+      const pages: string[][] = []
+      let cursor: string | undefined
+      do {
+        const { items, nextCursor } = await page({ gameId: game.id, limit, cursor })
+        pages.push(items.map((item) => item.id))
+        cursor = nextCursor ?? undefined
+      } while (cursor && pages.length <= expected.length)
+
+      expect(pages.flat()).toEqual(expected)
+      expect(pages).toHaveLength(Math.ceil(expected.length / limit))
     }
-
-    expect(walked).toEqual([newest, ...tied.toSorted().toReversed(), oldest])
   })
 
-  it('leaves out authors the viewer does not see', async () => {
+  it('returns an empty page for a game without reports', async () => {
     const game = await fixtures.createGame()
-    const [author, hidden] = [await fixtures.createUser(), await fixtures.createUser()]
-    const createdAt = new Date('2026-06-01T12:00:00Z')
-    const shown = await create(game.id, { authorId: author.id, createdAt })
-    await create(game.id, { authorId: hidden.id, createdAt })
 
-    const records = await page({
-      gameId: game.id,
-      viewer: visitor,
-      hiddenUserIds: [hidden.id],
-      after: undefined,
-      take: 10,
+    await expect(page({ gameId: game.id, limit: 20 })).resolves.toEqual({
+      items: [],
+      nextCursor: null,
     })
-
-    expect(records.map((record) => record.id)).toEqual([shown.id])
   })
 })

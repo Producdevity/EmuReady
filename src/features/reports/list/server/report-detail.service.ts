@@ -1,3 +1,5 @@
+import { type PresentableReport, presentReports } from '@/features/reports/server/report-view'
+import { ReportViewerStateRepository } from '@/features/reports/server/report-viewer-state.repository'
 import {
   reportDetailWhere,
   type ReportViewer,
@@ -10,8 +12,6 @@ import { VerifiedDeveloperRepository } from '@/server/repositories/verified-deve
 import { type SubmissionForRisk } from '@/server/services/submission-risk.service'
 import { type PrismaClient } from '@orm/client'
 import { ReportDetailRepository } from './report-detail.repository'
-import { type PresentableReport, presentReports } from './report-view'
-import { ReportViewerStateRepository } from './report-viewer-state.repository'
 
 export class ReportDetailService {
   constructor(

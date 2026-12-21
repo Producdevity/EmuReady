@@ -36,7 +36,7 @@ const HardwareSchema = z.object({
   brand: BrandSchema,
 })
 
-export const MobilePcReportSchema = z.object({
+const MobilePcReportSchema = z.object({
   id: z.uuid(),
   gameId: z.uuid(),
   cpuId: z.uuid(),
