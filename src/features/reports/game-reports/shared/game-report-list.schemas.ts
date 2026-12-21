@@ -68,11 +68,11 @@ const GameReportRowSchema = z.object({
   commentCount: z.number().int().min(0),
 })
 
-export const GameHandheldReportSchema = GameReportRowSchema.extend({
+const GameHandheldReportSchema = GameReportRowSchema.extend({
   device: BrandedHardwareSchema.extend({ soc: z.object({ name: z.string() }).nullable() }),
 })
 
-export const GamePcReportSchema = GameReportRowSchema.extend({
+const GamePcReportSchema = GameReportRowSchema.extend({
   cpu: BrandedHardwareSchema,
   gpu: BrandedHardwareSchema.nullable(),
   memorySize: z.number().int(),

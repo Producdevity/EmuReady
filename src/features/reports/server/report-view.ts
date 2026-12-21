@@ -29,7 +29,7 @@ export async function presentReports<Report extends PresentableReport>(
   return annotated.map((report) => toReportView(report, bannedAuthorIds))
 }
 
-export async function visibleBannedAuthorIds(
+async function visibleBannedAuthorIds(
   viewerState: ReportViewerStateRepository,
   viewer: ReportViewer,
   records: readonly { authorId: string | null }[],
