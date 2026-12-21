@@ -8,7 +8,6 @@ import type { NextConfig } from 'next'
 import type { Configuration as WebpackConfiguration } from 'webpack'
 
 const PAGE_PATHS = '/((?!api/|_next/).*)'
-// The value Next.js itself sends for dynamic pages.
 const UNCACHED_PAGE_RESPONSE = {
   key: 'Cache-Control',
   value: 'private, no-cache, no-store, max-age=0, must-revalidate',
@@ -29,8 +28,7 @@ const nextConfig: NextConfig = {
     ]
   },
 
-  // Keep build identity stable and protect clients from version skew while
-  // Coolify briefly overlaps the old and new containers during deployment.
+  // Coolify runs the old and new containers side by side during a deploy.
   ...(nextBuildId ? { deploymentId: nextBuildId, generateBuildId: () => nextBuildId } : {}),
 
   images: {
@@ -116,7 +114,6 @@ const nextConfig: NextConfig = {
   },
 
   outputFileTracingExcludes: {
-    // apply to all server routes
     '/*': [
       'backups/**/*',
       'test-results/**/*',
@@ -177,8 +174,6 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
-      // Browsers honour the stale-while-revalidate that Next.js sends for prerendered pages and
-      // would replay a page or navigation payload from an older deployment into the new client.
       {
         source: PAGE_PATHS,
         has: [{ type: 'header', key: 'accept', value: '.*text/html.*' }],
