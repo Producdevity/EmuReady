@@ -281,47 +281,6 @@ describe('SoC preferences', () => {
 })
 
 describe('profile', () => {
-  it('counts the user content and the votes their reports received', async () => {
-    const author = await fixtures.createUser({ name: 'Author' })
-    const voter = await fixtures.createUser()
-    const game = await fixtures.createGame({ submittedBy: author.id })
-    const device = await fixtures.createDevice()
-    const cpu = await fixtures.createCpu()
-    const catalog = await fixtures.createReportCatalog()
-    const listing = await fixtures.createListing(
-      catalog,
-      { gameId: game.id, deviceId: device.id },
-      { authorId: author.id },
-    )
-    const pcListing = await fixtures.createPcListing(
-      catalog,
-      { gameId: game.id, cpuId: cpu.id },
-      { authorId: author.id },
-    )
-    await db.vote.create({ data: { userId: voter.id, listingId: listing.id, value: true } })
-    await db.pcListingVote.create({
-      data: { userId: voter.id, pcListingId: pcListing.id, value: false },
-    })
-    await db.comment.create({
-      data: { userId: author.id, listingId: listing.id, content: 'hello' },
-    })
-
-    const profile = await repository.getCurrentProfile(author.id)
-    const voterProfile = await repository.getCurrentProfile(voter.id)
-
-    expect(profile).toMatchObject({
-      id: author.id,
-      name: 'Author',
-      votesReceived: 2,
-      _count: { listings: 1, pcListings: 1, votes: 0, comments: 1, submittedGames: 1 },
-    })
-    expect(voterProfile).toMatchObject({
-      votesReceived: 0,
-      _count: { votes: 1 },
-    })
-    expect(await repository.getCurrentProfile(crypto.randomUUID())).toBeNull()
-  })
-
   it('updates the name and a sanitized bio, and leaves omitted fields', async () => {
     const user = await fixtures.createUser({ name: 'Before' })
 

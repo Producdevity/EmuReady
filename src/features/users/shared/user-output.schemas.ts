@@ -88,6 +88,25 @@ export const OwnUserProfileOutputSchema = profileIdentity.extend({
   contributionCount: z.number(),
 })
 
+export const MobileOwnProfileOutputSchema = profileIdentity
+  .extend({
+    email: z.string(),
+    /** Approved Handheld and PC Reports. */
+    reportCount: z.number(),
+    /** Votes on those reports, without voided votes. */
+    receivedVoteCount: z.number(),
+    // TODO(EMU-178): drop votesReceived and _count once installed app builds read the named totals.
+    votesReceived: z.number(),
+    _count: z.object({
+      listings: z.number(),
+      pcListings: z.number(),
+      submittedGames: z.number(),
+      votes: z.number(),
+      comments: z.number(),
+    }),
+  })
+  .nullable()
+
 export const UpdateUserOutputSchema = MutationSuccessSchema.extend({
   profile: OwnUserProfileOutputSchema.pick({ name: true, bio: true }),
 })

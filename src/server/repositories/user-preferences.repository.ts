@@ -61,26 +61,6 @@ export class UserPreferencesRepository extends BaseRepository {
         select: SETTINGS_FIELDS,
       },
     } satisfies Prisma.UserSelect,
-
-    currentProfile: {
-      id: true,
-      name: true,
-      email: true,
-      trustScore: true,
-      profileImage: true,
-      role: true,
-      bio: true,
-      createdAt: true,
-      _count: {
-        select: {
-          listings: true,
-          votes: true,
-          comments: true,
-          submittedGames: true,
-          pcListings: true,
-        },
-      },
-    } satisfies Prisma.UserSelect,
   } as const
 
   static readonly includes = {
@@ -315,31 +295,6 @@ export class UserPreferencesRepository extends BaseRepository {
         })
       })
     }, 'UserSocPreference')
-  }
-
-  async getCurrentProfile(userId: string) {
-    return this.handleDatabaseOperation(async () => {
-      const user = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: UserPreferencesRepository.selects.currentProfile,
-      })
-
-      if (!user) return null
-
-      const [listingVotesReceived, pcListingVotesReceived] = await Promise.all([
-        this.prisma.vote.count({
-          where: { listing: { authorId: userId } },
-        }),
-        this.prisma.pcListingVote.count({
-          where: { pcListing: { authorId: userId } },
-        }),
-      ])
-
-      return {
-        ...user,
-        votesReceived: listingVotesReceived + pcListingVotesReceived,
-      }
-    }, 'UserProfile')
   }
 
   async updateProfile(userId: string, input: { name?: string; bio?: string }) {

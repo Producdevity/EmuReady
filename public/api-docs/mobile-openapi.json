@@ -8228,6 +8228,100 @@
           "socIds"
         ]
       },
+      "MobileOwnProfileOutputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "profileImage": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "AUTHOR",
+              "DEVELOPER",
+              "MODERATOR",
+              "ADMIN",
+              "SUPER_ADMIN"
+            ]
+          },
+          "trustScore": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bio": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string"
+          },
+          "reportCount": {
+            "type": "number"
+          },
+          "receivedVoteCount": {
+            "type": "number"
+          },
+          "votesReceived": {
+            "type": "number"
+          },
+          "_count": {
+            "type": "object",
+            "properties": {
+              "listings": {
+                "type": "number"
+              },
+              "pcListings": {
+                "type": "number"
+              },
+              "submittedGames": {
+                "type": "number"
+              },
+              "votes": {
+                "type": "number"
+              },
+              "comments": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "listings",
+              "pcListings",
+              "submittedGames",
+              "votes",
+              "comments"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "profileImage",
+          "role",
+          "trustScore",
+          "createdAt",
+          "bio",
+          "email",
+          "reportCount",
+          "receivedVoteCount",
+          "votesReceived",
+          "_count"
+        ],
+        "nullable": true
+      },
       "GetUserProfileSchema": {
         "type": "object",
         "properties": {
@@ -25701,8 +25795,7 @@
                       "description": "tRPC result wrapper containing the actual response data",
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "description": "Response data from preferences.currentProfile"
+                          "$ref": "#/components/schemas/MobileOwnProfileOutputSchema"
                         }
                       }
                     }
@@ -25716,13 +25809,7 @@
                     "summary": "Successful response",
                     "value": {
                       "result": {
-                        "data": {
-                          "message": "Response from preferences.currentProfile",
-                          "data": {
-                            "id": "uuid-generic",
-                            "name": "Generic Item"
-                          }
-                        }
+                        "data": {}
                       }
                     }
                   }

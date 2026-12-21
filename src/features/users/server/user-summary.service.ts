@@ -41,6 +41,15 @@ export class UserSummaryService {
     }
   }
 
+  async ownProfile(userId: string) {
+    const [user, totals, votesReceived] = await Promise.all([
+      this.repository.ownProfile(userId),
+      this.repository.approvedReportTotals(userId),
+      this.repository.receivedVoteRows(userId),
+    ])
+    return user && { ...user, ...totals, votesReceived }
+  }
+
   async profile(userId: string, viewer: RoleHolder & { showNsfw: boolean }) {
     const access = await this.checkAccess(userId, {
       currentUserId: viewer.id,
