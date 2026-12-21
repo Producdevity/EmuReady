@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ClientUsageRepository } from '@/features/api-access/client-usage/server/client-usage.repository'
 import { clientUsageRouter } from '@/features/api-access/client-usage/server/client-usage.router'
 import { utcDay } from '@/features/api-access/client-usage/server/utc-day'
@@ -15,11 +15,12 @@ const OTHER_CLIENT = 'UsageTestOther'
 const GAMES = '/api/mobile/trpc/games.get'
 const LISTINGS = '/api/mobile/trpc/listings.get'
 
-const today = utcDay(new Date())
+const NOW = new Date('2026-12-21T12:00:00Z')
+const today = utcDay(NOW)
 const yesterday = daysAgo(1)
 
 function daysAgo(days: number) {
-  return utcDay(new Date(Date.now() - ms.days(days)))
+  return utcDay(new Date(NOW.getTime() - ms.days(days)))
 }
 
 function count(day: string, endpoint: string, calls: number, client = CLIENT) {
@@ -48,9 +49,14 @@ function deleteTestCounts() {
   return db.apiClientDailyCount.deleteMany({ where: { client: { in: [CLIENT, OTHER_CLIENT] } } })
 }
 
+beforeAll(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
+})
+
 beforeEach(deleteTestCounts)
 
 afterAll(async () => {
+  vi.useRealTimers()
   await deleteTestCounts()
   await fixtures.cleanup()
 })

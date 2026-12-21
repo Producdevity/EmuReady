@@ -28,13 +28,17 @@ beforeEach(() => {
 describe('ApiClientUsageCard', () => {
   it('lists the apps and loads the endpoints of an app when it is opened', () => {
     render(<ApiClientUsageCard />)
-    expect(screen.getByRole('row', { name: 'GameNative 41,250 Dec 21, 2026' })).toBeVisible()
+    expect(
+      screen.getByRole('row', { name: `GameNative ${(41250).toLocaleString()} Dec 21, 2026` }),
+    ).toBeVisible()
     expect(mocks.endpoints).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'GameNative' }))
     expect(mocks.endpoints).toHaveBeenLastCalledWith({ client: 'GameNative' })
     expect(
-      screen.getByRole('row', { name: '/api/mobile/trpc/games.get 41,000 Dec 21, 2026' }),
+      screen.getByRole('row', {
+        name: `/api/mobile/trpc/games.get ${(41000).toLocaleString()} Dec 21, 2026`,
+      }),
     ).toBeVisible()
   })
 
