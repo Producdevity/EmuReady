@@ -8,22 +8,27 @@ export interface ApiCallCount {
   calls: number
 }
 
-const OTHER_CLIENTS: ApiClient = { name: 'other', version: '' }
-export const MAX_CLIENT_VERSIONS_PER_DAY = 200
+const OTHER_CLIENTS = { client: 'other', version: '' }
+const OTHER_VERSIONS = 'other'
+export const MAX_VERSIONS_PER_CLIENT = 20
+export const MAX_ROWS_PER_DAY = 5000
+
+function rowKey(count: ApiCallCount): string {
+  return [count.day, count.client, count.version, count.endpoint].join('/')
+}
 
 export class ApiCallBuffer {
   private counts = new Map<string, ApiCallCount>()
-  private readonly clientVersions = new Set<string>()
+  private readonly rowsToday = new Set<string>()
+  private readonly versionsToday = new Map<string, Set<string>>()
   private currentDay = ''
 
   add(day: string, client: ApiClient, endpoint: string): void {
-    if (day !== this.currentDay) {
-      this.currentDay = day
-      this.clientVersions.clear()
-    }
+    if (day !== this.currentDay) this.startDay(day)
 
-    const { name, version } = this.admits(client) ? client : OTHER_CLIENTS
-    this.merge({ day, client: name, version, endpoint, calls: 1 })
+    const version = this.limitVersion(client)
+    const count = { day, client: client.name, version, endpoint, calls: 1 }
+    this.merge(this.admits(count) ? count : { ...count, ...OTHER_CLIENTS })
   }
 
   get isEmpty(): boolean {
@@ -40,17 +45,32 @@ export class ApiCallBuffer {
     for (const count of counts) this.merge(count)
   }
 
-  private admits(client: ApiClient): boolean {
-    const clientVersion = `${client.name}/${client.version}`
-    if (this.clientVersions.has(clientVersion)) return true
-    if (this.clientVersions.size >= MAX_CLIENT_VERSIONS_PER_DAY) return false
+  private startDay(day: string): void {
+    this.currentDay = day
+    this.rowsToday.clear()
+    this.versionsToday.clear()
+  }
 
-    this.clientVersions.add(clientVersion)
+  private limitVersion(client: ApiClient): string {
+    const versions = this.versionsToday.get(client.name)
+    if (!versions || versions.has(client.version)) return client.version
+    return versions.size < MAX_VERSIONS_PER_CLIENT ? client.version : OTHER_VERSIONS
+  }
+
+  private admits(count: ApiCallCount): boolean {
+    const key = rowKey(count)
+    if (this.rowsToday.has(key)) return true
+    if (this.rowsToday.size >= MAX_ROWS_PER_DAY) return false
+
+    this.rowsToday.add(key)
+    const versions = this.versionsToday.get(count.client)
+    if (versions) versions.add(count.version)
+    else this.versionsToday.set(count.client, new Set([count.version]))
     return true
   }
 
   private merge(count: ApiCallCount): void {
-    const key = [count.day, count.client, count.version, count.endpoint].join('/')
+    const key = rowKey(count)
     const existing = this.counts.get(key)
     if (existing) existing.calls += count.calls
     else this.counts.set(key, { ...count })

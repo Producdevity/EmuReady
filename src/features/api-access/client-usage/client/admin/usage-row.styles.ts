@@ -6,13 +6,13 @@ export const USAGE_ROW_STYLES = {
   },
   endpoint: {
     row: 'bg-gray-50 dark:bg-gray-900/40',
-    indent: 'pl-10',
-    label: 'font-mono text-xs break-all text-gray-700 dark:text-gray-300',
+    indent: 'pl-6 sm:pl-10',
+    label: 'font-mono text-xs wrap-anywhere text-gray-700 dark:text-gray-300',
   },
   version: {
     row: 'bg-gray-100 dark:bg-gray-900/70',
-    indent: 'pl-22',
-    label: 'font-mono text-xs break-all text-gray-600 dark:text-gray-400',
+    indent: 'pl-14 sm:pl-22',
+    label: 'font-mono text-xs wrap-anywhere text-gray-600 dark:text-gray-400',
   },
 } as const
 

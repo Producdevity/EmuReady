@@ -21,7 +21,7 @@ export function UsageRow(props: Props) {
   return (
     <>
       <tr className={styles.row}>
-        <th scope="row" className={`py-2 pr-4 text-left font-normal ${styles.indent}`}>
+        <th scope="row" className={`min-w-60 py-2 pr-4 text-left font-normal ${styles.indent}`}>
           {props.children ? (
             <button
               type="button"
@@ -33,7 +33,7 @@ export function UsageRow(props: Props) {
               {props.label}
             </button>
           ) : (
-            <span className={styles.label}>{props.label}</span>
+            <div className={styles.label}>{props.label}</div>
           )}
         </th>
         <td className={CELL_CLASS_NAME}>{props.usage.calls.toLocaleString()}</td>

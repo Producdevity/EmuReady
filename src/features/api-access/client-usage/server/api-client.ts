@@ -2,6 +2,7 @@ import {
   MAX_CLIENT_NAME_LENGTH,
   MAX_CLIENT_VERSION_LENGTH,
 } from '@/features/api-access/client-usage/shared/client-usage.constants'
+import { getAllowedOrigins } from '@/lib/cors'
 
 export interface ApiClient {
   name: string
@@ -9,27 +10,42 @@ export interface ApiClient {
 }
 
 const NO_VERSION = ''
-const BROWSER: ApiClient = { name: 'browser', version: NO_VERSION }
 const UNKNOWN: ApiClient = { name: 'unknown', version: NO_VERSION }
 
 const IOS_ENCODED_SPACE = '%20'
-const PRODUCT_PATTERN = /^([^/(]+)(?:\/([^\s(]+))?/
-const NAME_PATTERN = /^[a-z][\w .-]*$/i
-const VERSION_PATTERN = /^\w[\w.+-]*$/
+const SLASH_BEFORE_VERSION = /^([^/(]+)\/([^\s(]+)/
+const SPACE_BEFORE_VERSION = /^([^/(]+?) (v?\d[^\s/(]*)/i
+const NAME_ONLY = /^([^/(]+)/
+
+const VALID_NAME = /^[a-z][\w .-]*$/i
+const VALID_VERSION = /^v?\d[\w.+-]*$/i
+
+function splitUserAgent(userAgent: string): ApiClient {
+  const [, name = '', version = NO_VERSION] =
+    userAgent.match(SLASH_BEFORE_VERSION) ??
+    userAgent.match(SPACE_BEFORE_VERSION) ??
+    userAgent.match(NAME_ONLY) ??
+    []
+  return { name: name.replaceAll(IOS_ENCODED_SPACE, ' ').trim(), version }
+}
 
 function isValidName(name: string): boolean {
-  return name.length <= MAX_CLIENT_NAME_LENGTH && NAME_PATTERN.test(name)
+  return name.length <= MAX_CLIENT_NAME_LENGTH && VALID_NAME.test(name)
 }
 
 function isValidVersion(version: string): boolean {
-  return version.length <= MAX_CLIENT_VERSION_LENGTH && VERSION_PATTERN.test(version)
+  return version.length <= MAX_CLIENT_VERSION_LENGTH && VALID_VERSION.test(version)
 }
 
-export function parseApiClient(userAgent: string | null): ApiClient {
-  const [, product = '', version = NO_VERSION] = userAgent?.match(PRODUCT_PATTERN) ?? []
-  const name = product.replaceAll(IOS_ENCODED_SPACE, ' ').trim()
+function websiteName(origin: string | null): string {
+  const isPartner = origin !== null && getAllowedOrigins().includes(origin)
+  return (isPartner && URL.parse(origin)?.host) || 'browser'
+}
 
-  if (name === 'Mozilla') return BROWSER
+export function identifyApiClient(headers: Headers): ApiClient {
+  const { name, version } = splitUserAgent(headers.get('user-agent') ?? '')
+
+  if (name === 'Mozilla') return { name: websiteName(headers.get('origin')), version: NO_VERSION }
   if (!isValidName(name)) return UNKNOWN
   return { name, version: isValidVersion(version) ? version : NO_VERSION }
 }

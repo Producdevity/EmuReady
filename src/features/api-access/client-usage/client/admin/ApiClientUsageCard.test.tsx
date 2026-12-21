@@ -38,6 +38,7 @@ beforeEach(() => {
 describe('ApiClientUsageCard', () => {
   it('lists the apps and loads the endpoints of an app when it is opened', () => {
     render(<ApiClientUsageCard />)
+    expect(screen.getByRole('table', { name: 'Apps using the API' })).toBeVisible()
     expect(
       screen.getByRole('row', { name: `GameNative ${(41250).toLocaleString()} Dec 21, 2026` }),
     ).toBeVisible()
