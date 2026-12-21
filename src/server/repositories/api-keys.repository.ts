@@ -212,6 +212,16 @@ export class ApiKeysRepository extends BaseRepository {
     })
   }
 
+  async revokeIfActive(id: string, revokedAt = new Date()): Promise<boolean> {
+    const { count } = await this.handleDatabaseOperation(() =>
+      this.prisma.apiKey.updateMany({
+        where: { id, revokedAt: null },
+        data: { revokedAt, updatedAt: revokedAt },
+      }),
+    )
+    return count === 1
+  }
+
   async markUsage(id: string, timestamp = new Date()): Promise<void> {
     await this.handleDatabaseOperation(() =>
       this.prisma.apiKey.update({

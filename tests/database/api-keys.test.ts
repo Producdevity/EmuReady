@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiKeysRouter } from '@/server/api/routers/apiKeys'
+import { createApiAccessService } from '@/server/services/api-access.service'
 import { Role } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 import type * as apiKeySecurity from '@/lib/security/apiKey'
@@ -72,6 +73,31 @@ describe('API keys', () => {
     const [previous, replacement] = await keysOf(user.id)
     expect(previous.revokedAt).not.toBeNull()
     expect(replacement.id).toBe(rotated.apiKey.id)
+  })
+
+  it('refuses to rotate a key that was already revoked', async () => {
+    const { user, caller } = await callerAs(Role.DEVELOPER)
+    const { caller: admin } = await callerAs(Role.ADMIN)
+    const key = await createKey(user.id)
+    await admin.adminRevoke({ id: key.id })
+
+    await expect(caller.rotate({ id: key.id })).rejects.toMatchObject({ code: 'CONFLICT' })
+    await expect(admin.adminRotate({ id: key.id })).rejects.toMatchObject({ code: 'CONFLICT' })
+
+    expect(await keysOf(user.id)).toEqual([
+      expect.objectContaining({ id: key.id, revokedAt: expect.any(Date) }),
+    ])
+  })
+
+  it('revokes the old key and returns a working one when an active key is rotated', async () => {
+    const { user, caller } = await callerAs(Role.DEVELOPER)
+    const key = await createKey(user.id)
+
+    const rotated = await caller.rotate({ id: key.id })
+
+    const service = createApiAccessService(db)
+    expect(await service.authorize(rotated.plaintext)).toMatchObject({ id: rotated.apiKey.id })
+    expect((await keysOf(user.id))[0]).toMatchObject({ id: key.id, revokedAt: expect.any(Date) })
   })
 
   it('keeps the old key working when the replacement cannot be stored', async () => {

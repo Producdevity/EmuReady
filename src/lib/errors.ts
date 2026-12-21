@@ -245,6 +245,7 @@ export class ResourceError {
   static apiKey = {
     notFound: (): never => AppError.notFound('API key'),
     invalid: (): never => AppError.unauthorized('Invalid or expired API key'),
+    revoked: (): never => AppError.conflict('This API key has been revoked and cannot be rotated'),
   }
 
   static permission = {
