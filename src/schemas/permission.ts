@@ -29,7 +29,6 @@ export const CreatePermissionSchema = z.object({
   label: z.string().min(1).max(100),
   description: z.string().max(500).optional(),
   category: PermissionCategory,
-  isSystem: z.boolean().default(false),
 })
 
 export const UpdatePermissionSchema = z.object({

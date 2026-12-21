@@ -13,6 +13,7 @@ import {
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma, PermissionActionType, Role } from '@orm/client'
+import { assertRoleKeepsPermissionAdmin } from './permission.policy'
 import { PermissionRepository } from './permission.repository'
 
 export class PermissionService {
@@ -48,148 +49,137 @@ export class PermissionService {
     }
   }
 
-  async create(actorId: string, input: z.output<typeof CreatePermissionSchema>) {
-    const existingPermission = await this.repository.findByKey(input.key)
+  create(actorId: string, input: z.output<typeof CreatePermissionSchema>) {
+    return this.repository.transaction(async (repository) => {
+      if (await repository.findByKey(input.key)) {
+        return ResourceError.permission.alreadyExists(input.key)
+      }
 
-    if (existingPermission) {
-      return ResourceError.permission.alreadyExists('key')
-    }
-
-    const permission = await this.repository.create(input)
-
-    await this.repository.recordAction({
-      userId: actorId,
-      action: PermissionActionType.PERMISSION_CREATED,
-      permissionId: permission.id,
-      metadata: {
-        permissionKey: permission.key,
-        permissionLabel: permission.label,
-      },
+      const permission = await repository.create(input)
+      await repository.recordAction({
+        userId: actorId,
+        action: PermissionActionType.PERMISSION_CREATED,
+        permissionId: permission.id,
+        metadata: { permissionKey: permission.key, permissionLabel: permission.label },
+      })
+      return permission
     })
-
-    return permission
   }
 
-  async update(actorId: string, input: z.output<typeof UpdatePermissionSchema>) {
-    const existingPermission = await this.repository.findById(input.id)
-
-    if (!existingPermission) return ResourceError.permission.notFound()
-
+  update(actorId: string, input: z.output<typeof UpdatePermissionSchema>) {
     const { id, ...updateData } = input
+    return this.repository.transaction(async (repository) => {
+      const existingPermission = await repository.findById(id)
+      if (!existingPermission) return ResourceError.permission.notFound()
 
-    const permission = await this.repository.update(id, updateData)
-
-    await this.repository.recordAction({
-      userId: actorId,
-      action: PermissionActionType.PERMISSION_UPDATED,
-      permissionId: permission.id,
-      metadata: { oldValues: existingPermission, newValues: updateData },
+      const permission = await repository.update(id, updateData)
+      await repository.recordAction({
+        userId: actorId,
+        action: PermissionActionType.PERMISSION_UPDATED,
+        permissionId: permission.id,
+        metadata: { oldValues: existingPermission, newValues: updateData },
+      })
+      return permission
     })
-
-    return permission
   }
 
-  async delete(actorId: string, id: string) {
-    const permission = await this.repository.findWithRoleCount(id)
+  delete(actorId: string, id: string) {
+    return this.repository.transaction(async (repository) => {
+      const permission = await repository.findWithRoleCount(id)
+      if (!permission) return ResourceError.permission.notFound()
+      if (permission.isSystem) return ResourceError.permission.systemCannotBeDeleted()
+      if (permission._count.rolePermissions > 0) {
+        return ResourceError.permission.inUse(permission._count.rolePermissions)
+      }
 
-    if (!permission) return ResourceError.permission.notFound()
-
-    if (permission.isSystem) return ResourceError.permission.systemCannotBeDeleted()
-
-    if (permission._count.rolePermissions > 0) {
-      return ResourceError.permission.inUse(permission._count.rolePermissions)
-    }
-
-    await this.repository.delete(id)
-
-    await this.repository.recordAction({
-      userId: actorId,
-      action: PermissionActionType.PERMISSION_DELETED,
-      metadata: { deletedPermission: permission },
+      await repository.delete(id)
+      await repository.recordAction({
+        userId: actorId,
+        action: PermissionActionType.PERMISSION_DELETED,
+        metadata: { deletedPermission: permission },
+      })
+      return { success: true }
     })
-
-    return { success: true }
   }
 
   rolePermissions(input: z.output<typeof GetRolePermissionsSchema>) {
     return this.repository.listAssignments(input.role)
   }
 
-  async assignToRole(actorId: string, input: z.output<typeof AssignPermissionToRoleSchema>) {
-    const existingAssignment = await this.repository.findAssignment(input)
+  assignToRole(actorId: string, input: z.output<typeof AssignPermissionToRoleSchema>) {
+    return this.repository.transaction(async (repository) => {
+      if (await repository.findAssignment(input)) {
+        return AppError.conflict('Permission is already assigned to this role')
+      }
+      const permission = await repository.findById(input.permissionId)
+      if (!permission) return ResourceError.permission.notFound()
 
-    if (existingAssignment) {
-      return AppError.conflict('Permission is already assigned to this role')
-    }
-
-    const permission = await this.repository.findById(input.permissionId)
-
-    if (!permission) return ResourceError.permission.notFound()
-
-    const rolePermission = await this.repository.createAssignment(input, actorId)
-
-    await this.repository.recordAction({
-      userId: actorId,
-      action: PermissionActionType.ROLE_PERMISSION_ASSIGNED,
-      targetRole: input.role,
-      permissionId: input.permissionId,
-      metadata: { permissionKey: permission.key },
-    })
-
-    return rolePermission
-  }
-
-  async removeFromRole(actorId: string, input: z.output<typeof RemovePermissionFromRoleSchema>) {
-    const rolePermission = await this.repository.findAssignmentWithPermission(input)
-
-    if (!rolePermission) return AppError.notFound('Permission assignment')
-
-    await this.repository.deleteAssignment(input)
-
-    await this.repository.recordAction({
-      userId: actorId,
-      action: PermissionActionType.ROLE_PERMISSION_REMOVED,
-      targetRole: input.role,
-      permissionId: input.permissionId,
-      metadata: { permissionKey: rolePermission.permission.key },
-    })
-
-    return { success: true }
-  }
-
-  async replaceRolePermissions(
-    actorId: string,
-    input: z.output<typeof BulkUpdateRolePermissionsSchema>,
-  ) {
-    const { role, permissionIds } = input
-
-    const foundCount = await this.repository.countByIds(permissionIds)
-
-    if (foundCount !== permissionIds.length) {
-      return AppError.notFound('One or more permissions')
-    }
-
-    const currentPermissionIds = await this.repository.listAssignedPermissionIds(role)
-
-    await this.repository.replaceRoleAssignments({
-      role,
-      permissionIds,
-      assignedBy: actorId,
-      logEntry: {
+      const rolePermission = await repository.createAssignment(input, actorId)
+      await repository.recordAction({
         userId: actorId,
         action: PermissionActionType.ROLE_PERMISSION_ASSIGNED,
-        targetRole: role,
-        metadata: {
-          bulkUpdate: true,
-          oldPermissions: currentPermissionIds,
-          newPermissions: permissionIds,
-          addedPermissions: permissionIds.filter((id) => !currentPermissionIds.includes(id)),
-          removedPermissions: currentPermissionIds.filter((id) => !permissionIds.includes(id)),
-        },
-      },
+        targetRole: input.role,
+        permissionId: input.permissionId,
+        metadata: { permissionKey: permission.key },
+      })
+      return rolePermission
     })
+  }
 
-    return { success: true }
+  removeFromRole(actorId: string, input: z.output<typeof RemovePermissionFromRoleSchema>) {
+    return this.repository.transaction(async (repository) => {
+      const rolePermission = await repository.findAssignmentWithPermission(input)
+      if (!rolePermission) return AppError.notFound('Permission assignment')
+      assertRoleKeepsPermissionAdmin(input.role, [rolePermission.permission.key])
+
+      await repository.deleteAssignment(input)
+      await repository.recordAction({
+        userId: actorId,
+        action: PermissionActionType.ROLE_PERMISSION_REMOVED,
+        targetRole: input.role,
+        permissionId: input.permissionId,
+        metadata: { permissionKey: rolePermission.permission.key },
+      })
+      return { success: true }
+    })
+  }
+
+  replaceRolePermissions(actorId: string, input: z.output<typeof BulkUpdateRolePermissionsSchema>) {
+    const { role } = input
+    const permissionIds = [...new Set(input.permissionIds)]
+    return this.repository.transaction(async (repository) => {
+      const currentIds = await repository.listAssignedPermissionIds(role)
+      const addedIds = permissionIds.filter((id) => !currentIds.includes(id))
+      const removedIds = currentIds.filter((id) => !permissionIds.includes(id))
+      const known = await repository.findKeysByIds([...permissionIds, ...removedIds])
+      if (known.length !== permissionIds.length + removedIds.length) {
+        return AppError.notFound('One or more permissions')
+      }
+      assertRoleKeepsPermissionAdmin(
+        role,
+        known.filter((permission) => removedIds.includes(permission.id)).map(({ key }) => key),
+      )
+
+      await repository.changeRoleAssignments({ role, addedIds, removedIds, assignedBy: actorId })
+      const change = { bulkUpdate: true, oldPermissions: currentIds, newPermissions: permissionIds }
+      if (addedIds.length > 0) {
+        await repository.recordAction({
+          userId: actorId,
+          action: PermissionActionType.ROLE_PERMISSION_ASSIGNED,
+          targetRole: role,
+          metadata: { ...change, permissionIds: addedIds },
+        })
+      }
+      if (removedIds.length > 0) {
+        await repository.recordAction({
+          userId: actorId,
+          action: PermissionActionType.ROLE_PERMISSION_REMOVED,
+          targetRole: role,
+          metadata: { ...change, permissionIds: removedIds },
+        })
+      }
+      return { success: true }
+    })
   }
 
   async matrix(input: z.output<typeof GetPermissionMatrixSchema>) {
