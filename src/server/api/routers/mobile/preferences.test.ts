@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { PROFILE_ACCESS_REASONS } from '@/features/users/server/profile-access.service'
+import {
+  PRIVATE_PROFILE_SETTINGS,
+  PROFILE_ACCESS_REASONS,
+  type ProfileAccessResult,
+} from '@/features/users/server/profile-access.service'
 import { prisma } from '@/server/db'
 import { Role } from '@orm/client'
 import { mobilePreferencesRouter } from './preferences'
@@ -103,7 +107,17 @@ describe('mobile preferences.profile', () => {
   })
 
   it('returns the full profile unflagged when it is accessible', async () => {
-    mocks.checkProfileAccess.mockResolvedValue({ accessible: true })
+    const access: ProfileAccessResult = {
+      accessible: true,
+      isBanned: false,
+      canViewBannedUsers: false,
+      isOwner: false,
+      isMod: false,
+      showNsfw: false,
+      privacySettings: { ...PRIVATE_PROFILE_SETTINGS, profilePublic: true },
+      hiddenUserIds: [],
+    }
+    mocks.checkProfileAccess.mockResolvedValue(access)
 
     await expect(createCaller(VIEWER_ID).profile({ userId: OWNER_ID })).resolves.toMatchObject({
       id: OWNER_ID,

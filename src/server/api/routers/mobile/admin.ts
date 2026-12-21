@@ -31,7 +31,7 @@ import {
   createMobileTRPCRouter,
   mobileAdminProcedure,
   mobileApproveGamesProcedure,
-  mobileApproveListingsProcedure,
+  mobileDeveloperProcedure,
   mobileManageUsersProcedure,
   mobileViewStatisticsProcedure,
 } from '@/server/api/mobileContext'
@@ -68,7 +68,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       }
     }),
 
-  getPendingListings: mobileApproveListingsProcedure
+  getPendingListings: mobileDeveloperProcedure
     .input(MobileAdminGetPendingListingsSchema)
     .output(PendingHandheldReportsPageSchema)
     .query(({ ctx, input }) =>
@@ -83,7 +83,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
       ),
     ),
 
-  approveListing: mobileApproveListingsProcedure
+  approveListing: mobileDeveloperProcedure
     .input(MobileAdminApproveListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
@@ -91,12 +91,12 @@ export const mobileAdminRouter = createMobileTRPCRouter({
         reportId: input.listingId,
         reportType: 'handheld',
         newStatus: ApprovalStatus.APPROVED,
-        intent: 'permission-review',
+        intent: 'review',
         actor: ctx.session.user,
       }),
     ),
 
-  rejectListing: mobileApproveListingsProcedure
+  rejectListing: mobileDeveloperProcedure
     .input(MobileAdminRejectListingSchema)
     .output(ReportApprovalResultSchema)
     .mutation(({ ctx, input }) =>
@@ -104,7 +104,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
         reportId: input.listingId,
         reportType: 'handheld',
         newStatus: ApprovalStatus.REJECTED,
-        intent: 'permission-review',
+        intent: 'review',
         actor: ctx.session.user,
         notes: input.notes,
       }),

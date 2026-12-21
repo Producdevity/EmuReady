@@ -21,7 +21,10 @@ import {
   adminUserQuery,
   adminUserSearchPatterns,
   profileActivityWhere,
+  profileCountsWhere,
+  PUBLIC_ACTIVITY_VISIBILITY,
   userSearchWhere,
+  type ActivityVisibility,
   type ProfileActivityFilters,
   type ProfileVisibility,
 } from './persistence/user-query.prisma'
@@ -98,15 +101,21 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
   limitedProfile(userId: string) {
     return this.prisma.user.findUnique({
       where: { id: userId },
-      select: selects.USER_LIMITED_PROFILE_SELECT,
+      select: selects.limitedProfileSelect(profileCountsWhere(userId, PUBLIC_ACTIVITY_VISIBILITY)),
     })
   }
 
   publicProfile(input: z.output<typeof GetUserByIdSchema>, visibility: ProfileVisibility) {
-    const votesWhere = profileActivityWhere({ ...input, votesSearch: undefined }, visibility)
     return this.prisma.user.findUnique({
       where: { id: input.userId },
-      select: selects.publicProfileSelect(votesWhere),
+      select: selects.publicProfileSelect(profileCountsWhere(input.userId, visibility)),
+    })
+  }
+
+  mobileProfile(userId: string, visibility: ActivityVisibility) {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      select: selects.mobileProfileSelect(profileCountsWhere(userId, visibility)),
     })
   }
 

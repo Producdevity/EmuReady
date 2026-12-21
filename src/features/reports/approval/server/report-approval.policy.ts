@@ -6,7 +6,7 @@ import { hasRolePermission } from '@/utils/permissions'
 import { ApprovalStatus, Role, type User } from '@orm'
 
 export type ApprovalActor = Pick<User, 'id' | 'role'> & { permissions?: string[] }
-type ApprovalIntent = 'review' | 'permission-review' | 'override' | 'reset'
+type ApprovalIntent = 'review' | 'override' | 'reset'
 
 export function assertCanChangeReportStatus(
   actor: ApprovalActor,
@@ -21,11 +21,6 @@ export function assertCanChangeReportStatus(
   }
   if (intent === 'reset') {
     if (!hasRolePermission(actor.role, Role.MODERATOR)) AppError.insufficientRole(Role.MODERATOR)
-    return
-  }
-  if (intent === 'permission-review') {
-    if (!hasPermission(actor.permissions, PERMISSIONS.APPROVE_LISTINGS))
-      AppError.insufficientPermissions(PERMISSIONS.APPROVE_LISTINGS)
     return
   }
   if (!hasRolePermission(actor.role, Role.DEVELOPER)) {

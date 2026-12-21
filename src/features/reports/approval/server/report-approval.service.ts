@@ -28,7 +28,7 @@ type ChangeStatusInput = {
   | { intent: 'override'; newStatus: ApprovalStatus }
   | { intent: 'reset'; newStatus: typeof ApprovalStatus.PENDING }
   | {
-      intent: 'review' | 'permission-review'
+      intent: 'review'
       newStatus: typeof ApprovalStatus.APPROVED | typeof ApprovalStatus.REJECTED
     }
 )
@@ -159,7 +159,7 @@ export class ReportApprovalService {
     trustRepository: ApprovalTrustRepository,
   ) {
     const errors = ResourceError.report(input.reportType)
-    const reviewing = input.intent === 'review' || input.intent === 'permission-review'
+    const reviewing = input.intent === 'review'
     if (reviewing && report.status !== ApprovalStatus.PENDING) return errors.notPending()
     if (input.intent === 'reset' && report.status === ApprovalStatus.PENDING)
       return errors.alreadyPending()

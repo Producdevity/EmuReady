@@ -24,12 +24,37 @@ export type ProfileActivityFilters = Pick<
   | 'votesSearch'
 >
 
-export function profileActivityWhere(input: ProfileActivityFilters, visibility: ProfileVisibility) {
-  const status = visibility.canViewBannedUsers
-    ? undefined
-    : visibility.isOwner
-      ? { in: [ApprovalStatus.APPROVED, ApprovalStatus.PENDING] }
-      : ApprovalStatus.APPROVED
+export type ActivityVisibility = Pick<
+  ProfileVisibility,
+  'canViewBannedUsers' | 'isOwner' | 'showNsfw' | 'hiddenUserIds'
+>
+
+export const PUBLIC_ACTIVITY_VISIBILITY: ActivityVisibility = {
+  canViewBannedUsers: false,
+  isOwner: false,
+  showNsfw: false,
+  hiddenUserIds: [],
+}
+
+function visibleStatus(visibility: ActivityVisibility) {
+  if (visibility.canViewBannedUsers) return undefined
+  return visibility.isOwner
+    ? { in: [ApprovalStatus.APPROVED, ApprovalStatus.PENDING] }
+    : ApprovalStatus.APPROVED
+}
+
+function votedReportWhere(visibility: ActivityVisibility) {
+  return {
+    ...(visibility.canViewBannedUsers ? {} : { NOT: { status: ApprovalStatus.REJECTED } }),
+    game: adultGamesWhere(visibility.showNsfw),
+  }
+}
+
+export function profileActivityWhere(
+  input: ProfileActivityFilters,
+  visibility: ActivityVisibility,
+) {
+  const status = visibleStatus(visibility)
   const game = adultGamesWhere(visibility.showNsfw)
   const listings: Prisma.ListingWhereInput = {
     authorId: input.userId,
@@ -54,10 +79,7 @@ export function profileActivityWhere(input: ProfileActivityFilters, visibility: 
       'gpu.modelName',
     ]),
   }
-  const votedReport = {
-    ...(visibility.canViewBannedUsers ? {} : { NOT: { status: ApprovalStatus.REJECTED } }),
-    game,
-  }
+  const votedReport = votedReportWhere(visibility)
   const votes: Prisma.VoteWhereInput = {
     userId: input.userId,
     listing: andWhere<Prisma.ListingWhereInput>(
@@ -85,6 +107,33 @@ export function profileActivityWhere(input: ProfileActivityFilters, visibility: 
   }
   return { listings, pcListings, votes, pcVotes }
 }
+
+/** Profile counts, filtered like the profile lists they summarise. */
+export function profileCountsWhere(userId: string, visibility: ActivityVisibility) {
+  const activity = profileActivityWhere({ userId }, visibility)
+  const comments: Prisma.CommentWhereInput = {
+    userId,
+    deletedAt: null,
+    listing: andWhere<Prisma.ListingWhereInput>(
+      votedReportWhere(visibility),
+      hiddenAuthorsWhere(visibility.hiddenUserIds),
+    ),
+  }
+  const submittedGames: Prisma.GameWhereInput = {
+    status: visibleStatus(visibility),
+    ...adultGamesWhere(visibility.showNsfw),
+  }
+  return {
+    listings: activity.listings,
+    pcListings: activity.pcListings,
+    votes: activity.votes,
+    pcVotes: activity.pcVotes,
+    comments,
+    submittedGames,
+  }
+}
+
+export type ProfileCountsWhere = ReturnType<typeof profileCountsWhere>
 
 export function adminUserQuery(input: z.output<typeof GetAllUsersSchema>) {
   const sortConfig = {
