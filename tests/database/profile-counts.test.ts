@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { recountReportVotes } from '@/features/reports/votes/server/vote-counts'
 import { GetUserByIdSchema } from '@/features/users/shared/user.schemas'
 import { mobilePreferencesRouter } from '@/server/api/routers/mobile/preferences'
 import { createUserService } from '@/server/api/users-composition'
@@ -133,16 +134,18 @@ describe.each<ReportKind>(['handheld', 'pc'])('web profile counts for %s reports
   })
 })
 
+function mobilePreferences(viewer: User) {
+  return mobilePreferencesRouter.createCaller({
+    prisma: db,
+    headers: new Headers(),
+    apiKey: null,
+    viewerId: viewer.id,
+    session: { user: { ...viewer, permissions: [], showNsfw: false } },
+  })
+}
+
 function mobileProfile(userId: string, viewer: User) {
-  return mobilePreferencesRouter
-    .createCaller({
-      prisma: db,
-      headers: new Headers(),
-      apiKey: null,
-      viewerId: viewer.id,
-      session: { user: { ...viewer, permissions: [], showNsfw: false } },
-    })
-    .profile({ userId })
+  return mobilePreferences(viewer).profile({ userId })
 }
 
 describe('mobile profile counts', () => {
@@ -183,5 +186,55 @@ describe('mobile profile counts', () => {
     await expect(mobileProfile(owner.id, owner)).resolves.toMatchObject({
       _count: { votes: 1 },
     })
+  })
+})
+
+describe('mobile own profile', () => {
+  it('totals approved reports of both kinds and their votes without voided ones', async () => {
+    const owner = await fixtures.createUser({ name: 'Author' })
+    const voter = await fixtures.createUser()
+    const secondVoter = await fixtures.createUser()
+    const game = await fixtures.createGame({ submittedBy: owner.id })
+    const handheld = await createReport('handheld', owner.id, ApprovalStatus.APPROVED, game)
+    const pc = await createReport('pc', owner.id, ApprovalStatus.APPROVED, game)
+    const rejected = await createReport('handheld', owner.id, ApprovalStatus.REJECTED, game)
+    await createReport('pc', owner.id, ApprovalStatus.PENDING, game)
+    await vote('handheld', voter.id, handheld.id)
+    await vote('handheld', voter.id, rejected.id)
+    await vote('pc', voter.id, pc.id)
+    const voided = await vote('pc', secondVoter.id, pc.id)
+    await db.pcListingVote.update({ where: { id: voided.id }, data: { nullifiedAt: new Date() } })
+    await db.$transaction(async (tx) => {
+      await recountReportVotes(tx, 'handheld', [handheld.id, rejected.id])
+      await recountReportVotes(tx, 'pc', [pc.id])
+    })
+    await fixtures.createComment(handheld.id, owner.id)
+
+    await expect(mobilePreferences(owner).currentProfile()).resolves.toEqual({
+      id: owner.id,
+      name: 'Author',
+      email: owner.email,
+      trustScore: owner.trustScore,
+      profileImage: owner.profileImage,
+      role: owner.role,
+      bio: owner.bio,
+      createdAt: owner.createdAt,
+      reportCount: 2,
+      receivedVoteCount: 2,
+      votesReceived: 4,
+      _count: { listings: 2, pcListings: 2, votes: 0, comments: 1, submittedGames: 1 },
+    })
+    await expect(mobilePreferences(voter).currentProfile()).resolves.toMatchObject({
+      reportCount: 0,
+      receivedVoteCount: 0,
+      votesReceived: 0,
+      _count: { votes: 2 },
+    })
+  })
+
+  it('returns null when the account is gone', async () => {
+    const user = await fixtures.createUser()
+    const deleted = { ...user, id: crypto.randomUUID() }
+    await expect(mobilePreferences(deleted).currentProfile()).resolves.toBeNull()
   })
 })
