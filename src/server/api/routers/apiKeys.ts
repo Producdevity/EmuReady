@@ -55,15 +55,13 @@ export const apiKeysRouter = createTRPCRouter({
       ),
     ),
 
-  listMine: developerProcedure
-    .input(DeveloperListApiKeysSchema.optional())
-    .query(async ({ ctx, input }) => {
-      const { keys, pagination } = await createApiAccessService(ctx.prisma).list({
-        ...input,
-        userId: ctx.session.user.id,
-      })
-      return { keys: keys.map(mapApiKey), pagination }
-    }),
+  listMine: developerProcedure.input(DeveloperListApiKeysSchema).query(async ({ ctx, input }) => {
+    const { keys, pagination } = await createApiAccessService(ctx.prisma).list({
+      ...input,
+      userId: ctx.session.user.id,
+    })
+    return { keys: keys.map(mapApiKey), pagination }
+  }),
 
   rotate: developerProcedure
     .input(RotateApiKeySchema)
@@ -117,8 +115,8 @@ export const apiKeysRouter = createTRPCRouter({
     .query(({ ctx, input }) => createApiAccessService(ctx.prisma).getUsageSeries(input)),
 
   adminSystemKeys: superAdminProcedure.query(async ({ ctx }) => {
-    const { keys } = await createApiAccessService(ctx.prisma).list({ includeRevoked: true })
-    return keys.filter((key) => key.isSystemKey).map(mapApiKey)
+    const keys = await createApiAccessService(ctx.prisma).listSystemKeys()
+    return keys.map(mapApiKey)
   }),
 
   myStats: developerProcedure.query(({ ctx }) =>

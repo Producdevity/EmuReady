@@ -86,7 +86,7 @@ describe('GpuService', () => {
       },
     })
 
-    const result = await service.list({ page: 1, limit: PAGINATION.DEFAULT_LIMIT })
+    const result = await service.list({ page: 1, offset: 0, limit: PAGINATION.DEFAULT_LIMIT })
 
     expect(result.gpus).toEqual([
       {

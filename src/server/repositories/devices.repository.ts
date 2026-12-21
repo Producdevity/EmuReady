@@ -1,6 +1,6 @@
 import { startOfMonth, subDays } from 'date-fns'
 import { LRUCache } from 'lru-cache'
-import { CACHE_DURATIONS, HOME_PAGE_LIMITS, LOOKUP_PAGINATION } from '@/data/constants'
+import { CACHE_DURATIONS, HOME_PAGE_LIMITS } from '@/data/constants'
 import { ResourceError } from '@/lib/errors'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma, ApprovalStatus } from '@orm/client'
@@ -39,9 +39,6 @@ const SOC_SELECTION = {
     createdAt: true,
   },
 } satisfies Prisma.DeviceInclude['soc']
-
-type DeviceFilters = NonNullable<GetDevicesInput>
-type DeviceOptionFilters = NonNullable<GetDeviceOptionsInput>
 
 export class DevicesRepository extends BaseRepository {
   static readonly includes = {
@@ -169,7 +166,9 @@ export class DevicesRepository extends BaseRepository {
     await this.handleDatabaseOperation(() => this.prisma.device.delete({ where: { id } }), 'Device')
   }
 
-  private buildWhere(input: DeviceFilters | DeviceOptionFilters = {}): Prisma.DeviceWhereInput {
+  private buildWhere(
+    input: Pick<GetDevicesInput, 'brandId' | 'socId' | 'search'>,
+  ): Prisma.DeviceWhereInput {
     const where: Prisma.DeviceWhereInput = {}
 
     if (input.brandId) where.brandId = input.brandId
@@ -190,7 +189,7 @@ export class DevicesRepository extends BaseRepository {
     return where
   }
 
-  private buildOrderBy(input: DeviceFilters = {}): Prisma.DeviceOrderByWithRelationInput[] {
+  private buildOrderBy(input: GetDevicesInput): Prisma.DeviceOrderByWithRelationInput[] {
     const direction = input.sortDirection ?? this.sortOrder
 
     switch (input.sortField) {
@@ -206,7 +205,7 @@ export class DevicesRepository extends BaseRepository {
     }
   }
 
-  async list(input: DeviceFilters = {}): Promise<{
+  async list(input: GetDevicesInput): Promise<{
     devices: Prisma.DeviceGetPayload<{ include: typeof DevicesRepository.includes.withCounts }>[]
     pagination: PaginationResult
   }> {
@@ -229,12 +228,11 @@ export class DevicesRepository extends BaseRepository {
     return { devices, pagination: paginationResult(total, pagination) }
   }
 
-  async options(input: DeviceOptionFilters = {}): Promise<{
+  async options(input: GetDeviceOptionsInput): Promise<{
     devices: Prisma.DeviceGetPayload<{ select: typeof DevicesRepository.selects.option }>[]
     hasMore: boolean
   }> {
-    const limit = input.limit ?? LOOKUP_PAGINATION.DEFAULT_LIMIT
-    const offset = input.offset ?? 0
+    const { limit, offset } = input
     const devices = await this.prisma.device.findMany({
       where: this.buildWhere(input),
       select: DevicesRepository.selects.option,
@@ -293,7 +291,7 @@ export class DevicesRepository extends BaseRepository {
     })
   }
 
-  async listMobile(filters: DeviceFilters = {}): Promise<{
+  async listMobile(filters: Pick<GetDevicesInput, 'brandId' | 'search' | 'limit'>): Promise<{
     devices: {
       id: string
       modelName: string
@@ -303,7 +301,7 @@ export class DevicesRepository extends BaseRepository {
     }[]
     pagination: PaginationResult
   }> {
-    const pagination = resolvePagination({ page: filters.page, limit: filters.limit })
+    const pagination = resolvePagination(filters)
 
     const where = this.buildWhere(filters)
 

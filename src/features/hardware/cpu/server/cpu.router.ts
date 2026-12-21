@@ -21,12 +21,12 @@ export const cpuRouter = createTRPCRouter({
   get: publicProcedure
     .input(GetCpusSchema)
     .output(CpuListResponseSchema)
-    .query(async ({ ctx, input }) => createCpuService(ctx.prisma).list(input ?? {})),
+    .query(async ({ ctx, input }) => createCpuService(ctx.prisma).list(input)),
 
   options: publicProcedure
     .input(GetCpuOptionsSchema)
     .output(CpuOptionsResponseSchema)
-    .query(async ({ ctx, input }) => createCpuService(ctx.prisma).options(input ?? {})),
+    .query(async ({ ctx, input }) => createCpuService(ctx.prisma).options(input)),
 
   byId: publicProcedure
     .input(GetCpuByIdSchema)

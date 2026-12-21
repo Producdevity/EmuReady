@@ -39,7 +39,7 @@ export class SystemsRepository extends BaseRepository {
   } as const
 
   async list(
-    filters: GetSystemsInput = {},
+    filters: GetSystemsInput,
   ): Promise<Prisma.SystemGetPayload<{ include: typeof SystemsRepository.includes.withCounts }>[]> {
     const sortDirection = filters.sortDirection ?? this.sortOrder
     const sortField = filters.sortField ?? 'name'
@@ -123,21 +123,6 @@ export class SystemsRepository extends BaseRepository {
     }
 
     await this.handleDatabaseOperation(() => this.prisma.system.delete({ where: { id } }), 'System')
-  }
-
-  async count(filters: GetSystemsInput = {}): Promise<number> {
-    const { search } = filters
-
-    const where: Prisma.SystemWhereInput = {
-      ...(search && {
-        OR: [
-          { name: { contains: search, mode: this.mode } },
-          { key: { contains: search, mode: this.mode } },
-        ],
-      }),
-    }
-
-    return this.prisma.system.count({ where })
   }
 
   async byKey(key: string): Promise<System | null> {

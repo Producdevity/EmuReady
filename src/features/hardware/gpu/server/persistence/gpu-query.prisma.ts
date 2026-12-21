@@ -1,4 +1,3 @@
-import { LOOKUP_PAGINATION } from '@/data/constants'
 import { resolvePagination, type ResolvedPagination } from '@/server/utils/pagination'
 import { Prisma } from '@orm/client'
 import type {
@@ -9,8 +8,6 @@ import type {
   MobilePcListingGpusInput,
 } from '../../shared/gpu.types'
 
-type GpuOptionsFilters = NonNullable<GetGpuOptionsInput>
-type MobilePcListingGpuFilters = MobilePcListingGpusInput
 type GpuOrderByFactory = (direction: Prisma.SortOrder) => Prisma.GpuOrderByWithRelationInput[]
 
 const GPU_QUERY_MODE = Prisma.QueryMode.insensitive
@@ -46,38 +43,38 @@ export type GpuModelNameConflictQuery = {
   excludeId?: string
 }
 
-export function buildGpuListQuery(filters: GetGpusInput = {}): GpuListQuery {
+export function buildGpuListQuery(filters: GetGpusInput): GpuListQuery {
   return {
-    where: buildGpuWhere(filters?.search, filters?.brandId),
-    orderBy: buildGpuOrderBy(filters?.sortField, filters?.sortDirection),
+    where: buildGpuWhere(filters.search, filters.brandId),
+    orderBy: buildGpuOrderBy(filters.sortField, filters.sortDirection),
     pagination: resolvePagination(filters),
   }
 }
 
-export function buildGpuOptionsQuery(filters: GpuOptionsFilters = {}): GpuOptionsQuery {
+export function buildGpuOptionsQuery(filters: GetGpuOptionsInput): GpuOptionsQuery {
   return {
     where: buildGpuWhere(filters.search, filters.brandId),
     orderBy: defaultGpuOrderBy(),
-    limit: filters.limit ?? LOOKUP_PAGINATION.DEFAULT_LIMIT,
-    offset: filters.offset ?? 0,
+    limit: filters.limit,
+    offset: filters.offset,
   }
 }
 
-export function buildMobileGpuListQuery(filters: MobileGetGpusInput = {}): GpuListQuery {
+export function buildMobileGpuListQuery(filters: MobileGetGpusInput): GpuListQuery {
   return {
-    where: buildMobileGpuCatalogCompatibilityWhere(filters?.search, filters?.brandId),
-    orderBy: buildGpuOrderBy(filters?.sortField, filters?.sortDirection),
+    where: buildMobileGpuCatalogCompatibilityWhere(filters.search, filters.brandId),
+    orderBy: buildGpuOrderBy(filters.sortField, filters.sortDirection),
     pagination: resolvePagination(filters),
   }
 }
 
 export function buildMobilePcListingGpuQuery(
-  filters: MobilePcListingGpuFilters,
+  filters: MobilePcListingGpusInput,
 ): MobilePcListingGpuQuery {
   return {
     where: buildMobilePcListingGpuWhere(filters.search, filters.brandId),
     orderBy: { modelName: GPU_DEFAULT_SORT },
-    limit: filters.limit ?? LOOKUP_PAGINATION.DEFAULT_LIMIT,
+    limit: filters.limit,
   }
 }
 

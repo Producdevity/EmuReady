@@ -6,16 +6,14 @@ import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { socSearchOrderBy, socSearchWhere } from './persistence/soc-search.prisma'
 import { SocSearchRepository } from './soc-search.repository'
 
-const DEFAULT_LIMIT = 20
-
 export class SocSearchService {
   constructor(private readonly repository: SocSearchRepository) {}
 
   async list(input: z.output<typeof GetSoCsSchema>) {
-    const pagination = resolvePagination(input, DEFAULT_LIMIT)
+    const pagination = resolvePagination(input)
     const { socs, total } = await this.repository.search({
-      where: socSearchWhere(input?.search),
-      orderBy: socSearchOrderBy(input?.sortField, input?.sortDirection),
+      where: socSearchWhere(input.search),
+      orderBy: socSearchOrderBy(input.sortField, input.sortDirection),
       pagination,
     })
 

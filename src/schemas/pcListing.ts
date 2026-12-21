@@ -54,7 +54,7 @@ export const GetPendingPcListingsSchema = z
   .object({
     search: z.string().optional(),
     page: z.number().int().positive().default(1),
-    limit: z.number().int().positive().default(20),
+    limit: z.number().int().positive().default(PAGINATION.DEFAULT_LIMIT),
     sortField: z
       .enum([
         'game.title',
@@ -69,21 +69,13 @@ export const GetPendingPcListingsSchema = z
     sortDirection: SortDirectionSchema.optional(),
     riskFilter: ReviewRiskFilterSchema.default(REVIEW_RISK_FILTERS.ALL),
   })
-  .superRefine((input, context) =>
-    refinePaginationOffset(
-      input.riskFilter === REVIEW_RISK_FILTERS.RISKY
-        ? { offset: (input.page - 1) * input.limit }
-        : input,
-      context,
-      ['page'],
-    ),
-  )
-  .optional()
+  .superRefine(refinePaginationOffset)
+  .prefault({})
 
 export const GetProcessedPcSchema = z
   .object({
     page: z.number().int().positive().default(1),
-    limit: z.number().int().positive().default(10),
+    limit: z.number().int().positive().default(PAGINATION.PUBLIC_DEFAULT_LIMIT),
     filterStatus: z.enum(ApprovalStatus).nullable().optional(),
     search: z.string().nullable().optional(),
     sortField: z
@@ -102,9 +94,7 @@ export const GetProcessedPcSchema = z
       .optional(),
     sortDirection: SortDirectionSchema.nullable().optional(),
   })
-  .superRefine((input, context) =>
-    refinePaginationOffset({ offset: (input.page - 1) * input.limit }, context, ['page']),
-  )
+  .superRefine(refinePaginationOffset)
 
 export const OverridePcApprovalStatusSchema = z.object({
   pcListingId: z.uuid(),

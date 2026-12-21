@@ -16,24 +16,8 @@ export class PerformanceScalesRepository extends BaseRepository {
     } satisfies Prisma.PerformanceScaleInclude,
   } as const
 
-  async list(filters: GetPerformanceScalesInput = {}): Promise<PerformanceScale[]> {
-    const { search, sortField = 'rank', sortDirection } = filters
-
-    const where: Prisma.PerformanceScaleWhereInput = {
-      ...(search && {
-        OR: [
-          { label: { contains: search, mode: this.mode } },
-          { description: { contains: search, mode: this.mode } },
-        ],
-      }),
-    }
-
-    const orderBy: Prisma.PerformanceScaleOrderByWithRelationInput =
-      sortField === 'label'
-        ? { label: sortDirection || this.sortOrder }
-        : { rank: sortDirection || this.sortOrder }
-
-    return this.prisma.performanceScale.findMany({ where, orderBy })
+  async list(filters: GetPerformanceScalesInput): Promise<PerformanceScale[]> {
+    return this.prisma.performanceScale.findMany(this.listQuery(filters))
   }
 
   async byId(id: string): Promise<PerformanceScale | null> {
@@ -146,21 +130,6 @@ export class PerformanceScalesRepository extends BaseRepository {
     )
   }
 
-  async count(filters: GetPerformanceScalesInput = {}): Promise<number> {
-    const { search } = filters
-
-    const where: Prisma.PerformanceScaleWhereInput = {
-      ...(search && {
-        OR: [
-          { label: { contains: search, mode: this.mode } },
-          { description: { contains: search, mode: this.mode } },
-        ],
-      }),
-    }
-
-    return this.prisma.performanceScale.count({ where })
-  }
-
   async existsByRank(rank: number, excludeId?: number): Promise<boolean> {
     const scale = await this.prisma.performanceScale.findFirst({
       where: { rank, ...(excludeId && { id: { not: excludeId } }) },
@@ -178,32 +147,31 @@ export class PerformanceScalesRepository extends BaseRepository {
     return !!scale
   }
 
-  async listWithCounts(filters: GetPerformanceScalesInput = {}): Promise<
+  async listWithCounts(filters: GetPerformanceScalesInput): Promise<
     Prisma.PerformanceScaleGetPayload<{
       include: typeof PerformanceScalesRepository.includes.withCounts
     }>[]
   > {
-    const { search, sortField = 'rank', sortDirection } = filters
-
-    const where: Prisma.PerformanceScaleWhereInput = {
-      ...(search && {
-        OR: [
-          { label: { contains: search, mode: this.mode } },
-          { description: { contains: search, mode: this.mode } },
-        ],
-      }),
-    }
-
-    const orderBy: Prisma.PerformanceScaleOrderByWithRelationInput =
-      sortField === 'label'
-        ? { label: sortDirection || this.sortOrder }
-        : { rank: sortDirection || this.sortOrder }
-
     return this.prisma.performanceScale.findMany({
-      where,
+      ...this.listQuery(filters),
       include: PerformanceScalesRepository.includes.withCounts,
-      orderBy,
     })
+  }
+
+  private listQuery({ search, sortField, sortDirection }: GetPerformanceScalesInput) {
+    const direction = sortDirection ?? this.sortOrder
+
+    return {
+      where: search
+        ? {
+            OR: [
+              { label: { contains: search, mode: this.mode } },
+              { description: { contains: search, mode: this.mode } },
+            ],
+          }
+        : {},
+      orderBy: sortField === 'label' ? { label: direction } : { rank: direction },
+    } satisfies Prisma.PerformanceScaleFindManyArgs
   }
 
   async getNextRank(): Promise<number> {

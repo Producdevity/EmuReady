@@ -82,14 +82,22 @@ describe('entitlement admin queries', () => {
     const pageTwo = await repository.listForAdmin({ ...query, page: 2, limit: 1 })
     expect(pageTwo.pagination.total).toBe(2)
     expect(pageTwo.items.map((entitlement) => entitlement.id)).toEqual([first.id])
+  })
 
-    const byUserEmail = await repository.listForAdmin({
-      ...query,
-      source: EntitlementSource.PLAY,
-      sortField: 'userEmail',
-      sortDirection: 'asc',
-    })
-    expect(byUserEmail.pagination.total).toBe(2)
+  it('sorts the admin list by the email of the owning user', async () => {
+    const name = `${prefix}-by-email`
+    const later = await fixtures.createUser({ name, email: `${prefix}-z@example.invalid` })
+    const earlier = await fixtures.createUser({ name, email: `${prefix}-a@example.invalid` })
+    for (const user of [later, earlier]) {
+      await db.entitlement.create({ data: { userId: user.id, source: EntitlementSource.PLAY } })
+    }
+    const query = { search: name, sortField: 'userEmail', page: 1, limit: 10 } as const
+
+    const ascending = await repository.listForAdmin({ ...query, sortDirection: 'asc' })
+    const descending = await repository.listForAdmin({ ...query, sortDirection: 'desc' })
+
+    expect(ascending.items.map((item) => item.user.id)).toEqual([earlier.id, later.id])
+    expect(descending.items.map((item) => item.user.id)).toEqual([later.id, earlier.id])
   })
 
   it('counts entitlements by status and source', async () => {

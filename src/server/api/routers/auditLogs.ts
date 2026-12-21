@@ -6,25 +6,13 @@ import { PERMISSIONS } from '@/utils/permission-system'
 export const auditLogsRouter = createTRPCRouter({
   get: permissionProcedure(PERMISSIONS.VIEW_LOGS)
     .input(GetAuditLogsSchema)
-    .query(async ({ ctx, input }) => {
-      const repository = new AuditLogsRepository(ctx.prisma)
-      return await repository.list({
-        ...input,
-        sortField: input?.sortField ?? 'createdAt',
-        sortDirection: input?.sortDirection ?? 'desc',
-      })
-    }),
+    .query(({ ctx, input }) => new AuditLogsRepository(ctx.prisma).list(input)),
 
   stats: permissionProcedure(PERMISSIONS.VIEW_LOGS).query(async ({ ctx }) => {
-    const repository = new AuditLogsRepository(ctx.prisma)
-    const summary = await repository.stats()
-    return { summary }
+    return { summary: await new AuditLogsRepository(ctx.prisma).stats() }
   }),
 
   byId: permissionProcedure(PERMISSIONS.VIEW_LOGS)
     .input(GetAuditLogByIdSchema)
-    .query(async ({ ctx, input }) => {
-      const repository = new AuditLogsRepository(ctx.prisma)
-      return await repository.byId(input.id)
-    }),
+    .query(({ ctx, input }) => new AuditLogsRepository(ctx.prisma).byId(input.id)),
 })

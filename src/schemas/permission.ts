@@ -88,7 +88,7 @@ export const GetPermissionMatrixSchema = z
   .object({
     includeSystemPermissions: z.boolean().default(true),
   })
-  .optional()
+  .prefault({})
 
 export const GetPermissionLogByIdSchema = z.object({
   id: z.uuid(),

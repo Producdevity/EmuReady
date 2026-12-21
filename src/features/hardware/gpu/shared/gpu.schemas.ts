@@ -19,7 +19,7 @@ export const GetGpusSchema = z
   })
   .extend(PaginationInputSchema.shape)
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const GetGpuOptionsSchema = z
   .object({
@@ -27,7 +27,7 @@ export const GetGpuOptionsSchema = z
     brandId: z.uuid().optional(),
   })
   .extend(LookupPaginationInputSchema.shape)
-  .optional()
+  .prefault({})
 
 // Mobile/public compatibility contract for the existing GPU catalog route.
 export const MobileGetGpusSchema = z
@@ -41,7 +41,7 @@ export const MobileGetGpusSchema = z
     sortDirection: SortDirectionSchema.optional(),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const MobilePcListingGpusSchema = z.object({
   search: z.string().optional(),

@@ -44,18 +44,7 @@ export const emulatorsRouter = createTRPCRouter({
   get: publicProcedure
     .input(GetEmulatorsSchema)
     .output(EmulatorsOutputSchema)
-    .query(async ({ ctx, input }) => {
-      return new EmulatorsRepository(ctx.prisma).list({
-        search: input?.search,
-        systemId: input?.systemId,
-        hasPcReports: input?.hasPcReports,
-        limit: input?.limit,
-        offset: input?.offset,
-        page: input?.page,
-        sortField: input?.sortField,
-        sortDirection: input?.sortDirection,
-      })
-    }),
+    .query(({ ctx, input }) => new EmulatorsRepository(ctx.prisma).list(input)),
 
   byId: publicProcedure
     .input(GetEmulatorByIdSchema)
@@ -71,14 +60,14 @@ export const emulatorsRouter = createTRPCRouter({
     .output(EmulatorsOutputSchema)
     .query(async ({ ctx, input }) => {
       return new EmulatorsRepository(ctx.prisma).list({
-        search: input?.search,
-        systemId: input?.systemId,
+        search: input.search,
+        systemId: input.systemId,
         searchNameOnly: true,
-        limit: input?.limit,
-        offset: input?.offset,
-        page: input?.page,
-        sortField: input?.sortField && input.sortDirection ? input.sortField : undefined,
-        sortDirection: input?.sortDirection,
+        limit: input.limit,
+        offset: input.offset,
+        page: input.page,
+        sortField: input.sortDirection ? input.sortField : undefined,
+        sortDirection: input.sortDirection,
         verifiedDeveloperId:
           ctx.session.user.role === Role.DEVELOPER ? ctx.session.user.id : undefined,
       })

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PAGINATION } from '@/data/constants'
 import {
   MobileNotificationPreferenceTypeSchema,
   NotificationIdSchema,
@@ -349,7 +350,7 @@ export const GetListingsSchema = z
       .describe('Search listings by game name'),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
   .describe('Get listings with optional filters and pagination')
 
 export type GetListingsInput = z.infer<typeof GetListingsSchema>
@@ -368,7 +369,7 @@ export const GetGamesSchema = z
     limit: z.number().int().min(1).max(50).default(20),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const GameMobileSchema = z.object({
   id: z.string(),
@@ -417,7 +418,7 @@ export const GetDevicesSchema = z
       .default(50)
       .describe('Number of results to return (1-1000)'),
   })
-  .optional()
+  .prefault({})
   .describe('Get devices with optional filters')
 
 export const GetEmulatorsSchema = z.object({
@@ -450,7 +451,7 @@ export const GetNotificationsSchema = z
     unreadOnly: z.boolean().default(false).describe('Show only unread notifications'),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
   .describe('Get notifications with optional filters and pagination')
 
 export const MarkNotificationReadSchema = z.object({
@@ -534,8 +535,8 @@ export const GetListingVerificationsSchema = z.object({
 
 export const GetMyVerificationsSchema = z
   .object({
-    limit: z.number().int().min(1).max(100).optional(),
-    page: z.number().int().min(1).optional(),
+    limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
+    page: z.number().int().min(1).default(1),
   })
   .superRefine(refinePaginationOffset)
 
@@ -590,7 +591,7 @@ export const MobileAdminGetPendingListingsSchema = z
     limit: z.number().int().min(1).max(100).default(20),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const MobileAdminApproveListingSchema = z.object({
   listingId: z.uuid(),
@@ -614,7 +615,7 @@ export const MobileAdminGetPendingGamesSchema = z
     limit: z.number().int().min(1).max(100).default(20),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const MobileAdminApproveGameSchema = z.object({
   gameId: z.uuid(),
@@ -649,7 +650,7 @@ export const MobileAdminGetReportsSchema = z
     limit: z.number().int().min(1).max(100).default(20),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const MobileAdminUpdateReportStatusSchema = z.object({
   reportId: z.uuid(),
@@ -670,7 +671,7 @@ export const MobileAdminGetUserBansSchema = z
     limit: z.number().int().min(1).max(100).default(20),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const MobileAdminCreateUserBanSchema = z.object({
   userId: z.uuid(),

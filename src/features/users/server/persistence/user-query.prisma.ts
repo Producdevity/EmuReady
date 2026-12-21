@@ -145,11 +145,11 @@ export function adminUserQuery(input: z.output<typeof GetAllUsersSchema>) {
     followersCount: (direction: Prisma.SortOrder) => ({ followers: { _count: direction } }),
     followingCount: (direction: Prisma.SortOrder) => ({ following: { _count: direction } }),
   }
-  const where: Prisma.UserWhereInput = { OR: buildSearchFilter(input?.search, ['name', 'email']) }
+  const where: Prisma.UserWhereInput = { OR: buildSearchFilter(input.search, ['name', 'email']) }
   const orderBy = buildOrderBy<Prisma.UserOrderByWithRelationInput>(
     sortConfig,
-    input?.sortField,
-    input?.sortDirection,
+    input.sortField,
+    input.sortDirection,
     { createdAt: Prisma.SortOrder.desc },
   )
   return { where, orderBy }

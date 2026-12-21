@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
 import { SignedInt32Schema } from '@/schemas/common'
 
 export const AdminCreateReleaseSchema = z.object({
@@ -13,9 +14,10 @@ export const AdminCreateReleaseSchema = z.object({
 
 export const AdminListReleasesSchema = z.object({
   channel: z.enum(['stable', 'beta']).optional(),
-  limit: z.number().int().min(1).max(100).optional(),
+  limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(LOOKUP_PAGINATION.DEFAULT_LIMIT),
 })
 
+export type AdminListReleasesInput = z.output<typeof AdminListReleasesSchema>
 export type AdminCreateReleaseInput = z.infer<typeof AdminCreateReleaseSchema>
 
 export const AdminGetUploadUrlSchema = AdminCreateReleaseSchema.pick({

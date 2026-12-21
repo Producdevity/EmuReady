@@ -44,12 +44,11 @@ export const LookupPaginationInputSchema = createOffsetPaginationInputSchema({
 })
 
 export function refinePaginationOffset(
-  input: Pick<PaginationInput, 'page' | 'limit' | 'offset'>,
+  input: Pick<PaginationInput, 'page' | 'offset'> & { limit: number },
   context: Pick<z.RefinementCtx, 'addIssue'>,
   issuePath?: PropertyKey[],
 ) {
-  const limit = input.limit ?? PAGINATION.DEFAULT_LIMIT
-  const offset = input.page ? (input.page - 1) * limit : (input.offset ?? 0)
+  const offset = input.page ? (input.page - 1) * input.limit : (input.offset ?? 0)
   if (offset < 0 || !Number.isSafeInteger(offset)) {
     context.addIssue({
       code: 'custom',

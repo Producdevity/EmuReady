@@ -33,7 +33,7 @@ export const socsRouter = createTRPCRouter({
     .output(SoCsOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new SoCsRepository(ctx.prisma)
-      return repository.list(input ?? {})
+      return repository.list(input)
     }),
 
   options: publicProcedure
@@ -41,7 +41,7 @@ export const socsRouter = createTRPCRouter({
     .output(SoCOptionsOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new SoCsRepository(ctx.prisma)
-      return repository.options(input ?? {})
+      return repository.options(input)
     }),
 
   byId: publicProcedure

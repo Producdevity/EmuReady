@@ -14,9 +14,9 @@ export const mobileEmulatorsRouter = createMobileTRPCRouter({
       const repository = new EmulatorsRepository(ctx.prisma)
       const { emulators } = await repository.list(
         {
-          search: input?.search,
-          systemId: input?.systemId ?? null,
-          limit: input?.limit,
+          search: input.search,
+          systemId: input.systemId,
+          limit: input.limit,
           sortField: 'listingCount',
           sortDirection: 'desc',
         },

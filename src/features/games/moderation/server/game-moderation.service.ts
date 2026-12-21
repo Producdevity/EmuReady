@@ -30,7 +30,7 @@ export class GameModerationService {
   async reviewQueue(input: z.output<typeof MobileAdminGetPendingGamesSchema>) {
     const pagination = resolvePagination(input)
     const { games, total } = await this.repository.reviewQueue({
-      search: input?.search,
+      search: input.search,
       pagination,
     })
     return { games, pagination: paginationResult(total, pagination) }

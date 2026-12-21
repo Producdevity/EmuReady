@@ -21,10 +21,10 @@ import type {
 import type { z } from 'zod'
 
 export type GpuSortField = z.output<typeof GpuSortFieldSchema>
-export type GetGpusInput = z.input<typeof GetGpusSchema>
-export type GetGpuOptionsInput = z.input<typeof GetGpuOptionsSchema>
-export type MobileGetGpusInput = z.input<typeof MobileGetGpusSchema>
-export type MobilePcListingGpusInput = z.input<typeof MobilePcListingGpusSchema>
+export type GetGpusInput = z.output<typeof GetGpusSchema>
+export type GetGpuOptionsInput = z.output<typeof GetGpuOptionsSchema>
+export type MobileGetGpusInput = z.output<typeof MobileGetGpusSchema>
+export type MobilePcListingGpusInput = z.output<typeof MobilePcListingGpusSchema>
 export type CreateGpuInput = z.output<typeof CreateGpuSchema>
 export type UpdateGpuInput = z.output<typeof UpdateGpuSchema>
 export type DeleteGpuInput = z.output<typeof DeleteGpuSchema>

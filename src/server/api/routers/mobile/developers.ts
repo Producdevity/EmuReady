@@ -66,7 +66,7 @@ export const mobileDevelopersRouter = createMobileTRPCRouter({
   getMyVerifications: mobileDeveloperProcedure
     .input(GetMyVerificationsSchema)
     .query(async ({ ctx, input }) => {
-      const pagination = resolvePagination(input, 20)
+      const pagination = resolvePagination(input)
       const { verifications, total } = await new DeveloperVerificationRepository(
         ctx.prisma,
       ).handheldVerificationsBy(ctx.session.user.id, {

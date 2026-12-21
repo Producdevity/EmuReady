@@ -1,4 +1,3 @@
-import { LOOKUP_PAGINATION } from '@/data/constants'
 import { resolvePagination, type ResolvedPagination } from '@/server/utils/pagination'
 import { Prisma } from '@orm/client'
 import type {
@@ -9,8 +8,6 @@ import type {
   MobilePcListingCpusInput,
 } from '../../shared/cpu.types'
 
-type CpuOptionsFilters = NonNullable<GetCpuOptionsInput>
-type MobilePcListingCpuFilters = MobilePcListingCpusInput
 type CpuOrderByFactory = (direction: Prisma.SortOrder) => Prisma.CpuOrderByWithRelationInput[]
 
 const CPU_QUERY_MODE = Prisma.QueryMode.insensitive
@@ -46,38 +43,38 @@ export type CpuModelNameConflictQuery = {
   excludeId?: string
 }
 
-export function buildCpuListQuery(filters: GetCpusInput = {}): CpuListQuery {
+export function buildCpuListQuery(filters: GetCpusInput): CpuListQuery {
   return {
-    where: buildCpuWhere(filters?.search, filters?.brandId),
-    orderBy: buildCpuOrderBy(filters?.sortField, filters?.sortDirection),
+    where: buildCpuWhere(filters.search, filters.brandId),
+    orderBy: buildCpuOrderBy(filters.sortField, filters.sortDirection),
     pagination: resolvePagination(filters),
   }
 }
 
-export function buildCpuOptionsQuery(filters: CpuOptionsFilters = {}): CpuOptionsQuery {
+export function buildCpuOptionsQuery(filters: GetCpuOptionsInput): CpuOptionsQuery {
   return {
     where: buildCpuWhere(filters.search, filters.brandId),
     orderBy: defaultCpuOrderBy(),
-    limit: filters.limit ?? LOOKUP_PAGINATION.DEFAULT_LIMIT,
-    offset: filters.offset ?? 0,
+    limit: filters.limit,
+    offset: filters.offset,
   }
 }
 
-export function buildMobileCpuListQuery(filters: MobileGetCpusInput = {}): CpuListQuery {
+export function buildMobileCpuListQuery(filters: MobileGetCpusInput): CpuListQuery {
   return {
-    where: buildMobileCpuCatalogCompatibilityWhere(filters?.search, filters?.brandId),
-    orderBy: buildCpuOrderBy(filters?.sortField, filters?.sortDirection),
+    where: buildMobileCpuCatalogCompatibilityWhere(filters.search, filters.brandId),
+    orderBy: buildCpuOrderBy(filters.sortField, filters.sortDirection),
     pagination: resolvePagination(filters),
   }
 }
 
 export function buildMobilePcListingCpuQuery(
-  filters: MobilePcListingCpuFilters,
+  filters: MobilePcListingCpusInput,
 ): MobilePcListingCpuQuery {
   return {
     where: buildMobilePcListingCpuWhere(filters.search, filters.brandId),
     orderBy: { modelName: CPU_DEFAULT_SORT },
-    limit: filters.limit ?? LOOKUP_PAGINATION.DEFAULT_LIMIT,
+    limit: filters.limit,
   }
 }
 

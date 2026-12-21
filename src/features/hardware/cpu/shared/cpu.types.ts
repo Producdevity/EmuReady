@@ -21,10 +21,10 @@ import type {
 import type { z } from 'zod'
 
 export type CpuSortField = z.output<typeof CpuSortFieldSchema>
-export type GetCpusInput = z.input<typeof GetCpusSchema>
-export type GetCpuOptionsInput = z.input<typeof GetCpuOptionsSchema>
-export type MobileGetCpusInput = z.input<typeof MobileGetCpusSchema>
-export type MobilePcListingCpusInput = z.input<typeof MobilePcListingCpusSchema>
+export type GetCpusInput = z.output<typeof GetCpusSchema>
+export type GetCpuOptionsInput = z.output<typeof GetCpuOptionsSchema>
+export type MobileGetCpusInput = z.output<typeof MobileGetCpusSchema>
+export type MobilePcListingCpusInput = z.output<typeof MobilePcListingCpusSchema>
 export type CreateCpuInput = z.output<typeof CreateCpuSchema>
 export type UpdateCpuInput = z.output<typeof UpdateCpuSchema>
 export type DeleteCpuInput = z.output<typeof DeleteCpuSchema>

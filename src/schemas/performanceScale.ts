@@ -9,7 +9,7 @@ export const GetPerformanceScalesSchema = z
     sortField: PerformanceScaleSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })
-  .optional()
+  .prefault({})
 
 export const GetPerformanceScaleByIdSchema = z.object({ id: SignedInt32Schema })
 
@@ -58,6 +58,6 @@ export const MobilePerformanceScalesOutputSchema = z.array(
   PerformanceScaleOutputSchema.pick({ id: true, label: true, rank: true }),
 )
 
-export type GetPerformanceScalesInput = z.input<typeof GetPerformanceScalesSchema>
+export type GetPerformanceScalesInput = z.output<typeof GetPerformanceScalesSchema>
 export type CreatePerformanceScaleInput = z.infer<typeof CreatePerformanceScaleSchema>
 export type UpdatePerformanceScaleInput = z.infer<typeof UpdatePerformanceScaleSchema>

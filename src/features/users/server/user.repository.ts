@@ -320,9 +320,9 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
   }
 
   async listAdmin(input: z.output<typeof GetAllUsersSchema>) {
-    const pagination = resolvePagination(input, 20)
+    const pagination = resolvePagination(input)
     const query = adminUserQuery(input)
-    const metric = input?.sortField ? ACTIVITY_SORT_METRICS[input.sortField] : undefined
+    const metric = input.sortField ? ACTIVITY_SORT_METRICS[input.sortField] : undefined
     const [records, total] = await Promise.all([
       metric
         ? this.adminUsersByActivityCount(input, metric, pagination)
@@ -354,9 +354,9 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
   ) {
     const page = await this.prisma.$queryRawTyped(
       getAdminUserIdsByActivityCount(
-        adminUserSearchPatterns(input?.search),
+        adminUserSearchPatterns(input.search),
         metric,
-        input?.sortDirection ?? Prisma.SortOrder.desc,
+        input.sortDirection ?? Prisma.SortOrder.desc,
         pagination.skip,
         pagination.take,
       ),

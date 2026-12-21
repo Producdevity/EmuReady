@@ -65,7 +65,7 @@ export class UserBansRepository extends PrismaWriteRepository<WriteContext> {
 
   async list(input: z.output<typeof GetUserBansSchema>) {
     const pagination = resolvePagination(input)
-    const where = userBansWhere({ search: input?.search, isActive: input?.isActive })
+    const where = userBansWhere(input)
 
     const [bans, total] = await Promise.all([
       this.prisma.userBan.findMany({
@@ -73,7 +73,7 @@ export class UserBansRepository extends PrismaWriteRepository<WriteContext> {
         skip: pagination.skip,
         take: pagination.take,
         orderBy: {
-          [input?.sortField ?? 'createdAt']: input?.sortDirection ?? Prisma.SortOrder.desc,
+          [input.sortField ?? 'createdAt']: input.sortDirection ?? Prisma.SortOrder.desc,
         },
         include: USER_BAN_DETAILS_INCLUDE,
       }),

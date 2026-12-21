@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/errors'
 import { Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
+import type { AdminListReleasesInput } from '@/schemas/releasesAdmin'
 
 export class ReleasesRepository extends BaseRepository {
   static readonly includes = {
@@ -60,11 +61,11 @@ export class ReleasesRepository extends BaseRepository {
     })
   }
 
-  async list(params?: { channel?: string; limit?: number }) {
+  async list(input: AdminListReleasesInput) {
     return this.prisma.release.findMany({
-      where: params?.channel ? { channel: params.channel } : undefined,
+      where: { channel: input.channel },
       orderBy: [{ versionCode: Prisma.SortOrder.desc }, { createdAt: Prisma.SortOrder.desc }],
-      take: params?.limit ?? 50,
+      take: input.limit,
       include: ReleasesRepository.includes.minimal,
     })
   }

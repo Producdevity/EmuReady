@@ -25,7 +25,7 @@ export interface GameFilters {
   status?: ApprovalStatus | null
   submittedBy?: string | null
   listingFilter?: 'all' | 'withListings' | 'noListings' | null
-  limit?: number | null
+  limit: number
   offset?: number | null
   page?: number | null
   sortField?: string | null
@@ -161,7 +161,7 @@ export class GamesRepository extends BaseRepository {
     } satisfies Prisma.GameSelect,
   } as const
 
-  async list(filters: GameFilters = {}): Promise<{
+  async list(filters: GameFilters): Promise<{
     games: (
       | Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.withSubmitter }>
       | Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.withCounts }>
@@ -192,7 +192,7 @@ export class GamesRepository extends BaseRepository {
     return { games, pagination: paginationResult(total, pagination) }
   }
 
-  async listMobile(filters: GameFilters = {}): Promise<{
+  async listMobile(filters: GameFilters): Promise<{
     games: Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]
     pagination: PaginationResult
   }> {

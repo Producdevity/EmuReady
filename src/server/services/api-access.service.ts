@@ -103,8 +103,12 @@ class ApiAccessService {
     return this.apiKeys.updateQuotas(input)
   }
 
-  async list(keysFilters: ListApiKeysInput = {}) {
-    return this.apiKeys.list(keysFilters)
+  async list(input: ListApiKeysInput) {
+    return this.apiKeys.list(input)
+  }
+
+  async listSystemKeys() {
+    return this.apiKeys.listSystemKeys()
   }
 
   async getOwnUsageSeries(actor: RoleHolder, input: GetApiKeyUsageInput) {

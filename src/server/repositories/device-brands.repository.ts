@@ -17,12 +17,13 @@ export class DeviceBrandsRepository extends BaseRepository {
       },
     } satisfies Prisma.DeviceBrandInclude,
   } as const
+
   async list(
-    filters: GetDeviceBrandsInput = {},
+    filters: GetDeviceBrandsInput,
   ): Promise<
     Prisma.DeviceBrandGetPayload<{ include: typeof DeviceBrandsRepository.includes.withCounts }>[]
   > {
-    const { limit = 50, sortField = 'name', sortDirection } = filters
+    const { limit, sortField = 'name', sortDirection } = filters
     const where = this.buildWhereClause(filters)
 
     const orderBy: Prisma.DeviceBrandOrderByWithRelationInput =
@@ -93,13 +94,7 @@ export class DeviceBrandsRepository extends BaseRepository {
     )
   }
 
-  async count(filters: GetDeviceBrandsInput = {}): Promise<number> {
-    const where = this.buildWhereClause(filters)
-
-    return this.prisma.deviceBrand.count({ where })
-  }
-
-  private buildWhereClause(filters: GetDeviceBrandsInput = {}): Prisma.DeviceBrandWhereInput {
+  private buildWhereClause(filters: GetDeviceBrandsInput): Prisma.DeviceBrandWhereInput {
     return {
       ...(filters.search && {
         name: { contains: filters.search, mode: this.mode },

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { AuditAction, AuditEntityType } from '@orm'
@@ -12,14 +13,19 @@ export const GetAuditLogsSchema = z
     entityType: z.enum(AuditEntityType).optional(),
     actorId: z.uuid().optional(),
     targetUserId: z.uuid().optional(),
-    sortField: AuditLogSortField.optional(),
-    sortDirection: SortDirectionSchema.optional(),
+    sortField: AuditLogSortField.default('createdAt'),
+    sortDirection: SortDirectionSchema.default('desc'),
     page: z.number().int().min(1).default(1),
-    limit: z.number().int().min(1).max(100).default(50),
+    limit: z
+      .number()
+      .int()
+      .min(1)
+      .max(PAGINATION.MAX_LIMIT)
+      .default(LOOKUP_PAGINATION.DEFAULT_LIMIT),
     dateFrom: z.iso.datetime().optional(),
     dateTo: z.iso.datetime().optional(),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const GetAuditLogByIdSchema = z.object({ id: z.uuid() })

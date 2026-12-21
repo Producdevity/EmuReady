@@ -24,12 +24,10 @@ export const mobileNotificationsRouter = createMobileTRPCRouter({
     .input(GetNotificationsSchema)
     .output(MobileNotificationPageSchema)
     .query(async ({ ctx, input }) => {
-      const page = input?.page ?? 1
-      const limit = input?.limit ?? 20
       const result = await createNotificationInboxService(ctx.prisma).list(ctx.session.user.id, {
-        page,
-        limit,
-        isRead: input?.unreadOnly ? false : undefined,
+        page: input.page,
+        limit: input.limit,
+        isRead: input.unreadOnly ? false : undefined,
       })
       return {
         notifications: result.notifications.map((notification) => ({

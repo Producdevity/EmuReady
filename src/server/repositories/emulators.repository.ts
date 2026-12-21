@@ -8,7 +8,7 @@ import type { PaginationResult } from '@/schemas/pagination'
 
 export interface EmulatorFilters {
   search?: string | null
-  limit?: number | null
+  limit: number
   offset?: number | null
   page?: number | null
   sortField?: string | null
@@ -126,13 +126,13 @@ export class EmulatorsRepository extends BaseRepository {
     } satisfies Prisma.EmulatorSelect,
   } as const
 
-  list(filters?: EmulatorFilters): EmulatorListResponse<DetailedEmulatorListItem>
+  list(filters: EmulatorFilters): EmulatorListResponse<DetailedEmulatorListItem>
   list(
-    filters: EmulatorFilters | undefined,
+    filters: EmulatorFilters,
     options: { minimal: true },
   ): EmulatorListResponse<MinimalEmulatorListItem>
   async list(
-    filters: EmulatorFilters = {},
+    filters: EmulatorFilters,
     options?: { minimal?: boolean },
   ): Promise<{
     emulators: DetailedEmulatorListItem[] | MinimalEmulatorListItem[]

@@ -18,7 +18,7 @@ export const GetEmulatorsSchema = z
     sortDirection: SortDirectionSchema.optional(),
   })
   .superRefine(refinePaginationOffset)
-  .optional()
+  .prefault({})
 
 export const GetEmulatorByIdSchema = z.object({ id: z.uuid() })
 

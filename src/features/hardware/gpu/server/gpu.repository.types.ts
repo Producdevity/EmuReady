@@ -1,4 +1,4 @@
-import type { GetGpuOptionsInput, UpdateGpuInput } from '../shared/gpu.types'
+import type { UpdateGpuInput } from '../shared/gpu.types'
 import type {
   GpuDetailRecord,
   GpuMobileListRecord,
@@ -33,7 +33,6 @@ export type GpuMobilePcListingResult = {
   gpus: GpuMobilePcListingRecord[]
 }
 
-export type GpuOptionsFilters = NonNullable<GetGpuOptionsInput>
 export type UpdateGpuData = Omit<UpdateGpuInput, 'id'>
 
 export type GpuModelNameConflictInput = {

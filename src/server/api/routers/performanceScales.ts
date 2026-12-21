@@ -33,7 +33,7 @@ export const performanceScalesRouter = createTRPCRouter({
     .output(PerformanceScalesOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new PerformanceScalesRepository(ctx.prisma)
-      return repository.list(input ?? {})
+      return repository.list(input)
     }),
 
   getWithCounts: publicProcedure
@@ -41,7 +41,7 @@ export const performanceScalesRouter = createTRPCRouter({
     .output(PerformanceScalesWithCountsOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new PerformanceScalesRepository(ctx.prisma)
-      return repository.listWithCounts(input ?? {})
+      return repository.listWithCounts(input)
     }),
 
   byId: publicProcedure

@@ -70,7 +70,7 @@ export const mobileAdminRouter = createMobileTRPCRouter({
     .output(PendingHandheldReportsPageSchema)
     .query(({ ctx, input }) =>
       createReportReviewService(ctx.prisma).pendingHandheld(
-        input && {
+        {
           search: input.search,
           page: input.page,
           limit: input.limit,
@@ -135,9 +135,9 @@ export const mobileAdminRouter = createMobileTRPCRouter({
     .output(HandheldFlagPageSchema)
     .query(({ ctx, input }) =>
       reportFlags(ctx.prisma, 'handheld').pageWithoutReporterEmail({
-        status: input?.status,
-        page: input?.page ?? 1,
-        limit: input?.limit ?? 20,
+        status: input.status,
+        page: input.page,
+        limit: input.limit,
       }),
     ),
 

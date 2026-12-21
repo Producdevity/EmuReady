@@ -21,12 +21,12 @@ export const gpuRouter = createTRPCRouter({
   get: publicProcedure
     .input(GetGpusSchema)
     .output(GpuListResponseSchema)
-    .query(async ({ ctx, input }) => createGpuService(ctx.prisma).list(input ?? {})),
+    .query(async ({ ctx, input }) => createGpuService(ctx.prisma).list(input)),
 
   options: publicProcedure
     .input(GetGpuOptionsSchema)
     .output(GpuOptionsResponseSchema)
-    .query(async ({ ctx, input }) => createGpuService(ctx.prisma).options(input ?? {})),
+    .query(async ({ ctx, input }) => createGpuService(ctx.prisma).options(input)),
 
   byId: publicProcedure
     .input(GetGpuByIdSchema)

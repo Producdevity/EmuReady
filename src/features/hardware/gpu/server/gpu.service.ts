@@ -38,8 +38,8 @@ import type {
 export class GpuService {
   constructor(private readonly repository: GpuRepository) {}
 
-  async list(input: GetGpusInput = {}): Promise<GpuListResponse> {
-    const result = await this.repository.list(input ?? {})
+  async list(input: GetGpusInput): Promise<GpuListResponse> {
+    const result = await this.repository.list(input)
 
     return GpuListResponseSchema.parse({
       gpus: result.gpus.map((gpu) => toGpuDetailDto(gpu)),
@@ -47,8 +47,8 @@ export class GpuService {
     })
   }
 
-  async listMobileCompatibility(input: MobileGetGpusInput = {}): Promise<MobileGpuListResponse> {
-    const result = await this.repository.listMobileCompatibility(input ?? {})
+  async listMobileCompatibility(input: MobileGetGpusInput): Promise<MobileGpuListResponse> {
+    const result = await this.repository.listMobileCompatibility(input)
     return MobileGpuListResponseSchema.parse(result)
   }
 
@@ -66,8 +66,8 @@ export class GpuService {
     return MobilePcListingGpuResponseSchema.parse(result)
   }
 
-  async options(input: GetGpuOptionsInput = {}): Promise<GpuOptionsResponse> {
-    const result = await this.repository.options(input ?? {})
+  async options(input: GetGpuOptionsInput): Promise<GpuOptionsResponse> {
+    const result = await this.repository.options(input)
 
     return GpuOptionsResponseSchema.parse({
       gpus: result.gpus.map((gpu) => toGpuSummaryDto(gpu)),
