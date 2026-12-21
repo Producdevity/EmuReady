@@ -176,7 +176,7 @@ describe.each(kinds)('$kind report details', (kind) => {
     vote.mockReset().mockReturnValue({ userVote: true })
     remove.mockReset().mockReturnValue({ id: 'deleted' })
     muteState.mockReset().mockReturnValue({ muted: false, canMute: true })
-    setMute.mockReset().mockReturnValue({ muted: true })
+    setMute.mockReset().mockReturnValue({ muted: true, canMute: true })
     navigation.push.mockReset()
   })
 
@@ -286,15 +286,15 @@ describe.each(kinds)('$kind report details', (kind) => {
 
   it('shows the new mute state before the server answers and lets the viewer undo it', async () => {
     const user = userEvent.setup()
-    const saved = Promise.withResolvers<{ muted: boolean }>()
-    setMute.mockReturnValueOnce(saved.promise).mockReturnValue({ muted: false })
+    const saved = Promise.withResolvers<{ muted: boolean; canMute: boolean }>()
+    setMute.mockReturnValueOnce(saved.promise).mockReturnValue({ muted: false, canMute: true })
     show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
 
     await user.click(await screen.findByRole('button', { name: 'Mute notifications' }))
     expect(await screen.findByRole('button', { name: 'Unmute notifications' })).toBeDisabled()
     expect(setMute).toHaveBeenLastCalledWith({ kind: kind.muteKind, reportId, muted: true })
 
-    saved.resolve({ muted: true })
+    saved.resolve({ muted: true, canMute: true })
     const unmute = await screen.findByRole('button', { name: 'Unmute notifications' })
     await waitFor(() => expect(unmute).toBeEnabled())
     await user.click(unmute)

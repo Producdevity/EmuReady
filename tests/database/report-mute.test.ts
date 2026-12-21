@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { NotificationWorker } from '@/features/notifications/server/worker/notification.worker'
-import { reportMuteRouter } from '@/features/reports/mute/server/report-mute.router'
+import { createReportMuteRouter } from '@/features/reports/mute/server/report-mute.router'
 import { type ListingType } from '@/schemas/common'
+import { reportMutes } from '@/server/api/reports-composition'
 import {
   recordCommentCreated,
   recordCommentVoted,
@@ -14,6 +15,7 @@ import {
 } from '@/server/notifications/events/report-events'
 import {
   ApprovalStatus,
+  NotificationEventStatus,
   NotificationType,
   type Prisma,
   ReportReason,
@@ -26,6 +28,7 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 
 const fixtures = createRepositoryFixtures('report-mute')
 const db = fixtures.db
+const reportMuteRouter = createReportMuteRouter(reportMutes)
 const worker = new NotificationWorker(db)
 
 let catalog: Awaited<ReturnType<typeof fixtures.createReportCatalog>>
@@ -57,6 +60,9 @@ async function notify(record: (tx: Prisma.TransactionClient) => Promise<void>) {
   while ((await worker.runOnce()) > 0) {
     // Keep claiming until the queue is empty.
   }
+  expect(
+    await db.notificationEvent.count({ where: { status: { not: NotificationEventStatus.DONE } } }),
+  ).toBe(0)
 }
 
 async function receivedTypes(user: User) {
@@ -261,6 +267,10 @@ describe.each(kinds)('muting one $kind report', (kind) => {
     expect(await mutes(commenter).get(target)).toEqual({ muted: false, canMute: false })
     await mutes(commenter).set({ ...target, muted: true })
     expect(await mutes(commenter).get(target)).toEqual({ muted: true, canMute: true })
+    expect(await mutes(commenter).set({ ...target, muted: false })).toEqual({
+      muted: false,
+      canMute: false,
+    })
   })
 
   it('refuses a report the viewer may not see', async () => {
@@ -270,6 +280,20 @@ describe.each(kinds)('muting one $kind report', (kind) => {
 
     await expect(mutes(visitor).get(target)).rejects.toMatchObject({ code: 'NOT_FOUND' })
     await expect(mutes(visitor).set({ ...target, muted: true })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+    expect(await kind.savedMutes(reportId)).toEqual([])
+  })
+
+  it.each(['author', 'viewer'])('refuses a report when the %s blocked the other', async (by) => {
+    const [author, viewer] = await Promise.all([fixtures.createUser(), fixtures.createUser()])
+    const reportId = await kind.createReport(author.id)
+    const target = { kind: kind.kind, reportId }
+    const [blocker, blocked] = by === 'author' ? [author, viewer] : [viewer, author]
+    await db.userBlock.create({ data: { blockerId: blocker.id, blockedId: blocked.id } })
+
+    await expect(mutes(viewer).get(target)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(mutes(viewer).set({ ...target, muted: true })).rejects.toMatchObject({
       code: 'NOT_FOUND',
     })
     expect(await kind.savedMutes(reportId)).toEqual([])

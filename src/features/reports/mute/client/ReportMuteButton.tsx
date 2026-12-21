@@ -22,7 +22,7 @@ export function ReportMuteButton(props: Props) {
 
   const muteMutation = api.reportMute.set.useMutation({
     onMutate: () => utils.reportMute.get.cancel(target),
-    onSuccess: ({ muted }) => utils.reportMute.get.setData(target, { muted, canMute: true }),
+    onSuccess: (state) => utils.reportMute.get.setData(target, state),
     onError: (error) => toast.error(getErrorMessage(error)),
   })
 
