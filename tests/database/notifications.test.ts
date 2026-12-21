@@ -1104,6 +1104,21 @@ describe('worker', () => {
     ).toBe(NotificationEventStatus.DONE)
   })
 
+  it('claims an event that is due at this very moment', async () => {
+    const { event } = await pendingVote()
+    // now() stays the same within a transaction, and about half of them round it up when storing it.
+    for (let round = 0; round < 20; round += 1) {
+      const claimed = await db.$transaction(async (tx) => {
+        await tx.$executeRaw`
+          UPDATE notification_events
+          SET status = 'PENDING', attempts = 0, available_at = now()
+          WHERE id = ${event.id}`
+        return new NotificationEventRepository(tx).claim(claimArgs())
+      })
+      expect(claimed.map(({ id }) => id)).toContain(event.id)
+    }
+  })
+
   it('claims a rescheduled event only once it is due again', async () => {
     const { event: pending } = await pendingVote()
     const events = new NotificationEventRepository(db)
