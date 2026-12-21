@@ -71,27 +71,27 @@ class ApiAccessService {
   }
 
   async rotateKey(actor: RoleHolder, keyId: string): Promise<GenerateKeyResult> {
-    const existing = await this.writableKey(actor, keyId)
+    await this.writableKey(actor, keyId)
     const generated = generateApiKey()
 
     const apiKey = await this.prisma.$transaction(async (tx) => {
       const apiKeys = new ApiKeysRepository(tx)
-      if (!(await apiKeys.revokeIfActive(keyId))) {
-        return (await apiKeys.byId(keyId))
-          ? ResourceError.apiKey.revoked()
-          : ResourceError.apiKey.notFound()
-      }
+      const wasActive = await apiKeys.revokeIfActive(keyId)
+      const current = await apiKeys.byId(keyId)
+      if (!current) return ResourceError.apiKey.notFound()
+      if (!wasActive) return ResourceError.apiKey.revoked()
+
       return apiKeys.create({
-        userId: existing.userId,
+        userId: current.userId,
         prefix: generated.prefix,
         secretHash: generated.hash,
         salt: generated.salt,
-        name: existing.name ?? undefined,
-        monthlyQuota: existing.monthlyQuota,
-        weeklyQuota: existing.weeklyQuota,
-        burstQuota: existing.burstQuota,
-        expiresAt: existing.expiresAt?.toISOString(),
-        isSystemKey: existing.isSystemKey,
+        name: current.name ?? undefined,
+        monthlyQuota: current.monthlyQuota,
+        weeklyQuota: current.weeklyQuota,
+        burstQuota: current.burstQuota,
+        expiresAt: current.expiresAt?.toISOString(),
+        isSystemKey: current.isSystemKey,
       })
     })
 

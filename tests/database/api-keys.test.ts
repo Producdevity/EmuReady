@@ -89,6 +89,16 @@ describe('API keys', () => {
     ])
   })
 
+  it('gives the replacement the quota the key had when it was rotated', async () => {
+    const { user, caller } = await callerAs(Role.DEVELOPER)
+    const key = await createKey(user.id)
+    await db.apiKey.update({ where: { id: key.id }, data: { monthlyQuota: 42 } })
+
+    const rotated = await caller.rotate({ id: key.id })
+
+    expect(rotated.apiKey.monthlyQuota).toBe(42)
+  })
+
   it('reports a deleted key as not found when it is rotated', async () => {
     const { user, caller } = await callerAs(Role.DEVELOPER)
     const key = await createKey(user.id)
