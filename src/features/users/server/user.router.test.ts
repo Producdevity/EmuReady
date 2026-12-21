@@ -347,12 +347,12 @@ describe('user profile transport', () => {
       expect(database.vote.findMany).not.toHaveBeenCalled()
       expect(database.vote.groupBy).toHaveBeenCalledWith({
         by: ['value'],
-        where: { listing: { authorId: targetId } },
+        where: { listing: { authorId: targetId }, nullifiedAt: null },
         _count: { _all: true },
       })
       expect(database.pcListingVote.groupBy).toHaveBeenCalledWith({
         by: ['value'],
-        where: { pcListing: { authorId: targetId } },
+        where: { pcListing: { authorId: targetId }, nullifiedAt: null },
         _count: { _all: true },
       })
     },

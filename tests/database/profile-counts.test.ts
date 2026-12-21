@@ -39,10 +39,16 @@ async function createReport(
     : fixtures.createPcListing(catalog, { gameId: game.id, cpuId }, options)
 }
 
-async function vote(kind: ReportKind, userId: string, reportId: string) {
+async function vote(
+  kind: ReportKind,
+  userId: string,
+  reportId: string,
+  fields: { value?: boolean; nullifiedAt?: Date } = {},
+) {
+  const data = { userId, value: true, ...fields }
   return kind === 'handheld'
-    ? db.vote.create({ data: { userId, listingId: reportId, value: true } })
-    : db.pcListingVote.create({ data: { userId, pcListingId: reportId, value: true } })
+    ? db.vote.create({ data: { ...data, listingId: reportId } })
+    : db.pcListingVote.create({ data: { ...data, pcListingId: reportId } })
 }
 
 describe.each<ReportKind>(['handheld', 'pc'])('web profile counts for %s reports', (kind) => {
@@ -97,6 +103,27 @@ describe.each<ReportKind>(['handheld', 'pc'])('web profile counts for %s reports
     expect(result._count.votes).toBe(votes)
     expect(result._count.votes).toBe(result.votes.pagination.total)
     expect(result._count.submittedGames).toBe(games)
+  })
+
+  it('leaves voided votes out of the received and cast totals', async () => {
+    const author = await fixtures.createUser()
+    const voter = await fixtures.createUser()
+    const abuser = await fixtures.createUser()
+    const game = await fixtures.createGame()
+    const report = await createReport(kind, author.id, ApprovalStatus.APPROVED, game)
+    await vote(kind, voter.id, report.id)
+    await vote(kind, stranger.id, report.id, { value: false })
+    await vote(kind, abuser.id, report.id, { value: false, nullifiedAt: new Date() })
+
+    const received = await profile(actor(stranger), author.id)
+    expect(received.voteSummary).toEqual({ total: 2, upvotes: 1, downvotes: 1 })
+
+    const cast = await profile(actor(stranger), abuser.id)
+    expect(cast._count.votes).toBe(0)
+    expect(cast.votes).toMatchObject({ items: [], pagination: { total: 0 } })
+    const castForModerator = await profile(actor(moderator), abuser.id)
+    expect(castForModerator._count.votes).toBe(1)
+    expect(castForModerator.votes.items).toHaveLength(1)
   })
 
   it('searches and pages the reports without changing the counts', async () => {
@@ -163,6 +190,8 @@ describe('mobile profile counts', () => {
     const rejected = await createReport('handheld', otherAuthor.id, ApprovalStatus.REJECTED, game)
     await vote('handheld', owner.id, approved.id)
     await vote('handheld', owner.id, rejected.id)
+    const voidedOn = await createReport('handheld', otherAuthor.id, ApprovalStatus.APPROVED, game)
+    await vote('handheld', owner.id, voidedOn.id, { nullifiedAt: new Date() })
     await fixtures.createComment(approved.id, owner.id)
     await fixtures.createComment(rejected.id, owner.id)
     const deleted = await fixtures.createComment(approved.id, owner.id)
@@ -202,8 +231,8 @@ describe('mobile own profile', () => {
     await vote('handheld', voter.id, handheld.id)
     await vote('handheld', voter.id, rejected.id)
     await vote('pc', voter.id, pc.id)
-    const voided = await vote('pc', secondVoter.id, pc.id)
-    await db.pcListingVote.update({ where: { id: voided.id }, data: { nullifiedAt: new Date() } })
+    await vote('handheld', secondVoter.id, handheld.id, { nullifiedAt: new Date() })
+    await vote('pc', secondVoter.id, pc.id, { nullifiedAt: new Date() })
     await db.$transaction(async (tx) => {
       await recountReportVotes(tx, 'handheld', [handheld.id, rejected.id])
       await recountReportVotes(tx, 'pc', [pc.id])
@@ -221,7 +250,7 @@ describe('mobile own profile', () => {
       createdAt: owner.createdAt,
       reportCount: 2,
       receivedVoteCount: 2,
-      votesReceived: 4,
+      votesReceived: 3,
       _count: { listings: 2, pcListings: 2, votes: 0, comments: 1, submittedGames: 1 },
     })
     await expect(mobilePreferences(voter).currentProfile()).resolves.toMatchObject({
@@ -229,6 +258,9 @@ describe('mobile own profile', () => {
       receivedVoteCount: 0,
       votesReceived: 0,
       _count: { votes: 2 },
+    })
+    await expect(mobilePreferences(secondVoter).currentProfile()).resolves.toMatchObject({
+      _count: { votes: 0 },
     })
   })
 

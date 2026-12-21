@@ -51,12 +51,4 @@ export class UserSummaryRepository extends PrismaRepository {
       receivedVoteCount: totals.reduce((sum, total) => sum + (total._sum.voteCount ?? 0), 0),
     }
   }
-
-  async receivedVoteRows(userId: string) {
-    const [handheld, pc] = await Promise.all([
-      this.prisma.vote.count({ where: { listing: { authorId: userId } } }),
-      this.prisma.pcListingVote.count({ where: { pcListing: { authorId: userId } } }),
-    ])
-    return handheld + pc
-  }
 }

@@ -80,8 +80,10 @@ export function profileActivityWhere(
     ]),
   }
   const votedReport = votedReportWhere(visibility)
+  const countedVotes = visibility.canViewBannedUsers ? {} : { nullifiedAt: null }
   const votes: Prisma.VoteWhereInput = {
     userId: input.userId,
+    ...countedVotes,
     listing: andWhere<Prisma.ListingWhereInput>(
       votedReport,
       hiddenAuthorsWhere(visibility.hiddenUserIds),
@@ -94,6 +96,7 @@ export function profileActivityWhere(
   }
   const pcVotes: Prisma.PcListingVoteWhereInput = {
     userId: input.userId,
+    ...countedVotes,
     pcListing: andWhere<Prisma.PcListingWhereInput>(
       votedReport,
       hiddenAuthorsWhere(visibility.hiddenUserIds),
