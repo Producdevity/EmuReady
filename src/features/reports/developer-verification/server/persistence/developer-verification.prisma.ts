@@ -63,7 +63,7 @@ export const VERIFICATION_ORDER = [
   { id: 'desc' },
 ] satisfies Prisma.ListingDeveloperVerificationOrderByWithRelationInput[]
 
-export const DEVELOPER_VERIFICATION_TRUST_SOURCE = 'developer_verification'
+const DEVELOPER_VERIFICATION_TRUST_SOURCE = 'developer_verification'
 
 function reportIdKey(reportType: ListingType) {
   return reportType === 'handheld' ? 'listingId' : 'pcListingId'

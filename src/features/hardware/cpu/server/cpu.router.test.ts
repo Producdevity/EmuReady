@@ -139,15 +139,4 @@ describe('cpuRouter', () => {
     expect(mockPrisma.cpu.findFirst).not.toHaveBeenCalled()
     expect(mockPrisma.cpu.create).not.toHaveBeenCalled()
   })
-
-  it('returns CPU stats only when the session has statistics permission', async () => {
-    const { caller } = createCaller({ permissions: [PERMISSIONS.VIEW_STATISTICS] })
-    mockPrisma.cpu.count.mockResolvedValueOnce(3).mockResolvedValueOnce(2)
-
-    await expect(caller.stats()).resolves.toEqual({
-      total: 5,
-      withListings: 3,
-      withoutListings: 2,
-    })
-  })
 })

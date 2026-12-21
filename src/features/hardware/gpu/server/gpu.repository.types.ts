@@ -10,7 +10,6 @@ import type { PaginationResult } from '@/schemas/pagination'
 export type {
   GpuDeleteGuardRecord,
   GpuDetailRecord,
-  GpuMobileListRecord,
   GpuModelNameConflictRecord,
   GpuSummaryRecord,
 } from './persistence/gpu.prisma'

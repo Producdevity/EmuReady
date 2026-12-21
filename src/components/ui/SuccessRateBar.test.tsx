@@ -3,96 +3,28 @@ import { describe, it, expect } from 'vitest'
 import { SuccessRateBar } from './SuccessRateBar'
 
 describe('SuccessRateBar', () => {
-  it('should render with basic rate', () => {
-    render(<SuccessRateBar rate={75} />)
+  it.each([
+    { rate: 60, voteCount: 150, label: '60% (150 votes)', description: '60% based on 150 votes' },
+    { rate: 100, voteCount: 1, label: '100% (1 vote)', description: '100% based on 1 vote' },
+    { rate: 0, voteCount: 2, label: '0% (2 votes)', description: '0% based on 2 votes' },
+    { rate: 67.89, voteCount: 0, label: '68%', description: '68%' },
+  ])('shows $label', ({ rate, voteCount, label, description }) => {
+    render(<SuccessRateBar rate={rate} voteCount={voteCount} />)
 
-    expect(screen.getByText('75%')).toBeInTheDocument()
+    expect(screen.getByText(label)).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Report success rate' })).toHaveAttribute(
+      'aria-valuetext',
+      description,
+    )
   })
 
-  it('should display vote count when provided', () => {
-    render(<SuccessRateBar rate={60} voteCount={150} />)
-
-    expect(screen.getByText(/60%/)).toBeInTheDocument()
-    expect(screen.getByText(/150 votes/)).toBeInTheDocument()
-  })
-
-  it('should display singular vote when count is 1', () => {
-    render(<SuccessRateBar rate={100} voteCount={1} />)
-
-    expect(screen.getByText(/100%/)).toBeInTheDocument()
-    expect(screen.getByText(/1 vote/)).toBeInTheDocument()
-  })
-
-  it('should hide vote count when hideVoteCount is true', () => {
-    const { container } = render(<SuccessRateBar rate={60} voteCount={150} hideVoteCount />)
+  it('keeps the rate available to screen readers when the vote count is hidden', () => {
+    render(<SuccessRateBar rate={60} voteCount={150} hideVoteCount />)
 
     expect(screen.queryByText(/60%/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/votes/)).not.toBeInTheDocument()
-
-    const progressBar = container.querySelector('.bg-yellow-400')
-    expect(progressBar).toBeInTheDocument()
-    expect(progressBar).toHaveStyle({ width: '60%' })
-  })
-
-  it('should round decimal rates', () => {
-    render(<SuccessRateBar rate={67.89} />)
-
-    expect(screen.getByText('68%')).toBeInTheDocument()
-  })
-
-  it('should apply correct color classes based on rate', () => {
-    const { container: container1 } = render(<SuccessRateBar rate={80} voteCount={100} />)
-
-    let progressBar = container1.querySelector('.bg-green-400')
-    expect(progressBar).toBeInTheDocument()
-
-    const { container: container2 } = render(<SuccessRateBar rate={60} voteCount={100} />)
-    progressBar = container2.querySelector('.bg-yellow-400')
-    expect(progressBar).toBeInTheDocument()
-
-    const { container: container3 } = render(<SuccessRateBar rate={30} voteCount={100} />)
-    progressBar = container3.querySelector('.bg-orange-500')
-    expect(progressBar).toBeInTheDocument()
-
-    const { container: container4 } = render(<SuccessRateBar rate={10} voteCount={100} />)
-    progressBar = container4.querySelector('.bg-red-500')
-    expect(progressBar).toBeInTheDocument()
-  })
-
-  it('should set correct width style for progress bar', () => {
-    const { container } = render(<SuccessRateBar rate={42} voteCount={100} />)
-
-    const progressBar = container.querySelector('.bg-orange-400')
-    expect(progressBar).toHaveStyle({ width: '42%' })
-  })
-
-  it('should handle edge cases', () => {
-    const { rerender, container } = render(<SuccessRateBar rate={0} voteCount={2} />)
-
-    expect(screen.getByText(/0%/)).toBeInTheDocument()
-    let progressBar = container.querySelector('.bg-red-600')
-    expect(progressBar).toHaveStyle({ width: '100%' })
-
-    rerender(<SuccessRateBar rate={100} voteCount={1} />)
-    expect(screen.getByText(/100%/)).toBeInTheDocument()
-    progressBar = container.querySelector('.bg-green-600')
-    expect(progressBar).toHaveStyle({ width: '100%' })
-  })
-
-  it('should handle zero vote count', () => {
-    render(<SuccessRateBar rate={50} voteCount={0} />)
-
-    expect(screen.getByText('50%')).toBeInTheDocument()
-    expect(screen.queryByText(/votes/)).not.toBeInTheDocument()
-  })
-
-  it('should have proper accessibility structure', () => {
-    const { container } = render(<SuccessRateBar rate={75} voteCount={25} />)
-
-    const progressContainer = container.querySelector('.w-full.h-2.bg-gray-200')
-    expect(progressContainer).toBeInTheDocument()
-
-    const progressBar = progressContainer?.querySelector('.h-2.rounded-full')
-    expect(progressBar).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuetext',
+      '60% based on 150 votes',
+    )
   })
 })

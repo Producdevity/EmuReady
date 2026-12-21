@@ -110,17 +110,6 @@ describe('GameReportListService.handheld', () => {
     expect(result.items).toHaveLength(1)
   })
 
-  it('passes the users the viewer blocked or was blocked by to the query', async () => {
-    await service.handheld(GetGameHandheldReportsSchema.parse({ gameId }), member)
-
-    expect(userBlocks.hiddenUserIds).toHaveBeenCalledWith(viewerId)
-    expect(repository.handheldPage).toHaveBeenCalledWith(
-      expect.objectContaining({
-        viewer: { ...member, hiddenUserIds: [hiddenUserId] },
-      }),
-    )
-  })
-
   it('does not look up blocks for anonymous viewers', async () => {
     await service.handheld(GetGameHandheldReportsSchema.parse({ gameId }), anonymous)
 

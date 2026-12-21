@@ -10,7 +10,6 @@ import type { PaginationResult } from '@/schemas/pagination'
 export type {
   CpuDeleteGuardRecord,
   CpuDetailRecord,
-  CpuMobileListRecord,
   CpuModelNameConflictRecord,
   CpuSummaryRecord,
 } from './persistence/cpu.prisma'

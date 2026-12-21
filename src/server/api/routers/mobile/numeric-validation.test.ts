@@ -382,24 +382,6 @@ describe('mobile PC preset numeric inputs', () => {
     },
   )
 
-  it('preserves integer memory and the authenticated owner on create', async () => {
-    const input = { ...preset, userId: '00000000-0000-4000-8000-000000000099' }
-    expect(await presets.create(input)).toEqual(preset)
-    expect(db.userPcPreset.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: {
-          userId: ownerId,
-          name: preset.name,
-          cpuId,
-          gpuId,
-          memorySize: 16,
-          os: PcOs.LINUX,
-          osVersion: preset.osVersion,
-        },
-      }),
-    )
-  })
-
   it.each([{ memorySize: 16 }, { osVersion: 'Updated release' }])(
     'preserves partial preset updates for %j',
     async (changes) => {

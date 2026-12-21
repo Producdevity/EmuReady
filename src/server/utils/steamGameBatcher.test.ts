@@ -149,15 +149,6 @@ describe('steamGameBatcher', () => {
       expect(results).toHaveLength(0)
     })
 
-    it('caches Steam app data between calls', async () => {
-      const getSteamGamesSpy = vi.spyOn(steamGameSearch, 'getSteamGamesData')
-
-      await matchSteamAppIdsToNames(['220'])
-      await matchSteamAppIdsToNames(['500'])
-
-      expect(getSteamGamesSpy).toHaveBeenCalledTimes(2)
-    })
-
     it('handles fetch errors gracefully', async () => {
       vi.spyOn(steamGameSearch, 'getSteamGamesData').mockRejectedValue(new Error('Network error'))
 

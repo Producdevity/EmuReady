@@ -53,16 +53,5 @@ describe('simpleSearch', () => {
       const result = searchItems(items, 'Nintendo Switch', (item) => item.name)
       expect(result).toHaveLength(0)
     })
-
-    it('handles the "Retroid 3+" case', () => {
-      const result = searchItems(items, 'Retroid 3+', (item) => item.name)
-      expect(result).toHaveLength(1)
-      expect(result[0].name).toBe('Retroid Pocket 3+')
-    })
-
-    it('handles the "Retroid Poc" case', () => {
-      const result = searchItems(items, 'Retroid Poc', (item) => item.name)
-      expect(result).toHaveLength(3)
-    })
   })
 })

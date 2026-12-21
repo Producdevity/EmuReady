@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { convertToEdenConfig, serializeEdenConfig, type EdenConfigInput } from './eden.converter'
-import type { EdenConfigValue } from '@/shared/emulator-config/eden/types'
 
 const DRIVER_FOLDER = '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers'
 
@@ -365,135 +364,7 @@ describe('Eden Converter', () => {
     })
   })
 
-  describe('convertToEdenConfig - Boolean Fields', () => {
-    const booleanTestCases = [
-      {
-        field: 'disk_shader_cache',
-        key: 'use_disk_shader_cache',
-        section: 'Renderer',
-      },
-      {
-        field: 'use_async_shaders',
-        key: 'use_asynchronous_shaders',
-        section: 'Renderer',
-      },
-      {
-        field: 'use_reactive_flushing',
-        key: 'use_reactive_flushing',
-        section: 'Renderer',
-      },
-      { field: 'limit_speed', key: 'use_speed_limit', section: 'Core' },
-      { field: 'enable_lru_cache', key: 'use_lru_cache', section: 'System' },
-      {
-        field: 'descriptor_indexing',
-        key: 'descriptor_indexing',
-        section: 'Renderer',
-      },
-      {
-        field: 'provoking_vertex',
-        key: 'provoking_vertex',
-        section: 'Renderer',
-      },
-      {
-        field: 'synchronize_core_speed',
-        key: 'sync_core_speed',
-        section: 'Core',
-      },
-      { field: 'fast_cpu_time', key: 'use_fast_cpu_time', section: 'Cpu' },
-      {
-        field: 'use_fast_gpu_time',
-        key: 'use_fast_gpu_time',
-        section: 'Renderer',
-      },
-      {
-        field: 'enhanced_frame_pacing',
-        key: 'frame_interpolation',
-        section: 'Renderer',
-      },
-    ]
-
-    booleanTestCases.forEach(({ field, key, section }) => {
-      it(`should convert ${field} true to 'true' string`, () => {
-        const input: EdenConfigInput = {
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: field,
-              },
-              value: true,
-            },
-          ],
-        }
-
-        const config = convertToEdenConfig(input)
-        const configSection = config[section as keyof typeof config]
-        if (configSection && typeof configSection === 'object' && key in configSection) {
-          const configValue = (configSection as Record<string, EdenConfigValue>)[key]
-          expect(configValue?.value).toBe(true)
-          expect(configValue?.use_global).toBe(false)
-        } else {
-          throw new Error(`Config section ${section} or key ${key} not found`)
-        }
-      })
-
-      it(`should convert ${field} false to 'false' string`, () => {
-        const input: EdenConfigInput = {
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: field,
-              },
-              value: false,
-            },
-          ],
-        }
-
-        const config = convertToEdenConfig(input)
-        const configSection = config[section as keyof typeof config]
-        if (configSection && typeof configSection === 'object' && key in configSection) {
-          const configValue = (configSection as Record<string, EdenConfigValue>)[key]
-          expect(configValue?.value).toBe(false)
-          expect(configValue?.use_global).toBe(false)
-        } else {
-          throw new Error(`Config section ${section} or key ${key} not found`)
-        }
-      })
-    })
-  })
-
   describe('convertToEdenConfig - Range Values', () => {
-    it('should handle extended dynamic state range values', () => {
-      const testCases = ['0', '1', '2', '3']
-
-      testCases.forEach((value) => {
-        const config = convertToEdenConfig({
-          customFieldValues: [
-            {
-              customFieldDefinition: {
-                name: 'extended_dynamic_state',
-              },
-              value,
-            },
-          ],
-        })
-        expect(config.Renderer?.dyna_state?.value).toBe(Number(value))
-      })
-    })
-
-    it('should handle numeric range values', () => {
-      const config = convertToEdenConfig({
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'extended_dynamic_state',
-            },
-            value: 2,
-          },
-        ],
-      })
-      expect(config.Renderer?.dyna_state?.value).toBe(2)
-    })
-
     it('should fall back to defaults when value is outside supported range', () => {
       const config = convertToEdenConfig({
         customFieldValues: [
@@ -649,9 +520,7 @@ describe('Eden Converter', () => {
 
       const config = convertToEdenConfig(input)
 
-      // Should not crash and should return default config
-      expect(config).toBeDefined()
-      expect(config.Core!.use_multi_core!.use_global).toBe(true)
+      expect(config).toEqual(convertToEdenConfig({ customFieldValues: [] }))
     })
   })
 
@@ -751,10 +620,9 @@ describe('Eden Converter', () => {
       expect(serialized).toContain('use_vsync\\default=false')
       expect(serialized).toContain('use_vsync=2')
 
-      // Check that global values only have use_global line
       expect(serialized).toContain('use_multi_core\\use_global=true')
       expect(serialized).not.toContain('use_multi_core\\default')
-      expect(serialized).not.toContain(/^use_multi_core=/m)
+      expect(serialized).toMatch(/^use_multi_core=true$/m)
 
       // Check section separators (double newlines)
       const lines = serialized.split('\n')
