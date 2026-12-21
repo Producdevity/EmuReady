@@ -145,13 +145,14 @@ export class PermissionService {
   }
 
   replaceRolePermissions(actorId: string, input: z.output<typeof BulkUpdateRolePermissionsSchema>) {
-    const { role, permissionIds } = input
+    const { role } = input
+    const permissionIds = [...new Set(input.permissionIds)]
     return this.repository.transaction(async (repository) => {
       const currentIds = await repository.listAssignedPermissionIds(role)
       const addedIds = permissionIds.filter((id) => !currentIds.includes(id))
       const removedIds = currentIds.filter((id) => !permissionIds.includes(id))
-      const known = await repository.findKeysByIds([...new Set([...permissionIds, ...removedIds])])
-      if (known.length !== new Set([...permissionIds, ...removedIds]).size) {
+      const known = await repository.findKeysByIds([...permissionIds, ...removedIds])
+      if (known.length !== permissionIds.length + removedIds.length) {
         return AppError.notFound('One or more permissions')
       }
       assertRoleKeepsPermissionAdmin(
@@ -159,7 +160,7 @@ export class PermissionService {
         known.filter((permission) => removedIds.includes(permission.id)).map(({ key }) => key),
       )
 
-      await repository.replaceRoleAssignments(role, permissionIds, actorId)
+      await repository.changeRoleAssignments({ role, addedIds, removedIds, assignedBy: actorId })
       const change = { bulkUpdate: true, oldPermissions: currentIds, newPermissions: permissionIds }
       if (addedIds.length > 0) {
         await repository.recordAction({

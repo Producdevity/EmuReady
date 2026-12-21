@@ -1,5 +1,6 @@
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { createPermissionLogService } from '@/features/permissions/server/permission-log.service'
+import { PermissionRepository } from '@/features/permissions/server/permission.repository'
 import { createPermissionService } from '@/features/permissions/server/permission.service'
 import { CreatePermissionSchema } from '@/schemas/permission'
 import { PERMISSIONS } from '@/utils/permission-system'
@@ -184,16 +185,20 @@ describe('permission writes', () => {
   })
 
   it('keeps no write whose log entry fails', async () => {
-    const unknownActor = crypto.randomUUID()
+    const actor = await fixtures.createUser()
     const key = `${prefix}-unlogged`
     const permission = await createPermission()
+    const recordAction = vi
+      .spyOn(PermissionRepository.prototype, 'recordAction')
+      .mockRejectedValue(new Error('log unavailable'))
 
     await expect(
-      permissions.create(unknownActor, { key, label: 'x', category: PermissionCategory.CONTENT }),
-    ).rejects.toThrow()
+      permissions.create(actor.id, { key, label: 'x', category: PermissionCategory.CONTENT }),
+    ).rejects.toThrow('log unavailable')
     await expect(
-      permissions.assignToRole(unknownActor, { role: Role.USER, permissionId: permission.id }),
-    ).rejects.toThrow()
+      permissions.assignToRole(actor.id, { role: Role.USER, permissionId: permission.id }),
+    ).rejects.toThrow('log unavailable')
+    recordAction.mockRestore()
 
     expect(await db.permission.findUnique({ where: { key } })).toBeNull()
     expect(await db.rolePermission.count({ where: { permissionId: permission.id } })).toBe(0)
@@ -287,7 +292,7 @@ describe('role assignments', () => {
 
       await createPermissionService(tx).replaceRolePermissions(actor.id, {
         role: Role.AUTHOR,
-        permissionIds: [kept.id, added.id],
+        permissionIds: [kept.id, added.id, added.id],
       })
       await expect(
         createPermissionService(tx).replaceRolePermissions(actor.id, {
@@ -302,7 +307,8 @@ describe('role assignments', () => {
         orderBy: { action: 'asc' },
       })
       expect(assigned.map((item) => item.permissionId).sort()).toEqual([kept.id, added.id].sort())
-      expect(assigned.every((item) => item.assignedBy === actor.id)).toBe(true)
+      expect(assigned.find((item) => item.permissionId === added.id)?.assignedBy).toBe(actor.id)
+      expect(assigned.find((item) => item.permissionId === kept.id)?.assignedBy).toBeNull()
       const change = {
         bulkUpdate: true,
         oldPermissions: expect.arrayContaining([kept.id, dropped.id]),

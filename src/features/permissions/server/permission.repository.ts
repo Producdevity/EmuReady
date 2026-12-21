@@ -42,6 +42,13 @@ export interface PermissionActionEntry {
 
 export type RoleAssignment = Pick<RolePermission, 'role' | 'permissionId'>
 
+export interface RoleAssignmentChange {
+  role: Role
+  addedIds: string[]
+  removedIds: string[]
+  assignedBy: string
+}
+
 export class PermissionRepository extends PrismaWriteRepository<PermissionWriteContext> {
   constructor(prisma: PrismaRepositoryClient) {
     super(prisma)
@@ -171,14 +178,18 @@ export class PermissionRepository extends PrismaWriteRepository<PermissionWriteC
     )
   }
 
-  replaceRoleAssignments(role: Role, permissionIds: string[], assignedBy: string) {
-    return this.inTransaction(async (tx) => {
-      await tx.rolePermission.deleteMany({ where: { role } })
-      if (permissionIds.length === 0) return
-      await tx.rolePermission.createMany({
-        data: permissionIds.map((permissionId) => ({ role, permissionId, assignedBy })),
-      })
+  async changeRoleAssignments(change: RoleAssignmentChange) {
+    const { role, addedIds, removedIds, assignedBy } = change
+    await this.prisma.rolePermission.deleteMany({
+      where: { role, permissionId: { in: removedIds } },
     })
+    await this.executeWrite(
+      () =>
+        this.prisma.rolePermission.createMany({
+          data: addedIds.map((permissionId) => ({ role, permissionId, assignedBy })),
+        }),
+      { action: 'assign' },
+    )
   }
 
   async recordAction(entry: PermissionActionEntry) {
