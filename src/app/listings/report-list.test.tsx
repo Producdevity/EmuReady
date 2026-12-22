@@ -4,8 +4,10 @@ import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ListingsPage from '@/app/listings/ListingsPage'
 import PcListingsPage from '@/app/pc-listings/PcListingsPage'
-import { GetListingsSchema } from '@/schemas/listing'
-import { GetPcListingsSchema } from '@/schemas/pcListing'
+import {
+  GetHandheldReportsSchema,
+  GetPcReportsSchema,
+} from '@/features/reports/list/shared/report-list-query.schemas'
 import { createApiWrapper } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
 import { PERMISSIONS } from '@/utils/permission-system'
@@ -51,7 +53,7 @@ const kinds = [
     page: ListingsPage,
     listPath: 'listings.get',
     listKey: 'listings',
-    schema: GetListingsSchema,
+    schema: GetHandheldReportsSchema,
     report: { ...listedReport(), device: { brand, modelName: 'Odin 2' } },
     hardware: ['Brand Odin 2'],
     hardwareQuery: new URLSearchParams({ deviceIds: JSON.stringify([deviceId]) }),
@@ -66,7 +68,7 @@ const kinds = [
     page: PcListingsPage,
     listPath: 'pcListings.get',
     listKey: 'pcListings',
-    schema: GetPcListingsSchema,
+    schema: GetPcReportsSchema,
     report: {
       ...listedReport(),
       cpu: { brand, modelName: 'Ryzen 7' },

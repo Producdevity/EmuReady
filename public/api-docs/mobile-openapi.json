@@ -5993,11 +5993,6 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "deviceId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
           "emulatorId": {
             "type": "string",
             "format": "uuid",
@@ -6052,13 +6047,18 @@
               ]
             },
             "nullable": true
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "gameId",
-          "deviceId",
           "emulatorId",
-          "performanceId"
+          "performanceId",
+          "deviceId"
         ]
       },
       "UpdateListingSchema": {
@@ -6934,19 +6934,6 @@
         "required": [
           "pcListingId",
           "reason"
-        ]
-      },
-      "GetPcListingByIdSchema": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          }
-        },
-        "required": [
-          "id"
         ]
       },
       "PcReportDetailSchema": {
@@ -8782,16 +8769,6 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "cpuId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "gpuId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
           "emulatorId": {
             "type": "string",
             "format": "uuid",
@@ -8801,25 +8778,6 @@
             "type": "integer",
             "minimum": -2147483648,
             "maximum": 2147483647
-          },
-          "memorySize": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 256
-          },
-          "os": {
-            "type": "string",
-            "enum": [
-              "WINDOWS",
-              "LINUX",
-              "MACOS",
-              "FREEBSD",
-              "OTHER"
-            ]
-          },
-          "osVersion": {
-            "type": "string",
-            "minLength": 1
           },
           "notes": {
             "type": "string",
@@ -8866,30 +8824,16 @@
                 "customFieldDefinitionId"
               ]
             }
-          }
-        },
-        "required": [
-          "gameId",
-          "cpuId",
-          "emulatorId",
-          "performanceId",
-          "memorySize",
-          "os",
-          "osVersion"
-        ]
-      },
-      "UpdatePcListingSchema": {
-        "type": "object",
-        "properties": {
-          "id": {
+          },
+          "cpuId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "performanceId": {
-            "type": "integer",
-            "minimum": -2147483648,
-            "maximum": 2147483647
+          "gpuId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "memorySize": {
             "type": "integer",
@@ -8909,6 +8853,30 @@
           "osVersion": {
             "type": "string",
             "minLength": 1
+          }
+        },
+        "required": [
+          "gameId",
+          "emulatorId",
+          "performanceId",
+          "cpuId",
+          "memorySize",
+          "os",
+          "osVersion"
+        ]
+      },
+      "UpdatePcListingSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "performanceId": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
           },
           "notes": {
             "type": "string",
@@ -8956,6 +8924,25 @@
                 "customFieldDefinitionId"
               ]
             }
+          },
+          "memorySize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 256
+          },
+          "os": {
+            "type": "string",
+            "enum": [
+              "WINDOWS",
+              "LINUX",
+              "MACOS",
+              "FREEBSD",
+              "OTHER"
+            ]
+          },
+          "osVersion": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
@@ -20471,9 +20458,9 @@
               },
               "example": {
                 "gameId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-                "deviceId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                 "emulatorId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-                "performanceId": 1
+                "performanceId": 1,
+                "deviceId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               }
             }
           },
@@ -23116,7 +23103,7 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching GetPcListingByIdSchema schema. See components/schemas/GetPcListingByIdSchema for structure.",
+            "description": "SuperJSON wrapped input matching ReportIdSchema schema. See components/schemas/ReportIdSchema for structure.",
             "example": "{\"json\":{\"id\":\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"}}"
           }
         ],
@@ -24831,9 +24818,9 @@
               },
               "example": {
                 "gameId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-                "cpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                 "emulatorId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                 "performanceId": 1,
+                "cpuId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
                 "memorySize": 1,
                 "os": "example",
                 "osVersion": "example"

@@ -87,7 +87,7 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
     { enabled: isDeveloper },
   )
 
-  const devPendingPcListingsQuery = api.pcListings.pending.useQuery(
+  const devPendingPcListingsQuery = api.pcListings.getPending.useQuery(
     { page: 1, limit: 1 },
     { enabled: isDeveloper },
   )

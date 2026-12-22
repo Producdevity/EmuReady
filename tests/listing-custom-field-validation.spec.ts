@@ -1,7 +1,7 @@
 import superjson from 'superjson'
 import { z } from 'zod'
+import { CreateHandheldReportSchema } from '@/features/reports/create/shared/report-create.schemas'
 import { GetCustomFieldDefinitionsByEmulatorSchema } from '@/schemas/customFieldDefinition'
-import { CreateListingSchema } from '@/schemas/listing'
 import { CustomFieldType, type CustomFieldDefinition, type Emulator } from '@orm'
 import { test, expect } from './fixtures'
 import { chooseOption } from './helpers/pickers'
@@ -13,7 +13,10 @@ const SELECT_FIELD_ID = '00000000-0000-4000-a000-000000000102'
 const CustomFieldInputEnvelope = z.object({ json: GetCustomFieldDefinitionsByEmulatorSchema })
 const CreateInputEnvelope = z.record(
   z.string(),
-  z.preprocess((value) => superjson.parse<unknown>(JSON.stringify(value)), CreateListingSchema),
+  z.preprocess(
+    (value) => superjson.parse<unknown>(JSON.stringify(value)),
+    CreateHandheldReportSchema,
+  ),
 )
 
 function customFields(emulatorId: string) {

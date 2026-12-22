@@ -1,10 +1,10 @@
 import { type z } from 'zod'
+import {
+  type CreateHandheldReportSchema,
+  type CreatePcReportSchema,
+} from '@/features/reports/create/shared/report-create.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { canUserAutoApprove, TrustService } from '@/lib/trust/service'
-import {
-  type CreateListingBaseSchema,
-  type CreatePcListingBaseSchema,
-} from '@/schemas/listingCreate'
 import { recordReportPublished } from '@/server/notifications/events/report-events'
 import {
   PrismaRepository,
@@ -24,8 +24,8 @@ interface Author {
 }
 
 export type CreateReportInput =
-  | { reportType: 'handheld'; author: Author; report: z.output<typeof CreateListingBaseSchema> }
-  | { reportType: 'pc'; author: Author; report: z.output<typeof CreatePcListingBaseSchema> }
+  | { reportType: 'handheld'; author: Author; report: z.output<typeof CreateHandheldReportSchema> }
+  | { reportType: 'pc'; author: Author; report: z.output<typeof CreatePcReportSchema> }
 
 export class ReportCreateRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {

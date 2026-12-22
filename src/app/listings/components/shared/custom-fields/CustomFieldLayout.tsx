@@ -11,7 +11,7 @@ export interface CustomFieldTypeProps<TFieldValues extends FieldValues> {
   fieldDef: CustomFieldDefinitionWithOptions
   fieldName: FieldPath<TFieldValues>
   rules: NonNullable<ControllerProps<TFieldValues, FieldPath<TFieldValues>>['rules']>
-  control: Control<TFieldValues>
+  control: Control<TFieldValues, unknown, unknown>
   errorMessage?: string
   icon: ReactNode
 }

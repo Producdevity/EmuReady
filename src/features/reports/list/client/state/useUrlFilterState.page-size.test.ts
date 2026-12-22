@@ -1,9 +1,11 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PAGINATION } from '@/data/constants'
+import {
+  GetHandheldReportsSchema,
+  GetPcReportsSchema,
+} from '@/features/reports/list/shared/report-list-query.schemas'
 import toast from '@/lib/toast'
-import { GetListingsSchema } from '@/schemas/listing'
-import { GetPcListingsSchema } from '@/schemas/pcListing'
 import { UrlProvider } from '@/test/navigation'
 import { useUrlFilterState } from './useUrlFilterState'
 
@@ -34,11 +36,11 @@ afterEach(() => {
 })
 
 describe.each([
-  { name: 'handheld', config, schema: GetListingsSchema },
+  { name: 'handheld', config, schema: GetHandheldReportsSchema },
   {
     name: 'PC',
     config: { storageKey: 'pc-page-size', maxLimit: 50, sortFields: ['createdAt'] },
-    schema: GetPcListingsSchema,
+    schema: GetPcReportsSchema,
   },
 ])('$name report URL pagination', (catalog) => {
   it('keeps a safe calculated offset and normalizes the next page before querying', () => {

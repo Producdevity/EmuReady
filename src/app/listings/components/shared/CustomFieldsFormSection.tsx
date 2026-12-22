@@ -8,7 +8,7 @@ import { CustomFieldRenderer, type CustomFieldDefinitionWithOptions } from './Cu
 
 interface CustomFieldsFormSectionProps<TFormValues extends FieldValues> {
   parsedCustomFields: CustomFieldDefinitionWithOptions[]
-  control: Control<TFormValues>
+  control: Control<TFormValues, unknown, unknown>
   answerName: (index: number) => FieldPath<TFormValues>
   answerError: (index: number) => string | undefined
   emulatorName?: string

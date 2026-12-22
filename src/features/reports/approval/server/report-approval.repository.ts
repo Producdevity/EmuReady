@@ -1,8 +1,10 @@
 import { type z } from 'zod'
+import {
+  type UpdateHandheldReportAdminSchema,
+  type UpdatePcReportAdminSchema,
+} from '@/features/reports/approval/shared/report-admin-edit.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
-import { type UpdateListingAdminSchema } from '@/schemas/listing'
-import { type UpdatePcListingAdminSchema } from '@/schemas/pcListing'
 import { recordReportDecision } from '@/server/notifications/events/report-events'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
@@ -161,7 +163,7 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
   }
 
   async updateHandheld(
-    input: z.output<typeof UpdateListingAdminSchema>,
+    input: z.output<typeof UpdateHandheldReportAdminSchema>,
     actorId: string,
     previousStatus: ApprovalStatus,
   ) {
@@ -194,7 +196,7 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
   }
 
   async updatePc(
-    input: z.output<typeof UpdatePcListingAdminSchema>,
+    input: z.output<typeof UpdatePcReportAdminSchema>,
     actorId: string,
     previousStatus: ApprovalStatus,
   ) {

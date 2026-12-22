@@ -1,13 +1,18 @@
 import { type z } from 'zod'
-import { type GetProcessedSchema } from '@/schemas/listing'
-import { type GetProcessedPcSchema } from '@/schemas/pcListing'
+import {
+  type GetProcessedHandheldReportsSchema,
+  type GetProcessedPcReportsSchema,
+} from '@/features/reports/approval/shared/report-review-query.schemas'
 import { Prisma } from '@orm/client'
 
 type HandheldProcessedOrder = Pick<
-  z.output<typeof GetProcessedSchema>,
+  z.output<typeof GetProcessedHandheldReportsSchema>,
   'sortField' | 'sortDirection'
 >
-type PcProcessedOrder = Pick<z.output<typeof GetProcessedPcSchema>, 'sortField' | 'sortDirection'>
+type PcProcessedOrder = Pick<
+  z.output<typeof GetProcessedPcReportsSchema>,
+  'sortField' | 'sortDirection'
+>
 
 export function handheldProcessedOrderBy({
   sortField,

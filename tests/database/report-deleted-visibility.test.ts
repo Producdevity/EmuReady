@@ -2,12 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { appRouter } from '@/server/api/root'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
-import {
-  getApprovedListingsForSitemap,
-  getApprovedPcListingsForSitemap,
-  getListingForSEO,
-  getPcListingForSEO,
-} from '@/server/db/seo-queries'
+import { getApprovedReportsForSitemap, getReportForSEO } from '@/server/db/seo-queries'
 import { getUserContributionBreakdown } from '@/server/services/contributors.service'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ReportReason, Role, type User } from '@orm/client'
@@ -168,13 +163,12 @@ const kinds = [
         (await api(null).gameReports.handheld({ gameId: scene.gameId })).pagination.total,
       'the comments': async (scene) =>
         found(
-          await api(scene.reader)
-            .listings.getSortedComments({ listingId: scene.reportId })
-            .catch(refused),
+          await api(scene.reader).listings.getComments({ reportId: scene.reportId }).catch(refused),
         ),
       'the sitemap': async (scene) =>
-        matching(await getApprovedListingsForSitemap(100_000), scene.reportId),
-      'the search engine page data': async (scene) => found(await getListingForSEO(scene.reportId)),
+        matching(await getApprovedReportsForSitemap('handheld', 100_000), scene.reportId),
+      'the search engine page data': async (scene) =>
+        found(await getReportForSEO('handheld', scene.reportId)),
       bookmarks: async (scene) => {
         const saved = await api(scene.reader).bookmarks.getListingBookmarks({
           userId: scene.reader.id,
@@ -194,7 +188,7 @@ const kinds = [
       'the admin list': async (scene) =>
         matching(
           (
-            await api(scene.moderator, STAFF).listings.getAllListings({
+            await api(scene.moderator, STAFF).listings.getAll({
               emulatorFilter: scene.emulatorId,
             })
           ).listings,
@@ -268,13 +262,13 @@ const kinds = [
       'the comments': async (scene) =>
         found(
           await api(scene.reader)
-            .pcListings.getComments({ pcListingId: scene.reportId })
+            .pcListings.getComments({ reportId: scene.reportId })
             .catch(refused),
         ),
       'the sitemap': async (scene) =>
-        matching(await getApprovedPcListingsForSitemap(100_000), scene.reportId),
+        matching(await getApprovedReportsForSitemap('pc', 100_000), scene.reportId),
       'the search engine page data': async (scene) =>
-        found(await getPcListingForSEO(scene.reportId)),
+        found(await getReportForSEO('pc', scene.reportId)),
       bookmarks: async (scene) => {
         const saved = await api(scene.reader).bookmarks.getPcListingBookmarks({
           userId: scene.reader.id,
@@ -314,12 +308,11 @@ describe.each(kinds)('a deleted $kind report', (kind) => {
       const page = kind.kind === 'handheld' ? caller.listings : caller.pcListings
       return found(await page.byId({ id: scene.reportId }).catch(refused))
     },
-    'the moderator panel': async (scene) =>
-      found(
-        await api(scene.staffReader, STAFF_READER)
-          .listings.moderatorInfo({ id: scene.reportId, type: kind.kind })
-          .catch(refused),
-      ),
+    'the moderator panel': async (scene) => {
+      const caller = api(scene.staffReader, STAFF_READER)
+      const router = kind.kind === 'handheld' ? caller.listings : caller.pcListings
+      return found(await router.moderatorInfo({ id: scene.reportId }).catch(refused))
+    },
     'the activity feed': async (scene) =>
       (await api(scene.reader).social.getActivityFeed({ scope: 'following' })).pagination.total,
     'the public profile': async (scene) => {

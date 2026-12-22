@@ -16,7 +16,7 @@ interface Props<TFieldValues extends FieldValues> {
     Partial<Pick<CustomFieldDefinition, 'placeholder'>>
   fieldName: FieldPath<TFieldValues>
   rules: NonNullable<ControllerProps<TFieldValues, FieldPath<TFieldValues>>['rules']>
-  control: Control<TFieldValues>
+  control: Control<TFieldValues, unknown, unknown>
   errorMessage?: string
   icon: ReactNode
 }

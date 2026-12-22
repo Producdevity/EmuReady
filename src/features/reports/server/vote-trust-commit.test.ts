@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { commentsRouter as handheldComments } from '@/server/api/routers/listings/comments'
-import { coreRouter as handheldReports } from '@/server/api/routers/listings/core'
+import { listingsRouter as handheldReports } from '@/server/api/routers/listings'
 import { mobileListingsRouter as mobileReports } from '@/server/api/routers/mobile/listings'
-import { commentsRouter as pcComments } from '@/server/api/routers/pcListings/comments'
-import { coreRouter as pcReports } from '@/server/api/routers/pcListings/core'
+import { pcListingsRouter as pcReports } from '@/server/api/routers/pcListings'
 import { prisma } from '@/server/db'
 import { ApprovalStatus, Role, type Prisma } from '@orm/client'
 import type * as QueryBuilders from '@/server/utils/query-builders'
@@ -59,11 +57,11 @@ const context = {
 const cases = [
   {
     name: 'handheld report',
-    request: () => handheldReports.createCaller(context).vote({ listingId: reportId, value: true }),
+    request: () => handheldReports.createCaller(context).vote({ reportId, value: true }),
   },
   {
     name: 'PC report',
-    request: () => pcReports.createCaller(context).vote({ pcListingId: reportId, value: true }),
+    request: () => pcReports.createCaller(context).vote({ reportId, value: true }),
   },
   {
     name: 'mobile report',
@@ -71,11 +69,11 @@ const cases = [
   },
   {
     name: 'handheld comment',
-    request: () => handheldComments.createCaller(context).vote({ commentId, value: true }),
+    request: () => handheldReports.createCaller(context).voteComment({ commentId, value: true }),
   },
   {
     name: 'PC comment',
-    request: () => pcComments.createCaller(context).vote({ commentId, value: true }),
+    request: () => pcReports.createCaller(context).voteComment({ commentId, value: true }),
   },
   {
     name: 'mobile comment',

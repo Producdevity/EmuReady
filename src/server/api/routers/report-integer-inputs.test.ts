@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CreateListingBaseSchema, CreatePcListingBaseSchema } from '@/schemas/listingCreate'
-import { UpdatePcListingUserSchema } from '@/schemas/pcListing'
+import {
+  CreateHandheldReportSchema,
+  CreatePcReportSchema,
+} from '@/features/reports/create/shared/report-create.schemas'
+import {
+  UpdateHandheldReportSchema,
+  UpdatePcReportSchema,
+} from '@/features/reports/edit/shared/report-edit.schemas'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, type Listing, PcOs, type PcListing, type Prisma, Role } from '@orm'
@@ -171,7 +177,7 @@ const writes = [
   {
     name: 'admin handheld update',
     run: (performanceId: number) =>
-      handheldAdmin.updateListing({
+      handheldAdmin.updateAdmin({
         id,
         ...handheldInput,
         performanceId,
@@ -181,7 +187,7 @@ const writes = [
   {
     name: 'admin PC update',
     run: (performanceId: number) =>
-      pcAdmin.updateListing({ id, ...pcInput, performanceId, status: ApprovalStatus.PENDING }),
+      pcAdmin.updateAdmin({ id, ...pcInput, performanceId, status: ApprovalStatus.PENDING }),
   },
 ]
 
@@ -322,9 +328,7 @@ describe('valid report updates', () => {
   it.each([1, 256])(
     'preserves the inclusive memory boundary %s through schema and persistence',
     async (memorySize) => {
-      expect(CreatePcListingBaseSchema.parse({ ...pcInput, memorySize }).memorySize).toBe(
-        memorySize,
-      )
+      expect(CreatePcReportSchema.parse({ ...pcInput, memorySize }).memorySize).toBe(memorySize)
       mockUpdatedReports()
       await mobilePc.update({ id, memorySize })
       expect(models.pcListing.update).toHaveBeenCalledWith(
@@ -337,23 +341,19 @@ describe('valid report updates', () => {
 it.each([-2_147_483_648, -1, 0, 2_147_483_647])(
   'preserves representable signed performance ID %s',
   (performanceId) => {
-    expect(CreateListingBaseSchema.parse({ ...handheldInput, performanceId }).performanceId).toBe(
-      performanceId,
-    )
-    expect(CreatePcListingBaseSchema.parse({ ...pcInput, performanceId }).performanceId).toBe(
+    expect(
+      CreateHandheldReportSchema.parse({ ...handheldInput, performanceId }).performanceId,
+    ).toBe(performanceId)
+    expect(CreatePcReportSchema.parse({ ...pcInput, performanceId }).performanceId).toBe(
       performanceId,
     )
   },
 )
 
-it('preserves PC web-update coercion while rejecting fractional or overflowing strings', () => {
-  expect(
-    UpdatePcListingUserSchema.parse({ id, ...pcInput, performanceId: '2' }).performanceId,
-  ).toBe(2)
-  expect(
-    UpdatePcListingUserSchema.safeParse({ id, ...pcInput, performanceId: '2.5' }).success,
-  ).toBe(false)
-  expect(
-    UpdatePcListingUserSchema.safeParse({ id, ...pcInput, performanceId: '2147483648' }).success,
-  ).toBe(false)
+it.each([
+  { name: 'handheld', schema: UpdateHandheldReportSchema, input: { id } },
+  { name: 'PC', schema: UpdatePcReportSchema, input: { id, ...pcInput } },
+])('takes the performance ID of a $name update as a number only', ({ schema, input }) => {
+  expect(schema.safeParse({ ...input, performanceId: 2 }).success).toBe(true)
+  expect(schema.safeParse({ ...input, performanceId: '2' }).success).toBe(false)
 })

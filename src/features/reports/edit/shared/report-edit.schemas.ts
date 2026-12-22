@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PcSystemFields, ReportResultFields } from '@/features/reports/shared/report-input.schemas'
 import {
   PcHardwareSchema,
   ReportDeviceSchema,
@@ -18,6 +19,10 @@ export const ReportEditAccessSchema = z.discriminatedUnion('canEdit', [
     refusal: z.enum(['not-owner', 'rejected', 'window-closed']),
   }),
 ])
+
+export const UpdateHandheldReportSchema = z.object({ id: z.uuid(), ...ReportResultFields })
+
+export const UpdatePcReportSchema = UpdateHandheldReportSchema.extend(PcSystemFields)
 
 export const UpdatedReportSchema = z.object({ id: z.uuid() })
 

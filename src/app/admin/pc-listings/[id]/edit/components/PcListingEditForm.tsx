@@ -17,14 +17,16 @@ import { reportFormResolver } from '@/app/listings/components/shared/reportFormR
 import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
 import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import { PcSystemFields } from '@/app/pc-listings/components/PcSystemFields'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { toGameOption, useGameOptions } from '@/features/games/client/hooks/useGameOptions'
 import { toCpuOption, useCpuOptions } from '@/features/hardware/cpu/client/hooks/useCpuOptions'
 import { toGpuOption, useGpuOptions } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
+import { UpdatePcReportAdminSchema } from '@/features/reports/approval/shared/report-admin-edit.schemas'
+import { PcMemoryFieldSchema } from '@/features/reports/shared/report-input.schemas'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
-import { UpdatePcListingAdminSchema, UpdatePcListingUserSchema } from '@/schemas/pcListing'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 
@@ -42,8 +44,8 @@ const FIELD_LABELS: Record<string, string> = {
   notes: 'Notes',
 }
 
-const FormSchema = UpdatePcListingAdminSchema.extend({
-  memorySize: UpdatePcListingUserSchema.shape.memorySize,
+const FormSchema = UpdatePcReportAdminSchema.extend({
+  memorySize: PcMemoryFieldSchema,
 })
 
 type Values = z.input<typeof FormSchema>
@@ -63,7 +65,7 @@ function PcListingEditForm(props: Props) {
 
   const updateMutation = api.pcListings.updateAdmin.useMutation({
     onSuccess: async () => {
-      toast.success('PC Report updated')
+      toast.success(`${REPORT_KINDS.pc.label} updated`)
       await Promise.all([
         utils.pcListings.getAll.invalidate(),
         utils.pcListings.getForEdit.invalidate({ id: props.pcListing.id }),
@@ -72,7 +74,7 @@ function PcListingEditForm(props: Props) {
     },
     onError: (error) => {
       logger.error('Failed to update PC report:', error)
-      toast.error(`Failed to update the PC Report: ${getErrorMessage(error)}`)
+      toast.error(`Failed to update the ${REPORT_KINDS.pc.label}: ${getErrorMessage(error)}`)
     },
   })
 

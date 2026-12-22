@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { CHAR_LIMITS, PAGINATION } from '@/data/constants'
+import { ReportTargetSchema } from '@/features/reports/shared/report.schemas'
 import { PublicAuthorSchema } from '@/schemas/common'
 import { Role } from '@orm'
 
@@ -21,8 +22,9 @@ const NewCommentFields = {
 export const HandheldReportCommentsSchema = z.object({ listingId: z.uuid() })
 export const PcReportCommentsSchema = z.object({ pcListingId: z.uuid() })
 
-export const HandheldCommentThreadSchema = HandheldReportCommentsSchema.extend(ThreadPageFields)
-export const PcCommentThreadSchema = PcReportCommentsSchema.extend(ThreadPageFields)
+export const GetCommentThreadSchema = ReportTargetSchema.extend(ThreadPageFields)
+
+export const CreateReportCommentSchema = ReportTargetSchema.extend(NewCommentFields)
 
 export const CreateHandheldCommentSchema = HandheldReportCommentsSchema.extend(NewCommentFields)
 export const CreatePcCommentSchema = PcReportCommentsSchema.extend(NewCommentFields)
@@ -37,10 +39,10 @@ export const VoteReportCommentSchema = ReportCommentIdSchema.extend({
   value: z.boolean().nullable(),
 })
 
-const PinFields = { commentId: z.uuid(), replaceExisting: z.boolean().default(false) }
-
-export const PinHandheldCommentSchema = HandheldReportCommentsSchema.extend(PinFields)
-export const PinPcCommentSchema = PcReportCommentsSchema.extend(PinFields)
+export const PinReportCommentSchema = ReportTargetSchema.extend({
+  commentId: z.uuid(),
+  replaceExisting: z.boolean().default(false),
+})
 
 export const CommentThreadPageSchema = z.object(ThreadPageFields)
 

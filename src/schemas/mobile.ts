@@ -5,12 +5,18 @@ import {
   NotificationIdSchema,
 } from '@/features/notifications/shared/notifications.schemas'
 import { ReportStatsSchema } from '@/features/reports/approval/shared/report-review.schemas'
+import {
+  CreateHandheldReportSchema,
+  CreatePcReportSchema,
+} from '@/features/reports/create/shared/report-create.schemas'
+import {
+  UpdateHandheldReportSchema,
+  UpdatePcReportSchema,
+} from '@/features/reports/edit/shared/report-edit.schemas'
 import { FlagStatsSchema } from '@/features/reports/flag/shared/report-flag.schemas'
+import { ReportAnswersSchema } from '@/features/reports/shared/report-input.schemas'
 import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
-import { UpdateListingUserSchema } from '@/schemas/listing'
-import { CreateListingBaseSchema, CreatePcListingBaseSchema } from '@/schemas/listingCreate'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
-import { UpdatePcListingUserSchema } from '@/schemas/pcListing'
 import { ApprovalStatus, ReportStatus, PcOs, NotificationType } from '@orm'
 
 const MOBILE_SEARCH_QUERY_MAX_LENGTH = 100
@@ -275,9 +281,13 @@ export const GetUserListingsSchema = z.object({
   userId: z.uuid(),
 })
 
-export const CreateListingSchema = CreateListingBaseSchema
+export const CreateListingSchema = CreateHandheldReportSchema.extend({
+  customFieldValues: z
+    .array(z.object({ customFieldDefinitionId: z.uuid(), value: JsonValueSchema }))
+    .nullish(),
+})
 
-export const UpdateListingSchema = UpdateListingUserSchema.partial({
+export const UpdateListingSchema = UpdateHandheldReportSchema.partial({
   performanceId: true,
 }).strict()
 
@@ -555,11 +565,14 @@ export const GetMyVerificationsSchema = z
   })
   .superRefine(refinePaginationOffset)
 
-export const CreatePcListingSchema = CreatePcListingBaseSchema
+export const CreatePcListingSchema = CreatePcReportSchema.extend({
+  gpuId: z.uuid().optional(),
+  notes: z.string().max(5000).optional(),
+  customFieldValues: ReportAnswersSchema.optional(),
+})
 
-export const UpdatePcListingSchema = UpdatePcListingUserSchema.extend({
-  performanceId: CreatePcListingBaseSchema.shape.performanceId,
-  memorySize: CreatePcListingBaseSchema.shape.memorySize,
+export const UpdatePcListingSchema = UpdatePcReportSchema.extend({
+  customFieldValues: ReportAnswersSchema.optional(),
 })
   .partial({ performanceId: true, memorySize: true, os: true, osVersion: true })
   .strict()

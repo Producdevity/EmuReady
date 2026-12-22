@@ -76,7 +76,7 @@ function ProcessedListingsClientPage() {
     ])
   }
 
-  const overrideMutation = api.listings.overrideApprovalStatus.useMutation({
+  const overrideMutation = api.listings.overrideStatus.useMutation({
     onSuccess: async () => {
       toast.success('Handheld report status updated.')
       await invalidateAdminListingViews()
@@ -131,16 +131,16 @@ function ProcessedListingsClientPage() {
       onOverrideStatus={async (request) => {
         if (request.newStatus === ApprovalStatus.PENDING) {
           await resetToPendingMutation.mutateAsync({
-            listingId: request.report.id,
+            reportId: request.report.id,
           } satisfies RouterInput['listings']['resetToPending'])
           return
         }
 
         await overrideMutation.mutateAsync({
-          listingId: request.report.id,
+          reportId: request.report.id,
           newStatus: request.newStatus,
           overrideNotes: request.overrideNotes,
-        } satisfies RouterInput['listings']['overrideApprovalStatus'])
+        } satisfies RouterInput['listings']['overrideStatus'])
       }}
       isOverridePending={overrideMutation.isPending || resetToPendingMutation.isPending}
     />

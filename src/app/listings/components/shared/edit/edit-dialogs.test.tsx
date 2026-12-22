@@ -1,14 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import EditPcListingButton from '@/app/pc-listings/[id]/components/EditPcListingButton'
-import EditPcListingModal from '@/app/pc-listings/[id]/components/EditPcListingModal'
 import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
 import { customField, emulatorId, fieldId } from '@/features/reports/last-settings/tests/fixtures'
 import { createApiWrapper } from '@/test/api'
 import { CustomFieldType, PcOs } from '@orm'
-import EditListingButton from './EditListingButton'
-import EditListingModal from './EditListingModal'
+import { EditHandheldReportModal } from './EditHandheldReportModal'
+import { EditPcReportModal } from './EditPcReportModal'
+import { EditReportButton } from './EditReportButton'
 
 vi.mock('@clerk/nextjs', () => ({ useUser: () => ({ user: { id: 'user' } }) }))
 vi.mock('@/lib/dynamic-imports', async () => ({
@@ -47,15 +46,15 @@ describe.each([
   {
     kind: 'Handheld Report',
     router: 'listings',
-    dialog: <EditListingModal listingId={report.id} access={access} onClose={onClose} />,
-    button: <EditListingButton listingId={report.id} />,
+    dialog: <EditHandheldReportModal reportId={report.id} access={access} onClose={onClose} />,
+    button: <EditReportButton reportType="handheld" reportId={report.id} />,
     hardware: {},
   },
   {
     kind: 'PC Report',
     router: 'pcListings',
-    dialog: <EditPcListingModal pcListingId={report.id} access={access} onClose={onClose} />,
-    button: <EditPcListingButton pcListingId={report.id} />,
+    dialog: <EditPcReportModal reportId={report.id} access={access} onClose={onClose} />,
+    button: <EditReportButton reportType="pc" reportId={report.id} />,
     hardware: { memorySize: 16, os: PcOs.WINDOWS, osVersion: '11' },
   },
 ])('Edit $kind', ({ kind, router, dialog, button, hardware }) => {
