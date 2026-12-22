@@ -1,4 +1,7 @@
+import contextlib
+from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -233,40 +236,39 @@ class DeploymentTests(unittest.TestCase):
                 release.Client(release.COOLIFY_URL, 'private-test-token').request('/deploy', 'POST', {'uuid': UUID})
         self.assertEqual(run.call_count, 1)
 
-    def test_schema_digest_changes_with_migration_contents(self):
-        paths = b'prisma/schema.prisma\0prisma/migrations/one/migration.sql\0'
-        with patch.object(release, 'git', side_effect=[paths, b'SELECT 1;', b'model User {}']):
-            before = SCHEMA_DIGEST(REVISION)
-        with patch.object(release, 'git', side_effect=[paths, b'SELECT 2;', b'model User {}']):
-            after = SCHEMA_DIGEST(REVISION)
-        self.assertNotEqual(before, after)
 
-    def digest_of(self, schema, migration=b'SELECT 1;'):
-        paths = b'prisma/schema.prisma\0prisma/migrations/one/migration.sql\0'
-        with patch.object(release, 'git', side_effect=[paths, migration, schema]):
-            return SCHEMA_DIGEST(REVISION)
+class SchemaDigestTests(unittest.TestCase):
+    def test_follows_the_migrations_only(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder):
+            schema = Path('prisma/schema.prisma')
+            first = Path('prisma/migrations/1_first/migration.sql')
+            second = Path('prisma/migrations/2_second/migration.sql')
+            release.git('init', '--quiet')
 
-    def test_schema_digest_ignores_comments_and_spacing(self):
-        before = self.digest_of(b'/// Docs\nmodel User {\n  // Keys\n  id   String @id // a "key"\n\n  name String?\n}\n')
-        after = self.digest_of(b'model User {\n  id String @id\n  name String?\n}')
-        self.assertEqual(before, after)
+            start = self.commit({schema: 'model User {}', first: 'SELECT 1;'})
+            schema_only = self.commit({schema: '/// Docs\nmodel User {}'})
+            edited = self.commit({first: '-- note\nSELECT 1;'})
+            added = self.commit({second: 'SELECT 2;'})
 
-    def test_schema_digest_changes_with_every_schema_change(self):
-        schema = b'model User {\n  url String @default("https://a  b")\n  name String?\n}'
-        changes = [
-            (b'String?', b'String'),
-            (b'https://a  b', b'https://a b'),
-            (b'https://a  b', b'https://c'),
-            (b'  name String?\n', b''),
-            (b'  name String?', b'  // name String?'),
-        ]
-        for old, new in changes:
-            with self.subTest(new=new):
-                self.assertNotEqual(self.digest_of(schema), self.digest_of(schema.replace(old, new)))
+            self.assertEqual(release.schema_digest(schema_only), release.schema_digest(start))
+            self.assertNotEqual(release.schema_digest(edited), release.schema_digest(start))
+            self.assertNotEqual(release.schema_digest(added), release.schema_digest(edited))
 
-    def test_schema_digest_keeps_migration_comments(self):
-        schema = b'model User {}'
-        self.assertNotEqual(self.digest_of(schema), self.digest_of(schema, b'-- note\nSELECT 1;'))
+    def test_needs_migrations(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder):
+            release.git('init', '--quiet')
+            revision = self.commit({Path('prisma/schema.prisma'): 'model User {}'})
+            with self.assertRaisesRegex(release.ReleaseError, 'migrations'):
+                release.schema_digest(revision)
+
+    def commit(self, files):
+        for path, content in files.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+        release.git('add', '.')
+        release.git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false',
+                    'commit', '--quiet', '--message', 'Test')
+        return release.git('rev-parse', 'HEAD').decode().strip()
 
 
 if __name__ == '__main__':

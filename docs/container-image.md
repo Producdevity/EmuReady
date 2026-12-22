@@ -31,9 +31,12 @@ with minified stack traces in Sentry.
 
 ## Schema changes
 
-A deployment stops when the schema or migrations differ from the live deployment's commit. To
-release one: take and verify a backup, get explicit approval, build the same-commit `migrator`
-target off the application VPS and follow [Self-hosting](SELF_HOSTING.md#build-and-release-contract).
+A deployment stops when the migrations differ from the live deployment's commit. CI checks that they
+produce exactly `schema.prisma` (`pnpm db:migrate:check`), so a schema change always needs one.
+
+To release a migration: take and verify a backup, get explicit approval, build the same-commit
+`migrator` target off the application VPS and follow
+[Self-hosting](SELF_HOSTING.md#build-and-release-contract).
 After the migration is verified, set the environment variable `CONTAINER_APPROVED_SCHEMA_DIGEST`
 to the output of:
 
@@ -41,8 +44,7 @@ to the output of:
 GITHUB_SHA="$(git rev-parse HEAD)" python3 scripts/container_deploy.py --schema-digest
 ```
 
-The approval covers only that exact schema and its migrations. Comments and spacing in
-`schema.prisma` do not count as a change; every byte of a migration does.
+The approval covers only those exact migrations.
 
 ## Failed releases
 

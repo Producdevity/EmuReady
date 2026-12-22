@@ -57,33 +57,13 @@ def git(*arguments):
     return result.stdout
 
 
-def schema_definition(content):
-    def replace(match):
-        if match['string']:
-            return match['string']
-        return b'\n' if b'\n' in match[0] else b' '
-
-    pattern = rb'(?P<string>"(?:\\.|[^"\\\n])*")|(?:\s|//[^\n]*)+'
-    return re.sub(pattern, replace, content).strip()
-
-
 def schema_digest(revision):
     if not isinstance(revision, str) or not re.fullmatch('[a-f0-9]{40}', revision):
         raise ReleaseError('Expected an immutable source commit')
-    paths = git('ls-tree', '-r', '-z', '--name-only', revision, '--',
-                'prisma/schema.prisma', 'prisma/migrations').split(b'\0')
-    paths = sorted(path for path in paths if path)
-    if b'prisma/schema.prisma' not in paths:
-        raise ReleaseError('Release history does not contain the database schema')
-    digest = hashlib.sha256()
-    for path in paths:
-        content = git('show', f'{revision}:{path.decode()}')
-        if path == b'prisma/schema.prisma':
-            content = schema_definition(content)
-        for value in (path, content):
-            digest.update(len(value).to_bytes(8, 'big'))
-            digest.update(value)
-    return digest.hexdigest()
+    migrations = git('ls-tree', '-r', '-z', revision, '--', 'prisma/migrations')
+    if not migrations:
+        raise ReleaseError('Release history does not contain the database migrations')
+    return hashlib.sha256(migrations).hexdigest()
 
 
 def verify_branch_head(ref, revision):
