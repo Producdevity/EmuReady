@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { Button, MultiSelect } from '@/components/ui'
 import { type SelectOption } from '@/components/ui/form/combobox/types'
 import { CACHE_DURATIONS } from '@/data/constants'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -98,7 +99,7 @@ export function HandheldGameReports(props: Props) {
 
   return (
     <GameReportsResults
-      noun="Handheld Report"
+      noun={REPORT_KINDS.handheld.label}
       addHref={addHref}
       total={props.facets.total}
       hasActiveFilters={hasActiveFilters}
@@ -189,7 +190,7 @@ export function HandheldGameReports(props: Props) {
           name: brandedName(report.device),
           details: report.device.soc?.name ?? null,
         })}
-        detailHref={(id) => `/listings/${id}`}
+        detailHref={(id) => reportHref('handheld', id)}
         editHref={props.canEdit ? (id) => `/admin/listings/${id}/edit` : null}
       />
     </GameReportsResults>

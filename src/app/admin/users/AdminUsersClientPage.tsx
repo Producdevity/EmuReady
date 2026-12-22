@@ -31,8 +31,7 @@ import toast from '@/lib/toast'
 import { type RouterOutput, type RouterInput } from '@/types/trpc'
 import { getRoleVariant } from '@/utils/badge-colors'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import UserBadgeModal from './components/UserBadgeModal'
 import UserDetailsModal, { type ActivityTab } from './components/UserDetailsModal'
@@ -93,10 +92,10 @@ function AdminUsersClientPage() {
   const canManageBadges = currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_BADGES)
   const canChangeRoles = currentUserQuery.data?.permissions?.includes(PERMISSIONS.CHANGE_USER_ROLES)
   const isModerator =
-    hasRolePermission(currentUserQuery.data?.role, Role.MODERATOR) &&
-    !hasRolePermission(currentUserQuery.data?.role, Role.ADMIN)
+    roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR) &&
+    !roleIncludesRole(currentUserQuery.data?.role, Role.ADMIN)
   const canBanUsers =
-    hasRolePermission(currentUserQuery.data?.role, Role.MODERATOR) &&
+    roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR) &&
     currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_USER_BANS)
 
   const usersQuery = api.users.get.useQuery({

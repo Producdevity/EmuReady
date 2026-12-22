@@ -60,7 +60,7 @@ function ListingsPage() {
   )
   const reports = reportsQuery.data?.listings
   const bookmarks = useBulkBookmarkStatuses(
-    'listing',
+    'handheld',
     (reports ?? [])
       .filter((report) => report.status === ApprovalStatus.APPROVED)
       .map((report) => report.id),
@@ -80,8 +80,8 @@ function ListingsPage() {
       hardwareFilters={hardware.filters}
       renderBookmark={(report) => (
         <BookmarkButton
-          type="listing"
-          listingId={report.id}
+          reportType="handheld"
+          reportId={report.id}
           status={getBookmarkStatus(bookmarks, report.id)}
         />
       )}

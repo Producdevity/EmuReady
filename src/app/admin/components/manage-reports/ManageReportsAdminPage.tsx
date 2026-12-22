@@ -33,6 +33,7 @@ import {
   UndoButton,
   ViewButton,
 } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import {
   useChosenEmulator,
@@ -78,11 +79,6 @@ const STATUS_OPTIONS_WITH_DELETED: SelectChoice<ManagedStatusFilter>[] = [
   ...STATUS_OPTIONS,
   { value: DELETED_FILTER, label: 'Deleted' },
 ]
-
-const KIND_COPY: Record<ReportType, { title: string; noun: string }> = {
-  handheld: { title: 'Manage Handheld Reports', noun: 'handheld reports' },
-  pc: { title: 'Manage PC Reports', noun: 'PC reports' },
-}
 
 const HEADER_CLASS = 'px-6 py-3 text-left'
 const CELL_CLASS = 'px-6 py-4 text-sm text-gray-900 dark:text-gray-100'
@@ -144,7 +140,8 @@ export function ManageReportsAdminPage<TReport extends ManagedReport, THardware 
   const deletion = useReportDeletion(props.reportType)
   const eraseReport = useEraseReport(deletion.erase)
   const [reportToDelete, setReportToDelete] = useState<TReport | null>(null)
-  const copy = KIND_COPY[props.reportType]
+  const kind = REPORT_KINDS[props.reportType]
+  const copy = { title: `Manage ${kind.label}s`, noun: `${kind.noun}s` }
   const table = props.state.table
   const filters = props.state.filters
   const columns = useMemo(() => buildColumns(props.hardwareColumns), [props.hardwareColumns])

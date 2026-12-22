@@ -4,7 +4,7 @@ import { AccessRestricted } from '@/app/admin/api-access/developer/components/Ac
 import { AdminPageLayout } from '@/components/admin'
 import { LoadingSpinner } from '@/components/ui'
 import { api } from '@/lib/api'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { DeveloperApiAccessPanel } from '../components'
 
@@ -24,8 +24,8 @@ export default function DeveloperApiAccessClientPage() {
   const user = userQuery.data
   if (!user) return <AccessRestricted />
 
-  const canViewDeveloperPanel = hasRolePermission(user.role, Role.DEVELOPER)
-  const isAdminOrHigher = hasRolePermission(user.role, Role.ADMIN)
+  const canViewDeveloperPanel = roleIncludesRole(user.role, Role.DEVELOPER)
+  const isAdminOrHigher = roleIncludesRole(user.role, Role.ADMIN)
 
   if (!canViewDeveloperPanel && !isAdminOrHigher) return <AccessRestricted />
 

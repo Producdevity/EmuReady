@@ -18,7 +18,6 @@ import { Button, Card } from '@/components/ui'
 import GenericVerifyButton from '@/components/verify/GenericVerifyButton'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import BookmarkButton from '@/features/bookmarks/client/components/BookmarkButton'
-import { type BookmarkConfig } from '@/features/bookmarks/client/hooks/useBookmarkToggle'
 import { ReportCommentThread } from '@/features/reports/comments/client/ReportCommentThread'
 import { DeletedReportBanner } from '@/features/reports/delete/client/DeletedReportBanner'
 import { canEraseDeletedReports } from '@/features/reports/delete/shared/report-delete.rules'
@@ -68,7 +67,6 @@ interface ViewProps {
   totalVotes: number
   hardwareTitle: string
   hardware: HardwareField[]
-  bookmark: BookmarkConfig
   listHref: string
   viewEvent: AnalyticsEventParams<'report_view'>
   editButton: ReactNode
@@ -120,7 +118,6 @@ export function HandheldReportDetails(props: { report: HandheldReport }) {
             ]
           : []),
       ]}
-      bookmark={{ type: 'listing', listingId: report.id }}
       listHref="/listings"
       viewEvent={{
         report_type: 'handheld',
@@ -199,7 +196,6 @@ export function PcReportDetails(props: { report: PcReport }) {
           value: report.osVersion.trim() || '—',
         },
       ]}
-      bookmark={{ type: 'pcListing', pcListingId: report.id }}
       listHref="/pc-listings"
       viewEvent={{
         report_type: 'pc',
@@ -343,7 +339,9 @@ function ReportDetailsView(props: ViewProps) {
             <div className="flex w-full flex-col items-center gap-4 md:w-auto md:min-w-[180px] md:shrink-0 md:items-start">
               <div className="flex items-start justify-between w-full gap-2">
                 <AuthorPanel author={report.author} postedAt={report.createdAt} />
-                {!report.deletion && <BookmarkButton {...props.bookmark} />}
+                {!report.deletion && (
+                  <BookmarkButton reportType={props.reportType} reportId={report.id} />
+                )}
               </div>
               {!report.deletion && (
                 <ActionButtonsStack>

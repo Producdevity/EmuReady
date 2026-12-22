@@ -17,7 +17,7 @@ import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { getIGDBPlatformId } from '@/utils/system-platform-mapping'
 import { Role } from '@orm'
 import NotSignedInMessage from '../../components/NotSignedInMessage'
@@ -187,8 +187,8 @@ function IGDBSearchContent() {
     ],
   )
 
-  const isModeratorOrHigher = hasRolePermission(userQuery?.data?.role, Role.MODERATOR)
-  const isAdmin = hasRolePermission(userQuery?.data?.role, Role.ADMIN)
+  const isModeratorOrHigher = roleIncludesRole(userQuery?.data?.role, Role.MODERATOR)
+  const isAdmin = roleIncludesRole(userQuery?.data?.role, Role.ADMIN)
 
   if (!isLoaded) {
     return (

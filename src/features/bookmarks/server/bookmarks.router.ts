@@ -1,16 +1,9 @@
 import { BookmarkRepository } from '@/features/bookmarks/server/bookmark.repository'
 import {
-  BookmarkListingSchema,
-  BookmarkPcListingSchema,
+  BookmarkedReportSchema,
   GetBookmarkCountsSchema,
-  GetBulkListingBookmarkStatusesSchema,
-  GetBulkPcListingBookmarkStatusesSchema,
-  GetListingBookmarksSchema,
-  GetPcListingBookmarksSchema,
-  IsListingBookmarkedSchema,
-  IsPcListingBookmarkedSchema,
-  UnbookmarkListingSchema,
-  UnbookmarkPcListingSchema,
+  GetBulkBookmarkStatusesSchema,
+  GetReportBookmarksSchema,
 } from '@/features/bookmarks/shared/bookmark.schemas'
 import { MutationSuccessSchema } from '@/schemas/common'
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
@@ -25,102 +18,63 @@ import {
 
 export const bookmarksRouter = createTRPCRouter({
   bookmark: protectedProcedure
-    .input(BookmarkListingSchema)
+    .input(BookmarkedReportSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
       const repo = new BookmarkRepository(ctx.prisma)
-      await repo.bookmark(ctx.session.user.id, input.listingId)
+      await repo.bookmark(input.reportType, ctx.session.user.id, input.reportId)
       return { success: true }
     }),
 
   unbookmark: protectedProcedure
-    .input(UnbookmarkListingSchema)
+    .input(BookmarkedReportSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       const repo = new BookmarkRepository(ctx.prisma)
-      await repo.unbookmark(ctx.session.user.id, input.listingId)
+      await repo.unbookmark(input.reportType, ctx.session.user.id, input.reportId)
       return { success: true }
     }),
 
   isBookmarked: publicProcedure
-    .input(IsListingBookmarkedSchema)
+    .input(BookmarkedReportSchema)
     .output(BookmarkStatusOutputSchema)
     .query(async ({ ctx, input }) => {
-      if (!ctx.session?.user?.id) return { isBookmarked: false }
+      const userId = ctx.session?.user?.id
+      if (!userId) return { isBookmarked: false }
       const repo = new BookmarkRepository(ctx.prisma)
-      return { isBookmarked: await repo.isBookmarked(ctx.session.user.id, input.listingId) }
+      return { isBookmarked: await repo.isBookmarked(input.reportType, userId, input.reportId) }
     }),
 
-  getBulkListingBookmarkStatuses: publicProcedure
-    .input(GetBulkListingBookmarkStatusesSchema)
+  getBulkStatuses: publicProcedure
+    .input(GetBulkBookmarkStatusesSchema)
     .output(BulkBookmarkStatusOutputSchema)
     .query(async ({ ctx, input }) => {
-      if (!ctx.session?.user?.id) return { statuses: {} }
+      const userId = ctx.session?.user?.id
+      if (!userId) return { statuses: {} }
       const repo = new BookmarkRepository(ctx.prisma)
-      const statuses = await repo.getBulkBookmarkStatuses(ctx.session.user.id, input.listingIds)
-      return { statuses }
+      return { statuses: await repo.bulkStatuses(input.reportType, userId, input.reportIds) }
     }),
 
   getListingBookmarks: publicProcedure
-    .input(GetListingBookmarksSchema)
+    .input(GetReportBookmarksSchema)
     .output(ListingBookmarksOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new BookmarkRepository(ctx.prisma)
-      return repo.list(input, {
+    .query(({ ctx, input }) =>
+      new BookmarkRepository(ctx.prisma).listHandheld(input, {
         requestingUserId: ctx.session?.user?.id,
         requestingUserRole: ctx.session?.user?.role,
-      })
-    }),
-
-  pcBookmark: protectedProcedure
-    .input(BookmarkPcListingSchema)
-    .output(MutationSuccessSchema)
-    .mutation(async ({ ctx, input }) => {
-      await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
-      const repo = new BookmarkRepository(ctx.prisma)
-      await repo.pcBookmark(ctx.session.user.id, input.pcListingId)
-      return { success: true }
-    }),
-
-  pcUnbookmark: protectedProcedure
-    .input(UnbookmarkPcListingSchema)
-    .output(MutationSuccessSchema)
-    .mutation(async ({ ctx, input }) => {
-      const repo = new BookmarkRepository(ctx.prisma)
-      await repo.pcUnbookmark(ctx.session.user.id, input.pcListingId)
-      return { success: true }
-    }),
-
-  isPcBookmarked: publicProcedure
-    .input(IsPcListingBookmarkedSchema)
-    .output(BookmarkStatusOutputSchema)
-    .query(async ({ ctx, input }) => {
-      if (!ctx.session?.user?.id) return { isBookmarked: false }
-      const repo = new BookmarkRepository(ctx.prisma)
-      return { isBookmarked: await repo.isPcBookmarked(ctx.session.user.id, input.pcListingId) }
-    }),
-
-  getBulkPcListingBookmarkStatuses: publicProcedure
-    .input(GetBulkPcListingBookmarkStatusesSchema)
-    .output(BulkBookmarkStatusOutputSchema)
-    .query(async ({ ctx, input }) => {
-      if (!ctx.session?.user?.id) return { statuses: {} }
-      const repo = new BookmarkRepository(ctx.prisma)
-      const statuses = await repo.getBulkPcBookmarkStatuses(ctx.session.user.id, input.pcListingIds)
-      return { statuses }
-    }),
+      }),
+    ),
 
   getPcListingBookmarks: publicProcedure
-    .input(GetPcListingBookmarksSchema)
+    .input(GetReportBookmarksSchema)
     .output(PcListingBookmarksOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new BookmarkRepository(ctx.prisma)
-      return repo.pcList(input, {
+    .query(({ ctx, input }) =>
+      new BookmarkRepository(ctx.prisma).listPc(input, {
         requestingUserId: ctx.session?.user?.id,
         requestingUserRole: ctx.session?.user?.role,
-      })
-    }),
+      }),
+    ),
 
   getCounts: publicProcedure
     .input(GetBookmarkCountsSchema)

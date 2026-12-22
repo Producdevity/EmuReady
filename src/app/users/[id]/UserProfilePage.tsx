@@ -33,6 +33,7 @@ import {
   TrustLevelBadge,
   UserBadgeItem,
 } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { BlockUserButton } from '@/features/user-blocks/client/components/BlockUserButton'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
@@ -270,13 +271,13 @@ function UserDetailsPage() {
       accent: 'from-yellow-400 to-amber-500',
     },
     {
-      label: 'Handheld Reports',
+      label: `${REPORT_KINDS.handheld.label}s`,
       value: contributionSummary?.listings ?? 0,
       icon: <GamepadIcon className="h-5 w-5" />,
       accent: 'from-blue-500 to-blue-600',
     },
     {
-      label: 'PC Reports',
+      label: `${REPORT_KINDS.pc.label}s`,
       value: contributionSummary?.pcListings ?? 0,
       icon: <Monitor className="h-5 w-5" />,
       accent: 'from-purple-500 to-purple-600',

@@ -11,7 +11,7 @@ import { ThemeToggle } from '@/components/ui'
 import useMounted from '@/hooks/useMounted'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { navbarItems } from './data'
 import MobileSearchOverlay from './MobileSearchOverlay'
@@ -127,7 +127,7 @@ function Navbar() {
               <>
                 {user ? (
                   <div className="flex items-center space-x-3">
-                    {hasRolePermission(userRole, Role.DEVELOPER) && (
+                    {roleIncludesRole(userRole, Role.DEVELOPER) && (
                       <Link
                         href="/admin"
                         className="px-4 py-2.5 bg-gradient-to-r
@@ -253,7 +253,7 @@ function Navbar() {
                   >
                     Profile
                   </Link>
-                  {hasRolePermission(userRole, Role.AUTHOR) && (
+                  {roleIncludesRole(userRole, Role.AUTHOR) && (
                     <Link
                       href="/listings/new"
                       className="block px-4 py-3 rounded-xl font-semibold text-base bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg"
@@ -262,7 +262,7 @@ function Navbar() {
                       Create Compatibility Report
                     </Link>
                   )}
-                  {hasRolePermission(userRole, Role.DEVELOPER) && (
+                  {roleIncludesRole(userRole, Role.DEVELOPER) && (
                     <Link
                       href="/admin"
                       className="block px-4 py-3 rounded-xl font-semibold text-base bg-gradient-to-r from-orange-500 to-red-600 text-white shadow-lg"

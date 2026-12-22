@@ -11,7 +11,7 @@ import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { api } from '@/lib/api'
 import { GameListingFilter, type GameListingFilterValue } from '@/schemas/game'
 import { filterNullAndEmpty } from '@/utils/filter'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import GameCard from './components/GameCard'
 import GameFilters from './components/GameFilters'
@@ -110,7 +110,7 @@ function GamesContent() {
     updateFilters({ listingFilter: filter, page: 1 })
   }
 
-  const addGameHref = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
+  const addGameHref = roleIncludesRole(userQuery.data?.role, Role.MODERATOR)
     ? '/games/new'
     : '/games/new/search/v2'
 

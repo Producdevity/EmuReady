@@ -11,7 +11,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type ApiKeySortField } from '@/schemas/apiAccess'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Prisma, Role } from '@orm'
 import { AdminCreateKeyForm, type AdminCreateFormState } from './AdminCreateKeyForm'
 import { AdminKeyTable } from './AdminKeyTable'
@@ -70,7 +70,7 @@ export function AdminApiAccessPanel(props: Props) {
   const statsQuery = api.apiKeys.adminStats.useQuery(undefined, {
     refetchInterval: POLLING_INTERVALS.LONG,
   })
-  const canManageSystemKeys = hasRolePermission(props.userRole, Role.SUPER_ADMIN)
+  const canManageSystemKeys = roleIncludesRole(props.userRole, Role.SUPER_ADMIN)
   const systemKeysQuery = api.apiKeys.adminSystemKeys.useQuery(undefined, {
     refetchInterval: POLLING_INTERVALS.EXTRA_LONG,
     enabled: canManageSystemKeys,

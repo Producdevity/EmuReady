@@ -2,6 +2,7 @@ import { GamepadIcon, Monitor } from 'lucide-react'
 import Link from 'next/link'
 import { SystemIcon } from '@/components/icons'
 import { Badge, LocalizedDate, PerformanceBadge, SuccessRateBar } from '@/components/ui'
+import { reportHref } from '@/data/report-kinds'
 import { cn } from '@/lib/utils'
 import type { RouterOutput } from '@/types/trpc'
 
@@ -28,7 +29,7 @@ type Props = HandheldProps | PcProps
 function ProfileListingCard(props: Props) {
   const isPC = props.variant === 'pc'
 
-  const href = isPC ? `/pc-listings/${props.report.id}` : `/listings/${props.report.id}`
+  const href = reportHref(props.variant, props.report.id)
   const accentColor = isPC ? 'purple' : 'blue'
 
   const subtitle = isPC ? formatPcSubtitle(props.report) : formatHandheldSubtitle(props.report)

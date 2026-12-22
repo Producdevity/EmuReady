@@ -1,4 +1,4 @@
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { ms } from '@/utils/time'
 import { ApprovalStatus, Role, type User } from '@orm'
 import { type ReportEditAccess } from '../shared/report-edit.schemas'
@@ -13,7 +13,7 @@ export function getReportEditAccess(
   actor: EditActor,
   now: Date = new Date(),
 ): ReportEditAccess {
-  if (hasRolePermission(actor.role, Role.MODERATOR)) {
+  if (roleIncludesRole(actor.role, Role.MODERATOR)) {
     return { canEdit: true, grant: 'moderator', remainingMinutes: null }
   }
   if (report.authorId !== actor.id) return { canEdit: false, refusal: 'not-owner' }

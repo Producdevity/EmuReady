@@ -3,13 +3,9 @@
 import { type ReactNode } from 'react'
 import { AdminErrorState } from '@/components/admin/AdminErrorState'
 import { LoadingSpinner } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { type ReportType } from '@/lib/analytics'
 import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
-
-const KIND_COPY: Record<ReportType, { label: string; noun: string }> = {
-  handheld: { label: 'Handheld Report', noun: 'handheld report' },
-  pc: { label: 'PC Report', noun: 'PC report' },
-}
 
 interface Props<TReport> {
   reportType: ReportType
@@ -24,8 +20,7 @@ interface Props<TReport> {
 }
 
 export function AdminReportEditPage<TReport>(props: Props<TReport>) {
-  const copy = KIND_COPY[props.reportType]
-  const noun = copy.noun
+  const { label, noun } = REPORT_KINDS[props.reportType]
 
   if (props.query.isPending) {
     return (
@@ -39,7 +34,7 @@ export function AdminReportEditPage<TReport>(props: Props<TReport>) {
     const isNotFound = !props.query.error || isTRPCNotFoundError(props.query.error)
     return (
       <AdminErrorState
-        title={isNotFound ? `${copy.label} not found` : `Unable to load ${noun}`}
+        title={isNotFound ? `${label} not found` : `Unable to load ${noun}`}
         message={
           isNotFound
             ? `The ${noun} you are trying to edit was not found or is no longer available.`
@@ -53,7 +48,7 @@ export function AdminReportEditPage<TReport>(props: Props<TReport>) {
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Edit {copy.label}</h1>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Edit {label}</h1>
         <p className="text-gray-600 dark:text-gray-400 mt-1">
           Modify the {noun} for {props.gameTitle(props.query.data)}
         </p>

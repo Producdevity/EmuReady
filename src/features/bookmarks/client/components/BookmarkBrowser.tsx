@@ -4,6 +4,7 @@ import { Monitor, Search, Smartphone } from 'lucide-react'
 import { type ReactNode, useId } from 'react'
 import { type z } from 'zod'
 import { Button, Input, MultiSelect, Select, type SelectChoice } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { api } from '@/lib/api'
 import { type SortDirectionSchema } from '@/schemas/common'
 import { emulatorOptions, performanceOptions, systemOptions } from '@/utils/options'
@@ -195,7 +196,7 @@ export default function BookmarkBrowser(props: Props) {
           props.ownProfile ? (
             <BookmarkEmptyState
               listingType={browser.variant === 'handheld' ? 'handheld' : 'PC'}
-              browseHref={browser.variant === 'handheld' ? '/listings' : '/pc-listings'}
+              browseHref={REPORT_KINDS[browser.variant].path}
             />
           ) : (
             <NoBookmarksMessage />

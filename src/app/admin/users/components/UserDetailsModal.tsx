@@ -40,8 +40,7 @@ import { cn } from '@/lib/utils'
 import { getRoleVariant } from '@/utils/badge-colors'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { canBanUser, hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { canBanUser, hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { type ReportStatus, Role } from '@orm'
 import UserActivityBookmarksFollowsTab from './UserActivityBookmarksFollowsTab'
 import UserActivityListingsTab from './UserActivityListingsTab'
@@ -107,8 +106,8 @@ function UserDetailsModal(props: Props) {
   )
 
   const currentUserQuery = api.users.me.useQuery()
-  const isSuperAdmin = hasRolePermission(currentUserQuery.data?.role, Role.SUPER_ADMIN)
-  const isModerator = hasRolePermission(currentUserQuery.data?.role, Role.MODERATOR)
+  const isSuperAdmin = roleIncludesRole(currentUserQuery.data?.role, Role.SUPER_ADMIN)
+  const isModerator = roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR)
   const canBanTarget =
     isModerator &&
     userQuery.data?.role != null &&
@@ -674,7 +673,7 @@ function UserDetailsModal(props: Props) {
                   Ban User
                 </Button>
               )}
-              {!canBanTarget && hasRolePermission(currentUserQuery.data?.role, Role.MODERATOR) && (
+              {!canBanTarget && roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR) && (
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   Cannot ban {userQuery.data.role} role or higher
                 </span>

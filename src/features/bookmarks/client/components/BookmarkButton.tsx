@@ -3,11 +3,14 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { Bookmark, BookmarkCheck } from 'lucide-react'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui'
+import {
+  useBookmarkToggle,
+  type BookmarkedReport,
+} from '@/features/bookmarks/client/hooks/useBookmarkToggle'
 import { cn } from '@/lib/utils'
-import { useBookmarkToggle, type BookmarkConfig } from '../hooks/useBookmarkToggle'
 import { type BookmarkStatus } from '../hooks/useBulkBookmarkStatuses'
 
-type Props = BookmarkConfig & {
+interface Props extends BookmarkedReport {
   status?: BookmarkStatus
 }
 

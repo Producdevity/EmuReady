@@ -8,8 +8,7 @@ import { GameDetailsPageSkeleton } from '@/app/games/[id]/components/GameDetails
 import { Badge, Button } from '@/components/ui'
 import { GameReports } from '@/features/reports/game-reports/client/GameReports'
 import { api } from '@/lib/api'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, Role } from '@orm'
 import FollowGameButton from './components/FollowGameButton'
 import { GameBoxartImage } from './components/GameBoxartImage'
@@ -34,7 +33,7 @@ function GameDetailsPage() {
     gameQuery.data.submittedBy === userQuery.data.id &&
     gameQuery.data.status === ApprovalStatus.PENDING
 
-  const canEdit = hasRolePermission(userQuery.data?.role, Role.MODERATOR) || isOwnerOfPendingGame
+  const canEdit = roleIncludesRole(userQuery.data?.role, Role.MODERATOR) || isOwnerOfPendingGame
 
   if (gameQuery.isPending) return <GameDetailsPageSkeleton />
 
