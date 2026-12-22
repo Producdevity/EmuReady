@@ -57,6 +57,16 @@ def git(*arguments):
     return result.stdout
 
 
+def schema_definition(content):
+    def replace(match):
+        if match['string']:
+            return match['string']
+        return b'\n' if b'\n' in match[0] else b' '
+
+    pattern = rb'(?P<string>"(?:\\.|[^"\\\n])*")|(?:\s|//[^\n]*)+'
+    return re.sub(pattern, replace, content).strip()
+
+
 def schema_digest(revision):
     if not isinstance(revision, str) or not re.fullmatch('[a-f0-9]{40}', revision):
         raise ReleaseError('Expected an immutable source commit')
@@ -68,6 +78,8 @@ def schema_digest(revision):
     digest = hashlib.sha256()
     for path in paths:
         content = git('show', f'{revision}:{path.decode()}')
+        if path == b'prisma/schema.prisma':
+            content = schema_definition(content)
         for value in (path, content):
             digest.update(len(value).to_bytes(8, 'big'))
             digest.update(value)

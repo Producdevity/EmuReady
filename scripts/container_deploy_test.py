@@ -241,6 +241,33 @@ class DeploymentTests(unittest.TestCase):
             after = SCHEMA_DIGEST(REVISION)
         self.assertNotEqual(before, after)
 
+    def digest_of(self, schema, migration=b'SELECT 1;'):
+        paths = b'prisma/schema.prisma\0prisma/migrations/one/migration.sql\0'
+        with patch.object(release, 'git', side_effect=[paths, migration, schema]):
+            return SCHEMA_DIGEST(REVISION)
+
+    def test_schema_digest_ignores_comments_and_spacing(self):
+        before = self.digest_of(b'/// Docs\nmodel User {\n  // Keys\n  id   String @id // a "key"\n\n  name String?\n}\n')
+        after = self.digest_of(b'model User {\n  id String @id\n  name String?\n}')
+        self.assertEqual(before, after)
+
+    def test_schema_digest_changes_with_every_schema_change(self):
+        schema = b'model User {\n  url String @default("https://a  b")\n  name String?\n}'
+        changes = [
+            (b'String?', b'String'),
+            (b'https://a  b', b'https://a b'),
+            (b'https://a  b', b'https://c'),
+            (b'  name String?\n', b''),
+            (b'  name String?', b'  // name String?'),
+        ]
+        for old, new in changes:
+            with self.subTest(new=new):
+                self.assertNotEqual(self.digest_of(schema), self.digest_of(schema.replace(old, new)))
+
+    def test_schema_digest_keeps_migration_comments(self):
+        schema = b'model User {}'
+        self.assertNotEqual(self.digest_of(schema), self.digest_of(schema, b'-- note\nSELECT 1;'))
+
 
 if __name__ == '__main__':
     unittest.main()

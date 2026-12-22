@@ -41,7 +41,8 @@ to the output of:
 GITHUB_SHA="$(git rev-parse HEAD)" python3 scripts/container_deploy.py --schema-digest
 ```
 
-The approval covers only that exact schema.
+The approval covers only that exact schema and its migrations. Comments and spacing in
+`schema.prisma` do not count as a change; every byte of a migration does.
 
 ## Failed releases
 
