@@ -9,11 +9,10 @@ type UsageTotals = Pick<
   '_sum' | '_max'
 >
 
-interface UsageRow {
-  calls: bigint | null
-  lastDay: Date | null
-  total: bigint | null
-}
+type UsageRow = Pick<
+  Awaited<ReturnType<ClientUsageRepository['clientTotals']>>[number],
+  'calls' | 'lastDay' | 'total'
+>
 
 // A period of N days is today and the N - 1 days before it, in UTC like the recorder.
 function periodStart(period: ClientUsagePeriod): string {

@@ -110,6 +110,20 @@ describe('ApiClientUsageCard', () => {
     expect(screen.getByText('API usage could not load.')).toBeVisible()
   })
 
+  it('dims the rows of the previous selection until the new ones arrive', () => {
+    const { data } = mocks.clients()
+    mocks.clients.mockReturnValue({ data, isPlaceholderData: true })
+    render(<ApiClientUsageCard />)
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('does not call the new selection empty because the previous one was', () => {
+    mocks.clients.mockReturnValue({ data: { items: [], total: 0 }, isPlaceholderData: true })
+    render(<ApiClientUsageCard />)
+    expect(screen.queryByText('No API calls counted yet.')).not.toBeInTheDocument()
+    expect(screen.getByText('Loading API usage...')).toBeVisible()
+  })
+
   it('says how many apps are shown and loads more on request', () => {
     mocks.clients.mockReturnValue({
       data: {

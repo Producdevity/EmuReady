@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
 import { AdminTableContainer, AdminTableNoResults } from '@/components/admin'
 import { LoadingSpinner } from '@/components/ui'
+import { cn } from '@/lib/utils'
 import { type UsageLevel } from './usage-row.styles'
 import { UsageLimitRow } from './UsageLimitRow'
 
@@ -16,6 +17,7 @@ interface Props<TItem> {
     data: { items: TItem[]; total: number } | undefined
     isError: boolean
     isFetching: boolean
+    isPlaceholderData: boolean
   }
   emptyTitle: string
   hasSearch?: boolean
@@ -25,11 +27,11 @@ interface Props<TItem> {
 }
 
 export function UsageList<TItem>(props: Props<TItem>) {
-  const { data } = props.query
+  const { data, isPlaceholderData } = props.query
 
   return (
     <AdminTableContainer>
-      {!data ? (
+      {!data || (isPlaceholderData && data.items.length === 0) ? (
         props.query.isError ? (
           <p className="p-6 text-sm text-red-600 dark:text-red-400">API usage could not load.</p>
         ) : (
@@ -46,7 +48,11 @@ export function UsageList<TItem>(props: Props<TItem>) {
       ) : (
         <table
           aria-labelledby={props.labelledBy}
-          className="min-w-full divide-y divide-gray-200 dark:divide-gray-700"
+          aria-busy={isPlaceholderData}
+          className={cn(
+            'min-w-full divide-y divide-gray-200 dark:divide-gray-700',
+            isPlaceholderData && 'opacity-50',
+          )}
         >
           <thead className="bg-gray-50 dark:bg-gray-700/60">
             <tr>
