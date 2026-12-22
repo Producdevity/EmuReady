@@ -8,7 +8,7 @@ export function useEraseReport(erase: (id: string) => Promise<boolean>) {
     const confirmed = await confirm({
       title: 'Erase Compatibility Report',
       description:
-        'The report, its comments and its votes are gone for good. Nobody can bring them back.',
+        "This permanently deletes the report with its comments and votes. You can't undo this.",
       confirmText: 'Erase',
       confirmVariant: 'destructive',
     })

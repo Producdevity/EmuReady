@@ -41,7 +41,7 @@ describe('Main', () => {
     )
 
     expect(screen.getByRole('button', { name: 'Please try again' })).toBeInTheDocument()
-    expect(screen.getByText(/This page stopped working/)).toBeInTheDocument()
+    expect(screen.getByText(/Something went wrong on this page/)).toBeInTheDocument()
     expect(screen.queryByText(/443208/)).not.toBeInTheDocument()
   })
 })

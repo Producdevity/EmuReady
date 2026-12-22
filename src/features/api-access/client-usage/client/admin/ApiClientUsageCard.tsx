@@ -45,8 +45,8 @@ export function ApiClientUsageCard() {
       <p className="mt-1 mb-4 text-sm text-gray-600 dark:text-gray-400">
         {`API calls in the last ${period} days. Apps are listed by the name in their User-Agent, partner websites by their address. ${
           view === 'apps'
-            ? 'Open one for its endpoints, and an endpoint for the versions that call it.'
-            : 'Open an endpoint for the apps that call it, and an app for its versions.'
+            ? 'Open an app to see its endpoints, and an endpoint to see which app versions use it.'
+            : 'Open an endpoint to see which apps use it, and an app to see its versions.'
         } This website's own calls are not counted.`}
       </p>
       <div className="mb-4 flex flex-wrap gap-3">

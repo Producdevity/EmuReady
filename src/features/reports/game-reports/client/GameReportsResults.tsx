@@ -58,7 +58,7 @@ export function GameReportsResults(props: Props) {
     return (
       <div className="py-10 text-center">
         <p className="text-gray-600 dark:text-gray-400">
-          No {props.noun}s for this game yet. Yours would be the first.
+          No {props.noun}s for this game yet. You can add the first one.
         </p>
         <Button asChild variant="primary" size="sm" className="mt-4">
           <Link href={props.addHref}>
@@ -114,7 +114,7 @@ export function GameReportsResults(props: Props) {
         <LoadingSpinner text="Loading reports..." />
       ) : props.query.isError ? (
         <div className="py-8 text-center">
-          <p className="text-gray-600 dark:text-gray-400">The reports could not be loaded.</p>
+          <p className="text-gray-600 dark:text-gray-400">Couldn&apos;t load the reports.</p>
           <Button
             variant="outline"
             size="sm"

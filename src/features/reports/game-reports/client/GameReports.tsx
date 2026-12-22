@@ -56,7 +56,7 @@ export function GameReports(props: Props) {
           </div>
         ) : facetsQuery.isError ? (
           <div className="py-8 text-center">
-            <p className="text-gray-600 dark:text-gray-400">The reports could not be loaded.</p>
+            <p className="text-gray-600 dark:text-gray-400">Couldn&apos;t load the reports.</p>
             <Button
               variant="outline"
               size="sm"

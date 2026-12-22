@@ -105,7 +105,7 @@ export function ReportHistory() {
         <LoadingSpinner text="Loading your reports…" />
       ) : history.error ? (
         <div role="alert" className="space-y-3">
-          <p className="text-red-600 dark:text-red-400">Your report history could not be loaded.</p>
+          <p className="text-red-600 dark:text-red-400">Couldn&apos;t load your report history.</p>
           <Button variant="outline" onClick={() => void history.refetch()}>
             Try again
           </Button>

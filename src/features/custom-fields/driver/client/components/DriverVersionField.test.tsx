@@ -152,7 +152,7 @@ it.each([
   search.mockResolvedValue({ ...page([]), ...problem })
   const user = mount()
   await user.click(getField())
-  expect(await screen.findByText(/Type the name of your driver/)).toBeInTheDocument()
+  expect(await screen.findByText(/type its name/)).toBeInTheDocument()
   expect(screen.queryByText(/GitHub API said no/)).not.toBeInTheDocument()
 })
 
