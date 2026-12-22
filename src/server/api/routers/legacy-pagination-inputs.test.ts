@@ -2,8 +2,6 @@ import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ActivityQuerySchema } from '@/schemas/activity'
 import { GetPendingGamesSchema } from '@/schemas/game'
-import { GetProcessedSchema } from '@/schemas/listing'
-import { GetProcessedPcSchema } from '@/schemas/pcListing'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm'
@@ -182,9 +180,9 @@ const pages = [
   { name: 'own API keys', run: (page: number, limit: number) => apiKeys.listMine({ page, limit }) },
   {
     name: 'all handheld reports',
-    run: (page: number, limit: number) => handheld.get({ page, limit }),
+    run: (page: number, limit: number) => handheld.getAll({ page, limit }),
   },
-  { name: 'all PC reports', run: (page: number, limit: number) => pc.get({ page, limit }) },
+  { name: 'all PC reports', run: (page: number, limit: number) => pc.getAll({ page, limit }) },
   {
     name: 'handheld reports moderation',
     run: (page: number, limit: number) => reports.get({ page, limit }),
@@ -331,9 +329,6 @@ describe('legacy pagination forwarding', () => {
       expectNoDatabaseCalls()
       await expect(query({ page: 1, limit: 0 })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
       expectNoDatabaseCalls()
-      expect(
-        (variant === 'handheld' ? GetProcessedSchema : GetProcessedPcSchema).parse({}),
-      ).toMatchObject({ page: 1, limit: 10 })
     },
   )
 

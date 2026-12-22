@@ -54,20 +54,20 @@ function admin(reportType: ReportType, actor: Actor) {
   if (reportType === 'handheld') {
     const router = handheldAdmin.createCaller(context)
     return {
-      bulkApprove: () => router.bulkApprove({ listingIds: [ids.REPORT_ID] }),
-      bulkReject: (notes: string) => router.bulkReject({ listingIds: [ids.REPORT_ID], notes }),
+      bulkApprove: () => router.bulkApprove({ reportIds: [ids.REPORT_ID] }),
+      bulkReject: (notes: string) => router.bulkReject({ reportIds: [ids.REPORT_ID], notes }),
       stats: () => router.stats(),
-      get: () => router.get({ page: 1, limit: 10 }),
+      get: () => router.getAll({ page: 1, limit: 10 }),
       getForEdit: () => router.getForEdit({ id: ids.REPORT_ID }),
       getPending: () => router.getPending({}),
     }
   }
   const router = pcAdmin.createCaller(context)
   return {
-    bulkApprove: () => router.bulkApprove({ pcListingIds: [ids.REPORT_ID] }),
-    bulkReject: (notes: string) => router.bulkReject({ pcListingIds: [ids.REPORT_ID], notes }),
+    bulkApprove: () => router.bulkApprove({ reportIds: [ids.REPORT_ID] }),
+    bulkReject: (notes: string) => router.bulkReject({ reportIds: [ids.REPORT_ID], notes }),
     stats: () => router.stats(),
-    get: () => router.get({ page: 1, limit: 10 }),
+    get: () => router.getAll({ page: 1, limit: 10 }),
     getForEdit: () => router.getForEdit({ id: ids.REPORT_ID }),
     getPending: () => router.getPending({}),
   }

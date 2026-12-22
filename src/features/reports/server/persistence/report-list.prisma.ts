@@ -98,14 +98,6 @@ const REPORT_DETAIL_FIELDS = {
   customFieldValues: { select: REPORT_CUSTOM_FIELD_VALUE_SELECT },
 } as const
 
-export const PC_REPORT_VERIFICATIONS_SELECT = {
-  authorId: true,
-  developerVerifications: {
-    select: REPORT_VERIFICATION_SELECT,
-    orderBy: { verifiedAt: Prisma.SortOrder.desc },
-  },
-} satisfies Prisma.PcListingSelect
-
 export const HANDHELD_REPORT_DETAIL_SELECT = {
   ...HANDHELD_REPORT_SUMMARY_SELECT,
   ...REPORT_DETAIL_FIELDS,

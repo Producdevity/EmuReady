@@ -39,7 +39,7 @@ export interface CustomFieldDefinitionWithOptions {
 interface Props<TFieldValues extends FieldValues> {
   fieldDef: CustomFieldDefinitionWithOptions
   fieldName: FieldPath<TFieldValues>
-  control: Control<TFieldValues>
+  control: Control<TFieldValues, unknown, unknown>
   errorMessage?: string
 }
 

@@ -72,7 +72,7 @@ function approvedReportsPage(
   const lists = reportLists(ctx.prisma)
   const viewer = reportViewer(ctx.session)
   const query = {
-    gameId: input.gameIds?.[0],
+    gameIds: input.gameIds,
     systemIds: input.systemIds,
     deviceIds: input.deviceIds,
     socIds: input.socIds,

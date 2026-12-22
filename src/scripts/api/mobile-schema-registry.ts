@@ -26,11 +26,9 @@ import * as deviceBrandSchemas from '@/schemas/deviceBrand'
 import * as emulatorSchemas from '@/schemas/emulator'
 import * as gameLookupSchemas from '@/schemas/gameLookup'
 import * as igdbSchemas from '@/schemas/igdb'
-import * as listingSchemas from '@/schemas/listing'
 import * as mobileSchemas from '@/schemas/mobile'
 import * as mobileAuthSchemas from '@/schemas/mobileAuth'
 import * as notificationSchemas from '@/schemas/notification'
-import * as pcListingSchemas from '@/schemas/pcListing'
 import * as performanceScaleSchemas from '@/schemas/performanceScale'
 import * as rawgSchemas from '@/schemas/rawg'
 import * as socSchemas from '@/schemas/soc'
@@ -71,11 +69,9 @@ const schemaModules: Record<string, Record<string, unknown>> = {
   '@/schemas/emulator': emulatorSchemas,
   '@/schemas/gameLookup': gameLookupSchemas,
   '@/schemas/igdb': igdbSchemas,
-  '@/schemas/listing': listingSchemas,
   '@/schemas/mobile': mobileSchemas,
   '@/schemas/mobileAuth': mobileAuthSchemas,
   '@/schemas/notification': notificationSchemas,
-  '@/schemas/pcListing': pcListingSchemas,
   '@/schemas/performanceScale': performanceScaleSchemas,
   '@/schemas/rawg': rawgSchemas,
   '@/schemas/soc': socSchemas,

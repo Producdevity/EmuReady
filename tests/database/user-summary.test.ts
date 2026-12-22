@@ -147,6 +147,8 @@ describe('profile', () => {
     })
 
     await expect(service.profile(owner.id, viewer)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(service.profile(owner.id, withNsfw(moderator, false))).resolves.toMatchObject({ id: owner.id })
+    await expect(service.profile(owner.id, withNsfw(moderator, false))).resolves.toMatchObject({
+      id: owner.id,
+    })
   })
 })

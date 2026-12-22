@@ -12,30 +12,31 @@ import { handheldReportSearchWhere, pcReportSearchWhere } from './report-search'
 
 interface ReportListFilters {
   gameId?: string
-  systemIds?: string[]
-  emulatorIds?: string[]
-  performanceIds?: number[]
-  search?: string
-  approvalStatus?: ApprovalStatus
+  gameIds?: readonly string[] | null
+  systemIds?: string[] | null
+  emulatorIds?: string[] | null
+  performanceIds?: number[] | null
+  search?: string | null
+  approvalStatus?: ApprovalStatus | null
   /** For lists that cannot show a report's status. Ignores `approvalStatus`. */
   approvedOrOwnPending?: boolean
-  myListings?: boolean
+  myListings?: boolean | null
   authorId?: string
   viewer: ReportViewer
   showNsfw?: boolean
 }
 
 export interface HandheldReportFilters extends ReportListFilters {
-  deviceIds?: string[]
-  socIds?: string[]
+  deviceIds?: string[] | null
+  socIds?: string[] | null
 }
 
 export interface PcReportFilters extends ReportListFilters {
-  cpuIds?: string[]
-  gpuIds?: string[]
-  osFilter?: PcOs[]
-  memoryMin?: number
-  memoryMax?: number
+  cpuIds?: string[] | null
+  gpuIds?: string[] | null
+  osFilter?: PcOs[] | null
+  memoryMin?: number | null
+  memoryMax?: number | null
   /** Lists leave Windows games out; a game's own page shows all of its reports. */
   includeWindowsGames?: boolean
 }
@@ -46,8 +47,8 @@ const NOT_WINDOWS_SYSTEM = {
   OR: [{ key: null }, { key: { not: 'microsoft_windows' } }],
 } satisfies Prisma.SystemWhereInput
 
-function nonEmpty<T>(values: readonly T[] | undefined): values is T[] {
-  return values !== undefined && values.length > 0
+function nonEmpty<T, List extends readonly T[]>(values: List | null | undefined): values is List {
+  return Boolean(values?.length)
 }
 
 function authorScope(filters: ReportListFilters): string | undefined {
@@ -60,6 +61,7 @@ function sharedConditions(filters: ReportListFilters, hiddenUserIds: readonly st
   return [
     NOT_DELETED,
     filters.gameId ? { gameId: filters.gameId } : undefined,
+    nonEmpty(filters.gameIds) ? { gameId: { in: [...filters.gameIds] } } : undefined,
     authorId ? { authorId } : undefined,
     nonEmpty(filters.emulatorIds) ? { emulatorId: { in: filters.emulatorIds } } : undefined,
     nonEmpty(filters.performanceIds)

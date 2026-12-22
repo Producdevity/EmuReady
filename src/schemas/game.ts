@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { PAGINATION } from '@/data/constants'
-import { HumanVerificationTokenSchema } from '@/features/human-verification/shared/schema'
+import { HumanVerificationFields } from '@/features/human-verification/shared/schema'
 import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { ApprovalStatus } from '@orm'
@@ -71,7 +71,7 @@ const OptionalGameImageUrlSchema = z
 export const CreateGameSchema = z.object({
   title: z.string().min(1),
   systemId: z.uuid(),
-  humanVerificationToken: HumanVerificationTokenSchema.optional(),
+  ...HumanVerificationFields,
   imageUrl: OptionalGameImageUrlSchema,
   boxartUrl: OptionalGameImageUrlSchema,
   bannerUrl: OptionalGameImageUrlSchema,

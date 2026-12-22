@@ -43,7 +43,7 @@ function getFieldErrorMessage(fieldError: unknown): string | undefined {
 interface RenderCustomFieldProps<TFieldValues extends FieldValues = FieldValues> {
   fieldDef: CustomFieldDefinition
   index: number
-  control: Control<TFieldValues>
+  control: Control<TFieldValues, unknown, unknown>
   formErrors: Record<string, unknown>
   fieldNamePrefix?: string
 }

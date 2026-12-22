@@ -14,15 +14,13 @@ import {
   ReportListPage,
   useReportListState,
 } from '@/features/reports/list/client'
+import { HANDHELD_REPORT_SORT_FIELDS } from '@/features/reports/list/shared/report-list-query.schemas'
 import { api } from '@/lib/api'
-import { GetListingsSchema } from '@/schemas/listing'
 import { type RouterOutput } from '@/types/trpc'
 import { ApprovalStatus } from '@orm'
 import { useHandheldHardwareFilters } from './hooks/useHandheldHardwareFilters'
 
 type HandheldReport = RouterOutput['listings']['get']['listings'][number]
-
-const SORT_FIELDS = GetListingsSchema.shape.sortField.unwrap().unwrap().options
 
 const HARDWARE_COLUMNS: ReportListColumn<HandheldReport>[] = [
   {
@@ -38,7 +36,7 @@ function ListingsPage() {
   const state = useReportListState({
     storageKey: storageKeys.pagination.listingsPageSize,
     maxLimit: PAGINATION.PUBLIC_MAX_LIMIT,
-    sortFields: SORT_FIELDS,
+    sortFields: HANDHELD_REPORT_SORT_FIELDS,
   })
   const hardware = useHandheldHardwareFilters(state)
 

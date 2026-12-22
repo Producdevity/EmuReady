@@ -42,8 +42,8 @@ describe('listing admin decision transport', () => {
       const { caller } = createCaller({ role: Role.SUPER_ADMIN })
       const request =
         decision === 'approve'
-          ? caller.bulkApprove({ listingIds: [LISTING_ID] })
-          : caller.bulkReject({ listingIds: [LISTING_ID], notes: 'Invalid' })
+          ? caller.bulkApprove({ reportIds: [LISTING_ID] })
+          : caller.bulkReject({ reportIds: [LISTING_ID], notes: 'Invalid' })
       await expect(request).rejects.toMatchObject({ code: 'BAD_REQUEST' })
     },
   )
@@ -57,7 +57,7 @@ describe('listing admin decision transport', () => {
     const { caller } = createCaller({ role: Role.SUPER_ADMIN })
     await expect(
       caller.overrideStatus({
-        listingId: LISTING_ID,
+        reportId: LISTING_ID,
         newStatus: ApprovalStatus.REJECTED,
         overrideNotes: 'Incorrect report',
       }),
@@ -78,7 +78,7 @@ describe('listing admin decision transport', () => {
       .spyOn(ReportApprovalService.prototype, 'changeStatus')
       .mockResolvedValueOnce({ id: LISTING_ID, status: ApprovalStatus.PENDING, processedAt: null })
     const { caller } = createCaller({ role: Role.MODERATOR })
-    await caller.resetToPending({ listingId: LISTING_ID })
+    await caller.resetToPending({ reportId: LISTING_ID })
     expect(change).toHaveBeenCalledWith(
       expect.objectContaining({
         reportId: LISTING_ID,

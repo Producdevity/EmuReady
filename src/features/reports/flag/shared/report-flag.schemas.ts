@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ReportTargetSchema } from '@/features/reports/shared/report.schemas'
 import { ListingType, SortDirectionSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { ReportReason, ReportStatus } from '@orm'
@@ -9,6 +10,8 @@ const FlagBodyFields = {
   reason: z.enum(ReportReason),
   description: z.string().max(1000).optional(),
 }
+
+export const CreateFlagSchema = ReportTargetSchema.extend(FlagBodyFields)
 
 export const CreateHandheldFlagSchema = z.object({ listingId: z.uuid(), ...FlagBodyFields })
 

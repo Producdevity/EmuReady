@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
-import { UpdatePcListingAdminSchema } from '@/schemas/pcListing'
+import { UpdatePcReportAdminSchema } from '@/features/reports/approval/shared/report-admin-edit.schemas'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, CustomFieldType, PcOs, Role, type User } from '@orm/client'
 import {
@@ -230,7 +230,7 @@ describe('moderator edits of a PC report GPU', () => {
 
     try {
       await service.updatePc(
-        UpdatePcListingAdminSchema.parse({
+        UpdatePcReportAdminSchema.parse({
           id: pcListing.id,
           gameId: pcListing.gameId,
           cpuId: pcListing.cpuId,

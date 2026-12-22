@@ -15,12 +15,12 @@ import {
 export class ReportEditService {
   constructor(private readonly repository: ReportEditRepository) {}
 
-  async handheldAccess(id: string, actor: EditActor) {
-    return this.access('handheld', await this.repository.findHandheld(id), actor)
-  }
-
-  async pcAccess(id: string, actor: EditActor) {
-    return this.access('pc', await this.repository.findPc(id), actor)
+  async access(reportType: ListingType, id: string, actor: EditActor): Promise<ReportEditAccess> {
+    const report =
+      reportType === 'handheld'
+        ? await this.repository.findHandheld(id)
+        : await this.repository.findPc(id)
+    return report ? getReportEditAccess(report, actor) : ResourceError.report(reportType).notFound()
   }
 
   async handheldEditForm(id: string, actor: EditActor) {
@@ -65,14 +65,6 @@ export class ReportEditService {
       return ResourceError.report(reportType).canOnlyEditOwn()
     }
     return report
-  }
-
-  private access(
-    reportType: ListingType,
-    report: ReportEditRecord | null,
-    actor: EditActor,
-  ): ReportEditAccess {
-    return report ? getReportEditAccess(report, actor) : ResourceError.report(reportType).notFound()
   }
 
   private async assertCanSave(

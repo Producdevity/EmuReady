@@ -28,11 +28,9 @@ vi.mock('@/server/db', () => ({ prisma: prismaMocks }))
 
 const {
   getApprovedGamesForSitemap,
-  getApprovedListingsForSitemap,
-  getApprovedPcListingsForSitemap,
+  getApprovedReportsForSitemap,
   getGameForSEO,
-  getListingForSEO,
-  getPcListingForSEO,
+  getReportForSEO,
   getUserForSEO,
 } = await import('./seo-queries')
 
@@ -75,13 +73,13 @@ describe('SEO query cache metadata', () => {
     }
     prismaMocks.listing.findFirst.mockResolvedValueOnce(listing)
 
-    await getListingForSEO('listing-1')
+    await getReportForSEO('handheld', 'listing-1')
 
     expect(cacheMocks.cacheTag).toHaveBeenCalledWith('listings', 'listing-listing-1')
     expect(cacheMocks.cacheTag).toHaveBeenCalledWith(
       'game-game-1',
-      'device-device-1',
       'emulator-emulator-1',
+      'device-device-1',
     )
     expect(cacheMocks.cacheLife).toHaveBeenCalledWith('seo-report')
   })
@@ -104,13 +102,13 @@ describe('SEO query cache metadata', () => {
     }
     prismaMocks.pcListing.findFirst.mockResolvedValueOnce(listing)
 
-    await getPcListingForSEO('pc-listing-1')
+    await getReportForSEO('pc', 'pc-listing-1')
 
     expect(cacheMocks.cacheTag).toHaveBeenCalledWith('pc-listings', 'pc-listing-pc-listing-1')
     expect(cacheMocks.cacheTag).toHaveBeenCalledWith(
       'game-game-1',
-      'cpu-cpu-1',
       'emulator-emulator-1',
+      'cpu-cpu-1',
       'gpu-gpu-1',
     )
     expect(cacheMocks.cacheLife).toHaveBeenCalledWith('seo-report')
@@ -139,28 +137,18 @@ describe('SEO query cache metadata', () => {
     expect(cacheMocks.cacheLife).toHaveBeenCalledWith('seo-record')
   })
 
-  it('tags handheld report sitemap data', async () => {
-    const listings = [{ id: 'listing-1', createdAt: new Date('2026-01-01T00:00:00.000Z') }]
-    prismaMocks.listing.findMany.mockResolvedValueOnce(listings)
+  it.each([
+    { reportType: 'handheld', model: prismaMocks.listing, tag: 'listings' },
+    { reportType: 'pc', model: prismaMocks.pcListing, tag: 'pc-listings' },
+  ] as const)('tags $reportType report sitemap data', async ({ reportType, model, tag }) => {
+    const reports = [{ id: 'report-1', createdAt: new Date('2026-01-01T00:00:00.000Z') }]
+    model.findMany.mockResolvedValueOnce(reports)
 
-    await expect(getApprovedListingsForSitemap(10)).resolves.toEqual(listings)
+    await expect(getApprovedReportsForSitemap(reportType, 10)).resolves.toEqual(reports)
 
-    expect(prismaMocks.listing.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 10 }))
+    expect(model.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 10 }))
     expect(cacheMocks.cacheLife).toHaveBeenCalledWith('seo-sitemap')
-    expect(cacheMocks.cacheTag).toHaveBeenCalledWith('sitemap', 'listings')
-  })
-
-  it('tags PC report sitemap data', async () => {
-    const listings = [{ id: 'pc-listing-1', createdAt: new Date('2026-01-01T00:00:00.000Z') }]
-    prismaMocks.pcListing.findMany.mockResolvedValueOnce(listings)
-
-    await expect(getApprovedPcListingsForSitemap(10)).resolves.toEqual(listings)
-
-    expect(prismaMocks.pcListing.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ take: 10 }),
-    )
-    expect(cacheMocks.cacheLife).toHaveBeenCalledWith('seo-sitemap')
-    expect(cacheMocks.cacheTag).toHaveBeenCalledWith('sitemap', 'pc-listings')
+    expect(cacheMocks.cacheTag).toHaveBeenCalledWith('sitemap', tag)
   })
 
   it('does not cache an empty sitemap when the sitemap query fails', async () => {

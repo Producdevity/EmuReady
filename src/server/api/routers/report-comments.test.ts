@@ -311,28 +311,26 @@ function flatten(nodes: ThreadNode[]): ThreadNode[] {
 }
 
 function client(kind: Client, reportType: ReportType) {
-  const reportKey = reportType === 'handheld' ? 'listingId' : 'pcListingId'
-  const ref = { [reportKey]: fixtures.REPORT_ID } as { listingId: string } & { pcListingId: string }
+  function web(actor: Actor | null) {
+    const router = reportType === 'handheld' ? listingsRouter : pcListingsRouter
+    return router.createCaller(context(actor))
+  }
 
   return {
     create: (actor: Actor, input: { content: string; parentId?: string; reportId?: string }) => {
-      const target = input.reportId ? ({ [reportKey]: input.reportId } as typeof ref) : ref
-      const body = { ...target, content: input.content, parentId: input.parentId }
-      if (kind === 'web') {
-        return reportType === 'handheld'
-          ? listingsRouter.createCaller(context(actor)).createComment(body)
-          : pcListingsRouter.createCaller(context(actor)).createComment(body)
-      }
+      const reportId = input.reportId ?? fixtures.REPORT_ID
+      const body = { content: input.content, parentId: input.parentId }
+      if (kind === 'web') return web(actor).createComment({ reportId, ...body })
       return reportType === 'handheld'
-        ? mobileListingsRouter.createCaller(context(actor)).createComment(body)
-        : mobilePcListingsRouter.createCaller(context(actor)).createComment(body)
+        ? mobileListingsRouter
+            .createCaller(context(actor))
+            .createComment({ listingId: reportId, ...body })
+        : mobilePcListingsRouter
+            .createCaller(context(actor))
+            .createComment({ pcListingId: reportId, ...body })
     },
     edit: (actor: Actor, commentId: string, content: string) => {
-      if (kind === 'web') {
-        return reportType === 'handheld'
-          ? listingsRouter.createCaller(context(actor)).editComment({ commentId, content })
-          : pcListingsRouter.createCaller(context(actor)).updateComment({ commentId, content })
-      }
+      if (kind === 'web') return web(actor).updateComment({ commentId, content })
       return reportType === 'handheld'
         ? mobileListingsRouter.createCaller(context(actor)).updateComment({ commentId, content })
         : mobilePcListingsRouter.createCaller(context(actor)).updateComment({ commentId, content })
@@ -340,9 +338,7 @@ function client(kind: Client, reportType: ReportType) {
     remove: (actor: Actor, commentId: string) => {
       const caller =
         kind === 'web'
-          ? reportType === 'handheld'
-            ? listingsRouter.createCaller(context(actor))
-            : pcListingsRouter.createCaller(context(actor))
+          ? web(actor)
           : reportType === 'handheld'
             ? mobileListingsRouter.createCaller(context(actor))
             : mobilePcListingsRouter.createCaller(context(actor))
@@ -351,9 +347,7 @@ function client(kind: Client, reportType: ReportType) {
     vote: (actor: Actor, commentId: string, value: boolean | null) => {
       const caller =
         kind === 'web'
-          ? reportType === 'handheld'
-            ? listingsRouter.createCaller(context(actor))
-            : pcListingsRouter.createCaller(context(actor))
+          ? web(actor)
           : reportType === 'handheld'
             ? mobileListingsRouter.createCaller(context(actor))
             : mobilePcListingsRouter.createCaller(context(actor))
@@ -363,10 +357,7 @@ function client(kind: Client, reportType: ReportType) {
       viewer: Actor | null,
     ): Promise<{ comments: ThreadNode[]; pinnedId: string | null }> => {
       if (kind === 'web') {
-        const thread =
-          reportType === 'handheld'
-            ? await listingsRouter.createCaller(context(viewer)).getSortedComments(ref)
-            : await pcListingsRouter.createCaller(context(viewer)).getComments(ref)
+        const thread = await web(viewer).getComments({ reportId: fixtures.REPORT_ID })
         return {
           comments: flatten(thread.comments),
           pinnedId: thread.pinnedComment?.comment.id ?? null,
@@ -374,8 +365,12 @@ function client(kind: Client, reportType: ReportType) {
       }
       const thread =
         reportType === 'handheld'
-          ? await mobileListingsRouter.createCaller(context(viewer)).comments(ref)
-          : await mobilePcListingsRouter.createCaller(context(viewer)).comments(ref)
+          ? await mobileListingsRouter
+              .createCaller(context(viewer))
+              .comments({ listingId: fixtures.REPORT_ID })
+          : await mobilePcListingsRouter
+              .createCaller(context(viewer))
+              .comments({ pcListingId: fixtures.REPORT_ID })
       return {
         comments: thread.comments,
         pinnedId: thread.pinnedComment?.comment.id ?? null,
@@ -709,43 +704,19 @@ describe.each(['web', 'mobile'] as const)('%s report comments', (kind) => {
 
 describe.each(['handheld', 'pc'] as const)('web %s comment pins and paging', (reportType) => {
   function callers(actor: Actor | null) {
-    return reportType === 'handheld'
-      ? {
-          pin: (commentId: string, replaceExisting = false) =>
-            listingsRouter
-              .createCaller(context(actor))
-              .pinComment({ listingId: fixtures.REPORT_ID, commentId, replaceExisting }),
-          unpin: () =>
-            listingsRouter
-              .createCaller(context(actor))
-              .unpinComment({ listingId: fixtures.REPORT_ID }),
-          page: (input: {
-            sortBy?: 'newest' | 'oldest' | 'popular'
-            limit?: number
-            offset?: number
-          }) =>
-            listingsRouter
-              .createCaller(context(actor))
-              .getSortedComments({ listingId: fixtures.REPORT_ID, ...input }),
-        }
-      : {
-          pin: (commentId: string, replaceExisting = false) =>
-            pcListingsRouter
-              .createCaller(context(actor))
-              .pinComment({ pcListingId: fixtures.REPORT_ID, commentId, replaceExisting }),
-          unpin: () =>
-            pcListingsRouter
-              .createCaller(context(actor))
-              .unpinComment({ pcListingId: fixtures.REPORT_ID }),
-          page: (input: {
-            sortBy?: 'newest' | 'oldest' | 'popular'
-            limit?: number
-            offset?: number
-          }) =>
-            pcListingsRouter
-              .createCaller(context(actor))
-              .getComments({ pcListingId: fixtures.REPORT_ID, ...input }),
-        }
+    const router = reportType === 'handheld' ? listingsRouter : pcListingsRouter
+    const caller = router.createCaller(context(actor))
+    const reportId = fixtures.REPORT_ID
+    return {
+      pin: (commentId: string, replaceExisting = false) =>
+        caller.pinComment({ reportId, commentId, replaceExisting }),
+      unpin: () => caller.unpinComment({ reportId }),
+      page: (input: {
+        sortBy?: 'newest' | 'oldest' | 'popular'
+        limit?: number
+        offset?: number
+      }) => caller.getComments({ reportId, ...input }),
+    }
   }
 
   beforeEach(() => {

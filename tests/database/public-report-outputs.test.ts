@@ -51,7 +51,7 @@ describe('signed-out report reads match their output contracts', () => {
     const featured = await web().featured()
     expect(featured.map((report) => report.id)).toContain(handheldId)
 
-    const thread = await web().getSortedComments({ listingId: handheldId })
+    const thread = await web().getComments({ reportId: handheldId })
     expect(thread).toMatchObject({ total: 1, hasMore: false })
   })
 
@@ -64,7 +64,7 @@ describe('signed-out report reads match their output contracts', () => {
     const detail = await webPc().byId({ id: pcId })
     expect(detail).toMatchObject({ id: pcId, totalVotes: 0 })
 
-    const thread = await webPc().getComments({ pcListingId: pcId })
+    const thread = await webPc().getComments({ reportId: pcId })
     expect(thread).toMatchObject({ total: 1, hasMore: false })
   })
 
