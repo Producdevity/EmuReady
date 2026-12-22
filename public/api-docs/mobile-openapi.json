@@ -1966,6 +1966,39 @@
                   "type": "string",
                   "format": "date-time",
                   "nullable": true
+                },
+                "bestEmulator": {
+                  "description": "The emulator with the best rank in the scope; between equal ranks, the one with more reports",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "rank": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Performance rank most of its reports give (1 is best)"
+                    },
+                    "reportCount": {
+                      "type": "integer",
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991,
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "rank",
+                    "reportCount"
+                  ],
+                  "nullable": true
                 }
               },
               "required": [
@@ -1973,7 +2006,8 @@
                 "scope",
                 "rank",
                 "reportCount",
-                "latestReportAt"
+                "latestReportAt",
+                "bestEmulator"
               ]
             },
             "description": "One per requested game, in request order"
@@ -15865,7 +15899,13 @@
                               "scope": "example",
                               "rank": 1,
                               "reportCount": 1,
-                              "latestReportAt": "example"
+                              "latestReportAt": "example",
+                              "bestEmulator": {
+                                "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                                "name": "example",
+                                "rank": 1,
+                                "reportCount": 1
+                              }
                             }
                           ]
                         }

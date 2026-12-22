@@ -3,7 +3,6 @@ import {
   pcReportListWhere,
 } from '@/features/reports/server/report-list-where'
 import { ANONYMOUS_VIEWER } from '@/features/reports/server/report-visibility.policy'
-import { andWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, type Prisma } from '@orm/client'
 import type { VerdictScope } from '../../shared/report-verdict.schemas'
 
@@ -15,6 +14,7 @@ export interface HandheldVerdictHardware {
 export interface VerdictTally {
   gameId: string
   scope: VerdictScope
+  emulatorId: string
   performanceId: number
   count: number
   latestReportAt: Date | null
@@ -22,6 +22,7 @@ export interface VerdictTally {
 
 interface TallyGroup {
   gameId: string
+  emulatorId: string
   performanceId: number
   _count: { _all: number }
   _max: { createdAt: Date | null }
@@ -40,6 +41,10 @@ export type PerformanceRankRecord = Prisma.PerformanceScaleGetPayload<{
   select: typeof PERFORMANCE_RANK_SELECT
 }>
 
+export const EMULATOR_NAME_SELECT = { id: true, name: true } satisfies Prisma.EmulatorSelect
+
+export type EmulatorNameRecord = Prisma.EmulatorGetPayload<{ select: typeof EMULATOR_NAME_SELECT }>
+
 // Verdicts are one public aggregate per game: approved reports without banned authors, the same
 // for every viewer except for adult games.
 const PUBLIC_APPROVED = { approvalStatus: ApprovalStatus.APPROVED, viewer: ANONYMOUS_VIEWER }
@@ -49,15 +54,13 @@ export function handheldVerdictWhere(
   hardware: HandheldVerdictHardware,
   showAdultGames: boolean,
 ): Prisma.ListingWhereInput {
-  return andWhere(
-    handheldReportListWhere({
-      ...PUBLIC_APPROVED,
-      showNsfw: showAdultGames,
-      deviceIds: hardware.deviceId ? [hardware.deviceId] : undefined,
-      socIds: hardware.socId ? [hardware.socId] : undefined,
-    }),
-    { gameId: { in: [...gameIds] } },
-  )
+  return handheldReportListWhere({
+    ...PUBLIC_APPROVED,
+    gameIds,
+    showNsfw: showAdultGames,
+    deviceIds: hardware.deviceId ? [hardware.deviceId] : undefined,
+    socIds: hardware.socId ? [hardware.socId] : undefined,
+  })
 }
 
 export function pcVerdictWhere(
@@ -65,15 +68,13 @@ export function pcVerdictWhere(
   cpuId: string | undefined,
   showAdultGames: boolean,
 ): Prisma.PcListingWhereInput {
-  return andWhere(
-    pcReportListWhere({
-      ...PUBLIC_APPROVED,
-      showNsfw: showAdultGames,
-      includeWindowsGames: true,
-      cpuIds: cpuId ? [cpuId] : undefined,
-    }),
-    { gameId: { in: [...gameIds] } },
-  )
+  return pcReportListWhere({
+    ...PUBLIC_APPROVED,
+    gameIds,
+    showNsfw: showAdultGames,
+    includeWindowsGames: true,
+    cpuIds: cpuId ? [cpuId] : undefined,
+  })
 }
 
 export const VERDICT_TALLY_AGGREGATES = {
@@ -85,6 +86,7 @@ export function toVerdictTally(group: TallyGroup, scope: VerdictScope): VerdictT
   return {
     gameId: group.gameId,
     scope,
+    emulatorId: group.emulatorId,
     performanceId: group.performanceId,
     count: group._count._all,
     latestReportAt: group._max.createdAt,

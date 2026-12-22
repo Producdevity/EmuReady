@@ -35,6 +35,14 @@ export const GetReportVerdictsSchema = z
     path: ['kind'],
   })
 
+const BestEmulatorSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  rank: z.number().int().describe('Performance rank most of its reports give (1 is best)'),
+  reportCount: z.number().int().positive(),
+})
+export type BestEmulator = z.output<typeof BestEmulatorSchema>
+
 const ReportVerdictSchema = z.object({
   gameId: z.uuid(),
   scope: VerdictScope.nullable().describe('null when no approved report matches'),
@@ -47,6 +55,9 @@ const ReportVerdictSchema = z.object({
     ),
   reportCount: z.number().int().nonnegative(),
   latestReportAt: z.date().nullable(),
+  bestEmulator: BestEmulatorSchema.nullable().describe(
+    'The emulator with the best rank in the scope; between equal ranks, the one with more reports',
+  ),
 })
 export type ReportVerdict = z.output<typeof ReportVerdictSchema>
 

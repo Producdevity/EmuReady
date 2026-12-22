@@ -12,6 +12,7 @@ import { handheldReportSearchWhere, pcReportSearchWhere } from './report-search'
 
 interface ReportListFilters {
   gameId?: string
+  gameIds?: readonly string[] | null
   systemIds?: string[] | null
   emulatorIds?: string[] | null
   performanceIds?: number[] | null
@@ -46,7 +47,7 @@ const NOT_WINDOWS_SYSTEM = {
   OR: [{ key: null }, { key: { not: 'microsoft_windows' } }],
 } satisfies Prisma.SystemWhereInput
 
-function nonEmpty<T>(values: readonly T[] | null | undefined): values is T[] {
+function nonEmpty<T, List extends readonly T[]>(values: List | null | undefined): values is List {
   return Boolean(values?.length)
 }
 
@@ -60,6 +61,7 @@ function sharedConditions(filters: ReportListFilters, hiddenUserIds: readonly st
   return [
     NOT_DELETED,
     filters.gameId ? { gameId: filters.gameId } : undefined,
+    nonEmpty(filters.gameIds) ? { gameId: { in: [...filters.gameIds] } } : undefined,
     authorId ? { authorId } : undefined,
     nonEmpty(filters.emulatorIds) ? { emulatorId: { in: filters.emulatorIds } } : undefined,
     nonEmpty(filters.performanceIds)
