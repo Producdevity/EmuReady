@@ -75,11 +75,13 @@ class PatreonLinkService {
   ) {
     const state = oauthState.verify(input.state)
     if (state.sub !== userId) return AppError.forbidden('State subject mismatch')
+
+    const account = await this.fetchAccount(input.code, state.ru || callbackUrl(headers))
     if (await this.entitlements.hasActiveFromSource(userId, EntitlementSource.PATREON)) {
+      await this.saveAccount(userId, account)
       return { ok: true }
     }
 
-    const account = await this.fetchAccount(input.code, state.ru || callbackUrl(headers))
     const campaignId = await getPatreonCampaignId()
     if (!campaignId) {
       logger.warn(
@@ -105,7 +107,8 @@ class PatreonLinkService {
     }
 
     await this.entitlements.grant(userId, EntitlementSource.PATREON)
-    await this.recordLink(userId, account)
+    await this.saveAccount(userId, account)
+    await this.recordGrantEvent(userId, account)
     return { ok: true }
   }
 
@@ -138,22 +141,24 @@ class PatreonLinkService {
     }
   }
 
-  /** The grant is already stored, so a failure here is logged and does not undo it. */
-  private async recordLink(userId: string, account: PatreonAccount) {
+  /** A failure is logged and does not undo the access the user already has. */
+  private async saveAccount(userId: string, account: PatreonAccount) {
     const externalId = account.identity.data?.id
-    if (externalId) {
-      try {
-        await this.entitlements.upsertExternalAccount({
-          userId,
-          provider: 'patreon',
-          externalId,
-          email: account.identity.data?.attributes?.email,
-          data: account.raw,
-        })
-      } catch (error) {
-        logger.error('[entitlements] externalAccount upsert failed', error)
-      }
+    if (!externalId) return
+    try {
+      await this.entitlements.upsertExternalAccount({
+        userId,
+        provider: 'patreon',
+        externalId,
+        email: account.identity.data?.attributes?.email,
+        data: account.raw,
+      })
+    } catch (error) {
+      logger.error('[entitlements] externalAccount upsert failed', error)
     }
+  }
+
+  private async recordGrantEvent(userId: string, account: PatreonAccount) {
     try {
       await this.entitlements.recordProcessedWebhookEvent({
         source: EntitlementSource.PATREON,
