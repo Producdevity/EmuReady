@@ -52,6 +52,8 @@ const ACTION_OPTIONS: SelectChoice<AuditAction | ''>[] = [
   { value: AuditAction.CREATE, label: 'Create' },
   { value: AuditAction.UPDATE, label: 'Update' },
   { value: AuditAction.DELETE, label: 'Delete' },
+  { value: AuditAction.RESTORE, label: 'Restore' },
+  { value: AuditAction.ERASE, label: 'Erase' },
   { value: AuditAction.ARCHIVE, label: 'Archive' },
   { value: AuditAction.APPROVE, label: 'Approve' },
   { value: AuditAction.REJECT, label: 'Reject' },
@@ -80,8 +82,10 @@ function getActionBadgeVariant(action: AuditAction) {
     case AuditAction.CREATE:
       return 'success' as const
     case AuditAction.UPDATE:
+    case AuditAction.RESTORE:
       return 'info' as const
     case AuditAction.DELETE:
+    case AuditAction.ERASE:
     case AuditAction.ARCHIVE:
       return 'danger' as const
     case AuditAction.APPROVE:

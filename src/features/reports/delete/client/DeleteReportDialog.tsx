@@ -15,6 +15,7 @@ export interface NamedReport {
 
 interface Props {
   report: NamedReport
+  isAuthorNotified: boolean
   isDeleting: boolean
   onClose: () => void
   onDelete: (details: { reason: ReportDeletionReason; note: string }) => void
@@ -53,12 +54,14 @@ export function DeleteReportDialog(props: Props) {
             value={reason}
             onChange={setReason}
             placeholder="Choose a reason"
-            aria-describedby={reasonHintId}
+            aria-describedby={props.isAuthorNotified ? reasonHintId : undefined}
             required
           />
-          <p id={reasonHintId} className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            The author gets a notification with this reason.
-          </p>
+          {props.isAuthorNotified && (
+            <p id={reasonHintId} className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              The author gets a notification with this reason.
+            </p>
+          )}
         </div>
         <div>
           <label

@@ -21,6 +21,13 @@ export function canEraseDeletedReports(permissions: Permissions): boolean {
   return hasPermission(permissions, PERMISSIONS.ERASE_DELETED_CONTENT)
 }
 
+export function isAuthorNotifiedOfDeletion(
+  authorId: string | null | undefined,
+  actorId: string | undefined,
+): boolean {
+  return Boolean(authorId) && authorId !== actorId
+}
+
 /** Reports are archival. */
 export function canDeleteReport(
   report: DeletableReport,

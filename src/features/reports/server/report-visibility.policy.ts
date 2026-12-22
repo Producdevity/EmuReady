@@ -1,6 +1,6 @@
 import { canReviewAnyReport } from '@/features/reports/approval/server/report-approval.policy'
 import { canManageDeletedReports } from '@/features/reports/delete/shared/report-delete.rules'
-import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { NOT_DELETED, ONLY_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { buildShadowBanFilter } from '@/server/utils/query-builders'
 import { ApprovalStatus, type Prisma, type Role } from '@orm/client'
 
@@ -89,9 +89,8 @@ export function reportDetailWhere(id: string, viewer: ReportViewer): ReportWhere
 
 /** The web report page also opens deleted reports for staff who can restore them. */
 export function reportReviewWhere(id: string, viewer: ReportViewer): ReportWhere {
-  return canManageDeletedReports(viewer.permissions)
-    ? reportWhereForViewer(id, viewer)
-    : reportDetailWhere(id, viewer)
+  if (!canManageDeletedReports(viewer.permissions)) return reportDetailWhere(id, viewer)
+  return { OR: [reportDetailWhere(id, viewer), { id, ...ONLY_DELETED }] }
 }
 
 function reportWhereForViewer(id: string, viewer: ReportViewer): ReportWhere {

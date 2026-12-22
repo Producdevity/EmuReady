@@ -27,7 +27,7 @@ function managedReport() {
     id: reportId,
     status: ApprovalStatus.APPROVED,
     createdAt: new Date('2026-12-01T10:00:00Z'),
-    author: { name: 'Report Author' },
+    author: { id: 'author', name: 'Report Author' },
     game: {
       id: 'game-id',
       title: 'Test Game',
@@ -97,6 +97,7 @@ describe.each(kinds)('$kind report management', (kind) => {
 
   function renderPage(
     permissions: string[] = [PERMISSIONS.EDIT_ANY_LISTING, PERMISSIONS.DELETE_ANY_LISTING],
+    viewerId = 'moderator',
   ) {
     const Page = kind.page
     render(
@@ -112,7 +113,7 @@ describe.each(kinds)('$kind report management', (kind) => {
           [`${kind.router}.erase`]: erase,
           'emulators.byId': () => ({ id: emulatorId, name: 'Eden' }),
           'systems.get': () => [],
-          'users.me': () => ({ permissions }),
+          'users.me': () => ({ id: viewerId, permissions }),
         }),
       },
     )
@@ -137,6 +138,7 @@ describe.each(kinds)('$kind report management', (kind) => {
     await user.click(await screen.findByRole('button', { name: 'Delete Compatibility Report' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Test Game')).toBeInTheDocument()
+    expect(within(dialog).getByText(/The author gets a notification/)).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeDisabled()
     await user.selectOptions(within(dialog).getByLabelText('Reason'), 'Duplicate')
     if (note) await user.type(within(dialog).getByLabelText('Private note (optional)'), note)
@@ -163,6 +165,37 @@ describe.each(kinds)('$kind report management', (kind) => {
 
     vi.mocked(toast.success).mock.calls[0]?.[1]?.action?.onClick()
     await waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
+  })
+
+  it('keeps the dialog busy until the list no longer shows the deleted report', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Test Game')
+    const answer = list.getMockImplementation()?.(undefined)
+    const refetch = Promise.withResolvers<unknown>()
+    list.mockReturnValue(refetch.promise)
+    const fetches = list.mock.calls.length
+    await deleteWithReason(user)
+
+    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(fetches))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+    expect(toast.success).not.toHaveBeenCalled()
+
+    refetch.resolve(answer)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(remove).toHaveBeenCalledOnce()
+    expect(toast.success).toHaveBeenCalledOnce()
+  })
+
+  it('promises a notification only when the author gets one', async () => {
+    const user = userEvent.setup()
+    renderPage(undefined, 'author')
+    await user.click(await screen.findByRole('button', { name: 'Delete Compatibility Report' }))
+
+    expect(await screen.findByLabelText('Reason')).toBeInTheDocument()
+    expect(screen.queryByText(/The author gets a notification/)).not.toBeInTheDocument()
   })
 
   it('tells the moderator when a delete fails and keeps the form open', async () => {
@@ -215,6 +248,16 @@ describe.each(kinds)('$kind report management', (kind) => {
       )
       expect(await screen.findByText('Note: Third time this week')).toBeInTheDocument()
       expect(screen.getByText(/By Mod Name/)).toBeInTheDocument()
+    })
+
+    it('sorts a direct link to deleted reports by when they were deleted', async () => {
+      window.history.replaceState(null, '', '/admin/manage?status=DELETED')
+      renderPage()
+      await screen.findByText('Note: Third time this week')
+
+      expect(list).toHaveBeenCalledWith(
+        expect.objectContaining({ deletedOnly: true, sortField: 'deletedAt' }),
+      )
     })
 
     it('hides the filter from staff who cannot restore', async () => {

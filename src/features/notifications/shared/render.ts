@@ -1,6 +1,6 @@
 import { REPORT_DELETION_REASON_LABELS } from '@/data/report-deletion-reasons'
 import { formatEnumLabel, formatUserRole } from '@/utils/format'
-import { ApprovalStatus, NotificationType } from '@orm'
+import { ApprovalStatus, NotificationType, ReportDeletionReason } from '@orm'
 import {
   type NewReportTarget,
   notificationParamsSchema,
@@ -257,9 +257,13 @@ function renderParams(
     }
     case 'reportDeleted': {
       const label = reportLabel(params.report)
+      const reason =
+        params.reason === ReportDeletionReason.AUTHOR_REQUEST
+          ? 'at your request'
+          : `by a moderator. Reason: ${REPORT_DELETION_REASON_LABELS[params.reason]}`
       return {
         title: `Your ${label} was deleted`,
-        message: `Your ${label} for ${describeSetup(params.report)} was deleted by a moderator. Reason: ${REPORT_DELETION_REASON_LABELS[params.reason]}.`,
+        message: `Your ${label} for ${describeSetup(params.report)} was deleted ${reason}.`,
         actionUrl: reportUrl(params.report),
       }
     }

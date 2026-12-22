@@ -1,5 +1,6 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { ApprovalStatus, Prisma } from '@orm'
@@ -45,9 +46,10 @@ export type ManagedReportSortField<THardware extends string> =
   | 'status'
 
 export function useManageReportsState<THardware extends string>() {
+  const isDeletedInUrl = useSearchParams().get('status') === DELETED_FILTER
   const table = useAdminTable<ManagedReportSortField<THardware>>({
     defaultLimit: 20,
-    defaultSortField: 'createdAt',
+    defaultSortField: isDeletedInUrl ? 'deletedAt' : 'createdAt',
     defaultSortDirection: Prisma.SortOrder.desc,
   })
   const filterState = useAdminFilters<{
@@ -80,6 +82,7 @@ export function useManageReportsState<THardware extends string>() {
       filterState.clearAll()
       if (isShowingDeleted) sortByNewest(false)
     },
+    viewerId: userQuery.data?.id,
     permissions: userQuery.data?.permissions,
     queryInput: {
       page: table.page,

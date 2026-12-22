@@ -10,7 +10,11 @@ import {
   assertCanManageDeletedReports,
 } from './report-delete.policy'
 import { ReportDeleteRepository, type ReportTarget } from './report-delete.repository'
-import { canManageDeletedReports, type DeleteActor } from '../shared/report-delete.rules'
+import {
+  canManageDeletedReports,
+  isAuthorNotifiedOfDeletion,
+  type DeleteActor,
+} from '../shared/report-delete.rules'
 import { type DeleteReportSchema } from '../shared/report-delete.schemas'
 
 type DeletionDetails = Pick<z.output<typeof DeleteReportSchema>, 'reason' | 'note'>
@@ -23,14 +27,14 @@ interface TrustTarget extends ReportTarget {
 }
 
 /** Works inside the transaction that deletes or restores the report. */
-export interface DeletionTrust {
+interface DeletionTrust {
   withdrawForDeletion: (target: TrustTarget) => Promise<void>
   returnForRestore: (target: TrustTarget) => Promise<void>
 }
 
 export type DeletionTrustFactory = (tx: Prisma.TransactionClient) => DeletionTrust
 
-export class ReportDeleteService {
+class ReportDeleteService {
   constructor(
     private readonly repository: ReportDeleteRepository,
     private readonly trust: DeletionTrustFactory,
@@ -58,7 +62,7 @@ export class ReportDeleteService {
         authorId: current.authorId,
         actorId: actor.id,
       })
-      if (current.authorId && current.authorId !== actor.id) {
+      if (isAuthorNotifiedOfDeletion(current.authorId, actor.id)) {
         await repository.notifyAuthor(target, actor.id, reason)
       }
       await repository.recordAudit(AuditAction.DELETE, current, actor.id, reason)

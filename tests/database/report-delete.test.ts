@@ -9,7 +9,7 @@ import { listingsRouter } from '@/server/api/routers/listings'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
 import { pcListingsRouter } from '@/server/api/routers/pcListings'
-import { listingStatsCache } from '@/server/utils/cache/instances'
+import { listingStatsCache, steamBatchQueryCache } from '@/server/utils/cache/instances'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ms } from '@/utils/time'
 import {
@@ -211,6 +211,13 @@ describe.each(endpoints)('$client $kind report delete', (kind) => {
     const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
     const statsKey = REPORT_STATS_CACHE_KEYS[kind.kind]
     listingStatsCache.set(statsKey, { pending: 0, approved: 1, rejected: 0, total: 1 })
+    steamBatchQueryCache.set('batch', {
+      success: true,
+      results: [],
+      totalRequested: 0,
+      totalFound: 0,
+      totalNotFound: 0,
+    })
 
     await kind.remove(moderator, [PERMISSIONS.DELETE_ANY_LISTING], reportId)
 
@@ -221,6 +228,7 @@ describe.each(endpoints)('$client $kind report delete', (kind) => {
       deletionReason: ReportDeletionReason.OTHER,
     })
     expect(listingStatsCache.has(statsKey)).toBe(false)
+    expect(steamBatchQueryCache.has('batch')).toBe(false)
     expect(await auditEntries(reportId)).toEqual([
       {
         action: AuditAction.DELETE,
@@ -343,6 +351,18 @@ describe.each(kinds)('deleted $kind report', (kind) => {
     await expect(kind.router(moderator, STAFF).restore({ id: reportId })).rejects.toMatchObject({
       code: 'NOT_FOUND',
     })
+  })
+
+  it('opens a deleted rejected report for someone who can restore but not review', async () => {
+    const author = await fixtures.createUser()
+    const restorer = await fixtures.createUser()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.REJECTED)
+    const router = kind.router(restorer, STAFF)
+
+    await expect(router.byId({ id: reportId })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await router.delete({ id: reportId })
+
+    await expect(router.byId({ id: reportId })).resolves.toMatchObject({ id: reportId })
   })
 
   it('erases only deleted reports, and only for holders of the erase permission', async () => {

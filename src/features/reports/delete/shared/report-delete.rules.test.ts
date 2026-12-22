@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus } from '@orm'
-import { canDeleteReport } from './report-delete.rules'
+import { canDeleteReport, isAuthorNotifiedOfDeletion } from './report-delete.rules'
 
 const author = { id: 'author', permissions: [] }
 const stranger = { id: 'stranger', permissions: [] }
@@ -29,5 +29,13 @@ describe('canDeleteReport', () => {
   it('lets DELETE_ANY_LISTING holders delete any report', () => {
     expect(canDeleteReport(report(ApprovalStatus.APPROVED), admin)).toBe(true)
     expect(canDeleteReport({ authorId: null, status: ApprovalStatus.APPROVED }, admin)).toBe(true)
+  })
+})
+
+describe('isAuthorNotifiedOfDeletion', () => {
+  it('skips reports without an author and people deleting their own', () => {
+    expect(isAuthorNotifiedOfDeletion(author.id, admin.id)).toBe(true)
+    expect(isAuthorNotifiedOfDeletion(admin.id, admin.id)).toBe(false)
+    expect(isAuthorNotifiedOfDeletion(null, admin.id)).toBe(false)
   })
 })

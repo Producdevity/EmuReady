@@ -11,6 +11,7 @@ import { useReportDeletion } from '@/features/reports/delete/client/useReportDel
 import {
   canDeleteReport,
   canManageDeletedReports,
+  isAuthorNotifiedOfDeletion,
 } from '@/features/reports/delete/shared/report-delete.rules'
 import { type ListingType } from '@/schemas/common'
 
@@ -56,6 +57,7 @@ export function DeleteReportButton(props: Props) {
       {isDialogOpen && (
         <DeleteReportDialog
           report={props.report}
+          isAuthorNotified={isAuthorNotifiedOfDeletion(props.report.authorId, props.viewer?.id)}
           isDeleting={deletion.isDeleting}
           onClose={() => setIsDialogOpen(false)}
           onDelete={async (details) => {

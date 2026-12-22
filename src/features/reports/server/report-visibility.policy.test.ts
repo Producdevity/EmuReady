@@ -41,7 +41,12 @@ describe('reportDetailWhere', () => {
 
 describe('reportReviewWhere', () => {
   it('finds deleted reports only for viewers who can restore them', () => {
-    expect(reportReviewWhere('report', admin)).toEqual({ id: 'report' })
+    expect(reportReviewWhere('report', admin)).toEqual({
+      OR: [
+        { id: 'report', deletedAt: null },
+        { id: 'report', deletedAt: { not: null } },
+      ],
+    })
     for (const viewer of [visitor, member, developer, moderator, grantedApprover]) {
       expect(reportReviewWhere('report', viewer)).toMatchObject({ deletedAt: null })
     }

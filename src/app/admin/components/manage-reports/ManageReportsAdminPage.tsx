@@ -45,6 +45,7 @@ import { useReportDeletion } from '@/features/reports/delete/client/useReportDel
 import {
   canEraseDeletedReports,
   canManageDeletedReports,
+  isAuthorNotifiedOfDeletion,
 } from '@/features/reports/delete/shared/report-delete.rules'
 import { type ReportDeletion } from '@/features/reports/shared/report-deletion.schemas'
 import {
@@ -95,7 +96,7 @@ interface ManagedReport {
   }
   emulator: { name: string; logo: string | null }
   performance: { label: string; rank: number }
-  author: { name: string | null } | null
+  author: { id: string; name: string | null } | null
   deletion: ReportDeletion | null
 }
 
@@ -447,6 +448,10 @@ export function ManageReportsAdminPage<TReport extends ManagedReport, THardware 
       {reportToDelete && (
         <DeleteReportDialog
           report={reportToDelete}
+          isAuthorNotified={isAuthorNotifiedOfDeletion(
+            reportToDelete.author?.id,
+            props.state.viewerId,
+          )}
           isDeleting={deletion.isDeleting}
           onClose={() => setReportToDelete(null)}
           onDelete={async (details) => {

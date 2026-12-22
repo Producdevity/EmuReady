@@ -461,6 +461,17 @@ model PerformanceScale {
   pcListings  PcListing[]
 }
 
+enum ReportDeletionReason {
+  DUPLICATE
+  SPAM
+  WRONG_GAME_OR_HARDWARE
+  BREAKS_RULES
+  AUTHOR_REQUEST
+  OTHER
+
+  @@map("report_deletion_reason")
+}
+
 model Listing {
   id                String                @id @default(uuid())
   deviceId          String
@@ -1374,17 +1385,6 @@ model UserBadge {
 }
 
 // ===== Generic Audit Logging =====
-enum ReportDeletionReason {
-  DUPLICATE
-  SPAM
-  WRONG_GAME_OR_HARDWARE
-  BREAKS_RULES
-  AUTHOR_REQUEST
-  OTHER
-
-  @@map("report_deletion_reason")
-}
-
 enum AuditEntityType {
   USER
   USER_BAN

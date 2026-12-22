@@ -40,7 +40,7 @@ const permissions: PermissionDefinition[] = [
   {
     key: 'delete_any_listing',
     label: 'Delete Any Listing',
-    description: "Delete and restore any user's report",
+    description: "Delete any user's listing",
     category: PermissionCategory.CONTENT,
     isSystem: true,
   },
