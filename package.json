@@ -16,6 +16,7 @@
     "clean:all": "pnpm clean && rm -rf node_modules",
     "db:backup": "./scripts/db-backup.sh",
     "db:generate": "pnpm exec prisma generate --sql",
+    "db:migrate:check": "./scripts/db-cmd.sh pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
     "db:migrate:create": "./scripts/db-cmd.sh pnpm exec prisma migrate dev --create-only",
     "db:migrate:deploy": "./scripts/db-cmd.sh pnpm exec prisma migrate deploy",
     "db:migrate:dev": "./scripts/db-cmd.sh pnpm exec prisma migrate dev",

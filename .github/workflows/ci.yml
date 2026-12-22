@@ -81,6 +81,9 @@ jobs:
       - name: Run database migrations
         run: pnpm db:migrate:deploy
 
+      - name: Check that the migrations match the schema
+        run: pnpm db:migrate:check
+
       - name: Generate Prisma client
         run: pnpm db:generate
 
