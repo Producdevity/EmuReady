@@ -1,4 +1,5 @@
 import { PAGINATION } from '@/data/constants'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
@@ -82,7 +83,7 @@ export class GamesRepository extends BaseRepository {
       approvedAt: true,
       createdAt: true,
       system: { select: { id: true, name: true } },
-      _count: { select: { listings: true, pcListings: true } },
+      _count: { select: { listings: { where: NOT_DELETED }, pcListings: { where: NOT_DELETED } } },
     } satisfies Prisma.GameSelect,
 
     withSubmitter: {
@@ -105,7 +106,7 @@ export class GamesRepository extends BaseRepository {
       createdAt: true,
       system: { select: { id: true, name: true } },
       submitter: { select: { id: true, name: true } },
-      _count: { select: { listings: true, pcListings: true } },
+      _count: { select: { listings: { where: NOT_DELETED }, pcListings: { where: NOT_DELETED } } },
     } satisfies Prisma.GameSelect,
 
     details: {
@@ -155,7 +156,7 @@ export class GamesRepository extends BaseRepository {
       system: { select: { id: true, name: true, key: true } },
       _count: {
         select: {
-          listings: { where: { status: ApprovalStatus.APPROVED } },
+          listings: { where: { status: ApprovalStatus.APPROVED, ...NOT_DELETED } },
         },
       },
     } satisfies Prisma.GameSelect,
@@ -340,9 +341,11 @@ export class GamesRepository extends BaseRepository {
     if (systemId) conditions.push({ systemId })
 
     if (listingFilter === 'withListings') {
-      conditions.push({ OR: [{ listings: { some: {} } }, { pcListings: { some: {} } }] })
+      conditions.push({
+        OR: [{ listings: { some: NOT_DELETED } }, { pcListings: { some: NOT_DELETED } }],
+      })
     } else if (listingFilter === 'noListings') {
-      conditions.push({ listings: { none: {} } }, { pcListings: { none: {} } })
+      conditions.push({ listings: { none: NOT_DELETED } }, { pcListings: { none: NOT_DELETED } })
     }
 
     if (hasRolePermission(userRole, Role.ADMIN)) {
@@ -421,6 +424,7 @@ export class GamesRepository extends BaseRepository {
 
     const listingsWhere = andWhere<Prisma.ListingWhereInput>(
       {
+        ...NOT_DELETED,
         status: ApprovalStatus.APPROVED,
         ...(emulatorName && {
           emulator: {

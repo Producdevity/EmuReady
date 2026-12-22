@@ -18,7 +18,6 @@ import {
   VoteReportCommentSchema,
 } from '@/features/reports/comments/shared/report-comment.schemas'
 import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
-import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import {
   GetGameReportsPageSchema,
@@ -49,6 +48,7 @@ import {
   mobileGameReports,
   mobilePcReports,
   pcReportComments,
+  reportDeletion,
   reportDetails,
   reportVotes,
 } from '@/server/api/reports-composition'
@@ -162,10 +162,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     .input(ReportIdSchema)
     .output(DeletedReportSchema)
     .mutation(({ ctx, input }) =>
-      createReportDeleteService(ctx.prisma).delete(
-        { reportType: 'pc', reportId: input.id },
-        ctx.session.user,
-      ),
+      reportDeletion(ctx.prisma).delete({ reportType: 'pc', reportId: input.id }, ctx.session.user),
     ),
 
   /**

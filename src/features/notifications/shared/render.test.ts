@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ApprovalStatus, NotificationType, ReportStatus, Role } from '@orm'
+import { ApprovalStatus, NotificationType, ReportDeletionReason, ReportStatus, Role } from '@orm'
 import { renderNotification } from './render'
 
 const handheld = {
@@ -117,6 +117,20 @@ describe('renderNotification', () => {
     })
     expect(result.message).toBe(
       'Your PC Report for Bloodborne on Ryzen 7 7800X3D / RTX 4070 with shadPS4 was rejected. Reason: Missing settings',
+    )
+  })
+
+  it.each([
+    [ReportDeletionReason.DUPLICATE, 'was deleted by a moderator. Reason: Duplicate.'],
+    [ReportDeletionReason.AUTHOR_REQUEST, 'was deleted at your request.'],
+  ])('tells the author why a report was deleted: %s', (reason, ending) => {
+    const result = render(NotificationType.LISTING_DELETED, {
+      kind: 'reportDeleted',
+      report: handheld,
+      reason,
+    })
+    expect(result.message).toBe(
+      `Your Handheld Report for Metroid Prime on Retroid Pocket 5 with Dolphin ${ending}`,
     )
   })
 

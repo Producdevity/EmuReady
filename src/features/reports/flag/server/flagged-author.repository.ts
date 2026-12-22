@@ -2,6 +2,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { Prisma, type ReportStatus } from '@orm/client'
 import {
   HANDHELD_AUTHOR_FLAG_SELECT,
@@ -15,18 +16,18 @@ export class FlaggedAuthorRepository extends PrismaRepository {
 
   async counts(authorId: string) {
     const [handheldFlags, pcFlags, flaggedHandheld, flaggedPc] = await Promise.all([
-      this.prisma.listingReport.count({ where: { listing: { authorId } } }),
-      this.prisma.pcListingReport.count({ where: { pcListing: { authorId } } }),
-      this.prisma.listing.count({ where: { authorId, reports: { some: {} } } }),
-      this.prisma.pcListing.count({ where: { authorId, reports: { some: {} } } }),
+      this.prisma.listingReport.count({ where: { listing: { authorId, ...NOT_DELETED } } }),
+      this.prisma.pcListingReport.count({ where: { pcListing: { authorId, ...NOT_DELETED } } }),
+      this.prisma.listing.count({ where: { authorId, ...NOT_DELETED, reports: { some: {} } } }),
+      this.prisma.pcListing.count({ where: { authorId, ...NOT_DELETED, reports: { some: {} } } }),
     ])
     return { flags: handheldFlags + pcFlags, flaggedReports: flaggedHandheld + flaggedPc }
   }
 
   async newest(query: { authorId: string; status?: ReportStatus; take: number }) {
     const status = query.status ? { status: query.status } : {}
-    const handheldWhere = { ...status, listing: { authorId: query.authorId } }
-    const pcWhere = { ...status, pcListing: { authorId: query.authorId } }
+    const handheldWhere = { ...status, listing: { authorId: query.authorId, ...NOT_DELETED } }
+    const pcWhere = { ...status, pcListing: { authorId: query.authorId, ...NOT_DELETED } }
     const [handheld, pc, handheldTotal, pcTotal] = await Promise.all([
       this.prisma.listingReport.findMany({
         where: handheldWhere,

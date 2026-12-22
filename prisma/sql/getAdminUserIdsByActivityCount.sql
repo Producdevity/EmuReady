@@ -17,8 +17,8 @@ CROSS JOIN LATERAL (
         (SELECT COUNT(*) FROM "Vote" v WHERE v."userId" = u.id)
         + (SELECT COUNT(*) FROM "pc_listing_votes" pv WHERE pv."userId" = u.id)
       WHEN 'reports' THEN
-        (SELECT COUNT(*) FROM "Listing" l WHERE l."authorId" = u.id)
-        + (SELECT COUNT(*) FROM "pc_listings" pl WHERE pl."authorId" = u.id)
+        (SELECT COUNT(*) FROM "Listing" l WHERE l."authorId" = u.id AND l.deleted_at IS NULL)
+        + (SELECT COUNT(*) FROM "pc_listings" pl WHERE pl."authorId" = u.id AND pl.deleted_at IS NULL)
       WHEN 'comments' THEN
         (SELECT COUNT(*) FROM "Comment" c WHERE c."userId" = u.id)
         + (SELECT COUNT(*) FROM "pc_listing_comments" pc WHERE pc."userId" = u.id)

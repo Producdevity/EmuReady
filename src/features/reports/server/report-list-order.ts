@@ -42,6 +42,8 @@ function sharedOrder(sortField: string | null | undefined, direction: Direction)
       return [{ author: { name: direction } }]
     case 'status':
       return [{ status: direction }]
+    case 'deletedAt':
+      return [{ deletedAt: direction }]
     case 'successRate':
       return [{ successRate: direction }]
     case 'votes':

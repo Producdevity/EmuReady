@@ -26,6 +26,7 @@ export const NOTIFICATION_CATEGORY_BY_TYPE: Record<NotificationType, Notificatio
   [NotificationType.MONTHLY_ACTIVE_BONUS]: NotificationCategory.SYSTEM,
   [NotificationType.LISTING_APPROVED]: NotificationCategory.MODERATION,
   [NotificationType.LISTING_REJECTED]: NotificationCategory.MODERATION,
+  [NotificationType.LISTING_DELETED]: NotificationCategory.MODERATION,
   [NotificationType.LISTING_DEVELOPER_VERIFIED]: NotificationCategory.MODERATION,
   [NotificationType.CONTENT_FLAGGED]: NotificationCategory.MODERATION,
   [NotificationType.ACCOUNT_WARNING]: NotificationCategory.MODERATION,
@@ -153,6 +154,11 @@ export const NOTIFICATION_PREFERENCE_ITEMS: readonly NotificationPreferenceItem[
     type: NotificationType.LISTING_REJECTED,
     label: 'Report Rejected',
     description: 'When one of your reports is rejected',
+  },
+  {
+    type: NotificationType.LISTING_DELETED,
+    label: 'Report Deleted',
+    description: 'When a moderator deletes one of your reports',
   },
   {
     type: NotificationType.LISTING_DEVELOPER_VERIFIED,

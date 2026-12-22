@@ -44,6 +44,13 @@ const permissions: PermissionDefinition[] = [
     category: PermissionCategory.CONTENT,
     isSystem: true,
   },
+  {
+    key: 'erase_deleted_content',
+    label: 'Erase Deleted Content',
+    description: 'Can permanently erase content that was already deleted',
+    category: PermissionCategory.MODERATION,
+    isSystem: true,
+  },
 
   // Comment Management
   {
@@ -309,6 +316,7 @@ const rolePermissionAssignments: RolePermissionAssignment[] = [
       'approve_listings',
       'edit_any_listing',
       'delete_any_listing',
+      'erase_deleted_content',
       'delete_any_comment',
       'edit_any_comment',
       'edit_games',
@@ -342,6 +350,7 @@ const rolePermissionAssignments: RolePermissionAssignment[] = [
       'approve_listings',
       'edit_any_listing',
       'delete_any_listing',
+      'erase_deleted_content',
       'edit_any_comment',
       'delete_any_comment',
       'edit_games',

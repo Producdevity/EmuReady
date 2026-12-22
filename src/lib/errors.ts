@@ -315,6 +315,7 @@ export class ResourceError {
 
   static listing = {
     notFound: () => AppError.notFound('Report'),
+    notDeleted: () => AppError.notFound('Deleted report'),
     notPending: () => AppError.notFound('Pending report not found or already processed'),
     alreadyPending: () => AppError.badRequest('Report is already in pending status'),
     canOnlyEditOwn: () => AppError.forbidden('You can only edit your own report'),
@@ -344,6 +345,7 @@ export class ResourceError {
 
   static pcListing = {
     notFound: () => AppError.notFound('PC Report'),
+    notDeleted: () => AppError.notFound('Deleted PC report'),
     notPending: () => AppError.notFound('Pending PC report not found or already processed'),
     alreadyPending: () => AppError.badRequest('PC report is already in pending status'),
     canOnlyEditOwn: () => AppError.forbidden('You can only edit your own PC report'),

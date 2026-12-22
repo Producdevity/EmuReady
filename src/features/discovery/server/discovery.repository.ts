@@ -4,6 +4,7 @@ import {
 } from '@/server/persistence/prisma.repository'
 import { Prisma } from '@orm/client'
 import {
+  APPROVED_REPORT_WHERE,
   APPROVED_STATUS_WHERE,
   DEVICE_SUGGESTION_ORDER_BY,
   DEVICE_SUGGESTION_SELECT,
@@ -25,8 +26,8 @@ export class DiscoveryRepository extends PrismaRepository {
 
   async counts() {
     const [listings, pcListings, games, devices, emulators, users] = await Promise.all([
-      this.prisma.listing.count({ where: APPROVED_STATUS_WHERE }),
-      this.prisma.pcListing.count({ where: APPROVED_STATUS_WHERE }),
+      this.prisma.listing.count({ where: APPROVED_REPORT_WHERE }),
+      this.prisma.pcListing.count({ where: APPROVED_REPORT_WHERE }),
       this.prisma.game.count({ where: APPROVED_STATUS_WHERE }),
       this.prisma.device.count(),
       this.prisma.emulator.count(),

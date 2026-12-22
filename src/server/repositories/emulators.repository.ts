@@ -1,4 +1,5 @@
 import { ResourceError } from '@/lib/errors'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
@@ -75,14 +76,14 @@ export class EmulatorsRepository extends BaseRepository {
     withDevelopersAndCounts: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
       verifiedDevelopers: EmulatorsRepository.VERIFIED_DEVELOPER_SELECTION,
-      _count: { select: { listings: true, systems: true } },
+      _count: { select: { listings: { where: NOT_DELETED }, systems: true } },
     } satisfies Prisma.EmulatorInclude,
 
     minimal: {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
       _count: {
         select: {
-          listings: { where: { status: ApprovalStatus.APPROVED } },
+          listings: { where: { status: ApprovalStatus.APPROVED, ...NOT_DELETED } },
         },
       },
     } satisfies Prisma.EmulatorInclude,
@@ -99,7 +100,7 @@ export class EmulatorsRepository extends BaseRepository {
       },
       _count: {
         select: {
-          listings: true,
+          listings: { where: NOT_DELETED },
           systems: true,
           customFieldDefinitions: true,
         },
@@ -120,7 +121,7 @@ export class EmulatorsRepository extends BaseRepository {
       },
       _count: {
         select: {
-          listings: { where: { status: ApprovalStatus.APPROVED } },
+          listings: { where: { status: ApprovalStatus.APPROVED, ...NOT_DELETED } },
         },
       },
     } satisfies Prisma.EmulatorSelect,
@@ -145,7 +146,7 @@ export class EmulatorsRepository extends BaseRepository {
       where.verifiedDevelopers = { some: { userId: filters.verifiedDeveloperId } }
     }
     if (filters.hasPcReports) {
-      where.pcListings = { some: { status: ApprovalStatus.APPROVED } }
+      where.pcListings = { some: { status: ApprovalStatus.APPROVED, ...NOT_DELETED } }
     }
     const orderBy = this.buildOrderBy(sortField, sortDirection)
     const resolved = resolvePagination(filters)
@@ -256,7 +257,7 @@ export class EmulatorsRepository extends BaseRepository {
   }> {
     const [total, withListings, withSystems] = await Promise.all([
       this.prisma.emulator.count(),
-      this.prisma.emulator.count({ where: { listings: { some: {} } } }),
+      this.prisma.emulator.count({ where: { listings: { some: NOT_DELETED } } }),
       this.prisma.emulator.count({ where: { systems: { some: {} } } }),
     ])
 
@@ -338,7 +339,7 @@ export class EmulatorsRepository extends BaseRepository {
   async getTrending(limit: number = 8) {
     const emulators = await this.prisma.emulator.findMany({
       select: EmulatorsRepository.selects.trending,
-      where: { listings: { some: { status: ApprovalStatus.APPROVED } } },
+      where: { listings: { some: { status: ApprovalStatus.APPROVED, ...NOT_DELETED } } },
       orderBy: { listings: { _count: Prisma.SortOrder.desc } },
       take: limit,
     })

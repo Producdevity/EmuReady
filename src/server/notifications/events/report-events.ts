@@ -1,6 +1,11 @@
 import { type ListingType } from '@/schemas/common'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { ApprovalStatus, NotificationEventType, type ReportStatus } from '@orm'
+import {
+  ApprovalStatus,
+  NotificationEventType,
+  type ReportDeletionReason,
+  type ReportStatus,
+} from '@orm'
 import {
   NotificationEventRepository,
   oncePerActorAndSubject,
@@ -40,6 +45,24 @@ export async function recordReportDecision(
   }
   await events.record({ type: NotificationEventType.LISTING_APPROVED, ...subject, params: {} })
   await recordReportPublished(tx, input)
+}
+
+export async function recordReportDeleted(
+  tx: PrismaRepositoryClient,
+  input: {
+    reportType: ListingType
+    reportId: string
+    actorId: string
+    reason: ReportDeletionReason
+  },
+): Promise<void> {
+  await new NotificationEventRepository(tx).record({
+    type: NotificationEventType.LISTING_DELETED,
+    actorId: input.actorId,
+    subjectType: reportSubjectType(input.reportType),
+    subjectId: input.reportId,
+    params: { reason: input.reason },
+  })
 }
 
 // Call inside the transaction that makes a report public: on creation when it is approved at once,

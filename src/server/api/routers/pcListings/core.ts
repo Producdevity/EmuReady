@@ -1,5 +1,10 @@
 import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
-import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
+import {
+  DeleteReportSchema,
+  DeletionNoticeOutputSchema,
+  ErasedReportSchema,
+  RestoredReportSchema,
+} from '@/features/reports/delete/shared/report-delete.schemas'
 import { toPcVerification } from '@/features/reports/developer-verification/server/developer-verification.mappers'
 import { createDeveloperVerificationService } from '@/features/reports/developer-verification/server/developer-verification.service'
 import {
@@ -46,7 +51,12 @@ import {
   UpdatePcPresetSchema,
   VerifyPcListingAdminSchema,
 } from '@/schemas/pcListing'
-import { reportDetails, reportLists, reportVotes } from '@/server/api/reports-composition'
+import {
+  reportDeletion,
+  reportDetails,
+  reportLists,
+  reportVotes,
+} from '@/server/api/reports-composition'
 import {
   createListingProcedure,
   createTRPCRouter,
@@ -101,12 +111,40 @@ export const coreRouter = createTRPCRouter({
     }),
 
   delete: protectedProcedure
-    .input(ReportIdSchema)
+    .input(DeleteReportSchema)
     .output(DeletedReportSchema)
     .mutation(({ ctx, input }) =>
-      createReportDeleteService(ctx.prisma).delete(
+      reportDeletion(ctx.prisma).delete(
         { reportType: 'pc', reportId: input.id },
         ctx.session.user,
+        input,
+      ),
+    ),
+
+  restore: protectedProcedure
+    .input(ReportIdSchema)
+    .output(RestoredReportSchema)
+    .mutation(({ ctx, input }) =>
+      reportDeletion(ctx.prisma).restore(
+        { reportType: 'pc', reportId: input.id },
+        ctx.session.user,
+      ),
+    ),
+
+  erase: protectedProcedure
+    .input(ReportIdSchema)
+    .output(ErasedReportSchema)
+    .mutation(({ ctx, input }) =>
+      reportDeletion(ctx.prisma).erase({ reportType: 'pc', reportId: input.id }, ctx.session.user),
+    ),
+
+  deletionNotice: publicProcedure
+    .input(ReportIdSchema)
+    .output(DeletionNoticeOutputSchema)
+    .query(({ ctx, input }) =>
+      reportDeletion(ctx.prisma).noticeForAuthor(
+        { reportType: 'pc', reportId: input.id },
+        ctx.session?.user?.id,
       ),
     ),
 

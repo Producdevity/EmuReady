@@ -1,11 +1,16 @@
 import { type z } from 'zod'
 import { computeVoteCounts } from '@/features/reports/approval/server/moderator-info'
+import { withDeletion } from '@/features/reports/server/report-deletion.mapper'
 import { handheldReportOrderBy, pcReportOrderBy } from '@/features/reports/server/report-list-order'
 import {
   everyWordMatches,
   handheldHardwareFields,
   pcHardwareFields,
 } from '@/features/reports/server/report-search'
+import {
+  reportReviewWhere,
+  type ReportViewer,
+} from '@/features/reports/server/report-visibility.policy'
 import { type ListingType } from '@/schemas/common'
 import { type GetAllListingsAdminSchema, type GetProcessedSchema } from '@/schemas/listing'
 import { type GetAllPcListingsAdminSchema, type GetProcessedPcSchema } from '@/schemas/pcListing'
@@ -13,6 +18,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED, ONLY_DELETED } from '@/server/persistence/soft-delete.prisma'
 import {
   paginationResult,
   resolvePagination,
@@ -73,6 +79,7 @@ function reviewedSearch(search: string | null | undefined, hardware: SearchField
 
 function processedWhere(input: ProcessedInput, hardware: SearchFields) {
   return {
+    ...NOT_DELETED,
     NOT: { status: ApprovalStatus.PENDING },
     ...(input.filterStatus ? { status: input.filterStatus } : {}),
     ...reviewedSearch(input.search, hardware),
@@ -81,6 +88,7 @@ function processedWhere(input: ProcessedInput, hardware: SearchFields) {
 
 function pendingWhere(filters: PendingFilters, hardware: SearchFields) {
   return {
+    ...NOT_DELETED,
     status: ApprovalStatus.PENDING,
     ...(filters.emulatorIds ? { emulatorId: { in: filters.emulatorIds } } : {}),
     ...pendingSearch(filters.search, hardware),
@@ -98,8 +106,10 @@ function adminListWhere(input: {
   statusFilter?: ApprovalStatus | null
   systemFilter?: string | null
   emulatorFilter?: string | null
+  deletedOnly: boolean
 }) {
   return {
+    ...(input.deletedOnly ? ONLY_DELETED : NOT_DELETED),
     ...(input.statusFilter ? { status: input.statusFilter } : {}),
     ...(input.systemFilter ? { game: { systemId: input.systemFilter } } : {}),
     ...(input.emulatorFilter ? { emulatorId: input.emulatorFilter } : {}),
@@ -221,7 +231,7 @@ export class ReportReviewRepository extends PrismaRepository {
       }),
       this.prisma.listing.count({ where }),
     ])
-    return { listings, pagination: paginationResult(total, pagination) }
+    return { listings: listings.map(withDeletion), pagination: paginationResult(total, pagination) }
   }
 
   async adminPcPage(input: z.output<typeof GetAllPcListingsAdminSchema>) {
@@ -240,22 +250,32 @@ export class ReportReviewRepository extends PrismaRepository {
       }),
       this.prisma.pcListing.count({ where }),
     ])
-    return { pcListings, pagination: paginationResult(total, pagination) }
+    return {
+      pcListings: pcListings.map(withDeletion),
+      pagination: paginationResult(total, pagination),
+    }
   }
 
   adminHandheldEditForm(id: string) {
-    return this.prisma.listing.findUnique({ where: { id }, select: HANDHELD_ADMIN_EDIT_SELECT })
+    return this.prisma.listing.findUnique({
+      where: { id, ...NOT_DELETED },
+      select: HANDHELD_ADMIN_EDIT_SELECT,
+    })
   }
 
   adminPcEditForm(id: string) {
-    return this.prisma.pcListing.findUnique({ where: { id }, select: PC_ADMIN_EDIT_SELECT })
+    return this.prisma.pcListing.findUnique({
+      where: { id, ...NOT_DELETED },
+      select: PC_ADMIN_EDIT_SELECT,
+    })
   }
 
-  async moderatorInfo(reportType: ListingType, id: string) {
+  async moderatorInfo(reportType: ListingType, id: string, viewer: ReportViewer) {
+    const where = reportReviewWhere(id, viewer)
     const [report, votes] =
       reportType === 'handheld'
         ? await Promise.all([
-            this.prisma.listing.findUnique({ where: { id }, select: MODERATOR_INFO_SELECT }),
+            this.prisma.listing.findFirst({ where, select: MODERATOR_INFO_SELECT }),
             this.prisma.vote.findMany({
               where: { listingId: id },
               orderBy: { createdAt: Prisma.SortOrder.desc },
@@ -263,7 +283,7 @@ export class ReportReviewRepository extends PrismaRepository {
             }),
           ])
         : await Promise.all([
-            this.prisma.pcListing.findUnique({ where: { id }, select: MODERATOR_INFO_SELECT }),
+            this.prisma.pcListing.findFirst({ where, select: MODERATOR_INFO_SELECT }),
             this.prisma.pcListingVote.findMany({
               where: { pcListingId: id },
               orderBy: { createdAt: Prisma.SortOrder.desc },
@@ -286,8 +306,8 @@ export class ReportReviewRepository extends PrismaRepository {
   async stats(reportType: ListingType) {
     const count = (status: ApprovalStatus) =>
       reportType === 'handheld'
-        ? this.prisma.listing.count({ where: { status } })
-        : this.prisma.pcListing.count({ where: { status } })
+        ? this.prisma.listing.count({ where: { status, ...NOT_DELETED } })
+        : this.prisma.pcListing.count({ where: { status, ...NOT_DELETED } })
     const [pending, approved, rejected] = await Promise.all([
       count(ApprovalStatus.PENDING),
       count(ApprovalStatus.APPROVED),

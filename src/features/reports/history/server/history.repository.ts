@@ -3,6 +3,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma } from '@orm'
 import {
@@ -21,6 +22,7 @@ export class ReportHistoryRepository extends PrismaRepository {
   async list(userId: string, input: z.output<typeof GetReportHistorySchema>) {
     const where = {
       authorId: userId,
+      ...NOT_DELETED,
       ...(input.status ? { status: input.status } : {}),
       ...(input.search
         ? { game: { title: { contains: input.search, mode: Prisma.QueryMode.insensitive } } }

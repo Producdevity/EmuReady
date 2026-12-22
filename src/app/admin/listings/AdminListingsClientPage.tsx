@@ -31,13 +31,8 @@ const HARDWARE_COLUMNS: ReportHardwareColumn<HandheldReport, 'device'>[] = [
 
 function AdminListingsClientPage() {
   const state = useManageReportsState<'device'>()
-  const utils = api.useUtils()
   const reportsQuery = api.listings.getAllListings.useQuery(state.queryInput)
   const statsQuery = api.listings.stats.useQuery()
-  const deleteReport = api.listings.delete.useMutation({
-    onSuccess: () =>
-      Promise.all([utils.listings.getAllListings.invalidate(), utils.listings.stats.invalidate()]),
-  })
 
   return (
     <ManageReportsAdminPage
@@ -55,7 +50,6 @@ function AdminListingsClientPage() {
         onRetry: () => void reportsQuery.refetch(),
       }}
       stats={{ data: statsQuery.data, isPending: statsQuery.isPending }}
-      onDelete={(id) => deleteReport.mutateAsync({ id })}
     />
   )
 }

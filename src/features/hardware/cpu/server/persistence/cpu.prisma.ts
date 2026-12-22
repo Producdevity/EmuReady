@@ -1,3 +1,4 @@
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import type { Prisma } from '@orm/client'
 
 const cpuBrandSelect = {
@@ -9,7 +10,7 @@ export const CPU_DETAIL_SELECT = {
   id: true,
   modelName: true,
   brand: { select: cpuBrandSelect },
-  _count: { select: { pcListings: true } },
+  _count: { select: { pcListings: { where: NOT_DELETED } } },
 } satisfies Prisma.CpuSelect
 
 export const CPU_SUMMARY_SELECT = {
@@ -24,7 +25,7 @@ export const CPU_MOBILE_LIST_SELECT = {
   modelName: true,
   createdAt: true,
   brand: { select: cpuBrandSelect },
-  _count: { select: { pcListings: true } },
+  _count: { select: { pcListings: { where: NOT_DELETED } } },
 } satisfies Prisma.CpuSelect
 
 export const CPU_MOBILE_PC_LISTING_SELECT = {

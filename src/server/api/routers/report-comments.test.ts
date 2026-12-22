@@ -402,6 +402,7 @@ function seedReport(reportType: ReportType, id = fixtures.REPORT_ID) {
     status: ApprovalStatus.APPROVED,
     authorId: fixtures.AUTHOR_ID,
     emulatorId: fixtures.EMULATOR_ID,
+    deletedAt: null,
     pinnedCommentId: null,
     pinnedByUserId: null,
     pinnedAt: null,

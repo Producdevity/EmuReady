@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ReportDeletionSchema } from '@/features/reports/shared/report-deletion.schemas'
 import {
   PcHardwareSchema,
   ReportAuthorSchema,
@@ -59,8 +60,11 @@ const PcReportSummarySchema = z.object({
 export const HandheldReportDetailSchema = HandheldReportSummarySchema.extend(ReportDetailFields)
 export const PcReportDetailSchema = PcReportSummarySchema.extend(ReportDetailFields)
 
-export const HandheldReportReviewDetailSchema = HandheldReportDetailSchema.extend(ReviewRiskFields)
-export const PcReportReviewDetailSchema = PcReportDetailSchema.extend(ReviewRiskFields)
+const ReviewDetailFields = { ...ReviewRiskFields, deletion: ReportDeletionSchema.nullable() }
+
+export const HandheldReportReviewDetailSchema =
+  HandheldReportDetailSchema.extend(ReviewDetailFields)
+export const PcReportReviewDetailSchema = PcReportDetailSchema.extend(ReviewDetailFields)
 
 export const HandheldReportsPageSchema = z.object({
   listings: z.array(HandheldReportSummarySchema),

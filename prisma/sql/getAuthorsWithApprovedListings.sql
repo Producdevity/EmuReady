@@ -8,10 +8,12 @@ FROM (
   SELECT "authorId" FROM "Listing"
   WHERE "authorId" = ANY($1)
     AND status = 'APPROVED'
+    AND deleted_at IS NULL
 
   UNION ALL
 
   SELECT "authorId" FROM "pc_listings"
   WHERE "authorId" = ANY($1)
     AND status = 'APPROVED'
+    AND deleted_at IS NULL
 ) combined

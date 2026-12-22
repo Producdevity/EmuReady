@@ -2,12 +2,13 @@ import { TrustAction, type Prisma } from '@orm'
 import {
   APPROVAL_TRUST_SOURCE,
   approvalReportIdKey,
-  type ApprovalTrustInput,
+  REPORT_DELETION_CAUSE,
+  type ReportTrustTarget,
 } from '../../shared/approval-trust.types'
 
 export function statusContributionWhere(
   authorId: string,
-  target: Pick<ApprovalTrustInput, 'reportId' | 'reportType'>,
+  target: Pick<ReportTrustTarget, 'reportId' | 'reportType'>,
 ): Prisma.TrustActionLogWhereInput {
   const reportKey = approvalReportIdKey(target.reportType)
   return {
@@ -25,6 +26,19 @@ export function statusContributionWhere(
           },
         ],
       },
+    ],
+  }
+}
+
+export function deletionContributionWhere(
+  authorId: string,
+  target: Pick<ReportTrustTarget, 'reportId' | 'reportType'>,
+): Prisma.TrustActionLogWhereInput {
+  return {
+    userId: authorId,
+    AND: [
+      { metadata: { path: [approvalReportIdKey(target.reportType)], equals: target.reportId } },
+      { metadata: { path: ['cause'], equals: REPORT_DELETION_CAUSE } },
     ],
   }
 }

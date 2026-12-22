@@ -1,3 +1,4 @@
+import { DELETION_FIELDS } from '@/features/reports/server/persistence/report-deletion.prisma'
 import {
   PC_HARDWARE_SELECT,
   REPORT_CUSTOM_FIELD_VALUE_SELECT,
@@ -94,11 +95,13 @@ export const PC_PROCESSED_SELECT = {
 
 export const HANDHELD_ADMIN_LIST_SELECT = {
   ...REVIEW_LIST_FIELDS,
+  ...DELETION_FIELDS,
   ...HANDHELD_HARDWARE_FIELDS,
 } satisfies Prisma.ListingSelect
 
 export const PC_ADMIN_LIST_SELECT = {
   ...REVIEW_LIST_FIELDS,
+  ...DELETION_FIELDS,
   ...PC_HARDWARE_FIELDS,
 } satisfies Prisma.PcListingSelect
 

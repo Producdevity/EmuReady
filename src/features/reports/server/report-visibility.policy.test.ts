@@ -4,6 +4,7 @@ import { ApprovalStatus, Role } from '@orm/client'
 import {
   reportAuthorVisibilityWhere,
   reportDetailWhere,
+  reportReviewWhere,
   reportStatusWhere,
   type ReportViewer,
 } from './report-visibility.policy'
@@ -17,11 +18,16 @@ const grantedApprover: ReportViewer = {
   role: Role.USER,
   permissions: [PERMISSIONS.APPROVE_LISTINGS],
 }
+const admin: ReportViewer = {
+  id: 'admin',
+  role: Role.ADMIN,
+  permissions: [PERMISSIONS.DELETE_ANY_LISTING],
+}
 
 describe('reportDetailWhere', () => {
   it('finds any report by id for reviewers of every report', () => {
-    expect(reportDetailWhere('report', moderator)).toEqual({ id: 'report' })
-    expect(reportDetailWhere('report', grantedApprover)).toEqual({ id: 'report' })
+    expect(reportDetailWhere('report', moderator)).toEqual({ id: 'report', deletedAt: null })
+    expect(reportDetailWhere('report', grantedApprover)).toEqual({ id: 'report', deletedAt: null })
   })
 
   it('lets everyone else open approved and pending reports by link, never rejected ones', () => {
@@ -29,6 +35,20 @@ describe('reportDetailWhere', () => {
       expect(reportDetailWhere('report', viewer).AND).toContainEqual({
         status: { in: [ApprovalStatus.APPROVED, ApprovalStatus.PENDING] },
       })
+    }
+  })
+})
+
+describe('reportReviewWhere', () => {
+  it('finds deleted reports only for viewers who can restore them', () => {
+    expect(reportReviewWhere('report', admin)).toEqual({
+      OR: [
+        { id: 'report', deletedAt: null },
+        { id: 'report', deletedAt: { not: null } },
+      ],
+    })
+    for (const viewer of [visitor, member, developer, moderator, grantedApprover]) {
+      expect(reportReviewWhere('report', viewer)).toMatchObject({ deletedAt: null })
     }
   })
 })

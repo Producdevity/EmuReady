@@ -18,7 +18,7 @@ FROM "Game" AS g
 INNER JOIN "System" AS s ON s.id = g."systemId"
 CROSS JOIN LATERAL (
   SELECT count(*) FROM "Listing" AS l
-  WHERE l."gameId" = g.id AND l.status = 'APPROVED' AND NOT EXISTS (
+  WHERE l."gameId" = g.id AND l.status = 'APPROVED' AND l.deleted_at IS NULL AND NOT EXISTS (
     SELECT 1 FROM user_bans AS ban
     WHERE ban."userId" = l."authorId"
       AND ban."isActive"
@@ -27,7 +27,7 @@ CROSS JOIN LATERAL (
 ) AS handheld
 CROSS JOIN LATERAL (
   SELECT count(*) FROM pc_listings AS p
-  WHERE p."gameId" = g.id AND p.status = 'APPROVED' AND NOT EXISTS (
+  WHERE p."gameId" = g.id AND p.status = 'APPROVED' AND p.deleted_at IS NULL AND NOT EXISTS (
     SELECT 1 FROM user_bans AS ban
     WHERE ban."userId" = p."authorId"
       AND ban."isActive"

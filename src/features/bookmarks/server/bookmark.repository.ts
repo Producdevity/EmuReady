@@ -5,6 +5,7 @@ import {
 } from '@/features/bookmarks/shared/bookmark.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { bypassesSettingVisibility } from '@/server/policies/setting-visibility.policy'
 import { hiddenList, visibleList, hiddenCounts, visibleCounts } from '@/server/repositories/types'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
@@ -52,7 +53,7 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
   async bookmark(userId: string, listingId: string) {
     return this.executeWrite(async () => {
       const listing = await this.prisma.listing.findUnique({
-        where: { id: listingId },
+        where: { id: listingId, ...NOT_DELETED },
         select: { id: true, status: true },
       })
 
@@ -134,7 +135,7 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
   async pcBookmark(userId: string, pcListingId: string) {
     return this.executeWrite(async () => {
       const pcListing = await this.prisma.pcListing.findUnique({
-        where: { id: pcListingId },
+        where: { id: pcListingId, ...NOT_DELETED },
         select: { id: true, status: true },
       })
 
@@ -229,6 +230,7 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
           userId,
           listing: {
             status: ApprovalStatus.APPROVED,
+            ...NOT_DELETED,
             game: { status: ApprovalStatus.APPROVED },
             ...hiddenAuthors,
           },
@@ -239,6 +241,7 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
           userId,
           pcListing: {
             status: ApprovalStatus.APPROVED,
+            ...NOT_DELETED,
             game: { status: ApprovalStatus.APPROVED },
             ...hiddenAuthors,
           },

@@ -12,6 +12,11 @@ export const EXPORT_PROFILE_SELECT = {
   trustScore: true,
 } satisfies Prisma.UserSelect
 
+export const EXPORT_REPORT_OMIT = {
+  deletedById: true,
+  deletionNote: true,
+} satisfies Prisma.ListingOmit & Prisma.PcListingOmit
+
 const GAME_TITLE = { game: { select: { title: true } } } as const
 
 export const EXPORT_HANDHELD_REPORT_INCLUDE = {

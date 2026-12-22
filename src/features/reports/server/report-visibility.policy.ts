@@ -1,4 +1,6 @@
 import { canReviewAnyReport } from '@/features/reports/approval/server/report-approval.policy'
+import { canManageDeletedReports } from '@/features/reports/delete/shared/report-delete.rules'
+import { NOT_DELETED, ONLY_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { buildShadowBanFilter } from '@/server/utils/query-builders'
 import { ApprovalStatus, type Prisma, type Role } from '@orm/client'
 
@@ -73,11 +75,25 @@ export function approvedOrOwnPendingWhere(viewer: ReportViewer): ReportWhere {
 }
 
 export function publicReportsWhere(): ReportWhere {
-  return { status: ApprovalStatus.APPROVED, ...reportAuthorVisibilityWhere(ANONYMOUS_VIEWER) }
+  return {
+    status: ApprovalStatus.APPROVED,
+    ...NOT_DELETED,
+    ...reportAuthorVisibilityWhere(ANONYMOUS_VIEWER),
+  }
 }
 
 /** Pending reports are public by link so authors can share them; only reviewers open rejected ones. */
 export function reportDetailWhere(id: string, viewer: ReportViewer): ReportWhere {
+  return { ...reportWhereForViewer(id, viewer), ...NOT_DELETED }
+}
+
+/** The web report page also opens deleted reports for staff who can restore them. */
+export function reportReviewWhere(id: string, viewer: ReportViewer): ReportWhere {
+  if (!canManageDeletedReports(viewer.permissions)) return reportDetailWhere(id, viewer)
+  return { OR: [reportDetailWhere(id, viewer), { id, ...ONLY_DELETED }] }
+}
+
+function reportWhereForViewer(id: string, viewer: ReportViewer): ReportWhere {
   if (canReviewAnyReport(viewer)) return { id }
   const authorVisibility = reportAuthorVisibilityWhere(viewer)
   return {

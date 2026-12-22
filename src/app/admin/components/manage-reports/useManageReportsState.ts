@@ -1,19 +1,25 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { ApprovalStatus, Prisma } from '@orm'
 
-const STATUSES: readonly string[] = Object.values(ApprovalStatus)
+/** Deleted reports keep their approval status, so this is a filter and not a status. */
+export const DELETED_FILTER = 'DELETED'
 
-function isApprovalStatus(value: string): value is ApprovalStatus {
-  return STATUSES.includes(value)
+export type ManagedStatusFilter = ApprovalStatus | typeof DELETED_FILTER | ''
+
+const STATUS_FILTERS: readonly string[] = [...Object.values(ApprovalStatus), DELETED_FILTER]
+
+function isStatusFilter(value: string): value is ManagedStatusFilter {
+  return STATUS_FILTERS.includes(value)
 }
 
 const FILTERS = {
   status: {
-    parse: (value: string): ApprovalStatus | '' => (isApprovalStatus(value) ? value : ''),
-    serialize: (value: ApprovalStatus | '') => value,
+    parse: (value: string): ManagedStatusFilter => (isStatusFilter(value) ? value : ''),
+    serialize: (value: ManagedStatusFilter) => value,
     defaultValue: '' as const,
   },
   systemId: {
@@ -36,26 +42,47 @@ export type ManagedReportSortField<THardware extends string> =
   | 'performance.rank'
   | 'author.name'
   | 'createdAt'
+  | 'deletedAt'
   | 'status'
 
 export function useManageReportsState<THardware extends string>() {
+  const isDeletedInUrl = useSearchParams().get('status') === DELETED_FILTER
   const table = useAdminTable<ManagedReportSortField<THardware>>({
     defaultLimit: 20,
-    defaultSortField: 'createdAt',
+    defaultSortField: isDeletedInUrl ? 'deletedAt' : 'createdAt',
     defaultSortDirection: Prisma.SortOrder.desc,
   })
   const filterState = useAdminFilters<{
-    status: ApprovalStatus | ''
+    status: ManagedStatusFilter
     systemId: string
     emulatorId: string
   }>(table, FILTERS)
   const userQuery = api.users.me.useQuery()
+  const { status } = filterState.filters
+  const isShowingDeleted = status === DELETED_FILTER
+
+  function sortByNewest(isDeleted: boolean) {
+    table.setSortField(isDeleted ? 'deletedAt' : 'createdAt')
+    table.setSortDirection(Prisma.SortOrder.desc)
+  }
+
+  function setStatus(next: ManagedStatusFilter) {
+    filterState.setFilter('status', next)
+    const isDeleted = next === DELETED_FILTER
+    if (isDeleted !== isShowingDeleted) sortByNewest(isDeleted)
+  }
 
   return {
     table,
     filters: filterState.filters,
+    isShowingDeleted,
+    setStatus,
     setFilter: filterState.setFilter,
-    clearFilters: filterState.clearAll,
+    clearFilters: () => {
+      filterState.clearAll()
+      if (isShowingDeleted) sortByNewest(false)
+    },
+    viewerId: userQuery.data?.id,
     permissions: userQuery.data?.permissions,
     queryInput: {
       page: table.page,
@@ -63,7 +90,8 @@ export function useManageReportsState<THardware extends string>() {
       sortField: table.sortField ?? undefined,
       sortDirection: table.sortDirection ?? undefined,
       search: table.debouncedSearch || undefined,
-      statusFilter: filterState.filters.status || undefined,
+      statusFilter: status === DELETED_FILTER ? undefined : status || undefined,
+      deletedOnly: isShowingDeleted,
       systemFilter: filterState.filters.systemId || undefined,
       emulatorFilter: filterState.filters.emulatorId || undefined,
     },

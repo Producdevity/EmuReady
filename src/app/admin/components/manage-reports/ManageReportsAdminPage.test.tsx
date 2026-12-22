@@ -4,10 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminListingsClientPage from '@/app/admin/listings/AdminListingsClientPage'
 import AdminPcListingsClientPage from '@/app/admin/pc-listings/AdminPcListingsClientPage'
 import { ConfirmDialogProvider } from '@/components/ui'
+import { type ReportDeletion } from '@/features/reports/shared/report-deletion.schemas'
 import toast from '@/lib/toast'
 import { createApiWrapper } from '@/test/api'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, PcOs } from '@orm'
+import { ApprovalStatus, PcOs, ReportDeletionReason } from '@orm'
 
 vi.mock('@/lib/toast', () => ({
   default: { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() },
@@ -26,7 +27,7 @@ function managedReport() {
     id: reportId,
     status: ApprovalStatus.APPROVED,
     createdAt: new Date('2026-12-01T10:00:00Z'),
-    author: { name: 'Report Author' },
+    author: { id: 'author', name: 'Report Author' },
     game: {
       id: 'game-id',
       title: 'Test Game',
@@ -37,6 +38,7 @@ function managedReport() {
     },
     emulator: { name: 'Eden', logo: null },
     performance: { rank: 1, label: 'Perfect' },
+    deletion: null as ReportDeletion | null,
   }
 }
 
@@ -47,7 +49,7 @@ const kinds = [
     listPath: 'listings.getAllListings',
     listKey: 'listings',
     statsPath: 'listings.stats',
-    deletePath: 'listings.delete',
+    router: 'listings',
     report: { ...managedReport(), device: { brand, modelName: 'Odin 2', soc: null } },
     hardware: ['Brand Odin 2'],
     editHref: `/admin/listings/${reportId}/edit`,
@@ -59,7 +61,7 @@ const kinds = [
     listPath: 'pcListings.getAll',
     listKey: 'pcListings',
     statsPath: 'pcListings.stats',
-    deletePath: 'pcListings.delete',
+    router: 'pcListings',
     report: {
       ...managedReport(),
       cpu: { brand, modelName: 'Ryzen 7' },
@@ -77,6 +79,8 @@ const kinds = [
 describe.each(kinds)('$kind report management', (kind) => {
   const list = vi.fn<(input: unknown) => unknown>()
   const remove = vi.fn<(input: unknown) => unknown>()
+  const restore = vi.fn<(input: unknown) => unknown>()
+  const erase = vi.fn<(input: unknown) => unknown>()
 
   beforeEach(() => {
     window.history.replaceState(null, '', `/admin/manage?emulatorId=${emulatorId}`)
@@ -85,11 +89,16 @@ describe.each(kinds)('$kind report management', (kind) => {
       pagination: { total: 1, pages: 1, page: 1, limit: 20 },
     })
     remove.mockReset().mockReturnValue({ id: reportId })
+    restore.mockReset().mockReturnValue({ id: reportId })
+    erase.mockReset().mockReturnValue({ id: reportId })
     vi.mocked(toast.success).mockClear()
     vi.mocked(toast.error).mockClear()
   })
 
-  function renderPage() {
+  function renderPage(
+    permissions: string[] = [PERMISSIONS.EDIT_ANY_LISTING, PERMISSIONS.DELETE_ANY_LISTING],
+    viewerId = 'moderator',
+  ) {
     const Page = kind.page
     render(
       <ConfirmDialogProvider>
@@ -99,12 +108,12 @@ describe.each(kinds)('$kind report management', (kind) => {
         wrapper: createApiWrapper({
           [kind.listPath]: list,
           [kind.statsPath]: () => ({ total: 1, approved: 1, pending: 0, rejected: 0 }),
-          [kind.deletePath]: remove,
+          [`${kind.router}.delete`]: remove,
+          [`${kind.router}.restore`]: restore,
+          [`${kind.router}.erase`]: erase,
           'emulators.byId': () => ({ id: emulatorId, name: 'Eden' }),
           'systems.get': () => [],
-          'users.me': () => ({
-            permissions: [PERMISSIONS.EDIT_ANY_LISTING, PERMISSIONS.DELETE_ANY_LISTING],
-          }),
+          'users.me': () => ({ id: viewerId, permissions }),
         }),
       },
     )
@@ -125,28 +134,77 @@ describe.each(kinds)('$kind report management', (kind) => {
     )
   })
 
-  it('deletes a report after confirmation', async () => {
+  async function deleteWithReason(user: ReturnType<typeof userEvent.setup>, note?: string) {
+    await user.click(await screen.findByRole('button', { name: 'Delete Compatibility Report' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Test Game')).toBeInTheDocument()
+    expect(within(dialog).getByText(/The author gets a notification/)).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeDisabled()
+    await user.selectOptions(within(dialog).getByLabelText('Reason'), 'Duplicate')
+    if (note) await user.type(within(dialog).getByLabelText('Private note (optional)'), note)
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+  }
+
+  it('deletes a report with a reason and a note, and offers to undo it', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await deleteWithReason(user, 'Same as the other one')
+
+    await waitFor(() =>
+      expect(remove).toHaveBeenCalledExactlyOnceWith({
+        id: reportId,
+        reason: ReportDeletionReason.DUPLICATE,
+        note: 'Same as the other one',
+      }),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(toast.success).toHaveBeenCalledWith(
+      'Compatibility Report deleted',
+      expect.objectContaining({ action: expect.objectContaining({ label: 'Undo' }) }),
+    )
+
+    vi.mocked(toast.success).mock.calls[0]?.[1]?.action?.onClick()
+    await waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
+  })
+
+  it('keeps the dialog busy until the list no longer shows the deleted report', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Test Game')
+    const answer = list.getMockImplementation()?.(undefined)
+    const refetch = Promise.withResolvers<unknown>()
+    list.mockReturnValue(refetch.promise)
+    const fetches = list.mock.calls.length
+    await deleteWithReason(user)
 
-    await user.click(screen.getByRole('button', { name: 'Delete Compatibility Report' }))
-    await user.click(await screen.findByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(fetches))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+    expect(toast.success).not.toHaveBeenCalled()
 
-    await waitFor(() => expect(remove).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Compatibility Report deleted'))
+    refetch.resolve(answer)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(remove).toHaveBeenCalledOnce()
+    expect(toast.success).toHaveBeenCalledOnce()
   })
 
-  it('tells the moderator when a delete fails', async () => {
+  it('promises a notification only when the author gets one', async () => {
+    const user = userEvent.setup()
+    renderPage(undefined, 'author')
+    await user.click(await screen.findByRole('button', { name: 'Delete Compatibility Report' }))
+
+    expect(await screen.findByLabelText('Reason')).toBeInTheDocument()
+    expect(screen.queryByText(/The author gets a notification/)).not.toBeInTheDocument()
+  })
+
+  it('tells the moderator when a delete fails and keeps the form open', async () => {
     const user = userEvent.setup()
     remove.mockImplementation(() => {
       throw new Error('Report is locked')
     })
     renderPage()
-    await screen.findByText('Test Game')
-
-    await user.click(screen.getByRole('button', { name: 'Delete Compatibility Report' }))
-    await user.click(await screen.findByRole('button', { name: 'Confirm' }))
+    await deleteWithReason(user)
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
@@ -154,6 +212,82 @@ describe.each(kinds)('$kind report management', (kind) => {
       ),
     )
     expect(toast.success).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  describe('deleted reports', () => {
+    const deletion = {
+      deletedAt: new Date('2026-12-20T10:00:00Z'),
+      reason: ReportDeletionReason.SPAM,
+      note: 'Third time this week',
+      deletedBy: { id: 'moderator', name: 'Mod Name' },
+      erasedAt: new Date('2027-03-20T10:00:00Z'),
+    }
+
+    beforeEach(() => {
+      list.mockReturnValue({
+        [kind.listKey]: [{ ...kind.report, deletion }],
+        pagination: { total: 1, pages: 1, page: 1, limit: 20 },
+      })
+    })
+
+    it('lists them under the Deleted filter, newest first', async () => {
+      const user = userEvent.setup()
+      renderPage()
+      await screen.findByRole('option', { name: 'Deleted' })
+      await user.selectOptions(screen.getByLabelText('Status'), 'Deleted')
+
+      await waitFor(() =>
+        expect(list).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            deletedOnly: true,
+            sortField: 'deletedAt',
+            sortDirection: 'desc',
+          }),
+        ),
+      )
+      expect(await screen.findByText('Note: Third time this week')).toBeInTheDocument()
+      expect(screen.getByText(/By Mod Name/)).toBeInTheDocument()
+    })
+
+    it('sorts a direct link to deleted reports by when they were deleted', async () => {
+      window.history.replaceState(null, '', '/admin/manage?status=DELETED')
+      renderPage()
+      await screen.findByText('Note: Third time this week')
+
+      expect(list).toHaveBeenCalledWith(
+        expect.objectContaining({ deletedOnly: true, sortField: 'deletedAt' }),
+      )
+    })
+
+    it('hides the filter from staff who cannot restore', async () => {
+      renderPage([PERMISSIONS.EDIT_ANY_LISTING])
+      await screen.findByText('Test Game')
+
+      expect(screen.queryByRole('option', { name: 'Deleted' })).not.toBeInTheDocument()
+    })
+
+    it('restores a report', async () => {
+      const user = userEvent.setup()
+      renderPage()
+      await user.click(await screen.findByRole('button', { name: 'Restore Compatibility Report' }))
+
+      await waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
+      expect(
+        screen.queryByRole('button', { name: 'Erase Compatibility Report' }),
+      ).not.toBeInTheDocument()
+    })
+
+    it('erases a report only after confirmation', async () => {
+      const user = userEvent.setup()
+      renderPage([PERMISSIONS.DELETE_ANY_LISTING, PERMISSIONS.ERASE_DELETED_CONTENT])
+      await user.click(await screen.findByRole('button', { name: 'Erase Compatibility Report' }))
+      const dialog = await screen.findByRole('alertdialog')
+      expect(erase).not.toHaveBeenCalled()
+      await user.click(within(dialog).getByRole('button', { name: 'Erase' }))
+
+      await waitFor(() => expect(erase).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
+    })
   })
 
   it('searches only once typing has paused', async () => {

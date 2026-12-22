@@ -5,6 +5,7 @@ import { type UpdateListingAdminSchema } from '@/schemas/listing'
 import { type UpdatePcListingAdminSchema } from '@/schemas/pcListing'
 import { recordReportDecision } from '@/server/notifications/events/report-events'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { toCustomFieldValueRows } from '@/server/utils/prisma-json'
 import { withRetryTransaction } from '@/server/utils/transactions'
@@ -67,13 +68,13 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
   async find(target: Target) {
     if (target.reportType === 'handheld') {
       const record = await this.prisma.listing.findUnique({
-        where: { id: target.reportId },
+        where: { id: target.reportId, ...NOT_DELETED },
         select: HANDHELD_APPROVAL_SELECT,
       })
       return record ? { ...record, reportType: target.reportType } : null
     }
     const record = await this.prisma.pcListing.findUnique({
-      where: { id: target.reportId },
+      where: { id: target.reportId, ...NOT_DELETED },
       select: PC_APPROVAL_SELECT,
     })
     return record ? { ...record, reportType: target.reportType } : null
@@ -82,14 +83,14 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
   async pending(reportIds: string[], reportType: ListingType) {
     if (reportType === 'handheld') {
       const records = await this.prisma.listing.findMany({
-        where: { id: { in: reportIds }, status: ApprovalStatus.PENDING },
+        where: { id: { in: reportIds }, status: ApprovalStatus.PENDING, ...NOT_DELETED },
         select: HANDHELD_APPROVAL_SELECT,
         orderBy: { id: Prisma.SortOrder.asc },
       })
       return records.map((record) => ({ ...record, reportType }))
     }
     const records = await this.prisma.pcListing.findMany({
-      where: { id: { in: reportIds }, status: ApprovalStatus.PENDING },
+      where: { id: { in: reportIds }, status: ApprovalStatus.PENDING, ...NOT_DELETED },
       select: PC_APPROVAL_SELECT,
       orderBy: { id: Prisma.SortOrder.asc },
     })

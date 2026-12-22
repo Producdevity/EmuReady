@@ -6542,6 +6542,7 @@
                     "MONTHLY_ACTIVE_BONUS",
                     "LISTING_APPROVED",
                     "LISTING_REJECTED",
+                    "LISTING_DELETED",
                     "CONTENT_FLAGGED",
                     "ACCOUNT_WARNING",
                     "ROLE_CHANGED",

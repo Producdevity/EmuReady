@@ -6,6 +6,7 @@ import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { generateEmulatorConfig } from '@/server/utils/emulator-config/generate'
 import { findEmulatorConfigType } from '@/shared/emulator-config/formats'
@@ -50,7 +51,7 @@ export class ReportConfigService {
 
   async configFile(id: string, actor: { id: string; role: Role }) {
     assertCanRequestReportConfigs(actor.role)
-    const report = await this.store.find({ id })
+    const report = await this.store.find({ id, ...NOT_DELETED })
     if (!report) return ResourceError.report(this.store.reportType).notFound()
     assertCanViewReportConfig({
       role: actor.role,

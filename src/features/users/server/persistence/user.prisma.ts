@@ -1,3 +1,4 @@
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { Prisma } from '@orm'
 import { type ProfileCountsWhere } from './user-query.prisma'
 
@@ -186,8 +187,8 @@ export const USER_ADMIN_LIST_SELECT = {
   createdAt: true,
   _count: {
     select: {
-      listings: true,
-      pcListings: true,
+      listings: { where: NOT_DELETED },
+      pcListings: { where: NOT_DELETED },
       votes: true,
       pcListingVotes: true,
       comments: true,

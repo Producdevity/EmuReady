@@ -1,8 +1,13 @@
 import { PrismaRepository } from '@/server/persistence/prisma.repository'
 import { TrustScoreRepository } from '@/server/repositories/trust-score.repository'
 import { type Prisma } from '@orm'
-import { statusContributionWhere } from './persistence/approval-trust.prisma'
-import { type ApprovalTrustInput } from '../shared/approval-trust.types'
+import {
+  deletionContributionWhere,
+  statusContributionWhere,
+} from './persistence/approval-trust.prisma'
+import { type ReportTrustTarget } from '../shared/approval-trust.types'
+
+type ReportTarget = Pick<ReportTrustTarget, 'reportId' | 'reportType'>
 
 export class ApprovalTrustRepository extends PrismaRepository {
   private readonly scores: TrustScoreRepository
@@ -12,15 +17,12 @@ export class ApprovalTrustRepository extends PrismaRepository {
     this.scores = new TrustScoreRepository(transaction)
   }
 
-  async statusContribution(
-    authorId: string,
-    target: Pick<ApprovalTrustInput, 'reportId' | 'reportType'>,
-  ): Promise<number> {
-    const result = await this.prisma.trustActionLog.aggregate({
-      where: statusContributionWhere(authorId, target),
-      _sum: { weight: true },
-    })
-    return result._sum.weight ?? 0
+  statusContribution(authorId: string, target: ReportTarget): Promise<number> {
+    return this.totalWeight(statusContributionWhere(authorId, target))
+  }
+
+  deletionContribution(authorId: string, target: ReportTarget): Promise<number> {
+    return this.totalWeight(deletionContributionWhere(authorId, target))
   }
 
   appendReconciliation(
@@ -28,5 +30,10 @@ export class ApprovalTrustRepository extends PrismaRepository {
     entries: Omit<Prisma.TrustActionLogCreateManyInput, 'userId'>[],
   ): Promise<void> {
     return this.scores.appendActions(authorId, entries)
+  }
+
+  private async totalWeight(where: Prisma.TrustActionLogWhereInput): Promise<number> {
+    const result = await this.prisma.trustActionLog.aggregate({ where, _sum: { weight: true } })
+    return result._sum.weight ?? 0
   }
 }

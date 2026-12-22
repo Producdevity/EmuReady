@@ -143,6 +143,7 @@ export const GetAllListingsAdminSchema = z
         'performance.rank',
         'author.name',
         'createdAt',
+        'deletedAt',
         'status',
       ])
       .nullable()
@@ -150,6 +151,7 @@ export const GetAllListingsAdminSchema = z
     sortDirection: SortDirectionSchema.nullable().optional(),
     search: z.string().min(1).nullable().optional(),
     statusFilter: z.enum(ApprovalStatus).nullable().optional(),
+    deletedOnly: z.boolean().default(false),
     systemFilter: z.uuid().nullable().optional(),
     emulatorFilter: z.uuid().nullable().optional(),
   })
