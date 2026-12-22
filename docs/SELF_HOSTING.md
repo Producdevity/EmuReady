@@ -26,7 +26,7 @@ require a separate approved operation.
 
 ## Production configuration
 
-- Use the Supabase session pooler on port 5432. The app shares one Prisma client per Node.js process, including across server bundles. For remote `DATABASE_URL` hosts outside Vercel, its pool retains one warm connection and allows at most five by default; override the maximum with `connection_limit`. Localhost URLs without `connection_limit` leave the maximum unset, so pg-pool defaults to ten; set an explicit limit when using a local database proxy.
+- Use the Supabase session pooler on port 5432. The app shares one Prisma client per Node.js process, including across server bundles. For remote `DATABASE_URL` hosts, its pool retains one warm connection and allows at most five by default; override the maximum with `connection_limit`. Localhost URLs without `connection_limit` leave the maximum unset, so pg-pool defaults to ten; set an explicit limit when using a local database proxy.
 - Budget connections for all overlapping processes, including old and new containers during rollout and other clients using the same database role. Two processes capped at five use at most ten sessions, leaving five under a session-pool limit of fifteen. Verify the actual Supabase limit and other clients before adding replicas or increasing the per-process maximum.
 - For the first replacement of a release without production client reuse, budget one pool per independently evaluated server bundle in the old process. Require `old pool maximum × old bundle count + new pool maximum + other sessions < session-pool limit` before overlapping containers. At five per pool and three old bundles, the old and new containers could require `5 × 3 + 5 = 20` sessions against a limit of fifteen, before other clients. Use a planned non-overlapping replacement when that budget does not fit or the old bundle count is unknown; subsequent rolling releases can use the shared-pool budget.
 - Store production user uploads in R2. Set `R2_UPLOADS_BUCKET`, `R2_UPLOADS_PUBLIC_BASE_URL`, and the matching `NEXT_PUBLIC_R2_UPLOADS_PUBLIC_BASE_URL` together. Keeping R2 credentials unset in staging prevents authenticated R2 API access and writes, but public objects remain readable when their URLs are known.
@@ -42,12 +42,10 @@ require a separate approved operation.
 - Define how duplicate-email `user.created` events should reconcile different Clerk identities instead of retrying indefinitely.
 - Audit the stale TransIP, FTP, and mail DNS records, then add DMARC after confirming the mail policy.
 
-## Verification and cutover
+## Verification
 
 1. Deploy with staging Clerk and Supabase credentials under a temporary hostname.
 2. Verify `/api/health/live`, `/api/health/ready`, public pages, authentication, API routes, and image optimization.
 3. Measure baseline and burst performance against staging, including p95 latency, errors, CPU, memory, image processing, disk use, and Supabase pool usage.
-4. Deploy the production configuration while the production domain still points to Vercel. Verify web and mobile Clerk flows through the temporary hostname.
-5. Point both the apex and `www` Cloudflare records at the VPS, preserve the current apex-to-`www` canonical redirect, and keep the previous Vercel deployment available for rollback.
 
 Do not run an upload backfill unless a read-only production database inventory confirms that `/uploads/...` references still exist and the matching source files have been recovered.
