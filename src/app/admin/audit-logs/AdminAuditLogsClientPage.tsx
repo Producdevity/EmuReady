@@ -49,18 +49,7 @@ const AUDIT_LOG_COLUMNS: ColumnDefinition[] = [
 
 const ACTION_OPTIONS: SelectChoice<AuditAction | ''>[] = [
   { value: '', label: 'All Actions' },
-  { value: AuditAction.CREATE, label: 'Create' },
-  { value: AuditAction.UPDATE, label: 'Update' },
-  { value: AuditAction.DELETE, label: 'Delete' },
-  { value: AuditAction.RESTORE, label: 'Restore' },
-  { value: AuditAction.ERASE, label: 'Erase' },
-  { value: AuditAction.ARCHIVE, label: 'Archive' },
-  { value: AuditAction.APPROVE, label: 'Approve' },
-  { value: AuditAction.REJECT, label: 'Reject' },
-  { value: AuditAction.ASSIGN, label: 'Assign' },
-  { value: AuditAction.UNASSIGN, label: 'Unassign' },
-  { value: AuditAction.BAN, label: 'Ban' },
-  { value: AuditAction.UNBAN, label: 'Unban' },
+  ...Object.values(AuditAction).map((value) => ({ value, label: formatEnumLabel(value) })),
 ]
 
 const ENTITY_LABELS: Record<AuditEntityType, string> = {
