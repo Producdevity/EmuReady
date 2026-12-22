@@ -1,5 +1,47 @@
+import {
+  PC_HARDWARE_SELECT,
+  REPORT_DEVICE_SELECT,
+  REPORT_EMULATOR_SELECT,
+  REPORT_GAME_SELECT,
+  REPORT_PERFORMANCE_SELECT,
+} from '@/features/reports/server/persistence/report.prisma'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
-import type { Prisma } from '@orm/client'
+import type { ApprovalStatus, Prisma } from '@orm/client'
+
+/** Every report of an author, whatever its status. Only for showing authors their own reports. */
+export function ownReportsWhere(authorId: string, status?: ApprovalStatus) {
+  return {
+    authorId,
+    ...NOT_DELETED,
+    ...(status ? { status } : {}),
+  } satisfies Prisma.ListingWhereInput & Prisma.PcListingWhereInput
+}
+
+const OWN_REPORT_FIELDS = {
+  id: true,
+  status: true,
+  createdAt: true,
+  upvoteCount: true,
+  downvoteCount: true,
+  game: { select: REPORT_GAME_SELECT },
+  emulator: { select: REPORT_EMULATOR_SELECT },
+  performance: { select: REPORT_PERFORMANCE_SELECT },
+} as const
+
+export const OWN_HANDHELD_REPORT_SELECT = {
+  ...OWN_REPORT_FIELDS,
+  device: { select: REPORT_DEVICE_SELECT },
+} satisfies Prisma.ListingSelect
+
+export const OWN_PC_REPORT_SELECT = {
+  ...OWN_REPORT_FIELDS,
+  cpu: { select: PC_HARDWARE_SELECT },
+  gpu: { select: PC_HARDWARE_SELECT },
+  os: true,
+  osVersion: true,
+  memorySize: true,
+} satisfies Prisma.PcListingSelect
 
 const reportSelect = {
   id: true,

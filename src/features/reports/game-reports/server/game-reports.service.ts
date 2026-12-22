@@ -2,12 +2,12 @@ import { type z } from 'zod'
 import { type ReportPosition } from '@/features/reports/server/report-list-order'
 import { type ReportListService } from '@/features/reports/server/report-list.service'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
+import { encodeReportCursor } from '@/features/reports/shared/report-cursor.schemas'
 import { calculateWilsonScore } from '@/utils/wilson-score'
-import {
-  encodeGameReportsCursor,
-  type GameReportsPageSchema,
-  type GetGameReportsPageSchema,
-  type PcGameReportsPageSchema,
+import type {
+  GameReportsPageSchema,
+  GetGameReportsPageSchema,
+  PcGameReportsPageSchema,
 } from '../shared/game-reports.schemas'
 
 /** A game's reports as the app reads them. */
@@ -40,6 +40,6 @@ function pageOf<Card extends { upvoteCount: number; downvoteCount: number }>(pag
       downVotes: downvoteCount,
       successRate: calculateWilsonScore(upvoteCount, downvoteCount),
     })),
-    nextCursor: page.next && encodeGameReportsCursor(page.next),
+    nextCursor: page.next && encodeReportCursor(page.next),
   }
 }

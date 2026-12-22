@@ -18,6 +18,11 @@ import {
   GameReportsPageSchema,
   GetGameReportsPageSchema,
 } from '@/features/reports/game-reports/shared/game-reports.schemas'
+import { createOwnReportsService } from '@/features/reports/history/server/own-reports.service'
+import {
+  GetOwnReportsSchema,
+  OwnHandheldReportsPageSchema,
+} from '@/features/reports/history/shared/history.schemas'
 import {
   FeaturedHandheldReportsSchema,
   HandheldReportDetailSchema,
@@ -142,6 +147,10 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .output(HandheldReportDetailSchema)
     .query(({ ctx, input }) => reportForApp(ctx, input.id)),
 
+  /**
+   * Legacy: the first 20 approved reports of a user. Kept for installed apps, whose My reports screen
+   * calls it; remove once the minimum supported app version uses mine.
+   */
   byUser: mobileProtectedProcedure
     .input(GetUserListingsSchema)
     .output(MobileHandheldReportsPageSchema)
@@ -150,6 +159,17 @@ export const mobileListingsRouter = createMobileTRPCRouter({
         { authorId: input.userId, approvalStatus: ApprovalStatus.APPROVED, page: 1, limit: 20 },
         reportViewer(ctx.session),
       ),
+    ),
+
+  /**
+   * Get a page of the signed-in user's own Handheld reports in every status, newest first. Pass the
+   * returned nextCursor to read the next page.
+   */
+  mine: mobileProtectedProcedure
+    .input(GetOwnReportsSchema)
+    .output(OwnHandheldReportsPageSchema)
+    .query(({ ctx, input }) =>
+      createOwnReportsService(ctx.prisma).handheld(ctx.session.user.id, input),
     ),
 
   create: mobileCreateListingProcedure

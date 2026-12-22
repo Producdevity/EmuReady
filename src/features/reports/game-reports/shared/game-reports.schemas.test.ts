@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { encodeGameReportsCursor, GetGameReportsPageSchema } from './game-reports.schemas'
+import { encodeReportCursor } from '@/features/reports/shared/report-cursor.schemas'
+import { GetGameReportsPageSchema } from './game-reports.schemas'
 
 const gameId = '00000000-0000-4000-a000-000000000001'
 const position = {
@@ -21,7 +22,7 @@ describe('GetGameReportsPageSchema', () => {
   })
 
   it('decodes a cursor it encoded, keeping millisecond precision', () => {
-    const cursor = encodeGameReportsCursor(position)
+    const cursor = encodeReportCursor(position)
     expect(GetGameReportsPageSchema.parse({ gameId, cursor }).cursor).toEqual(position)
   })
 
@@ -31,7 +32,7 @@ describe('GetGameReportsPageSchema', () => {
     '2026-11-01T12:00:00.123Z',
     '2026-11-01_00000000-0000-4000-a000-000000000002',
     '2026-11-01T12:00:00.123Z_not-a-uuid',
-    `${encodeGameReportsCursor(position)}_extra`,
+    `${encodeReportCursor(position)}_extra`,
   ])('rejects the malformed cursor %j', (cursor) => {
     const result = GetGameReportsPageSchema.safeParse({ gameId, cursor })
     expect(result.success).toBe(false)

@@ -28,6 +28,12 @@ export function reportsAfterWhere(position: ReportPosition) {
   } satisfies Prisma.ListingWhereInput & Prisma.PcListingWhereInput
 }
 
+/** Expects one record more than `limit`, which shows whether another page follows. */
+export function cursorPage<Report extends ReportPosition>(records: Report[], limit: number) {
+  const items = records.slice(0, limit)
+  return { items, next: records.length > limit ? (items.at(-1) ?? null) : null }
+}
+
 function sharedOrder(sortField: string | null | undefined, direction: Direction): SharedOrder[] {
   switch (sortField) {
     case 'game.title':

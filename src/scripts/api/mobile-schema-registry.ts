@@ -10,6 +10,7 @@ import * as reportConfigSchemas from '@/features/reports/config/shared/report-co
 import * as developerVerificationSchemas from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import * as reportFlagSchemas from '@/features/reports/flag/shared/report-flag.schemas'
 import * as gameReportsSchemas from '@/features/reports/game-reports/shared/game-reports.schemas'
+import * as reportHistorySchemas from '@/features/reports/history/shared/history.schemas'
 import * as pcReportsSchemas from '@/features/reports/list/shared/pc-reports.schemas'
 import * as reportListSchemas from '@/features/reports/list/shared/report-list.schemas'
 import * as reportSchemas from '@/features/reports/shared/report.schemas'
@@ -54,6 +55,7 @@ const schemaModules: Record<string, Record<string, unknown>> = {
     developerVerificationSchemas,
   '@/features/reports/flag/shared/report-flag.schemas': reportFlagSchemas,
   '@/features/reports/game-reports/shared/game-reports.schemas': gameReportsSchemas,
+  '@/features/reports/history/shared/history.schemas': reportHistorySchemas,
   '@/features/reports/list/shared/pc-reports.schemas': pcReportsSchemas,
   '@/features/reports/list/shared/report-list.schemas': reportListSchemas,
   '@/features/reports/shared/report.schemas': reportSchemas,

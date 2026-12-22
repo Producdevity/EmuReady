@@ -1,7 +1,16 @@
 import { z } from 'zod'
+import { ReportCursorPageFields } from '@/features/reports/shared/report-cursor.schemas'
+import {
+  PcHardwareSchema,
+  ReportDeviceSchema,
+  ReportEmulatorSchema,
+  ReportGameSchema,
+  ReportPerformanceSchema,
+  ReportVoteStatsFields,
+} from '@/features/reports/shared/report-parts.schemas'
 import { ListingType } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
-import { ApprovalStatus } from '@orm'
+import { ApprovalStatus, PcOs } from '@orm'
 
 export const GetReportHistorySchema = z
   .object({
@@ -26,4 +35,38 @@ export const ReportHistoryOutputSchema = z.object({
     }),
   ),
   pagination: PaginationResultSchema,
+})
+
+export const GetOwnReportsSchema = z
+  .object({ ...ReportCursorPageFields, status: z.enum(ApprovalStatus).optional() })
+  .prefault({})
+
+const OwnReportFields = {
+  id: z.uuid(),
+  status: z.enum(ApprovalStatus),
+  createdAt: z.date(),
+  game: ReportGameSchema,
+  emulator: ReportEmulatorSchema,
+  performance: ReportPerformanceSchema,
+  upVotes: ReportVoteStatsFields.upVotes,
+  downVotes: ReportVoteStatsFields.downVotes,
+}
+
+export const OwnHandheldReportsPageSchema = z.object({
+  items: z.array(z.object({ ...OwnReportFields, device: ReportDeviceSchema })),
+  nextCursor: z.string().nullable(),
+})
+
+export const OwnPcReportsPageSchema = z.object({
+  items: z.array(
+    z.object({
+      ...OwnReportFields,
+      cpu: PcHardwareSchema,
+      gpu: PcHardwareSchema.nullable(),
+      os: z.enum(PcOs),
+      osVersion: z.string(),
+      memorySize: z.number().int(),
+    }),
+  ),
+  nextCursor: z.string().nullable(),
 })
