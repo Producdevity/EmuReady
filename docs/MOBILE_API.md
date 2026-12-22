@@ -162,7 +162,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 #### 20. **matchTitles**
 - **Method**: GET
 - **Path**: `/games.matchTitles`
-- **Description**: Games that may be behind each of many titles, such as the names of a user's files. The caller decides which one it is. Send it with POST
+- **Description**: Games that may be behind each of many titles, such as the names of a user's files. The caller decides which one it is. Send it with POST.
 - **Tags**: games
 
 

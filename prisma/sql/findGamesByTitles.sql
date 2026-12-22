@@ -1,5 +1,5 @@
 -- Finds, for every lookup, the approved games of its system whose title contains all of its patterns.
--- Titles are compared without accents, spaces, punctuation, leading zeros and filler words; the shortest come first.
+-- Titles are compared without accents, spaces, punctuation, leading zeros and filler words, except those with only filler words; the shortest come first.
 -- @param {Json} $1:request Object with lookups, an array of { entry: int, systemId: string, patterns: string[] }
 -- @param {Boolean} $2:showAdultGames
 -- @param {Int} $3:gamesPerLookup
@@ -10,14 +10,14 @@ WITH lookup AS (
 ),
 -- Materialized because the planner would otherwise clean the titles again for every lookup.
 candidate AS MATERIALIZED (
-  SELECT g.id, g.title, g."systemId", regexp_replace(
+  SELECT g.id, g.title, g."systemId", coalesce(nullif(regexp_replace(
     normalize(
       replace(replace(replace(
         translate(g."normalizedTitle", 'øłđ™®©''’‘`´', 'old'),
         'æ', 'ae'), 'œ', 'oe'), 'ß', 'ss'),
       NFKD),
     '\m(the|a|an|and|version)\M|\m0+(?=[0-9])|[\u0001-/:-`{-¿×÷\u0300-\u036f\u2000-\u2bff\u3000-\u3004\u3008-\u3030\u3099-\u309c\u30a0\u30fb]+',
-    '', 'g') AS key
+    '', 'g'), ''), g."normalizedTitle") AS key
   FROM "Game" AS g
   WHERE g.status = 'APPROVED'
     AND ($2 OR NOT g."isErotic")

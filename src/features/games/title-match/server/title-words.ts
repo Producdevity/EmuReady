@@ -125,7 +125,7 @@ export function titleSearches(words: readonly string[]): string[][] {
   const named = orAll(withoutEdition(words), (word) => word !== PLUS)
   const texts = searchableTexts(named)
   if (texts.length > 0) {
-    const numbers = named.filter(isNumber)
+    const numbers = named.filter((word) => /\d/.test(word))
     return distinct([
       texts,
       [...texts, ...numbers],
