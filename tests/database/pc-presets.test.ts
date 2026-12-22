@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { mobilePcPresetsRouter } from '@/server/api/routers/mobile/pcPresets'
 import { coreRouter } from '@/server/api/routers/pcListings/core'
-import { PcOs, Role, type User } from '@orm/client'
+import { PcOs, Role } from '@orm'
 import { createRepositoryFixtures } from './repository.fixtures'
 import type { PcPresetSchema } from '@/features/reports/pc-presets/shared/pc-preset.schemas'
+import type { User } from '@orm/client'
 import type { z } from 'zod'
 
 const fixtures = createRepositoryFixtures('pc-presets')
