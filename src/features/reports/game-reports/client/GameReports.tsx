@@ -3,6 +3,7 @@
 import { Monitor, Smartphone } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { Button, Card, SegmentedTabs } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { api } from '@/lib/api'
 import { HandheldGameReports } from './HandheldGameReports'
 import { PcGameReports } from './PcGameReports'
@@ -99,13 +100,13 @@ function GameReportsTabs(props: TabsProps) {
         tabs={[
           {
             id: 'handheld',
-            label: 'Handheld Reports',
+            label: `${REPORT_KINDS.handheld.label}s`,
             icon: <Smartphone className="h-4 w-4" />,
             count: props.facets.handheld.total,
           },
           {
             id: 'pc',
-            label: 'PC Reports',
+            label: `${REPORT_KINDS.pc.label}s`,
             icon: <Monitor className="h-4 w-4" />,
             count: props.facets.pc.total,
           },

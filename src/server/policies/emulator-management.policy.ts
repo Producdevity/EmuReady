@@ -1,5 +1,5 @@
 import { type VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { type Role, Role as Roles } from '@orm'
 
 export async function canManageEmulator(
@@ -7,6 +7,6 @@ export async function canManageEmulator(
   emulatorId: string,
   developers: Pick<VerifiedDeveloperRepository, 'isVerified'>,
 ): Promise<boolean> {
-  if (hasRolePermission(user.role, Roles.MODERATOR)) return true
+  if (roleIncludesRole(user.role, Roles.MODERATOR)) return true
   return developers.isVerified(user.id, emulatorId)
 }

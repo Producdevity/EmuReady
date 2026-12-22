@@ -15,6 +15,7 @@ import {
   Select,
   type SelectChoice,
 } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
 import { ListingType } from '@/schemas/common'
@@ -66,8 +67,8 @@ export function ReportHistory() {
       <SegmentedTabs
         layoutId="report-history-tabs"
         tabs={[
-          { id: 'handheld', label: 'Handheld Reports' },
-          { id: 'pc', label: 'PC Reports' },
+          { id: 'handheld', label: `${REPORT_KINDS.handheld.label}s` },
+          { id: 'pc', label: `${REPORT_KINDS.pc.label}s` },
         ]}
         activeTab={kind}
         onTabChange={(value) => {

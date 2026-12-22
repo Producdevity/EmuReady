@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAdminTable, useReviewRiskFilter } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Prisma, Role } from '@orm'
 
 type PendingReportSortField<THardwareSortField extends string> =
@@ -40,7 +40,7 @@ export function usePendingReportsState<THardwareSortField extends string>() {
 
   return {
     currentUser: currentUserQuery.data,
-    canAutoReject: hasRolePermission(currentUserQuery.data?.role, Role.ADMIN),
+    canAutoReject: roleIncludesRole(currentUserQuery.data?.role, Role.ADMIN),
     table,
     selectedIds,
     setSelectedIds,

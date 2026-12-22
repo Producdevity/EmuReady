@@ -24,7 +24,7 @@ import { type RouterOutput } from '@/types/trpc'
 import { type Maybe, type Nullable } from '@/types/utils'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import getImageUrl from '@/utils/getImageUrl'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 
 type Game = RouterOutput['games']['getPendingGames']['games'][number]
@@ -45,7 +45,7 @@ export default function GameDetailsModal(props: Props) {
 
   const currentUserQuery = api.users.me.useQuery()
   const isSuperAdmin = currentUserQuery.data?.role
-    ? hasRolePermission(currentUserQuery.data.role, Role.SUPER_ADMIN)
+    ? roleIncludesRole(currentUserQuery.data.role, Role.SUPER_ADMIN)
     : false
 
   if (!props.selectedGame) return null

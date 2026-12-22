@@ -10,8 +10,7 @@ import { CustomFieldFormModal } from '@/features/emulators/custom-field-definiti
 import { type CustomFieldOutput } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
 import { api } from '@/lib/api'
 import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import ApplyTemplatesModal from './components/ApplyTemplatesModal'
 import CustomFieldsDragAndDrop from './components/CustomFieldsDragAndDrop'
@@ -79,7 +78,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
     )
   }
 
-  const canApplyTemplates = hasRolePermission(user.role, Role.SUPER_ADMIN)
+  const canApplyTemplates = roleIncludesRole(user.role, Role.SUPER_ADMIN)
 
   function handleOpenForm(field: CustomFieldOutput | null) {
     setEditingField(field)

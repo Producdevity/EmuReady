@@ -16,7 +16,7 @@ import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import GamePreviewModal from './components/GamePreviewModal'
 import { useGameSearch } from './hooks/useGameSearch'
@@ -205,11 +205,11 @@ function TGDBSearchContent() {
   )
 
   const isModeratorOrHigher = useMemo(() => {
-    return userQuery.data ? hasRolePermission(userQuery.data.role, Role.MODERATOR) : false
+    return userQuery.data ? roleIncludesRole(userQuery.data.role, Role.MODERATOR) : false
   }, [userQuery.data])
 
   const isAdmin = useMemo(() => {
-    return userQuery.data ? hasRolePermission(userQuery.data.role, Role.ADMIN) : false
+    return userQuery.data ? roleIncludesRole(userQuery.data.role, Role.ADMIN) : false
   }, [userQuery.data])
 
   if (!isLoaded) {

@@ -33,8 +33,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import BanDetailsModal from './components/BanDetailsModal'
 import CreateBanModal from './components/CreateBanModal'
@@ -382,7 +381,7 @@ function AdminUserBansClientPage() {
                               disabled={liftBan.isPending}
                             />
                           )}
-                          {hasRolePermission(currentUserRole, Role.ADMIN) && (
+                          {roleIncludesRole(currentUserRole, Role.ADMIN) && (
                             <DeleteButton
                               title="Archive"
                               onClick={() => openArchiveModal(ban)}

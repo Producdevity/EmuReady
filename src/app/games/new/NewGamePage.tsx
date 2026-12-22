@@ -17,7 +17,7 @@ import { useSubmitWithHumanVerification } from '@/features/human-verification/cl
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import NotSignedInMessage from './components/NotSignedInMessage'
 
@@ -53,12 +53,7 @@ function AddGamePage() {
   }, [success, error])
 
   useEffect(() => {
-    if (
-      isLoaded &&
-      user &&
-      userQuery.data &&
-      !hasRolePermission(userQuery.data.role, Role.AUTHOR)
-    ) {
+    if (isLoaded && user && userQuery.data && !roleIncludesRole(userQuery.data.role, Role.AUTHOR)) {
       router.replace('/games/new/search/v2')
     }
   }, [isLoaded, user, userQuery.data, router])
@@ -71,7 +66,7 @@ function AddGamePage() {
 
   if (!userQuery.data) return <NotSignedInMessage />
 
-  const isAuthor = hasRolePermission(userQuery.data.role, Role.AUTHOR)
+  const isAuthor = roleIncludesRole(userQuery.data.role, Role.AUTHOR)
 
   if (!isAuthor) return <LoadingSpinner />
 

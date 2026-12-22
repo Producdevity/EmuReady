@@ -8,8 +8,7 @@ import { AppError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { createApiAccessService } from '@/server/services/api-access.service'
 import { type Nullable } from '@/types/utils'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm/client'
 import type { ApiKeyWithUser } from '@/server/repositories/api-keys.repository'
 
@@ -249,7 +248,7 @@ export const mobileDeveloperProcedure = mt.procedure
       AppError.unauthorized()
     }
 
-    if (!hasRolePermission(ctx.session.user.role, Role.DEVELOPER)) {
+    if (!roleIncludesRole(ctx.session.user.role, Role.DEVELOPER)) {
       AppError.insufficientRole(Role.DEVELOPER)
     }
 

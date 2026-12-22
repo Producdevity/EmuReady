@@ -6,7 +6,7 @@ import { CHAR_LIMITS } from '@/data/constants'
 import useVerifiedDeveloper from '@/hooks/useVerifiedDeveloper'
 import { trackEvent, type ReportType } from '@/lib/analytics'
 import { api } from '@/lib/api'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import {
   type CommentSort,
@@ -59,7 +59,7 @@ function CommentThreadView(props: ViewProps) {
 
   const role = userQuery.data?.role
   const canPin =
-    hasRolePermission(role, Role.MODERATOR) ||
+    roleIncludesRole(role, Role.MODERATOR) ||
     (role === Role.DEVELOPER && verifiedDeveloper.isVerifiedDeveloper)
 
   async function createComment(comment: NewReportComment) {

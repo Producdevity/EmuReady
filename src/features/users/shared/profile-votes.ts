@@ -1,4 +1,5 @@
 import { type z } from 'zod'
+import { reportHref } from '@/data/report-kinds'
 import { type PublicUserProfileOutputSchema } from './user-output.schemas'
 
 type VotedReport = z.output<
@@ -6,7 +7,7 @@ type VotedReport = z.output<
 >['votes']['items'][number]['report']
 
 export function votedReportHref(report: VotedReport) {
-  return report.reportType === 'pc' ? `/pc-listings/${report.id}` : `/listings/${report.id}`
+  return reportHref(report.reportType, report.id)
 }
 
 export function votedReportHardware(report: VotedReport) {

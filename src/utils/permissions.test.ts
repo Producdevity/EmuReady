@@ -1,27 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Role } from '@orm'
-import { hasRolePermission, canEditComment, canDeleteComment } from './permissions'
-
-describe('hasPermission', () => {
-  it('should return true if user has the required role', () => {
-    expect(hasRolePermission(Role.ADMIN, Role.USER)).toBe(true)
-    expect(hasRolePermission(Role.SUPER_ADMIN, Role.AUTHOR)).toBe(true)
-  })
-
-  it('should return false if user does not have the required role', () => {
-    expect(hasRolePermission(Role.USER, Role.ADMIN)).toBe(false)
-    expect(hasRolePermission(Role.AUTHOR, Role.SUPER_ADMIN)).toBe(false)
-  })
-
-  it('should return false if user has no role', () => {
-    expect(hasRolePermission(undefined, Role.USER)).toBe(false)
-    expect(hasRolePermission(undefined, undefined)).toBe(false)
-  })
-
-  it('should return true if no required role is provided', () => {
-    expect(hasRolePermission(Role.USER, undefined)).toBe(true)
-  })
-})
+import { canEditComment, canDeleteComment } from './permissions'
 
 describe('canEditComment', () => {
   const commentUserId = 'comment-author'

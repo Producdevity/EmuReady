@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { getApprovalRoute } from '@/app/admin/config/routes'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { cn } from '@/lib/utils'
 import { type ActivityTypes } from '@/server/services/activity.service'
 
@@ -49,9 +50,9 @@ export function CriticalActions(props: Props) {
       case 'game':
         return `${count} Game${count > 1 ? 's' : ''}`
       case 'listing':
-        return `${count} handheld report${count > 1 ? 's' : ''}`
+        return `${count} ${REPORT_KINDS.handheld.noun}${count > 1 ? 's' : ''}`
       case 'pcListing':
-        return `${count} PC report${count > 1 ? 's' : ''}`
+        return `${count} ${REPORT_KINDS.pc.noun}${count > 1 ? 's' : ''}`
       default:
         return `${count} item${count > 1 ? 's' : ''}`
     }

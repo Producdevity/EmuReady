@@ -12,7 +12,7 @@ import {
 import { type RoleHolder } from '@/server/auth/actor'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Prisma, Role } from '@orm/client'
 import { BadgeRepository } from './badge.repository'
 
@@ -104,7 +104,7 @@ export class BadgeService {
   }
 
   async listForUser(viewer: RoleHolder, userId: string) {
-    if (userId !== viewer.id && !hasRolePermission(viewer.role, Role.ADMIN)) {
+    if (userId !== viewer.id && !roleIncludesRole(viewer.role, Role.ADMIN)) {
       return AppError.insufficientRole()
     }
 

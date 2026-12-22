@@ -116,8 +116,7 @@ describe.each(kinds)('$kind report list', (kind) => {
       'emulators.get': () => ({ emulators: [{ id: emulatorId, name: 'Eden', logo: null }] }),
       'performanceScales.get': () => [],
       'devices.getByIds': () => [{ id: deviceId, brand, modelName: 'Odin 2', soc: null }],
-      'bookmarks.getBulkListingBookmarkStatuses': () => ({ statuses: {} }),
-      'bookmarks.getBulkPcListingBookmarkStatuses': () => ({ statuses: {} }),
+      'bookmarks.getBulkStatuses': () => ({ statuses: {} }),
     })
     const Page = kind.page
     render(<Page />, {

@@ -26,7 +26,8 @@ import {
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { hasRolePermission, canEditComment, canDeleteComment } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
+import { canEditComment, canDeleteComment } from '@/utils/permissions'
 import { Role } from '@orm'
 import { CommentVotes } from './CommentVotes'
 
@@ -136,7 +137,7 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
     return true
   }
 
-  const viewerCanSeePinnedMeta = hasRolePermission(props.userRole, Role.MODERATOR)
+  const viewerCanSeePinnedMeta = roleIncludesRole(props.userRole, Role.MODERATOR)
   const totalTopLevelCount =
     props.totalCount + (props.pinnedComment && !props.pinnedComment.isReply ? 1 : 0)
 

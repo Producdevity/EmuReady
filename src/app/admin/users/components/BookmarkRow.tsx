@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { PerformanceBadge, LocalizedDate } from '@/components/ui'
+import { reportHref } from '@/data/report-kinds'
 import { type RouterOutput } from '@/types/trpc'
 
 type ListingVisibleResult = Extract<
@@ -24,7 +25,7 @@ function getRowData(props: Props) {
   if (props.variant === 'handheld') {
     const listing = props.item.listing
     return {
-      href: `/listings/${listing.id}`,
+      href: reportHref('handheld', listing.id),
       title: listing.game.title,
       subtitle: `${listing.device.brand.name} ${listing.device.modelName}${listing.emulator ? ` · ${listing.emulator.name}` : ''}`,
       performance: listing.performance,
@@ -34,7 +35,7 @@ function getRowData(props: Props) {
 
   const pcListing = props.item.pcListing
   return {
-    href: `/pc-listings/${pcListing.id}`,
+    href: reportHref('pc', pcListing.id),
     title: pcListing.game.title,
     subtitle: `${pcListing.cpu.brand.name} ${pcListing.cpu.modelName}${pcListing.gpu ? ` · ${pcListing.gpu.brand.name} ${pcListing.gpu.modelName}` : ''}${pcListing.emulator ? ` · ${pcListing.emulator.name}` : ''}`,
     performance: pcListing.performance,

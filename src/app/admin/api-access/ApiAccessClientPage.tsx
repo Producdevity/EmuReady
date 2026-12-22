@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { AdminPageLayout } from '@/components/admin'
 import { LoadingSpinner } from '@/components/ui'
 import { api } from '@/lib/api'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { AdminApiAccessPanel } from './components'
 
@@ -22,11 +22,11 @@ export default function ApiAccessClientPage() {
   }
 
   const user = userQuery.data
-  if (!user || !hasRolePermission(user.role, Role.DEVELOPER)) {
+  if (!user || !roleIncludesRole(user.role, Role.DEVELOPER)) {
     return <AccessRestricted />
   }
 
-  if (!hasRolePermission(user.role, Role.ADMIN)) {
+  if (!roleIncludesRole(user.role, Role.ADMIN)) {
     return redirect('/admin/api-access/developer')
   }
 

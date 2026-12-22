@@ -5,6 +5,7 @@ import { Bookmark, GamepadIcon, Monitor } from 'lucide-react'
 import Link from 'next/link'
 import { SystemIcon } from '@/components/icons'
 import { Badge, LocalizedDate, PerformanceBadge, SuccessRateBar } from '@/components/ui'
+import { reportHref } from '@/data/report-kinds'
 import { cn } from '@/lib/utils'
 import BookmarkButton from './BookmarkButton'
 import { type BookmarkStatus } from '../hooks/useBulkBookmarkStatuses'
@@ -30,7 +31,7 @@ type Props = { index: number; status: BookmarkStatus } & (
 function BookmarkCard(props: Props) {
   const isPC = props.variant === 'pc'
   const listing = isPC ? props.item.pcListing : props.item.listing
-  const href = isPC ? `/pc-listings/${listing.id}` : `/listings/${listing.id}`
+  const href = reportHref(props.variant, listing.id)
   const accentColor = isPC ? 'purple' : 'blue'
 
   const subtitle = isPC
@@ -148,15 +149,7 @@ function BookmarkCard(props: Props) {
         </div>
       </Link>
       <div className="absolute bottom-3 right-3">
-        {props.variant === 'handheld' ? (
-          <BookmarkButton type="listing" listingId={props.item.listing.id} status={props.status} />
-        ) : (
-          <BookmarkButton
-            type="pcListing"
-            pcListingId={props.item.pcListing.id}
-            status={props.status}
-          />
-        )}
+        <BookmarkButton reportType={props.variant} reportId={listing.id} status={props.status} />
       </div>
     </motion.div>
   )

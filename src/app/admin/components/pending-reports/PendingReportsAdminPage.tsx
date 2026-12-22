@@ -48,6 +48,7 @@ import {
   ViewButton,
   ViewUserButton,
 } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import {
   type ColumnDefinition,
@@ -73,10 +74,7 @@ interface ServerMessage {
   message: string
 }
 
-const KIND_COPY: Record<ReportType, { label: string; noun: string; scope: 'handheld' | 'PC' }> = {
-  handheld: { label: 'Handheld Report', noun: 'handheld report', scope: 'handheld' },
-  pc: { label: 'PC Report', noun: 'PC report', scope: 'PC' },
-}
+const RISK_SCOPES: Record<ReportType, 'handheld' | 'PC'> = { handheld: 'handheld', pc: 'PC' }
 
 interface Props<TReport extends PendingReport, THardwareSortField extends string> {
   reportType: ReportType
@@ -155,7 +153,7 @@ export function PendingReportsAdminPage<
   THardwareSortField extends string,
 >(props: Props<TReport, THardwareSortField>) {
   const router = useRouter()
-  const copy = KIND_COPY[props.reportType]
+  const copy = REPORT_KINDS[props.reportType]
   const table = props.state.table
   const columns = useMemo(() => buildColumns(props.hardwareColumns), [props.hardwareColumns])
   const columnVisibility = useColumnVisibility(columns, { storageKey: props.storageKey })
@@ -328,7 +326,7 @@ export function PendingReportsAdminPage<
 
       {props.state.canAutoReject && isRiskOnly && (
         <ReviewRiskAutoRejectPanel
-          reportLabel={copy.scope}
+          reportLabel={RISK_SCOPES[props.reportType]}
           eligibleCount={props.autoRejectPreview.eligibleCount}
           reviewRiskQueueCount={props.autoRejectPreview.reviewRiskQueueCount}
           isCountLoading={props.autoRejectPreview.isPending}

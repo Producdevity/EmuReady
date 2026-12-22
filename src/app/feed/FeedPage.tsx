@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useCallback } from 'react'
 import { SystemIcon } from '@/components/icons'
 import { Badge, LoadingSpinner, LocalizedDate, Pagination, PerformanceBadge } from '@/components/ui'
+import { reportHref } from '@/data/report-kinds'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import FollowingEmptyState from './components/FollowingEmptyState'
@@ -229,7 +230,7 @@ type FeedItem = RouterOutput['social']['getActivityFeed']['items'][number]
 
 function FeedCard(props: { item: FeedItem }) {
   const isPC = props.item.type === 'pcListing'
-  const href = isPC ? `/pc-listings/${props.item.data.id}` : `/listings/${props.item.data.id}`
+  const href = reportHref(isPC ? 'pc' : 'handheld', props.item.data.id)
 
   return (
     <div

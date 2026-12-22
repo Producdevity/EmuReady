@@ -1,4 +1,5 @@
 import { REPORT_DELETION_REASON_LABELS } from '@/data/report-deletion-reasons'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { formatEnumLabel, formatUserRole } from '@/utils/format'
 import { ApprovalStatus, NotificationType, ReportDeletionReason } from '@orm'
 import {
@@ -32,7 +33,7 @@ const FALLBACK: RenderedNotification = {
 }
 
 function reportTypeLabel(reportType: ReportSnapshot['reportType']): string {
-  return reportType === 'pc' ? 'PC Report' : 'Handheld Report'
+  return REPORT_KINDS[reportType].label
 }
 
 function reportLabel(report: ReportSnapshot): string {
@@ -44,7 +45,7 @@ function describeSetup(report: ReportSnapshot): string {
 }
 
 function reportUrl(report: ReportSnapshot, commentId: string | null = null): string {
-  const base = report.reportType === 'pc' ? `/pc-listings/${report.id}` : `/listings/${report.id}`
+  const base = reportHref(report.reportType, report.id)
   return commentId ? `${base}#comment-${commentId}` : base
 }
 

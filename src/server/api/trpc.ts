@@ -8,8 +8,7 @@ import { AppError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { SessionUsersRepository } from '@/server/repositories/session-users.repository'
 import { type Nullable } from '@/types/utils'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm/client'
 
 type User = {
@@ -145,7 +144,7 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
 export const moderatorProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
-  if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
+  if (!roleIncludesRole(ctx.session.user.role, Role.MODERATOR)) {
     return AppError.insufficientRole(Role.MODERATOR)
   }
 
@@ -155,7 +154,7 @@ export const moderatorProcedure = t.procedure.use(({ ctx, next }) => {
 export const developerProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
-  if (!hasRolePermission(ctx.session.user.role, Role.DEVELOPER)) {
+  if (!roleIncludesRole(ctx.session.user.role, Role.DEVELOPER)) {
     return AppError.insufficientRole(Role.DEVELOPER)
   }
 
@@ -165,7 +164,7 @@ export const developerProcedure = t.procedure.use(({ ctx, next }) => {
 export const adminProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
-  if (!hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
+  if (!roleIncludesRole(ctx.session.user.role, Role.ADMIN)) {
     return AppError.insufficientRole(Role.ADMIN)
   }
 
@@ -175,7 +174,7 @@ export const adminProcedure = t.procedure.use(({ ctx, next }) => {
 export const superAdminProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) return AppError.unauthorized()
 
-  if (!hasRolePermission(ctx.session.user.role, Role.SUPER_ADMIN)) {
+  if (!roleIncludesRole(ctx.session.user.role, Role.SUPER_ADMIN)) {
     return AppError.insufficientRole(Role.SUPER_ADMIN)
   }
 

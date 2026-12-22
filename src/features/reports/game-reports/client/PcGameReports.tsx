@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import { MultiSelect } from '@/components/ui'
 import { type SelectOption } from '@/components/ui/form/combobox/types'
 import { PC_OS_LABELS } from '@/data/pc-os'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
 import { api } from '@/lib/api'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
@@ -99,7 +100,7 @@ export function PcGameReports(props: Props) {
 
   return (
     <GameReportsResults
-      noun="PC Report"
+      noun={REPORT_KINDS.pc.label}
       addHref={`/pc-listings/new?gameId=${props.gameId}`}
       total={props.facets.total}
       filterColumns={3}
@@ -174,7 +175,7 @@ export function PcGameReports(props: Props) {
             osName(PC_OS_LABELS[report.os], report.osVersion),
           ].join(' · '),
         })}
-        detailHref={(id) => `/pc-listings/${id}`}
+        detailHref={(id) => reportHref('pc', id)}
         editHref={props.canEdit ? (id) => `/admin/pc-listings/${id}/edit` : null}
       />
     </GameReportsResults>

@@ -24,6 +24,7 @@ import {
   Select,
   type SelectChoice,
 } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
@@ -55,8 +56,8 @@ const ACTION_OPTIONS: SelectChoice<AuditAction | ''>[] = [
 const ENTITY_LABELS: Record<AuditEntityType, string> = {
   [AuditEntityType.USER]: 'User',
   [AuditEntityType.USER_BAN]: 'User Ban',
-  [AuditEntityType.LISTING]: 'Handheld Report',
-  [AuditEntityType.PC_LISTING]: 'PC Report',
+  [AuditEntityType.LISTING]: REPORT_KINDS.handheld.label,
+  [AuditEntityType.PC_LISTING]: REPORT_KINDS.pc.label,
   [AuditEntityType.GAME]: 'Game',
   [AuditEntityType.PERMISSION]: 'Permission',
   [AuditEntityType.COMMENT]: 'Comment',

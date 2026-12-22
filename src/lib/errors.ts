@@ -235,6 +235,36 @@ export class AppError {
   }
 }
 
+function reportErrors(title: string, noun: string) {
+  return {
+    notFound: () => AppError.notFound(title),
+    notDeleted: () => AppError.notFound(`Deleted ${noun}`),
+    notPending: () => AppError.notFound(`Pending ${noun} not found or already processed`),
+    alreadyPending: () => AppError.badRequest(`${title} is already in pending status`),
+    canOnlyEditOwn: () => AppError.forbidden(`You can only edit your own ${noun}`),
+    canOnlyDeleteOwn: () => AppError.forbidden(`You can only delete your own ${noun}s`),
+    canOnlyDeletePending: () =>
+      AppError.forbidden(`You can only delete your ${noun} while it is waiting for review`),
+    cannotEditRejected: () => AppError.badRequest(`Rejected ${noun}s cannot be edited`),
+    editTimeExpired: (timeLimitMinutes: number) =>
+      AppError.badRequest(
+        `You can only edit ${noun}s within ${timeLimitMinutes} minutes of approval`,
+      ),
+    requiresDeveloperToApprove: () =>
+      AppError.forbidden(`You need to be at least a Developer to approve ${noun}s`),
+    requiresDeveloperToReject: () =>
+      AppError.forbidden(`You need to be at least a Developer to reject ${noun}s`),
+    mustBeVerifiedToApprove: () =>
+      AppError.forbidden(`You can only approve ${noun}s for emulators you are verified for`),
+    mustBeVerifiedToReject: () =>
+      AppError.forbidden(`You can only reject ${noun}s for emulators you are verified for`),
+    cannotApproveBannedUser: (banReason: string) =>
+      AppError.badRequest(
+        `${title} rejected instead: its author is currently banned (${banReason})`,
+      ),
+  }
+}
+
 export class ResourceError {
   static deviceBrand = {
     notFound: () => AppError.notFound('Device brand'),
@@ -313,63 +343,13 @@ export class ResourceError {
       AppError.forbidden('You do not have permission to delete emulators'),
   }
 
-  static listing = {
-    notFound: () => AppError.notFound('Report'),
-    notDeleted: () => AppError.notFound('Deleted report'),
-    notPending: () => AppError.notFound('Pending report not found or already processed'),
-    alreadyPending: () => AppError.badRequest('Report is already in pending status'),
-    canOnlyEditOwn: () => AppError.forbidden('You can only edit your own report'),
-    canOnlyDeleteOwn: () => AppError.forbidden('You can only delete your own reports'),
-    canOnlyDeletePending: () =>
-      AppError.forbidden('You can only delete your report while it is waiting for review'),
-    cannotEditRejected: () => AppError.badRequest('Rejected reports cannot be edited'),
-    editTimeExpired: (timeLimitMinutes: number) =>
-      AppError.badRequest(
-        `You can only edit reports within ${timeLimitMinutes} minutes of approval`,
-      ),
-    requiresDeveloperToApprove: () =>
-      AppError.forbidden('You need to be at least a Developer to approve reports'),
-    requiresDeveloperToReject: () =>
-      AppError.forbidden('You need to be at least a Developer to reject reports'),
-    mustBeVerifiedToApprove: () =>
-      AppError.forbidden('You can only approve reports for emulators you are verified for'),
-    mustBeVerifiedToReject: () =>
-      AppError.forbidden('You can only reject reports for emulators you are verified for'),
-    cannotApproveBannedUser: (banReason: string) =>
-      AppError.badRequest(`Report rejected instead: its author is currently banned (${banReason})`),
-  }
+  static listing = reportErrors('Report', 'report')
 
   static report(reportType: 'handheld' | 'pc') {
     return reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
   }
 
-  static pcListing = {
-    notFound: () => AppError.notFound('PC Report'),
-    notDeleted: () => AppError.notFound('Deleted PC report'),
-    notPending: () => AppError.notFound('Pending PC report not found or already processed'),
-    alreadyPending: () => AppError.badRequest('PC report is already in pending status'),
-    canOnlyEditOwn: () => AppError.forbidden('You can only edit your own PC report'),
-    canOnlyDeleteOwn: () => AppError.forbidden('You can only delete your own PC reports'),
-    canOnlyDeletePending: () =>
-      AppError.forbidden('You can only delete your PC report while it is waiting for review'),
-    cannotEditRejected: () => AppError.badRequest('Rejected PC reports cannot be edited'),
-    editTimeExpired: (timeLimitMinutes: number) =>
-      AppError.badRequest(
-        `You can only edit PC reports within ${timeLimitMinutes} minutes of approval`,
-      ),
-    requiresDeveloperToApprove: () =>
-      AppError.forbidden('You need to be at least a Developer to approve PC reports'),
-    requiresDeveloperToReject: () =>
-      AppError.forbidden('You need to be at least a Developer to reject PC reports'),
-    mustBeVerifiedToApprove: () =>
-      AppError.forbidden('You can only approve PC reports for emulators you are verified for'),
-    mustBeVerifiedToReject: () =>
-      AppError.forbidden('You can only reject PC reports for emulators you are verified for'),
-    cannotApproveBannedUser: (banReason: string) =>
-      AppError.badRequest(
-        `PC Report rejected instead: its author is currently banned (${banReason})`,
-      ),
-  }
+  static pcListing = reportErrors('PC Report', 'PC report')
 
   static notification = {
     notFound: () => AppError.notFound('Notification'),

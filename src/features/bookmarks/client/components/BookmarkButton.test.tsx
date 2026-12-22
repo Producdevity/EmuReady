@@ -28,7 +28,7 @@ describe('bookmark actions', () => {
     const navigate = vi.fn()
     render(
       <a href="#report" onClick={navigate} onAuxClick={navigate}>
-        <BookmarkButton type="listing" listingId={id} />
+        <BookmarkButton reportType="handheld" reportId={id} />
       </a>,
     )
     const button = screen.getByRole('button', { name: 'Remove bookmark' })
@@ -41,7 +41,7 @@ describe('bookmark actions', () => {
 
   it('disables repeated writes while a mutation is pending', () => {
     state.isPending = true
-    render(<BookmarkButton type="pcListing" pcListingId={id} />)
+    render(<BookmarkButton reportType="pc" reportId={id} />)
     fireEvent.click(screen.getByRole('button', { name: 'Remove bookmark' }))
     expect(state.handleToggle).not.toHaveBeenCalled()
   })
@@ -84,7 +84,7 @@ describe('bookmark actions', () => {
 
 it('keeps the unavailable status explanation keyboard-accessible without permitting writes', async () => {
   state.isStatusError = true
-  render(<BookmarkButton type="listing" listingId={id} />)
+  render(<BookmarkButton reportType="handheld" reportId={id} />)
   const button = screen.getByRole('button', { name: 'Bookmark status unavailable' })
   expect(button).toHaveAttribute('aria-disabled', 'true')
   expect(button).not.toHaveAttribute('aria-pressed')
@@ -97,7 +97,7 @@ it('keeps the unavailable status explanation keyboard-accessible without permitt
 
 it('does not announce a bookmark state before status resolution', () => {
   state.isStatusPending = true
-  render(<BookmarkButton type="listing" listingId={id} />)
+  render(<BookmarkButton reportType="handheld" reportId={id} />)
   const button = screen.getByRole('button')
   expect(button).toBeDisabled()
   expect(button).not.toHaveAttribute('aria-pressed')

@@ -43,7 +43,7 @@ import { type RouterOutput } from '@/types/trpc'
 import { type Nullable } from '@/types/utils'
 import getErrorMessage from '@/utils/getErrorMessage'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { truncateText } from '@/utils/text'
 import { ApprovalStatus, Prisma, Role } from '@orm'
 import ConfirmationModal from './components/ConfirmationModal'
@@ -145,7 +145,7 @@ function GameApprovalsClientPage() {
   const gameStatsQuery = api.games.stats.useQuery()
 
   const userQuery = api.users.me.useQuery()
-  const isSuperAdmin = hasRolePermission(userQuery.data?.role, Role.SUPER_ADMIN)
+  const isSuperAdmin = roleIncludesRole(userQuery.data?.role, Role.SUPER_ADMIN)
 
   const utils = api.useUtils()
   const approveGameMutation = api.games.approveGame.useMutation({

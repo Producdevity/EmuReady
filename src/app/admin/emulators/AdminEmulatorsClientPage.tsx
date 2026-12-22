@@ -34,8 +34,7 @@ import toast from '@/lib/toast'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 
 type AdminEmulator = RouterOutput['emulators']['getForAdmin']['emulators'][number]
@@ -64,7 +63,7 @@ function AdminEmulatorsClientPage() {
   const currentUserRole = userQuery.data?.role
   const currentUserId = userQuery.data?.id
   const userPermissions = userQuery.data?.permissions
-  const isAdminOrHigher = hasRolePermission(currentUserRole, Role.ADMIN)
+  const isAdminOrHigher = roleIncludesRole(currentUserRole, Role.ADMIN)
   const isDeveloper = currentUserRole === Role.DEVELOPER
   const hasManageEmulatorsPermission = hasPermission(userPermissions, PERMISSIONS.MANAGE_EMULATORS)
   const hasManageCustomFieldsPermission = hasPermission(

@@ -1,8 +1,7 @@
 import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { type VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, Role, type User } from '@orm'
 
 export type ApprovalActor = Pick<User, 'id' | 'role'> & { permissions?: string[] }
@@ -15,15 +14,14 @@ export function assertCanChangeReportStatus(
   newStatus: ApprovalStatus,
 ): void {
   if (intent === 'override') {
-    if (!hasRolePermission(actor.role, Role.SUPER_ADMIN))
-      AppError.insufficientRole(Role.SUPER_ADMIN)
+    if (!roleIncludesRole(actor.role, Role.SUPER_ADMIN)) AppError.insufficientRole(Role.SUPER_ADMIN)
     return
   }
   if (intent === 'reset') {
-    if (!hasRolePermission(actor.role, Role.MODERATOR)) AppError.insufficientRole(Role.MODERATOR)
+    if (!roleIncludesRole(actor.role, Role.MODERATOR)) AppError.insufficientRole(Role.MODERATOR)
     return
   }
-  if (!hasRolePermission(actor.role, Role.DEVELOPER)) {
+  if (!roleIncludesRole(actor.role, Role.DEVELOPER)) {
     const errors = ResourceError.report(reportType)
     return newStatus === ApprovalStatus.REJECTED
       ? errors.requiresDeveloperToReject()
@@ -39,7 +37,7 @@ interface ReviewActor {
 
 export function canReviewAnyReport(actor: ReviewActor): boolean {
   return (
-    hasRolePermission(actor.role, Role.MODERATOR) ||
+    roleIncludesRole(actor.role, Role.MODERATOR) ||
     hasPermission(actor.permissions, PERMISSIONS.APPROVE_LISTINGS)
   )
 }
@@ -51,11 +49,11 @@ export async function reviewableReportScope(
   actor: ReviewActor,
   verifiedDevelopers: Pick<VerifiedDeveloperRepository, 'emulatorIds'>,
 ): Promise<ReviewScope> {
-  if (hasRolePermission(actor.role, Role.MODERATOR)) return { kind: 'all' }
-  if (!actor.id || !hasRolePermission(actor.role, Role.DEVELOPER)) return { kind: 'none' }
+  if (roleIncludesRole(actor.role, Role.MODERATOR)) return { kind: 'all' }
+  if (!actor.id || !roleIncludesRole(actor.role, Role.DEVELOPER)) return { kind: 'none' }
   return { kind: 'emulators', emulatorIds: await verifiedDevelopers.emulatorIds(actor.id) }
 }
 
 export function requiresEmulatorVerification(actor: ApprovalActor, intent: ApprovalIntent) {
-  return intent === 'review' && !hasRolePermission(actor.role, Role.MODERATOR)
+  return intent === 'review' && !roleIncludesRole(actor.role, Role.MODERATOR)
 }

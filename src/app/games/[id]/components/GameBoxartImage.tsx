@@ -10,7 +10,7 @@ import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import getImageUrl from '@/utils/getImageUrl'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, Role, type Game } from '@orm'
 
 interface Props {
@@ -80,7 +80,7 @@ function GameBoxartContent(props: Props) {
     },
   })
 
-  const isModerator = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
+  const isModerator = roleIncludesRole(userQuery.data?.role, Role.MODERATOR)
   const isOwnerOfPendingGame =
     userQuery.data &&
     props.game.submittedBy === userQuery.data.id &&

@@ -7,6 +7,7 @@ import {
 import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import { Select, type SelectChoice } from '@/components/ui'
 import { PC_OS_LABELS, PC_OS_OPTIONS } from '@/data/pc-os'
+import { reportHref } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import { useAdminFilters } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -93,7 +94,7 @@ function AdminPcListingsClientPage() {
           />
         ),
       }}
-      reportHref={(id) => `/pc-listings/${id}`}
+      reportHref={(id) => reportHref('pc', id)}
       editHref={(id) => `/admin/pc-listings/${id}/edit`}
       query={{
         reports: reportsQuery.data?.pcListings ?? [],
