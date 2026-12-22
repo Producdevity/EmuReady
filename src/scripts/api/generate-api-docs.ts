@@ -883,7 +883,7 @@ Protected routes require authentication via Clerk JWT token in the Authorization
 Send a \`User-Agent\` that starts with your app's name and version, such as \`MyApp/1.2\`. This tells us which apps and versions a change to an endpoint affects.
 
 tRPC uses HTTP method semantics with fetchRequestHandler:
-- **Queries** use **GET** requests with input as query parameter
+- **Queries** use **GET** requests with input as query parameter. When the input is too long for an address, send the query with **POST** and the input in the request body
 - **Mutations** use **POST** requests with input in request body
 
 ### Schema References:
