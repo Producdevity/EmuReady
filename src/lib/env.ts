@@ -1,4 +1,4 @@
-const APP_ENV_VALUES = ['local', 'test', 'preview', 'staging', 'production'] as const
+const APP_ENV_VALUES = ['local', 'test', 'staging', 'production'] as const
 type AppEnv = (typeof APP_ENV_VALUES)[number]
 
 interface Env {

@@ -38,7 +38,6 @@
     "lint:fix": "oxlint --fix",
     "prepare": "husky",
     "prepare-deploy": "pnpm format && pnpm lint && pnpm types && pnpm test && pnpm build",
-    "deploy": "tsx scripts/deploy-manually.ts",
     "release:android": "tsx scripts/upload-android-release.ts",
     "shadcn": "tsx ./scripts/shadcn.ts",
     "staging:users:create": "tsx scripts/staging-test-users.ts create",
@@ -51,7 +50,6 @@
     "test:e2e": "playwright test --ui",
     "test:e2e:ci": "CI=true DISABLE_RATE_LIMIT=true NEXT_IMAGE_UNOPTIMIZED=true playwright test",
     "types": "pnpm db:generate && next typegen && tsc --noEmit",
-    "vercel:build": "pnpm exec prisma migrate deploy && pnpm db:generate && next build",
     "version:sync": "node scripts/sync-version.js",
     "knip": "knip"
   },
