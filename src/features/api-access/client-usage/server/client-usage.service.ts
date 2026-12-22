@@ -1,18 +1,22 @@
-import { CLIENT_USAGE_WINDOW_DAYS } from '@/features/api-access/client-usage/shared/client-usage.constants'
+import { type ClientUsagePeriod } from '@/features/api-access/client-usage/shared/client-usage.schemas'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { ms } from '@/utils/time'
 import { ClientUsageRepository } from './client-usage.repository'
 import { utcDay } from './utc-day'
 
-const MAX_LISTED_CLIENTS = 100
-
 type UsageTotals = Pick<
-  Awaited<ReturnType<ClientUsageRepository['clientTotals']>>[number],
+  Awaited<ReturnType<ClientUsageRepository['endpointTotals']>>[number],
   '_sum' | '_max'
 >
 
-function windowStart(): Date {
-  return new Date(utcDay(new Date(Date.now() - ms.days(CLIENT_USAGE_WINDOW_DAYS - 1))))
+type UsageRow = Pick<
+  Awaited<ReturnType<ClientUsageRepository['clientTotals']>>[number],
+  'calls' | 'lastDay' | 'total'
+>
+
+// A period of N days is today and the N - 1 days before it, in UTC like the recorder.
+function periodStart(period: ClientUsagePeriod): string {
+  return utcDay(new Date(Date.now() - ms.days(period - 1)))
 }
 
 function toUsage(totals: UsageTotals) {
@@ -20,21 +24,48 @@ function toUsage(totals: UsageTotals) {
   return { calls: totals._sum.calls ?? 0, lastCalledOn: lastDay && utcDay(lastDay) }
 }
 
+function toListUsage(row: UsageRow) {
+  return { calls: Number(row.calls ?? 0), lastCalledOn: row.lastDay && utcDay(row.lastDay) }
+}
+
+function totalOf(rows: UsageRow[]): number {
+  return Number(rows[0]?.total ?? 0)
+}
+
 export class ClientUsageService {
   constructor(private readonly repository: ClientUsageRepository) {}
 
-  async clients() {
-    const totals = await this.repository.clientTotals(windowStart(), MAX_LISTED_CLIENTS)
-    return totals.map((total) => ({ client: total.client, ...toUsage(total) }))
+  async clients(period: ClientUsagePeriod, limit: number) {
+    const rows = await this.repository.clientTotals(periodStart(period), limit)
+    return {
+      items: rows.map((row) => ({ client: row.client, ...toListUsage(row) })),
+      total: totalOf(rows),
+    }
   }
 
-  async endpoints(client: string) {
-    const totals = await this.repository.endpointTotals(client, windowStart())
+  async endpointUsage(period: ClientUsagePeriod, search: string, limit: number) {
+    const rows = await this.repository.endpointUsage(periodStart(period), search, limit)
+    return {
+      items: rows.map((row) => ({ endpoint: row.endpoint, ...toListUsage(row) })),
+      total: totalOf(rows),
+    }
+  }
+
+  async endpointClients(endpoint: string, period: ClientUsagePeriod, limit: number) {
+    const rows = await this.repository.endpointClientTotals(endpoint, periodStart(period), limit)
+    return {
+      items: rows.map((row) => ({ client: row.client, ...toListUsage(row) })),
+      total: totalOf(rows),
+    }
+  }
+
+  async endpoints(client: string, period: ClientUsagePeriod) {
+    const totals = await this.repository.endpointTotals(client, periodStart(period))
     return totals.map((total) => ({ endpoint: total.endpoint, ...toUsage(total) }))
   }
 
-  async versions(client: string, endpoint: string) {
-    const totals = await this.repository.versionTotals(client, endpoint, windowStart())
+  async versions(client: string, endpoint: string, period: ClientUsagePeriod) {
+    const totals = await this.repository.versionTotals(client, endpoint, periodStart(period))
     return totals.map((total) => ({ version: total.version, ...toUsage(total) }))
   }
 }

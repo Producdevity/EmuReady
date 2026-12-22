@@ -1,62 +1,77 @@
-import { AdminTableContainer, AdminTableNoResults } from '@/components/admin'
-import { LoadingSpinner } from '@/components/ui'
-import { CLIENT_USAGE_WINDOW_DAYS } from '@/features/api-access/client-usage/shared/client-usage.constants'
-import { api } from '@/lib/api'
-import { ApiClientEndpointRows } from './ApiClientEndpointRows'
-import { UsageRow } from './UsageRow'
+import { SegmentedControl } from '@/components/ui/form'
+import {
+  CLIENT_USAGE_PERIODS,
+  DEFAULT_CLIENT_USAGE_PERIOD,
+} from '@/features/api-access/client-usage/shared/client-usage.constants'
+import { useUrlParams } from '@/hooks/useUrlParams'
+import { ApiClientUsageByApp } from './ApiClientUsageByApp'
+import { ApiClientUsageByEndpoint } from './ApiClientUsageByEndpoint'
 
 const HEADING_ID = 'api-client-usage'
-const HEADER_CLASS_NAME =
-  'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-300'
+const VIEW_PARAM = 'usageView'
+const PERIOD_PARAM = 'usageDays'
+
+const VIEW_OPTIONS = [
+  { value: 'apps', label: 'By app' },
+  { value: 'endpoints', label: 'By endpoint' },
+] as const
+
+const PERIOD_OPTIONS = CLIENT_USAGE_PERIODS.map((days) => ({
+  value: String(days),
+  label: `${days} days`,
+}))
+
+function toPeriod(value: string | null) {
+  return CLIENT_USAGE_PERIODS.find((days) => String(days) === value) ?? DEFAULT_CLIENT_USAGE_PERIOD
+}
 
 export function ApiClientUsageCard() {
-  const clientsQuery = api.apiClientUsage.clients.useQuery()
+  const { params, changeParams } = useUrlParams()
+  const view = params.get(VIEW_PARAM) === 'endpoints' ? 'endpoints' : 'apps'
+  const period = toPeriod(params.get(PERIOD_PARAM))
+
+  function changeParam(key: string, value: string, defaultValue: string) {
+    changeParams((next) => {
+      if (value === defaultValue) next.delete(key)
+      else next.set(key, value)
+    })
+  }
 
   return (
     <section className="mt-8">
       <h2 id={HEADING_ID} className="text-lg font-semibold text-gray-900 dark:text-white">
-        Apps using the API
+        {view === 'apps' ? 'Apps using the API' : 'Endpoints and the apps that call them'}
       </h2>
       <p className="mt-1 mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {`API calls in the last ${CLIENT_USAGE_WINDOW_DAYS} days. Apps are listed by the name in their User-Agent, partner websites by their address. Open one for its endpoints, and an endpoint for the versions that call it. This website's own calls are not counted.`}
+        {`API calls in the last ${period} days. Apps are listed by the name in their User-Agent, partner websites by their address. ${
+          view === 'apps'
+            ? 'Open one for its endpoints, and an endpoint for the versions that call it.'
+            : 'Open an endpoint for the apps that call it, and an app for its versions.'
+        } This website's own calls are not counted.`}
       </p>
-      <AdminTableContainer>
-        {clientsQuery.isPending ? (
-          <div className="flex justify-center py-12">
-            <LoadingSpinner text="Loading API usage..." />
-          </div>
-        ) : clientsQuery.isError ? (
-          <p className="p-6 text-sm text-red-600 dark:text-red-400">API usage could not load.</p>
-        ) : clientsQuery.data.length === 0 ? (
-          <AdminTableNoResults hasQuery={false} title="No API calls counted yet." />
-        ) : (
-          <table
-            aria-labelledby={HEADING_ID}
-            className="min-w-full divide-y divide-gray-200 dark:divide-gray-700"
-          >
-            <thead className="bg-gray-50 dark:bg-gray-700/60">
-              <tr>
-                <th scope="col" className={`${HEADER_CLASS_NAME} text-left`}>
-                  App
-                </th>
-                <th scope="col" className={`${HEADER_CLASS_NAME} text-right`}>
-                  Calls
-                </th>
-                <th scope="col" className={`${HEADER_CLASS_NAME} text-right`}>
-                  Last call
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-              {clientsQuery.data.map((usage) => (
-                <UsageRow key={usage.client} level="client" label={usage.client} usage={usage}>
-                  <ApiClientEndpointRows client={usage.client} />
-                </UsageRow>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </AdminTableContainer>
+      <div className="mb-4 flex flex-wrap gap-3">
+        <SegmentedControl
+          label="View"
+          size="sm"
+          options={VIEW_OPTIONS}
+          value={view}
+          onChange={(value) => changeParam(VIEW_PARAM, value, 'apps')}
+        />
+        <SegmentedControl
+          label="Period"
+          size="sm"
+          options={PERIOD_OPTIONS}
+          value={String(period)}
+          onChange={(value) =>
+            changeParam(PERIOD_PARAM, value, String(DEFAULT_CLIENT_USAGE_PERIOD))
+          }
+        />
+      </div>
+      {view === 'apps' ? (
+        <ApiClientUsageByApp headingId={HEADING_ID} period={period} />
+      ) : (
+        <ApiClientUsageByEndpoint headingId={HEADING_ID} period={period} />
+      )}
     </section>
   )
 }

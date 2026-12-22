@@ -14,6 +14,7 @@ const CLIENT = 'UsageTestApp'
 const OTHER_CLIENT = 'UsageTestOther'
 const GAMES = '/api/mobile/trpc/games.get'
 const LISTINGS = '/api/mobile/trpc/listings.get'
+const PROBE = '/usage-test/probe.get'
 
 const NOW = new Date('2026-12-21T12:00:00Z')
 const today = utcDay(NOW)
@@ -51,7 +52,14 @@ async function callerAs(role: Role) {
 }
 
 function deleteTestCounts() {
-  return db.apiClientDailyCount.deleteMany({ where: { client: { in: [CLIENT, OTHER_CLIENT] } } })
+  return db.apiClientDailyCount.deleteMany({
+    where: {
+      OR: [
+        { client: { in: [CLIENT, OTHER_CLIENT, 'UsageTestOld'] } },
+        { endpoint: { startsWith: '/usage-test/' } },
+      ],
+    },
+  })
 }
 
 beforeAll(() => {
@@ -114,8 +122,8 @@ describe('API client usage', () => {
     ])
     const caller = await callerAs(Role.ADMIN)
 
-    const clients = await caller.clients()
-    expect(clients.filter((usage) => [CLIENT, OTHER_CLIENT].includes(usage.client))).toEqual([
+    const clients = await caller.clients({})
+    expect(clients.items.filter((usage) => [CLIENT, OTHER_CLIENT].includes(usage.client))).toEqual([
       { client: OTHER_CLIENT, calls: 9, lastCalledOn: yesterday },
       { client: CLIENT, calls: 5, lastCalledOn: today },
     ])
@@ -146,10 +154,138 @@ describe('API client usage', () => {
   it('refuses everyone below admin', async () => {
     const caller = await callerAs(Role.MODERATOR)
 
-    await expect(caller.clients()).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(caller.clients({})).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(caller.endpoints({ client: CLIENT })).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(caller.versions({ client: CLIENT, endpoint: GAMES })).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
+    await expect(caller.usedEndpoints({})).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(caller.endpointClients({ endpoint: GAMES })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+  })
+
+  it.each([
+    [30, 29, 30],
+    [90, 89, 90],
+    [365, 364, 365],
+  ] as const)(
+    'counts a %i day period from today and the days before it',
+    async (period, lastDayIn, firstDayOut) => {
+      await repository.addCalls([
+        count(today, PROBE, 1),
+        count(daysAgo(lastDayIn), PROBE, 10),
+        count(daysAgo(firstDayOut), PROBE, 100),
+      ])
+      const caller = await callerAs(Role.ADMIN)
+      const expected = { calls: 11, lastCalledOn: today }
+
+      const clients = await caller.clients({ period, limit: 1000 })
+      expect(clients.items.find((usage) => usage.client === CLIENT)).toMatchObject(expected)
+      await expect(caller.endpoints({ client: CLIENT, period })).resolves.toEqual([
+        { endpoint: PROBE, ...expected },
+      ])
+      await expect(caller.versions({ client: CLIENT, endpoint: PROBE, period })).resolves.toEqual([
+        { version: '1.0', ...expected },
+      ])
+      await expect(caller.usedEndpoints({ period, search: PROBE })).resolves.toEqual({
+        items: [{ endpoint: PROBE, ...expected }],
+        total: 1,
+      })
+      await expect(caller.endpointClients({ endpoint: PROBE, period })).resolves.toEqual({
+        items: [{ client: CLIENT, ...expected }],
+        total: 1,
+      })
+    },
+  )
+
+  it('lists the apps and versions behind each endpoint', async () => {
+    await repository.addCalls([
+      count(today, PROBE, 4, { version: '2.0' }),
+      count(yesterday, PROBE, 3, { version: '1.0' }),
+      count(today, PROBE, 6, { client: OTHER_CLIENT, version: '' }),
+      count(today, `${PROBE}/other`, 1),
+      count(daysAgo(40), PROBE, 500, { client: 'UsageTestOld' }),
+    ])
+    const caller = await callerAs(Role.ADMIN)
+
+    await expect(caller.usedEndpoints({ search: PROBE })).resolves.toEqual({
+      items: [
+        { endpoint: PROBE, calls: 13, lastCalledOn: today },
+        { endpoint: `${PROBE}/other`, calls: 1, lastCalledOn: today },
+      ],
+      total: 2,
+    })
+    await expect(caller.endpointClients({ endpoint: PROBE })).resolves.toEqual({
+      items: [
+        { client: CLIENT, calls: 7, lastCalledOn: today },
+        { client: OTHER_CLIENT, calls: 6, lastCalledOn: today },
+      ],
+      total: 2,
+    })
+    await expect(caller.versions({ client: CLIENT, endpoint: PROBE })).resolves.toEqual([
+      { version: '2.0', calls: 4, lastCalledOn: today },
+      { version: '1.0', calls: 3, lastCalledOn: yesterday },
+    ])
+    await expect(caller.endpointClients({ endpoint: PROBE, period: 90 })).resolves.toMatchObject({
+      total: 3,
+    })
+  })
+
+  it('searches endpoints by part of the name, ignoring case and treating % and _ literally', async () => {
+    await repository.addCalls([
+      count(today, '/usage-test/Games.Get', 1),
+      count(today, '/usage-test/listings.get', 1),
+      count(today, '/usage-test/100%_done', 1),
+    ])
+    const caller = await callerAs(Role.ADMIN)
+    const names = async (search: string) =>
+      (await caller.usedEndpoints({ search })).items.map((usage) => usage.endpoint)
+
+    await expect(names('/usage-test/games')).resolves.toEqual(['/usage-test/Games.Get'])
+    await expect(names('GET')).resolves.toEqual(
+      expect.arrayContaining(['/usage-test/Games.Get', '/usage-test/listings.get']),
+    )
+    await expect(names('0%_')).resolves.toEqual(['/usage-test/100%_done'])
+    await expect(names('/usage-test/%')).resolves.toEqual([])
+    await expect(names('/usage-test/zzz')).resolves.toEqual([])
+  })
+
+  it('cuts a list off at the limit and reports the full total', async () => {
+    const endpoints = Array.from({ length: 5 }, (_, index) => `${PROBE}/${index}`)
+    await repository.addCalls(endpoints.map((endpoint) => count(today, endpoint, 2)))
+    const caller = await callerAs(Role.ADMIN)
+
+    const page = await caller.usedEndpoints({ search: PROBE, limit: 2 })
+    expect(page.items).toHaveLength(2)
+    expect(page.total).toBe(5)
+    await expect(caller.endpointClients({ endpoint: endpoints[0], limit: 1 })).resolves.toEqual({
+      items: [{ client: CLIENT, calls: 2, lastCalledOn: today }],
+      total: 1,
+    })
+  })
+
+  it('keeps tied rows in one order, so a longer list only adds rows', async () => {
+    const endpoints = Array.from({ length: 7 }, (_, index) => `${PROBE}/tie-${index}`)
+    await repository.addCalls(endpoints.map((endpoint) => count(today, endpoint, 3)))
+    const caller = await callerAs(Role.ADMIN)
+
+    const all = (await caller.usedEndpoints({ search: PROBE, limit: 1000 })).items
+    expect(all.map((usage) => usage.endpoint)).toEqual(endpoints.toSorted())
+    for (const limit of [1, 3, 5, 7]) {
+      const page = await caller.usedEndpoints({ search: PROBE, limit })
+      expect(page.items).toEqual(all.slice(0, limit))
+      expect(new Set(page.items.map((usage) => usage.endpoint)).size).toBe(limit)
+    }
+  })
+
+  it('keeps tied apps in one order too', async () => {
+    const clients = Array.from({ length: 4 }, (_, index) => `UsageTestTie${index}`)
+    await repository.addCalls(clients.map((client) => count(today, PROBE, 3, { client })))
+    const caller = await callerAs(Role.ADMIN)
+
+    const page = await caller.endpointClients({ endpoint: PROBE, limit: 3 })
+    expect(page.items.map((usage) => usage.client)).toEqual(clients.slice(0, 3))
+    expect(page.total).toBe(4)
   })
 })
