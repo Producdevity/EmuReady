@@ -63,18 +63,23 @@ const ACTION_OPTIONS: SelectChoice<AuditAction | ''>[] = [
   { value: AuditAction.UNBAN, label: 'Unban' },
 ]
 
+const ENTITY_LABELS: Record<AuditEntityType, string> = {
+  [AuditEntityType.USER]: 'User',
+  [AuditEntityType.USER_BAN]: 'User Ban',
+  [AuditEntityType.LISTING]: 'Handheld Report',
+  [AuditEntityType.PC_LISTING]: 'PC Report',
+  [AuditEntityType.GAME]: 'Game',
+  [AuditEntityType.PERMISSION]: 'Permission',
+  [AuditEntityType.COMMENT]: 'Comment',
+  [AuditEntityType.REPORT]: 'User Report',
+  [AuditEntityType.EMULATOR]: 'Emulator',
+  [AuditEntityType.VOTE]: 'Vote',
+  [AuditEntityType.OTHER]: 'Other',
+}
+
 const ENTITY_OPTIONS: SelectChoice<AuditEntityType | ''>[] = [
   { value: '', label: 'All Entities' },
-  { value: AuditEntityType.USER, label: 'User' },
-  { value: AuditEntityType.USER_BAN, label: 'User Ban' },
-  { value: AuditEntityType.LISTING, label: 'Compatibility Report' },
-  { value: AuditEntityType.PC_LISTING, label: 'PC Compatibility Report' },
-  { value: AuditEntityType.GAME, label: 'Game' },
-  { value: AuditEntityType.PERMISSION, label: 'Permission' },
-  { value: AuditEntityType.COMMENT, label: 'Comment' },
-  { value: AuditEntityType.REPORT, label: 'Report' },
-  { value: AuditEntityType.EMULATOR, label: 'Emulator' },
-  { value: AuditEntityType.OTHER, label: 'Other' },
+  ...Object.values(AuditEntityType).map((value) => ({ value, label: ENTITY_LABELS[value] })),
 ]
 
 function getActionBadgeVariant(action: AuditAction) {
@@ -346,7 +351,7 @@ function AdminAuditLogsClientPage() {
                     )}
                     {columnVisibility.isColumnVisible('entityType') && (
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                        {formatEnumLabel(log.entityType)}
+                        {ENTITY_LABELS[log.entityType]}
                       </td>
                     )}
                     {columnVisibility.isColumnVisible('entityId') && (
