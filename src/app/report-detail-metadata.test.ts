@@ -4,8 +4,7 @@ import { generateMetadata as handheldMetadata } from './listings/[id]/page'
 import { generateMetadata as pcMetadata } from './pc-listings/[id]/page'
 
 vi.mock('@/server/db/seo-queries', () => ({
-  getListingForSEO: vi.fn(async () => null),
-  getPcListingForSEO: vi.fn(async () => null),
+  getReportForSEO: vi.fn(async () => null),
 }))
 
 describe.each([

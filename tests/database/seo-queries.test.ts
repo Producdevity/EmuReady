@@ -1,11 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   getApprovedGamesForSitemap,
-  getApprovedListingsForSitemap,
+  getApprovedReportsForSitemap,
   getGameForSEO,
-  getApprovedPcListingsForSitemap,
-  getListingForSEO,
-  getPcListingForSEO,
+  getReportForSEO,
 } from '@/server/db/seo-queries'
 import { ApprovalStatus } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
@@ -29,7 +27,7 @@ afterAll(fixtures.cleanup)
 
 const kinds = [
   {
-    kind: 'handheld',
+    kind: 'handheld' as const,
     async createReport(authorId: string, status: ApprovalStatus, isErotic = false) {
       const [game, device] = await Promise.all([
         fixtures.createGame({ isErotic }),
@@ -41,11 +39,9 @@ const kinds = [
         { authorId, status },
       )
     },
-    detail: getListingForSEO,
-    sitemap: getApprovedListingsForSitemap,
   },
   {
-    kind: 'pc',
+    kind: 'pc' as const,
     async createReport(authorId: string, status: ApprovalStatus, isErotic = false) {
       const [game, cpu] = await Promise.all([
         fixtures.createGame({ isErotic }),
@@ -57,20 +53,20 @@ const kinds = [
         { authorId, status },
       )
     },
-    detail: getPcListingForSEO,
-    sitemap: getApprovedPcListingsForSitemap,
   },
 ]
 
 describe.each(kinds)('$kind report SEO queries', (report) => {
   async function sitemapIds() {
-    return new Set((await report.sitemap(10_000)).map((entry) => entry.id))
+    return new Set(
+      (await getApprovedReportsForSitemap(report.kind, 10_000)).map((entry) => entry.id),
+    )
   }
 
   it('shows an approved report to search engines and in the sitemap', async () => {
     const { id } = await report.createReport(author.id, ApprovalStatus.APPROVED)
 
-    expect(await report.detail(id)).toMatchObject({ id })
+    expect(await getReportForSEO(report.kind, id)).toMatchObject({ id })
     expect(await sitemapIds()).toContain(id)
   })
 
@@ -79,7 +75,7 @@ describe.each(kinds)('$kind report SEO queries', (report) => {
     async (status) => {
       const { id } = await report.createReport(author.id, status)
 
-      expect(await report.detail(id)).toBeNull()
+      expect(await getReportForSEO(report.kind, id)).toBeNull()
       expect(await sitemapIds()).not.toContain(id)
     },
   )
@@ -87,14 +83,14 @@ describe.each(kinds)('$kind report SEO queries', (report) => {
   it('hides an approved report by a banned author from search engines and the sitemap', async () => {
     const { id } = await report.createReport(bannedAuthor.id, ApprovalStatus.APPROVED)
 
-    expect(await report.detail(id)).toBeNull()
+    expect(await getReportForSEO(report.kind, id)).toBeNull()
     expect(await sitemapIds()).not.toContain(id)
   })
 
   it('keeps the title and box art of an adult game out of the preview and the sitemap', async () => {
     const { id } = await report.createReport(author.id, ApprovalStatus.APPROVED, true)
 
-    expect(await report.detail(id)).toMatchObject({
+    expect(await getReportForSEO(report.kind, id)).toMatchObject({
       id,
       game: { title: 'Adult game', imageUrl: null },
     })

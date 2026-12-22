@@ -6,6 +6,7 @@ import {
 } from '@/app/admin/components/pending-reports'
 import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import { POLLING_INTERVALS } from '@/data/constants'
+import { reportHref } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
@@ -29,14 +30,14 @@ function AdminApprovalsClientPage() {
   const statsQuery = api.listings.stats.useQuery(undefined, {
     refetchInterval: POLLING_INTERVALS.SHORT,
   })
-  const previewQuery = api.listings.autoRejectRiskyListingsPreview.useQuery(undefined, {
+  const previewQuery = api.listings.autoRejectRiskyPreview.useQuery(undefined, {
     enabled: state.canAutoReject && state.reviewRiskFilter.isRiskOnly,
   })
-  const approve = api.listings.approveListing.useMutation()
-  const reject = api.listings.rejectListing.useMutation()
-  const bulkApprove = api.listings.bulkApproveListing.useMutation()
-  const bulkReject = api.listings.bulkRejectListing.useMutation()
-  const autoReject = api.listings.autoRejectRiskyListings.useMutation()
+  const approve = api.listings.approve.useMutation()
+  const reject = api.listings.reject.useMutation()
+  const bulkApprove = api.listings.bulkApprove.useMutation()
+  const bulkReject = api.listings.bulkReject.useMutation()
+  const autoReject = api.listings.autoRejectRisky.useMutation()
 
   return (
     <PendingReportsAdminPage
@@ -44,7 +45,7 @@ function AdminApprovalsClientPage() {
       state={state}
       storageKey={storageKeys.columnVisibility.adminApprovals}
       hardwareColumns={HANDHELD_COLUMNS}
-      reportHref={(reportId) => `/listings/${reportId}`}
+      reportHref={(reportId) => reportHref('handheld', reportId)}
       queue={{
         reports: pendingQuery.data?.listings ?? [],
         pagination: pendingQuery.data?.pagination,
@@ -61,10 +62,10 @@ function AdminApprovalsClientPage() {
         isPending: previewQuery.isPending,
         isError: previewQuery.isError,
       }}
-      approve={(listingId) => approve.mutateAsync({ listingId })}
-      reject={(listingId, notes) => reject.mutateAsync({ listingId, notes })}
-      bulkApprove={(listingIds) => bulkApprove.mutateAsync({ listingIds })}
-      bulkReject={(listingIds, notes) => bulkReject.mutateAsync({ listingIds, notes })}
+      approve={(reportId) => approve.mutateAsync({ reportId })}
+      reject={(reportId, notes) => reject.mutateAsync({ reportId, notes })}
+      bulkApprove={(reportIds) => bulkApprove.mutateAsync({ reportIds })}
+      bulkReject={(reportIds, notes) => bulkReject.mutateAsync({ reportIds, notes })}
       autoReject={() => autoReject.mutateAsync()}
       isDeciding={approve.isPending || reject.isPending}
       isAutoRejecting={autoReject.isPending}
@@ -74,7 +75,7 @@ function AdminApprovalsClientPage() {
           utils.listings.getProcessed.invalidate(),
           utils.listings.get.invalidate(),
           utils.listings.stats.invalidate(),
-          utils.listings.autoRejectRiskyListingsPreview.invalidate(),
+          utils.listings.autoRejectRiskyPreview.invalidate(),
           utils.games.stats.invalidate(),
         ])
       }

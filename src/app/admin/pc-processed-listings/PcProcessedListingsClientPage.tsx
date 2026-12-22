@@ -78,7 +78,7 @@ function PcProcessedListingsClientPage() {
   const invalidateAdminPcListingViews = async () => {
     await Promise.all([
       utils.pcListings.getProcessed.invalidate(),
-      utils.pcListings.pending.invalidate(),
+      utils.pcListings.getPending.invalidate(),
       utils.pcListings.get.invalidate(),
       utils.pcListings.stats.invalidate(),
     ])
@@ -139,13 +139,13 @@ function PcProcessedListingsClientPage() {
       onOverrideStatus={async (request) => {
         if (request.newStatus === ApprovalStatus.PENDING) {
           await resetToPendingMutation.mutateAsync({
-            pcListingId: request.report.id,
+            reportId: request.report.id,
           } satisfies RouterInput['pcListings']['resetToPending'])
           return
         }
 
         await overrideMutation.mutateAsync({
-          pcListingId: request.report.id,
+          reportId: request.report.id,
           newStatus: request.newStatus,
           overrideNotes: request.overrideNotes,
         } satisfies RouterInput['pcListings']['overrideStatus'])

@@ -38,7 +38,7 @@ const endpoints = [
   {
     kind: 'handheld' as const,
     configFile: (user: User, id: string) =>
-      listingsRouter.createCaller(context(user)).getListingConfig({ id }),
+      listingsRouter.createCaller(context(user)).getConfig({ id }),
   },
   {
     kind: 'pc' as const,

@@ -1,6 +1,7 @@
 'use client'
 
 import { ApprovalStatusBadge, ApproveButton, Button, RejectButton } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
@@ -23,28 +24,15 @@ interface Props {
   className?: string
 }
 
-function getReportLabel(listingType: ListingType): string {
-  return listingType === 'handheld' ? 'Handheld Report' : 'PC Report'
-}
-
 export function CompatibilityReportApprovalActions(props: Props) {
   const reviewModal = useCompatibilityReportReviewDecisionModal<HandheldListing | PcListing>()
 
   const currentUserQuery = api.users.me.useQuery()
 
-  const handheldApproveMutation = api.listings.approveListing.useMutation()
-  const handheldRejectMutation = api.listings.rejectListing.useMutation()
-  const pcApproveMutation = api.pcListings.approve.useMutation()
-  const pcRejectMutation = api.pcListings.reject.useMutation()
-
-  const handheldResetMutation = api.listings.resetToPending.useMutation()
-  const pcResetMutation = api.pcListings.resetToPending.useMutation()
-
-  const approveMutation =
-    props.listingType === 'handheld' ? handheldApproveMutation : pcApproveMutation
-  const rejectMutation =
-    props.listingType === 'handheld' ? handheldRejectMutation : pcRejectMutation
-  const resetMutation = props.listingType === 'handheld' ? handheldResetMutation : pcResetMutation
+  const router = props.listingType === 'handheld' ? api.listings : api.pcListings
+  const approveMutation = router.approve.useMutation()
+  const rejectMutation = router.reject.useMutation()
+  const resetMutation = router.resetToPending.useMutation()
 
   const hasApprovalPermission =
     currentUserQuery.data &&
@@ -58,7 +46,7 @@ export function CompatibilityReportApprovalActions(props: Props) {
 
   const isPending = props.listing.status === ApprovalStatus.PENDING
   const isAlreadyReviewed = !isPending
-  const reportLabel = getReportLabel(props.listingType)
+  const reportLabel = REPORT_KINDS[props.listingType].label
 
   const handleOpenModal = (decision: CompatibilityReportReviewDecision) => {
     reviewModal.open(props.listing, decision)
@@ -73,24 +61,13 @@ export function CompatibilityReportApprovalActions(props: Props) {
 
     try {
       if (reviewModal.decision === CompatibilityReportReviewDecision.APPROVED) {
-        if (props.listingType === 'handheld') {
-          await handheldApproveMutation.mutateAsync({ listingId: reviewModal.selectedReport.id })
-        } else {
-          await pcApproveMutation.mutateAsync({ pcListingId: reviewModal.selectedReport.id })
-        }
+        await approveMutation.mutateAsync({ reportId: reviewModal.selectedReport.id })
         toast.success(`${reportLabel} approved successfully`)
       } else {
-        if (props.listingType === 'handheld') {
-          await handheldRejectMutation.mutateAsync({
-            listingId: reviewModal.selectedReport.id,
-            notes: reviewModal.notes || undefined,
-          })
-        } else {
-          await pcRejectMutation.mutateAsync({
-            pcListingId: reviewModal.selectedReport.id,
-            notes: reviewModal.notes || undefined,
-          })
-        }
+        await rejectMutation.mutateAsync({
+          reportId: reviewModal.selectedReport.id,
+          notes: reviewModal.notes || undefined,
+        })
         toast.success(`${reportLabel} rejected successfully`)
       }
 
@@ -109,11 +86,7 @@ export function CompatibilityReportApprovalActions(props: Props) {
 
   const handleResetToPending = async () => {
     try {
-      if (props.listingType === 'handheld') {
-        await handheldResetMutation.mutateAsync({ listingId: props.listing.id })
-      } else {
-        await pcResetMutation.mutateAsync({ pcListingId: props.listing.id })
-      }
+      await resetMutation.mutateAsync({ reportId: props.listing.id })
       toast.success(`${reportLabel} reset to pending`)
 
       if (props.onApprovalSuccess) {

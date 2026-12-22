@@ -57,7 +57,7 @@ export interface CommentWithReplies extends BaseComment {
 
 type AnyComment = BaseComment | CommentWithReplies
 
-export interface PinnedCommentData {
+interface PinnedCommentData {
   comment: AnyComment
   isReply: boolean
   parentId: string | null

@@ -17,22 +17,24 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { type ListingType } from '@/schemas/common'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 
 interface Props {
-  listingId: string
+  reportType: ListingType
+  reportId: string
   emulatorId: string
   authorId: string | null
   isAlreadyVerified: boolean
   verificationId?: string
   onSuccess?: () => void
-  type: 'listing' | 'pcListing'
 }
 
-export default function GenericVerifyButton(props: Props) {
+export function VerifyReportButton(props: Props) {
   const [isVerifyDialogOpen, setIsVerifyDialogOpen] = useState(false)
   const [isUnverifyDialogOpen, setIsUnverifyDialogOpen] = useState(false)
   const [notes, setNotes] = useState('')
@@ -45,10 +47,10 @@ export default function GenericVerifyButton(props: Props) {
     { enabled: !!userId && !!props.emulatorId },
   )
 
-  const isPcListing = props.type === 'pcListing'
-  const reportName = isPcListing ? 'PC report' : 'handheld report'
+  const router = props.reportType === 'handheld' ? api.listings : api.pcListings
+  const reportName = REPORT_KINDS[props.reportType].noun
 
-  const verifyListingMutation = api.listings.verifyListing.useMutation({
+  const verifyMutation = router.verify.useMutation({
     onSuccess: () => {
       toast.success('Report verified')
       setIsVerifyDialogOpen(false)
@@ -60,30 +62,7 @@ export default function GenericVerifyButton(props: Props) {
     },
   })
 
-  const removeHandheldVerificationMutation = api.listings.removeVerification.useMutation({
-    onSuccess: () => {
-      toast.success('Verification removed')
-      setIsUnverifyDialogOpen(false)
-      props.onSuccess?.()
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Failed to remove the verification')
-    },
-  })
-
-  const verifyPcListingMutation = api.pcListings.verify.useMutation({
-    onSuccess: () => {
-      toast.success('Report verified')
-      setIsVerifyDialogOpen(false)
-      setNotes('')
-      props.onSuccess?.()
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Failed to verify the report')
-    },
-  })
-
-  const removePcVerificationMutation = api.pcListings.removeVerification.useMutation({
+  const removeVerificationMutation = router.removeVerification.useMutation({
     onSuccess: () => {
       toast.success('Verification removed')
       setIsUnverifyDialogOpen(false)
@@ -95,23 +74,12 @@ export default function GenericVerifyButton(props: Props) {
   })
 
   const handleVerify = () => {
-    if (isPcListing) {
-      return verifyPcListingMutation.mutate({
-        pcListingId: props.listingId,
-        notes: notes.trim() || undefined,
-      })
-    }
-    verifyListingMutation.mutate({
-      listingId: props.listingId,
-      notes: notes.trim() || undefined,
-    })
+    verifyMutation.mutate({ reportId: props.reportId, notes: notes.trim() || undefined })
   }
 
   const handleUnverify = () => {
     if (!props.verificationId) return
-    const input = { verificationId: props.verificationId }
-    if (isPcListing) return removePcVerificationMutation.mutate(input)
-    removeHandheldVerificationMutation.mutate(input)
+    removeVerificationMutation.mutate({ verificationId: props.verificationId })
   }
 
   if (!currentUserQuery.data) return null
@@ -122,9 +90,7 @@ export default function GenericVerifyButton(props: Props) {
 
   if (!roleIncludesRole(currentUserQuery.data.role, Role.DEVELOPER)) return null
 
-  const isLoading = isPcListing
-    ? verifyPcListingMutation.isPending || removePcVerificationMutation.isPending
-    : verifyListingMutation.isPending || removeHandheldVerificationMutation.isPending
+  const isLoading = verifyMutation.isPending || removeVerificationMutation.isPending
 
   if (props.isAlreadyVerified) {
     return (

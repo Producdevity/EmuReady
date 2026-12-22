@@ -1,8 +1,10 @@
 import { type z } from 'zod'
+import {
+  type UpdateHandheldReportAdminSchema,
+  type UpdatePcReportAdminSchema,
+} from '@/features/reports/approval/shared/report-admin-edit.schemas'
 import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { AppError, ResourceError } from '@/lib/errors'
-import { type UpdateListingAdminSchema } from '@/schemas/listing'
-import { type UpdatePcListingAdminSchema } from '@/schemas/pcListing'
 import { assertAnswersFit } from '@/server/utils/validate-custom-fields'
 import { getAnsweredCustomFields } from '@/utils/custom-fields'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
@@ -15,11 +17,10 @@ import { ReportApprovalRepository } from './report-approval.repository'
 type ApprovalRecord = NonNullable<Awaited<ReturnType<ReportApprovalRepository['find']>>>
 
 type EditedReport = Parameters<ReportApprovalRepository['find']>[0] &
-  Pick<z.output<typeof UpdateListingAdminSchema>, 'status' | 'emulatorId'> & {
-    customFieldValues?:
-      | z.output<typeof UpdateListingAdminSchema>['customFieldValues']
-      | z.output<typeof UpdatePcListingAdminSchema>['customFieldValues']
-  }
+  Pick<
+    z.output<typeof UpdateHandheldReportAdminSchema>,
+    'status' | 'emulatorId' | 'customFieldValues'
+  >
 
 /**
  * Reports can be older than a setting. Asking for every required answer, or for answers that
@@ -50,7 +51,10 @@ async function refuseInvalidAnswers(repository: ReportApprovalRepository, report
 export class ReportAdminEditService {
   constructor(private readonly repository: ReportApprovalRepository) {}
 
-  async updateHandheld(input: z.output<typeof UpdateListingAdminSchema>, actor: ApprovalActor) {
+  async updateHandheld(
+    input: z.output<typeof UpdateHandheldReportAdminSchema>,
+    actor: ApprovalActor,
+  ) {
     return this.updateReport(
       { ...input, reportId: input.id, reportType: 'handheld' },
       actor,
@@ -58,7 +62,7 @@ export class ReportAdminEditService {
     )
   }
 
-  async updatePc(input: z.output<typeof UpdatePcListingAdminSchema>, actor: ApprovalActor) {
+  async updatePc(input: z.output<typeof UpdatePcReportAdminSchema>, actor: ApprovalActor) {
     return this.updateReport(
       { ...input, reportId: input.id, reportType: 'pc' },
       actor,

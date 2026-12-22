@@ -1,4 +1,5 @@
 import { publicReportsWhere } from '@/features/reports/server/report-visibility.policy'
+import { type ListingType } from '@/schemas/common'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
@@ -13,6 +14,7 @@ import {
   SITEMAP_ORDER,
   sitemapReportsWhere,
 } from '@/server/persistence/seo.prisma'
+import { brandedName } from '@/utils/hardware-label'
 
 export class SeoRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
@@ -23,18 +25,8 @@ export class SeoRepository extends PrismaRepository {
     return this.prisma.game.findUnique({ where: { id }, select: SEO_GAME_RECORD_SELECT })
   }
 
-  handheldReport(id: string) {
-    return this.prisma.listing.findFirst({
-      where: { id, ...publicReportsWhere() },
-      select: SEO_HANDHELD_REPORT_SELECT,
-    })
-  }
-
-  pcReport(id: string) {
-    return this.prisma.pcListing.findFirst({
-      where: { id, ...publicReportsWhere() },
-      select: SEO_PC_REPORT_SELECT,
-    })
+  report(reportType: ListingType, id: string) {
+    return reportType === 'handheld' ? this.handheldReport(id) : this.pcReport(id)
   }
 
   user(id: string) {
@@ -50,21 +42,46 @@ export class SeoRepository extends PrismaRepository {
     })
   }
 
-  sitemapHandheldReports(limit: number) {
-    return this.prisma.listing.findMany({
+  sitemapReports(reportType: ListingType, limit: number) {
+    const query = {
       where: sitemapReportsWhere(),
       select: SITEMAP_ENTRY_SELECT,
       orderBy: [...SITEMAP_ORDER],
       take: limit,
-    })
+    }
+    return reportType === 'handheld'
+      ? this.prisma.listing.findMany(query)
+      : this.prisma.pcListing.findMany(query)
   }
 
-  sitemapPcReports(limit: number) {
-    return this.prisma.pcListing.findMany({
-      where: sitemapReportsWhere(),
-      select: SITEMAP_ENTRY_SELECT,
-      orderBy: [...SITEMAP_ORDER],
-      take: limit,
+  private async handheldReport(id: string) {
+    const report = await this.prisma.listing.findFirst({
+      where: { id, ...publicReportsWhere() },
+      select: SEO_HANDHELD_REPORT_SELECT,
     })
+    if (!report) return null
+    const { device, deviceId, ...shared } = report
+    const name = brandedName(device)
+    return {
+      ...shared,
+      hardware: { description: name, name, cacheTags: [`device-${deviceId}`] },
+    }
+  }
+
+  private async pcReport(id: string) {
+    const report = await this.prisma.pcListing.findFirst({
+      where: { id, ...publicReportsWhere() },
+      select: SEO_PC_REPORT_SELECT,
+    })
+    if (!report) return null
+    const { cpu, cpuId, gpu, gpuId, ...shared } = report
+    return {
+      ...shared,
+      hardware: {
+        description: gpu ? `${cpu.modelName} with ${gpu.modelName}` : cpu.modelName,
+        name: gpu ? `${cpu.modelName} / ${gpu.modelName}` : cpu.modelName,
+        cacheTags: gpuId ? [`cpu-${cpuId}`, `gpu-${gpuId}`] : [`cpu-${cpuId}`],
+      },
+    }
   }
 }

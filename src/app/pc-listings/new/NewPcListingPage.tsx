@@ -1,100 +1,40 @@
 'use client'
 
-import { Suspense, useRef, useState } from 'react'
-import { Controller, useController, useForm, useWatch } from 'react-hook-form'
+import { useState } from 'react'
+import { Controller, useController } from 'react-hook-form'
 import { ReportCreateForm } from '@/app/listings/components/shared/create/ReportCreateForm'
-import { useReportCreate } from '@/app/listings/components/shared/create/useReportCreate'
-import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
+import {
+  DEFAULT_PC_HARDWARE,
+  useReportCreateForm,
+} from '@/app/listings/components/shared/create/useReportCreateForm'
 import { PcSystemFields } from '@/app/pc-listings/components/PcSystemFields'
-import { Autocomplete, LoadingSpinner } from '@/components/ui'
+import { Autocomplete } from '@/components/ui'
 import { useCpuOptions } from '@/features/hardware/cpu/client/hooks/useCpuOptions'
 import { useGpuOptions } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
 import { HardwareRequestLink } from '@/features/hardware/requests/client/HardwareRequestLink'
+import { pcReportFormSchema } from '@/features/reports/create/shared/report-create-form.schemas'
 import { api } from '@/lib/api'
-import { type RouterInput } from '@/types/trpc'
-import { PcOs } from '@orm'
-import createDynamicPcListingSchema from './form-schemas/createDynamicPcListingSchema'
 import { type PcPreset, PcPresetPicker } from './PcPresetPicker'
 
-type PcListingFormValues = RouterInput['pcListings']['create']
-
-const EMPTY_PC_LISTING_SCHEMA = createDynamicPcListingSchema([])
-const DEFAULT_HARDWARE = {
-  cpuId: '',
-  gpuId: undefined,
-  memorySize: 16,
-  os: PcOs.WINDOWS,
-  osVersion: '',
-}
-
-function AddPcListingPage() {
-  const schemaRef = useRef(EMPTY_PC_LISTING_SCHEMA)
+function NewPcListingPage() {
   const [selectedPreset, setSelectedPreset] = useState<PcPreset | null>(null)
   const createPcListing = api.pcListings.create.useMutation()
   const presetsQuery = api.pcListings.presets.get.useQuery({})
   const cpuOptions = useCpuOptions()
   const gpuOptions = useGpuOptions()
 
-  const form = useForm<PcListingFormValues>({
-    resolver: (values, context, options) =>
-      reportFormResolver(schemaRef.current)(values, context, options),
-    defaultValues: {
-      ...DEFAULT_HARDWARE,
-      gameId: '',
-      emulatorId: '',
-      performanceId: undefined,
-      notes: '',
-      customFieldValues: [],
-    },
+  const { form, fields } = useReportCreateForm({
+    reportType: 'pc',
+    schema: pcReportFormSchema,
+    create: createPcListing.mutateAsync,
   })
-  const game = useController({ control: form.control, name: 'gameId' })
-  const emulator = useController({ control: form.control, name: 'emulatorId' })
-  const notes = useController({ control: form.control, name: 'notes' })
   const memorySize = useController({ control: form.control, name: 'memorySize' })
   const os = useController({ control: form.control, name: 'os' })
   const osVersion = useController({ control: form.control, name: 'osVersion' })
-  const emulatorId = useWatch({ control: form.control, name: 'emulatorId' })
-  const answers = useWatch({ control: form.control, name: 'customFieldValues' })
-
-  const report = useReportCreate({
-    reportType: 'pc',
-    emulatorId,
-    answers,
-    answersDirty: Boolean(form.formState.dirtyFields.customFieldValues),
-    onFieldsChange: (fields) => {
-      schemaRef.current = createDynamicPcListingSchema(fields)
-    },
-    form: {
-      setTargetField: (name, value) =>
-        form.setValue(name, value, { shouldValidate: form.formState.isSubmitted }),
-      getAnswers: () => form.getValues('customFieldValues') ?? [],
-      setAnswers: (values, byReporter) =>
-        form.setValue(
-          'customFieldValues',
-          values,
-          byReporter ? { shouldDirty: true, shouldValidate: true } : undefined,
-        ),
-      clearAnswers: () => {
-        // Leftover registrations would leave gaps in the answers of an emulator with more settings.
-        form.unregister('customFieldValues')
-        form.setValue('customFieldValues', [])
-      },
-      keepCurrentValues: () => form.reset(form.getValues()),
-      areAnswersDirty: () => form.getFieldState('customFieldValues').isDirty,
-    },
-  })
 
   function applyHardware(preset: PcPreset | null) {
     setSelectedPreset(preset)
-    const hardware = preset
-      ? {
-          cpuId: preset.cpuId,
-          gpuId: preset.gpuId ?? undefined,
-          memorySize: preset.memorySize,
-          os: preset.os,
-          osVersion: preset.osVersion,
-        }
-      : DEFAULT_HARDWARE
+    const hardware = preset ?? DEFAULT_PC_HARDWARE
     form.setValue('cpuId', hardware.cpuId)
     form.setValue('gpuId', hardware.gpuId)
     form.setValue('memorySize', hardware.memorySize)
@@ -104,24 +44,7 @@ function AddPcListingPage() {
 
   return (
     <ReportCreateForm
-      report={report}
-      control={form.control}
-      errors={form.formState.errors}
-      game={game}
-      emulator={emulator}
-      notes={notes}
-      performanceName="performanceId"
-      performanceError={form.formState.errors.performanceId?.message}
-      answerName={(index) => `customFieldValues.${index}.value` as const}
-      answerError={(index) => form.formState.errors.customFieldValues?.[index]?.value?.message}
-      isSubmitting={form.formState.isSubmitting || createPcListing.isPending}
-      onSubmit={form.handleSubmit(
-        (data) =>
-          report.submit(data, (humanVerificationToken) =>
-            createPcListing.mutateAsync({ ...data, humanVerificationToken }),
-          ),
-        report.analytics.trackValidationError,
-      )}
+      {...fields}
       hardwareShortcuts={
         <PcPresetPicker
           presets={presetsQuery.data ?? []}
@@ -183,7 +106,7 @@ function AddPcListingPage() {
                     id="pc-gpu"
                     label="GPU (Optional - leave blank for integrated graphics)"
                     value={field.value}
-                    onChange={(value) => field.onChange(value ?? undefined)}
+                    onChange={field.onChange}
                     onBlur={field.onBlur}
                     ref={field.ref}
                     options={gpuOptions}
@@ -207,20 +130,6 @@ function AddPcListingPage() {
         )
       }
     />
-  )
-}
-
-function NewPcListingPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex justify-center items-center min-h-96">
-          <LoadingSpinner />
-        </div>
-      }
-    >
-      <AddPcListingPage />
-    </Suspense>
   )
 }
 

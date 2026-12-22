@@ -16,6 +16,7 @@ interface DeleteOptions {
 export function useReportDeletion(reportType: ListingType) {
   const utils = api.useUtils()
   const router = reportType === 'handheld' ? api.listings : api.pcListings
+  const cache = reportType === 'handheld' ? utils.listings : utils.pcListings
   // A mutation stays pending until its onSuccess settles, so its buttons wait for fresh lists.
   const deleteMutation = router.delete.useMutation({
     onSuccess: (_result, input) => refresh(input.id, 'none'),
@@ -28,16 +29,16 @@ export function useReportDeletion(reportType: ListingType) {
   })
 
   function refreshLists() {
-    const lists =
-      reportType === 'handheld'
-        ? [utils.listings.get, utils.listings.getAllListings, utils.listings.stats]
-        : [utils.pcListings.get, utils.pcListings.getAll, utils.pcListings.stats]
-    return Promise.all([...lists.map((list) => list.invalidate()), utils.gameReports.invalidate()])
+    return Promise.all([
+      cache.get.invalidate(),
+      cache.getAll.invalidate(),
+      cache.stats.invalidate(),
+      utils.gameReports.invalidate(),
+    ])
   }
 
   function refreshReport(id: string, refetchType: 'active' | 'none') {
-    const byId = reportType === 'handheld' ? utils.listings.byId : utils.pcListings.byId
-    return byId.invalidate({ id }, { refetchType })
+    return cache.byId.invalidate({ id }, { refetchType })
   }
 
   function refresh(id: string, refetchType: 'active' | 'none') {

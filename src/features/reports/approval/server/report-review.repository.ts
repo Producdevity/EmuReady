@@ -1,5 +1,11 @@
 import { type z } from 'zod'
 import { computeVoteCounts } from '@/features/reports/approval/server/moderator-info'
+import {
+  type GetAdminHandheldReportsSchema,
+  type GetAdminPcReportsSchema,
+  type GetProcessedHandheldReportsSchema,
+  type GetProcessedPcReportsSchema,
+} from '@/features/reports/approval/shared/report-review-query.schemas'
 import { withDeletion } from '@/features/reports/server/report-deletion.mapper'
 import { handheldReportOrderBy, pcReportOrderBy } from '@/features/reports/server/report-list-order'
 import {
@@ -12,8 +18,6 @@ import {
   type ReportViewer,
 } from '@/features/reports/server/report-visibility.policy'
 import { type ListingType } from '@/schemas/common'
-import { type GetAllListingsAdminSchema, type GetProcessedSchema } from '@/schemas/listing'
-import { type GetAllPcListingsAdminSchema, type GetProcessedPcSchema } from '@/schemas/pcListing'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
@@ -41,7 +45,7 @@ import {
 } from './persistence/report-review.prisma'
 
 type ProcessedInput = Pick<
-  z.output<typeof GetProcessedSchema>,
+  z.output<typeof GetProcessedHandheldReportsSchema>,
   'page' | 'limit' | 'filterStatus' | 'search'
 >
 
@@ -186,7 +190,7 @@ export class ReportReviewRepository extends PrismaRepository {
         })
   }
 
-  async processedHandheld(input: z.output<typeof GetProcessedSchema>) {
+  async processedHandheld(input: z.output<typeof GetProcessedHandheldReportsSchema>) {
     const pagination = resolvePagination(input)
     const where: Prisma.ListingWhereInput = processedWhere(input, handheldHardwareFields)
     const [listings, total] = await Promise.all([
@@ -201,7 +205,7 @@ export class ReportReviewRepository extends PrismaRepository {
     return { listings, pagination: paginationResult(total, pagination) }
   }
 
-  async processedPc(input: z.output<typeof GetProcessedPcSchema>) {
+  async processedPc(input: z.output<typeof GetProcessedPcReportsSchema>) {
     const pagination = resolvePagination(input)
     const where: Prisma.PcListingWhereInput = processedWhere(input, pcHardwareFields)
     const [pcListings, total] = await Promise.all([
@@ -216,7 +220,7 @@ export class ReportReviewRepository extends PrismaRepository {
     return { pcListings, pagination: paginationResult(total, pagination) }
   }
 
-  async adminHandheldPage(input: z.output<typeof GetAllListingsAdminSchema>) {
+  async adminHandheldPage(input: z.output<typeof GetAdminHandheldReportsSchema>) {
     const pagination = resolvePagination(input)
     const where: Prisma.ListingWhereInput = {
       ...adminListWhere(input),
@@ -234,7 +238,7 @@ export class ReportReviewRepository extends PrismaRepository {
     return { listings: listings.map(withDeletion), pagination: paginationResult(total, pagination) }
   }
 
-  async adminPcPage(input: z.output<typeof GetAllPcListingsAdminSchema>) {
+  async adminPcPage(input: z.output<typeof GetAdminPcReportsSchema>) {
     const pagination = resolvePagination(input)
     const where: Prisma.PcListingWhereInput = {
       ...adminListWhere(input),

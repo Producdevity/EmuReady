@@ -93,7 +93,7 @@ const handheld = {
   approve: (id: string) =>
     handheldAdmin
       .createCaller(sessionContext(moderator, [PERMISSIONS.APPROVE_LISTINGS]))
-      .approve({ listingId: id }),
+      .approve({ reportId: id }),
 }
 
 const pc = {
@@ -119,7 +119,7 @@ const pc = {
   approve: (id: string) =>
     pcAdmin
       .createCaller(sessionContext(moderator, [PERMISSIONS.APPROVE_LISTINGS]))
-      .approve({ pcListingId: id }),
+      .approve({ reportId: id }),
 }
 
 const kinds = [handheld, pc]

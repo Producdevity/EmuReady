@@ -46,7 +46,7 @@ const kinds = [
   {
     kind: 'Handheld',
     page: AdminListingsClientPage,
-    listPath: 'listings.getAllListings',
+    listPath: 'listings.getAll',
     listKey: 'listings',
     statsPath: 'listings.stats',
     router: 'listings',
