@@ -70,6 +70,7 @@ async function handler(req: NextRequest) {
       endpoint: ENDPOINT,
       req: correctedRequest,
       router: mobileRouter,
+      allowMethodOverride: true,
       createContext(options) {
         recordTRPCCalls({ endpoint: ENDPOINT, router: mobileRouter }, options)
         return createMobileTRPCFetchContext(options)

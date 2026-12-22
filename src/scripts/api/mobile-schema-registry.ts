@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import * as driverVersionSchemas from '@/features/custom-fields/driver/shared/driver-version.schemas'
+import * as titleMatchSchemas from '@/features/games/title-match/shared/title-match.schemas'
 import * as cpuSchemas from '@/features/hardware/cpu/shared/cpu.schemas'
 import * as gpuSchemas from '@/features/hardware/gpu/shared/gpu.schemas'
 import * as notificationsSchemas from '@/features/notifications/shared/notifications.schemas'
@@ -42,6 +43,7 @@ import * as voteInvestigationSchemas from '@/schemas/voteInvestigation'
 
 const schemaModules: Record<string, Record<string, unknown>> = {
   '@/features/custom-fields/driver/shared/driver-version.schemas': driverVersionSchemas,
+  '@/features/games/title-match/shared/title-match.schemas': titleMatchSchemas,
   '@/features/hardware/cpu/shared/cpu.schemas': cpuSchemas,
   '@/features/hardware/gpu/shared/gpu.schemas': gpuSchemas,
   '@/features/notifications/shared/notifications.schemas': notificationsSchemas,
