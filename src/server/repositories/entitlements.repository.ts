@@ -3,6 +3,8 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { type ListEntitlementsSchema } from '@/schemas/entitlementsAdmin'
 import {
   ENTITLEMENT_ID_SELECT,
+  ENTITLEMENT_OWNER_SELECT,
+  ENTITLEMENT_REFERENCE_SELECT,
   ENTITLEMENT_WITH_USER_INCLUDE,
   PLAY_CLAIM_SELECT,
   entitlementAdminListOrderBy,
@@ -10,6 +12,7 @@ import {
   playOrderClaimsWhere,
 } from '@/server/persistence/entitlements.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
+import { isRetryableTransactionError } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { hasRolePermission } from '@/utils/permissions'
 import { EntitlementSource, EntitlementStatus, Prisma, Role } from '@orm/client'
@@ -117,27 +120,29 @@ export class EntitlementsRepository extends BaseRepository {
     data?: { referenceId?: string; amountCents?: number; currency?: string; notes?: string },
   ) {
     if (!userId) return ResourceError.user.notFound()
-    if (data?.referenceId) {
-      const dup = await this.prisma.entitlement.findFirst({
-        where: { source, referenceId: data.referenceId, status: EntitlementStatus.ACTIVE },
-        select: { id: true, userId: true },
-      })
-      if (dup && dup.userId !== userId) {
-        return AppError.conflict('Reference already claimed by another user')
-      }
-    }
     return this.handleDatabaseOperation(
       () =>
-        this.prisma.entitlement.create({
-          data: {
-            userId,
-            source,
-            status: EntitlementStatus.ACTIVE,
-            referenceId: data?.referenceId ?? null,
-            amountCents: data?.amountCents ?? null,
-            currency: data?.currency ?? null,
-            notes: data?.notes ?? null,
-          },
+        this.serializable(async (tx) => {
+          if (data?.referenceId) {
+            const dup = await tx.entitlement.findFirst({
+              where: { source, referenceId: data.referenceId, status: EntitlementStatus.ACTIVE },
+              select: ENTITLEMENT_OWNER_SELECT,
+            })
+            if (dup && dup.userId !== userId) {
+              return AppError.conflict('Reference already claimed by another user')
+            }
+          }
+          return tx.entitlement.create({
+            data: {
+              userId,
+              source,
+              status: EntitlementStatus.ACTIVE,
+              referenceId: data?.referenceId ?? null,
+              amountCents: data?.amountCents ?? null,
+              currency: data?.currency ?? null,
+              notes: data?.notes ?? null,
+            },
+          })
         }),
       'Entitlement',
     )
@@ -145,37 +150,30 @@ export class EntitlementsRepository extends BaseRepository {
 
   /** One order unlocks one account, once: a revoked order cannot be claimed again. */
   claimPlayOrder(userId: string, orderId: string) {
-    return withRetryTransaction(
-      this.prisma,
-      async (tx) => {
-        const claims = await tx.entitlement.findMany({
-          where: playOrderClaimsWhere(orderId),
-          select: PLAY_CLAIM_SELECT,
-        })
-        if (claims.some((claim) => claim.userId !== userId)) {
-          return AppError.conflict('This order is already linked to another account')
-        }
-        const active = claims.find((claim) => claim.status === EntitlementStatus.ACTIVE)
-        if (active) return active
-        if (claims.length > 0) {
-          return AppError.forbidden('Access from this order was revoked. Contact support.')
-        }
-        return tx.entitlement.create({
-          data: { userId, source: EntitlementSource.PLAY, referenceId: orderId },
-          select: PLAY_CLAIM_SELECT,
-        })
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    )
+    return this.serializable(async (tx) => {
+      const claims = await tx.entitlement.findMany({
+        where: playOrderClaimsWhere(orderId),
+        select: PLAY_CLAIM_SELECT,
+      })
+      if (claims.some((claim) => claim.userId !== userId)) {
+        return AppError.conflict('This order is already linked to another account')
+      }
+      const active = claims.find((claim) => claim.status === EntitlementStatus.ACTIVE)
+      if (active) return active
+      if (claims.length > 0) {
+        return AppError.forbidden('Access from this order was revoked. Contact support.')
+      }
+      return tx.entitlement.create({
+        data: { userId, source: EntitlementSource.PLAY, referenceId: orderId },
+        select: PLAY_CLAIM_SELECT,
+      })
+    })
   }
 
   async revoke(entitlementId: string, options?: { requestingUserRole?: Role }) {
-    if (!entitlementId) return AppError.notFound('Entitlement')
-    const exists = await this.prisma.entitlement.findUnique({ where: { id: entitlementId } })
-    if (!exists) return AppError.notFound('Entitlement')
-
-    const canAdmin = hasRolePermission(options?.requestingUserRole, Role.ADMIN)
-    if (!canAdmin) return AppError.forbidden('You do not have permission to revoke entitlements')
+    if (!hasRolePermission(options?.requestingUserRole, Role.ADMIN)) {
+      return AppError.forbidden('You do not have permission to revoke entitlements')
+    }
 
     return this.handleDatabaseOperation(
       () =>
@@ -188,33 +186,53 @@ export class EntitlementsRepository extends BaseRepository {
   }
 
   async restore(entitlementId: string, options?: { requestingUserRole?: Role }) {
-    if (!entitlementId) return AppError.notFound('Entitlement')
-    const exists = await this.prisma.entitlement.findUnique({ where: { id: entitlementId } })
-    if (!exists) return AppError.notFound('Entitlement')
-
-    const canAdmin = hasRolePermission(options?.requestingUserRole, Role.ADMIN)
-    if (!canAdmin) return AppError.forbidden('You do not have permission to restore entitlements')
-
-    if (exists.referenceId) {
-      const conflict = await this.prisma.entitlement.findFirst({
-        where: {
-          id: { not: entitlementId },
-          source: exists.source,
-          referenceId: exists.referenceId,
-          status: EntitlementStatus.ACTIVE,
-        },
-        select: { id: true },
-      })
-      if (conflict) return AppError.conflict('Another active entitlement exists for this reference')
+    if (!hasRolePermission(options?.requestingUserRole, Role.ADMIN)) {
+      return AppError.forbidden('You do not have permission to restore entitlements')
     }
 
     return this.handleDatabaseOperation(
       () =>
-        this.prisma.entitlement.update({
-          where: { id: entitlementId },
-          data: { status: EntitlementStatus.ACTIVE, revokedAt: null },
+        this.serializable(async (tx) => {
+          const entitlement = await tx.entitlement.findUnique({
+            where: { id: entitlementId },
+            select: ENTITLEMENT_REFERENCE_SELECT,
+          })
+          if (!entitlement) return AppError.notFound('Entitlement')
+
+          if (entitlement.referenceId) {
+            const conflict = await tx.entitlement.findFirst({
+              where: {
+                id: { not: entitlementId },
+                source: entitlement.source,
+                referenceId: entitlement.referenceId,
+                status: EntitlementStatus.ACTIVE,
+              },
+              select: ENTITLEMENT_ID_SELECT,
+            })
+            if (conflict) {
+              return AppError.conflict('Another active entitlement exists for this reference')
+            }
+          }
+
+          return tx.entitlement.update({
+            where: { id: entitlementId },
+            data: { status: EntitlementStatus.ACTIVE, revokedAt: null },
+          })
         }),
       'Entitlement',
     )
+  }
+
+  private async serializable<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>) {
+    try {
+      return await withRetryTransaction(this.prisma, operation, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      })
+    } catch (error) {
+      if (isRetryableTransactionError(error)) {
+        return AppError.conflict('This access changed while saving. Try again.')
+      }
+      throw error
+    }
   }
 }

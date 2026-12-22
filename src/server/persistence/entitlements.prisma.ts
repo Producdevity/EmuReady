@@ -10,6 +10,17 @@ export const PLAY_CLAIM_SELECT = {
   status: true,
 } satisfies Prisma.EntitlementSelect
 
+export const ENTITLEMENT_OWNER_SELECT = {
+  id: true,
+  userId: true,
+} satisfies Prisma.EntitlementSelect
+
+export const ENTITLEMENT_REFERENCE_SELECT = {
+  id: true,
+  source: true,
+  referenceId: true,
+} satisfies Prisma.EntitlementSelect
+
 export const ENTITLEMENT_ID_SELECT = { id: true } satisfies Prisma.EntitlementSelect
 
 export const ENTITLEMENT_WITH_USER_INCLUDE = {
