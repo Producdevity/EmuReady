@@ -12,6 +12,7 @@ import {
   playOrderClaimsWhere,
 } from '@/server/persistence/entitlements.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
+import { isRetryableTransactionError } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { hasRolePermission } from '@/utils/permissions'
 import { EntitlementSource, EntitlementStatus, Prisma, Role } from '@orm/client'
@@ -222,9 +223,16 @@ export class EntitlementsRepository extends BaseRepository {
     )
   }
 
-  private serializable<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>) {
-    return withRetryTransaction(this.prisma, operation, {
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    })
+  private async serializable<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>) {
+    try {
+      return await withRetryTransaction(this.prisma, operation, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      })
+    } catch (error) {
+      if (isRetryableTransactionError(error)) {
+        return AppError.conflict('This access changed while saving. Try again.')
+      }
+      throw error
+    }
   }
 }

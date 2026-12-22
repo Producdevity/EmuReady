@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { entitlementsRouter } from '@/server/api/routers/entitlements'
 import { EntitlementsRepository } from '@/server/repositories/entitlements.repository'
 import { oauthState } from '@/server/services/oauthState.service'
@@ -88,6 +88,26 @@ describe('entitlement admin writes', () => {
       expect(outcome.reason).toMatchObject({ code: 'CONFLICT' })
     }
     expect(await activeCount(referenceId)).toBe(1)
+  })
+})
+
+describe('entitlement writes that keep colliding', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('ends in a conflict instead of a server error', async () => {
+    const user = await fixtures.createUser()
+    vi.spyOn(db, '$transaction').mockRejectedValue(
+      Object.assign(new Error('write conflict'), { code: 'P2034' }),
+    )
+
+    await expect(
+      repository.grant(user.id, EntitlementSource.MANUAL, { referenceId: `${prefix}-collision` }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    await expect(repository.claimPlayOrder(user.id, `${prefix}-collision`)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    })
   })
 })
 
