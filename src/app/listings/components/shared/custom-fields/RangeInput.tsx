@@ -19,7 +19,6 @@ interface Props extends Pick<
   unit: string
 }
 
-/** A number between two limits, set with a slider or typed. */
 export function RangeInput(props: Props) {
   const { label, value, onChange, onBlur, min, max, decimals, unit, ...inputProps } = props
 

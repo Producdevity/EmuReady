@@ -1,7 +1,4 @@
-/**
- * The performance rank most reports give. A tie goes to the worse rank (the higher number), so a
- * verdict never promises more than the reports do. The app's `verdictRank` follows the same rule.
- */
+// A tie goes to the worse rank (the higher number), so a verdict never promises more than the reports do.
 export function verdictRank(countsByRank: ReadonlyMap<number, number>): number | null {
   let verdict: number | null = null
   let verdictCount = 0

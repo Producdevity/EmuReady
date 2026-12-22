@@ -1,45 +1,37 @@
 import { ms } from '@/utils/time'
 
-// Polling intervals in milliseconds
 export const POLLING_INTERVALS = {
   SHORT: ms.minutes(1),
   LONG: ms.minutes(5),
   EXTRA_LONG: ms.minutes(10),
 } as const
 
-// Batch sizes for cursor-based iteration
 export const BATCH_SIZES = {
   CURSOR_DEFAULT: 500,
 } as const
 
-// React Query stale time presets
 export const STALE_TIMES = {
   USER_ACTION: ms.seconds(30),
 } as const
 
-// Pagination limits
 export const PAGINATION = {
   DEFAULT_LIMIT: 20,
   MAX_LIMIT: 100,
   ADMIN_TABLE_LIMIT: 20,
   LARGE_BATCH_SIZE: 50,
-  // Public page limits
   PUBLIC_DEFAULT_LIMIT: 10,
   PUBLIC_MAX_LIMIT: 100,
 } as const
 
-// Page size options for public listings pages
 export const PAGE_SIZE_OPTIONS = [10, 25, 50] as const
 export type PageSizeOption = (typeof PAGE_SIZE_OPTIONS)[number]
 
-// Async entity lookup pagination for dropdowns and filter selectors
 export const LOOKUP_PAGINATION = {
   DEFAULT_LIMIT: 50,
   MAX_LIMIT: 1000,
   AUTOCOMPLETE_LIMIT: 20,
 } as const
 
-// Cache durations in milliseconds
 export const CACHE_DURATIONS = {
   VERY_SHORT: ms.seconds(10),
   SHORT: ms.minutes(1),
@@ -52,13 +44,9 @@ export const CACHE_DURATIONS = {
   STATIC_GC: ms.days(2),
 } as const
 
-// Game submission limits
-// Users can only add this many more games than they have listings (listings + pc-listings)
-// This encourages users to contribute compatibility reports rather than just adding games
-// AUTHOR role and above are exempt from this limit
+// A user can add this many more games than they have reports (handheld and PC), to encourage
+// compatibility reports over game submissions. AUTHOR and above are exempt.
 export const GAME_SUBMISSION_LIMITS = {
-  // Buffer: how many more games a user can add compared to their total listings
-  // e.g., with buffer=5: user with 3 listings can have up to 8 games
   BUFFER: 5,
 } as const
 
@@ -69,21 +57,17 @@ export const API_KEY_LIMITS = {
   USAGE_SERIES_LIMIT: 30,
 } as const
 
-// UI constants
 export const UI_CONSTANTS = {
   MODAL_MAX_HEIGHT: '90vh',
   TOAST_DURATION: ms.seconds(5),
   DEBOUNCE_DELAY: 300,
-  ANIMATION_DURATION: 200,
 } as const
 
-// Home page display limits
 export const HOME_PAGE_LIMITS = {
   TRENDING_DEVICES: 6,
   TOP_CONTRIBUTORS: 3,
 } as const
 
-// Character limits
 export const CHAR_LIMITS = {
   GAME_TITLE: 100,
   COMMENT: 2000,

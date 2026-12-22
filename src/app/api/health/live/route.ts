@@ -1,10 +1,6 @@
 import { connection, NextResponse } from 'next/server'
 
 /**
- * Liveness probe — confirms the process is up and serving HTTP. Performs no
- * dependency I/O (no database query) so it stays fast and independent of
- * downstream health. Use this for container/orchestrator liveness gates; use
- * /api/health/ready for a dependency-aware readiness check.
  * @openapi
  * /api/health/live:
  *   get:

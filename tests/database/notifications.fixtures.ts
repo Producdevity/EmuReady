@@ -165,9 +165,7 @@ export async function createPcReport(author: User) {
 }
 
 export async function drain() {
-  while ((await worker.runOnce()) > 0) {
-    // Keep claiming until the queue is empty.
-  }
+  while ((await worker.runOnce()) > 0) {}
 }
 
 export async function vote(

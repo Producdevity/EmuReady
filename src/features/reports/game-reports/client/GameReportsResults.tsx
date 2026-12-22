@@ -46,7 +46,6 @@ interface Props {
   children: ReactNode
 }
 
-/** Filters, sort, result count, states and pagination around one type's report table. */
 export function GameReportsResults(props: Props) {
   const lastPage = props.query.data?.pagination.pages ?? 0
   const page = props.page

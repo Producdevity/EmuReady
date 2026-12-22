@@ -21,8 +21,6 @@ export function createGameMetadata(data: Partial<GameMetadata>): GameMetadata {
   return GameMetadataSchema.parse(data)
 }
 
-// Helper to extract tgdbGameId with backward compatibility
-// Priority: tgdbGameId field first, then metadata.tgdbId as fallback
 export function getTgdbGameId(game: {
   tgdbGameId?: number | null
   metadata?: unknown

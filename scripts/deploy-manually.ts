@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * Manual deployment script for Vercel with excellent DX
+ * Manual deployment script for Vercel.
  * Run: tsx scripts/deploy-manually.ts --target={production|staging|preview|development}
  */
 
@@ -10,7 +10,6 @@ import * as path from 'path'
 import * as readline from 'readline'
 import { parseArgs } from 'util'
 
-// ANSI color codes for nice terminal output
 const colors = {
   reset: '\x1b[0m',
   bright: '\x1b[1m',
@@ -24,7 +23,6 @@ const colors = {
   white: '\x1b[37m',
 }
 
-// Unicode symbols for better visual feedback
 const symbols = {
   success: '✅',
   error: '❌',
@@ -40,7 +38,6 @@ const symbols = {
   dot: '•',
 }
 
-// Type definitions
 type Target = 'production' | 'staging' | 'preview' | 'development'
 
 const urlMap: Record<Target, string | null> = {
@@ -57,7 +54,6 @@ const targetColors: Record<Target, string> = {
   development: colors.green,
 }
 
-// Utility functions
 function print(message: string, color: string = colors.white) {
   console.log(`${color}${message}${colors.reset}`)
 }
@@ -88,13 +84,11 @@ function printStep(step: number, total: number, message: string) {
   print(`\n[${step}/${total}] ${message}`, colors.bright + colors.blue)
 }
 
-// Create readline interface for user input
 const rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout,
 })
 
-// Promisify question for async/await
 function question(prompt: string): Promise<string> {
   return new Promise((resolve) => {
     // Ensure stdin is resumed for readline to work
@@ -103,24 +97,19 @@ function question(prompt: string): Promise<string> {
   })
 }
 
-// Interactive select list with arrow navigation
 async function selectFromList(prompt: string, options: Target[]): Promise<Target> {
   return new Promise((resolve) => {
     let selectedIndex = 0
 
-    // Hide cursor
     process.stdout.write('\x1B[?25l')
 
     function render() {
-      // Clear previous render
       process.stdout.write('\x1B[2J\x1B[H')
 
-      // Print header
       console.log()
       print(prompt, colors.bright + colors.white)
       console.log()
 
-      // Print options with radio buttons
       options.forEach((option, index) => {
         const color = targetColors[option]
         const isSelected = index === selectedIndex
@@ -139,16 +128,13 @@ async function selectFromList(prompt: string, options: Target[]): Promise<Target
       print('Use arrow keys to navigate, Enter to select, Ctrl+C to cancel', colors.dim)
     }
 
-    // Initial render
     render()
 
-    // Setup keyboard input
     process.stdin.setRawMode(true)
     process.stdin.resume()
     process.stdin.setEncoding('utf8')
 
     const keyHandler = (key: string) => {
-      // Handle Ctrl+C
       if (key === '\u0003') {
         cleanup()
         console.log()
@@ -156,23 +142,18 @@ async function selectFromList(prompt: string, options: Target[]): Promise<Target
         process.exit(0)
       }
 
-      // Handle arrow keys
       if (key === '\u001B\u005B\u0041') {
-        // Up arrow
         selectedIndex = selectedIndex > 0 ? selectedIndex - 1 : options.length - 1
         render()
       } else if (key === '\u001B\u005B\u0042') {
-        // Down arrow
         selectedIndex = selectedIndex < options.length - 1 ? selectedIndex + 1 : 0
         render()
       } else if (key === '\r' || key === '\n') {
-        // Enter
         cleanup()
         console.log()
         resolve(options[selectedIndex])
       }
 
-      // Handle number keys for quick selection
       const num = parseInt(key)
       if (!isNaN(num) && num >= 1 && num <= options.length) {
         selectedIndex = num - 1
@@ -181,7 +162,7 @@ async function selectFromList(prompt: string, options: Target[]): Promise<Target
           cleanup()
           console.log()
           resolve(options[selectedIndex])
-        }, 150) // Brief delay to show selection
+        }, 150)
       }
     }
 
@@ -189,7 +170,6 @@ async function selectFromList(prompt: string, options: Target[]): Promise<Target
       process.stdin.removeListener('data', keyHandler)
       process.stdin.setRawMode(false)
       process.stdin.pause()
-      // Show cursor
       process.stdout.write('\x1B[?25h')
     }
 
@@ -197,7 +177,6 @@ async function selectFromList(prompt: string, options: Target[]): Promise<Target
   })
 }
 
-// Confirm action with default option
 async function confirm(prompt: string, defaultValue: boolean = false): Promise<boolean> {
   const defaultText = defaultValue ? 'Y/n' : 'y/N'
   const answer = await question(`${colors.yellow}${prompt} (${defaultText}): ${colors.reset}`)
@@ -206,7 +185,6 @@ async function confirm(prompt: string, defaultValue: boolean = false): Promise<b
   return answer.toLowerCase() === 'y' || answer.toLowerCase() === 'yes'
 }
 
-// Execute command with spinner simulation
 function executeCommand(command: string, description: string): boolean {
   try {
     process.stdout.write(`${colors.cyan}${symbols.gear} ${description}...${colors.reset}`)
@@ -216,12 +194,10 @@ function executeCommand(command: string, description: string): boolean {
       encoding: 'utf-8',
     })
 
-    // Clear the line and show success
     process.stdout.write('\r\x1b[K')
     printSuccess(description)
     return true
   } catch (error) {
-    // Clear the line and show error
     process.stdout.write('\r\x1b[K')
     printError(`${description} failed`)
 
@@ -238,7 +214,6 @@ function executeCommand(command: string, description: string): boolean {
   }
 }
 
-// Execute command with live output
 function executeCommandWithOutput(command: string, description: string): boolean {
   try {
     printInfo(description)
@@ -258,11 +233,9 @@ function executeCommandWithOutput(command: string, description: string): boolean
   }
 }
 
-// Main deployment function
 async function deploy() {
   printHeader('Vercel Manual Deployment Tool')
 
-  // Parse command line arguments
   let target: Target | undefined
 
   try {
@@ -283,7 +256,6 @@ async function deploy() {
     // Ignore parsing errors, will prompt user
   }
 
-  // Step 1: Select target environment
   printStep(1, 6, 'Select deployment target')
 
   if (!target) {
@@ -303,7 +275,6 @@ async function deploy() {
     targetColors[target] + colors.bright,
   )
 
-  // Step 2: Check if project is linked
   printStep(2, 6, 'Check Vercel project link')
 
   const vercelDir = path.join(process.cwd(), '.vercel')
@@ -326,13 +297,11 @@ async function deploy() {
     printSuccess('Project is already linked to Vercel')
   }
 
-  // Step 3: Check and pull environment variables
   printStep(3, 6, 'Check environment variables')
 
   const envFile = `.env.${target}.local`
   const vercelEnvFile = `.vercel/.env.${target}.local`
 
-  // Check both root and .vercel directory for env files
   if (!fs.existsSync(envFile) && !fs.existsSync(vercelEnvFile)) {
     printWarning(`Environment file not found in root or .vercel directory`)
 
@@ -361,7 +330,6 @@ async function deploy() {
     printSuccess(`Environment file ${foundFile} exists`)
   }
 
-  // Step 4: Clean and Build the project
   printStep(4, 6, 'Clean and Build project')
 
   // Clean .next directory to avoid upload warning
@@ -378,7 +346,6 @@ async function deploy() {
     process.exit(1)
   }
 
-  // Step 5: Confirm deployment
   printStep(5, 6, 'Deployment confirmation')
 
   if (target === 'production') {
@@ -419,7 +386,6 @@ async function deploy() {
     }
   }
 
-  // Step 6: Deploy
   printStep(6, 6, 'Deploy to Vercel')
 
   printInfo(`${symbols.package} Deploying to ${target}...`)
@@ -435,7 +401,6 @@ async function deploy() {
     process.exit(1)
   }
 
-  // Success message
   console.log()
   print('═'.repeat(50), colors.green + colors.bright)
   printSuccess(`${symbols.rocket} Deployment successful!`)
@@ -453,7 +418,6 @@ async function deploy() {
   printSuccess('All done! Happy deploying! 🎉')
 }
 
-// Main execution
 async function main() {
   try {
     await deploy()
@@ -467,12 +431,10 @@ async function main() {
   }
 }
 
-// Handle Ctrl+C gracefully
 process.on('SIGINT', () => {
   console.log()
   printWarning('Deployment cancelled by user')
   process.exit(0)
 })
 
-// Run the script
 void main()

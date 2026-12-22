@@ -15,7 +15,6 @@ export function needsSearch<TOption extends SelectOption>(source: OptionSource<T
   return !Array.isArray(source) && Boolean(source.minSearchLength)
 }
 
-/** Joins two lists and keeps the first option for every ID. */
 export function mergeOptions<TOption extends SelectOption>(
   first: TOption[],
   second: TOption[],

@@ -34,7 +34,7 @@ interface TriggerProps extends ComponentProps<'button'> {
   onOpenWithKey: (typed: string) => void
 }
 
-/** The closed field. Radix passes the remaining button props through `asChild`. */
+/** Radix passes the remaining button props through `asChild`. */
 export function PickerTrigger(props: TriggerProps) {
   const { text, leftIcon, canClear, onOpenWithKey, placeholder, className, ...buttonProps } = props
 

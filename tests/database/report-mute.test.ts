@@ -57,9 +57,7 @@ function mutes(user: User) {
 
 async function notify(record: (tx: Prisma.TransactionClient) => Promise<void>) {
   await db.$transaction(record)
-  while ((await worker.runOnce()) > 0) {
-    // Keep claiming until the queue is empty.
-  }
+  while ((await worker.runOnce()) > 0) {}
   expect(
     await db.notificationEvent.count({ where: { status: { not: NotificationEventStatus.DONE } } }),
   ).toBe(0)
