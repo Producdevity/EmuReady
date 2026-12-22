@@ -14,7 +14,6 @@ declare global {
   var reportRetentionTimer: ReturnType<typeof setInterval> | undefined
 }
 
-/** Erases reports whose retention has passed. Returns how many were erased. */
 export async function eraseExpiredReports(
   repository: ReportDeleteRepository,
   now: Date,

@@ -26,20 +26,15 @@ function createWebServerEnv(): { [key: string]: string } {
   return env
 }
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
 export default defineConfig({
   testDir: './tests',
   testIgnore: ['**/.agents/**'],
-  /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI when test.only is left on. */
   forbidOnly: !!process.env.CI,
   /* 1 retry catches timing-sensitive tests without hiding consistent issues */
   retries: 1,
   workers: 1,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'list',
   timeout: 60 * 1000,
 
@@ -58,7 +53,6 @@ export default defineConfig({
     video: isCI ? 'on-first-retry' : 'retain-on-failure',
   },
 
-  /* Configure projects for major browsers */
   projects: [
     // Auth setup - run this first to create auth states
     {
@@ -85,7 +79,6 @@ export default defineConfig({
     },
   ],
 
-  /* Let Playwright handle starting the server */
   webServer:
     process.env.PW_BASE_URL || process.env.PWTEST_SKIP_WEBSERVER
       ? undefined

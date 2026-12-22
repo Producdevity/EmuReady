@@ -16,7 +16,6 @@ interface OwnReportRecord extends ReportPosition {
   downvoteCount: number
 }
 
-/** The signed-in author's reports as the app reads them. */
 class OwnReportsService {
   constructor(
     private readonly repository: Pick<

@@ -57,7 +57,6 @@ export function SelectorField(props: Props) {
   )
 }
 
-/** Connects the field inside a `SelectorField` to its label and error. */
 export function getSelectorFieldProps(field: Pick<Props, 'id' | 'label' | 'errorMessage'>) {
   return {
     id: field.id,

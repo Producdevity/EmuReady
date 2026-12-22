@@ -10,7 +10,6 @@ import type {
   PcGameReportsPageSchema,
 } from '../shared/game-reports.schemas'
 
-/** A game's reports as the app reads them. */
 export class GameReportsService {
   constructor(private readonly lists: Pick<ReportListService, 'handheldCards' | 'pcCards'>) {}
 

@@ -38,7 +38,6 @@ const SORTS = {
 
 export type GameReportListServiceFactory = (prisma: PrismaClient) => GameReportListService
 
-/** A game's reports as the website's game page shows them. */
 export class GameReportListService {
   constructor(
     private readonly lists: ReportLists,

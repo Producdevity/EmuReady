@@ -20,7 +20,6 @@ interface Props extends Pick<
   CustomFieldTypeProps<FieldValues>,
   'fieldDef' | 'fieldName' | 'errorMessage'
 > {
-  /** For fields that show their label next to the control. */
   hideLabel?: boolean
   children: ReactNode
 }
@@ -52,7 +51,6 @@ export function getCustomFieldLabel(
   return fieldDef.isRequired ? `${fieldDef.label} *` : fieldDef.label
 }
 
-/** Connects the control inside a `CustomFieldLayout` to its label and error. */
 export function getCustomFieldControlProps(
   props: Pick<CustomFieldTypeProps<FieldValues>, 'fieldDef' | 'fieldName' | 'errorMessage'>,
 ) {

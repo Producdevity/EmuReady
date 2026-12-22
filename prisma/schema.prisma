@@ -94,7 +94,6 @@ model User {
   notifyOnNewListings        Boolean                           @default(true) // TODO: remove after confirming data migration to UserSettings
   showNsfw                   Boolean                           @default(false) // TODO: remove after confirming data migration to UserSettings
   lastUsedDeviceId           String? // Track the last used device TODO: remove after confirming data migration to UserSettings
-  // Relations
   settings                   UserSettings?
   comments                   Comment[]
   listings                   Listing[]
@@ -122,15 +121,12 @@ model User {
   notificationEventsActed    NotificationEvent[]               @relation("NotificationEventActor")
   notificationActs           NotificationActor[]
   trustActionLogs            TrustActionLog[]
-  // Verified developer relations
   verifiedDeveloperFor       VerifiedDeveloper[]               @relation("UserVerifiedDeveloper")
   verifiedDeveloperBy        VerifiedDeveloper[]               @relation("VerifiedBy")
   developerVerifications     ListingDeveloperVerification[]
   pcDeveloperVerifications   PcListingDeveloperVerification[]
-  // Permission system relations
   assignedRolePermissions    RolePermission[]
   permissionActionLogs       PermissionActionLog[]
-  // Report and ban system relations
   reportsSubmitted           ListingReport[]                   @relation("UserReports")
   reportsReviewed            ListingReport[]                   @relation("ReportsReviewed")
   pcReportsSubmitted         PcListingReport[]                 @relation("UserPcReports")
@@ -138,27 +134,21 @@ model User {
   userBans                   UserBan[]                         @relation("UserBans")
   bansCreated                UserBan[]                         @relation("BansCreated")
   bansLifted                 UserBan[]                         @relation("BansLifted")
-  // Audit log back-relations
   auditLogsAsActor           AuditLog[]                        @relation("AuditActor")
   auditLogsAsTarget          AuditLog[]                        @relation("AuditTargetUser")
-  // Badge system relations
   userBadges                 UserBadge[]
   badgesCreated              Badge[]                           @relation("BadgesCreatedBy")
   badgeAssignments           UserBadge[]                       @relation("BadgeAssignments")
-  // API access relations
   apiKeys                    ApiKey[]
-  // Android distribution relations
   entitlements               Entitlement[]
   downloads                  Download[]
   externalAccounts           ExternalAccount[]
-  // Social relations
   following                  UserFollow[]                      @relation("UserFollowing")
   followers                  UserFollow[]                      @relation("UserFollowers")
   sentRelationships          UserRelationship[]                @relation("RelationshipSender")
   receivedRelationships      UserRelationship[]                @relation("RelationshipReceiver")
   blocksCreated              UserBlock[]                       @relation("UserBlocksCreated")
   blocksReceived             UserBlock[]                       @relation("UserBlocksReceived")
-  // Bookmark and game follow relations
   listingBookmarks           ListingBookmark[]
   pcListingBookmarks         PcListingBookmark[]
   gameFollows                GameFollow[]
@@ -167,13 +157,11 @@ model User {
 model UserSettings {
   id                   String  @id @default(uuid())
   userId               String  @unique
-  // Content preferences
   defaultToUserDevices Boolean @default(false)
   defaultToUserSocs    Boolean @default(false)
   notifyOnNewListings  Boolean @default(true)
   showNsfw             Boolean @default(false)
   lastUsedDeviceId     String?
-  // Privacy
   profilePublic        Boolean @default(true)
   showActivityInFeed   Boolean @default(true)
   showVotingActivity   Boolean @default(true)
@@ -325,8 +313,8 @@ model Game {
   normalizedTitle String? // Lowercase, accent-stripped version of title for search
   systemId        String
   imageUrl        String? // Fallback image URL
-  boxartUrl       String? // boxart image URL
-  bannerUrl       String? // banner image URL
+  boxartUrl       String?
+  bannerUrl       String?
   tgdbGameId      Int? // TheGamesDB game ID for reliable duplicate detection
   metadata        Json? // External provider IDs: { tgdbId?: number, rawgId?: number, igdbId?: number, steamAppId?: string }. Note: JSON fields not indexed - batch queries filter by title first, then by metadata in application layer
   isErotic        Boolean        @default(false)
@@ -378,10 +366,9 @@ model CustomFieldDefinition {
   type            CustomFieldType
   options         Json? // For SELECT type: [{ value: "v1", label: "Version 1" }, { value: "v2", label: "Version 2" }]
   defaultValue    Json? // Default value for the field (boolean: true/false, select: option value, text: string)
-  placeholder     String? // Placeholder text for TEXT fields
-  // Range-specific fields
-  rangeMin        Float? // Minimum value for RANGE type
-  rangeMax        Float? // Maximum value for RANGE type
+  placeholder     String?
+  rangeMin        Float?
+  rangeMax        Float?
   rangeUnit       String? // Unit for RANGE type (e.g., "%", "GB", "MB")
   rangeDecimals   Int? // Number of decimal places for RANGE type (0 for integers, 1 for one decimal)
   isRequired      Boolean                     @default(false)
@@ -417,14 +404,12 @@ model CustomFieldTemplateField {
   type          CustomFieldType
   options       Json? // For SELECT type: [{ value: "v1", label: "Version 1" }, { value: "v2", label: "Version 2" }]
   defaultValue  Json? // Default value for the field (boolean: true/false, select: option value, text: string)
-  placeholder   String? // Placeholder text for TEXT fields
-  // Range-specific fields
-  rangeMin      Float? // Minimum value for RANGE type
-  rangeMax      Float? // Maximum value for RANGE type
+  placeholder   String?
+  rangeMin      Float?
+  rangeMax      Float?
   rangeUnit     String? // Unit for RANGE type (e.g., "%", "GB", "MB")
   rangeDecimals Int? // Number of decimal places for RANGE type (0 for integers, 1 for one decimal)
   isRequired    Boolean             @default(false)
-  // Category suggestion
   categoryName  String? // Suggested category name when applying template
   categoryOrder Int                 @default(0) // Suggested order within category
   displayOrder  Int                 @default(0)
@@ -441,8 +426,8 @@ model Emulator {
   name                   String                  @unique
   logo                   String? // Logo filename (e.g., "aethersx2.png")
   description            String? // Markdown description/notes
-  repositoryUrl          String? // Repository/source code URL
-  officialUrl            String? // Official website URL
+  repositoryUrl          String?
+  officialUrl            String?
   androidGithubRepoUrl   String? // GitHub repo for Android APK releases
   listings               Listing[]
   pcListings             PcListing[]
@@ -919,8 +904,8 @@ model Permission {
   id          String              @id @default(uuid())
   key         String              @unique // Unique identifier like "approve_listings"
   label       String // Display name like "Approve Listings"
-  description String? // Detailed explanation of what this permission does
-  category    PermissionCategory? // Category for organizing permissions
+  description String?
+  category    PermissionCategory?
   isSystem    Boolean             @default(false) // System permissions that cannot be deleted
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
@@ -1347,8 +1332,8 @@ model Badge {
   id          String   @id @default(uuid())
   name        String   @unique
   description String?
-  color       String   @default("#3B82F6") // Default blue color
-  icon        String? // Icon name or path
+  color       String   @default("#3B82F6")
+  icon        String?
   isActive    Boolean  @default(true)
   createdBy   String?
   createdAt   DateTime @default(now())

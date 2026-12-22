@@ -88,7 +88,6 @@ async function main() {
   const size = statSync(args.file).size
   const sha256 = await sha256File(args.file)
 
-  // Upload APK
   await s3.send(
     new PutObjectCommand({
       Bucket: bucket,
@@ -101,7 +100,6 @@ async function main() {
 
   const apkUrl = `${publicBase}/${key}`
 
-  // Upload latest.json
   const latest = {
     channel: args.channel,
     versionCode: args.versionCode,

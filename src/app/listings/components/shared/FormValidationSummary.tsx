@@ -23,7 +23,6 @@ export function FormValidationSummary<TFieldValues extends FieldValues = FieldVa
 
   if (!hasErrors) return null
 
-  // Collect all error messages
   type ErrorEntry = { path: string[]; message: string }
 
   function formatFieldKey(key: string): string {

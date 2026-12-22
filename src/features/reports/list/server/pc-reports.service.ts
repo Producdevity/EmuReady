@@ -7,7 +7,6 @@ import type {
   MobilePcReportsPageSchema,
 } from '../shared/pc-reports.schemas'
 
-/** PC Reports as the app reads them. */
 export class PcReportsService {
   constructor(private readonly lists: Pick<ReportListService, 'pcPageWithNotes'>) {}
 

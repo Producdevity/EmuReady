@@ -68,7 +68,6 @@ export enum IGDBGameCategory {
   UPDATE = 14,
 }
 
-// Theme IDs that indicate adult/NSFW content
 export const IGDB_ADULT_THEME_IDS = [42] // 42 is the "Erotic" theme in IGDB
 
 export enum IGDBPlatformCategory {

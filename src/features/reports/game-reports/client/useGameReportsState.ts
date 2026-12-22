@@ -29,7 +29,6 @@ const SortParamSchema = GameReportSortSchema.catch('newest')
 const IdsParamSchema = z.array(z.uuid()).catch([])
 const OsParamSchema = z.array(z.enum(PcOs)).catch([])
 
-/** The report type, filters, sort and page of a game page, kept in the address so they can be shared. */
 export function useGameReportsState() {
   const { params, changeParams } = useUrlParams()
 

@@ -19,7 +19,6 @@ interface Props {
   canEdit: boolean
 }
 
-/** Every approved Handheld and PC Report of a game, with filters, sort and pages. */
 export function GameReports(props: Props) {
   const sectionRef = useRef<HTMLElement>(null)
   const state = useGameReportsState()

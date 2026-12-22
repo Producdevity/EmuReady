@@ -36,7 +36,6 @@ interface Props<T extends string> extends Pick<
   ref?: Ref<HTMLInputElement>
 }
 
-/** One choice from two to four short options that are all visible. */
 export function SegmentedControl<T extends string>(props: Props<T>) {
   const name = useId()
   const size = props.size ?? 'md'
