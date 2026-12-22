@@ -571,7 +571,7 @@ export const GetPcPresetsSchema = z.object({
 export const CreatePcPresetSchema = z.object({
   name: z.string().min(1).max(50),
   cpuId: z.uuid(),
-  gpuId: z.uuid(),
+  gpuId: z.uuid().nullish(),
   memorySize: z.number().int().min(1).max(256),
   os: z.enum(PcOs),
   osVersion: z.string().min(1),
@@ -581,7 +581,7 @@ export const UpdatePcPresetSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1).max(50).optional(),
   cpuId: z.uuid().optional(),
-  gpuId: z.uuid().optional(),
+  gpuId: z.uuid().nullish(),
   memorySize: z.number().int().min(1).max(256).optional(),
   os: z.enum(PcOs).optional(),
   osVersion: z.string().min(1).optional(),

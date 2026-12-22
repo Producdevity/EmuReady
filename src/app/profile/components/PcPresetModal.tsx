@@ -48,7 +48,7 @@ function PcPresetModal(props: Props) {
       const presetData = {
         name,
         cpuId,
-        gpuId,
+        gpuId: gpuId || null,
         memorySize: memorySizeNum,
         os,
         osVersion,
@@ -123,7 +123,7 @@ function PcPresetModal(props: Props) {
             onChange={(value) => setGpuId(value ?? '')}
             options={gpuOptions}
             selectedOption={props.preset?.gpu && toGpuOption(props.preset.gpu)}
-            placeholder="Select a GPU..."
+            placeholder="Integrated graphics"
             searchPlaceholder="Search GPUs..."
           />
         </div>

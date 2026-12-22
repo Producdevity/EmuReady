@@ -204,7 +204,8 @@ export const UpdatePcListingUserSchema = z.object({
 export const CreatePcPresetSchema = z.object({
   name: z.string().min(1).max(50),
   cpuId: z.uuid(),
-  gpuId: z.uuid().optional(), // Optional for integrated graphics
+  /** No GPU means integrated graphics. */
+  gpuId: z.uuid().nullish(),
   memorySize: z.number().int().positive().min(1).max(256),
   os: z.enum(PcOs),
   osVersion: z.string().min(1),
@@ -214,7 +215,8 @@ export const UpdatePcPresetSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1).max(50),
   cpuId: z.uuid(),
-  gpuId: z.uuid().optional(), // Optional for integrated graphics
+  /** Null clears the GPU, leaving it out keeps it. */
+  gpuId: z.uuid().nullish(),
   memorySize: z.number().int().positive().min(1).max(256),
   os: z.enum(PcOs),
   osVersion: z.string().min(1),
