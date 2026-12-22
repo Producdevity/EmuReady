@@ -1,4 +1,5 @@
 import {
+  cursorPage,
   handheldReportOrderBy,
   pcReportOrderBy,
   type ReportPosition,
@@ -52,12 +53,6 @@ function viewerFilters({ showNsfw, ...viewer }: ListViewer) {
 
 function pageQuery({ skip, take }: ResolvedPagination) {
   return { skip, take }
-}
-
-/** Expects one record more than `limit`, which shows whether another page follows. */
-function cursorPage<Report extends ReportPosition>(records: Report[], limit: number) {
-  const items = records.slice(0, limit)
-  return { items, next: records.length > limit ? (items.at(-1) ?? null) : null }
 }
 
 export class ReportListService {

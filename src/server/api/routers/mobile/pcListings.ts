@@ -23,6 +23,11 @@ import {
   GetGameReportsPageSchema,
   PcGameReportsPageSchema,
 } from '@/features/reports/game-reports/shared/game-reports.schemas'
+import { createOwnReportsService } from '@/features/reports/history/server/own-reports.service'
+import {
+  GetOwnReportsSchema,
+  OwnPcReportsPageSchema,
+} from '@/features/reports/history/shared/history.schemas'
 import {
   GetMobilePcReportsSchema,
   MobilePcReportCommentChangeSchema,
@@ -80,6 +85,15 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     .query(({ ctx, input }) =>
       mobileGameReports(ctx.prisma).pcPage(input, reportViewer(ctx.session)),
     ),
+
+  /**
+   * Get a page of the signed-in user's own PC reports in every status, newest first. Pass the returned
+   * nextCursor to read the next page.
+   */
+  mine: mobileProtectedProcedure
+    .input(GetOwnReportsSchema)
+    .output(OwnPcReportsPageSchema)
+    .query(({ ctx, input }) => createOwnReportsService(ctx.prisma).pc(ctx.session.user.id, input)),
 
   /**
    * Vote on a PC report. Repeating the current vote removes it.
