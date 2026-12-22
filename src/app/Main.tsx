@@ -61,7 +61,7 @@ function renderCrash(props: FallbackProps) {
     <ErrorFallback
       error={props.error}
       resetErrorBoundary={props.resetErrorBoundary}
-      message="This page stopped working. Trying again usually fixes it."
+      message="Something went wrong on this page. Please try again."
     />
   )
 }

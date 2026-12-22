@@ -38,7 +38,7 @@ export function AdminReportEditPage<TReport>(props: Props<TReport>) {
         message={
           isNotFound
             ? `The ${noun} you are trying to edit was not found or is no longer available.`
-            : `The ${noun} data could not be loaded. Please try again.`
+            : `Couldn't load the ${noun} data. Please try again.`
         }
         onRetry={() => void props.query.refetch()}
       />

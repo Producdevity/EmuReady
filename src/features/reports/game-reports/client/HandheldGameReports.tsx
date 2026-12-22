@@ -173,8 +173,8 @@ export function HandheldGameReports(props: Props) {
         myDevices.ids.length === 0 && (
           <div className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-blue-800 dark:bg-blue-900/20">
             <p className="text-blue-900 dark:text-blue-100">
-              None of your saved devices has a Handheld Report for this game yet. Tested it on one
-              of them? Your report would be the first.
+              There are no Handheld Reports for this game on your saved devices yet. Have you tried
+              it on one of them?
             </p>
             <Button asChild variant="primary" size="sm">
               <Link href={addHref}>Add a Handheld Report</Link>

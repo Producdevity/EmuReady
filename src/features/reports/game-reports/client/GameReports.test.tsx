@@ -194,7 +194,7 @@ describe('GameReports', () => {
     })
 
     expect(
-      await screen.findByText(/None of your saved devices has a Handheld Report/),
+      await screen.findByText(/There are no Handheld Reports for this game on your saved devices/),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /My devices/ })).not.toBeInTheDocument()
   })

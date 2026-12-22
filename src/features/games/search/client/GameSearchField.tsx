@@ -100,7 +100,7 @@ export function GameSearchField(props: Props) {
   }
 
   function getStatus() {
-    if (search.isError) return 'Search is not working right now. Please try again.'
+    if (search.isError) return "Search isn't working right now. Please try again."
     if (games.length > 0) return null
     return isSearching ? 'Searching...' : `No games found for "${term}"`
   }

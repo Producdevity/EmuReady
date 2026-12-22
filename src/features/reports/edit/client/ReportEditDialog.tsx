@@ -28,7 +28,7 @@ export function ReportEditDialog(props: Props) {
         <ReportEditNotice access={props.access} />
         {props.loadError ? (
           <p role="alert" className="py-8 text-center text-red-600 dark:text-red-400">
-            This report could not be loaded: {props.loadError}
+            Couldn&apos;t load this report: {props.loadError}
           </p>
         ) : (
           <fieldset disabled={props.isSaving} className="min-w-0">

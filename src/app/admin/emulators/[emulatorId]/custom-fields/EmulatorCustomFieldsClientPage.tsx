@@ -112,7 +112,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
     return (
       <FeedbackCard
         title="Failed to load emulator"
-        description="The emulator data could not be loaded. Please try again later."
+        description="Couldn't load the emulator data. Please try again later."
         actions={backToEmulatorsAction}
       />
     )
@@ -122,7 +122,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
     return (
       <FeedbackCard
         title="Failed to load custom fields"
-        description="The custom fields could not be loaded. Please try again later."
+        description="Couldn't load the custom fields. Please try again later."
         actions={backToEmulatorsAction}
       />
     )
@@ -132,7 +132,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
     return (
       <FeedbackCard
         title="Failed to load custom field categories"
-        description="The custom field categories could not be loaded. Please try again later."
+        description="Couldn't load the custom field categories. Please try again later."
         actions={backToEmulatorsAction}
       />
     )

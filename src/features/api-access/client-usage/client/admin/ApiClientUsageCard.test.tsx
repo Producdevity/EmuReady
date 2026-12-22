@@ -107,7 +107,7 @@ describe('ApiClientUsageCard', () => {
   it('says so when the totals could not load', () => {
     mocks.clients.mockReturnValue({ isError: true })
     render(<ApiClientUsageCard />)
-    expect(screen.getByText('API usage could not load.')).toBeVisible()
+    expect(screen.getByText("Couldn't load the API usage.")).toBeVisible()
   })
 
   it('dims the rows of the previous selection until the new ones arrive', () => {
