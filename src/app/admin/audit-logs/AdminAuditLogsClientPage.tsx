@@ -197,26 +197,38 @@ function AdminAuditLogsClientPage() {
             hideLabel
             options={ACTION_OPTIONS}
             value={selectedAction}
-            onChange={setSelectedAction}
+            onChange={(action) => {
+              setSelectedAction(action)
+              table.setPage(1)
+            }}
           />
           <Select
             label="Entity"
             hideLabel
             options={ENTITY_OPTIONS}
             value={selectedEntity}
-            onChange={setSelectedEntity}
+            onChange={(entity) => {
+              setSelectedEntity(entity)
+              table.setPage(1)
+            }}
           />
           <Input
             type="date"
             aria-label="From date"
             value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
+            onChange={(event) => {
+              setDateFrom(event.target.value)
+              table.setPage(1)
+            }}
           />
           <Input
             type="date"
             aria-label="To date"
             value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
+            onChange={(event) => {
+              setDateTo(event.target.value)
+              table.setPage(1)
+            }}
           />
         </div>
       </AdminSearchFilters>
