@@ -11,7 +11,6 @@ const SETTINGS_FIELDS = {
   defaultToUserDevices: true,
   defaultToUserSocs: true,
   showNsfw: true,
-  lastUsedDeviceId: true,
   profilePublic: true,
   showActivityInFeed: true,
   showVotingActivity: true,
@@ -316,7 +315,6 @@ export class UserPreferencesRepository extends BaseRepository {
       defaultToUserDevices: boolean
       defaultToUserSocs: boolean
       showNsfw: boolean
-      lastUsedDeviceId: string | null
       profilePublic: boolean
       showActivityInFeed: boolean
       showVotingActivity: boolean
@@ -332,7 +330,6 @@ export class UserPreferencesRepository extends BaseRepository {
       defaultToUserDevices: settings?.defaultToUserDevices ?? false,
       defaultToUserSocs: settings?.defaultToUserSocs ?? false,
       showNsfw: settings?.showNsfw ?? false,
-      lastUsedDeviceId: settings?.lastUsedDeviceId ?? null,
       profilePublic: settings?.profilePublic ?? true,
       showActivityInFeed: settings?.showActivityInFeed ?? true,
       showVotingActivity: settings?.showVotingActivity ?? true,
