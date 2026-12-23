@@ -55,6 +55,13 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
       - name: Check release target and database compatibility
         if: inputs.deploy
         env:
@@ -64,19 +71,12 @@ jobs:
           PUBLISH_IMAGE: ${{ inputs.publish }}
         run: |
           test "$PUBLISH_IMAGE" = true
-          python3 scripts/container_deploy.py --preflight
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
+          node scripts/container-deploy.ts --preflight
 
       - name: Validate public build configuration
         env:
           PUBLIC_BUILD_ENV: ${{ vars.CONTAINER_PUBLIC_BUILD_ENV }}
-        run: python3 scripts/container_build_config.py
+        run: node scripts/container-build-config.ts
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -134,4 +134,4 @@ jobs:
           COOLIFY_APPLICATION_UUID: ${{ vars.COOLIFY_APPLICATION_UUID }}
           CONTAINER_APPROVED_SCHEMA_DIGEST: ${{ vars.CONTAINER_APPROVED_SCHEMA_DIGEST }}
           RELEASE_IMAGE: ${{ steps.publish.outputs.image }}
-        run: python3 scripts/container_deploy.py --image "$RELEASE_IMAGE"
+        run: node scripts/container-deploy.ts --image "$RELEASE_IMAGE"
