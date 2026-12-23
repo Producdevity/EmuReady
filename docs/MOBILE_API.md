@@ -34,7 +34,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 2. **getDeviceCompatibility**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/catalog.getDeviceCompatibility`
 - **Description**: Get device compatibility scores by system Returns aggregated compatibility scores (0-100) for each system tested on a device. Scores are calculated from: - Performance ratings from authors - Community votes (Wilson score) - Developer verifications Results are cached for 15 minutes to reduce server load.
 - **Tags**: catalog
@@ -153,14 +153,14 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 19. **verdicts**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/games.verdicts`
 - **Description**: Verdict per game from approved reports: on the device, else on its SoC (Handheld), on the CPU (PC), or across all hardware
 - **Tags**: games
 
 
 #### 20. **matchTitles**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/games.matchTitles`
 - **Description**: Games that may be behind each of many titles, such as the names of a user's files. The caller decides which one it is. Send it with POST.
 - **Tags**: games
@@ -230,7 +230,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 30. **batchBySteamAppIds**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/games.batchBySteamAppIds`
 - **Description**: Batch lookup games by Steam App IDs Optimized for large batches (up to 1000 Steam App IDs) Returns games with their listings filtered by emulator if specified Results cached for 15 minutes to optimize repeated queries
 - **Tags**: games
@@ -300,14 +300,14 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 40. **get**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/listings.get`
 - **Description**: get - listings
 - **Tags**: listings
 
 
 #### 41. **getListings**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/listings.getListings`
 - **Description**: Use 'get' instead - kept for backwards compatibility with Eden
 - **Tags**: listings
@@ -363,7 +363,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 49. **get**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/pcListings.get`
 - **Description**: Get approved PC reports, newest first, with optional filters.
 - **Tags**: pcListings
@@ -447,7 +447,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 61. **getBulkFollowStatuses**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/social.getBulkFollowStatuses`
 - **Description**: getBulkFollowStatuses - social
 - **Tags**: social
@@ -496,7 +496,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 68. **getGameImages**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/tgdb.getGameImages`
 - **Description**: Get game images by game IDs
 - **Tags**: tgdb
@@ -667,7 +667,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Authentication**: Bearer token required
 
 #### 17. **getUserCommentVotes**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/listings.getUserCommentVotes`
 - **Description**: getUserCommentVotes - listings
 - **Tags**: listings
