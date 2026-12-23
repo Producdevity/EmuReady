@@ -26,9 +26,6 @@ test-results.log
 # production
 /build
 
-# python
-__pycache__/
-
 # misc
 .DS_Store
 *.pem

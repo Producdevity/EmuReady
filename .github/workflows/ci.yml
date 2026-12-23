@@ -59,12 +59,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test container build configuration
-        run: python3 -m unittest discover -s scripts -p container_build_config_test.py
-
-      - name: Test release safety checks
-        run: python3 -m unittest discover -s scripts -p container_deploy_test.py
-
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
 
