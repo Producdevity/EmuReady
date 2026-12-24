@@ -16,8 +16,8 @@ setup and pull requests for everyone.
 - `pnpm types` runs `prisma generate --sql`, which needs `DATABASE_URL` (copy `.env.local` into
   a fresh worktree).
 - Branch from `staging` and target `staging`. Releases merge `staging` into `master`.
-- Do not run `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm run deploy`, migrations, seeds or
-  data scripts unless the user asks.
+- Do not run `pnpm dev`, `pnpm build`, `pnpm start`, migrations, seeds or data scripts unless
+  the user asks.
 - Never deploy, commit or push unless the user asks for that exact action. Fixing a PR,
   addressing review comments or checking CI does not imply permission to commit or push.
 
