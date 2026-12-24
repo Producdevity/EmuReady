@@ -1,0 +1,162 @@
+'use client'
+
+import { keepPreviousData } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { SortSelect } from '@/components/ui'
+import { useAddress } from '@/features/reports/browse/client/address/useAddress'
+import { BrowseLayout } from '@/features/reports/browse/client/BrowseLayout'
+import { countText } from '@/features/reports/browse/client/filters/filter-text'
+import { useFilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
+import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
+import { useReportFilters } from '@/features/reports/browse/client/filters/useReportFilters'
+import { useFilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
+import { NoResults } from '@/features/reports/browse/client/results/NoResults'
+import { ResultPages } from '@/features/reports/browse/client/results/ResultPages'
+import { ResultsArea } from '@/features/reports/browse/client/results/ResultsArea'
+import { TitleSkeleton } from '@/features/reports/browse/client/results/TitleSkeleton'
+import { writeFilters } from '@/features/reports/browse/shared/address/filter-address'
+import {
+  type GameListAddress,
+  readGameList,
+  writeGameList,
+} from '@/features/reports/browse/shared/address/list-address'
+import { hidesGamesWithoutReports } from '@/features/reports/browse/shared/filter-edits'
+import {
+  type GameSort,
+  GAMES_PER_PAGE,
+} from '@/features/reports/browse/shared/report-browse.schemas'
+import { useSearchTracking } from '@/hooks/useSearchTracking'
+import { api } from '@/lib/api'
+import { AddGameLink } from './AddGameLink'
+import { GameCard } from './GameCard'
+import { GameGrid } from './GameGrid'
+import { GameScopeSwitches } from './GameScopeSwitches'
+import { GameSkeletons } from './GameSkeletons'
+
+const SORT_OPTIONS: { value: GameSort; label: string }[] = [
+  { value: 'reports', label: 'Most reports' },
+  { value: 'rating', label: 'Best rating' },
+  { value: 'title', label: 'Title' },
+]
+
+const COVERS_IN_FIRST_ROW = 6
+
+export function GamesPage() {
+  const panels = useFilterPanels()
+  const address = useAddress(panels.overlay)
+  const type = address.params.get('type') === 'pc' ? 'pc' : 'handheld'
+  const list = readGameList(address.params)
+  const controls = useReportFilters({
+    address,
+    type,
+    searchTitles: true,
+    onTypeChange: (filters) =>
+      address.change((params) => {
+        writeFilters(params, filters)
+        params.delete('page')
+        if (filters.type === 'pc') params.set('type', 'pc')
+        else params.delete('type')
+      }),
+  })
+  const summary = useFilterSummary(controls)
+  const ratingLabels = useRatingLabels()
+  const gamesQuery = api.reportBrowse.games.useQuery(
+    {
+      filters: controls.applied,
+      ...list,
+      scope: hidesGamesWithoutReports(controls.applied) ? 'withReports' : list.scope,
+      limit: GAMES_PER_PAGE,
+    },
+    { enabled: controls.isReady, placeholderData: keepPreviousData },
+  )
+  const trackSearch = useSearchTracking('games')
+  const { search } = controls.written
+  useEffect(() => trackSearch(search), [search, trackSearch])
+
+  const games = gamesQuery.data?.games
+  const pagination = gamesQuery.data?.pagination
+
+  function changeList(change: Partial<GameListAddress>) {
+    address.change((params) => writeGameList(params, { ...list, page: 1, ...change }))
+  }
+
+  function clear() {
+    controls.clear((params) => writeGameList(params, { ...list, page: 1, scope: 'withReports' }))
+  }
+
+  return (
+    <BrowseLayout
+      controls={controls}
+      summary={summary}
+      panels={panels}
+      searchLabel="Search in these games"
+      title={getTitle()}
+      showLabel={pagination ? `Show ${countText('game', pagination.total)}` : 'Show games'}
+      onClear={clear}
+      filterSwitches={
+        <GameScopeSwitches
+          filters={controls.filters}
+          scope={list.scope}
+          onChange={(scope) => changeList({ scope })}
+        />
+      }
+      wideControls={
+        <SortSelect
+          hasPrefix
+          options={SORT_OPTIONS}
+          value={list.sort}
+          onChange={(sort) => changeList({ sort })}
+        />
+      }
+      phoneControls={
+        <SortSelect
+          options={SORT_OPTIONS}
+          value={list.sort}
+          onChange={(sort) => changeList({ sort })}
+        />
+      }
+    >
+      <ResultsArea
+        query={gamesQuery}
+        subject="Games"
+        hasData={games !== undefined}
+        skeleton={<GameSkeletons isNarrow={panels.panel !== null} />}
+      >
+        {games?.length === 0 ? (
+          <NoResults controls={controls} onClear={clear} />
+        ) : (
+          <GameGrid isNarrow={panels.panel !== null}>
+            {games?.map((game, index) => (
+              <li key={game.id}>
+                <GameCard
+                  game={game}
+                  ratingLabels={ratingLabels}
+                  preload={index < COVERS_IN_FIRST_ROW}
+                />
+              </li>
+            ))}
+          </GameGrid>
+        )}
+        {pagination && (
+          <ResultPages
+            page={pagination.page}
+            pages={pagination.pages}
+            total={pagination.total}
+            itemsPerPage={pagination.limit}
+            noun="game"
+            onPageChange={(page) => {
+              changeList({ page })
+              window.scrollTo({ top: 0 })
+            }}
+          />
+        )}
+        <AddGameLink />
+      </ResultsArea>
+    </BrowseLayout>
+  )
+
+  function getTitle() {
+    if (pagination) return countText('game', pagination.total)
+    return gamesQuery.isError ? 'Games' : <TitleSkeleton noun="games" />
+  }
+}

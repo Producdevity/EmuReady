@@ -2,126 +2,144 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ListingsPage } from '@/app/listings/ListingsPage'
-import { PcListingsPage } from '@/app/pc-listings/PcListingsPage'
-import {
-  GetHandheldReportsSchema,
-  GetPcReportsSchema,
-} from '@/features/reports/list/shared/report-list-query.schemas'
+import { BrowseReportsInputSchema } from '@/features/reports/browse/shared/report-browse.schemas'
 import { createApiWrapper } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
-import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, PcOs, Role } from '@orm'
+import { PcOs } from '@orm'
+import { ReportsPage } from './ReportsPage'
 
 const push = vi.hoisted(() => vi.fn())
 
 vi.mock('next/navigation', async () => ({
   ...(await import('@/test/navigation')),
-  useRouter: () => ({ push, replace: vi.fn() }),
+  useRouter: () => ({ push }),
 }))
 vi.mock('@clerk/nextjs', () => ({
-  useUser: () => ({ user: { id: 'clerk-user' }, isSignedIn: true }),
+  useUser: () => ({ user: { id: 'clerk-user' }, isSignedIn: true, isLoaded: true }),
 }))
 
-const reportId = '00000000-0000-4000-a000-000000000001'
-const emulatorId = '00000000-0000-4000-a000-000000000002'
-const deviceId = '00000000-0000-4000-a000-000000000003'
-const authorId = '00000000-0000-4000-a000-000000000004'
-const brand = { name: 'Brand' }
+const id = (number: number) => `00000000-0000-4000-a000-00000000000${number}`
+const brand = { id: id(9), name: 'Brand' }
+const emptyRatings = [0, 0, 0, 0, 0, 0, 0, 0]
 
-function listedReport() {
-  return {
-    id: reportId,
-    status: ApprovalStatus.APPROVED,
-    createdAt: new Date('2026-12-01T10:00:00Z'),
-    successRate: 0.75,
-    userVote: true,
-    isVerifiedDeveloper: false,
-    developerVerifications: [],
-    totalVotes: 4,
-    game: { title: 'Test Game', system: { name: 'Nintendo Switch', key: null } },
-    emulator: { name: 'Eden', logo: null },
-    performance: { rank: 1, label: 'Perfect', description: null },
-    author: { id: authorId, name: 'Report Author' },
-  }
+const report = {
+  id: id(1),
+  createdAt: new Date('2026-12-01T10:00:00Z'),
+  game: {
+    id: id(5),
+    title: 'Test Game',
+    imageUrl: null,
+    boxartUrl: null,
+    bannerUrl: null,
+    system: { id: id(6), name: 'Nintendo Switch', key: null },
+  },
+  emulator: { id: id(2), name: 'Eden', logo: null },
+  emulatorVersion: '0.4.1',
+  performance: { id: 1, rank: 1, label: 'Perfect', description: null },
+  author: { id: id(4), name: 'Report Author', isBanned: false },
+  upVotes: 3,
+  totalVotes: 4,
+  userVote: true,
+  isVerifiedDeveloper: false,
 }
 
 const kinds = [
   {
-    kind: 'Handheld',
-    title: 'Handheld Reports',
-    page: ListingsPage,
-    listPath: 'listings.get',
-    listKey: 'listings',
-    schema: GetHandheldReportsSchema,
-    report: { ...listedReport(), device: { brand, modelName: 'Odin 2' } },
-    hardware: ['Brand Odin 2'],
-    hardwareQuery: new URLSearchParams({ deviceIds: JSON.stringify([deviceId]) }),
-    hardwareInput: { deviceIds: [deviceId] },
-    clearedHardwareInput: { deviceIds: undefined },
-    reportHref: `/listings/${reportId}`,
-    editHref: `/admin/listings/${reportId}/edit`,
+    type: 'handheld' as const,
+    title: '1 Handheld Report',
+    report: {
+      ...report,
+      device: { id: id(3), modelName: 'Odin 2', brand, soc: { id: id(7), name: 'Snapdragon' } },
+    },
+    hardware: ['Brand Odin 2', 'Snapdragon'],
+    hardwareQuery: `deviceIds=${id(3)}`,
+    hardwareInput: { deviceIds: [id(3)] },
+    noHardware: { deviceIds: [] },
+    reportHref: `/listings/${id(1)}`,
+    otherTab: /^PC/,
+    otherHref: `/pc-listings?emulatorIds=${id(2)}`,
   },
   {
-    kind: 'PC',
-    title: 'PC Reports',
-    page: PcListingsPage,
-    listPath: 'pcListings.get',
-    listKey: 'pcListings',
-    schema: GetPcReportsSchema,
+    type: 'pc' as const,
+    title: '1 PC Report',
     report: {
-      ...listedReport(),
-      cpu: { brand, modelName: 'Ryzen 7' },
+      ...report,
+      cpu: { id: id(3), modelName: 'Ryzen 7', brand },
       gpu: null,
       memorySize: 32,
       os: PcOs.LINUX,
+      osVersion: 'Bazzite',
     },
-    hardware: ['Brand Ryzen 7', 'Integrated Graphics', '32GB'],
-    hardwareQuery: new URLSearchParams({
-      os: JSON.stringify([PcOs.LINUX, 'AMIGA']),
-      minMemory: '16',
-    }),
-    hardwareInput: { osFilter: [PcOs.LINUX], memoryMin: 16 },
-    clearedHardwareInput: { osFilter: [], memoryMin: undefined },
-    reportHref: `/pc-listings/${reportId}`,
-    editHref: `/admin/pc-listings/${reportId}/edit`,
+    hardware: ['Integrated Graphics', 'Brand Ryzen 7'],
+    hardwareQuery: `os=${PcOs.LINUX},AMIGA&minMemory=16`,
+    hardwareInput: { os: [PcOs.LINUX], minMemory: 16 },
+    noHardware: { os: [], minMemory: null },
+    reportHref: `/pc-listings/${id(1)}`,
+    otherTab: /^Handheld/,
+    otherHref: `/listings?emulatorIds=${id(2)}`,
   },
 ]
 
-describe.each(kinds)('$kind report list', (kind) => {
+describe.each(kinds)('$type report list', (kind) => {
   const list = vi.fn<(input: unknown) => unknown>()
-  let permissions: string[] = []
 
   beforeEach(() => {
-    window.history.replaceState(null, '', '/reports')
+    window.localStorage.clear()
+    window.sessionStorage.clear()
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      Object.assign(new EventTarget(), {
+        matches: true,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      }),
+    )
     push.mockReset()
-    permissions = [PERMISSIONS.EDIT_ANY_LISTING]
-    list.mockReset().mockReturnValue({
-      [kind.listKey]: [kind.report],
-      pagination: { total: 1, pages: 1, page: 1, limit: 10 },
-    })
+    list.mockReset().mockReturnValue(answer([kind.report]))
   })
 
-  function openPage(...queries: URLSearchParams[]) {
-    const search = new URLSearchParams(queries.flatMap((query) => [...query])).toString()
-    window.history.replaceState(null, '', search ? `/reports?${search}` : '/reports')
+  function answer(reports: unknown[], total = reports.length) {
+    return {
+      type: kind.type,
+      reports,
+      pagination: {
+        total,
+        pages: Math.ceil(total / 25),
+        page: 1,
+        offset: 0,
+        limit: 25,
+        hasNextPage: total > 25,
+        hasPreviousPage: false,
+      },
+    }
+  }
+
+  function openPage(query = '') {
+    window.history.replaceState(null, '', `/reports${query && `?${query}`}`)
     const ApiWrapper = createApiWrapper({
-      [kind.listPath]: list,
-      'users.me': () => ({ role: Role.USER, permissions }),
-      'userPreferences.get': () => ({
-        defaultToUserDevices: false,
-        defaultToUserSocs: false,
-        devicePreferences: [],
-        socPreferences: [],
+      'reportBrowse.reports': list,
+      'reportBrowse.summary': () => ({
+        ratings: [1, 0, 0, 0, 0, 0, 0, 0],
+        otherType: emptyRatings,
+        sameChip: null,
       }),
-      'systems.get': () => [],
-      'emulators.get': () => ({ emulators: [{ id: emulatorId, name: 'Eden', logo: null }] }),
+      'reportBrowse.optionTotals': () => ({ options: {}, memorySizes: [8, 16, 32] }),
+      'reportBrowse.selected': () => ({
+        options: {
+          emulatorIds: [{ id: id(2), name: 'Eden', detail: null }],
+          deviceIds: [{ id: id(3), name: 'Brand Odin 2', detail: 'Snapdragon' }],
+        },
+        settings: [],
+      }),
+      'reportBrowse.filterChanges': () => [{ change: 'emulatorIds', reportCount: 12 }],
       'performanceScales.get': () => [],
-      'devices.getByIds': () => [{ id: deviceId, brand, modelName: 'Odin 2', soc: null }],
+      'pcListings.presets.get': () => [],
+      'userPreferences.get': () => ({ devicePreferences: [], socPreferences: [] }),
       'bookmarks.getBulkStatuses': () => ({ statuses: {} }),
     })
-    const Page = kind.page
-    render(<Page />, {
+    render(<ReportsPage type={kind.type} />, {
       wrapper: (props: PropsWithChildren) => (
         <ApiWrapper>
           <UrlProvider>{props.children}</UrlProvider>
@@ -131,109 +149,133 @@ describe.each(kinds)('$kind report list', (kind) => {
   }
 
   function lastInput() {
-    return kind.schema.parse(list.mock.lastCall?.[0])
+    return BrowseReportsInputSchema.parse(list.mock.lastCall?.[0])
   }
 
-  it('shows the hardware, the author, the viewer vote and the report links', async () => {
-    openPage()
-    const row = (await screen.findByText('Test Game')).closest('tr')
+  async function findRow() {
+    const link = await screen.findByRole('link', { name: 'Test Game' })
+    const row = link.closest('tr')
     if (!row) throw new Error('The report row is missing')
+    return row
+  }
 
+  it('shows the hardware, the author, the votes and a link to the report', async () => {
+    openPage()
+    const row = await findRow()
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(kind.title)
     for (const text of kind.hardware) expect(within(row).getByText(text)).toBeInTheDocument()
     expect(within(row).getByRole('link', { name: 'Report Author' })).toHaveAttribute(
       'href',
-      `/users/${authorId}`,
+      `/users/${id(4)}`,
     )
-    expect(within(row).getByText('You confirmed this report')).toBeInTheDocument()
-    expect(within(row).getByRole('link', { name: 'View Compatibility Report' })).toHaveAttribute(
+    expect(within(row).getByText('3 of 4')).toBeInTheDocument()
+    expect(within(row).getByText('You voted helpful')).toBeInTheDocument()
+    expect(within(row).getByRole('link', { name: 'Test Game' })).toHaveAttribute(
       'href',
       kind.reportHref,
     )
-    expect(
-      await within(row).findByRole('link', { name: 'Edit Compatibility Report' }),
-    ).toHaveAttribute('href', kind.editHref)
-  })
-
-  it('offers Edit only to users who may edit any report', async () => {
-    permissions = []
-    openPage()
-    const row = (await screen.findByText('Test Game')).closest('tr')
-    if (!row) throw new Error('The report row is missing')
-
-    expect(await screen.findAllByRole('button', { name: 'My Reports' })).not.toHaveLength(0)
-    expect(within(row).getByRole('link', { name: 'View Compatibility Report' })).toBeInTheDocument()
-    expect(within(row).queryByRole('link', { name: 'Edit Compatibility Report' })).toBeNull()
-  })
-
-  it('opens the report when its row is clicked', async () => {
-    const user = userEvent.setup()
-    openPage()
-
-    await user.click(await screen.findByText('Perfect'))
-
-    expect(push).toHaveBeenCalledExactlyOnceWith(kind.reportHref)
   })
 
   it('queries the filters in the address and drops unknown values', async () => {
-    openPage(
-      new URLSearchParams({
-        emulatorIds: JSON.stringify([emulatorId]),
-        sortField: 'notAField',
-        sortDirection: 'sideways',
-      }),
-      kind.hardwareQuery,
-    )
-    await screen.findByText('Test Game')
+    openPage(`emulatorIds=${id(2)}&${kind.hardwareQuery}&sort=notASort&page=2.5`)
+    await findRow()
 
-    expect(lastInput()).toMatchObject({ emulatorIds: [emulatorId], ...kind.hardwareInput })
-    expect(lastInput().sortField ?? null).toBeNull()
-    expect(lastInput().sortDirection ?? null).toBeNull()
-  })
-
-  it('clears the shared and hardware filters at once', async () => {
-    const user = userEvent.setup()
-    openPage(new URLSearchParams({ emulatorIds: JSON.stringify([emulatorId]) }), kind.hardwareQuery)
-    await screen.findByText('Test Game')
-
-    await user.click(screen.getByRole('button', { name: 'Clear All' }))
-
-    await waitFor(() => expect(window.location.search).toBe(''))
-    await waitFor(() =>
-      expect(lastInput()).toMatchObject({ emulatorIds: [], ...kind.clearedHardwareInput }),
-    )
-  })
-
-  it('clears every filter from the phone filter sheet', async () => {
-    const user = userEvent.setup()
-    openPage(new URLSearchParams({ emulatorIds: JSON.stringify([emulatorId]) }), kind.hardwareQuery)
-    await screen.findByText('Test Game')
-
-    await user.click(screen.getByRole('button', { name: 'Open Filters' }))
-    const sheet = await screen.findByRole('dialog')
-    await user.click(within(sheet).getByRole('button', { name: 'Clear All' }))
-
-    await waitFor(() => expect(window.location.search).toBe(''))
-    await waitFor(() =>
-      expect(lastInput()).toMatchObject({ emulatorIds: [], ...kind.clearedHardwareInput }),
-    )
-  })
-
-  it('says so when no report matches', async () => {
-    list.mockReturnValue({
-      [kind.listKey]: [],
-      pagination: { total: 0, pages: 0, page: 1, limit: 10 },
+    expect(lastInput()).toMatchObject({
+      filters: { emulatorIds: [id(2)], ...kind.hardwareInput },
+      sort: 'date',
+      sortDirection: 'desc',
     })
-    openPage()
-
-    expect(await screen.findByText('No reports found matching the criteria.')).toBeInTheDocument()
   })
 
-  it('says so when the reports cannot be loaded', async () => {
-    list.mockImplementation(() => {
+  it('clears every filter at once', async () => {
+    const user = userEvent.setup()
+    openPage(`emulatorIds=${id(2)}&${kind.hardwareQuery}`)
+    await findRow()
+
+    const heading = screen.getByRole('heading', { level: 1 }).parentElement
+    if (!heading) throw new Error('The page heading is missing')
+    const [clearButton] = within(heading).getAllByRole('button', { name: 'Clear all' })
+    await user.click(clearButton)
+
+    await waitFor(() =>
+      expect(lastInput().filters).toMatchObject({ emulatorIds: [], ...kind.noHardware }),
+    )
+    await waitFor(() => expect(window.location.search).not.toContain(id(2)))
+  })
+
+  it('keeps the emulator when the other type is opened', async () => {
+    const user = userEvent.setup()
+    openPage(`emulatorIds=${id(2)}&${kind.hardwareQuery}`)
+    await findRow()
+
+    await user.click(screen.getByRole('tab', { name: kind.otherTab }))
+
+    expect(push).toHaveBeenCalledExactlyOnceWith(kind.otherHref)
+  })
+
+  it('sorts by a column and turns the order around', async () => {
+    const user = userEvent.setup()
+    openPage()
+    await findRow()
+
+    await user.click(screen.getByRole('button', { name: 'Game' }))
+    await waitFor(() => expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'asc' }))
+    expect(screen.getByRole('columnheader', { name: 'Game' })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Game' }))
+    await waitFor(() => expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'desc' }))
+  })
+
+  it('shows at most eight columns and remembers them', async () => {
+    const user = userEvent.setup()
+    openPage()
+    await findRow()
+
+    await user.click(screen.getByRole('button', { name: 'Columns' }))
+    const menu = await screen.findByRole('dialog', { name: 'Columns' })
+    await user.click(within(menu).getByRole('checkbox', { name: 'System' }))
+
+    expect(within(menu).getByText('Columns, 8 of 8')).toBeInTheDocument()
+    expect(within(menu).getByRole('checkbox', { name: 'Save' })).toBeDisabled()
+    expect(screen.getByRole('columnheader', { name: 'System', hidden: true })).toBeInTheDocument()
+  })
+
+  it('opens another page', async () => {
+    const user = userEvent.setup()
+    list.mockReturnValue(answer([kind.report], 60))
+    openPage()
+    await findRow()
+    expect(screen.getByText('1 to 25 of 60')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Go to page 3' }))
+
+    await waitFor(() => expect(lastInput().page).toBe(3))
+    expect(window.location.search).toContain('page=3')
+  })
+
+  it('offers what finds reports when none match', async () => {
+    const user = userEvent.setup()
+    list.mockReturnValue(answer([]))
+    openPage(`emulatorIds=${id(2)}`)
+
+    await user.click(await screen.findByRole('button', { name: /12 reports/ }))
+
+    await waitFor(() => expect(lastInput().filters.emulatorIds).toEqual([]))
+  })
+
+  it('says so when the reports cannot be loaded, and loads them again', async () => {
+    const user = userEvent.setup()
+    list.mockImplementationOnce(() => {
       throw new Error('Database unavailable')
     })
     openPage()
 
-    expect(await screen.findByText(`Failed to load ${kind.title}.`)).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    expect(await findRow()).toBeInTheDocument()
   })
 })

@@ -1,6 +1,9 @@
 import { type Metadata } from 'next'
+import { Suspense } from 'react'
+import { BrowseSkeleton } from '@/features/reports/browse/client/BrowseSkeleton'
+import { GameSkeletons } from '@/features/reports/browse/client/games/GameSkeletons'
+import { GamesPage } from '@/features/reports/browse/client/games/GamesPage'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import GamesPage from './GamesPage'
 
 export const metadata: Metadata = generatePageMetadata(
   'Games',
@@ -9,5 +12,15 @@ export const metadata: Metadata = generatePageMetadata(
 )
 
 export default function Page() {
-  return <GamesPage />
+  return (
+    <Suspense
+      fallback={
+        <BrowseSkeleton title="Games">
+          <GameSkeletons isNarrow={false} />
+        </BrowseSkeleton>
+      }
+    >
+      <GamesPage />
+    </Suspense>
+  )
 }
