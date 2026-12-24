@@ -5,11 +5,10 @@ improvements to the site and the mobile API.
 
 ## Understand what you submit
 
-Be ready to explain every line you add or remove, and why, in your own words. AI assistants are
-fine to use: review what they write as you would anyone else's code, and say in the pull
-request that you used one, not in the commit message (a commit hook refuses AI credits). If you
-can't explain a change yet, open an issue or a draft pull request and ask; that is a good way
-to start.
+Be ready to explain every line you add or remove, and why, in your own words. AI assistants
+are fine to use: review what they write as you would anyone else's code, and say in the pull
+request that you used one. If you can't explain a change yet, open an issue or a draft pull
+request and ask; that is a good way to start.
 
 ## Issues
 
