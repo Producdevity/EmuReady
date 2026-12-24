@@ -1,5 +1,6 @@
 import { ApprovalTrustRepository } from '@/features/reports/approval/server/approval-trust.repository'
 import { ApprovalTrustService } from '@/features/reports/approval/server/approval-trust.service'
+import { createReportBrowsing } from '@/features/reports/browse/server/report-browsing'
 import { createReportCommentService } from '@/features/reports/comments/server/report-comment.service'
 import { createReportConfigService } from '@/features/reports/config/server/report-config.service'
 import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
@@ -23,6 +24,10 @@ import { ApprovalStatus, type Prisma, type PrismaClient } from '@orm/client'
 
 export function reportLists(prisma: PrismaClient) {
   return createReportListService(prisma, createUserBlockService(prisma))
+}
+
+export function reportBrowsing(prisma: PrismaClient) {
+  return createReportBrowsing(prisma, reportLists(prisma))
 }
 
 export function gameReportLists(prisma: PrismaClient) {

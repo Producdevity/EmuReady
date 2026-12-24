@@ -1,0 +1,44 @@
+import { RATING_COUNT } from '@/data/ratings'
+import { type RatingCounts } from '@/features/reports/browse/shared/report-browse.schemas'
+import { type ReportGroup } from './report-counts.repository'
+
+type RankLookup = ReadonlyMap<number, number>
+
+export function noRatings(): RatingCounts {
+  return Array.from({ length: RATING_COUNT }, () => 0)
+}
+
+function add(ratings: RatingCounts, rank: number | undefined, count: number) {
+  if (rank !== undefined && rank >= 1 && rank <= RATING_COUNT) ratings[rank - 1] += count
+}
+
+export function sumRatings(groups: readonly ReportGroup<unknown>[], ranks: RankLookup) {
+  const ratings = noRatings()
+  for (const group of groups) add(ratings, ranks.get(group.performanceId), group.count)
+  return ratings
+}
+
+/** Adds the groups up per option; a group whose option is undefined is left out. */
+export function ratingsPerOption<Key, Option>(
+  groups: readonly ReportGroup<Key>[],
+  ranks: RankLookup,
+  optionOf: (key: Key) => Option | undefined,
+): Map<Option, RatingCounts> {
+  const perOption = new Map<Option, RatingCounts>()
+  for (const group of groups) {
+    const option = optionOf(group.key)
+    if (option === undefined) continue
+    const ratings = perOption.get(option) ?? noRatings()
+    add(ratings, ranks.get(group.performanceId), group.count)
+    perOption.set(option, ratings)
+  }
+  return perOption
+}
+
+export function subtractRatings(from: RatingCounts, ratings: RatingCounts): RatingCounts {
+  return from.map((count, index) => Math.max(0, count - (ratings[index] ?? 0)))
+}
+
+export function totalOf(ratings: RatingCounts): number {
+  return ratings.reduce((total, count) => total + count, 0)
+}

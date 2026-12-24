@@ -1,10 +1,10 @@
 import { type z } from 'zod'
+import { verdictRank } from '@/features/reports/server/verdict-rank'
 import { ResourceError } from '@/lib/errors'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { reportVerdictCache, reportVerdictCacheKey } from '@/server/utils/cache/instances'
 import { type VerdictTally } from './persistence/report-verdict.prisma'
 import { ReportVerdictRepository } from './report-verdict.repository'
-import { verdictRank } from './verdict-rank'
 import type {
   BestEmulator,
   GetReportVerdictsSchema,

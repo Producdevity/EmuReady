@@ -176,12 +176,12 @@ export class ReportListService {
     return this.repository.catalogCounts()
   }
 
-  private async handheldWhere(filters: HandheldListFilters, viewer: ListViewer) {
+  async handheldWhere(filters: HandheldListFilters, viewer: ListViewer) {
     const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
     return handheldReportListWhere({ ...filters, ...viewerFilters(viewer) }, hiddenUserIds)
   }
 
-  private async pcWhere(filters: PcListFilters, viewer: ListViewer) {
+  async pcWhere(filters: PcListFilters, viewer: ListViewer) {
     const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
     return pcReportListWhere({ ...filters, ...viewerFilters(viewer) }, hiddenUserIds)
   }

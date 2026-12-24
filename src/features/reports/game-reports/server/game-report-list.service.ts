@@ -1,6 +1,5 @@
 import { type z } from 'zod'
 import {
-  INTEGRATED_GRAPHICS_ID,
   type GameHandheldReportsPageSchema,
   type GamePcReportsPageSchema,
   type GameReportFacets,
@@ -15,6 +14,7 @@ import {
   type ReportListService,
 } from '@/features/reports/server/report-list.service'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
+import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/shared/pc-graphics'
 import { brandedName } from '@/utils/hardware-label'
 import { ApprovalStatus, Prisma, type PrismaClient } from '@orm/client'
 import { type GameReportFacetsRepository } from './game-report-facets.repository'
