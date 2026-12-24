@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
+import { calculateWilsonScore } from '@/utils/wilson-score'
 import { ApprovalStatus, type Prisma, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -126,6 +127,7 @@ describe.each(lists)('$kind Reports of a game in the app', ({ hardware, create, 
       notes: 'Runs at full speed',
       upVotes: 4,
       downVotes: 1,
+      successRate: calculateWilsonScore(4, 1),
       emulator: { name: expect.any(String) },
       performance: { label: expect.any(String), rank: 1 },
       ...hardware,

@@ -157,6 +157,27 @@ describe('a web profile', () => {
       expect(profile.voteSummary).toEqual(received)
     }
   })
+
+  it('leaves void votes and deleted reports out of the votes on their reports', async () => {
+    const { owner, own } = await createOwner()
+    const deleted = await createReports(owner)
+    const voter = await fixtures.createUser()
+    await voteOnHandheld(voter, deleted.handheldId)
+    await voteOnPc(voter, deleted.pcId)
+    await db.listing.update({
+      where: { id: deleted.handheldId },
+      data: { deletedAt: new Date() },
+    })
+    await db.pcListing.update({ where: { id: deleted.pcId }, data: { deletedAt: new Date() } })
+    await db.pcListingVote.updateMany({
+      where: { pcListingId: own.pcId },
+      data: { nullifiedAt: new Date() },
+    })
+
+    const profile = await callerFor(null).getUserById({ userId: owner.id })
+
+    expect(profile.voteSummary).toEqual({ total: 2, upvotes: 2, downvotes: 0 })
+  })
 })
 
 describe('blocks and bans on a web profile', () => {

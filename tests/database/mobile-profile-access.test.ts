@@ -103,6 +103,19 @@ describe('a profile with its reports in the app', () => {
     }
   })
 
+  it('carries the trust level and the votes on each report', async () => {
+    const { owner, approved } = await createOwner()
+    await db.user.update({ where: { id: owner.id }, data: { trustScore: 250 } })
+    await db.listing.update({ where: { id: approved.handheld }, data: { voteCount: 3 } })
+    await db.pcListing.update({ where: { id: approved.pc }, data: { voteCount: 2 } })
+
+    const profile = await reportsProfile(null, owner)
+
+    expect(profile.trustLevel).toBe('Trusted')
+    expect(profile.listings.items).toMatchObject([{ voteCount: 3, _count: { votes: 3 } }])
+    expect(profile.pcListings.items).toMatchObject([{ voteCount: 2, _count: { votes: 2 } }])
+  })
+
   it('shows owners their pending reports too, also when their profile is private', async () => {
     const { owner, approved, pending } = await createOwner({ settings: { profilePublic: false } })
 
@@ -246,22 +259,28 @@ describe('blocks in the app', () => {
     expect(await openPc?.()).toMatchObject({ id: approved.pc })
   })
 
-  it('leaves blocked users out of the community feed in both directions', async () => {
+  it('leaves blocked users out of the community feed in both directions, but not from a moderator they blocked', async () => {
     const viewer = await fixtures.createUser()
+    const moderator = await fixtures.createUser({ role: Role.MODERATOR })
     const shown = await createOwner()
     const blockedByViewer = await createOwner()
     const blockedViewer = await createOwner()
     await block(viewer, blockedByViewer.owner)
     await block(blockedViewer.owner, viewer)
+    await block(blockedViewer.owner, moderator)
 
-    const feed = await mobileSocialRouter
-      .createCaller(contextFor(viewer))
-      .getActivityFeed({ scope: 'community', page: 1, limit: 50 })
-    const authorIds = feed.items.map((item) => item.data.author?.id)
+    const authorsShownTo = async (reader: User) => {
+      const feed = await mobileSocialRouter
+        .createCaller(contextFor(reader))
+        .getActivityFeed({ scope: 'community', page: 1, limit: 50 })
+      return feed.items.map((item) => item.data.author?.id)
+    }
+    const authorIds = await authorsShownTo(viewer)
 
     expect(authorIds).toContain(shown.owner.id)
     expect(authorIds).not.toContain(blockedByViewer.owner.id)
     expect(authorIds).not.toContain(blockedViewer.owner.id)
+    expect(await authorsShownTo(moderator)).toContain(blockedViewer.owner.id)
   })
 })
 
