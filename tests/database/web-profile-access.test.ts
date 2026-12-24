@@ -210,6 +210,28 @@ describe('blocks and bans on a web profile', () => {
     const asModerator = await callerFor(moderator).getUserById({ userId: owner.id })
     expect(asModerator.isBanned).toBe(banned)
   })
+
+  it('shows the profile again once the ban ends, without anyone lifting it', async () => {
+    const { owner } = await createOwner()
+    await db.userBan.create({
+      data: { userId: owner.id, reason: 'Spam', expiresAt: hoursFromNow(1) },
+    })
+    const viewer = callerFor(await fixtures.createUser())
+    const moderator = callerFor(await fixtures.createUser({ role: Role.MODERATOR }))
+
+    await expect(viewer.getUserById({ userId: owner.id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect((await moderator.getUserById({ userId: owner.id })).isBanned).toBe(true)
+
+    vi.useFakeTimers({ toFake: ['Date'], now: hoursFromNow(2) })
+    try {
+      expect((await viewer.getUserById({ userId: owner.id })).listings.items).toHaveLength(1)
+      expect((await moderator.getUserById({ userId: owner.id })).isBanned).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('the own web profile', () => {
