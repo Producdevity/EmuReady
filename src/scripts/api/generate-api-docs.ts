@@ -15,6 +15,7 @@ interface SwaggerEndpoint {
   tags: string[]
   parameters?: unknown[]
   requestBody?: unknown
+  longInputBody?: unknown
   responses: Record<string, unknown>
   security?: unknown[]
 }
@@ -245,15 +246,19 @@ function resolveReferencedSchema(jsonSchema: Record<string, unknown>): Record<st
   return isRecord(resolved) ? resolved : {}
 }
 
+const SAMPLE_UUID = '00000000-0000-4000-8000-000000000001'
+
 function generateScalarExample(propName: string, schema: Record<string, unknown>): unknown {
   if (schema.const !== undefined) return schema.const
+  if (Array.isArray(schema.enum)) return schema.enum[0]
 
   const propType = schema.type as string | undefined
   const format = schema.format as string | undefined
 
   switch (propType) {
     case 'string':
-      if (format === 'uuid') return 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'
+      if (format === 'uuid') return SAMPLE_UUID
+      if (format === 'date-time') return '2026-01-31T12:00:00.000Z'
       if (propName.toLowerCase().includes('search')) return 'mario'
       return 'example'
     case 'number':
@@ -647,6 +652,63 @@ function addComponentSchema(
   return jsonSchema
 }
 
+function inSuperJson(schema: Record<string, unknown>) {
+  return { type: 'object', properties: { json: schema }, required: ['json'] }
+}
+
+function superJsonBody(schemaName: string, example: unknown, description: string) {
+  return {
+    required: true,
+    content: {
+      'application/json': {
+        schema: inSuperJson({ $ref: `#/components/schemas/${schemaName}` }),
+        example: { json: example },
+      },
+    },
+    description,
+  }
+}
+
+function superJsonResponseSchema(schema: Record<string, unknown>) {
+  return {
+    type: 'object',
+    properties: {
+      json: schema,
+      meta: {
+        type: 'object',
+        description: 'Names the fields that hold a date or another type JSON does not have',
+      },
+    },
+    required: ['json'],
+  }
+}
+
+const INPUT_EXAMPLES: Record<string, unknown> = {
+  BatchBySteamAppIdsSchema: { steamAppIds: ['220', '620'] },
+  GetDeviceCompatibilitySchema: { deviceBrandName: 'Retroid', deviceModelName: 'Pocket 5' },
+}
+
+function generateInputExample(
+  schemaName: string,
+  schema: z.ZodType,
+  jsonSchema: Record<string, unknown>,
+): unknown {
+  const example = INPUT_EXAMPLES[schemaName] ?? generateExampleFromSchema(jsonSchema)
+  const result = schema.safeParse(example)
+  if (!result.success) {
+    throw new Error(`The example for ${schemaName} is not valid input: ${result.error.message}`)
+  }
+  return example
+}
+
+function hasListInput(jsonSchema: Record<string, unknown>): boolean {
+  const { properties } = resolveReferencedSchema(jsonSchema)
+  if (!isRecord(properties)) return false
+  return Object.values(properties)
+    .filter(isRecord)
+    .some((property) => firstUnionOption(property).type === 'array')
+}
+
 function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
   endpoints: SwaggerEndpoint[]
   schemas: Record<string, unknown>
@@ -663,6 +725,7 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
 
       let requestBody: unknown = undefined
       let parameters: unknown[] = []
+      let longInputBody: unknown = undefined
 
       if (procedure.input) {
         const schema = getMobileApiSchema(procedure.input.name, procedure.input.module)
@@ -672,18 +735,13 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
           const jsonSchema = addComponentSchema(schemas, components, schemaName, schema)
 
           if (method === 'post') {
-            requestBody = {
-              required: true,
-              content: {
-                'application/json': {
-                  schema: { $ref: `#/components/schemas/${schemaName}` },
-                  example: generateExampleFromSchema(jsonSchema),
-                },
-              },
-              description: `Input data for ${procedure.type} procedure.`,
-            }
+            requestBody = superJsonBody(
+              schemaName,
+              generateInputExample(schemaName, schema, jsonSchema),
+              `SuperJSON wrapped input matching ${schemaName} schema.`,
+            )
           } else {
-            const schemaExample = generateExampleFromSchema(jsonSchema)
+            const schemaExample = generateInputExample(schemaName, schema, jsonSchema)
             const resolvedInputSchema = resolveReferencedSchema(jsonSchema)
             const hasRequiredFields =
               Array.isArray(resolvedInputSchema.required) && resolvedInputSchema.required.length > 0
@@ -701,6 +759,13 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
                 example: JSON.stringify({ json: schemaExample }, null, 0),
               },
             ]
+            if (hasListInput(jsonSchema)) {
+              longInputBody = superJsonBody(
+                schemaName,
+                schemaExample,
+                'The same input as the GET request, for lists that are too long for an address.',
+              )
+            }
           }
         }
       }
@@ -739,6 +804,7 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
         tags: [routerInfo.router],
         parameters,
         requestBody,
+        longInputBody,
         responses: {
           '200': {
             description: 'Successful tRPC response',
@@ -751,7 +817,7 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
                       type: 'object',
                       description: 'tRPC result wrapper containing the actual response data',
                       properties: {
-                        data: responseDataSchema,
+                        data: superJsonResponseSchema(responseDataSchema),
                       },
                     },
                   },
@@ -762,7 +828,7 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
                     summary: 'Successful response',
                     value: {
                       result: {
-                        data: responseExample,
+                        data: { json: responseExample },
                       },
                     },
                   },
@@ -860,6 +926,18 @@ function generateOpenAPISpec(endpoints: SwaggerEndpoint[], schemas: Record<strin
       responses: endpoint.responses,
       security: endpoint.security,
     }
+
+    if (endpoint.longInputBody) {
+      ;(paths[endpoint.path] as Record<string, unknown>).post = {
+        summary: `${endpoint.summary} (long input)`,
+        description: endpoint.description,
+        tags: endpoint.tags,
+        parameters: [],
+        requestBody: endpoint.longInputBody,
+        responses: endpoint.responses,
+        security: endpoint.security,
+      }
+    }
   }
 
   const tags = Array.from(new Set(endpoints.flatMap((e) => e.tags))).map((tag) => ({
@@ -907,13 +985,13 @@ curl -X GET "https://www.emuready.com/api/mobile/trpc/listings.get?input=%7B%22j
   -H "Content-Type: application/json"
 
 # Mutation: Create listing (POST with request body)
-curl -X POST "https://www.emuready.com/api/mobile/trpc/listings.createListing" \\
+curl -X POST "https://www.emuready.com/api/mobile/trpc/listings.create" \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_JWT_TOKEN" \\
-  -d '{"gameId":"uuid","deviceId":"uuid","emulatorId":"uuid","performanceId":"uuid"}'
+  -d '{"json":{"gameId":"GAME_ID","deviceId":"DEVICE_ID","emulatorId":"EMULATOR_ID","performanceId":1}}'
 
-# Protected query with authentication (GET with SuperJSON wrapped input and auth header)
-curl -X GET "https://www.emuready.com/api/mobile/trpc/listings.getUserListings?input=%7B%22json%22%3A%7B%22userId%22%3A%22uuid%22%7D%7D" \\
+# Protected query with authentication (GET with auth header)
+curl -X GET "https://www.emuready.com/api/mobile/trpc/listings.mine" \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_JWT_TOKEN"
 \`\`\`
@@ -929,15 +1007,17 @@ curl -X GET "https://www.emuready.com/api/mobile/trpc/listings.getUserListings?i
 
 **For Mutations (POST requests):**
 ✅ Use POST method
-✅ Send input as JSON in request body
+✅ Send input in the request body, wrapped in SuperJSON format: \`{"json":{"field":"value"}}\`
 ✅ Set Content-Type: application/json
 
 ### Response Format:
-All responses are wrapped in a tRPC result object:
+All responses are wrapped in a tRPC result object. The data is in \`result.data.json\`:
 \`\`\`json
 {
   "result": {
-    "data": /* response data */
+    "data": {
+      "json": /* response data */
+    }
   }
 }
 \`\`\`
@@ -1086,15 +1166,24 @@ interface EndpointInfo {
   security?: unknown[]
 }
 
+function requestBodyLines({ method, requestBody }: EndpointInfo): string {
+  if (!requestBody) return ''
+  const label = method === 'post' ? 'Request Body' : 'Request Body (POST)'
+  return `- **${label}**: \`{"json": …}\`, required\n- **Content-Type**: application/json`
+}
+
 function generateMarkdownDocs(openApiSpec: ReturnType<typeof generateOpenAPISpec>): string {
   const { info, paths } = openApiSpec
-  const endpoints: EndpointInfo[] = Object.entries(paths).flatMap(([path, methods]) =>
-    Object.entries(methods as Record<string, unknown>).map(([method, operation]) => ({
+  const endpoints = Object.entries(paths).map(([path, methods]) => {
+    const operations = methods as Record<string, Record<string, unknown>>
+    const [operation] = Object.values(operations)
+    return {
       path,
-      method: method.toUpperCase(),
-      ...(operation as Record<string, unknown>),
-    })),
-  ) as EndpointInfo[]
+      ...operation,
+      method: Object.keys(operations).join(' or '),
+      requestBody: operations.post?.requestBody,
+    }
+  }) as EndpointInfo[]
 
   const publicEndpoints = endpoints.filter((e) => !e.security || e.security.length === 0)
   const protectedEndpoints = endpoints.filter((e) => e.security && e.security.length > 0)
@@ -1134,7 +1223,7 @@ ${publicEndpoints
 - **Path**: \`${endpoint.path}\`
 - **Description**: ${endpoint.summary}
 ${endpoint.tags ? `- **Tags**: ${endpoint.tags.join(', ')}` : ''}
-${endpoint.requestBody ? `- **Request Body**: JSON object ${endpoint.requestBody.required ? 'required' : 'optional (can be empty: {})'}\n- **Content-Type**: application/json` : ''}
+${requestBodyLines(endpoint)}
 `,
   )
   .join('')}
@@ -1149,7 +1238,7 @@ ${protectedEndpoints
 - **Path**: \`${endpoint.path}\`
 - **Description**: ${endpoint.summary}
 ${endpoint.tags ? `- **Tags**: ${endpoint.tags.join(', ')}` : ''}
-${endpoint.requestBody ? `- **Request Body**: JSON object ${endpoint.requestBody.required ? 'required' : 'optional (can be empty: {})'}\n- **Content-Type**: application/json` : ''}
+${requestBodyLines(endpoint)}
 - **Authentication**: Bearer token required
 `,
   )

@@ -34,11 +34,12 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 2. **getDeviceCompatibility**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/catalog.getDeviceCompatibility`
 - **Description**: Get device compatibility scores by system Returns aggregated compatibility scores (0-100) for each system tested on a device. Scores are calculated from: - Performance ratings from authors - Community votes (Wilson score) - Developer verifications Results are cached for 15 minutes to reduce server load.
 - **Tags**: catalog
-
+- **Request Body (POST)**: `{"json": …}`, required
+- **Content-Type**: application/json
 
 #### 3. **get**
 - **Method**: GET
@@ -153,18 +154,20 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 19. **verdicts**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/games.verdicts`
 - **Description**: Verdict per game from approved reports: on the device, else on its SoC (Handheld), on the CPU (PC), or across all hardware
 - **Tags**: games
-
+- **Request Body (POST)**: `{"json": …}`, required
+- **Content-Type**: application/json
 
 #### 20. **matchTitles**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/games.matchTitles`
 - **Description**: Games that may be behind each of many titles, such as the names of a user's files. The caller decides which one it is. Send it with POST.
 - **Tags**: games
-
+- **Request Body (POST)**: `{"json": …}`, required
+- **Content-Type**: application/json
 
 #### 21. **findSwitchTitleId**
 - **Method**: GET
@@ -230,11 +233,12 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 30. **batchBySteamAppIds**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/games.batchBySteamAppIds`
 - **Description**: Batch lookup games by Steam App IDs Optimized for large batches (up to 1000 Steam App IDs) Returns games with their listings filtered by emulator if specified Results cached for 15 minutes to optimize repeated queries
 - **Tags**: games
-
+- **Request Body (POST)**: `{"json": …}`, required
+- **Content-Type**: application/json
 
 #### 31. **stats**
 - **Method**: GET
@@ -300,18 +304,20 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 40. **get**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/listings.get`
 - **Description**: get - listings
 - **Tags**: listings
-
+- **Request Body (POST)**: `{"json": …}`, required
+- **Content-Type**: application/json
 
 #### 41. **getListings**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/listings.getListings`
 - **Description**: Use 'get' instead - kept for backwards compatibility with Eden
 - **Tags**: listings
-
+- **Request Body (POST)**: `{"json": …}`, required
+- **Content-Type**: application/json
 
 #### 42. **featured**
 - **Method**: GET
@@ -363,11 +369,12 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 49. **get**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/pcListings.get`
 - **Description**: Get approved PC reports, newest first, with optional filters.
 - **Tags**: pcListings
-
+- **Request Body (POST)**: `{"json": …}`, required
+- **Content-Type**: application/json
 
 #### 50. **byGamePaged**
 - **Method**: GET
@@ -447,11 +454,12 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 61. **getBulkFollowStatuses**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/social.getBulkFollowStatuses`
 - **Description**: getBulkFollowStatuses - social
 - **Tags**: social
-
+- **Request Body (POST)**: `{"json": …}`, required
+- **Content-Type**: application/json
 
 #### 62. **getRelationshipStatus**
 - **Method**: GET
@@ -496,11 +504,12 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 
 #### 68. **getGameImages**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/tgdb.getGameImages`
 - **Description**: Get game images by game IDs
 - **Tags**: tgdb
-
+- **Request Body (POST)**: `{"json": …}`, required
+- **Content-Type**: application/json
 
 #### 69. **getPlatforms**
 - **Method**: GET
@@ -540,7 +549,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/auth.updateProfile`
 - **Description**: updateProfile - auth
 - **Tags**: auth
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -549,7 +558,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/auth.deleteAccount`
 - **Description**: deleteAccount - auth
 - **Tags**: auth
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -566,7 +575,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/listingReports.create`
 - **Description**: create - listingReports
 - **Tags**: listingReports
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -591,7 +600,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/listings.create`
 - **Description**: create - listings
 - **Tags**: listings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -600,7 +609,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/listings.update`
 - **Description**: Change the performance, notes and custom fields of a report. The game, device and emulator are fixed once a report exists; a request that contains them is refused.
 - **Tags**: listings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -609,7 +618,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/listings.delete`
 - **Description**: Delete a Handheld report. Authors can delete their report only while it waits for review.
 - **Tags**: listings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -618,7 +627,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/listings.vote`
 - **Description**: Vote on a Handheld report. Repeating the current vote removes it.
 - **Tags**: listings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -635,7 +644,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/listings.createComment`
 - **Description**: createComment - listings
 - **Tags**: listings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -644,7 +653,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/listings.updateComment`
 - **Description**: updateComment - listings
 - **Tags**: listings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -653,7 +662,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/listings.deleteComment`
 - **Description**: deleteComment - listings
 - **Tags**: listings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -662,16 +671,17 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/listings.voteComment`
 - **Description**: Vote on a Handheld report comment. Repeating the current vote, or voting null, removes it.
 - **Tags**: listings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
 #### 17. **getUserCommentVotes**
-- **Method**: GET
+- **Method**: GET OR POST
 - **Path**: `/listings.getUserCommentVotes`
 - **Description**: getUserCommentVotes - listings
 - **Tags**: listings
-
+- **Request Body (POST)**: `{"json": …}`, required
+- **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
 #### 18. **get**
@@ -695,7 +705,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/notifications.markAsRead`
 - **Description**: Mark notification as read
 - **Tags**: notifications
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -712,7 +722,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcListingReports.create`
 - **Description**: create - pcListingReports
 - **Tags**: pcListingReports
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -729,7 +739,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcListings.vote`
 - **Description**: Vote on a PC report. Repeating the current vote removes it.
 - **Tags**: pcListings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -738,7 +748,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcListings.createComment`
 - **Description**: createComment - pcListings
 - **Tags**: pcListings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -747,7 +757,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcListings.updateComment`
 - **Description**: updateComment - pcListings
 - **Tags**: pcListings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -756,7 +766,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcListings.deleteComment`
 - **Description**: deleteComment - pcListings
 - **Tags**: pcListings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -765,7 +775,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcListings.voteComment`
 - **Description**: Vote on a PC report comment. Repeating the current vote, or voting null, removes it.
 - **Tags**: pcListings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -774,7 +784,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcListings.create`
 - **Description**: Create a PC report and return it as byId does.
 - **Tags**: pcListings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -783,7 +793,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcListings.delete`
 - **Description**: Delete a PC report. Authors can delete their report only while it waits for review.
 - **Tags**: pcListings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -792,7 +802,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcListings.update`
 - **Description**: Change the performance, memory, operating system, notes and custom fields of a PC report. The game, CPU, GPU and emulator are fixed once a report exists; a request that contains them is refused.
 - **Tags**: pcListings
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -809,7 +819,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcPresets.create`
 - **Description**: Create a new PC preset
 - **Tags**: pcPresets
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -818,7 +828,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcPresets.update`
 - **Description**: Update an existing PC preset
 - **Tags**: pcPresets
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -827,7 +837,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/pcPresets.delete`
 - **Description**: Delete a PC preset
 - **Tags**: pcPresets
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -844,7 +854,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/preferences.update`
 - **Description**: update - preferences
 - **Tags**: preferences
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -853,7 +863,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/preferences.addDevice`
 - **Description**: addDevice - preferences
 - **Tags**: preferences
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -862,7 +872,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/preferences.removeDevice`
 - **Description**: removeDevice - preferences
 - **Tags**: preferences
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -871,7 +881,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/preferences.bulkUpdateDevices`
 - **Description**: bulkUpdateDevices - preferences
 - **Tags**: preferences
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -880,7 +890,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/preferences.bulkUpdateSocs`
 - **Description**: bulkUpdateSocs - preferences
 - **Tags**: preferences
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -905,7 +915,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/preferences.updateProfile`
 - **Description**: updateProfile - preferences
 - **Tags**: preferences
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -914,7 +924,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/social.follow`
 - **Description**: follow - social
 - **Tags**: social
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -923,7 +933,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/social.unfollow`
 - **Description**: unfollow - social
 - **Tags**: social
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -932,7 +942,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/social.removeFollower`
 - **Description**: removeFollower - social
 - **Tags**: social
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -941,7 +951,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/social.sendFriendRequest`
 - **Description**: sendFriendRequest - social
 - **Tags**: social
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -950,7 +960,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/social.respondFriendRequest`
 - **Description**: respondFriendRequest - social
 - **Tags**: social
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -975,7 +985,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/social.blockUser`
 - **Description**: blockUser - social
 - **Tags**: social
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
@@ -984,7 +994,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Path**: `/social.unblockUser`
 - **Description**: unblockUser - social
 - **Tags**: social
-- **Request Body**: JSON object required
+- **Request Body**: `{"json": …}`, required
 - **Content-Type**: application/json
 - **Authentication**: Bearer token required
 
