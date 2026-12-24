@@ -68,16 +68,6 @@ export function emulatorFacetOptions(emulators: HandheldFacets['emulators']): Se
   }))
 }
 
-export function performanceFacetOptions(
-  performance: HandheldFacets['performance'],
-): SelectOption[] {
-  return performance.map((scale) => ({
-    id: String(scale.id),
-    name: scale.label,
-    description: reportCount(scale.count),
-  }))
-}
-
 export function namesOf(options: SelectOption[], ids: string[]): string[] {
   const names = new Map(options.map((option) => [option.id, option.name]))
   return ids.flatMap((id) => names.get(id) ?? [])

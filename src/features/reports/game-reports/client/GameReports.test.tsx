@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CACHE_DURATIONS } from '@/data/constants'
@@ -24,6 +24,16 @@ const odinId = '00000000-0000-4000-b000-000000000001'
 const deckId = '00000000-0000-4000-b000-000000000002'
 const snapdragonId = '00000000-0000-4000-b000-000000000003'
 
+const SCALES = [
+  { id: 11, label: 'Perfect', rank: 1, description: null },
+  { id: 12, label: 'Great', rank: 2, description: null },
+  { id: 13, label: 'Playable', rank: 3, description: null },
+]
+
+function ratings(total: number) {
+  return total === 0 ? [] : [{ id: 12, label: 'Great', rank: 2, count: total }]
+}
+
 function facets(handheldTotal: number, pcTotal: number): GameReportFacets {
   return {
     handheld: {
@@ -42,7 +52,7 @@ function facets(handheldTotal: number, pcTotal: number): GameReportFacets {
               { id: deckId, modelName: 'Deck', brand: { name: 'Valve' }, soc: null, count: 1 },
             ],
       emulators: [],
-      performance: [],
+      performance: ratings(handheldTotal),
     },
     pc: {
       total: pcTotal,
@@ -51,7 +61,7 @@ function facets(handheldTotal: number, pcTotal: number): GameReportFacets {
       integratedGraphicsCount: 0,
       os: [],
       emulators: [],
-      performance: [],
+      performance: ratings(pcTotal),
     },
   }
 }
@@ -84,7 +94,10 @@ function renderGameReports(
   queryClient = createTestQueryClient(),
 ) {
   window.history.replaceState(null, '', `/games/${gameId}${search}`)
-  const ApiWrapper = createApiWrapper(answers, queryClient)
+  const ApiWrapper = createApiWrapper(
+    { 'performanceScales.get': () => SCALES, ...answers },
+    queryClient,
+  )
   return render(<GameReports gameId={gameId} canEdit={false} />, {
     wrapper: (props: PropsWithChildren) => (
       <UrlProvider>
@@ -105,11 +118,11 @@ describe('GameReports', () => {
       'gameReports.handheld': () => emptyPage,
     })
 
-    expect(await screen.findByRole('tab', { name: /Handheld Reports\s*42/ })).toHaveAttribute(
+    expect(await screen.findByRole('tab', { name: /Handheld\s*42/ })).toHaveAttribute(
       'aria-selected',
       'true',
     )
-    expect(screen.getByRole('tab', { name: /PC Reports\s*7/ })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /PC\s*7/ })).toBeInTheDocument()
   })
 
   it.each(['handheld', 'pc'] as const)(
@@ -128,7 +141,9 @@ describe('GameReports', () => {
 
       await waitFor(() => expect(list).toHaveBeenCalledOnce())
       facetsAnswer.resolve(facets(3, 3))
-      expect(await screen.findByText(/^3 (Handheld|PC) Reports$/)).toBeInTheDocument()
+      expect(
+        await screen.findByRole('heading', { name: /^3 (Handheld|PC) Reports$/ }),
+      ).toBeInTheDocument()
       expect(list).toHaveBeenCalledOnce()
     },
   )
@@ -137,10 +152,7 @@ describe('GameReports', () => {
     const pc = vi.fn(() => emptyPage)
     renderGameReports({ 'gameReports.facets': () => facets(0, 3), 'gameReports.pc': pc })
 
-    expect(await screen.findByRole('tab', { name: /PC Reports/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    expect(await screen.findByRole('tab', { name: /PC/ })).toHaveAttribute('aria-selected', 'true')
     await waitFor(() => expect(pc).toHaveBeenCalled())
   })
 
@@ -158,10 +170,8 @@ describe('GameReports', () => {
       }),
     })
 
-    expect(await screen.findByRole('button', { name: /My devices/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Filters (1)' }))
+    expect(screen.getByRole('switch', { name: /My devices/ })).toBeChecked()
     await waitFor(() =>
       expect(handheld).toHaveBeenLastCalledWith(expect.objectContaining({ deviceIds: [odinId] })),
     )
@@ -204,6 +214,42 @@ describe('GameReports', () => {
     expect(
       await screen.findByText(/There are no Handheld Reports for this game on your saved devices/),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /My devices/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    expect(screen.queryByRole('switch', { name: /My devices/ })).not.toBeInTheDocument()
+  })
+
+  it('shows only reports with the chosen rating or a better one', async () => {
+    const handheld = vi.fn((_input: unknown) => emptyPage)
+    renderGameReports({
+      'gameReports.facets': () => facets(10, 0),
+      'gameReports.handheld': handheld,
+    })
+    const slider = await screen.findByRole('slider', { name: 'Minimum rating' })
+    expect(slider).toHaveAttribute('aria-valuetext', 'Any')
+
+    fireEvent.change(slider, { target: { value: '1' } })
+    await waitFor(() =>
+      expect(handheld).toHaveBeenLastCalledWith(
+        expect.objectContaining({ performanceIds: [12, 11] }),
+      ),
+    )
+    expect(slider).toHaveAttribute('aria-valuetext', 'Great')
+
+    fireEvent.change(slider, { target: { value: '0' } })
+    await waitFor(() => expect(window.location.search).toBe(''))
+  })
+
+  it('says that a game without reports is untested', async () => {
+    renderGameReports({
+      'gameReports.facets': () => facets(0, 0),
+      'gameReports.handheld': () => emptyPage,
+    })
+
+    expect(await screen.findByText('Untested')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add report' })).toHaveAttribute(
+      'href',
+      `/listings/new?gameId=${gameId}`,
+    )
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
   })
 })
