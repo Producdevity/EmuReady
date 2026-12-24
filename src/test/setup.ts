@@ -26,6 +26,7 @@ global.ResizeObserver = MockResizeObserver
 class MockIntersectionObserver implements IntersectionObserver {
   readonly root = null
   readonly rootMargin = ''
+  readonly scrollMargin = ''
   readonly thresholds = []
 
   constructor(_callback: IntersectionObserverCallback, _options?: IntersectionObserverInit) {}
