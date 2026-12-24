@@ -195,4 +195,59 @@ describe('web user bans', () => {
     expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected'])
     expect(await db.userBan.count({ where: { userId: target.id, isActive: true } })).toBe(1)
   })
+
+  it('lifts a ban once when two moderators lift it at once', async () => {
+    const [first, second] = await Promise.all([staffCaller(), staffCaller()])
+    const target = await fixtures.createUser()
+    const author = await fixtures.createUser()
+    await fixtures.castHandheldVotes(target.id, author.id, [{ value: true }])
+    const ban = await first.caller.create({ userId: target.id, reason: 'spam', nullifyVotes: true })
+
+    const results = await Promise.allSettled([
+      first.caller.lift({ id: ban.id }),
+      second.caller.lift({ id: ban.id }),
+    ])
+
+    expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected'])
+    expect(await nullifiedVoteCount(target.id)).toBe(0)
+    expect(await eventCount(NotificationEventType.USER_UNBANNED, target.id)).toBe(1)
+    expect(await auditCount(ban.id, AuditAction.UNBAN)).toBe(1)
+  })
+
+  it('archives a ban that a moderator lifts at the same moment with one unban event', async () => {
+    const moderator = await staffCaller()
+    const admin = await staffCaller(Role.ADMIN)
+    const target = await fixtures.createUser()
+    const ban = await moderator.caller.create({ userId: target.id, reason: 'spam' })
+
+    await Promise.allSettled([
+      moderator.caller.lift({ id: ban.id }),
+      admin.caller.delete({ id: ban.id }),
+    ])
+
+    expect(await db.userBan.findUniqueOrThrow({ where: { id: ban.id } })).toMatchObject({
+      isActive: false,
+      notes: expect.stringContaining(`Archived by ${admin.staff.id}`),
+    })
+    expect(await eventCount(NotificationEventType.USER_UNBANNED, target.id)).toBe(1)
+  })
+
+  it('keeps votes void while an earlier ban that voided them is not lifted', async () => {
+    const { caller } = await staffCaller()
+    const target = await fixtures.createUser()
+    const author = await fixtures.createUser()
+    await fixtures.castHandheldVotes(target.id, author.id, [{ value: true }])
+    const expired = await caller.create({ userId: target.id, reason: 'first', nullifyVotes: true })
+    await db.userBan.update({
+      where: { id: expired.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    })
+    const second = await caller.create({ userId: target.id, reason: 'second', nullifyVotes: true })
+
+    await caller.lift({ id: second.id })
+    expect(await nullifiedVoteCount(target.id)).toBe(1)
+
+    await caller.lift({ id: expired.id })
+    expect(await nullifiedVoteCount(target.id)).toBe(0)
+  })
 })
