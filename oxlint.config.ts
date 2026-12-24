@@ -252,20 +252,20 @@ const legacyRepositoryBase: Selector = {
 const reportWordingMessage =
   'Say "Compatibility Report", "Handheld Report" or "PC Report" in text, not "listing".'
 const sentenceWithListing = String.raw`/^(?=[^]*\s)[^]*\blistings?\b(?!\.\w)/i`
+const textProp =
+  'JSXAttribute[name.name=/(alt|content|description|heading|hint|label|message|placeholder|prompt|(?<!con)text|title|tooltip)$/i]'
+const shownExpression = `:matches(JSXElement, JSXFragment, ${textProp}) > JSXExpressionContainer`
+const listingAlone = 'Literal[value=/^listings?$/i]'
 const reportWording: Selector[] = [
-  { selector: String.raw`JSXText[value=/\blistings?\b/i]`, message: reportWordingMessage },
-  {
-    selector:
-      'JSXAttribute[name.name=/^(alt|aria-label|description|label|placeholder|title)$/] Literal[value=/^listings?$/i]',
-    message: reportWordingMessage,
-  },
-  {
-    selector: `${jsxContent} > Literal[value=/^listings?$/i]`,
-    message: reportWordingMessage,
-  },
-  { selector: `Literal[value=${sentenceWithListing}]`, message: reportWordingMessage },
-  { selector: `TemplateElement[value.raw=${sentenceWithListing}]`, message: reportWordingMessage },
-]
+  String.raw`JSXText[value=/\blistings?\b/i]`,
+  `Literal[value=${sentenceWithListing}]`,
+  `TemplateElement[value.raw=${sentenceWithListing}]`,
+  `${textProp} > ${listingAlone}`,
+  `${shownExpression} > ${listingAlone}`,
+  `${shownExpression} > ConditionalExpression > ${listingAlone}.consequent`,
+  `${shownExpression} > ConditionalExpression > ${listingAlone}.alternate`,
+  `${shownExpression} > LogicalExpression > ${listingAlone}.right`,
+].map((selector) => ({ selector, message: reportWordingMessage }))
 
 const sourceRules = [
   zAny,
