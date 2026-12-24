@@ -9,8 +9,7 @@ const NO_CACHE_HEADERS = {
 } as const
 
 /**
- * Dependency-aware readiness probe for container and load-balancer health
- * checks. Public responses intentionally expose only the aggregate status.
+ * Public responses expose only the aggregate status.
  * @openapi
  * /api/health/ready:
  *   get:

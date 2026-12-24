@@ -30,7 +30,6 @@ interface TriggerProps extends ComponentProps<'button'> {
   placeholder: string
   leftIcon?: ReactNode
   canClear: boolean
-  /** Opens the picker from the keyboard, with the character that was typed. */
   onOpenWithKey: (typed: string) => void
 }
 

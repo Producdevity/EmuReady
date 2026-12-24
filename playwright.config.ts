@@ -30,9 +30,7 @@ export default defineConfig({
   testDir: './tests',
   testIgnore: ['**/.agents/**'],
   fullyParallel: true,
-  /* Fail the build on CI when test.only is left on. */
   forbidOnly: !!process.env.CI,
-  /* 1 retry catches timing-sensitive tests without hiding consistent issues */
   retries: 1,
   workers: 1,
   reporter: 'list',
@@ -54,12 +52,10 @@ export default defineConfig({
   },
 
   projects: [
-    // Auth setup - run this first to create auth states
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
     },
-    // Data setup - creates listings, reports, etc. that other tests depend on
     {
       name: 'data-setup',
       testMatch: /data-setup\.spec\.ts/,

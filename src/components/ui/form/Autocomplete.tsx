@@ -17,7 +17,6 @@ interface Props<TOption extends SelectOption> extends PickerFieldProps {
   selectedOption?: SelectOption | null
   searchPlaceholder?: string
   emptyMessage?: ReactElement
-  /** Also accepts text that is not in the list. */
   allowText?: boolean
 }
 

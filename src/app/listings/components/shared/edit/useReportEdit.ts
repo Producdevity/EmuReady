@@ -10,7 +10,6 @@ interface Params {
   onSuccess?: () => void
 }
 
-/** What loading and saving have in common for both report kinds. */
 export function useReportEdit(params: Params) {
   const utils = api.useUtils()
   const { label } = REPORT_KINDS[params.reportType]

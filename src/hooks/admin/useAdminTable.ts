@@ -62,8 +62,6 @@ function readUrlState<TSortField extends string>(
         fallback,
       )
     : fallback
-  // All non-standard params are captured for reading (e.g., table.additionalParams.brandId),
-  // but only keys in managedAdditionalKeysRef are written back by updateUrl.
   const additionalParams: Record<string, string> = { ...(opts.additionalParams ?? {}) }
   if (enableUrlState) {
     params.forEach((value, key) => {

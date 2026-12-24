@@ -4,15 +4,6 @@ import { calculateWilsonScore } from '@/utils/wilson-score'
 import { Role } from '@orm/client'
 import { mobileListingsRouter } from './listings'
 
-// Stub the api-keys schema so it doesn't pull unmocked enums from @orm
-vi.mock('@/schemas/apiAccess', () => ({
-  GetApiKeyUsageSchema: {},
-  CreateApiKeySchema: {},
-  UpdateApiKeySchema: {},
-  RevokeApiKeySchema: {},
-  ListApiKeysSchema: {},
-}))
-
 vi.mock('@/server/repositories/api-keys.repository', () => ({
   ApiKeysRepository: vi.fn().mockImplementation(function MockApiKeysRepository() {
     return {}

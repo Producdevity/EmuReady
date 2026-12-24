@@ -74,7 +74,6 @@ export class ReportHistoryRepository extends PrismaRepository {
     }
   }
 
-  /** Newest first, starting after `after`. */
   ownHandheldReports({ authorId, status, after, take }: OwnReportsQuery) {
     return this.prisma.listing.findMany({
       where: andWhere<Prisma.ListingWhereInput>(
@@ -87,7 +86,6 @@ export class ReportHistoryRepository extends PrismaRepository {
     })
   }
 
-  /** Newest first, starting after `after`. */
   ownPcReports({ authorId, status, after, take }: OwnReportsQuery) {
     return this.prisma.pcListing.findMany({
       where: andWhere<Prisma.PcListingWhereInput>(

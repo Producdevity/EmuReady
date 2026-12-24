@@ -79,7 +79,7 @@ export async function searchGames(query: string, page = 1, pageSize = 10): Promi
   const scoredResults = rawResponse.results.map((game, originalIndex) => ({
     game,
     score: scoreGameMatch(game.name, query.trim()),
-    originalIndex, // Preserve original RAWG ordering for ties
+    originalIndex,
   }))
 
   scoredResults.sort((a, b) =>

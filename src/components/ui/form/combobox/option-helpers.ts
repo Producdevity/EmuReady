@@ -10,7 +10,6 @@ export function filterOptions<TOption extends SelectOption>(
   )
 }
 
-/** True for lists that show nothing until a search is typed. */
 export function needsSearch<TOption extends SelectOption>(source: OptionSource<TOption>) {
   return !Array.isArray(source) && Boolean(source.minSearchLength)
 }

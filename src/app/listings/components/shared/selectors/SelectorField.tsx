@@ -5,7 +5,6 @@ interface Props {
   id: string
   label: string
   errorMessage?: string
-  /** The chosen item. It takes the place of the field until it is cleared. */
   selected?: Omit<Parameters<typeof SelectedItemCard>[0], 'label'> | null
   children: ReactNode
 }

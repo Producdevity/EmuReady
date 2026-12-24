@@ -5,7 +5,6 @@ export interface SelectOption {
   name: string
   /** Secondary text shown next to the name and included in static searches. */
   description?: string
-  /** Shorter name for the badge of a selected option. */
   badgeName?: string
 }
 
@@ -21,7 +20,6 @@ export interface OptionPageInput {
   offset: number
 }
 
-/** Options that are searched and paged on the server. */
 export interface RemoteOptions<TOption extends SelectOption> {
   queryKey: QueryKey
   loadPage: (input: OptionPageInput) => Promise<OptionPage<TOption>>

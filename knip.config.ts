@@ -6,7 +6,7 @@ const config: KnipConfig = {
     'prisma/seeders/hardware/export.ts', // run by hand against production, see its header
   ],
   ignore: [
-    'public/sw.js', // generated service worker
+    'public/sw.js', // registered by URL
     'tests/auth.setup.ts', // Playwright setup project
   ],
   ignoreIssues: {
