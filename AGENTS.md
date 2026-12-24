@@ -9,7 +9,8 @@ setup and pull requests for everyone.
 - Checks: `pnpm lint` (Oxlint, `oxlint.config.ts`), `pnpm types`, `pnpm test`, and
   `pnpm test:db` for database flows (local `emuready_test` only). Test kinds and locations are
   in CONTRIBUTING.md under Testing. `pnpm check` runs `oxlint --fix` and then types, so it
-  changes files. The pre-push hook runs lint, types and the unit tests the pushed commits affect.
+  changes files. The pre-push hook runs lint, types, `pnpm knip` (unused code) and
+  the unit tests the pushed commits affect.
 - Lint enforces the code rules it can, including import boundaries, schema placement, error
   types, props access and persistence file names. Fix what it reports; disable comments are themselves a lint error.
 - `pnpm types` runs `prisma generate --sql`, which needs `DATABASE_URL` (copy `.env.local` into
