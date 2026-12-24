@@ -46,6 +46,7 @@ const database = vi.hoisted(() => ({
   userBlock: { findMany: vi.fn() },
   notificationEvent: { create: vi.fn() },
   $queryRawTyped: vi.fn(),
+  $connect: vi.fn(),
   $transaction: vi.fn(),
 }))
 const effects = vi.hoisted(() => ({

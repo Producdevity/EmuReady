@@ -1,5 +1,5 @@
 import { type ListingType } from '@/schemas/common'
-import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import { type TransactionOnlyClient } from '@/server/persistence/prisma.repository'
 import {
   ApprovalStatus,
   NotificationEventType,
@@ -21,11 +21,8 @@ interface ReportDecisionInput {
   reason: string | null
 }
 
-// Call inside the transaction that changes the report status. The author hears about every
-// decision made by someone else, and every approval publishes the report. A reset to pending
-// notifies nobody.
 export async function recordReportDecision(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: ReportDecisionInput,
 ): Promise<void> {
   if (input.status === ApprovalStatus.PENDING) return
@@ -48,7 +45,7 @@ export async function recordReportDecision(
 }
 
 export async function recordReportDeleted(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: {
     reportType: ListingType
     reportId: string
@@ -65,11 +62,10 @@ export async function recordReportDeleted(
   })
 }
 
-// Call inside the transaction that makes a report public: on creation when it is approved at once,
-// or on approval. Followers, device and SoC owners hear about a report once, however often it is
-// rejected and approved again: the worker sends the notices for the first of these events only.
+// Followers, device and SoC owners hear about a report once, however often it is rejected and
+// approved again: the worker sends the notices for the first of these events only.
 export async function recordReportPublished(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: { reportType: ListingType; reportId: string; actorId: string },
 ): Promise<void> {
   await new NotificationEventRepository(tx).record({
@@ -81,9 +77,8 @@ export async function recordReportPublished(
   })
 }
 
-// Call inside the transaction that creates the developer verification.
 export async function recordDeveloperVerified(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: { reportType: ListingType; reportId: string; actorId: string },
 ): Promise<void> {
   const event = {
@@ -96,9 +91,8 @@ export async function recordDeveloperVerified(
   await new NotificationEventRepository(tx).record(event, oncePerActorAndSubject(event))
 }
 
-// Call inside the transaction that creates the abuse report.
 export async function recordAbuseReportCreated(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: { reportType: ListingType; reportId: string; abuseReportId: string; reporterId: string },
 ): Promise<void> {
   await new NotificationEventRepository(tx).record({
@@ -110,9 +104,8 @@ export async function recordAbuseReportCreated(
   })
 }
 
-// Call inside the transaction that moves an abuse report to a final status.
 export async function recordAbuseReportResolved(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: {
     reportType: ListingType
     reportId: string
@@ -135,9 +128,8 @@ export async function recordAbuseReportResolved(
   })
 }
 
-// Call inside the vote transaction with what the vote did.
 export async function recordReportVoted(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: {
     listingId: string
     listingType: ListingType

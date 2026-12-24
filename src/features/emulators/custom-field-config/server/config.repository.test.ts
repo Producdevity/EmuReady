@@ -3,7 +3,7 @@ import { prisma } from '@/server/db'
 import { Prisma } from '@orm/client'
 import { CustomFieldConfigRepository } from './config.repository'
 
-const database = vi.hoisted(() => ({ $transaction: vi.fn() }))
+const database = vi.hoisted(() => ({ $connect: vi.fn(), $transaction: vi.fn() }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 
 describe('configuration persistence', () => {

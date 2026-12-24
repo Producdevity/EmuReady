@@ -6,8 +6,7 @@ import { prisma } from '@/server/db'
 import { ApprovalStatus, Role, type Prisma } from '@orm/client'
 import type * as QueryBuilders from '@/server/utils/query-builders'
 
-const database = vi.hoisted(() => ({
-  $transaction: vi.fn(),
+const tables = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), update: vi.fn() },
   listing: { findFirst: vi.fn() },
   pcListing: { findFirst: vi.fn() },
@@ -20,6 +19,7 @@ const database = vi.hoisted(() => ({
   trustActionLog: { create: vi.fn() },
   userBlock: { findFirst: vi.fn() },
 }))
+const database = vi.hoisted(() => ({ ...tables, $connect: vi.fn(), $transaction: vi.fn() }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 vi.mock('@/server/utils/query-builders', async (importOriginal) => ({
   ...(await importOriginal<typeof QueryBuilders>()),
@@ -88,8 +88,8 @@ beforeEach(() => {
   rejectCommit = false
   const scores = new Map<string, number>()
   database.$transaction.mockImplementation(
-    async (operation: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
-      const result = await operation(prisma)
+    async (operation: (tx: typeof tables) => Promise<unknown>) => {
+      const result = await operation(tables)
       await commit.promise
       if (rejectCommit) throw new Error('commit failed')
       return result
