@@ -1,0 +1,7 @@
+ai_address='@(anthropic|openai|cursor)\.com>|copilot@users\.noreply\.github\.com>|copilot@github\.com>'
+ai_credit="^co-authored-by:.*($ai_address)|^claude-session:|^[^a-z]*generated (with|by) .*(claude|codex|copilot|cursor)"
+
+if grep -v '^#' "$1" | grep -iE "$ai_credit"; then
+  echo "Remove the AI credit above from the commit message. Name the assistant in the pull request." >&2
+  exit 1
+fi

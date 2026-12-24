@@ -5,10 +5,11 @@ improvements to the site and the mobile API.
 
 ## Understand what you submit
 
-Be ready to explain every line you add or remove, and why, in your own words. AI assistants
-are fine to use: review what they write as you would anyone else's code, and say in the pull
-request that you used one. If you can't explain a change yet, open an issue or a draft pull
-request and ask; that is a good way to start.
+Be ready to explain every line you add or remove, and why, in your own words. AI assistants are
+fine to use: review what they write as you would anyone else's code, and say in the pull
+request that you used one, not in the commit message (a commit hook refuses AI credits). If you
+can't explain a change yet, open an issue or a draft pull request and ask; that is a good way
+to start.
 
 ## Issues
 
@@ -101,6 +102,9 @@ deliberate choice looks wrong at first sight. Don't describe what the code does.
 If a comment would explain a workaround or an odd name in our own code, fix the code instead.
 If that has to wait, open an issue and write `TODO(#123): ...`; lint rejects a TODO without an
 issue.
+
+`pnpm comments:added` lists the comments your branch adds. CI writes the same list to the summary
+of each pull request's run.
 
 ## Documentation
 

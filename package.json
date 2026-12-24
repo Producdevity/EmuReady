@@ -22,6 +22,7 @@
     "db:migrate:dev": "./scripts/db-cmd.sh pnpm exec prisma migrate dev",
     "db:migrate:status": "./scripts/db-cmd.sh pnpm exec prisma migrate status",
     "db:push": "./scripts/db-cmd.sh pnpm exec prisma db push",
+    "comments:added": "tsx scripts/added-comments.ts",
     "custom-fields": "tsx scripts/custom-fields.ts",
     "db:seed": "./scripts/db-cmd.sh pnpm exec tsx prisma/seed.ts",
     "db:seed:permissions": "./scripts/db-cmd.sh pnpm exec tsx prisma/seed-permissions.ts",
