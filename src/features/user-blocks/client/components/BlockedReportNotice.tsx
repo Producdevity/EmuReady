@@ -16,21 +16,19 @@ export function BlockedReportNotice(props: Props) {
   const blockedUserId = props.blocked.blockedByViewer ? props.blocked.userId : null
 
   return (
-    <div className="container mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
-      <div className="mb-4 rounded-full bg-gray-100 p-3 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-        <Ban className="h-6 w-6" />
-      </div>
-      <h1 className="mb-2 text-2xl font-bold text-gray-900 dark:text-white">
+    <div className="page-width flex flex-col items-center py-24 text-center">
+      <Ban aria-hidden className="mb-4 size-9 text-soft" strokeWidth={1.75} />
+      <h1 className="mb-2 text-title text-balance">
         {blockedUserId
           ? 'You blocked the author of this Compatibility Report'
           : 'This Compatibility Report is not available'}
       </h1>
-      <p className="mb-6 text-gray-600 dark:text-gray-400">
+      <p className="mb-6 text-soft">
         {blockedUserId
           ? 'Unblock them to see this Compatibility Report and its comments.'
           : 'It may have been removed or is hidden from you.'}
       </p>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap justify-center gap-3">
         <Button variant="secondary" asChild>
           <Link href={props.backHref}>Browse Compatibility Reports</Link>
         </Button>

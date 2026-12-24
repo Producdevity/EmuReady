@@ -22,7 +22,7 @@ export function FlagReportButton(props: Props) {
   return (
     <>
       <Button variant="secondary" size="sm" icon={Flag} onClick={() => setIsDialogOpen(true)}>
-        Report
+        Flag
       </Button>
 
       {isDialogOpen && (

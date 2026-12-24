@@ -1,11 +1,11 @@
 import { type Metadata } from 'next'
 import { Suspense } from 'react'
-import { ListingDetailSkeleton } from '@/app/listings/shared/components'
 import { reportHref } from '@/data/report-kinds'
 import { generatePageMetadata } from '@/lib/seo/metadata'
 import { type ListingType } from '@/schemas/common'
 import { getReportForSEO } from '@/server/db/seo-queries'
 import { ReportDetailContent } from './ReportDetailContent'
+import { ReportDetailSkeleton } from './ReportDetailSkeleton'
 
 interface Props {
   reportType: ListingType
@@ -39,7 +39,7 @@ export async function getReportDetailMetadata(props: Props): Promise<Metadata> {
 
 export function ReportDetailPage(props: Props) {
   return (
-    <Suspense fallback={<ListingDetailSkeleton variant={props.reportType} />}>
+    <Suspense fallback={<ReportDetailSkeleton />}>
       <ReportDetailContent {...props} />
     </Suspense>
   )

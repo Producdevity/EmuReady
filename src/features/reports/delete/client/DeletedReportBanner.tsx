@@ -28,10 +28,12 @@ export function DeletedReportBanner(props: Props) {
   return (
     <section
       aria-label="Deleted report"
-      className="mb-6 flex flex-col gap-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-900 sm:flex-row sm:items-start sm:justify-between dark:border-red-900 dark:bg-red-950/40 dark:text-red-100"
+      className="mb-8 flex flex-col gap-4 rounded-card bg-card-face p-5 shadow-raised sm:flex-row sm:items-start sm:justify-between"
     >
       <div>
-        <h2 className="mb-1 font-semibold">This report is deleted. Only staff can see it.</h2>
+        <h2 className="mb-1 font-semibold text-danger">
+          This report is deleted. Only staff can see it.
+        </h2>
         <DeletionSummary deletion={props.deletion} />
       </div>
       <div className="flex shrink-0 gap-2">

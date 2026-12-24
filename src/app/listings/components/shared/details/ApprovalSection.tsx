@@ -10,34 +10,22 @@ interface Props {
 }
 
 export function ApprovalSection(props: Props) {
+  const { status, processedBy, processedAt, processedNotes } = props.approval
+
   return (
     <div className="space-y-2">
-      <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Approval</h4>
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <ApprovalStatusBadge status={props.approval.status} />
-        {props.approval.processedBy && (
-          <span className="text-gray-600 dark:text-gray-400">
-            by{' '}
-            <AdminUserLink
-              userId={props.approval.processedBy.id}
-              name={props.approval.processedBy.name}
-            />
+      <h3 className="font-semibold">Approval</h3>
+      <div className="flex flex-wrap items-center gap-3 text-soft">
+        <ApprovalStatusBadge status={status} showText />
+        {processedBy && (
+          <span>
+            by <AdminUserLink userId={processedBy.id} name={processedBy.name} />
           </span>
         )}
-        {props.approval.processedAt && (
-          <span className="text-gray-500 dark:text-gray-400">
-            <LocalizedDate date={props.approval.processedAt} format="timeAgo" />
-          </span>
-        )}
+        {processedAt && <LocalizedDate date={processedAt} format="timeAgo" />}
       </div>
-      {props.approval.processedNotes && (
-        <p className="text-sm text-gray-500 dark:text-gray-400 italic bg-gray-50 dark:bg-gray-800 rounded px-3 py-2">
-          {props.approval.processedNotes}
-        </p>
-      )}
-      {props.approval.status === ApprovalStatus.PENDING && (
-        <p className="text-sm text-amber-600 dark:text-amber-400">Not yet reviewed</p>
-      )}
+      {processedNotes && <p className="rounded-xl bg-well px-4 py-3">{processedNotes}</p>}
+      {status === ApprovalStatus.PENDING && <p className="text-soft">Not yet reviewed</p>}
     </div>
   )
 }

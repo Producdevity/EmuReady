@@ -12,25 +12,19 @@ interface Props {
 
 export function AuthorDeletionMessage(props: Props) {
   const isOwnRequest = props.notice.reason === ReportDeletionReason.AUTHOR_REQUEST
+  const deletedAt = <LocalizedDate date={props.notice.deletedAt} format="timeAgo" />
 
   return (
-    <div className="container mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
-      <div className="mb-4 rounded-full bg-gray-100 p-3 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-        <Trash2 className="h-6 w-6" />
-      </div>
-      <h1 className="mb-2 text-2xl font-bold text-gray-900 dark:text-white">
-        Your Compatibility Report was deleted
-      </h1>
-      <p className="mb-6 text-gray-600 dark:text-gray-400">
+    <div className="page-width flex flex-col items-center py-24 text-center">
+      <Trash2 aria-hidden className="mb-4 size-9 text-soft" strokeWidth={1.75} />
+      <h1 className="mb-2 text-title text-balance">Your Compatibility Report was deleted</h1>
+      <p className="mb-6 text-soft">
         {isOwnRequest ? (
-          <>
-            It was deleted at your request{' '}
-            <LocalizedDate date={props.notice.deletedAt} format="timeAgo" />.
-          </>
+          <>It was deleted at your request {deletedAt}.</>
         ) : (
           <>
-            A moderator deleted it <LocalizedDate date={props.notice.deletedAt} format="timeAgo" />.
-            Reason: {REPORT_DELETION_REASON_LABELS[props.notice.reason]}.
+            A moderator deleted it {deletedAt}. Reason:{' '}
+            {REPORT_DELETION_REASON_LABELS[props.notice.reason]}.
           </>
         )}
       </p>

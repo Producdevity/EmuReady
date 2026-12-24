@@ -1,6 +1,6 @@
 'use client'
 
-import { Cpu, Globe2, HardDrive, Hash, Monitor } from 'lucide-react'
+import { DetailRow } from '@/components/ui'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import { api } from '@/lib/api'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
@@ -20,39 +20,18 @@ export function PcReportDetails(props: Props) {
         <ReportDetails
           reportType="pc"
           report={report}
-          hardwareTitle="PC Specifications"
-          hardware={[
-            {
-              id: 'cpu',
-              icon: <Cpu className="h-5 w-5" />,
-              label: 'CPU',
-              value: brandedName(report.cpu),
-            },
-            {
-              id: 'gpu',
-              icon: <Monitor className="h-5 w-5" />,
-              label: 'GPU',
-              value: graphicsLabel(report.gpu),
-            },
-            {
-              id: 'memory',
-              icon: <HardDrive className="h-5 w-5" />,
-              label: 'Memory',
-              value: `${report.memorySize}GB RAM`,
-            },
-            {
-              id: 'os',
-              icon: <Globe2 className="h-5 w-5" />,
-              label: 'OS',
-              value: PC_OS_LABELS[report.os],
-            },
-            {
-              id: 'os-version',
-              icon: <Hash className="h-5 w-5" />,
-              label: 'OS Version',
-              value: report.osVersion.trim() || '—',
-            },
-          ]}
+          hardwareName={graphicsLabel(report.gpu)}
+          hardware={
+            <>
+              <DetailRow label="Graphics card">{graphicsLabel(report.gpu)}</DetailRow>
+              <DetailRow label="Processor">{brandedName(report.cpu)}</DetailRow>
+              <DetailRow label="Memory">{report.memorySize} GB</DetailRow>
+              <DetailRow label="Operating system">{PC_OS_LABELS[report.os]}</DetailRow>
+              {report.osVersion.trim() && (
+                <DetailRow label="OS version">{report.osVersion}</DetailRow>
+              )}
+            </>
+          }
         />
       )}
     </ReportDetailLoader>

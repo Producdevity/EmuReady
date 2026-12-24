@@ -6,15 +6,15 @@ import { VoteButtons } from './VoteButtons'
 
 const clerk = vi.hoisted(() => ({ user: { id: 'user-1' } as { id: string } | null }))
 vi.mock('@clerk/nextjs', () => ({
-  useUser: () => ({ user: clerk.user }),
+  useUser: () => ({ isLoaded: true, user: clerk.user }),
   SignInButton: (props: React.PropsWithChildren) => props.children,
 }))
 vi.mock('@/lib/analytics', () => ({ trackEvent: vi.fn() }))
 
 const report = { currentVote: null, upVoteCount: 2, totalVotes: 3, isLoading: false } as const
 
-function confirmButton() {
-  return screen.getByRole('button', { name: 'Confirm' })
+function yesButton() {
+  return screen.getByRole('button', { name: 'Yes' })
 }
 
 describe('VoteButtons', () => {
@@ -28,11 +28,11 @@ describe('VoteButtons', () => {
     const onVote = vi.fn(() => saved.promise)
     render(<VoteButtons {...report} reportType="handheld" onVote={onVote} />)
 
-    await userEvent.click(confirmButton())
+    await userEvent.click(yesButton())
 
     expect(onVote).toHaveBeenCalledExactlyOnceWith(true)
-    expect(confirmButton()).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('verified by 4 users')).toBeVisible()
+    expect(yesButton()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('3 of 4 users found it helpful.')).toBeVisible()
     expect(trackEvent).not.toHaveBeenCalled()
     saved.resolve()
   })
@@ -41,10 +41,10 @@ describe('VoteButtons', () => {
     const onVote = vi.fn().mockRejectedValue(new Error('Offline'))
     render(<VoteButtons {...report} reportType="pc" onVote={onVote} />)
 
-    await userEvent.click(confirmButton())
+    await userEvent.click(yesButton())
 
-    expect(await screen.findByText('verified by 3 users')).toBeVisible()
-    expect(confirmButton()).toHaveAttribute('aria-pressed', 'false')
+    expect(await screen.findByText('2 of 3 users found it helpful.')).toBeVisible()
+    expect(yesButton()).toHaveAttribute('aria-pressed', 'false')
     expect(trackEvent).not.toHaveBeenCalled()
   })
 
@@ -62,15 +62,15 @@ describe('VoteButtons', () => {
       />,
     )
 
-    expect(confirmButton()).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('verified by 4 users')).toBeVisible()
+    expect(yesButton()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('3 of 4 users found it helpful.')).toBeVisible()
   })
 
   it('asks signed-out visitors to sign in', () => {
     clerk.user = null
     render(<VoteButtons {...report} reportType="handheld" onVote={vi.fn()} />)
 
-    expect(confirmButton()).toBeDisabled()
+    expect(yesButton()).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled()
   })
 })

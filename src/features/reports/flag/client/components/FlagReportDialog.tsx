@@ -48,7 +48,7 @@ export function FlagReportDialog(props: Props) {
         description: details,
       })
       trackEvent('report_flag', { report_type: props.reportType, flag_reason: reason })
-      toast.success('Report submitted successfully. Thank you for helping keep our community safe!')
+      toast.success('Report flagged. The moderators will look at it.')
       props.onSuccess()
     } catch (error) {
       setError(getErrorMessage(error))
@@ -60,15 +60,12 @@ export function FlagReportDialog(props: Props) {
   }
 
   return (
-    <Modal isOpen onClose={handleClose} title={`Report a ${REPORT_KINDS[props.reportType].label}`}>
+    <Modal isOpen onClose={handleClose} title={`Flag this ${REPORT_KINDS[props.reportType].label}`}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Help us maintain a safe and accurate community by reporting inappropriate content. All
-          reports are reviewed by our moderation team.
-        </p>
+        <p className="text-soft">The moderators will look at it.</p>
 
         <Select
-          label="Reason for reporting *"
+          label="Reason *"
           options={FLAG_REASON_OPTIONS}
           value={reason}
           onChange={setReason}
@@ -76,7 +73,7 @@ export function FlagReportDialog(props: Props) {
         />
 
         <div>
-          <label htmlFor={descriptionId} className="mb-1 block text-sm font-medium">
+          <label htmlFor={descriptionId} className="mb-2 block font-medium">
             {isDescriptionRequired ? 'Additional details *' : 'Additional details'}
           </label>
           <TextArea
@@ -89,19 +86,13 @@ export function FlagReportDialog(props: Props) {
             required={isDescriptionRequired}
             aria-describedby={`${descriptionId}-count`}
           />
-          <p
-            id={`${descriptionId}-count`}
-            className="mt-1 text-xs text-gray-500 dark:text-gray-400"
-          >
+          <p id={`${descriptionId}-count`} className="mt-2 text-sm text-soft">
             {description.length}/{MAX_DESCRIPTION_LENGTH} characters
           </p>
         </div>
 
         {error && (
-          <p
-            role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400"
-          >
+          <p role="alert" className="font-medium text-danger">
             {error}
           </p>
         )}
@@ -111,7 +102,7 @@ export function FlagReportDialog(props: Props) {
             Cancel
           </Button>
           <Button type="submit" variant="danger" isLoading={isPending}>
-            Submit Report
+            Flag report
           </Button>
         </div>
       </form>

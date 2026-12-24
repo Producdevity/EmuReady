@@ -29,7 +29,7 @@ export function ReportEditButton(props: Props) {
           onClick={() => setIsOpen(true)}
           aria-label="Edit report"
         >
-          <span className="hidden sm:inline">Edit</span>
+          Edit
         </Button>
       )}
       {isOpen && props.renderDialog({ access, onClose: () => setIsOpen(false) })}

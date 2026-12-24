@@ -1,13 +1,13 @@
 'use client'
 
 import { type ReactNode } from 'react'
-import { ListingDetailSkeleton } from '@/app/listings/shared/components'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { MissingReport } from '@/features/reports/delete/client/MissingReport'
 import { BlockedReportNotice } from '@/features/user-blocks/client/components/BlockedReportNotice'
 import { getBlockedContent } from '@/features/user-blocks/client/utils/getBlockedContent'
 import { type ListingType } from '@/schemas/common'
 import sanitizeForClient from '@/utils/sanitizeForClient'
+import { ReportDetailSkeleton } from './ReportDetailSkeleton'
 
 interface Props<TReport> {
   reportType: ListingType
@@ -17,7 +17,7 @@ interface Props<TReport> {
 }
 
 export function ReportDetailLoader<TReport>(props: Props<TReport>) {
-  const skeleton = <ListingDetailSkeleton variant={props.reportType} />
+  const skeleton = <ReportDetailSkeleton />
   const backHref = REPORT_KINDS[props.reportType].path
 
   if (props.query.isPending) return skeleton

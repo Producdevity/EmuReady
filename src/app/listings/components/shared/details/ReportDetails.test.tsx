@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { type ReportDeletion } from '@/features/reports/shared/report-deletion.schemas'
+import toast from '@/lib/toast'
 import { createApiWrapper, createTestQueryClient } from '@/test/api'
 import { type RouterOutput } from '@/types/trpc'
 import { PERMISSIONS } from '@/utils/permission-system'
@@ -27,6 +28,7 @@ vi.mock('@/features/human-verification/client', () => ({
     () => (callback: (token: string | undefined) => Promise<unknown>) =>
       callback(undefined),
 }))
+vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/rest/http', () => ({ default: { get: async () => ({ data: null }) } }))
 vi.mock('@/lib/dynamic-imports', async () => ({
   MarkdownEditor: (await import('@/components/ui/form/MarkdownEditor')).MarkdownEditor,
@@ -157,7 +159,7 @@ const kinds = [
     router: 'listings',
     listHref: '/listings',
     muteKind: 'handheld',
-    hardware: ['Brand Odin 2', 'Snapdragon 8 Gen 2'],
+    hardware: ['On Brand Odin 2', 'Brand Odin 2', 'Snapdragon 8 Gen 2'],
     page: <HandheldReportDetails reportId={reportId} />,
     report: handheld,
   },
@@ -166,15 +168,27 @@ const kinds = [
     router: 'pcListings',
     listHref: '/pc-listings',
     muteKind: 'pc',
-    hardware: ['Brand Ryzen 7', 'Integrated Graphics', '32GB RAM', 'Fedora 41'],
+    hardware: [
+      'On Integrated Graphics',
+      'Integrated Graphics',
+      'Brand Ryzen 7',
+      '32 GB',
+      'Fedora 41',
+    ],
     page: <PcReportDetails reportId={reportId} />,
     report: pc,
   },
 ]
 
+async function openMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'More actions' }))
+}
+
 describe.each(kinds)('$kind report details', (kind) => {
   const vote = vi.fn<(input: unknown) => unknown>()
   const remove = vi.fn<(input: unknown) => unknown>()
+  const approve = vi.fn<(input: unknown) => unknown>()
+  const verify = vi.fn<(input: unknown) => unknown>()
   const restore = vi.fn<(input: unknown) => unknown>()
   const commentThread = vi.fn<(input: unknown) => unknown>()
   const muteState = vi.fn<(input: unknown) => unknown>()
@@ -183,6 +197,8 @@ describe.each(kinds)('$kind report details', (kind) => {
   beforeEach(() => {
     vote.mockReset().mockReturnValue({ userVote: true })
     remove.mockReset().mockReturnValue({ id: 'deleted' })
+    approve.mockReset()
+    verify.mockReset().mockReturnValue({ success: true })
     restore.mockReset().mockReturnValue({ id: reportId })
     commentThread
       .mockReset()
@@ -190,20 +206,24 @@ describe.each(kinds)('$kind report details', (kind) => {
     muteState.mockReset().mockReturnValue({ muted: false, canMute: true })
     setMute.mockReset().mockReturnValue({ muted: true, canMute: true })
     navigation.push.mockReset()
+    vi.mocked(toast.success).mockClear()
   })
 
   function show(
     status: ApprovalStatus,
-    viewer: { id: string; permissions: string[] },
+    viewer: { id: string; permissions: string[]; role?: Role },
     queryClient = createTestQueryClient(),
     deletion: ReportDeletion | null = null,
   ) {
     render(<ConfirmDialogProvider>{kind.page}</ConfirmDialogProvider>, {
       wrapper: createApiWrapper(
         {
-          'users.me': () => ({ ...viewer, role: Role.USER }),
+          'users.me': () => ({ role: Role.USER, ...viewer }),
           [`${kind.router}.vote`]: vote,
           [`${kind.router}.delete`]: remove,
+          [`${kind.router}.approve`]: approve,
+          [`${kind.router}.verify`]: verify,
+          'emulators.getVerifiedDeveloper': () => true,
           [`${kind.router}.restore`]: restore,
           [`${kind.router}.byId`]: () => kind.report(status, deletion),
           [`${kind.router}.canEdit`]: () => ({
@@ -237,12 +257,14 @@ describe.each(kinds)('$kind report details', (kind) => {
     const user = userEvent.setup()
     show(ApprovalStatus.PENDING, { id: authorId, permissions: [] })
 
-    await user.click(await screen.findByRole('button', { name: 'Delete' }))
+    await openMenu(user)
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(kind.listHref))
-    expect(remove).toHaveBeenCalledWith({ id: reportId })
+    expect(remove).toHaveBeenCalledExactlyOnceWith({ id: reportId })
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith('Compatibility Report deleted')
   })
 
   it('refreshes the report lists after a delete', async () => {
@@ -251,7 +273,8 @@ describe.each(kinds)('$kind report details', (kind) => {
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
     show(ApprovalStatus.PENDING, { id: authorId, permissions: [] }, queryClient)
 
-    await user.click(await screen.findByRole('button', { name: 'Delete' }))
+    await openMenu(user)
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
@@ -261,21 +284,54 @@ describe.each(kinds)('$kind report details', (kind) => {
   })
 
   it('hides delete from the author once the report is approved', async () => {
+    const user = userEvent.setup()
     show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
 
-    await screen.findByText('Runs at full speed')
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument(),
-    )
+    await openMenu(user)
+    expect(screen.getByRole('button', { name: 'Mute notifications' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 
-  it('lets a moderator who may delete any report delete an approved one', async () => {
+  it('asks a moderator who may delete any report for a reason', async () => {
+    const user = userEvent.setup()
     show(ApprovalStatus.APPROVED, {
       id: 'moderator',
       permissions: [PERMISSIONS.DELETE_ANY_LISTING],
     })
 
-    expect(await screen.findByRole('button', { name: 'Delete' })).toBeInTheDocument()
+    await openMenu(user)
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Delete Compatibility Report')
+    expect(screen.getByRole('combobox', { name: /Reason/ })).toBeInTheDocument()
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('lets a moderator approve a pending report', async () => {
+    const user = userEvent.setup()
+    approve.mockReturnValue({ status: ApprovalStatus.APPROVED })
+    show(ApprovalStatus.PENDING, { id: 'moderator', permissions: [], role: Role.MODERATOR })
+
+    await openMenu(user)
+    expect(screen.queryByRole('button', { name: 'Reset to pending' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
+    await user.click(await screen.findByRole('button', { name: 'Confirm Approval' }))
+
+    await waitFor(() => expect(approve).toHaveBeenCalledExactlyOnceWith({ reportId }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('lets a verified developer of the emulator verify the report', async () => {
+    const user = userEvent.setup()
+    show(ApprovalStatus.APPROVED, { id: 'developer', permissions: [], role: Role.DEVELOPER })
+
+    await openMenu(user)
+    await user.click(await screen.findByRole('button', { name: 'Verify report' }))
+    await user.type(await screen.findByRole('textbox', { name: /Notes/ }), ' Same here ')
+    await user.click(screen.getByRole('button', { name: 'Verify report' }))
+
+    await waitFor(() =>
+      expect(verify).toHaveBeenCalledExactlyOnceWith({ reportId, notes: 'Same here' }),
+    )
   })
 
   it('shows staff a deleted report read-only, with a way to restore it', async () => {
@@ -306,7 +362,7 @@ describe.each(kinds)('$kind report details', (kind) => {
     const user = userEvent.setup()
     show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
 
-    await user.click(await screen.findByRole('button', { name: 'Confirm' }))
+    await user.click(await screen.findByRole('button', { name: 'Yes' }))
 
     await waitFor(() => expect(vote).toHaveBeenCalledWith({ reportId, value: true }))
   })
@@ -317,7 +373,9 @@ describe.each(kinds)('$kind report details', (kind) => {
     setMute.mockReturnValueOnce(saved.promise).mockReturnValue({ muted: false, canMute: true })
     show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
 
-    await user.click(await screen.findByRole('button', { name: 'Mute notifications' }))
+    await openMenu(user)
+    await user.click(screen.getByRole('button', { name: 'Mute notifications' }))
+    await openMenu(user)
     expect(await screen.findByRole('button', { name: 'Unmute notifications' })).toBeDisabled()
     expect(setMute).toHaveBeenLastCalledWith({ kind: kind.muteKind, reportId, muted: true })
 
@@ -326,6 +384,7 @@ describe.each(kinds)('$kind report details', (kind) => {
     await waitFor(() => expect(unmute).toBeEnabled())
     await user.click(unmute)
 
+    await openMenu(user)
     expect(await screen.findByRole('button', { name: 'Mute notifications' })).toBeInTheDocument()
     expect(setMute).toHaveBeenLastCalledWith({ kind: kind.muteKind, reportId, muted: false })
   })
@@ -337,8 +396,10 @@ describe.each(kinds)('$kind report details', (kind) => {
     })
     show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
 
-    await user.click(await screen.findByRole('button', { name: 'Mute notifications' }))
+    await openMenu(user)
+    await user.click(screen.getByRole('button', { name: 'Mute notifications' }))
 
+    await openMenu(user)
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Mute notifications' })).toBeEnabled(),
     )
@@ -351,6 +412,6 @@ describe.each(kinds)('$kind report details', (kind) => {
 
     await waitFor(() => expect(muteState).toHaveBeenCalled())
     await screen.findByText('Runs at full speed')
-    expect(screen.queryByRole('button', { name: /mute notifications/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
   })
 })

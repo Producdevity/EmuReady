@@ -1,19 +1,17 @@
 import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
+import { cn } from '@/lib/utils'
 
 interface Props {
   access: ReportEditAccess
 }
 
-const STYLES = {
-  open: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300',
-  closed:
-    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300',
-}
-
 export function ReportEditNotice(props: Props) {
   return (
     <output
-      className={`block rounded-lg border p-3 text-sm ${props.access.canEdit ? STYLES.open : STYLES.closed}`}
+      className={cn(
+        'block rounded-xl bg-well px-4 py-3 font-medium shadow-sunken',
+        !props.access.canEdit && 'text-warning',
+      )}
     >
       {getNotice(props.access)}
     </output>

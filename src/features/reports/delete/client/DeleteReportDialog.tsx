@@ -7,7 +7,7 @@ import { DELETION_NOTE_MAX_LENGTH } from '@/features/reports/delete/shared/repor
 import { DELETED_REPORT_RETENTION_DAYS } from '@/features/reports/shared/report-retention'
 import { type ReportDeletionReason } from '@orm'
 
-export interface NamedReport {
+interface NamedReport {
   game: { title: string }
   emulator: { name: string }
   author: { name: string | null } | null
@@ -43,8 +43,8 @@ export function DeleteReportDialog(props: Props) {
           if (reason) props.onDelete({ reason, note })
         }}
       >
-        <p className="text-sm text-gray-700 dark:text-gray-300">
-          <strong className="font-semibold">{props.report.game.title}</strong> on{' '}
+        <p className="text-soft">
+          <strong className="font-semibold text-ink">{props.report.game.title}</strong> on{' '}
           {props.report.emulator.name}, by {props.report.author?.name ?? 'an unknown author'}
         </p>
         <div>
@@ -58,16 +58,13 @@ export function DeleteReportDialog(props: Props) {
             required
           />
           {props.isAuthorNotified && (
-            <p id={reasonHintId} className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            <p id={reasonHintId} className="mt-2 text-sm text-soft">
               The author gets a notification with this reason.
             </p>
           )}
         </div>
         <div>
-          <label
-            htmlFor={noteId}
-            className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
-          >
+          <label htmlFor={noteId} className="mb-2 block font-medium">
             Private note (optional)
           </label>
           <TextArea

@@ -32,7 +32,7 @@ function mount(props: Partial<ComponentProps<typeof FlagReportButton>> = {}) {
 }
 
 function submit() {
-  return screen.getByRole('button', { name: 'Submit Report' })
+  return screen.getByRole('button', { name: 'Flag report' })
 }
 
 beforeEach(() => {
@@ -45,7 +45,7 @@ it.each([
   ['the author', 'author'],
 ])('is not offered to %s', (_, currentUserId) => {
   mount({ currentUserId })
-  expect(screen.queryByRole('button', { name: 'Report' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Flag' })).not.toBeInTheDocument()
 })
 
 it.each([
@@ -53,7 +53,7 @@ it.each([
   ['pc', flagPc],
 ] as const)('flags a %s report with a reason and details', async (reportType, flag) => {
   const { onSuccess, user } = mount({ reportType })
-  await user.click(screen.getByRole('button', { name: 'Report' }))
+  await user.click(screen.getByRole('button', { name: 'Flag' }))
   await user.selectOptions(
     screen.getByRole('combobox', { name: /Reason/ }),
     'Misleading or false information',
@@ -72,7 +72,7 @@ it.each([
 
 it('needs details for "Other"', async () => {
   const { user } = mount()
-  await user.click(screen.getByRole('button', { name: 'Report' }))
+  await user.click(screen.getByRole('button', { name: 'Flag' }))
   await user.selectOptions(screen.getByRole('combobox', { name: /Reason/ }), 'OTHER')
   await user.type(screen.getByRole('textbox', { name: /Additional details/ }), '   ')
   await user.click(submit())
@@ -85,7 +85,7 @@ it('keeps the dialog and the details when the server refuses', async () => {
     throw new Error('You already reported this.')
   })
   const { onSuccess, user } = mount()
-  await user.click(screen.getByRole('button', { name: 'Report' }))
+  await user.click(screen.getByRole('button', { name: 'Flag' }))
   await user.type(screen.getByRole('textbox', { name: /Additional details/ }), 'Again')
   await user.click(submit())
   expect(await screen.findByRole('alert')).toHaveTextContent('You already reported this.')

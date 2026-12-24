@@ -45,7 +45,7 @@ describe('VoteReminderBanner timing', () => {
 
   it('keeps the original timer across rerenders', () => {
     const props = {
-      listingId: 'report-1',
+      reportId: 'report-1',
       currentVote: null,
       onVote: vi.fn(),
       isLoading: false,
@@ -59,7 +59,7 @@ describe('VoteReminderBanner timing', () => {
   })
 
   it('starts a new delay when an external vote is removed', () => {
-    const props = { listingId: 'report-1', onVote: vi.fn(), isLoading: false }
+    const props = { reportId: 'report-1', onVote: vi.fn(), isLoading: false }
     const view = render(<VoteReminderBanner {...props} currentVote={null} />)
     advance(60_000)
     view.rerender(<VoteReminderBanner {...props} currentVote={true} />)
@@ -86,7 +86,7 @@ describe('VoteReminderBanner answers', () => {
     const onVote = vi.fn()
     render(
       <VoteReminderBanner
-        listingId="report-1"
+        reportId="report-1"
         currentVote={null}
         onVote={onVote}
         isLoading={false}
@@ -104,7 +104,7 @@ describe('VoteReminderBanner answers', () => {
     const onVote = vi.fn()
     render(
       <VoteReminderBanner
-        listingId="report-1"
+        reportId="report-1"
         currentVote={null}
         onVote={onVote}
         isLoading={false}
@@ -120,7 +120,7 @@ describe('VoteReminderBanner answers', () => {
 
   it('takes no second vote while one is being saved', () => {
     const onVote = vi.fn()
-    render(<VoteReminderBanner listingId="report-1" currentVote={null} onVote={onVote} isLoading />)
+    render(<VoteReminderBanner reportId="report-1" currentVote={null} onVote={onVote} isLoading />)
     advance(60_000)
     fireEvent.click(screen.getByRole('button', { name: 'Works!' }))
     fireEvent.click(screen.getByRole('button', { name: 'Broken' }))

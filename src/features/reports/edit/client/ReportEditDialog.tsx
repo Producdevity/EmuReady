@@ -26,7 +26,7 @@ export function ReportEditDialog(props: Props) {
       <div className="space-y-4">
         <ReportEditNotice access={props.access} />
         {props.loadError ? (
-          <p role="alert" className="py-8 text-center text-red-600 dark:text-red-400">
+          <p role="alert" className="py-8 text-center text-danger">
             Couldn&apos;t load this report: {props.loadError}
           </p>
         ) : (
