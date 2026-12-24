@@ -1,4 +1,7 @@
-import { type ReportFilters } from '@/features/reports/browse/shared/report-filters.schemas'
+import {
+  type HandheldFilters,
+  type ReportFilters,
+} from '@/features/reports/browse/shared/report-filters.schemas'
 
 export interface MyHardware {
   deviceIds: string[]
@@ -27,6 +30,16 @@ export function toggleMyHardware(filters: ReportFilters, mine: MyHardware): Repo
     socIds: isOn ? filters.socIds : [],
     sameChip: filters.sameChip && deviceIds.length > 0,
   }
+}
+
+export function replaceMyDevices(
+  filters: HandheldFilters,
+  before: string[],
+  after: string[],
+): HandheldFilters {
+  const others = without(filters.deviceIds, [...before, ...after])
+  const deviceIds = [...after, ...others]
+  return { ...filters, deviceIds, sameChip: filters.sameChip && deviceIds.length > 0 }
 }
 
 function without(ids: string[], removed: string[]): string[] {

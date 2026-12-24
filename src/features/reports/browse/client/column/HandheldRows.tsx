@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { type ActiveGroup } from '@/features/reports/browse/client/filters/active-filters'
 import { type FilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
+import { getDeviceNames } from '@/features/reports/browse/client/hardware/device-names'
 import { type FilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
 import { withoutOptions } from '@/features/reports/browse/shared/filter-edits'
 import { FilterSwitch } from './FilterSwitch'
@@ -55,7 +56,7 @@ export function HandheldRows(props: Props) {
       {myDevices.devices.length > 0 && (
         <FilterSwitch
           label={myDevices.devices.length === 1 ? 'My device' : 'My devices'}
-          detail={isMineOn ? null : getOwnNames(myDevices.devices)}
+          detail={isMineOn ? null : getDeviceNames(myDevices.devices)}
           checked={isMineOn}
           onChange={controls.toggleMine}
         />
@@ -75,12 +76,6 @@ export function HandheldRows(props: Props) {
       )}
     </>
   )
-}
-
-function getOwnNames(devices: { name: string }[]) {
-  const [first, ...others] = devices
-  if (!first) return null
-  return others.length === 0 ? first.name : `${first.name} and ${others.length} more`
 }
 
 function getSameChipDetail(sameChip: { chips: string[]; more: number }) {

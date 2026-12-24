@@ -1,10 +1,11 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { isDeepEqual } from 'remeda'
 import storageKeys from '@/data/storageKeys'
 import { type Address } from '@/features/reports/browse/client/address/useAddress'
 import { useFilterState } from '@/features/reports/browse/client/address/useFilterState'
 import {
   isMyHardwareOn,
+  replaceMyDevices,
   toggleMyHardware,
 } from '@/features/reports/browse/client/hardware/my-hardware'
 import { type MyDevice, useMyDevices } from '@/features/reports/browse/client/hardware/useMyDevices'
@@ -91,6 +92,17 @@ export function useReportFilters(options: Options) {
 
   useEffect(() => {
     if (addsMyDevice) replaceFilters(toggleMyHardware(filters, mine))
+  })
+
+  // My devices can also be changed in the header. A list that shows them then follows.
+  const shownDeviceIds = useRef(mine.deviceIds)
+  useEffect(() => {
+    const before = { ...mine, deviceIds: shownDeviceIds.current }
+    if (isDeepEqual(before.deviceIds, mine.deviceIds)) return
+    shownDeviceIds.current = mine.deviceIds
+    if (filters.type === 'handheld' && isMyHardwareOn(filters, before)) {
+      replaceFilters(replaceMyDevices(filters, before.deviceIds, mine.deviceIds))
+    }
   })
 
   useEffect(() => {

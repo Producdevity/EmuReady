@@ -11,7 +11,10 @@ export function HeaderNav() {
   const pathname = usePathname()
 
   return (
-    <nav aria-label="Main" className={cn(choiceBarClassName, 'auto-cols-max max-lg:hidden')}>
+    <nav
+      aria-label="Main"
+      className={cn(choiceBarClassName, 'shrink-0 auto-cols-max max-lg:hidden')}
+    >
       {navigationItems.map((item) => {
         const isCurrent = isCurrentPage(item.href, pathname)
 

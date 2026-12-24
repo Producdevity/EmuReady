@@ -15,6 +15,7 @@ import {
   ThemeSelect,
 } from '@/components/ui'
 import { trackEvent } from '@/lib/analytics'
+import { MenuMyDevice } from './MenuMyDevice'
 import { isCurrentPage, navigationItems } from './navigation'
 
 export function HeaderMenu() {
@@ -49,6 +50,7 @@ export function HeaderMenu() {
               />
             ))}
           </List>
+          <MenuMyDevice />
           {user && (
             <Button asChild size="lg">
               <Link href="/listings/new" onClick={() => setIsOpen(false)}>
