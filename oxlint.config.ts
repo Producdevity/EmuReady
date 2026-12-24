@@ -296,6 +296,22 @@ function restrictBrowserGlobals(options: { analytics: boolean }): DummyRuleMap {
   }
 }
 
+const serverOnlyImports = [
+  'node:*',
+  'server-only',
+  'jsdom',
+  'next/cache',
+  'next/headers',
+  'next/server',
+  '@aws-sdk/*',
+  '@clerk/backend',
+  '@clerk/nextjs/server',
+  '@orm/client',
+  '@prisma/*',
+  '@trpc/server',
+  '@trpc/server/*',
+]
+
 const testFiles = ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', 'tests/**/*.{ts,tsx}']
 
 export default defineConfig({
@@ -459,6 +475,27 @@ export default defineConfig({
                 group: ['@trpc/server', '@trpc/server/*'],
                 message:
                   'Only routers and src/server/api use tRPC. Throw AppError or ResourceError.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: [
+        'src/features/**/{client,shared}/**/*.{ts,tsx}',
+        'src/shared/**/*.{ts,tsx}',
+        'src/schemas/**/*.ts',
+      ],
+      excludeFiles: testFiles,
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: [
+              {
+                group: serverOnlyImports,
+                message: 'This code also runs in the browser. Import server libraries in server/.',
               },
             ],
           },

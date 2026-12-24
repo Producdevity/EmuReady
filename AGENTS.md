@@ -50,14 +50,15 @@ Code several modules of one domain use goes in the domain's own `shared/` (clien
 import the domain `server/` folder. Code that combines features (one service built from
 another feature's repository) goes in `src/server/api/*-composition.ts`.
 
-Lint enforces the import boundaries between features and layers. It cannot see server-only
-libraries: `shared/` must not import them either.
+Lint enforces the import boundaries between features and layers, and keeps server libraries out
+of `client/` and `shared/`. Add a new server-only dependency to `serverOnlyImports` in
+`oxlint.config.ts`.
 
 Server layers:
 
 - tRPC routers are transport adapters: auth context, validated input, a service or repository
-  call, response formatting. No business logic in routers, and no raw Prisma queries (lint
-  checks feature routers only; legacy routers under `src/server/api/routers` still have them).
+  call, response formatting. No business logic in routers, and no raw Prisma queries (checked by
+  lint).
   `src/server/api/root.ts` only composes routers.
 - Feature procedures declare `.output(...)` with Zod schemas from the feature's
   `shared/*.schemas.ts` (or `src/schemas/*` for legacy code).
