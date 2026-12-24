@@ -83,7 +83,7 @@ describe('mobile preferences.profile', () => {
   it('returns the limited profile when the viewer blocked the owner', async () => {
     mocks.checkProfileAccess.mockResolvedValue({
       accessible: false,
-      reason: PROFILE_ACCESS_REASONS.BLOCKED,
+      reason: PROFILE_ACCESS_REASONS.BLOCKED_BY_VIEWER,
     })
 
     await expect(createCaller(VIEWER_ID).profile({ userId: OWNER_ID })).resolves.toMatchObject({

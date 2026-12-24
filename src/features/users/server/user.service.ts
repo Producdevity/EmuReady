@@ -117,7 +117,9 @@ export class UserService {
         voteSummary: null,
         isBanned: false,
         limitedProfile: true,
-        ...(access.reason === PROFILE_ACCESS_REASONS.BLOCKED ? { blockedByViewer: true } : {}),
+        ...(access.reason === PROFILE_ACCESS_REASONS.BLOCKED_BY_VIEWER
+          ? { blockedByViewer: true }
+          : {}),
       }
     }
 
@@ -200,7 +202,7 @@ export class UserService {
           limit: input.pcListingsLimit,
         }),
         limitedProfile: true,
-        blockedByViewer: access.reason === PROFILE_ACCESS_REASONS.BLOCKED,
+        blockedByViewer: access.reason === PROFILE_ACCESS_REASONS.BLOCKED_BY_VIEWER,
       }
     }
 
