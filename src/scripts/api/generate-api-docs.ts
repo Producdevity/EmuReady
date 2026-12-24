@@ -1166,14 +1166,22 @@ interface EndpointInfo {
   security?: unknown[]
 }
 
+function requestBodyLines({ method, requestBody }: EndpointInfo): string {
+  if (!requestBody) return ''
+  const label = method === 'post' ? 'Request Body' : 'Request Body (POST)'
+  return `- **${label}**: \`{"json": …}\`, required\n- **Content-Type**: application/json`
+}
+
 function generateMarkdownDocs(openApiSpec: ReturnType<typeof generateOpenAPISpec>): string {
   const { info, paths } = openApiSpec
   const endpoints = Object.entries(paths).map(([path, methods]) => {
-    const [[, operation]] = Object.entries(methods as Record<string, unknown>)
+    const operations = methods as Record<string, Record<string, unknown>>
+    const [operation] = Object.values(operations)
     return {
       path,
-      method: Object.keys(methods as Record<string, unknown>).join(' or '),
-      ...(operation as Record<string, unknown>),
+      ...operation,
+      method: Object.keys(operations).join(' or '),
+      requestBody: operations.post?.requestBody,
     }
   }) as EndpointInfo[]
 
@@ -1215,7 +1223,7 @@ ${publicEndpoints
 - **Path**: \`${endpoint.path}\`
 - **Description**: ${endpoint.summary}
 ${endpoint.tags ? `- **Tags**: ${endpoint.tags.join(', ')}` : ''}
-${endpoint.requestBody ? `- **Request Body**: JSON object ${endpoint.requestBody.required ? 'required' : 'optional (can be empty: {})'}\n- **Content-Type**: application/json` : ''}
+${requestBodyLines(endpoint)}
 `,
   )
   .join('')}
@@ -1230,7 +1238,7 @@ ${protectedEndpoints
 - **Path**: \`${endpoint.path}\`
 - **Description**: ${endpoint.summary}
 ${endpoint.tags ? `- **Tags**: ${endpoint.tags.join(', ')}` : ''}
-${endpoint.requestBody ? `- **Request Body**: JSON object ${endpoint.requestBody.required ? 'required' : 'optional (can be empty: {})'}\n- **Content-Type**: application/json` : ''}
+${requestBodyLines(endpoint)}
 - **Authentication**: Bearer token required
 `,
   )
