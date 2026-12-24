@@ -3,7 +3,7 @@
 import { Clock } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   type ReportHardwareColumn,
   type ReportPagination,
@@ -23,10 +23,9 @@ import {
   ReviewRiskIndicator,
 } from '@/components/admin'
 import {
-  CompatibilityReportReviewDecision,
-  CompatibilityReportReviewModalAdapter,
-  type CompatibilityReportReviewSource,
-  useCompatibilityReportReviewDecisionModal,
+  type OpenReview,
+  ReviewReportDialog,
+  type ReviewSource,
 } from '@/components/compatibility/review'
 import { EmulatorIcon, SystemIcon } from '@/components/icons'
 import {
@@ -65,7 +64,11 @@ import { ApprovalStatus } from '@orm'
 import { SubmittedAt } from './SubmittedAt'
 import { type PendingReportsState } from './usePendingReportsState'
 
-type PendingReport = CompatibilityReportReviewSource & { id: string }
+type PendingReport = ReviewSource & {
+  id: string
+  game: { system: { key: string | null } }
+  emulator: { logo: string | null }
+}
 
 interface ServerMessage {
   message: string
@@ -142,7 +145,7 @@ export function PendingReportsAdminPage<
   )
   const emulatorLogos = useEmulatorLogos()
   const gameStatsQuery = api.games.stats.useQuery()
-  const approvalModal = useCompatibilityReportReviewDecisionModal<TReport>()
+  const [review, setReview] = useState<OpenReview<TReport> | null>(null)
   const confirm = useConfirmDialog()
 
   const permissions = props.state.currentUser?.permissions
@@ -166,10 +169,8 @@ export function PendingReportsAdminPage<
     }
   }
 
-  async function submitDecision() {
-    const report = approvalModal.selectedReport
-    if (!report || !approvalModal.decision) return
-    const isApproval = approvalModal.decision === CompatibilityReportReviewDecision.APPROVED
+  async function submitReview({ report, decision }: OpenReview<TReport>, notes?: string) {
+    const isApproval = decision === ApprovalStatus.APPROVED
     const succeeded = isApproval
       ? await run(async () => {
           const result = await props.approve(report.id)
@@ -178,10 +179,10 @@ export function PendingReportsAdminPage<
             : `${copy.label} approved.`
         }, `Failed to approve ${copy.noun}`)
       : await run(async () => {
-          await props.reject(report.id, approvalModal.notes || undefined)
+          await props.reject(report.id, notes)
           return `${copy.label} rejected.`
         }, `Failed to reject ${copy.noun}`)
-    if (succeeded) approvalModal.close()
+    if (succeeded) setReview(null)
   }
 
   async function bulkApprove(reportIds: string[]) {
@@ -338,7 +339,7 @@ export function PendingReportsAdminPage<
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
+              <thead className="border-b">
                 <tr>
                   <th className="px-6 py-3 text-left">
                     <Checkbox
@@ -348,7 +349,7 @@ export function PendingReportsAdminPage<
                     />
                   </th>
                   {columnVisibility.isColumnVisible('thumbnail') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-soft uppercase tracking-wider">
                       Thumbnail
                     </th>
                   )}
@@ -416,14 +417,14 @@ export function PendingReportsAdminPage<
                       className="px-6 py-3 text-left"
                     />
                   )}
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-soft uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className="divide-y">
                 {reports.map((report) => (
-                  <tr key={report.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                  <tr key={report.id} className="hover:bg-accent/5">
                     <td className="px-6 py-4">
                       <Checkbox
                         aria-label={`Select ${report.game.title}`}
@@ -453,14 +454,14 @@ export function PendingReportsAdminPage<
                           href={props.reportHref(report.id)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                          className="text-sm font-medium text-accent hover:underline"
                         >
                           {report.game.title}
                         </Link>
                       </td>
                     )}
                     {columnVisibility.isColumnVisible('system') && (
-                      <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
+                      <td className="px-6 py-4 text-sm">
                         {isSystemIconsHydrated && showSystemIcons && report.game.system.key ? (
                           <SystemIcon
                             name={report.game.system.name}
@@ -473,12 +474,12 @@ export function PendingReportsAdminPage<
                       </td>
                     )}
                     {columnVisibility.isColumnVisible('author') && (
-                      <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
+                      <td className="px-6 py-4 text-sm">
                         <div className="flex items-center gap-2">
                           {report.author ? (
                             <Link
                               href={`/admin/users?userId=${report.author.id}`}
-                              className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors duration-200"
+                              className="text-accent hover:underline"
                               title="View user details"
                             >
                               {report.author.name ?? 'Unknown'}
@@ -500,16 +501,13 @@ export function PendingReportsAdminPage<
                     {props.hardwareColumns.map(
                       (column) =>
                         columnVisibility.isColumnVisible(column.key) && (
-                          <td
-                            key={column.key}
-                            className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100"
-                          >
+                          <td key={column.key} className="px-6 py-4 text-sm">
                             {column.render(report)}
                           </td>
                         ),
                     )}
                     {columnVisibility.isColumnVisible('emulator') && (
-                      <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
+                      <td className="px-6 py-4 text-sm">
                         <EmulatorIcon
                           name={report.emulator.name}
                           logo={report.emulator.logo}
@@ -519,7 +517,7 @@ export function PendingReportsAdminPage<
                       </td>
                     )}
                     {columnVisibility.isColumnVisible('submittedAt') && (
-                      <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
+                      <td className="px-6 py-4 text-sm text-soft">
                         <SubmittedAt date={report.createdAt} />
                       </td>
                     )}
@@ -528,18 +526,14 @@ export function PendingReportsAdminPage<
                         {canApprove && (
                           <ApproveButton
                             title={`Approve ${copy.label}`}
-                            onClick={() =>
-                              approvalModal.open(report, CompatibilityReportReviewDecision.APPROVED)
-                            }
+                            onClick={() => setReview({ report, decision: ApprovalStatus.APPROVED })}
                             disabled={props.isDeciding}
                           />
                         )}
                         {canApprove && (
                           <RejectButton
                             title={`Reject ${copy.label}`}
-                            onClick={() =>
-                              approvalModal.open(report, CompatibilityReportReviewDecision.REJECTED)
-                            }
+                            onClick={() => setReview({ report, decision: ApprovalStatus.REJECTED })}
                             disabled={props.isDeciding}
                           />
                         )}
@@ -564,7 +558,7 @@ export function PendingReportsAdminPage<
       </AdminTableContainer>
 
       {props.queue.pagination && props.queue.pagination.pages > 1 && (
-        <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+        <div className="px-6 py-4 border-t">
           <Pagination
             page={table.page}
             totalPages={props.queue.pagination.pages}
@@ -575,16 +569,13 @@ export function PendingReportsAdminPage<
         </div>
       )}
 
-      {approvalModal.isOpen && approvalModal.selectedReport && approvalModal.decision && (
-        <CompatibilityReportReviewModalAdapter
-          isOpen={approvalModal.isOpen}
-          onClose={approvalModal.close}
-          decision={approvalModal.decision}
-          reportLabel={copy.label}
-          report={approvalModal.selectedReport}
-          rejectionNotes={approvalModal.notes}
-          onRejectionNotesChange={approvalModal.setNotes}
-          onSubmit={submitDecision}
+      {review && (
+        <ReviewReportDialog
+          reportType={props.reportType}
+          report={review.report}
+          decision={review.decision}
+          onClose={() => setReview(null)}
+          onSubmit={(notes) => void submitReview(review, notes)}
           isSubmitting={props.isDeciding}
         />
       )}

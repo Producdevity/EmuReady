@@ -1,6 +1,7 @@
 'use client'
 
-import { Badge, TextArea } from '@/components/ui'
+import { useId } from 'react'
+import { Button, TextArea } from '@/components/ui'
 
 const REJECTION_PRESETS = [
   'Spam',
@@ -11,38 +12,35 @@ const REJECTION_PRESETS = [
 ] as const
 
 interface Props {
-  id: string
   value: string
   onChange: (value: string) => void
 }
 
-export function RejectionNotesInput(props: Props) {
+export function RejectionNotesField(props: Props) {
+  const id = useId()
+
   return (
     <div>
-      <label
-        htmlFor={props.id}
-        className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-      >
+      <label htmlFor={id} className="mb-2 block font-medium">
         Rejection Notes (Optional)
       </label>
-      <div className="flex flex-wrap gap-1.5 mb-2">
+      <div className="mb-3 flex flex-wrap gap-2">
         {REJECTION_PRESETS.map((preset) => (
-          <Badge
+          <Button
             key={preset}
-            variant={props.value === preset ? 'primary' : 'default'}
+            variant="secondary"
             size="sm"
-            pill
+            aria-pressed={props.value === preset}
             onClick={() => props.onChange(props.value === preset ? '' : preset)}
-            className="transition-colors"
           >
             {preset}
-          </Badge>
+          </Button>
         ))}
       </div>
       <TextArea
-        id={props.id}
+        id={id}
         value={props.value}
-        onChange={(ev) => props.onChange(ev.target.value)}
+        onChange={(event) => props.onChange(event.target.value)}
         rows={4}
         placeholder="Reason for rejection..."
       />
