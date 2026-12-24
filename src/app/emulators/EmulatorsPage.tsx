@@ -101,14 +101,13 @@ function EmulatorsPage() {
     router.replace(`/emulators${query ? `?${query}` : ''}`)
   }
 
-  const handleSort = (field: string) => {
-    const typedField = field as EmulatorSortField
-    if (sortField === typedField) {
+  const handleSort = (field: EmulatorSortField) => {
+    if (sortField === field) {
       setSortDirection(
         sortDirection === Prisma.SortOrder.asc ? Prisma.SortOrder.desc : Prisma.SortOrder.asc,
       )
     } else {
-      setSortField(typedField)
+      setSortField(field)
       setSortDirection(Prisma.SortOrder.asc)
     }
     setPage(1)

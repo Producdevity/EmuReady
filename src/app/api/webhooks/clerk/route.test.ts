@@ -244,6 +244,21 @@ describe('Clerk webhook route', () => {
     expect(response.status).toBe(200)
     expect(mocks.deleteAccountData).toHaveBeenCalledWith({ clerkId: 'user_clerk_1' })
   })
+
+  it.each([
+    { type: 'user.created', data: {} },
+    { type: 'user.updated', data: { id: 'user_clerk_1' } },
+    { type: 'user.deleted', data: { object: 'user', deleted: true } },
+  ])('changes nothing for an incomplete $type event', async (event) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mocks.verifyWebhook.mockResolvedValueOnce(event)
+
+    expect((await POST(request)).status).toBe(500)
+    expect(mocks.user.findUnique).not.toHaveBeenCalled()
+    expect(mocks.user.update).not.toHaveBeenCalled()
+    expect(mocks.deleteAccountData).not.toHaveBeenCalled()
+  })
+
   it('does not acknowledge a deletion whose transaction failed', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mocks.verifyWebhook.mockResolvedValueOnce({

@@ -1,19 +1,15 @@
 import { useState } from 'react'
+import { SHARED_SORT_FIELDS } from '@/features/reports/approval/shared/report-review-query.schemas'
 import { useAdminTable, useReviewRiskFilter } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Prisma, Role } from '@orm'
 
-type PendingReportSortField<THardwareSortField extends string> =
-  | 'game.title'
-  | 'game.system.name'
-  | 'emulator.name'
-  | 'author.name'
-  | 'createdAt'
-  | THardwareSortField
-
-export function usePendingReportsState<THardwareSortField extends string>() {
-  const table = useAdminTable<PendingReportSortField<THardwareSortField>>({
+export function usePendingReportsState<THardwareSortField extends string>(
+  hardwareSortFields: readonly THardwareSortField[],
+) {
+  const table = useAdminTable({
+    sortFields: [...SHARED_SORT_FIELDS, ...hardwareSortFields],
     defaultSortField: 'createdAt',
     defaultSortDirection: Prisma.SortOrder.asc,
   })

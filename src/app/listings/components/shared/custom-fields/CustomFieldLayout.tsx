@@ -5,10 +5,10 @@ import {
   type FieldPath,
   type FieldValues,
 } from 'react-hook-form'
-import { type CustomFieldDefinitionWithOptions } from '@/app/listings/components/shared/CustomFieldRenderer'
+import { type RenderedCustomField } from '@/app/listings/components/shared/CustomFieldRenderer'
 
 export interface CustomFieldTypeProps<TFieldValues extends FieldValues> {
-  fieldDef: CustomFieldDefinitionWithOptions
+  fieldDef: RenderedCustomField
   fieldName: FieldPath<TFieldValues>
   rules: NonNullable<ControllerProps<TFieldValues, FieldPath<TFieldValues>>['rules']>
   control: Control<TFieldValues, unknown, unknown>
@@ -45,9 +45,7 @@ export function CustomFieldLayout(props: Props) {
   )
 }
 
-export function getCustomFieldLabel(
-  fieldDef: Pick<CustomFieldDefinitionWithOptions, 'label' | 'isRequired'>,
-) {
+export function getCustomFieldLabel(fieldDef: Pick<RenderedCustomField, 'label' | 'isRequired'>) {
   return fieldDef.isRequired ? `${fieldDef.label} *` : fieldDef.label
 }
 

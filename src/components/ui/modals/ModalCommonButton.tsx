@@ -1,19 +1,19 @@
 import { cn } from '@/lib/utils'
 
-interface Props<T> {
-  onClick: (value: T) => void
-  value?: T
+interface Props {
+  onClick: (value: string) => void
+  value?: string
   label: string
   isSelected: boolean
 }
 
-export function ModalCommonButton<T>(props: Props<T>) {
+export function ModalCommonButton(props: Props) {
   return (
     <button
       type="button"
       aria-label={`Select ${props.label}`}
       aria-pressed={props.isSelected}
-      onClick={() => props.onClick((props.value ?? props.label) as T)}
+      onClick={() => props.onClick(props.value ?? props.label)}
       className={cn(
         'px-2 py-1 text-xs rounded-md transition-colors',
         props.isSelected

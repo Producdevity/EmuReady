@@ -331,9 +331,8 @@ export async function translateTextCached(
 ): Promise<TranslationResult> {
   const cacheKey = `${text}-${fromLang || 'auto'}-${toLang || getUserLocale()}`
 
-  if (translationCache.has(cacheKey)) {
-    return translationCache.get(cacheKey)!
-  }
+  const cached = translationCache.get(cacheKey)
+  if (cached) return cached
 
   const result = await translateText(text, fromLang, toLang)
   translationCache.set(cacheKey, result)

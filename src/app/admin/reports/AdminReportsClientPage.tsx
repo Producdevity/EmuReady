@@ -28,6 +28,7 @@ import {
   type BadgeVariant,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
+import { FLAG_SORT_FIELDS } from '@/features/reports/flag/shared/report-flag.schemas'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -46,8 +47,6 @@ import {
 } from './adminReport'
 import ReportDetailsModal from './components/ReportDetailsModal'
 import ReportStatusModal from './components/ReportStatusModal'
-
-type ReportSortField = 'createdAt' | 'updatedAt' | 'status' | 'reason'
 
 const REPORT_COLUMNS: ColumnDefinition[] = [
   { key: 'id', label: 'ID', defaultVisible: false },
@@ -108,7 +107,7 @@ function getStatusBadgeVariant(status: ReportStatus) {
 }
 
 function AdminReportsClientPage() {
-  const table = useAdminTable<ReportSortField>({ defaultLimit: 20 })
+  const table = useAdminTable({ sortFields: FLAG_SORT_FIELDS, defaultLimit: 20 })
   const confirm = useConfirmDialog()
   const userQuery = api.users.me.useQuery()
   const utils = api.useUtils()
@@ -306,7 +305,7 @@ function AdminReportsClientPage() {
     >
       <AdminStatsDisplay stats={statsData} isLoading={activeStatsQuery.isPending} />
 
-      <AdminSearchFilters<ReportSortField>
+      <AdminSearchFilters
         table={table}
         searchPlaceholder="Search reports by compatibility report, user, or description..."
         onClear={() => {

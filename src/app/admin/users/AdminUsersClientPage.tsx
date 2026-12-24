@@ -24,6 +24,7 @@ import {
   LocalizedDate,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
+import { UserSortField } from '@/features/users/shared/user.schemas'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -34,21 +35,10 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import UserBadgeModal from './components/UserBadgeModal'
-import UserDetailsModal, { type ActivityTab } from './components/UserDetailsModal'
+import UserDetailsModal from './components/UserDetailsModal'
 import UserRoleModal from './components/UserRoleModal'
 
 type AdminUser = RouterOutput['users']['get']['users'][number]
-type UserSortField =
-  | 'name'
-  | 'email'
-  | 'role'
-  | 'createdAt'
-  | 'listingsCount'
-  | 'votesCount'
-  | 'commentsCount'
-  | 'trustScore'
-  | 'followersCount'
-  | 'followingCount'
 
 interface UserForModal {
   id: string
@@ -74,7 +64,7 @@ const USERS_COLUMNS: ColumnDefinition[] = [
 function AdminUsersClientPage() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const table = useAdminTable<UserSortField>()
+  const table = useAdminTable({ sortFields: UserSortField.options })
   const columnVisibility = useColumnVisibility(USERS_COLUMNS, {
     storageKey: storageKeys.columnVisibility.adminUsers,
   })
@@ -463,7 +453,7 @@ function AdminUsersClientPage() {
         userId={userIdFromUrl}
         isOpen={!!userIdFromUrl}
         onClose={closeUserDetailsModal}
-        initialTab={(searchParams.get('tab') as ActivityTab) ?? undefined}
+        initialTab={searchParams.get('tab')}
       />
     </AdminPageLayout>
   )

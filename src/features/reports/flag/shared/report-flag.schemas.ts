@@ -4,7 +4,7 @@ import { ListingType, SortDirectionSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { ReportReason, ReportStatus } from '@orm'
 
-const FLAG_SORT_FIELDS = ['createdAt', 'updatedAt', 'status', 'reason'] as const
+export const FLAG_SORT_FIELDS = ['createdAt', 'updatedAt', 'status', 'reason'] as const
 
 const FlagBodyFields = {
   reason: z.enum(ReportReason),

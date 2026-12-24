@@ -4,7 +4,7 @@ import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { Role } from '@orm'
 
-const UserSortField = z.enum([
+export const UserSortField = z.enum([
   'name',
   'email',
   'role',
@@ -16,6 +16,7 @@ const UserSortField = z.enum([
   'followersCount',
   'followingCount',
 ])
+export type UserSortField = z.output<typeof UserSortField>
 export const GetAllUsersSchema = z
   .object({
     search: z.string().nullable().optional(),

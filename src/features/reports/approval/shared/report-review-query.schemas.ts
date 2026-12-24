@@ -5,7 +5,7 @@ import { refinePaginationOffset } from '@/schemas/pagination'
 import { REVIEW_RISK_FILTERS, ReviewRiskFilterSchema } from '@/schemas/submissionRisk'
 import { ApprovalStatus, PcOs } from '@orm'
 
-const SHARED_SORT_FIELDS = [
+export const SHARED_SORT_FIELDS = [
   'game.title',
   'game.system.name',
   'emulator.name',
@@ -13,7 +13,11 @@ const SHARED_SORT_FIELDS = [
   'createdAt',
 ] as const
 const PROCESSED_SORT_FIELDS = [...SHARED_SORT_FIELDS, 'processedAt', 'status'] as const
-const ADMIN_LIST_SORT_FIELDS = [
+export const ProcessedHandheldReportSortField = z.enum([...PROCESSED_SORT_FIELDS, 'device'])
+export type ProcessedHandheldReportSortField = z.output<typeof ProcessedHandheldReportSortField>
+export const ProcessedPcReportSortField = z.enum([...PROCESSED_SORT_FIELDS, 'cpu', 'gpu'])
+export type ProcessedPcReportSortField = z.output<typeof ProcessedPcReportSortField>
+export const ADMIN_LIST_SORT_FIELDS = [
   ...SHARED_SORT_FIELDS,
   'performance.rank',
   'deletedAt',
@@ -47,13 +51,13 @@ const ProcessedFields = {
 }
 
 export const GetProcessedHandheldReportsSchema = z
-  .object({ ...ProcessedFields, sortField: z.enum([...PROCESSED_SORT_FIELDS, 'device']).nullish() })
+  .object({ ...ProcessedFields, sortField: ProcessedHandheldReportSortField.nullish() })
   .superRefine(refinePaginationOffset)
 
 export const GetProcessedPcReportsSchema = z
   .object({
     ...ProcessedFields,
-    sortField: z.enum([...PROCESSED_SORT_FIELDS, 'cpu', 'gpu']).nullish(),
+    sortField: ProcessedPcReportSortField.nullish(),
   })
   .superRefine(refinePaginationOffset)
 

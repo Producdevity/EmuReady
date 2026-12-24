@@ -38,6 +38,7 @@ import { useLocalStorage, useColumnVisibility, type ColumnDefinition } from '@/h
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { GameSortField } from '@/schemas/game'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
 import { type RouterOutput } from '@/types/trpc'
 import { type Nullable } from '@/types/utils'
@@ -50,7 +51,6 @@ import ConfirmationModal from './components/ConfirmationModal'
 import GameDetailsModal from './components/GameDetailsModal'
 
 export type ProcessingAction = 'approve' | 'reject'
-type GameSortField = 'title' | 'submittedAt' | 'system.name'
 type Game = RouterOutput['games']['getPendingGames']['games'][number]
 
 interface ConfirmationModalState {
@@ -118,7 +118,8 @@ function GameApprovalsClientPage() {
 
   const [selectedGameIds, setSelectedGameIds] = useState<string[]>([])
 
-  const table = useAdminTable<GameSortField>({
+  const table = useAdminTable({
+    sortFields: GameSortField.options,
     defaultLimit: 20,
     defaultSortField: 'submittedAt',
     defaultSortDirection: Prisma.SortOrder.desc,
@@ -514,7 +515,11 @@ function GameApprovalsClientPage() {
                       )}
                       {columnVisibility.isColumnVisible('submittedAt') && (
                         <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
-                          <LocalizedDate date={game.submittedAt!} format="date" />
+                          {game.submittedAt ? (
+                            <LocalizedDate date={game.submittedAt} format="date" />
+                          ) : (
+                            <span>-</span>
+                          )}
                         </td>
                       )}
                       {columnVisibility.isColumnVisible('status') && (

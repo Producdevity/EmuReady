@@ -20,6 +20,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { isIncludedIn } from 'remeda'
 import {
   Modal,
   Code,
@@ -51,8 +52,15 @@ import UserActivityVotesTab from './UserActivityVotesTab'
 import UserBanStatus from './UserBanStatus'
 import UserEntitlementsPanel from './UserEntitlementsPanel'
 
-export type ActivityTab =
-  'listings' | 'votes' | 'trustActions' | 'reports' | 'social' | 'bookmarksFollows'
+const ACTIVITY_TABS = [
+  'listings',
+  'votes',
+  'trustActions',
+  'reports',
+  'social',
+  'bookmarksFollows',
+] as const
+type ActivityTab = (typeof ACTIVITY_TABS)[number]
 
 const ITEMS_PER_PAGE = 10
 
@@ -60,14 +68,16 @@ interface Props {
   userId: string | null
   isOpen: boolean
   onClose: () => void
-  initialTab?: ActivityTab
+  initialTab?: string | null
 }
 
 function UserDetailsModal(props: Props) {
   const utils = api.useUtils()
   const router = useRouter()
 
-  const [activeTab, setActiveTab] = useState<ActivityTab>(props.initialTab ?? 'listings')
+  const [activeTab, setActiveTab] = useState<ActivityTab>(
+    isIncludedIn(props.initialTab, ACTIVITY_TABS) ? props.initialTab : 'listings',
+  )
 
   const [listingsPage, setListingsPage] = useState(1)
   const [listingsSearch, setListingsSearch] = useState('')
@@ -455,7 +465,7 @@ function UserDetailsModal(props: Props) {
               <UnderlineTabBar
                 tabs={TABS}
                 activeTab={activeTab}
-                onTabChange={(id) => setActiveTab(id as ActivityTab)}
+                onTabChange={setActiveTab}
                 size="md"
               />
 

@@ -1,22 +1,22 @@
 import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 
-interface UnderlineTab {
-  id: string
+interface UnderlineTab<TId extends string> {
+  id: TId
   label: string
   count?: number
   icon?: LucideIcon
 }
 
-interface Props {
-  tabs: UnderlineTab[]
-  activeTab: string
-  onTabChange: (tabId: string) => void
+interface Props<TId extends string> {
+  tabs: UnderlineTab<TId>[]
+  activeTab: TId
+  onTabChange: (tabId: TId) => void
   size?: 'sm' | 'md'
   className?: string
 }
 
-export function UnderlineTabBar(props: Props) {
+export function UnderlineTabBar<TId extends string>(props: Props<TId>) {
   const size = props.size ?? 'sm'
 
   return (

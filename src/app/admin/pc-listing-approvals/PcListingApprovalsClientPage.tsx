@@ -32,7 +32,7 @@ const PC_COLUMNS: ReportHardwareColumn<PendingPcReport, 'cpu' | 'gpu'>[] = [
 ]
 
 function PcListingApprovalsClientPage() {
-  const state = usePendingReportsState<'cpu' | 'gpu'>()
+  const state = usePendingReportsState(['cpu', 'gpu'])
   const utils = api.useUtils()
   const pendingQuery = api.pcListings.getPending.useQuery(state.queueInput)
   const statsQuery = api.pcListings.stats.useQuery(undefined, {

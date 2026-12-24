@@ -138,9 +138,9 @@ async function resolveClerkSessionFromHeaders(headers: Headers): Promise<string 
   if (!token) return null
 
   try {
-    const secretKey = process.env.CLERK_SECRET_KEY!
+    const secretKey = process.env.CLERK_SECRET_KEY
 
-    if (process.env.NODE_ENV === 'production' && secretKey.startsWith('sk_test_')) {
+    if (process.env.NODE_ENV === 'production' && secretKey?.startsWith('sk_test_')) {
       console.warn('Warning: Using test secret key in production environment')
     }
 

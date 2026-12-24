@@ -11,7 +11,7 @@ import {
   type ChangeEvent,
 } from 'react'
 import { Button, Input, Autocomplete, Badge } from '@/components/ui'
-import { PLATFORM_MAPPINGS, type PlatformKey } from '@/data/constants'
+import { getPlatformId } from '@/utils/system-platform-mapping'
 import type { GameSearchFormProps, GameProvider } from './types'
 
 const providerConfig: Record<
@@ -60,11 +60,7 @@ export function GameSearchForm(props: GameSearchFormProps) {
     [selectedSystemId, props.systems],
   )
 
-  const selectedSystemKey = (selectedSystem?.key as PlatformKey) || null
-
-  const platformId = selectedSystemKey
-    ? (PLATFORM_MAPPINGS[config.platformKey][selectedSystemKey] ?? null)
-    : null
+  const platformId = getPlatformId(config.platformKey, selectedSystem?.key)
 
   const handleSearchQueryChange = (ev: ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(ev.target.value)

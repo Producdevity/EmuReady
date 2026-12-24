@@ -18,6 +18,8 @@ interface Props<TValues extends FieldValues> {
   errors: FieldErrors<TValues>
   performanceName: FieldPath<TValues>
   performanceError: string | undefined
+  answerName: (index: number) => FieldPath<TValues>
+  answerError: (index: number) => string | undefined
   notes: FieldBinding<string | null | undefined>
   hardware?: ReactNode
   isSaving: boolean
@@ -44,7 +46,8 @@ export function ReportEditForm<TValues extends FieldValues>(props: Props<TValues
       <EmulatorSettingsFields
         fields={props.settings}
         control={props.control}
-        errors={props.errors}
+        answerName={props.answerName}
+        answerError={props.answerError}
       />
 
       <MarkdownEditor

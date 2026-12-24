@@ -5,16 +5,19 @@ import { useAdminTable, type UseAdminTableOptions } from './useAdminTable'
 
 vi.mock('next/navigation', () => import('@/test/navigation'))
 
-type SortField = 'name' | 'createdAt'
+const SORT_FIELDS = ['name', 'createdAt'] as const
+type SortField = (typeof SORT_FIELDS)[number]
 
-const NEWEST_FIRST: UseAdminTableOptions<SortField> = {
+const NEWEST_FIRST: Partial<UseAdminTableOptions<SortField>> = {
   defaultSortField: 'createdAt',
   defaultSortDirection: 'desc',
 }
 
-function openTable(query = '', options: UseAdminTableOptions<SortField> = {}) {
+function openTable(query = '', options: Partial<UseAdminTableOptions<SortField>> = {}) {
   window.history.replaceState(null, '', `/admin/reports${query}`)
-  return renderHook(() => useAdminTable<SortField>(options), { wrapper: UrlProvider })
+  return renderHook(() => useAdminTable({ sortFields: SORT_FIELDS, ...options }), {
+    wrapper: UrlProvider,
+  })
 }
 
 function openLink(query: string) {
@@ -81,6 +84,12 @@ describe('useAdminTable', () => {
     const { result } = openTable(query)
 
     expect(result.current).toMatchObject({ page: 1, sortDirection: null })
+  })
+
+  it.each(['password', 'toString', ''])('uses the default for the unknown sort %j', (sortField) => {
+    const { result } = openTable(`?sortField=${sortField}`, NEWEST_FIRST)
+
+    expect(result.current).toMatchObject({ sortField: 'createdAt', sortDirection: 'desc' })
   })
 
   it('follows a link or the back button', () => {

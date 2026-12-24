@@ -1,6 +1,8 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
+import { z } from 'zod'
+import { ADMIN_LIST_SORT_FIELDS } from '@/features/reports/approval/shared/report-review-query.schemas'
 import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { ApprovalStatus, Prisma } from '@orm'
@@ -8,55 +10,34 @@ import { ApprovalStatus, Prisma } from '@orm'
 /** Deleted reports keep their approval status, so this is a filter and not a status. */
 export const DELETED_FILTER = 'DELETED'
 
-export type ManagedStatusFilter = ApprovalStatus | typeof DELETED_FILTER | ''
+const ManagedStatusFilterSchema = z.union([
+  z.enum(ApprovalStatus),
+  z.literal(DELETED_FILTER),
+  z.literal(''),
+])
 
-const STATUS_FILTERS: readonly string[] = [...Object.values(ApprovalStatus), DELETED_FILTER]
+export type ManagedStatusFilter = z.output<typeof ManagedStatusFilterSchema>
 
-function isStatusFilter(value: string): value is ManagedStatusFilter {
-  return STATUS_FILTERS.includes(value)
-}
-
-const FILTERS = {
-  status: {
-    parse: (value: string): ManagedStatusFilter => (isStatusFilter(value) ? value : ''),
-    serialize: (value: ManagedStatusFilter) => value,
-    defaultValue: '' as const,
-  },
-  systemId: {
-    parse: (value: string) => value,
-    serialize: (value: string) => value,
-    defaultValue: '',
-  },
-  emulatorId: {
-    parse: (value: string) => value,
-    serialize: (value: string) => value,
-    defaultValue: '',
-  },
-}
+const FiltersSchema = z.object({
+  status: ManagedStatusFilterSchema.catch(''),
+  systemId: z.string().catch(''),
+  emulatorId: z.string().catch(''),
+})
 
 export type ManagedReportSortField<THardware extends string> =
-  | THardware
-  | 'game.title'
-  | 'game.system.name'
-  | 'emulator.name'
-  | 'performance.rank'
-  | 'author.name'
-  | 'createdAt'
-  | 'deletedAt'
-  | 'status'
+  (typeof ADMIN_LIST_SORT_FIELDS)[number] | THardware
 
-export function useManageReportsState<THardware extends string>() {
+export function useManageReportsState<THardware extends string>(
+  hardwareSortFields: readonly THardware[],
+) {
   const isDeletedInUrl = useSearchParams().get('status') === DELETED_FILTER
   const table = useAdminTable<ManagedReportSortField<THardware>>({
+    sortFields: [...ADMIN_LIST_SORT_FIELDS, ...hardwareSortFields],
     defaultLimit: 20,
     defaultSortField: isDeletedInUrl ? 'deletedAt' : 'createdAt',
     defaultSortDirection: Prisma.SortOrder.desc,
   })
-  const filterState = useAdminFilters<{
-    status: ManagedStatusFilter
-    systemId: string
-    emulatorId: string
-  }>(table, FILTERS)
+  const filterState = useAdminFilters(table, FiltersSchema)
   const userQuery = api.users.me.useQuery()
   const { status } = filterState.filters
   const isShowingDeleted = status === DELETED_FILTER

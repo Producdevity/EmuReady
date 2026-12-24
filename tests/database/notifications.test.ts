@@ -1147,6 +1147,7 @@ describe('worker', () => {
   })
 
   it('retries an event whose delivery failed and delivers it on the next attempt', async () => {
+    await drain()
     const { author, event } = await pendingVote()
     const plan = vi
       .spyOn(NotificationRecipientsService.prototype, 'plan')

@@ -1,5 +1,6 @@
 'use client'
 
+import { skipToken } from '@tanstack/react-query'
 import { Search, Eye, Image as ImageIcon, Sparkles } from 'lucide-react'
 import { useState, useEffect, type KeyboardEvent } from 'react'
 import { Button, LoadingSpinner, Modal, Input, Badge, OptimizedImage } from '@/components/ui'
@@ -52,11 +53,8 @@ export function IGDBImageSelector(props: Props) {
   )
 
   const imagesQuery = api.igdb.getGameImages.useQuery(
-    { gameId: selectedGameId! },
-    {
-      enabled: !!selectedGameId,
-      staleTime: CACHE_DURATIONS.MEDIUM,
-    },
+    selectedGameId ? { gameId: selectedGameId } : skipToken,
+    { staleTime: CACHE_DURATIONS.MEDIUM },
   )
 
   const [previousTitle, setPreviousTitle] = useState(props.gameTitle)

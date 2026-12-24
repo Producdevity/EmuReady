@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { type SubmitEventHandler, type ReactNode } from 'react'
-import { type Control, type FieldErrors, type FieldValues } from 'react-hook-form'
-import { renderCustomField } from '@/app/listings/components/shared'
+import { type Control, type FieldPath, type FieldValues } from 'react-hook-form'
+import { CustomFieldRenderer } from '@/app/listings/components/shared'
 import { type FieldBinding } from '@/app/listings/components/shared/field-binding'
 import { type useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import {
@@ -175,7 +175,8 @@ interface CustomFieldsSectionProps<TFieldValues extends FieldValues> {
   fields: ReturnType<typeof useEmulatorCustomFields>['fields']
   answers: Parameters<typeof hasAnswerPerField>[1]
   control: Control<TFieldValues>
-  errors: FieldErrors<TFieldValues>
+  answerName: (index: number) => FieldPath<TFieldValues>
+  answerError: (index: number) => string | undefined
 }
 
 export function AdminCustomFieldsSection<TFieldValues extends FieldValues>(
@@ -188,9 +189,15 @@ export function AdminCustomFieldsSection<TFieldValues extends FieldValues>(
         Custom Fields for Selected Emulator
       </h3>
       <div className="space-y-4">
-        {props.fields.map((fieldDef, index) =>
-          renderCustomField({ fieldDef, index, control: props.control, formErrors: props.errors }),
-        )}
+        {props.fields.map((field, index) => (
+          <CustomFieldRenderer
+            key={field.id}
+            fieldDef={field}
+            fieldName={props.answerName(index)}
+            control={props.control}
+            errorMessage={props.answerError(index)}
+          />
+        ))}
       </div>
     </div>
   )

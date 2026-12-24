@@ -6,6 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useCallback } from 'react'
+import { isIncludedIn } from 'remeda'
 import { SystemIcon } from '@/components/icons'
 import { Badge, LoadingSpinner, LocalizedDate, Pagination, PerformanceBadge } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
@@ -14,11 +15,11 @@ import { cn } from '@/lib/utils'
 import FollowingEmptyState from './components/FollowingEmptyState'
 import type { RouterOutput } from '@/types/trpc'
 
-type FeedScope = 'following' | 'community'
-type FeedType = 'all' | 'listing' | 'pcListing'
+const FEED_SCOPE_VALUES = ['following', 'community'] as const
+const FEED_TYPE_VALUES = ['all', 'listing', 'pcListing'] as const
 
-const FEED_SCOPE_VALUES: FeedScope[] = ['following', 'community']
-const FEED_TYPE_VALUES: FeedType[] = ['all', 'listing', 'pcListing']
+type FeedScope = (typeof FEED_SCOPE_VALUES)[number]
+type FeedType = (typeof FEED_TYPE_VALUES)[number]
 
 function FeedPageContent() {
   const { user, isLoaded } = useUser()
@@ -27,13 +28,9 @@ function FeedPageContent() {
   const pathname = usePathname()
 
   const rawScope = searchParams.get('scope')
-  const scope: FeedScope = FEED_SCOPE_VALUES.includes(rawScope as FeedScope)
-    ? (rawScope as FeedScope)
-    : 'following'
+  const scope: FeedScope = isIncludedIn(rawScope, FEED_SCOPE_VALUES) ? rawScope : 'following'
   const rawType = searchParams.get('type')
-  const type: FeedType = FEED_TYPE_VALUES.includes(rawType as FeedType)
-    ? (rawType as FeedType)
-    : 'all'
+  const type: FeedType = isIncludedIn(rawType, FEED_TYPE_VALUES) ? rawType : 'all'
   const rawPage = Number(searchParams.get('page'))
   const page = rawPage >= 1 ? rawPage : 1
 

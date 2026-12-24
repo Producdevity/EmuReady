@@ -87,13 +87,6 @@ export class AppError {
     throw new TRPCError({ code: ERROR_CODES.FORBIDDEN, message })
   }
 
-  static insufficientRoles(roles: Role[] | string[]): never {
-    const formattedRoles = roles.map((role) => formatUserRole(role as Role)).join(' or ')
-    const message = `You need one of the following roles to perform this action: ${formattedRoles}`
-
-    throw new TRPCError({ code: ERROR_CODES.FORBIDDEN, message })
-  }
-
   static insufficientPermissions(permissions: string | string[]): never {
     const message = `You need the following permissions: ${toArray(permissions).join(', ')}`
     throw new TRPCError({ code: ERROR_CODES.FORBIDDEN, message })

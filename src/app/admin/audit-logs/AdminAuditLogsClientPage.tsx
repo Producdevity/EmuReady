@@ -29,10 +29,9 @@ import storageKeys from '@/data/storageKeys'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
+import { AuditLogSortField } from '@/schemas/audit'
 import { formatEnumLabel } from '@/utils/format'
 import { AuditAction, AuditEntityType, Prisma } from '@orm'
-
-type AuditLogSortField = 'createdAt' | 'action' | 'entityType' | 'actorId' | 'targetUserId'
 
 const AUDIT_LOG_COLUMNS: ColumnDefinition[] = [
   { key: 'id', label: 'ID', defaultVisible: false },
@@ -101,7 +100,8 @@ function getActionBadgeVariant(action: AuditAction) {
 }
 
 function AdminAuditLogsClientPage() {
-  const table = useAdminTable<AuditLogSortField>({
+  const table = useAdminTable({
+    sortFields: AuditLogSortField.options,
     defaultLimit: 50,
     defaultSortField: 'createdAt',
     defaultSortDirection: Prisma.SortOrder.desc,

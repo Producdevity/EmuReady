@@ -31,7 +31,7 @@ const HARDWARE_COLUMNS: ReportHardwareColumn<HandheldReport, 'device'>[] = [
 ]
 
 function AdminListingsClientPage() {
-  const state = useManageReportsState<'device'>()
+  const state = useManageReportsState(['device'])
   const reportsQuery = api.listings.getAll.useQuery(state.queryInput)
   const statsQuery = api.listings.stats.useQuery()
 

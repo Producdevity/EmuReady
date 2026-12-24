@@ -1,5 +1,6 @@
 'use client'
 
+import { z } from 'zod'
 import {
   ManageReportsAdminPage,
   useManageReportsState,
@@ -16,21 +17,11 @@ import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { PcOs } from '@orm'
 
 type PcReport = RouterOutput['pcListings']['getAll']['pcListings'][number]
-type PcHardwareSortField = 'cpu' | 'gpu' | 'memorySize'
 
-const OS_VALUES: readonly string[] = Object.values(PcOs)
+const HARDWARE_SORT_FIELDS = ['cpu', 'gpu', 'memorySize'] as const
+type PcHardwareSortField = (typeof HARDWARE_SORT_FIELDS)[number]
 
-function isPcOs(value: string): value is PcOs {
-  return OS_VALUES.includes(value)
-}
-
-const OS_FILTER = {
-  os: {
-    parse: (value: string): PcOs | '' => (isPcOs(value) ? value : ''),
-    serialize: (value: PcOs | '') => value,
-    defaultValue: '' as const,
-  },
-}
+const OsFilterSchema = z.object({ os: z.union([z.enum(PcOs), z.literal('')]).catch('') })
 
 const OS_FILTER_OPTIONS: SelectChoice<PcOs | ''>[] = [
   { value: '', label: 'All Operating Systems' },
@@ -66,8 +57,8 @@ const HARDWARE_COLUMNS: ReportHardwareColumn<PcReport, PcHardwareSortField>[] = 
 ]
 
 function AdminPcListingsClientPage() {
-  const state = useManageReportsState<PcHardwareSortField>()
-  const osFilter = useAdminFilters<{ os: PcOs | '' }>(state.table, OS_FILTER)
+  const state = useManageReportsState(HARDWARE_SORT_FIELDS)
+  const osFilter = useAdminFilters(state.table, OsFilterSchema)
   const reportsQuery = api.pcListings.getAll.useQuery({
     ...state.queryInput,
     osFilter: osFilter.filters.os || undefined,

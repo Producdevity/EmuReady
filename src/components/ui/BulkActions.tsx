@@ -35,6 +35,7 @@ interface BulkActionsProps {
 }
 
 export function BulkActions(props: BulkActionsProps) {
+  const { approve, delete: remove } = props.actions ?? {}
   const [isLoading, setIsLoading] = useState(false)
   const [rejectionNotes, setRejectionNotes] = useState('')
   const [showRejectInput, setShowRejectInput] = useState(false)
@@ -170,16 +171,16 @@ export function BulkActions(props: BulkActionsProps) {
             </>
           )}
 
-          {props.actions?.approve && (
+          {approve && (
             <Button
               variant="primary"
               size="sm"
               icon={CheckCircle}
-              onClick={() => handleAction(props.actions!.approve!.onAction)}
-              disabled={isLoading || props.actions.approve.disabled}
+              onClick={() => handleAction(approve.onAction)}
+              disabled={isLoading || approve.disabled}
               className="bg-green-600 hover:bg-green-700"
             >
-              {props.actions.approve.label}
+              {approve.label}
             </Button>
           )}
 
@@ -220,16 +221,16 @@ export function BulkActions(props: BulkActionsProps) {
             </div>
           )}
 
-          {props.actions?.delete && (
+          {remove && (
             <Button
               variant="primary"
               size="sm"
-              onClick={() => handleAction(props.actions!.delete!.onAction)}
-              disabled={isLoading || props.actions.delete.disabled}
+              onClick={() => handleAction(remove.onAction)}
+              disabled={isLoading || remove.disabled}
               className="bg-red-600 hover:bg-red-700"
             >
               <Trash2 className="w-4 h-4 mr-1" />
-              {props.actions.delete.label}
+              {remove.label}
             </Button>
           )}
         </div>

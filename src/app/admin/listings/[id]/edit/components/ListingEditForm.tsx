@@ -155,7 +155,8 @@ function ListingEditForm(props: Props) {
         fields={customFields}
         answers={answers}
         control={form.control}
-        errors={form.formState.errors}
+        answerName={(index) => `customFieldValues.${index}.value` as const}
+        answerError={(index) => form.formState.errors.customFieldValues?.[index]?.value?.message}
       />
 
       <FormValidationSummary
