@@ -9,10 +9,9 @@ setup and pull requests for everyone.
 - Checks: `pnpm lint` (Oxlint, `oxlint.config.ts`), `pnpm types`, `pnpm test`, and
   `pnpm test:db` for database flows (local `emuready_test` only). Test kinds and locations are
   in CONTRIBUTING.md under Testing. `pnpm check` runs `oxlint --fix` and then types, so it
-  changes files. The pre-push hook runs lint, types, `pnpm knip` (unused code) and
-  the unit tests the pushed commits affect.
-- Lint enforces the code rules it can, including import boundaries, schema placement, error
-  types, props access and persistence file names. Fix what it reports; disable comments are themselves a lint error.
+  changes files. The pre-push hook runs lint, types and the unit tests the pushed commits
+  affect. CI also runs `pnpm knip` (unused code).
+- Fix what lint reports; disable comments are themselves a lint error.
 - `pnpm types` runs `prisma generate --sql`, which needs `DATABASE_URL` (copy `.env.local` into
   a fresh worktree).
 - Branch from `staging` and target `staging`. Releases merge `staging` into `master`.
@@ -26,7 +25,7 @@ setup and pull requests for everyone.
 - A Listing is a handheld compatibility report: game plus handheld device plus emulator.
 - A PC Listing is a PC compatibility report: game plus PC hardware plus emulator.
 - User-facing text says "Compatibility Report", "Handheld Report", "PC Report" or
-  "PC Compatibility Report", never "listing" (checked by lint).
+  "PC Compatibility Report", never "listing".
 - Listings and PC Listings stay behaviorally aligned for voting, comments, moderation, trust
   effects, notifications and approval flows. That behavior lives once, in the modules under
   `src/features/reports/` (approval, comments, votes, list, create, edit, delete and others). A
@@ -58,8 +57,7 @@ of `client/` and `shared/`. Add a new server-only dependency to `serverOnlyImpor
 Server layers:
 
 - tRPC routers are transport adapters: auth context, validated input, a service or repository
-  call, response formatting. No business logic in routers, and no raw Prisma queries (checked by
-  lint).
+  call, response formatting. No business logic in routers, and no raw Prisma queries.
   `src/server/api/root.ts` only composes routers.
 - Feature procedures declare `.output(...)` with Zod schemas from the feature's
   `shared/*.schemas.ts` (or `src/schemas/*` for legacy code).
@@ -68,15 +66,14 @@ Server layers:
 - All database access goes through repository classes. Feature repositories extend
   `PrismaRepository` or `PrismaWriteRepository` from `src/server/persistence/prisma.repository.ts`.
 - Repositories expose use-case operations with named `select` contracts, not generic CRUD.
-  Selects, filters and orderings live in `server/persistence/<topic>.prisma.ts` (lint checks
-  the name; Prisma error mapping goes in `<topic>.errors.ts`). Derive record types from Prisma
-  `GetPayload` plus those selects.
+  Selects, filters and orderings live in `server/persistence/<topic>.prisma.ts`, Prisma
+  error mapping in `<topic>.errors.ts`. Derive record types from Prisma `GetPayload` plus those
+  selects.
 - Services depend on the concrete repository. Add repository interfaces only for real
   boundaries (several implementations, external providers).
 - Multi-step logic, external API calls and calculations belong in services.
 - Use policy functions for access rules shared across transports.
-- Use `AppError` and `ResourceError`, not raw `Error` or strings (lint checks feature server
-  code and `TRPCError` everywhere).
+- Use `AppError` and `ResourceError`, not raw `Error`, `TRPCError` or strings.
 - Use `protectedProcedure`, `adminProcedure` and `permissionProcedure(...)`, not ad hoc
   permission checks.
 
@@ -120,7 +117,7 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
   code.
 - A comment that explains or excuses our own code (a workaround, an odd name, an
   inconsistency) means the code needs fixing. If it can't be fixed in this change, write
-  `TODO(#123): ...` with the issue that tracks it (lint checks the issue reference).
+  `TODO(#123): ...` with the issue that tracks it.
 - Entry points may state their arguments and environment variables. Licence headers are fine.
 
 ## React and UI
