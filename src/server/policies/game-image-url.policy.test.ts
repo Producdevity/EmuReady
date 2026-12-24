@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ERROR_MESSAGES } from '@/lib/errors'
 import { Role } from '@orm'
-import { assertGameImageUrlsAllowed, canUseArbitraryGameImageUrls } from './game-image-url.policy'
+import { assertGameImageUrlsAllowed } from './game-image-url.policy'
 
 describe('game-image-url policy', () => {
   it('allows provider image URLs for regular users', () => {
@@ -23,7 +23,6 @@ describe('game-image-url policy', () => {
   })
 
   it('allows arbitrary image URLs for moderators', () => {
-    expect(canUseArbitraryGameImageUrls({ role: Role.MODERATOR, permissions: [] })).toBe(true)
     expect(() =>
       assertGameImageUrlsAllowed(
         { bannerUrl: 'https://example.com/banner.jpg' },
