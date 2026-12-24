@@ -117,13 +117,13 @@ export const BatchBySteamAppIdsSchema = z.object({
     .string()
     .max(MOBILE_EMULATOR_NAME_MAX_LENGTH)
     .optional()
-    .describe('Filter listings by emulator name'),
+    .describe('Filter handheld reports by emulator name'),
   maxListingsPerGame: z
     .number()
     .min(1)
     .max(50)
     .default(1)
-    .describe('Maximum listings per game (1-50)'),
+    .describe('Maximum handheld reports per game (1-50)'),
   showNsfw: z.boolean().default(false).describe('Include NSFW games'),
   minimal: z
     .boolean()
@@ -357,7 +357,7 @@ export const GetListingsSchema = z
       .string()
       .max(MOBILE_SEARCH_QUERY_MAX_LENGTH)
       .optional()
-      .describe('Search listings by game name'),
+      .describe('Search handheld reports by game name'),
     includeCustomFieldValues: z
       .boolean()
       .default(true)
@@ -367,7 +367,7 @@ export const GetListingsSchema = z
   })
   .superRefine(refinePaginationOffset)
   .prefault({})
-  .describe('Get listings with optional filters and pagination')
+  .describe('Get handheld reports with optional filters and pagination')
 
 export type GetListingsInput = z.infer<typeof GetListingsSchema>
 
@@ -763,7 +763,7 @@ export const GetDeviceCompatibilitySchema = z
       .min(0)
       .max(CATALOG_MIN_LISTING_COUNT_MAX)
       .default(1)
-      .describe('Minimum number of listings required to include a system'),
+      .describe('Minimum number of handheld reports required to include a system'),
   })
   .refine((data) => data.deviceId || (data.deviceModelName && data.deviceBrandName), {
     error: 'Either deviceId or both deviceModelName and deviceBrandName must be provided',
@@ -775,14 +775,14 @@ const EmulatorCompatibilitySchema = z.object({
   name: z.string().describe('Emulator name'),
   key: z.string().describe('Emulator key identifier'),
   emulatorLogo: z.string().nullable().describe('Emulator logo filename'),
-  listingCount: z.number().describe('Number of listings for this emulator'),
+  listingCount: z.number().describe('Number of handheld reports for this emulator'),
   avgCompatibilityScore: z.number().min(0).max(100).describe('Average compatibility score (0-100)'),
   avgPerformanceRank: z.number().describe('Average performance rank (1=best, 8=worst)'),
   avgSuccessRate: z
     .number()
     .nullable()
     .describe('Average success rate from community votes (0-1), null if no votes'),
-  developerVerifiedCount: z.number().describe('Count of developer-verified listings'),
+  developerVerifiedCount: z.number().describe('Count of developer-verified handheld reports'),
 })
 
 const SystemCompatibilitySchema = z.object({
@@ -802,28 +802,32 @@ const SystemCompatibilitySchema = z.object({
     .describe('Indicates if score is based on device-specific data or SoC fallback data'),
   dataSourceInfo: z
     .object({
-      deviceListingCount: z.number().describe('Number of listings from this specific device'),
-      socListingCount: z.number().describe('Number of listings from SoC fallback (other devices)'),
+      deviceListingCount: z
+        .number()
+        .describe('Number of handheld reports from this specific device'),
+      socListingCount: z
+        .number()
+        .describe('Number of handheld reports from SoC fallback (other devices)'),
       otherDevicesUsed: z.number().describe('Number of other devices that contributed SoC data'),
     })
     .optional()
     .describe('Detailed breakdown of data sources used for scoring'),
   metrics: z.object({
-    totalListings: z.number().describe('Total number of approved listings'),
+    totalListings: z.number().describe('Total number of approved handheld reports'),
     uniqueGames: z.number().describe('Number of unique games tested'),
-    avgPerformanceRank: z.number().describe('Average performance rank across all listings'),
+    avgPerformanceRank: z.number().describe('Average performance rank across all handheld reports'),
     avgSuccessRate: z
       .number()
       .nullable()
       .describe('Average success rate from votes, null if no votes'),
-    developerVerifiedCount: z.number().describe('Number of developer-verified listings'),
+    developerVerifiedCount: z.number().describe('Number of developer-verified handheld reports'),
     totalVotes: z.number().describe('Total community votes'),
     authoredByDeveloperCount: z
       .number()
-      .describe('Listings created by verified developers for this emulator'),
+      .describe('Handheld reports created by verified developers for this emulator'),
   }),
   emulators: z.array(EmulatorCompatibilitySchema).describe('Per-emulator compatibility breakdown'),
-  lastUpdated: z.date().describe('Most recent listing timestamp'),
+  lastUpdated: z.date().describe('Most recent handheld report timestamp'),
 })
 
 export const DeviceCompatibilityResponseSchema = z.object({

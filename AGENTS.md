@@ -26,7 +26,7 @@ setup and pull requests for everyone.
 - A Listing is a handheld compatibility report: game plus handheld device plus emulator.
 - A PC Listing is a PC compatibility report: game plus PC hardware plus emulator.
 - User-facing text says "Compatibility Report", "Handheld Report", "PC Report" or
-  "PC Compatibility Report", never "listing".
+  "PC Compatibility Report", never "listing" (checked by lint).
 - Listings and PC Listings stay behaviorally aligned for voting, comments, moderation, trust
   effects, notifications and approval flows. That behavior lives once, in the modules under
   `src/features/reports/` (approval, comments, votes, list, create, edit, delete and others). A

@@ -248,12 +248,26 @@ const legacyRepositoryBase: Selector = {
   message: 'Extend PrismaRepository or PrismaWriteRepository from @/server/persistence.',
 }
 
+const reportWordingMessage =
+  'Say "Compatibility Report", "Handheld Report" or "PC Report" in text, not "listing".'
+const sentenceWithListing = String.raw`/^(?=[^]*\s)[^]*\blistings?\b(?!\.)/i`
+const reportWording: Selector[] = [
+  { selector: String.raw`JSXText[value=/\blistings?\b/i]`, message: reportWordingMessage },
+  {
+    selector: 'JSXAttribute > Literal[value=/^Listings?$/]',
+    message: reportWordingMessage,
+  },
+  { selector: `Literal[value=${sentenceWithListing}]`, message: reportWordingMessage },
+  { selector: `TemplateElement[value.raw=${sentenceWithListing}]`, message: reportWordingMessage },
+]
+
 const sourceRules = [
   zAny,
   inlineProcedureSchema,
   rawAppError,
   topLevelArrowFunction,
   wholeUserRelation,
+  ...reportWording,
 ]
 const componentRules = [
   ...sourceRules,

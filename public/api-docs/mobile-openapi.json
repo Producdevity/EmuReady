@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "EmuReady Public Integration API (mobile-compatible tRPC)",
-    "description": "\n# EmuReady Public Integration tRPC API\n\nAPI documentation for the mobile-compatible public integration surface built with tRPC.\n\n## tRPC HTTP Method Conventions\n\nProtected routes require authentication via Clerk JWT token in the Authorization header. Public integration requests can also include an issued API key in `x-api-key` for attribution and quota tracking. Invalid `Authorization: ApiKey` credentials are rejected.\n\nSend a `User-Agent` that starts with your app's name and version, such as `MyApp/1.2`. This tells us which apps and versions a change to an endpoint affects.\n\ntRPC uses HTTP method semantics with fetchRequestHandler:\n- **Queries** use **GET** requests with input as query parameter. When the input is too long for an address, send the query with **POST** and the input in the request body\n- **Mutations** use **POST** requests with input in request body\n\n### Schema References:\n\nAll input schemas are defined in the **components/schemas** section. When you see a parameter referencing a schema (e.g., GetEmulatorsSchema), check the schemas section for the complete structure with field types, validations, and defaults.\n\n### Usage Examples:\n\n```bash\n# Query: Get games with search and limit (GET with SuperJSON wrapped input)\n# Schema: See components/schemas/GetGamesSchema\ncurl -X GET \"https://www.emuready.com/api/mobile/trpc/games.get?input=%7B%22json%22%3A%7B%22search%22%3A%22mario%22%2C%22limit%22%3A5%7D%7D\" \\\n  -H \"Content-Type: application/json\"\n\n# Query: Get popular games (GET, no input required)\ncurl -X GET \"https://www.emuready.com/api/mobile/trpc/games.getPopularGames\" \\\n  -H \"Content-Type: application/json\"\n\n# Query: Get listings with filters (GET with SuperJSON wrapped input)\ncurl -X GET \"https://www.emuready.com/api/mobile/trpc/listings.get?input=%7B%22json%22%3A%7B%22page%22%3A1%2C%22limit%22%3A10%2C%22search%22%3A%22zelda%22%7D%7D\" \\\n  -H \"Content-Type: application/json\"\n\n# Mutation: Create listing (POST with request body)\ncurl -X POST \"https://www.emuready.com/api/mobile/trpc/listings.create\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Authorization: Bearer YOUR_JWT_TOKEN\" \\\n  -d '{\"json\":{\"gameId\":\"GAME_ID\",\"deviceId\":\"DEVICE_ID\",\"emulatorId\":\"EMULATOR_ID\",\"performanceId\":1}}'\n\n# Protected query with authentication (GET with auth header)\ncurl -X GET \"https://www.emuready.com/api/mobile/trpc/listings.mine\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Authorization: Bearer YOUR_JWT_TOKEN\"\n```\n\n### Important Notes:\n\n**For Queries (GET requests):**\n✅ Use GET method\n✅ Send input wrapped in SuperJSON format: `{\"json\":{\"field\":\"value\"}}`\n✅ URL-encode the entire JSON string\n✅ Many endpoints have defaults and don't require input\n✅ Input parameter format: `?input={\"json\":{\"field\":\"value\"}}` (URL-encoded)\n\n**For Mutations (POST requests):**\n✅ Use POST method\n✅ Send input in the request body, wrapped in SuperJSON format: `{\"json\":{\"field\":\"value\"}}`\n✅ Set Content-Type: application/json\n\n### Response Format:\nAll responses are wrapped in a tRPC result object. The data is in `result.data.json`:\n```json\n{\n  \"result\": {\n    \"data\": {\n      \"json\": /* response data */\n    }\n  }\n}\n```\n\n### Error Response Format:\n```json\n{\n  \"error\": {\n    \"json\": {\n      \"message\": \"Error message\",\n      \"code\": -32600,\n      \"data\": {\n        \"code\": \"BAD_REQUEST\",\n        \"httpStatus\": 400,\n        \"path\": \"games.get\"\n      }\n    }\n  }\n}\n```\n\nThis API provides endpoints for:\n- Game emulation listings management\n- User authentication and profiles  \n- Device and hardware information\n- Emulator data and compatibility\n- Community features (comments, votes)\n      ",
+    "description": "\n# EmuReady Public Integration tRPC API\n\nAPI documentation for the mobile-compatible public integration surface built with tRPC.\n\n## tRPC HTTP Method Conventions\n\nProtected routes require authentication via Clerk JWT token in the Authorization header. Public integration requests can also include an issued API key in `x-api-key` for attribution and quota tracking. Invalid `Authorization: ApiKey` credentials are rejected.\n\nSend a `User-Agent` that starts with your app's name and version, such as `MyApp/1.2`. This tells us which apps and versions a change to an endpoint affects.\n\ntRPC uses HTTP method semantics with fetchRequestHandler:\n- **Queries** use **GET** requests with input as query parameter. When the input is too long for an address, send the query with **POST** and the input in the request body\n- **Mutations** use **POST** requests with input in request body\n\n### Schema References:\n\nAll input schemas are defined in the **components/schemas** section. When you see a parameter referencing a schema (e.g., GetEmulatorsSchema), check the schemas section for the complete structure with field types, validations, and defaults.\n\n### Usage Examples:\n\n```bash\n# Query: Get games with search and limit (GET with SuperJSON wrapped input)\n# Schema: See components/schemas/GetGamesSchema\ncurl -X GET \"https://www.emuready.com/api/mobile/trpc/games.get?input=%7B%22json%22%3A%7B%22search%22%3A%22mario%22%2C%22limit%22%3A5%7D%7D\" \\\n  -H \"Content-Type: application/json\"\n\n# Query: Get popular games (GET, no input required)\ncurl -X GET \"https://www.emuready.com/api/mobile/trpc/games.getPopularGames\" \\\n  -H \"Content-Type: application/json\"\n\n# Query: Get Handheld Reports with filters (GET with SuperJSON wrapped input)\ncurl -X GET \"https://www.emuready.com/api/mobile/trpc/listings.get?input=%7B%22json%22%3A%7B%22page%22%3A1%2C%22limit%22%3A10%2C%22search%22%3A%22zelda%22%7D%7D\" \\\n  -H \"Content-Type: application/json\"\n\n# Mutation: Create a Handheld Report (POST with request body)\ncurl -X POST \"https://www.emuready.com/api/mobile/trpc/listings.create\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Authorization: Bearer YOUR_JWT_TOKEN\" \\\n  -d '{\"json\":{\"gameId\":\"GAME_ID\",\"deviceId\":\"DEVICE_ID\",\"emulatorId\":\"EMULATOR_ID\",\"performanceId\":1}}'\n\n# Protected query with authentication (GET with auth header)\ncurl -X GET \"https://www.emuready.com/api/mobile/trpc/listings.mine\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Authorization: Bearer YOUR_JWT_TOKEN\"\n```\n\n### Important Notes:\n\n**For Queries (GET requests):**\n✅ Use GET method\n✅ Send input wrapped in SuperJSON format: `{\"json\":{\"field\":\"value\"}}`\n✅ URL-encode the entire JSON string\n✅ Many endpoints have defaults and don't require input\n✅ Input parameter format: `?input={\"json\":{\"field\":\"value\"}}` (URL-encoded)\n\n**For Mutations (POST requests):**\n✅ Use POST method\n✅ Send input in the request body, wrapped in SuperJSON format: `{\"json\":{\"field\":\"value\"}}`\n✅ Set Content-Type: application/json\n\n### Response Format:\nAll responses are wrapped in a tRPC result object. The data is in `result.data.json`:\n```json\n{\n  \"result\": {\n    \"data\": {\n      \"json\": /* response data */\n    }\n  }\n}\n```\n\n### Error Response Format:\n```json\n{\n  \"error\": {\n    \"json\": {\n      \"message\": \"Error message\",\n      \"code\": -32600,\n      \"data\": {\n        \"code\": \"BAD_REQUEST\",\n        \"httpStatus\": 400,\n        \"path\": \"games.get\"\n      }\n    }\n  }\n}\n```\n\nThis API provides endpoints for:\n- Handheld Reports\n- User authentication and profiles  \n- Device and hardware information\n- Emulator data and compatibility\n- Community features (comments, votes)\n      ",
     "version": "1.0.0",
     "contact": {
       "name": "EmuReady API Support",
@@ -210,7 +210,7 @@
           },
           "minListingCount": {
             "default": 1,
-            "description": "Minimum number of listings required to include a system",
+            "description": "Minimum number of handheld reports required to include a system",
             "type": "number",
             "minimum": 0,
             "maximum": 100
@@ -313,11 +313,11 @@
                   "properties": {
                     "deviceListingCount": {
                       "type": "number",
-                      "description": "Number of listings from this specific device"
+                      "description": "Number of handheld reports from this specific device"
                     },
                     "socListingCount": {
                       "type": "number",
-                      "description": "Number of listings from SoC fallback (other devices)"
+                      "description": "Number of handheld reports from SoC fallback (other devices)"
                     },
                     "otherDevicesUsed": {
                       "type": "number",
@@ -335,7 +335,7 @@
                   "properties": {
                     "totalListings": {
                       "type": "number",
-                      "description": "Total number of approved listings"
+                      "description": "Total number of approved handheld reports"
                     },
                     "uniqueGames": {
                       "type": "number",
@@ -343,7 +343,7 @@
                     },
                     "avgPerformanceRank": {
                       "type": "number",
-                      "description": "Average performance rank across all listings"
+                      "description": "Average performance rank across all handheld reports"
                     },
                     "avgSuccessRate": {
                       "description": "Average success rate from votes, null if no votes",
@@ -352,7 +352,7 @@
                     },
                     "developerVerifiedCount": {
                       "type": "number",
-                      "description": "Number of developer-verified listings"
+                      "description": "Number of developer-verified handheld reports"
                     },
                     "totalVotes": {
                       "type": "number",
@@ -360,7 +360,7 @@
                     },
                     "authoredByDeveloperCount": {
                       "type": "number",
-                      "description": "Listings created by verified developers for this emulator"
+                      "description": "Handheld reports created by verified developers for this emulator"
                     }
                   },
                   "required": [
@@ -399,7 +399,7 @@
                       },
                       "listingCount": {
                         "type": "number",
-                        "description": "Number of listings for this emulator"
+                        "description": "Number of handheld reports for this emulator"
                       },
                       "avgCompatibilityScore": {
                         "type": "number",
@@ -418,7 +418,7 @@
                       },
                       "developerVerifiedCount": {
                         "type": "number",
-                        "description": "Count of developer-verified listings"
+                        "description": "Count of developer-verified handheld reports"
                       }
                     },
                     "required": [
@@ -436,7 +436,7 @@
                   "description": "Per-emulator compatibility breakdown"
                 },
                 "lastUpdated": {
-                  "description": "Most recent listing timestamp",
+                  "description": "Most recent handheld report timestamp",
                   "type": "string",
                   "format": "date-time"
                 }
@@ -2470,13 +2470,13 @@
             "description": "Steam App IDs to lookup (1-1000)"
           },
           "emulatorName": {
-            "description": "Filter listings by emulator name",
+            "description": "Filter handheld reports by emulator name",
             "type": "string",
             "maxLength": 100
           },
           "maxListingsPerGame": {
             "default": 1,
-            "description": "Maximum listings per game (1-50)",
+            "description": "Maximum handheld reports per game (1-50)",
             "type": "number",
             "minimum": 1,
             "maximum": 50
@@ -3575,7 +3575,7 @@
         ]
       },
       "GetListingsSchema": {
-        "description": "Get listings with optional filters and pagination",
+        "description": "Get handheld reports with optional filters and pagination",
         "default": {},
         "type": "object",
         "properties": {
@@ -3656,7 +3656,7 @@
             }
           },
           "search": {
-            "description": "Search listings by game name",
+            "description": "Search handheld reports by game name",
             "type": "string",
             "maxLength": 100
           },
@@ -25305,7 +25305,7 @@
                             "data": {
                               "id": "uuid-notification",
                               "type": "LISTING_APPROVED",
-                              "message": "Your listing has been approved",
+                              "message": "Your Handheld Report has been approved",
                               "isRead": false,
                               "createdAt": "2025-07-12T10:00:00Z"
                             }

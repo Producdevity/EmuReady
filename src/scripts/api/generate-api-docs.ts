@@ -142,7 +142,7 @@ function getBaseItemStructure(routerName: string): Record<string, unknown> {
     notifications: {
       id: 'uuid-notification',
       type: 'LISTING_APPROVED',
-      message: 'Your listing has been approved',
+      message: 'Your Handheld Report has been approved',
       isRead: false,
       createdAt: '2025-07-12T10:00:00Z',
     },
@@ -959,11 +959,11 @@ curl -X GET "https://www.emuready.com/api/mobile/trpc/games.get?input=%7B%22json
 curl -X GET "https://www.emuready.com/api/mobile/trpc/games.getPopularGames" \\
   -H "Content-Type: application/json"
 
-# Query: Get listings with filters (GET with SuperJSON wrapped input)
+# Query: Get Handheld Reports with filters (GET with SuperJSON wrapped input)
 curl -X GET "https://www.emuready.com/api/mobile/trpc/listings.get?input=%7B%22json%22%3A%7B%22page%22%3A1%2C%22limit%22%3A10%2C%22search%22%3A%22zelda%22%7D%7D" \\
   -H "Content-Type: application/json"
 
-# Mutation: Create listing (POST with request body)
+# Mutation: Create a Handheld Report (POST with request body)
 curl -X POST "https://www.emuready.com/api/mobile/trpc/listings.create" \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_JWT_TOKEN" \\
@@ -1019,7 +1019,7 @@ All responses are wrapped in a tRPC result object. The data is in \`result.data.
 \`\`\`
 
 This API provides endpoints for:
-- Game emulation listings management
+- Handheld Reports
 - User authentication and profiles  
 - Device and hardware information
 - Emulator data and compatibility
