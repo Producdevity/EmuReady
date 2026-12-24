@@ -165,7 +165,13 @@ describe('web user bans', () => {
     const moderator = await staffCaller()
     const admin = await staffCaller(Role.ADMIN)
     const target = await fixtures.createUser()
-    const active = await moderator.caller.create({ userId: target.id, reason: 'first' })
+    const author = await fixtures.createUser()
+    await fixtures.castHandheldVotes(target.id, author.id, [{ value: true }])
+    const active = await moderator.caller.create({
+      userId: target.id,
+      reason: 'first',
+      nullifyVotes: true,
+    })
 
     expect(await admin.caller.delete({ id: active.id })).toMatchObject({
       isActive: false,
@@ -173,6 +179,8 @@ describe('web user bans', () => {
       notes: expect.stringContaining(`Archived by ${admin.staff.id}`),
     })
     expect(await eventCount(NotificationEventType.USER_UNBANNED, target.id)).toBe(1)
+    expect(await nullifiedVoteCount(target.id)).toBe(0)
+    expect(await auditCount(active.id, AuditAction.ARCHIVE)).toBe(1)
 
     const second = await moderator.caller.create({ userId: target.id, reason: 'second' })
     const lifted = await moderator.caller.lift({ id: second.id })
