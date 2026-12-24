@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { builtinModules } from 'node:module'
 import { defineConfig, type DummyRuleMap } from 'oxlint'
 
 type Selector = { selector: string; message: string }
@@ -248,12 +249,31 @@ const legacyRepositoryBase: Selector = {
   message: 'Extend PrismaRepository or PrismaWriteRepository from @/server/persistence.',
 }
 
+const reportWordingMessage =
+  'Say "Compatibility Report", "Handheld Report" or "PC Report" in text, not "listing".'
+const sentenceWithListing = String.raw`/^(?=[^]*\s)[^]*\blistings?\b(?!\.\w)/i`
+const textProp =
+  'JSXAttribute[name.name=/(alt|content|description|heading|hint|label|message|placeholder|prompt|(?<!con)text|title|tooltip)$/i]'
+const shownExpression = `:matches(JSXElement, JSXFragment, ${textProp}) > JSXExpressionContainer`
+const listingAlone = 'Literal[value=/^listings?$/i]'
+const reportWording: Selector[] = [
+  String.raw`JSXText[value=/\blistings?\b/i]`,
+  `Literal[value=${sentenceWithListing}]`,
+  `TemplateElement[value.raw=${sentenceWithListing}]`,
+  `${textProp} > ${listingAlone}`,
+  `${shownExpression} > ${listingAlone}`,
+  `${shownExpression} > ConditionalExpression > ${listingAlone}.consequent`,
+  `${shownExpression} > ConditionalExpression > ${listingAlone}.alternate`,
+  `${shownExpression} > LogicalExpression > ${listingAlone}.right`,
+].map((selector) => ({ selector, message: reportWordingMessage }))
+
 const sourceRules = [
   zAny,
   inlineProcedureSchema,
   rawAppError,
   topLevelArrowFunction,
   wholeUserRelation,
+  ...reportWording,
 ]
 const componentRules = [
   ...sourceRules,
@@ -295,6 +315,21 @@ function restrictBrowserGlobals(options: { analytics: boolean }): DummyRuleMap {
     ],
   }
 }
+
+const serverOnlyImports = [
+  ...builtinModules,
+  'server-only',
+  'jsdom',
+  'next/cache',
+  'next/headers',
+  'next/server',
+  '@clerk/backend',
+  '@clerk/nextjs/server',
+  '@orm/client',
+  '@trpc/server',
+]
+const serverOnlyImportGroups = ['node:*', '@aws-sdk/*', '@prisma/*', '@trpc/server/*']
+const serverOnlyMessage = 'This code also runs in the browser. Import server libraries in server/.'
 
 const testFiles = ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', 'tests/**/*.{ts,tsx}']
 
@@ -461,6 +496,23 @@ export default defineConfig({
                   'Only routers and src/server/api use tRPC. Throw AppError or ResourceError.',
               },
             ],
+          },
+        ],
+      },
+    },
+    {
+      files: [
+        'src/features/**/{client,shared}/**/*.{ts,tsx}',
+        'src/shared/**/*.{ts,tsx}',
+        'src/schemas/**/*.ts',
+      ],
+      excludeFiles: testFiles,
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: serverOnlyImports.map((name) => ({ name, message: serverOnlyMessage })),
+            patterns: [{ group: serverOnlyImportGroups, message: serverOnlyMessage }],
           },
         ],
       },

@@ -9,14 +9,15 @@ setup and pull requests for everyone.
 - Checks: `pnpm lint` (Oxlint, `oxlint.config.ts`), `pnpm types`, `pnpm test`, and
   `pnpm test:db` for database flows (local `emuready_test` only). Test kinds and locations are
   in CONTRIBUTING.md under Testing. `pnpm check` runs `oxlint --fix` and then types, so it
-  changes files. The pre-push hook runs lint, types and the unit tests the pushed commits affect.
+  changes files. The pre-push hook runs lint, types, `pnpm knip` (unused code) and
+  the unit tests the pushed commits affect.
 - Lint enforces the code rules it can, including import boundaries, schema placement, error
   types, props access and persistence file names. Fix what it reports; disable comments are themselves a lint error.
 - `pnpm types` runs `prisma generate --sql`, which needs `DATABASE_URL` (copy `.env.local` into
   a fresh worktree).
 - Branch from `staging` and target `staging`. Releases merge `staging` into `master`.
-- Do not run `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm run deploy`, migrations, seeds or
-  data scripts unless the user asks.
+- Do not run `pnpm dev`, `pnpm build`, `pnpm start`, migrations, seeds or data scripts unless
+  the user asks.
 - Never deploy, commit or push unless the user asks for that exact action. Fixing a PR,
   addressing review comments or checking CI does not imply permission to commit or push.
 
@@ -25,7 +26,7 @@ setup and pull requests for everyone.
 - A Listing is a handheld compatibility report: game plus handheld device plus emulator.
 - A PC Listing is a PC compatibility report: game plus PC hardware plus emulator.
 - User-facing text says "Compatibility Report", "Handheld Report", "PC Report" or
-  "PC Compatibility Report", never "listing".
+  "PC Compatibility Report", never "listing" (checked by lint).
 - Listings and PC Listings stay behaviorally aligned for voting, comments, moderation, trust
   effects, notifications and approval flows. That behavior lives once, in the modules under
   `src/features/reports/` (approval, comments, votes, list, create, edit, delete and others). A
@@ -50,14 +51,15 @@ Code several modules of one domain use goes in the domain's own `shared/` (clien
 import the domain `server/` folder. Code that combines features (one service built from
 another feature's repository) goes in `src/server/api/*-composition.ts`.
 
-Lint enforces the import boundaries between features and layers. It cannot see server-only
-libraries: `shared/` must not import them either.
+Lint enforces the import boundaries between features and layers, and keeps server libraries out
+of `client/` and `shared/`. Add a new server-only dependency to `serverOnlyImports` in
+`oxlint.config.ts`.
 
 Server layers:
 
 - tRPC routers are transport adapters: auth context, validated input, a service or repository
-  call, response formatting. No business logic in routers, and no raw Prisma queries (lint
-  checks feature routers only; legacy routers under `src/server/api/routers` still have them).
+  call, response formatting. No business logic in routers, and no raw Prisma queries (checked by
+  lint).
   `src/server/api/root.ts` only composes routers.
 - Feature procedures declare `.output(...)` with Zod schemas from the feature's
   `shared/*.schemas.ts` (or `src/schemas/*` for legacy code).

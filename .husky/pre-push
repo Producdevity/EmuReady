@@ -1,5 +1,6 @@
-# Lint and types cover the whole project. Tests cover what the pushed commits can affect, or the
-# whole suite when a shared file changed (forceRerunTriggers in vitest.config.mts).
+# Lint, types and the unused code check cover the whole project. Tests cover what the pushed
+# commits can affect, or the whole suite when a shared file changed (forceRerunTriggers in
+# vitest.config.mts).
 zero_sha=0000000000000000000000000000000000000000
 head_sha=$(git rev-parse HEAD)
 pushes_commits=false
@@ -16,6 +17,7 @@ done
 
 pnpm lint
 pnpm types
+pnpm knip
 
 base=$(git merge-base HEAD origin/staging 2>/dev/null || true)
 if [ "$pushes_other_commit" = true ] || [ -z "$base" ]; then

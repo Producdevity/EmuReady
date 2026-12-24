@@ -1,6 +1,6 @@
 # Error handling
 
-Server code throws typed errors through `AppError` and `ResourceError` in `src/lib/errors.ts`. Both throw a `TRPCError` with the right code, so routers and services never build one by hand. The tRPC error formatter serializes the error and the client reads it back.
+Server code throws typed errors through `AppError` and `ResourceError` in `src/lib/errors.ts`. Both throw a `DomainError` with the right code. The tRPC layer turns it into a `TRPCError` (`src/server/api/trpc-errors.ts`), so routers and services never build either by hand. The error formatter serializes the error and the client reads it back.
 
 ## Throwing errors (server)
 
@@ -19,9 +19,9 @@ if (!allowed) AppError.forbidden()
 
 ## Structured error data
 
-To send machine-readable data with an error, pass a plain object as `cause`. The error formatter in `src/server/api/trpc.ts` and `src/server/api/mobileContext.ts` exposes it to the client as `data.appError` through `getSerializableAppError` (`src/lib/app-error-cause.ts`).
+To send machine-readable data with an error, pass a plain object as `details`. The error formatter in `src/server/api/trpc.ts` and `src/server/api/mobileContext.ts` exposes it to the client as `data.appError` through `getSerializableAppError` (`src/lib/app-error-cause.ts`).
 
-Only a `cause` whose `code` is one of `APP_ERROR_CODES` is serialized. Add a new code there first. Keep `cause` fields plain JSON values, with no nested `Error` instances.
+Only `details` whose `code` is one of `APP_ERROR_CODES` are serialized. Add a new code there first. Keep the fields plain JSON values, with no nested `Error` instances.
 
 ```typescript
 AppError.conflict('Game already exists', {
@@ -46,9 +46,10 @@ When the client must act on a specific error, read the structured data with `get
 
 | File | Responsibility |
 | --- | --- |
-| `src/lib/errors.ts` | `AppError` and `ResourceError` helpers, `ERROR_CODES`, `ERROR_MESSAGES`, `APP_ERROR_CODES` |
-| `src/lib/app-error-cause.ts` | Turns a `TRPCError` `cause` into a serializable `appError` payload |
+| `src/lib/errors.ts` | `DomainError`, `AppError` and `ResourceError` helpers, `ERROR_CODES`, `ERROR_MESSAGES`, `APP_ERROR_CODES` |
+| `src/server/api/trpc-errors.ts` | Turns a `DomainError` into a `TRPCError` and logs server errors |
+| `src/lib/app-error-cause.ts` | Turns the `details` of an error into a serializable `appError` payload |
 | `src/lib/trpc-client-errors.ts` | `getAppErrorData`, `isTRPCNotFoundError`, query retry policy |
 | `src/server/api/trpc.ts`, `src/server/api/mobileContext.ts` | `errorFormatter` that attaches `appError` and `zodError` |
 
-Unit tests assert the thrown `TRPCError`; see the `*.test.ts` files next to the code.
+Tests that call a service assert the message of the thrown error. Tests that call a procedure can also assert its tRPC `code`.

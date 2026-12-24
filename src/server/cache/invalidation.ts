@@ -31,7 +31,7 @@ async function invalidateListing(listingId: string) {
     revalidatePath(`/listings/${listingId}`)
     revalidateTag(`listing-${listingId}`, 'max')
   } catch (error) {
-    console.error(`Failed to revalidate listing path: ${listingId}`, error)
+    console.error(`Failed to revalidate handheld report path: ${listingId}`, error)
   }
 }
 
@@ -40,7 +40,7 @@ export async function invalidatePcListing(pcListingId: string) {
     revalidatePath(`/pc-listings/${pcListingId}`)
     revalidateTag(`pc-listing-${pcListingId}`, 'max')
   } catch (error) {
-    console.error(`Failed to revalidate PC listing path: ${pcListingId}`, error)
+    console.error(`Failed to revalidate PC report path: ${pcListingId}`, error)
   }
 }
 

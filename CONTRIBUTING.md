@@ -72,10 +72,11 @@ Test data shared by a feature's unit tests goes in that feature's `tests/fixture
 `pnpm test:db` needs a local Postgres database named `emuready_test`; the setup refuses any
 other. Browser tests are described in [docs/E2E_TESTING_SETUP.md](docs/E2E_TESTING_SETUP.md).
 
-The pre-push hook runs lint and types, plus the unit tests your commits affect (the whole suite
-when a shared file such as `package.json` or the test setup changed). `pnpm types` generates the
-Prisma client and TypedSQL, which needs a `DATABASE_URL`. CI runs lint, types, unit, database
-and browser tests, a mobile API docs check and a production build.
+The pre-push hook runs lint, types and the unused code check (`pnpm knip`), plus the unit tests
+your commits affect (the whole suite when a shared file such as `package.json` or the test setup
+changed). `pnpm types` generates the Prisma client and TypedSQL, which needs a `DATABASE_URL`.
+CI runs the same checks, all unit, database and browser tests, a mobile API docs check and a
+production build.
 
 ## Code style
 
