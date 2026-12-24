@@ -1,13 +1,13 @@
 import { ClerkProvider } from '@clerk/nextjs'
-import { shadesOfPurple } from '@clerk/ui/themes'
 import { type PropsWithChildren, Suspense } from 'react'
+import { clerkAppearance } from '@/lib/clerk-appearance'
 import { DevelopmentClerkProvider } from './DevelopmentClerkProvider'
 
 export function ClerkBoundary(props: PropsWithChildren) {
   if (process.env.NODE_ENV !== 'development') {
     return (
       <Suspense fallback={null}>
-        <ClerkProvider appearance={{ theme: shadesOfPurple }}>{props.children}</ClerkProvider>
+        <ClerkProvider appearance={clerkAppearance}>{props.children}</ClerkProvider>
       </Suspense>
     )
   }

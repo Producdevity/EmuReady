@@ -80,9 +80,6 @@ export const defaultMetadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  other: {
-    'theme-color': '#111828',
-  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',

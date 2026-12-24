@@ -1,0 +1,62 @@
+.dark {
+  color-scheme: dark;
+
+  --ground: #1b1f27;
+  --surface: #282d39;
+  --well: #13161c;
+  --ink: #f2f5fa;
+  --soft: #aeb7c7;
+  --line: rgb(255 255 255 / 0.09);
+  --edge: rgb(255 255 255 / 0.22);
+  --control-edge: #7b8499;
+  --accent: #9db0ff;
+  --accent-soft: rgb(157 176 255 / 0.12);
+  --fill: #4a62f0;
+  --fill-pressed: #3b50cc;
+  --on-fill: #ffffff;
+  --dot: #3f4757;
+  --success: #35e08a;
+  --warning: #ffab3d;
+  --danger: #ff8079;
+  --overlay: rgb(6 8 12 / 0.62);
+  --toast: #f2f5fa;
+  --on-toast: #1b1f27;
+  --skeleton: rgb(174 183 199 / 0.12);
+
+  --card-face: linear-gradient(150deg, #2b313d, #242934);
+  --knob-face: linear-gradient(150deg, #465064, #384152);
+  --switch-face: linear-gradient(150deg, #f2f5fa, #dfe5f0);
+
+  --low:
+    inset 0 1px 0 rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.35), 1px 3px 8px rgb(0 0 0 / 0.3);
+  --raised:
+    inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.3),
+    2px 6px 16px rgb(0 0 0 / 0.28);
+  --floating:
+    inset 0 1px 0 rgb(255 255 255 / 0.09), 0 2px 4px rgb(0 0 0 / 0.3),
+    4px 12px 28px rgb(0 0 0 / 0.4);
+  --modal: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 18px 44px rgb(0 0 0 / 0.55);
+  --sunken: inset 0 2px 5px rgb(0 0 0 / 0.45), 0 1px 0 rgb(255 255 255 / 0.05);
+  --sunken-deep: inset 0 3px 8px rgb(0 0 0 / 0.45), 0 1px 0 rgb(255 255 255 / 0.05);
+  --fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 5px 12px -5px rgb(74 98 240 / 0.7);
+  --toast-shadow: 0 14px 30px rgb(0 0 0 / 0.45);
+
+  --rating-perfect: #35e08a;
+  --rating-great: #a6e34a;
+  --rating-playable: #ffd43a;
+  --rating-poor: #ffab3d;
+  --rating-ingame: #ff8a55;
+  --rating-intro: #ff6b64;
+  --rating-loadable: #f368a0;
+  --rating-nothing: #bd8bf0;
+  --rating-perfect-text: #35e08a;
+  --rating-great-text: #a6e34a;
+  --rating-playable-text: #ffd43a;
+  --rating-poor-text: #ffab3d;
+  --rating-ingame-text: #ff8a55;
+  --rating-intro-text: #ff8079;
+  --rating-loadable-text: #f57cad;
+  --rating-nothing-text: #c69af2;
+
+  --brand-retrocatalog: #53d095;
+}
