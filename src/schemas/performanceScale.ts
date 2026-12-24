@@ -32,7 +32,7 @@ export const DeletePerformanceScaleSchema = z
     replacementId: SignedInt32Schema.optional(),
   })
   .refine((data) => data.replacementId === undefined || data.replacementId !== data.id, {
-    message: 'Replacement performance scale must be different from the deleted scale',
+    error: 'Replacement performance scale must be different from the deleted scale',
     path: ['replacementId'],
   })
 

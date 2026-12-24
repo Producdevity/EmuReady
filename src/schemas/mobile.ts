@@ -347,7 +347,7 @@ export const GetListingsSchema = z
             .string()
             .transform(Number)
             .refine((value) => SignedInt32Schema.safeParse(value).success, {
-              message: 'Performance ID must be a signed 32-bit integer',
+              error: 'Performance ID must be a signed 32-bit integer',
             }),
         ]),
       )
@@ -766,7 +766,7 @@ export const GetDeviceCompatibilitySchema = z
       .describe('Minimum number of listings required to include a system'),
   })
   .refine((data) => data.deviceId || (data.deviceModelName && data.deviceBrandName), {
-    message: 'Either deviceId or both deviceModelName and deviceBrandName must be provided',
+    error: 'Either deviceId or both deviceModelName and deviceBrandName must be provided',
   })
   .describe('Fetch device compatibility scores aggregated by system')
 

@@ -27,11 +27,11 @@ export const GetReportVerdictsSchema = z
     cpuId: z.uuid().optional().describe('PC only: reports on this CPU'),
   })
   .refine((input) => input.kind === 'handheld' || (!input.deviceId && !input.socId), {
-    message: 'deviceId and socId apply to Handheld Reports only',
+    error: 'deviceId and socId apply to Handheld Reports only',
     path: ['kind'],
   })
   .refine((input) => input.kind === 'pc' || !input.cpuId, {
-    message: 'cpuId applies to PC Reports only',
+    error: 'cpuId applies to PC Reports only',
     path: ['kind'],
   })
 
