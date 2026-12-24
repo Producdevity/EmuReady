@@ -1,4 +1,10 @@
 import { type z } from 'zod'
+import {
+  canManageDeletedReports,
+  isAuthorNotifiedOfDeletion,
+  type DeleteActor,
+} from '@/features/reports/delete/shared/report-delete.rules'
+import { type DeleteReportSchema } from '@/features/reports/delete/shared/report-delete.schemas'
 import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { type AuthorDeletionNotice } from '@/features/reports/shared/report-deletion.schemas'
 import { ResourceError } from '@/lib/errors'
@@ -10,12 +16,6 @@ import {
   assertCanManageDeletedReports,
 } from './report-delete.policy'
 import { ReportDeleteRepository, type ReportTarget } from './report-delete.repository'
-import {
-  canManageDeletedReports,
-  isAuthorNotifiedOfDeletion,
-  type DeleteActor,
-} from '../shared/report-delete.rules'
-import { type DeleteReportSchema } from '../shared/report-delete.schemas'
 
 type DeletionDetails = Pick<z.output<typeof DeleteReportSchema>, 'reason' | 'note'>
 

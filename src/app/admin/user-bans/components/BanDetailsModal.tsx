@@ -2,12 +2,12 @@
 
 import { Copy, ExternalLink, ShieldOff } from 'lucide-react'
 import { useId, useRef, useMemo, useState } from 'react'
+import { type UserBanWithDetails } from '@/app/admin/user-bans/types'
 import { Button, Modal, Badge, LocalizedDate, TextArea, useConfirmDialog } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { type UserBanWithDetails } from '../types'
 
 interface Props {
   isOpen: boolean

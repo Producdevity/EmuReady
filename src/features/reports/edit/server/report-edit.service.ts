@@ -1,9 +1,9 @@
+import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
 import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { type PrismaClient, Role } from '@orm/client'
-import { type ReportEditAccess } from '../shared/report-edit.schemas'
 import { type ReportEditRecord } from './persistence/report-edit.prisma'
 import { EDIT_WINDOW_MINUTES, getReportEditAccess, type EditActor } from './report-edit.policy'
 import {

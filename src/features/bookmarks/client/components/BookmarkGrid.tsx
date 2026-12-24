@@ -4,13 +4,16 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { type z } from 'zod'
 import { ErrorFallback, LoadingSpinner, Pagination } from '@/components/ui'
+import {
+  useBulkBookmarkStatuses,
+  getBookmarkStatus,
+} from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
+import { type BookmarkFiltersSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
 import { type RouterOutput } from '@/types/trpc'
 import BookmarkCard from './BookmarkCard'
 import SearchEmptyState from './SearchEmptyState'
-import { type BookmarkFiltersSchema } from '../../shared/bookmark-filters.schemas'
-import { useBulkBookmarkStatuses, getBookmarkStatus } from '../hooks/useBulkBookmarkStatuses'
 
 interface Props {
   variant: ListingType

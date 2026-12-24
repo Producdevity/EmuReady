@@ -1,7 +1,7 @@
+import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { ms } from '@/utils/time'
 import { ApprovalStatus, Role, type User } from '@orm'
-import { type ReportEditAccess } from '../shared/report-edit.schemas'
 import { type ReportEditRecord } from './persistence/report-edit.prisma'
 
 export const EDIT_WINDOW_MINUTES = 60

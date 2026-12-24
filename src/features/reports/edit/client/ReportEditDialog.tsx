@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react'
 import { LoadingSpinner, Modal } from '@/components/ui'
+import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
 import { ReportEditNotice } from './ReportEditNotice'
-import { type ReportEditAccess } from '../shared/report-edit.schemas'
 
 interface Props {
   title: string

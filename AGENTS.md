@@ -106,6 +106,7 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
 - Derive types from existing contracts (Prisma `GetPayload`, Zod `z.input`/`z.output`, tRPC
   `RouterInput`/`RouterOutput`, `ReturnType`, `typeof`) before writing a new interface.
 - Import enum values from `@orm`, in tests too.
+- In `src`, import with `@/`, or `./` within the same folder and its subfolders.
 - No unused exports or speculative helpers. Remove dead code when refactoring.
 
 ## Comments

@@ -1,13 +1,13 @@
-import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { compareLikeness, titleLikeness } from './title-likeness'
-import { type FoundTitle, TitleMatchRepository } from './title-match.repository'
-import { titleSearches, titleWords } from './title-words'
 import {
   MAX_TITLE_CANDIDATES,
   type TitleCandidate,
   type TitleEntry,
   type TitleMatches,
-} from '../shared/title-match.schemas'
+} from '@/features/games/title-match/shared/title-match.schemas'
+import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import { compareLikeness, titleLikeness } from './title-likeness'
+import { type FoundTitle, TitleMatchRepository } from './title-match.repository'
+import { titleSearches, titleWords } from './title-words'
 
 export class TitleMatchService {
   constructor(private readonly repository: Pick<TitleMatchRepository, 'findByTitles'>) {}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { importAzaharConfig } from './importer'
-import type { ImportField } from '../import-fields'
+import type { ImportField } from '@/shared/emulator-config/import-fields'
 
 const baseFields: ImportField[] = [
   {

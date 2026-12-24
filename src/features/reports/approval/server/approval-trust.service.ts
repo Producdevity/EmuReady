@@ -1,13 +1,13 @@
-import { TRUST_ACTIONS } from '@/lib/trust/config'
-import { ApprovalStatus, TrustAction, type Prisma } from '@orm'
-import { type ApprovalTrustRepository } from './approval-trust.repository'
 import {
   APPROVAL_TRUST_SOURCE,
   approvalReportIdKey,
   type ApprovalTrustInput,
   REPORT_DELETION_CAUSE,
   type ReportTrustTarget,
-} from '../shared/approval-trust.types'
+} from '@/features/reports/approval/shared/approval-trust.types'
+import { TRUST_ACTIONS } from '@/lib/trust/config'
+import { ApprovalStatus, TrustAction, type Prisma } from '@orm'
+import { type ApprovalTrustRepository } from './approval-trust.repository'
 
 function approvalAction(status: ApprovalStatus) {
   if (status === ApprovalStatus.APPROVED) return TrustAction.LISTING_APPROVED

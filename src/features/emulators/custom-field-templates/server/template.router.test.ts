@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  actor,
+  TEMPLATE_ID,
+  template,
+} from '@/features/emulators/custom-field-templates/tests/fixtures'
 import { prisma } from '@/server/db'
 import { CustomFieldType, Role } from '@orm'
 import { customFieldTemplateRouter } from './template.router'
-import { actor, TEMPLATE_ID, template } from '../tests/fixtures'
 
 const database = vi.hoisted(() => ({
   customFieldTemplate: {

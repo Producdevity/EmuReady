@@ -13,7 +13,7 @@ import {
   useGameReportsState,
   type GameReportType,
 } from './useGameReportsState'
-import type { GameReportFacets } from '../shared/game-report-list.schemas'
+import type { GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 
 interface Props {
   gameId: string

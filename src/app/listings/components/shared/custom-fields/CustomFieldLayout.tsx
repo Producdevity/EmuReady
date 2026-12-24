@@ -5,7 +5,7 @@ import {
   type FieldPath,
   type FieldValues,
 } from 'react-hook-form'
-import { type CustomFieldDefinitionWithOptions } from '../CustomFieldRenderer'
+import { type CustomFieldDefinitionWithOptions } from '@/app/listings/components/shared/CustomFieldRenderer'
 
 export interface CustomFieldTypeProps<TFieldValues extends FieldValues> {
   fieldDef: CustomFieldDefinitionWithOptions

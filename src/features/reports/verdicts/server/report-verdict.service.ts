@@ -11,7 +11,7 @@ import type {
   ReportVerdict,
   ReportVerdictsSchema,
   VerdictScope,
-} from '../shared/report-verdict.schemas'
+} from '@/features/reports/verdicts/shared/report-verdict.schemas'
 
 type VerdictsInput = z.output<typeof GetReportVerdictsSchema>
 

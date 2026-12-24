@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CustomFieldConfigSchema } from '@/features/emulators/custom-field-config/shared/config.schemas'
+import { TARGET_ID } from '@/features/emulators/custom-field-config/tests/fixtures'
 import { CustomFieldType } from '@orm'
 import { CustomFieldConfigEditor } from './CustomFieldConfigEditor'
-import { CustomFieldConfigSchema } from '../../shared/config.schemas'
-import { TARGET_ID } from '../../tests/fixtures'
 import type * as UI from '@/components/ui'
 
 const mocks = vi.hoisted(() => ({

@@ -13,7 +13,7 @@ import {
   ViewButton,
 } from '@/components/ui'
 import { useEmulatorLogos } from '@/hooks'
-import type { GameReportRow } from '../shared/game-report-list.schemas'
+import type { GameReportRow } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 
 interface Hardware {
   name: string

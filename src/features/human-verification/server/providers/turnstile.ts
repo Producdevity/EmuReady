@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { HUMAN_VERIFICATION_ACTION } from '../../shared/constants'
+import { HUMAN_VERIFICATION_ACTION } from '@/features/human-verification/shared/constants'
 
 const TURNSTILE_SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 const TURNSTILE_SITEVERIFY_TIMEOUT_MS = 5000

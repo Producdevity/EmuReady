@@ -1,12 +1,3 @@
-import { type ReportSnapshot } from '@/features/notifications/shared/notification-params.schemas'
-import {
-  PrismaRepository,
-  type PrismaRepositoryClient,
-} from '@/server/persistence/prisma.repository'
-import { NOT_DELETED, ONLY_DELETED } from '@/server/persistence/soft-delete.prisma'
-import { brandedName, graphicsLabel } from '@/utils/hardware-label'
-import { getSocLabel } from '@/utils/soc-label'
-import { type ApprovalStatus, NotificationSubjectType } from '@orm'
 import {
   COMMENT_SUBJECT_SELECT,
   GAME_SUBJECT_SELECT,
@@ -16,7 +7,16 @@ import {
   PC_COMMENT_SUBJECT_SELECT,
   PC_LISTING_SUBJECT_SELECT,
   type PcListingSubjectRecord,
-} from '../persistence/notification-subject.prisma'
+} from '@/features/notifications/server/persistence/notification-subject.prisma'
+import { type ReportSnapshot } from '@/features/notifications/shared/notification-params.schemas'
+import {
+  PrismaRepository,
+  type PrismaRepositoryClient,
+} from '@/server/persistence/prisma.repository'
+import { NOT_DELETED, ONLY_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
+import { getSocLabel } from '@/utils/soc-label'
+import { type ApprovalStatus, NotificationSubjectType } from '@orm'
 
 export type ReportSubjectType =
   typeof NotificationSubjectType.LISTING | typeof NotificationSubjectType.PC_LISTING

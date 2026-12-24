@@ -7,7 +7,7 @@ import type {
   GetOwnReportsSchema,
   OwnHandheldReportsPageSchema,
   OwnPcReportsPageSchema,
-} from '../shared/history.schemas'
+} from '@/features/reports/history/shared/history.schemas'
 
 type OwnReportsInput = z.output<typeof GetOwnReportsSchema>
 

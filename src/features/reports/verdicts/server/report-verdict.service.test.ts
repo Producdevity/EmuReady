@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type z } from 'zod'
+import { GetReportVerdictsSchema } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import { prisma } from '@/server/db'
 import { invalidateReportVerdictsForGame, reportVerdictCache } from '@/server/utils/cache/instances'
 import { type VerdictTally } from './persistence/report-verdict.prisma'
 import { ReportVerdictRepository } from './report-verdict.repository'
 import { ReportVerdictService } from './report-verdict.service'
-import { GetReportVerdictsSchema } from '../shared/report-verdict.schemas'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 

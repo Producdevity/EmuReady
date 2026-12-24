@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { getKeyStatusLabel } from '@/app/admin/api-access/utils/key-format'
 import { AdminPageLayout, AdminSearchFilters, AdminStatsDisplay } from '@/components/admin'
 import {
   Badge,
@@ -25,7 +26,6 @@ import { DeveloperKeyTable } from './DeveloperKeyTable'
 import { KeySecretBanner } from './KeySecretBanner'
 import { KeySecretDialog } from './KeySecretDialog'
 import { type DeveloperApiKeyRow, type DeveloperPagination, type KeyDialogState } from './types'
-import { getKeyStatusLabel } from '../utils/key-format'
 
 interface Props {
   canCreateKeys: boolean

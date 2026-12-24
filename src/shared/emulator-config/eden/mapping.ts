@@ -1,5 +1,5 @@
-import { parseFlag } from '../answers'
-import { choice, flag, type IniMapping } from '../ini'
+import { parseFlag } from '@/shared/emulator-config/answers'
+import { choice, flag, type IniMapping } from '@/shared/emulator-config/ini'
 import { type EdenConfigSection } from './types'
 
 interface EdenFieldMapping extends IniMapping<EdenConfigSection> {

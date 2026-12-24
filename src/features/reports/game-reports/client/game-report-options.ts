@@ -1,8 +1,8 @@
 import { PC_OS_LABELS } from '@/data/pc-os'
 import { brandedName } from '@/utils/hardware-label'
 import { formatCountLabel } from '@/utils/text'
-import type { GameReportFacets } from '../shared/game-report-list.schemas'
 import type { SelectOption } from '@/components/ui/form/combobox/types'
+import type { GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 
 type HandheldFacets = GameReportFacets['handheld']
 type PcFacets = GameReportFacets['pc']

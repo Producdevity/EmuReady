@@ -1,14 +1,14 @@
 import { useCallback } from 'react'
 import { z } from 'zod'
-import { useUrlParams } from '@/hooks/useUrlParams'
-import { parseArrayParam, parseNumberArrayParam } from '@/utils/parse-params'
-import { PcOs } from '@orm'
 import {
   GameReportSortSchema,
   type GameReportSort,
   type GetGameHandheldReportsSchema,
   type GetGamePcReportsSchema,
-} from '../shared/game-report-list.schemas'
+} from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { useUrlParams } from '@/hooks/useUrlParams'
+import { parseArrayParam, parseNumberArrayParam } from '@/utils/parse-params'
+import { PcOs } from '@orm'
 
 export type GameReportType = 'handheld' | 'pc'
 

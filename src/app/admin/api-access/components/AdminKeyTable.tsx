@@ -1,3 +1,4 @@
+import { getKeyStatusLabel } from '@/app/admin/api-access/utils/key-format'
 import { AdminTableContainer, AdminTableNoResults } from '@/components/admin'
 import {
   Badge,
@@ -13,7 +14,6 @@ import { type UseColumnVisibilityReturn } from '@/hooks/useColumnVisibility'
 import { type ApiKeySortField } from '@/schemas/apiAccess'
 import { formatters, getLocale } from '@/utils/date'
 import { type ApiPagination, type AdminApiKeyRow } from './types'
-import { getKeyStatusLabel } from '../utils/key-format'
 
 interface Props {
   table: UseAdminTableReturn<ApiKeySortField>

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { MAX_TITLE_CANDIDATES } from '@/features/games/title-match/shared/title-match.schemas'
 import { TitleMatchService } from './title-match.service'
-import { MAX_TITLE_CANDIDATES } from '../shared/title-match.schemas'
 import type { TitleMatchRepository } from './title-match.repository'
 
 const systemId = '00000000-0000-4000-8000-000000000001'

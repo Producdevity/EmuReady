@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
 import { ReportEditButton } from './ReportEditButton'
 import { ReportEditNotice } from './ReportEditNotice'
-import { type ReportEditAccess } from '../shared/report-edit.schemas'
 
 const PENDING: ReportEditAccess = { canEdit: true, grant: 'pending', remainingMinutes: null }
 const REJECTED: ReportEditAccess = { canEdit: false, refusal: 'rejected' }

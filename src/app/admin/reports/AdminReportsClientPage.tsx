@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import UserDetailsModal from '@/app/admin/users/components/UserDetailsModal'
 import {
   AdminPageLayout,
   AdminStatsDisplay,
@@ -45,7 +46,6 @@ import {
 } from './adminReport'
 import ReportDetailsModal from './components/ReportDetailsModal'
 import ReportStatusModal from './components/ReportStatusModal'
-import UserDetailsModal from '../users/components/UserDetailsModal'
 
 type ReportSortField = 'createdAt' | 'updatedAt' | 'status' | 'reason'
 

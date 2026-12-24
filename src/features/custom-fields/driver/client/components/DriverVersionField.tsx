@@ -7,9 +7,12 @@ import {
   type FieldValues,
 } from 'react-hook-form'
 import { Autocomplete } from '@/components/ui'
+import { useDriverVersionOptions } from '@/features/custom-fields/driver/client/hooks/useDriverVersionOptions'
+import {
+  getDriverLabel,
+  isListedDriverValue,
+} from '@/features/custom-fields/driver/shared/driver-version'
 import { type CustomFieldDefinition } from '@orm'
-import { getDriverLabel, isListedDriverValue } from '../../shared/driver-version'
-import { useDriverVersionOptions } from '../hooks/useDriverVersionOptions'
 
 interface Props<TFieldValues extends FieldValues> {
   fieldDef: Pick<CustomFieldDefinition, 'label' | 'isRequired'> &

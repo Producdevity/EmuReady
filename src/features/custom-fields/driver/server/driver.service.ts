@@ -1,11 +1,11 @@
-import { searchItems } from '@/utils/simpleSearch'
-import { getDriverVersions } from './driver-catalog'
-import { findDriverReleaseByFilename } from '../shared/driver-version'
+import { findDriverReleaseByFilename } from '@/features/custom-fields/driver/shared/driver-version'
 import {
   type DriverRelease,
   type DriverVersionsPage,
   type SearchDriverVersionsInput,
-} from '../shared/driver-version.schemas'
+} from '@/features/custom-fields/driver/shared/driver-version.schemas'
+import { searchItems } from '@/utils/simpleSearch'
+import { getDriverVersions } from './driver-catalog'
 
 export async function searchDriverVersions(
   input: SearchDriverVersionsInput,

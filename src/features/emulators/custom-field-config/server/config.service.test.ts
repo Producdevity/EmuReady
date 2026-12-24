@@ -1,4 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  ConfigFieldSchema,
+  type SaveCustomFieldConfig,
+} from '@/features/emulators/custom-field-config/shared/config.schemas'
+import {
+  CATEGORY_ID,
+  configRecord,
+  FIELD_ID,
+  TARGET_ID,
+} from '@/features/emulators/custom-field-config/tests/fixtures'
 import { type UserActor } from '@/server/auth/actor'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
@@ -6,8 +16,6 @@ import { CustomFieldType, Role } from '@orm'
 import { toConfigSnapshot } from './config.mapper'
 import { CustomFieldConfigRepository } from './config.repository'
 import { CustomFieldConfigService } from './config.service'
-import { ConfigFieldSchema, type SaveCustomFieldConfig } from '../shared/config.schemas'
-import { CATEGORY_ID, configRecord, FIELD_ID, TARGET_ID } from '../tests/fixtures'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 

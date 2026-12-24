@@ -7,8 +7,8 @@ import {
   useBookmarkToggle,
   type BookmarkedReport,
 } from '@/features/bookmarks/client/hooks/useBookmarkToggle'
+import { type BookmarkStatus } from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
 import { cn } from '@/lib/utils'
-import { type BookmarkStatus } from '../hooks/useBulkBookmarkStatuses'
 
 interface Props extends BookmarkedReport {
   status?: BookmarkStatus

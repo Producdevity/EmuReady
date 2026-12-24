@@ -27,7 +27,7 @@ import { Prisma } from '@orm'
 import { CpuFormModal } from './CpuFormModal'
 import { CpuTable } from './CpuTable'
 import { CpuViewModal } from './CpuViewModal'
-import type { CpuDetail, CpuSortField } from '../../shared/cpu.types'
+import type { CpuDetail, CpuSortField } from '@/features/hardware/cpu/shared/cpu.types'
 
 const CPUS_COLUMNS: ColumnDefinition[] = [
   { key: 'brand', label: 'Brand', defaultVisible: true },

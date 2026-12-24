@@ -5,6 +5,8 @@ import { type ReactNode, useId } from 'react'
 import { type z } from 'zod'
 import { Button, Input, MultiSelect, Select, type SelectChoice } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
+import { type useBookmarkBrowser } from '@/features/bookmarks/client/hooks/useBookmarkBrowser'
+import { type BookmarkSortFieldSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'
 import { api } from '@/lib/api'
 import { type SortDirectionSchema } from '@/schemas/common'
 import { emulatorOptions, performanceOptions, systemOptions } from '@/utils/options'
@@ -13,8 +15,6 @@ import BookmarkEmptyState from './BookmarkEmptyState'
 import BookmarkGrid from './BookmarkGrid'
 import BookmarkSubTabButton from './BookmarkSubTabButton'
 import NoBookmarksMessage from './NoBookmarksMessage'
-import { type BookmarkSortFieldSchema } from '../../shared/bookmark-filters.schemas'
-import { type useBookmarkBrowser } from '../hooks/useBookmarkBrowser'
 
 const sortFieldOptions: SelectChoice<z.output<typeof BookmarkSortFieldSchema>>[] = [
   { value: 'savedAt', label: 'Date bookmarked' },

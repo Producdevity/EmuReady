@@ -1,5 +1,5 @@
+import { type ConfigEmulatorRecord } from '@/features/emulators/custom-field-config/server/persistence/config.prisma'
 import { CustomFieldType } from '@orm'
-import { type ConfigEmulatorRecord } from '../server/persistence/config.prisma'
 
 export const TARGET_ID = '00000000-0000-4000-a000-000000000001'
 export const FIELD_ID = '00000000-0000-4000-a000-000000000002'

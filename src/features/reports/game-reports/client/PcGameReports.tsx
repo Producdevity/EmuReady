@@ -6,6 +6,7 @@ import { MultiSelect } from '@/components/ui'
 import { type SelectOption } from '@/components/ui/form/combobox/types'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
+import { osName } from '@/features/reports/game-reports/shared/game-report-hardware'
 import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
 import { api } from '@/lib/api'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
@@ -21,8 +22,7 @@ import {
 import { GameReportsResults } from './GameReportsResults'
 import { GameReportsTable } from './GameReportsTable'
 import { pcReportsInput, type GameReportsState } from './useGameReportsState'
-import { osName } from '../shared/game-report-hardware'
-import type { GameReportFacets } from '../shared/game-report-list.schemas'
+import type { GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 
 interface Props {
   gameId: string

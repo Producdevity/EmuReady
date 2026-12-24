@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { BLOCKED_CONTENT_ERROR_CODE } from '@/features/user-blocks/shared/constants'
 import { getBlockedContent } from './getBlockedContent'
-import { BLOCKED_CONTENT_ERROR_CODE } from '../../shared/constants'
 
 const getAppErrorDataMock = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/trpc-client-errors', () => ({ getAppErrorData: getAppErrorDataMock }))

@@ -4,12 +4,12 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Pencil, Trash2 } from 'lucide-react'
 import { Badge, Button, useConfirmDialog } from '@/components/ui'
+import { type CustomFieldOutput } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
+import { CUSTOM_FIELD_TYPE_LABELS } from '@/features/emulators/shared/custom-field-types'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { CustomFieldType } from '@orm'
-import { CUSTOM_FIELD_TYPE_LABELS } from '../../../shared/custom-field-types'
-import { type CustomFieldOutput } from '../../shared/definition.schemas'
 
 const typeColors: Record<CustomFieldType, string> = {
   [CustomFieldType.TEXT]: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200',

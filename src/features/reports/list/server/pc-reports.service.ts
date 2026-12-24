@@ -5,7 +5,7 @@ import { ApprovalStatus } from '@orm/client'
 import type {
   GetMobilePcReportsSchema,
   MobilePcReportsPageSchema,
-} from '../shared/pc-reports.schemas'
+} from '@/features/reports/list/shared/pc-reports.schemas'
 
 export class PcReportsService {
   constructor(private readonly lists: Pick<ReportListService, 'pcPageWithNotes'>) {}

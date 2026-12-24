@@ -1,7 +1,7 @@
 'use client'
 
 import { Button, InputPlaceholder, Modal } from '@/components/ui'
-import type { CpuDetail } from '../../shared/cpu.types'
+import type { CpuDetail } from '@/features/hardware/cpu/shared/cpu.types'
 
 interface Props {
   isOpen: boolean

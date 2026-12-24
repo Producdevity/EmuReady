@@ -1,3 +1,12 @@
+import {
+  GpuListResponseSchema,
+  GpuOptionsResponseSchema,
+  GpuStatsSchema,
+  GpusByIdsResponseSchema,
+  MobileGpuListItemSchema,
+  MobileGpuListResponseSchema,
+  MobilePcListingGpuResponseSchema,
+} from '@/features/hardware/gpu/shared/gpu.schemas'
 import { ResourceError } from '@/lib/errors'
 import { createMutationSuccess, type MutationSuccess } from '@/schemas/common'
 import { type Actor } from '@/server/auth/actor'
@@ -7,15 +16,6 @@ import { toGpuDetailDto, toGpuSummaryDto } from './gpu.mapper'
 import { assertCanManageGpu, assertCanViewGpuStats } from './gpu.policy'
 import { GpuRepository } from './gpu.repository'
 import { assertGpuCanBeDeleted, assertGpuModelNameAvailable } from './gpu.rules'
-import {
-  GpuListResponseSchema,
-  GpuOptionsResponseSchema,
-  GpuStatsSchema,
-  GpusByIdsResponseSchema,
-  MobileGpuListItemSchema,
-  MobileGpuListResponseSchema,
-  MobilePcListingGpuResponseSchema,
-} from '../shared/gpu.schemas'
 import type {
   CreateGpuInput,
   DeleteGpuInput,
@@ -33,7 +33,7 @@ import type {
   MobilePcListingGpusInput,
   MobilePcListingGpuResponse,
   UpdateGpuInput,
-} from '../shared/gpu.types'
+} from '@/features/hardware/gpu/shared/gpu.types'
 
 export class GpuService {
   constructor(private readonly repository: GpuRepository) {}

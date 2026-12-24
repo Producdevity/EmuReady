@@ -12,7 +12,9 @@ const state = vi.hoisted(() => ({
   isStatusError: false,
   handleToggle: vi.fn(),
 }))
-vi.mock('../hooks/useBookmarkToggle', () => ({ useBookmarkToggle: () => state }))
+vi.mock('@/features/bookmarks/client/hooks/useBookmarkToggle', () => ({
+  useBookmarkToggle: () => state,
+}))
 const id = '00000000-0000-4000-a000-000000000001'
 
 beforeEach(() => {

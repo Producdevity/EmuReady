@@ -2,9 +2,9 @@
 
 import { Calendar, Monitor, Users, Plus, ImageIcon } from 'lucide-react'
 import { useState } from 'react'
+import { extractBoxartUrl } from '@/app/games/new/search/utils/boxartHelpers'
+import { inferRatingAndNsfw } from '@/app/games/new/search/utils/nsfwHelpers'
 import { Button, Checkbox, LocalizedDate, Modal, OptimizedImage } from '@/components/ui'
-import { extractBoxartUrl } from '../utils/boxartHelpers'
-import { inferRatingAndNsfw } from '../utils/nsfwHelpers'
 import type { TgdbGame, TgdbSearchGamesOutput } from '@/schemas/tgdb'
 
 interface GamePreviewModalProps {

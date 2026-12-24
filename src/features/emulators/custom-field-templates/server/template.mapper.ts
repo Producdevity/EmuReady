@@ -1,8 +1,8 @@
 import { type z } from 'zod'
+import { TemplateFieldSchema } from '@/features/emulators/custom-field-templates/shared/template.schemas'
+import { supportsPlaceholder } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { AppError } from '@/lib/errors'
 import { CustomFieldType, Prisma } from '@orm'
-import { supportsPlaceholder } from '../../shared/custom-field-attributes.schemas'
-import { TemplateFieldSchema } from '../shared/template.schemas'
 import { type TemplateFieldRecord } from './persistence/template.prisma'
 
 export function parseStoredTemplateField(field: TemplateFieldRecord) {

@@ -1,14 +1,14 @@
 import {
+  NOTIFICATION_INBOX_ORDER,
+  NOTIFICATION_INBOX_SELECT,
+  type NotificationInboxRecord,
+} from '@/features/notifications/server/persistence/notification-inbox.prisma'
+import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { type NotificationCategory, type Prisma } from '@orm'
 import { deleteReadNotifications, getNotificationActorSummaries } from '@orm/sql'
-import {
-  NOTIFICATION_INBOX_ORDER,
-  NOTIFICATION_INBOX_SELECT,
-  type NotificationInboxRecord,
-} from '../persistence/notification-inbox.prisma'
 
 export interface InboxFilter {
   isRead?: boolean

@@ -1,6 +1,6 @@
-import { GpuDetailSchema, GpuSummarySchema } from '../shared/gpu.schemas'
+import { GpuDetailSchema, GpuSummarySchema } from '@/features/hardware/gpu/shared/gpu.schemas'
 import type { GpuDetailRecord, GpuSummaryRecord } from './gpu.repository.types'
-import type { GpuDetail, GpuSummary } from '../shared/gpu.types'
+import type { GpuDetail, GpuSummary } from '@/features/hardware/gpu/shared/gpu.types'
 
 export function toGpuSummaryDto(gpu: GpuSummaryRecord): GpuSummary {
   return GpuSummarySchema.parse({
