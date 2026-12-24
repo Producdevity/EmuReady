@@ -10,7 +10,7 @@ export const MAX_SEARCH_LENGTH = 200
 const IdsSchema = z.array(z.uuid()).max(MAX_FILTER_VALUES).default([])
 const MemorySchema = z.number().int().positive().max(MAX_INT32).nullable().default(null)
 
-export const SettingFilterSchema = z.object({
+const SettingFilterSchema = z.object({
   fieldId: z.uuid(),
   /** Keys made by `settingKey`, so different spellings of one answer count as one value. */
   values: z.array(z.string().min(1)).min(1).max(MAX_FILTER_VALUES),

@@ -49,4 +49,3 @@ export const BrowseReportsSchema = z.discriminatedUnion('type', [
     pagination: PaginationResultSchema,
   }),
 ])
-export type BrowseReports = z.output<typeof BrowseReportsSchema>

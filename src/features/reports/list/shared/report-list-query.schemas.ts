@@ -14,8 +14,8 @@ const SHARED_SORT_FIELDS = [
   'createdAt',
 ] as const
 
-export const HANDHELD_REPORT_SORT_FIELDS = [...SHARED_SORT_FIELDS, 'device'] as const
-export const PC_REPORT_SORT_FIELDS = [...SHARED_SORT_FIELDS, 'cpu', 'gpu', 'memorySize'] as const
+const HANDHELD_REPORT_SORT_FIELDS = [...SHARED_SORT_FIELDS, 'device'] as const
+const PC_REPORT_SORT_FIELDS = [...SHARED_SORT_FIELDS, 'cpu', 'gpu', 'memorySize'] as const
 
 const SharedQueryFields = {
   systemIds: z.array(z.uuid()).nullish(),

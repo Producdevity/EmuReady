@@ -11,10 +11,10 @@ export const REPORTS_PER_PAGE_OPTIONS = [25, 50, 100] as const
 const CountSchema = z.number().int().min(0)
 
 /** The first number counts reports with the best rating. */
-export const RatingCountsSchema = z.array(CountSchema).length(RATING_COUNT)
+const RatingCountsSchema = z.array(CountSchema).length(RATING_COUNT)
 export type RatingCounts = z.output<typeof RatingCountsSchema>
 
-export const OPTION_FILTERS = [
+const OPTION_FILTERS = [
   'deviceIds',
   'socIds',
   'gpuIds',
@@ -23,7 +23,7 @@ export const OPTION_FILTERS = [
   'systemIds',
   'emulatorIds',
 ] as const
-export const OptionFilterSchema = z.enum(OPTION_FILTERS)
+const OptionFilterSchema = z.enum(OPTION_FILTERS)
 export type OptionFilter = z.output<typeof OptionFilterSchema>
 
 export const GetReportSummarySchema = z.object({ filters: ReportFiltersSchema })
@@ -78,12 +78,12 @@ export const SelectedOptionsSchema = z.object({
 })
 export type SelectedOptions = z.output<typeof SelectedOptionsSchema>
 
-export const GAME_SORTS = ['reports', 'rating', 'title'] as const
+const GAME_SORTS = ['reports', 'rating', 'title'] as const
 export const GameSortSchema = z.enum(GAME_SORTS)
 export type GameSort = z.output<typeof GameSortSchema>
 
-export const GAME_SCOPES = ['withReports', 'all', 'withoutReports'] as const
-export const GameScopeSchema = z.enum(GAME_SCOPES)
+const GAME_SCOPES = ['withReports', 'all', 'withoutReports'] as const
+const GameScopeSchema = z.enum(GAME_SCOPES)
 export type GameScope = z.output<typeof GameScopeSchema>
 
 export const BrowseGamesInputSchema = z
@@ -109,7 +109,7 @@ export const BrowseGamesSchema = z.object({
   pagination: PaginationResultSchema,
 })
 
-export const REPORT_SORTS = [
+const REPORT_SORTS = [
   'date',
   'game',
   'system',
@@ -142,7 +142,7 @@ export const BrowseReportsInputSchema = z
   })
   .superRefine(refinePaginationOffset)
 
-export const FILTER_CHANGES = [
+const FILTER_CHANGES = [
   ...OPTION_FILTERS,
   'sameChip',
   'memory',

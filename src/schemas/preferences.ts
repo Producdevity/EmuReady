@@ -1,7 +1,6 @@
 import { z } from 'zod'
 
 export const BooleanPreferenceSchema = z.boolean()
-export const PageSizePreferenceSchema = z.number().int().positive()
 export const NullableStringPreferenceSchema = z.string().nullable()
 export const CookiePreferencesSchema = z.object({
   necessary: z.boolean(),

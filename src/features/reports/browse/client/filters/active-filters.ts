@@ -8,7 +8,7 @@ import { memoryText } from './filter-text'
 import { OPTION_FILTER_TEXT } from './option-filters'
 import { type FilterEvent } from './useReportFilters'
 
-export interface ActiveValue {
+interface ActiveValue {
   id: string
   label: string
   /** The filters without this value, and what the filter still has then. */
