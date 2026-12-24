@@ -110,6 +110,7 @@ function PcListingEditForm(props: Props) {
 
   const emulatorId = useWatch({ control: form.control, name: 'emulatorId' })
   const { fields: customFields } = useEmulatorCustomFields(emulatorId)
+  const answers = useWatch({ control: form.control, name: 'customFieldValues' })
   const { getValues, setValue } = form
 
   useEffect(() => {
@@ -177,6 +178,7 @@ function PcListingEditForm(props: Props) {
 
       <AdminCustomFieldsSection
         fields={customFields}
+        answers={answers}
         control={form.control}
         errors={form.formState.errors}
       />
