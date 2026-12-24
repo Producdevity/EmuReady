@@ -249,12 +249,12 @@ describe('permissions', () => {
 
     await expect(
       service.review(actor, { id: game.id, status: ApprovalStatus.APPROVED }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(service.approveMany(actor, [game.id])).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(service.rejectMany(actor, [game.id])).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
+    await expect(service.approveMany(actor, [game.id])).rejects.toMatchObject({ kind: 'FORBIDDEN' })
+    await expect(service.rejectMany(actor, [game.id])).rejects.toMatchObject({ kind: 'FORBIDDEN' })
     await expect(
       service.overrideStatus(actor, { gameId: game.id, newStatus: ApprovalStatus.APPROVED }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
 
     expect((await gameRow(game.id)).status).toBe(ApprovalStatus.PENDING)
     expect(await trustLogs(submitter?.id ?? '')).toEqual([])

@@ -117,7 +117,7 @@ describe('lookupGamesBySteamAppIds', () => {
         { prisma },
       ),
     ).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
       message: 'Invalid Steam App ID format: abc',
     })
 

@@ -43,7 +43,7 @@ describe('devices', () => {
     await fixtures.createListing(catalog, { gameId: game.id, deviceId: used.id })
 
     await repository.delete(unused.id)
-    await expect(repository.delete(used.id)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    await expect(repository.delete(used.id)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
 
     expect(await db.device.findUnique({ where: { id: unused.id } })).toBeNull()
     expect(await db.device.findUnique({ where: { id: used.id } })).not.toBeNull()
@@ -70,7 +70,7 @@ describe('systems', () => {
     const system = await fixtures.createSystem()
     await fixtures.createGame({ systemId: system.id })
 
-    await expect(repository.delete(system.id)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    await expect(repository.delete(system.id)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
 
     expect(await db.system.findUnique({ where: { id: system.id } })).not.toBeNull()
   })
@@ -123,7 +123,7 @@ describe('emulators', () => {
     await fixtures.createPcListing(catalog, { gameId: game.id, cpuId: cpu.id })
 
     await expect(repository.delete(catalog.emulator.id)).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
     })
     expect(await db.emulator.findUnique({ where: { id: catalog.emulator.id } })).not.toBeNull()
   })

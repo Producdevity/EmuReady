@@ -33,7 +33,7 @@ describe('custom field categories', () => {
     expect(first.displayOrder).toBe(4)
     await expect(
       service.create(moderator, { emulatorId, name: `${prefix}-a`, displayOrder: 0 }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
   })
 
   it('lists categories by display order with their fields ordered', async () => {
@@ -69,7 +69,7 @@ describe('custom field categories', () => {
     expect(listed.map((category) => category.id)).toEqual([early.id, late.id])
     expect(listed[0].fields.map((field) => field.name)).toEqual(['first', 'second'])
     expect(await service.byId(early.id)).toMatchObject({ id: early.id })
-    await expect(service.byId(crypto.randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(service.byId(crypto.randomUUID())).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 
   it('refuses a rename onto another category name but allows keeping its own', async () => {
@@ -83,7 +83,7 @@ describe('custom field categories', () => {
 
     await expect(
       service.update(moderator, { id: one.id, name: `${prefix}-two` }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
     expect(await service.update(moderator, { id: one.id, name: `${prefix}-one` })).toMatchObject({
       name: `${prefix}-one`,
     })
@@ -128,10 +128,10 @@ describe('custom field categories', () => {
       b.id,
       a.id,
     ])
-    await expect(service.reorder(moderator, [])).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    await expect(service.reorder(moderator, [])).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
     await expect(
       service.reorder(moderator, [{ id: crypto.randomUUID(), displayOrder: 1 }]),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 
   it('lets only moderators or verified developers of the emulator manage categories', async () => {
@@ -144,7 +144,7 @@ describe('custom field categories', () => {
 
     await expect(
       service.create(member, { emulatorId, name: `${prefix}-denied`, displayOrder: 0 }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
     expect(
       await service.create(developer, { emulatorId, name: `${prefix}-allowed`, displayOrder: 0 }),
     ).toMatchObject({ name: `${prefix}-allowed` })

@@ -463,7 +463,7 @@ describe('inbox', () => {
     const [notification] = await notificationsFor(alice.id, NotificationType.FEATURE_ANNOUNCEMENT)
     const id = notification?.id ?? ''
 
-    await expect(inbox.markRead(bob.id, id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(inbox.markRead(bob.id, id)).rejects.toMatchObject({ kind: 'NOT_FOUND' })
     await inbox.delete(bob.id, id)
     expect(await db.notification.findUnique({ where: { id }, select: { isRead: true } })).toEqual({
       isRead: false,

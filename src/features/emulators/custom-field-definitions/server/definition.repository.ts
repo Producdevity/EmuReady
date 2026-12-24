@@ -1,6 +1,5 @@
-import { TRPCError } from '@trpc/server'
 import { type CustomFieldInput } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
-import { AppError, ResourceError } from '@/lib/errors'
+import { AppError, DomainError, ResourceError } from '@/lib/errors'
 import { CUSTOM_FIELD_FORM_ORDER } from '@/server/persistence/custom-field.prisma'
 import {
   PrismaWriteRepository,
@@ -135,7 +134,7 @@ export class CustomFieldDefinitionRepository extends PrismaWriteRepository<Write
   }
 
   protected translateWriteError(error: unknown, context: WriteContext): never {
-    if (error instanceof TRPCError) throw error
+    if (error instanceof DomainError) throw error
     if (isPrismaError(error, PRISMA_ERROR_CODES.TRANSACTION_FAILED))
       return AppError.conflict('The custom fields changed while saving. Reload and try again.')
     if (isPrismaError(error, PRISMA_ERROR_CODES.RECORD_NOT_FOUND))

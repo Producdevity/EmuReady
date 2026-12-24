@@ -165,14 +165,14 @@ describe('writes', () => {
 
     await expect(
       repository.createSubmitted({ title: existing.title, systemId: system.id }, context),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
     await expect(
       repository.update(
         other.id,
         { title: existing.title, systemId: system.id, ...noImages },
         context,
       ),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
   })
 
   it('updates the normalized title on rename and counts the reports that guard a delete', async () => {
@@ -233,10 +233,10 @@ describe('service', () => {
 
     await expect(
       service.create(actorFor(author), { title: existing.title, systemId: system.id, ...noImages }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
     await expect(
       service.create(actorFor(author), { title: 'x', systemId: crypto.randomUUID(), ...noImages }),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 
   it('refuses an update that collides with another game, on a renamed title or a moved system', async () => {
@@ -257,7 +257,7 @@ describe('service', () => {
         systemId: otherSystem.id,
         ...noImages,
       }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
     await expect(
       service.update(actor, {
         id: crypto.randomUUID(),
@@ -265,7 +265,7 @@ describe('service', () => {
         systemId: system.id,
         ...noImages,
       }),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
     expect((await db.game.findUniqueOrThrow({ where: { id: game.id } })).systemId).toBe(system.id)
   })
 
@@ -281,7 +281,7 @@ describe('service', () => {
     const input = { id: pending.id, title: `${prefix}-edited`, systemId: system.id, ...noImages }
 
     await expect(service.updateOwnPending(actorFor(stranger), input)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      kind: 'FORBIDDEN',
     })
     const updated = await service.updateOwnPending(actorFor(owner), input)
 
@@ -297,8 +297,8 @@ describe('service', () => {
     await fixtures.createListing(catalog, { gameId: used.id, deviceId: device.id })
 
     expect(await service.delete(unused.id)).toEqual({ success: true })
-    await expect(service.delete(used.id)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-    await expect(service.delete(crypto.randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(service.delete(used.id)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
+    await expect(service.delete(crypto.randomUUID())).rejects.toMatchObject({ kind: 'NOT_FOUND' })
     expect(await db.game.findUnique({ where: { id: unused.id } })).toBeNull()
     expect(await db.game.findUnique({ where: { id: used.id } })).not.toBeNull()
   })
@@ -310,7 +310,7 @@ describe('service', () => {
     const game = await fixtures.createGame({ systemId: system.id })
     await fixtures.createPcListing(catalog, { gameId: game.id, cpuId: cpu.id })
 
-    await expect(service.delete(game.id)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    await expect(service.delete(game.id)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
     expect(await db.game.findUnique({ where: { id: game.id } })).not.toBeNull()
   })
 

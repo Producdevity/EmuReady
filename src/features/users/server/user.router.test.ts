@@ -594,14 +594,14 @@ describe('user administration and edits', () => {
       ),
     ).toThrow()
     await expect(service.delete({ type: 'anonymous' }, targetId)).rejects.toMatchObject({
-      code: 'UNAUTHORIZED',
+      kind: 'UNAUTHORIZED',
     })
     await expect(
       service.delete(
         { type: 'user', userId, role: Role.ADMIN, permissions: [], showNsfw: false },
         targetId,
       ),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
     expect(database.user.count).not.toHaveBeenCalled()
     expect(database.user.findMany).not.toHaveBeenCalled()
     expect(deleteAccount).not.toHaveBeenCalled()

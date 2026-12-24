@@ -76,13 +76,13 @@ describe('following users', () => {
     await db.userSettings.create({ data: { userId: closed.id, allowFollows: false } })
 
     await expect(repository.follow(follower.id, follower.id)).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
     })
     await expect(repository.follow(follower.id, crypto.randomUUID())).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
     await expect(repository.follow(follower.id, closed.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      kind: 'FORBIDDEN',
     })
     expect(await db.userFollow.count({ where: { followerId: follower.id } })).toBe(0)
   })
@@ -101,10 +101,10 @@ describe('following users', () => {
     await blocks.block(blocker.id, blocked.id)
 
     await expect(repository.follow(blocker.id, blocked.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      kind: 'FORBIDDEN',
     })
     await expect(repository.follow(blocked.id, blocker.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      kind: 'FORBIDDEN',
     })
   })
 
@@ -256,10 +256,10 @@ describe('listing followers and following', () => {
     for (const target of [hiddenOwner, blockerOwner]) {
       await expect(
         repository.getFollowers(target.id, 1, 10, asViewer(viewer)),
-      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
       await expect(
         repository.getFollowing(target.id, 1, 10, asViewer(viewer)),
-      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
     }
   })
 
@@ -280,7 +280,7 @@ describe('listing followers and following', () => {
 
     expect(asModerator.items.map((item) => item.follower.id)).toContain(moderator.id)
     await expect(repository.getFollowers(owner.id, 1, 10, asViewer(regular))).rejects.toMatchObject(
-      { code: 'FORBIDDEN' },
+      { kind: 'FORBIDDEN' },
     )
   })
 })
@@ -310,13 +310,13 @@ describe('friend requests', () => {
     await db.userSettings.create({ data: { userId: closed.id, allowFriendRequests: false } })
 
     await expect(repository.sendFriendRequest(sender.id, sender.id)).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
     })
     await expect(
       repository.sendFriendRequest(sender.id, crypto.randomUUID()),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
     await expect(repository.sendFriendRequest(sender.id, closed.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      kind: 'FORBIDDEN',
     })
   })
 
@@ -325,10 +325,10 @@ describe('friend requests', () => {
     await blocks.block(blocker.id, blocked.id)
 
     await expect(repository.sendFriendRequest(blocker.id, blocked.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      kind: 'FORBIDDEN',
     })
     await expect(repository.sendFriendRequest(blocked.id, blocker.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      kind: 'FORBIDDEN',
     })
   })
 
@@ -337,11 +337,11 @@ describe('friend requests', () => {
     await repository.sendFriendRequest(sender.id, receiver.id)
 
     await expect(repository.sendFriendRequest(sender.id, receiver.id)).rejects.toMatchObject({
-      code: 'CONFLICT',
+      kind: 'CONFLICT',
       message: 'Friend request already pending',
     })
     await expect(repository.sendFriendRequest(receiver.id, sender.id)).rejects.toMatchObject({
-      code: 'CONFLICT',
+      kind: 'CONFLICT',
       message: 'Friend request already pending',
     })
     expect(
@@ -358,7 +358,7 @@ describe('friend requests', () => {
       [b, a],
     ]) {
       await expect(repository.sendFriendRequest(from.id, to.id)).rejects.toMatchObject({
-        code: 'CONFLICT',
+        kind: 'CONFLICT',
         message: 'Already friends with this user',
       })
     }
@@ -431,17 +431,17 @@ describe('answering friend requests', () => {
 
     await expect(
       repository.respondFriendRequest(sender.id, request.id, true),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
     await expect(
       repository.respondFriendRequest(stranger.id, request.id, true),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
     await expect(
       repository.respondFriendRequest(receiver.id, crypto.randomUUID(), true),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
     await repository.respondFriendRequest(receiver.id, request.id, true)
     await expect(
       repository.respondFriendRequest(receiver.id, request.id, false),
-    ).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    ).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
     expect(
       (await db.userRelationship.findUniqueOrThrow({ where: { id: request.id } })).status,
     ).toBe(RelationshipStatus.ACCEPTED)
@@ -454,7 +454,7 @@ describe('answering friend requests', () => {
 
     await expect(
       repository.respondFriendRequest(receiver.id, request.id, true),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
     expect(
       (await db.userRelationship.findUniqueOrThrow({ where: { id: request.id } })).status,
     ).toBe(RelationshipStatus.PENDING)
@@ -550,7 +550,7 @@ describe('listing friends', () => {
     expect(result.pagination.total).toBe(1)
     await expect(
       repository.getFriends(blockingViewer.id, 1, 10, asViewer(viewer)),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
   })
 })
 

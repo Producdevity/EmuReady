@@ -1,6 +1,5 @@
-import { TRPCError } from '@trpc/server'
 import { type z } from 'zod'
-import { AppError, ResourceError } from '@/lib/errors'
+import { AppError, DomainError, ResourceError } from '@/lib/errors'
 import { type GetUserBansSchema } from '@/schemas/userBan'
 import {
   type PrismaRepositoryClient,
@@ -146,7 +145,7 @@ export class UserBansRepository extends PrismaWriteRepository<WriteContext> {
   }
 
   protected translateWriteError(error: unknown, context: WriteContext): never {
-    if (error instanceof TRPCError) throw error
+    if (error instanceof DomainError) throw error
     if (isPrismaError(error, PRISMA_ERROR_CODES.TRANSACTION_FAILED)) throw error
     if (isPrismaError(error, PRISMA_ERROR_CODES.RECORD_NOT_FOUND)) {
       return ResourceError.userBan.notFound()

@@ -91,7 +91,7 @@ describe('Patreon account linking', () => {
   it('refuses a state signed for another user before contacting Patreon', async () => {
     await expect(
       service.complete(USER_ID, callbackInput('another-user'), HEADERS),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
     expect(mocks.exchangeCode).not.toHaveBeenCalled()
   })
 
@@ -119,7 +119,7 @@ describe('Patreon account linking', () => {
     mocks.exchangeCode.mockRejectedValue(new PatreonError(400, 'invalid_grant'))
 
     await expect(service.complete(USER_ID, callbackInput(), HEADERS)).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
     })
   })
 
