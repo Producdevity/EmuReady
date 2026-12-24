@@ -85,12 +85,10 @@ test.describe('Accessibility Tests', () => {
 
     const inputAccessibility = await page
       .locator('input, select, textarea')
-      .evaluateAll((elements) =>
+      .evaluateAll((elements: (HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)[]) =>
         elements.map((el) => {
-          const id = el.getAttribute('id')
-          const hasLabel = id ? !!document.querySelector(`label[for="${CSS.escape(id)}"]`) : false
           return {
-            hasLabel,
+            hasLabel: Boolean(el.labels?.length),
             ariaLabel: el.getAttribute('aria-label'),
             ariaLabelledBy: el.getAttribute('aria-labelledby'),
             placeholder: el.getAttribute('placeholder'),

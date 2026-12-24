@@ -126,7 +126,7 @@ test.describe('Responsive Design - Tablet', () => {
     await homePage.goto()
 
     await homePage.verifyHeroSectionVisible()
-    await homePage.verifyNavigationVisible()
+    await expect(homePage.mobileMenuButton).toBeVisible()
 
     await homePage.navigateToGames()
     await expect(page).toHaveURL('/games')

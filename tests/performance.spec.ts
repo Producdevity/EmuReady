@@ -41,7 +41,7 @@ test.describe('Performance Tests', () => {
     await gamesPage.verifyPageLoaded()
 
     await gamesPage.navigateToHome()
-    await expect(page.getByRole('heading', { name: /know before you load/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /check if a game runs/i })).toBeVisible()
 
     await gamesPage.goto()
     await gamesPage.verifyPageLoaded()

@@ -7,11 +7,11 @@ export class HomePage extends BasePage {
   }
 
   get heroHeading() {
-    return this.page.getByRole('heading', { name: /know before you load/i })
+    return this.page.getByRole('heading', { name: /check if a game runs/i })
   }
 
   get latestReportsSection() {
-    return this.page.getByRole('heading', { name: /latest compatibility reports/i })
+    return this.page.getByRole('heading', { name: /newest reports/i })
   }
 
   async goto() {
