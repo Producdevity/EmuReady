@@ -39,7 +39,9 @@ export function UrlProvider(props: Props) {
       replaceState(...args)
       follow()
     }
+    window.addEventListener('popstate', follow)
     return () => {
+      window.removeEventListener('popstate', follow)
       Reflect.deleteProperty(history, 'pushState')
       Reflect.deleteProperty(history, 'replaceState')
     }

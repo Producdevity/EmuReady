@@ -25,6 +25,11 @@ const storageKeys = {
     listingsPageSize: `${PREFIX}listings_page_size`,
     pcListingsPageSize: `${PREFIX}pc_listings_page_size`,
   },
+  reportFilters: {
+    usesMyDevice: `${PREFIX}report_filters_uses_my_device`,
+    myDevices: `${PREFIX}report_filters_my_devices`,
+    otherType: `${PREFIX}report_filters_other_type`,
+  },
   columnVisibility: {
     listings: `${PREFIX}listings_column_visibility`,
     games: `${PREFIX}games_column_visibility`,

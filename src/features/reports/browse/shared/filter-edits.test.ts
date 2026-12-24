@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { applyFilterChange, possibleFilterChanges, withoutOptions } from './filter-edits'
+import {
+  applyFilterChange,
+  countActiveFilters,
+  possibleFilterChanges,
+  withoutOptions,
+} from './filter-edits'
 import { ReportFiltersSchema } from './report-filters.schemas'
 
 const id = '00000000-0000-4000-a000-000000000001'
@@ -53,5 +58,15 @@ describe('possibleFilterChanges', () => {
   it('has nothing left to offer once every change is made', () => {
     const cleared = possibleFilterChanges(handheld).reduce(applyFilterChange, handheld)
     expect(possibleFilterChanges(cleared)).toEqual([])
+  })
+})
+
+describe('countActiveFilters', () => {
+  it('counts a filter once, whatever number of values it has', () => {
+    expect(countActiveFilters(handheld)).toBe(5)
+    expect(countActiveFilters(ReportFiltersSchema.parse({ type: 'pc' }))).toBe(0)
+    expect(
+      countActiveFilters(ReportFiltersSchema.parse({ type: 'pc', minMemory: 8, maxMemory: 16 })),
+    ).toBe(1)
   })
 })

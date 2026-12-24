@@ -70,3 +70,10 @@ export function possibleFilterChanges(filters: ReportFilters): FilterChange['cha
   ]
   return [...hardware, ...shared].flatMap(([change, isPossible]) => (isPossible ? [change] : []))
 }
+
+/** Each setting of an emulator counts as one filter. */
+export function countActiveFilters(filters: ReportFilters): number {
+  const active = possibleFilterChanges(filters).filter((change) => change !== 'sameChip').length
+  const hasSameChip = filters.type === 'handheld' && filters.sameChip
+  return active + (hasSameChip ? 1 : 0) + Math.max(0, filters.settings.length - 1)
+}
