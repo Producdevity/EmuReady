@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useEffectEvent } from 'react'
 import { Button, LoadingSpinner, Pagination, Select } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { formatCountLabel } from '@/utils/text'
-import type { GameReportSort } from '../shared/game-report-list.schemas'
+import type { GameReportSort } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import type { PaginationResult } from '@/schemas/pagination'
 
 const SORT_CHOICES: { value: GameReportSort; label: string }[] = [

@@ -21,7 +21,7 @@ import {
   mapPcReport,
   ownReportsWhere,
 } from './persistence/history.prisma'
-import type { GetReportHistorySchema } from '../shared/history.schemas'
+import type { GetReportHistorySchema } from '@/features/reports/history/shared/history.schemas'
 
 interface OwnReportsQuery {
   authorId: string

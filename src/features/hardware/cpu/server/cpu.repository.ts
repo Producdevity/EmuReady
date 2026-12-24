@@ -35,7 +35,7 @@ import type {
   GetCpusInput,
   MobileGetCpusInput,
   MobilePcListingCpusInput,
-} from '../shared/cpu.types'
+} from '@/features/hardware/cpu/shared/cpu.types'
 
 export class CpuRepository extends PrismaWriteRepository<CpuWriteContext> {
   protected translateWriteError(error: unknown, context: CpuWriteContext): never {

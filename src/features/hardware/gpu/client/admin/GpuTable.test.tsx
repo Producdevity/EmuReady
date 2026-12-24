@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { GpuTable } from './GpuTable'
-import type { GpuDetail } from '../../shared/gpu.types'
+import type { GpuDetail } from '@/features/hardware/gpu/shared/gpu.types'
 
 const gpu = {
   id: '00000000-0000-4000-a000-000000000001',

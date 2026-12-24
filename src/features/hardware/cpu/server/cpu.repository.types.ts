@@ -1,10 +1,10 @@
-import type { UpdateCpuInput } from '../shared/cpu.types'
 import type {
   CpuDetailRecord,
   CpuMobileListRecord,
   CpuMobilePcListingRecord,
   CpuSummaryRecord,
 } from './persistence/cpu.prisma'
+import type { UpdateCpuInput } from '@/features/hardware/cpu/shared/cpu.types'
 import type { PaginationResult } from '@/schemas/pagination'
 
 export type {

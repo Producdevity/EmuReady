@@ -2,13 +2,13 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CACHE_DURATIONS } from '@/data/constants'
-import { createApiWrapper, createTestQueryClient } from '@/test/api'
-import { UrlProvider } from '@/test/navigation'
-import { GameReports } from './GameReports'
 import {
   GetGameHandheldReportsSchema,
   type GameReportFacets,
-} from '../shared/game-report-list.schemas'
+} from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { createApiWrapper, createTestQueryClient } from '@/test/api'
+import { UrlProvider } from '@/test/navigation'
+import { GameReports } from './GameReports'
 import type * as Clerk from '@clerk/nextjs'
 
 const user = vi.hoisted(() => ({ isLoaded: true, isSignedIn: false }))

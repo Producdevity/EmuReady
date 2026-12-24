@@ -1,5 +1,6 @@
 import { format } from 'date-fns'
 import { useId, useState } from 'react'
+import { normalizeExpiration } from '@/app/admin/api-access/utils/normalize-expiration'
 import {
   Button,
   Dialog,
@@ -12,7 +13,6 @@ import {
 } from '@/components/ui'
 import { QuotaInputField } from './QuotaInputField'
 import { type AdminApiKeyRow } from './types'
-import { normalizeExpiration } from '../utils/normalize-expiration'
 
 interface QuotaFormState {
   id: string

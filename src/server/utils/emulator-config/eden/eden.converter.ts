@@ -9,7 +9,7 @@ import {
 } from '@/shared/emulator-config/eden/resolution'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import { DEFAULT_CONFIG } from './eden.defaults'
-import type { CustomFieldAnswer } from '../answers'
+import type { CustomFieldAnswer } from '@/server/utils/emulator-config/answers'
 import type {
   EdenConfig,
   EdenConfigSection,

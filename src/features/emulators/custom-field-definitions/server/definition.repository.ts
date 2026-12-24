@@ -1,4 +1,5 @@
 import { TRPCError } from '@trpc/server'
+import { type CustomFieldInput } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { CUSTOM_FIELD_FORM_ORDER } from '@/server/persistence/custom-field.prisma'
 import {
@@ -14,7 +15,6 @@ import {
   MANAGED_CUSTOM_FIELD_SELECT,
   MOBILE_CUSTOM_FIELD_SELECT,
 } from './persistence/definition.prisma'
-import { type CustomFieldInput } from '../shared/definition.schemas'
 
 type WriteContext = {
   action: 'create' | 'update' | 'delete' | 'reorder'

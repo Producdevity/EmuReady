@@ -5,7 +5,11 @@ import { Autocomplete, Button, Input, Modal } from '@/components/ui'
 import { PAGINATION } from '@/data/constants'
 import { api } from '@/lib/api'
 import getErrorMessage from '@/utils/getErrorMessage'
-import type { CreateCpuInput, CpuDetail, UpdateCpuInput } from '../../shared/cpu.types'
+import type {
+  CreateCpuInput,
+  CpuDetail,
+  UpdateCpuInput,
+} from '@/features/hardware/cpu/shared/cpu.types'
 
 interface Props {
   isOpen: boolean

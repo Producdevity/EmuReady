@@ -1,3 +1,4 @@
+import { isNotificationStaff } from '@/features/notifications/server/preferences/notification-preference.policy'
 import { type NotificationParams } from '@/features/notifications/shared/notification-params.schemas'
 import {
   isInAppEnabledByDefault,
@@ -10,7 +11,6 @@ import {
 import { ROLE_HIERARCHY } from '@/utils/permission-system'
 import { type NotificationType } from '@orm'
 import { insertNotifications } from '@orm/sql'
-import { isNotificationStaff } from '../preferences/notification-preference.policy'
 
 export type NotificationAudience =
   | { kind: 'users'; userIds: readonly string[] }

@@ -1,3 +1,5 @@
+import { dirname, relative, resolve } from 'node:path'
+
 const disableDirective = /^\s*(?:eslint|oxlint)-disable|^\s*@ts-(?:ignore|expect-error|nocheck)\b/
 
 const noDisableDirectives = {
@@ -102,10 +104,56 @@ const persistenceFileNames = {
   },
 }
 
+const mockFunction = /^(?:mock|doMock|unmock|doUnmock|importActual|importMock)$/
+
+function isMockCall(node) {
+  return (
+    node.callee.type === 'MemberExpression' &&
+    node.callee.object.type === 'Identifier' &&
+    node.callee.object.name === 'vi' &&
+    node.callee.property.type === 'Identifier' &&
+    mockFunction.test(node.callee.property.name)
+  )
+}
+
+const noParentImports = {
+  meta: {
+    type: 'suggestion',
+    docs: { description: 'Import files of src from other folders with the @/ alias.' },
+    messages: {
+      parent: "Import '{{alias}}' instead.",
+    },
+    schema: [],
+  },
+  create(context) {
+    const sourceRoot = resolve(context.cwd, 'src')
+
+    function check(source) {
+      if (source?.type !== 'Literal' || typeof source.value !== 'string') return
+      if (!source.value.startsWith('../')) return
+      const target = relative(sourceRoot, resolve(dirname(context.filename), source.value))
+      if (target.startsWith('..')) return
+      context.report({ node: source, messageId: 'parent', data: { alias: `@/${target}` } })
+    }
+
+    return {
+      ImportDeclaration: (node) => check(node.source),
+      ExportNamedDeclaration: (node) => check(node.source),
+      ExportAllDeclaration: (node) => check(node.source),
+      ImportExpression: (node) => check(node.source),
+      TSImportType: (node) => check(node.source),
+      CallExpression(node) {
+        if (isMockCall(node)) check(node.arguments[0])
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: 'emuready' },
   rules: {
     'no-disable-directives': noDisableDirectives,
+    'no-parent-imports': noParentImports,
     'persistence-file-names': persistenceFileNames,
     'require-admin-auth': requireAdminAuth,
     'todo-needs-issue': todoNeedsIssue,

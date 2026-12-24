@@ -16,7 +16,7 @@ import type {
   GameReportSort,
   GetGameHandheldReportsSchema,
   GetGamePcReportsSchema,
-} from '../shared/game-report-list.schemas'
+} from '@/features/reports/game-reports/shared/game-report-list.schemas'
 
 type ReportLists = Pick<
   ReportListService,

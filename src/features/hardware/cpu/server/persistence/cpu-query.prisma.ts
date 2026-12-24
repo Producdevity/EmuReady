@@ -6,7 +6,7 @@ import type {
   CpuSortField,
   MobileGetCpusInput,
   MobilePcListingCpusInput,
-} from '../../shared/cpu.types'
+} from '@/features/hardware/cpu/shared/cpu.types'
 
 type CpuOrderByFactory = (direction: Prisma.SortOrder) => Prisma.CpuOrderByWithRelationInput[]
 

@@ -1,12 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { type PerformanceScale } from '@/app/admin/performance/types'
 import { Button, Input, Modal, TextArea } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { type PerformanceScale } from '../types'
 
 interface Props {
   isOpen: boolean

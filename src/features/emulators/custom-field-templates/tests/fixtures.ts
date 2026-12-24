@@ -1,9 +1,9 @@
-import { type UserActor } from '@/server/auth/actor'
-import { CustomFieldType, Role } from '@orm'
 import {
   type TemplateRecord,
   type TemplateFieldRecord,
-} from '../server/persistence/template.prisma'
+} from '@/features/emulators/custom-field-templates/server/persistence/template.prisma'
+import { type UserActor } from '@/server/auth/actor'
+import { CustomFieldType, Role } from '@orm'
 
 export const TEMPLATE_ID = '00000000-0000-4000-a000-000000000001'
 export const EMULATOR_ID = '00000000-0000-4000-a000-000000000002'

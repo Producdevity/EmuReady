@@ -1,5 +1,10 @@
 import { TRPCError } from '@trpc/server'
 import { type z } from 'zod'
+import {
+  type CreateCustomFieldTemplateSchema,
+  type UpdateCustomFieldTemplateSchema,
+  type TemplateFieldSchema,
+} from '@/features/emulators/custom-field-templates/shared/template.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
@@ -8,11 +13,6 @@ import { Prisma } from '@orm'
 import { type PrismaClient } from '@orm/client'
 import { TEMPLATE_SELECT, TEMPLATE_TARGET_SELECT } from './persistence/template.prisma'
 import { toFieldAttributes, toTemplateFieldData } from './template.mapper'
-import {
-  type CreateCustomFieldTemplateSchema,
-  type UpdateCustomFieldTemplateSchema,
-  type TemplateFieldSchema,
-} from '../shared/template.schemas'
 
 type WriteContext = {
   action: 'create' | 'update' | 'delete' | 'apply' | 'duplicate'

@@ -1,10 +1,10 @@
 import { startOfMonth, subDays } from 'date-fns'
+import { type MonthlyBonusResult } from '@/features/trust/monthly-bonus/shared/monthly-bonus.schemas'
 import { TRUST_CONFIG } from '@/lib/trust/config'
 import { TrustService } from '@/lib/trust/service'
 import { TrustAction, type PrismaClient } from '@orm/client'
 import { listActiveClerkIds } from './active-users.client'
 import { MonthlyBonusRepository } from './monthly-bonus.repository'
-import { type MonthlyBonusResult } from '../shared/monthly-bonus.schemas'
 
 function payUser(prisma: PrismaClient, userId: string, unpaidSince: Date): Promise<boolean> {
   return prisma.$transaction(async (transaction) => {

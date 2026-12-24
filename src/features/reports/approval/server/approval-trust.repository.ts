@@ -1,3 +1,4 @@
+import { type ReportTrustTarget } from '@/features/reports/approval/shared/approval-trust.types'
 import { PrismaRepository } from '@/server/persistence/prisma.repository'
 import { TrustScoreRepository } from '@/server/repositories/trust-score.repository'
 import { type Prisma } from '@orm'
@@ -5,7 +6,6 @@ import {
   deletionContributionWhere,
   statusContributionWhere,
 } from './persistence/approval-trust.prisma'
-import { type ReportTrustTarget } from '../shared/approval-trust.types'
 
 type ReportTarget = Pick<ReportTrustTarget, 'reportId' | 'reportType'>
 

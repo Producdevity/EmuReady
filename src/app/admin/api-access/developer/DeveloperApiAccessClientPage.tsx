@@ -1,12 +1,12 @@
 'use client'
 
+import { DeveloperApiAccessPanel } from '@/app/admin/api-access/components'
 import { AccessRestricted } from '@/app/admin/api-access/developer/components/AccessRestricted'
 import { AdminPageLayout } from '@/components/admin'
 import { LoadingSpinner } from '@/components/ui'
 import { api } from '@/lib/api'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
-import { DeveloperApiAccessPanel } from '../components'
 
 export default function DeveloperApiAccessClientPage() {
   const userQuery = api.users.me.useQuery()

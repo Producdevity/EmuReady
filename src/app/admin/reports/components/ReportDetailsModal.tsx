@@ -1,7 +1,7 @@
 'use client'
 
+import { type AdminReportWithDetails } from '@/app/admin/reports/adminReport'
 import { Button, Modal, Badge, LocalizedDate } from '@/components/ui'
-import { type AdminReportWithDetails } from '../adminReport'
 
 interface Props {
   isOpen: boolean

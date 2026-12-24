@@ -5,7 +5,11 @@ import { Autocomplete, Button, Input, Modal } from '@/components/ui'
 import { PAGINATION } from '@/data/constants'
 import { api } from '@/lib/api'
 import getErrorMessage from '@/utils/getErrorMessage'
-import type { CreateGpuInput, GpuDetail, UpdateGpuInput } from '../../shared/gpu.types'
+import type {
+  CreateGpuInput,
+  GpuDetail,
+  UpdateGpuInput,
+} from '@/features/hardware/gpu/shared/gpu.types'
 
 interface Props {
   isOpen: boolean

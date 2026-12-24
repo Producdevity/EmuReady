@@ -1,3 +1,11 @@
+import { NotificationInboxRepository } from '@/features/notifications/server/inbox/notification-inbox.repository'
+import { NotificationDeliveryRepository } from '@/features/notifications/server/recipients/notification-delivery.repository'
+import { NotificationFanoutRepository } from '@/features/notifications/server/recipients/notification-fanout.repository'
+import {
+  isBulkAudience,
+  NotificationRecipientRepository,
+} from '@/features/notifications/server/recipients/notification-recipient.repository'
+import { NotificationRecipientsService } from '@/features/notifications/server/recipients/notification-recipients.service'
 import {
   type NotificationEvent,
   notificationEventSchema,
@@ -11,14 +19,6 @@ import {
 import { ms } from '@/utils/time'
 import { NotificationEventStatus, NotificationEventType } from '@orm'
 import { type PrismaClient, type Prisma } from '@orm/client'
-import { NotificationInboxRepository } from '../inbox/notification-inbox.repository'
-import { NotificationDeliveryRepository } from '../recipients/notification-delivery.repository'
-import { NotificationFanoutRepository } from '../recipients/notification-fanout.repository'
-import {
-  isBulkAudience,
-  NotificationRecipientRepository,
-} from '../recipients/notification-recipient.repository'
-import { NotificationRecipientsService } from '../recipients/notification-recipients.service'
 
 const POLL_INTERVAL_MS = ms.seconds(2)
 const MAX_CLAIM_BACKOFF_MS = ms.minutes(1)

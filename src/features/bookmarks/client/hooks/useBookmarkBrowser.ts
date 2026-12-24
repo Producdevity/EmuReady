@@ -2,12 +2,12 @@
 
 import { useState } from 'react'
 import { UI_CONSTANTS } from '@/data/constants'
-import useDebouncedValue from '@/hooks/useDebouncedValue'
-import { type ListingType } from '@/schemas/common'
 import {
   BookmarkFiltersSchema,
   refineBookmarkMemoryRange,
-} from '../../shared/bookmark-filters.schemas'
+} from '@/features/bookmarks/shared/bookmark-filters.schemas'
+import useDebouncedValue from '@/hooks/useDebouncedValue'
+import { type ListingType } from '@/schemas/common'
 import type { z } from 'zod'
 
 const initialFilters = BookmarkFiltersSchema.parse({})

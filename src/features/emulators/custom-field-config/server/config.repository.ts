@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { TRPCError } from '@trpc/server'
+import {
+  type ConfigField,
+  type CustomFieldConfig,
+} from '@/features/emulators/custom-field-config/shared/config.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
   PrismaRepository,
@@ -8,7 +12,6 @@ import {
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { CustomFieldType, Prisma } from '@orm/client'
 import { CONFIG_EMULATOR_SELECT } from './persistence/config.prisma'
-import { type ConfigField, type CustomFieldConfig } from '../shared/config.schemas'
 
 export class CustomFieldConfigRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {

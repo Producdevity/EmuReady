@@ -2,6 +2,11 @@ import * as Sentry from '@sentry/nextjs'
 import { type z } from 'zod'
 import { type UserRepository } from '@/features/users/server/user.repository'
 import {
+  type PublicUserProfileOutputSchema,
+  type UpdateUserOutputSchema,
+  type UserReportsProfileOutputSchema,
+} from '@/features/users/shared/user-output.schemas'
+import {
   type GetUserByIdSchema,
   type GetUserReportsProfileSchema,
   type GetAllUsersSchema,
@@ -35,11 +40,6 @@ import {
   PRIVATE_PROFILE_SETTINGS,
   PROFILE_ACCESS_REASONS,
 } from './profile-access.service'
-import {
-  type PublicUserProfileOutputSchema,
-  type UpdateUserOutputSchema,
-  type UserReportsProfileOutputSchema,
-} from '../shared/user-output.schemas'
 
 export type UserServiceFactory = (prisma: PrismaClient) => UserService
 

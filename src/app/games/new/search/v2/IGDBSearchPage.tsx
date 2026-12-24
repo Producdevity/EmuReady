@@ -5,6 +5,9 @@ import { AlertTriangle } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useCallback, useEffect, useMemo, Suspense } from 'react'
 import { toast } from 'sonner'
+import NotSignedInMessage from '@/app/games/new/components/NotSignedInMessage'
+import { useGameSearch } from '@/app/games/new/search/hooks/useGameSearch'
+import { handleGameCreationError } from '@/app/games/new/search/utils/gameCreationErrors'
 import {
   GameSearchForm,
   GameSearchResults,
@@ -20,9 +23,6 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { getIGDBPlatformId } from '@/utils/system-platform-mapping'
 import { Role } from '@orm'
-import NotSignedInMessage from '../../components/NotSignedInMessage'
-import { useGameSearch } from '../hooks/useGameSearch'
-import { handleGameCreationError } from '../utils/gameCreationErrors'
 import IGDBGamePreviewModal from './components/IGDBGamePreviewModal'
 
 interface IGDBGameResult extends BaseGameResult {

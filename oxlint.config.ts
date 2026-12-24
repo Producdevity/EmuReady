@@ -326,6 +326,7 @@ export default defineConfig({
   ],
   rules: {
     'emuready/no-disable-directives': 'error',
+    'emuready/no-parent-imports': 'error',
     'emuready/todo-needs-issue': 'error',
     'prefer-template': 'error',
     'no-unused-vars': [

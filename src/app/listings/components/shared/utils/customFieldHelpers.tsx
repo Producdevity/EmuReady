@@ -1,6 +1,9 @@
 import { Controller, type Control, type FieldValues, type FieldPath } from 'react-hook-form'
+import {
+  CustomFieldRenderer,
+  type CustomFieldDefinitionWithOptions,
+} from '@/app/listings/components/shared/CustomFieldRenderer'
 import { type CustomFieldType } from '@orm'
-import { CustomFieldRenderer, type CustomFieldDefinitionWithOptions } from '../CustomFieldRenderer'
 
 interface CustomFieldDefinition {
   id: string

@@ -3,9 +3,9 @@
 import { useId, useState } from 'react'
 import { Button, Modal, Select, TextArea } from '@/components/ui'
 import { REPORT_DELETION_REASON_OPTIONS } from '@/data/report-deletion-reasons'
+import { DELETION_NOTE_MAX_LENGTH } from '@/features/reports/delete/shared/report-delete.schemas'
 import { DELETED_REPORT_RETENTION_DAYS } from '@/features/reports/shared/report-retention'
 import { type ReportDeletionReason } from '@orm'
-import { DELETION_NOTE_MAX_LENGTH } from '../shared/report-delete.schemas'
 
 export interface NamedReport {
   game: { title: string }

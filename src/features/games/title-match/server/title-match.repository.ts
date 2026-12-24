@@ -4,7 +4,7 @@ import {
 } from '@/server/persistence/prisma.repository'
 import { escapeLikePattern } from '@/server/utils/query-builders'
 import { findGamesByTitles } from '@orm/sql'
-import type { TitleCandidate } from '../shared/title-match.schemas'
+import type { TitleCandidate } from '@/features/games/title-match/shared/title-match.schemas'
 
 const GAMES_PER_LOOKUP = 100
 

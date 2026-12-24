@@ -1,13 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { prisma } from '@/server/db'
-import { CustomFieldType, Role, type Prisma } from '@orm'
-import { CustomFieldTemplateRepository } from './template.repository'
-import { CustomFieldTemplateService } from './template.service'
 import {
   ApplyCustomFieldTemplateSchema,
   CreateCustomFieldTemplateSchema,
   UpdateCustomFieldTemplateSchema,
-} from '../shared/template.schemas'
+} from '@/features/emulators/custom-field-templates/shared/template.schemas'
 import {
   actor,
   CATEGORY_ID,
@@ -16,7 +12,11 @@ import {
   template,
   TEMPLATE_ID,
   textField,
-} from '../tests/fixtures'
+} from '@/features/emulators/custom-field-templates/tests/fixtures'
+import { prisma } from '@/server/db'
+import { CustomFieldType, Role, type Prisma } from '@orm'
+import { CustomFieldTemplateRepository } from './template.repository'
+import { CustomFieldTemplateService } from './template.service'
 
 const transaction = vi.hoisted(() => ({
   customFieldTemplate: {

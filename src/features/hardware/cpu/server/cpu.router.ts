@@ -1,7 +1,3 @@
-import { MutationSuccessSchema } from '@/schemas/common'
-import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
-import { createActorFromSession } from '@/server/auth/actor'
-import { createCpuService } from './cpu.service'
 import {
   CreateCpuSchema,
   DeleteCpuSchema,
@@ -15,7 +11,11 @@ import {
   CpuStatsSchema,
   CpusByIdsResponseSchema,
   UpdateCpuSchema,
-} from '../shared/cpu.schemas'
+} from '@/features/hardware/cpu/shared/cpu.schemas'
+import { MutationSuccessSchema } from '@/schemas/common'
+import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
+import { createActorFromSession } from '@/server/auth/actor'
+import { createCpuService } from './cpu.service'
 
 export const cpuRouter = createTRPCRouter({
   get: publicProcedure

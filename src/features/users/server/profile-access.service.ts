@@ -1,12 +1,12 @@
 import { type z } from 'zod'
 import { UserRepository } from '@/features/users/server/user.repository'
+import { type UserPrivacySettingsSchema } from '@/features/users/shared/user-output.schemas'
 import {
   type BlockRelation,
   UserBlockRepository,
 } from '@/server/repositories/user-block.repository'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
-import { type UserPrivacySettingsSchema } from '../shared/user-output.schemas'
 import type { PrismaClient } from '@orm/client'
 
 export interface ProfileBlockContext {

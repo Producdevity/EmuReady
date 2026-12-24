@@ -4,7 +4,7 @@ import {
 } from '@/features/reports/server/report-list-where'
 import { ANONYMOUS_VIEWER } from '@/features/reports/server/report-visibility.policy'
 import { ApprovalStatus, type Prisma } from '@orm/client'
-import type { VerdictScope } from '../../shared/report-verdict.schemas'
+import type { VerdictScope } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 
 export interface HandheldVerdictHardware {
   deviceId?: string

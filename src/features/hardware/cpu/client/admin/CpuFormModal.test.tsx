@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CpuFormModal as CpuFormModalComponent } from './CpuFormModal'
-import type { CpuDetail } from '../../shared/cpu.types'
+import type { CpuDetail } from '@/features/hardware/cpu/shared/cpu.types'
 
 const apiMocks = vi.hoisted(() => ({
   createMutateAsync: vi.fn(),

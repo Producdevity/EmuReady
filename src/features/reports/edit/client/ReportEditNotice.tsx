@@ -1,4 +1,4 @@
-import { type ReportEditAccess } from '../shared/report-edit.schemas'
+import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
 
 interface Props {
   access: ReportEditAccess

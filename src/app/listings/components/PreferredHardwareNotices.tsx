@@ -3,9 +3,9 @@
 import { motion } from 'framer-motion'
 import { Settings2, User } from 'lucide-react'
 import Link from 'next/link'
+import { type usePreferredHardwareFilters } from '@/app/listings/hooks/usePreferredHardwareFilters'
 import { Button } from '@/components/ui'
 import { cn } from '@/lib/utils'
-import { type usePreferredHardwareFilters } from '../hooks/usePreferredHardwareFilters'
 
 interface Props {
   defaultToUserDevices: boolean

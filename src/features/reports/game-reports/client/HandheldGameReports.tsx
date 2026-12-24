@@ -22,7 +22,7 @@ import {
 import { GameReportsResults } from './GameReportsResults'
 import { GameReportsTable } from './GameReportsTable'
 import { handheldReportsInput, type GameReportsState } from './useGameReportsState'
-import type { GameReportFacets } from '../shared/game-report-list.schemas'
+import type { GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 
 interface Props {
   gameId: string

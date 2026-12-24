@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, type SubmitEvent } from 'react'
+import { type AdminReportWithDetails } from '@/app/admin/reports/adminReport'
 import { Button, Modal, Select, type SelectChoice, TextArea } from '@/components/ui'
 import { api } from '@/lib/api'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { ReportStatus } from '@orm'
-import { type AdminReportWithDetails } from '../adminReport'
 
 interface Props {
   isOpen: boolean

@@ -1,10 +1,10 @@
 import { type z } from 'zod'
+import { type DeleteReportSchema } from '@/features/reports/delete/shared/report-delete.schemas'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type ListingType } from '@/schemas/common'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { ms } from '@/utils/time'
-import { type DeleteReportSchema } from '../shared/report-delete.schemas'
 
 const UNDO_DURATION_MS = ms.seconds(10)
 

@@ -6,9 +6,9 @@ import Link from 'next/link'
 import { SystemIcon } from '@/components/icons'
 import { Badge, LocalizedDate, PerformanceBadge, SuccessRateBar } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
+import { type BookmarkStatus } from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
 import { cn } from '@/lib/utils'
 import BookmarkButton from './BookmarkButton'
-import { type BookmarkStatus } from '../hooks/useBulkBookmarkStatuses'
 import type { RouterOutput } from '@/types/trpc'
 
 type VisibleListingResult = Extract<

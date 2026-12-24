@@ -4,6 +4,7 @@ import { useUser } from '@clerk/nextjs'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useCallback, useMemo, useEffect, Suspense } from 'react'
 import { toast } from 'sonner'
+import NotSignedInMessage from '@/app/games/new/components/NotSignedInMessage'
 import {
   GameSearchForm,
   GameSearchResults,
@@ -22,7 +23,6 @@ import GamePreviewModal from './components/GamePreviewModal'
 import { useGameSearch } from './hooks/useGameSearch'
 import { extractBoxartUrl } from './utils/boxartHelpers'
 import { handleGameCreationError } from './utils/gameCreationErrors'
-import NotSignedInMessage from '../components/NotSignedInMessage'
 import type { TgdbGame } from '@/schemas/tgdb'
 
 interface TGDBGameResult extends BaseGameResult {

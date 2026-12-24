@@ -1,4 +1,17 @@
 import {
+  UserSessionOutputSchema,
+  TopContributorsOutputSchema,
+  OwnUserProfileOutputSchema,
+  UpdateUserOutputSchema,
+  PublicUserProfileOutputSchema,
+  AdminUsersOutputSchema,
+  UserSocialOverviewOutputSchema,
+  UserSocialListOutputSchema,
+  UserStatisticsOutputSchema,
+  SearchUsersOutputSchema,
+  VerifiedDeveloperOutputSchema,
+} from '@/features/users/shared/user-output.schemas'
+import {
   AdminGetSocialListSchema,
   DeleteUserSchema,
   GetAllUsersSchema,
@@ -22,19 +35,6 @@ import { createActorFromSession } from '@/server/auth/actor'
 import { SocialRepository } from '@/server/repositories/social.repository'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { type UserServiceFactory } from './user.service'
-import {
-  UserSessionOutputSchema,
-  TopContributorsOutputSchema,
-  OwnUserProfileOutputSchema,
-  UpdateUserOutputSchema,
-  PublicUserProfileOutputSchema,
-  AdminUsersOutputSchema,
-  UserSocialOverviewOutputSchema,
-  UserSocialListOutputSchema,
-  UserStatisticsOutputSchema,
-  SearchUsersOutputSchema,
-  VerifiedDeveloperOutputSchema,
-} from '../shared/user-output.schemas'
 
 export function createUsersRouter(createUserService: UserServiceFactory) {
   return createTRPCRouter({

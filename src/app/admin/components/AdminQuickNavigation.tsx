@@ -3,8 +3,8 @@
 import { BarChart3, ChevronDown, ChevronUp } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
+import { type AdminNavItem } from '@/app/admin/data'
 import { cn } from '@/lib/utils'
-import { type AdminNavItem } from '../data'
 import ApprovalCountBadge from './ApprovalCountBadge'
 
 interface Props {

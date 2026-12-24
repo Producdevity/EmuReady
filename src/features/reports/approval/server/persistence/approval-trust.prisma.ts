@@ -1,10 +1,10 @@
-import { TrustAction, type Prisma } from '@orm'
 import {
   APPROVAL_TRUST_SOURCE,
   approvalReportIdKey,
   REPORT_DELETION_CAUSE,
   type ReportTrustTarget,
-} from '../../shared/approval-trust.types'
+} from '@/features/reports/approval/shared/approval-trust.types'
+import { TrustAction, type Prisma } from '@orm'
 
 export function statusContributionWhere(
   authorId: string,

@@ -1,4 +1,5 @@
 import { TRPCError } from '@trpc/server'
+import { type GameModerationStatus } from '@/features/games/moderation/shared/game-moderation.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { type ResolvedPagination } from '@/server/utils/pagination'
@@ -12,7 +13,6 @@ import {
   GAME_REVIEW_QUEUE_SELECT,
   gameReviewQueueWhere,
 } from './persistence/game-moderation.prisma'
-import { type GameModerationStatus } from '../shared/game-moderation.schemas'
 
 type WriteContext = 'review' | 'bulk review' | 'status override'
 

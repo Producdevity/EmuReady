@@ -1,5 +1,12 @@
 import { BookmarkRepository } from '@/features/bookmarks/server/bookmark.repository'
 import {
+  BookmarkCountsOutputSchema,
+  BookmarkStatusOutputSchema,
+  BulkBookmarkStatusOutputSchema,
+  ListingBookmarksOutputSchema,
+  PcListingBookmarksOutputSchema,
+} from '@/features/bookmarks/shared/bookmark-output.schemas'
+import {
   BookmarkedReportSchema,
   GetBookmarkCountsSchema,
   GetBulkBookmarkStatusesSchema,
@@ -8,13 +15,6 @@ import {
 import { MutationSuccessSchema } from '@/schemas/common'
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
 import { assertNotShadowBanned } from '@/server/policies/shadow-ban.policy'
-import {
-  BookmarkCountsOutputSchema,
-  BookmarkStatusOutputSchema,
-  BulkBookmarkStatusOutputSchema,
-  ListingBookmarksOutputSchema,
-  PcListingBookmarksOutputSchema,
-} from '../shared/bookmark-output.schemas'
 
 export const bookmarksRouter = createTRPCRouter({
   bookmark: protectedProcedure

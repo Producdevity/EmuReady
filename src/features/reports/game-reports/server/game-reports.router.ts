@@ -1,6 +1,3 @@
-import { reportViewer } from '@/features/reports/server/report-visibility.policy'
-import { createTRPCRouter, publicProcedure } from '@/server/api/trpc'
-import { type GameReportListServiceFactory } from './game-report-list.service'
 import {
   GameHandheldReportsPageSchema,
   GamePcReportsPageSchema,
@@ -8,7 +5,10 @@ import {
   GetGameHandheldReportsSchema,
   GetGamePcReportsSchema,
   GetGameReportFacetsSchema,
-} from '../shared/game-report-list.schemas'
+} from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
+import { createTRPCRouter, publicProcedure } from '@/server/api/trpc'
+import { type GameReportListServiceFactory } from './game-report-list.service'
 
 export function createGameReportsRouter(gameReportLists: GameReportListServiceFactory) {
   return createTRPCRouter({
