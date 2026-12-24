@@ -10,6 +10,8 @@ interface Props {
   href?: LinkProps['href']
   onClick?: () => void
   isSelected?: boolean
+  /** False keeps the scroll position when the link stays on the page. */
+  scroll?: boolean
 }
 
 export function ListRow(props: Props) {
@@ -34,6 +36,7 @@ export function ListRow(props: Props) {
       {props.href ? (
         <Link
           href={props.href}
+          scroll={props.scroll}
           onClick={props.onClick}
           aria-current={props.isSelected ? 'page' : undefined}
           className={className}
