@@ -88,12 +88,12 @@ model User {
   // Trust system fields
   trustScore                 Int                               @default(0)
   lastActiveAt               DateTime                          @default(now())
-  // User preferences (these have moves to UserSettings and are deprecated)
-  defaultToUserDevices       Boolean                           @default(false) // TODO: remove after confirming data migration to UserSettings
-  defaultToUserSocs          Boolean                           @default(false) // TODO: remove after confirming data migration to UserSettings
-  notifyOnNewListings        Boolean                           @default(true) // TODO: remove after confirming data migration to UserSettings
-  showNsfw                   Boolean                           @default(false) // TODO: remove after confirming data migration to UserSettings
-  lastUsedDeviceId           String? // Track the last used device TODO: remove after confirming data migration to UserSettings
+  // Unused columns, dropped by the next release: the version it replaces still writes them on sign-up
+  defaultToUserDevices       Boolean                           @default(false) @ignore
+  defaultToUserSocs          Boolean                           @default(false) @ignore
+  notifyOnNewListings        Boolean                           @default(true) @ignore
+  showNsfw                   Boolean                           @default(false) @ignore
+  lastUsedDeviceId           String?                           @ignore
   settings                   UserSettings?
   comments                   Comment[]
   listings                   Listing[]
@@ -159,9 +159,9 @@ model UserSettings {
   userId               String  @unique
   defaultToUserDevices Boolean @default(false)
   defaultToUserSocs    Boolean @default(false)
-  notifyOnNewListings  Boolean @default(true)
+  notifyOnNewListings  Boolean @default(true) @ignore
   showNsfw             Boolean @default(false)
-  lastUsedDeviceId     String?
+  lastUsedDeviceId     String? @ignore
   profilePublic        Boolean @default(true)
   showActivityInFeed   Boolean @default(true)
   showVotingActivity   Boolean @default(true)
