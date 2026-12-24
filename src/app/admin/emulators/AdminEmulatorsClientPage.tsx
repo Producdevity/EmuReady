@@ -77,7 +77,7 @@ function AdminEmulatorsClientPage() {
     enabled: canViewStatistics,
   })
   const emulatorsQuery = api.emulators.getForAdmin.useQuery({
-    search: table.search ?? undefined,
+    search: table.debouncedSearch || undefined,
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
     page: table.page,

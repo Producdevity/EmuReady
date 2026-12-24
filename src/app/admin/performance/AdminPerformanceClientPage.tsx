@@ -61,7 +61,7 @@ function AdminPerformanceClientPage() {
 
   const performanceStatsQuery = api.performanceScales.stats.useQuery()
   const performanceScalesQuery = api.performanceScales.getWithCounts.useQuery({
-    search: table.search || undefined,
+    search: table.debouncedSearch || undefined,
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
   })

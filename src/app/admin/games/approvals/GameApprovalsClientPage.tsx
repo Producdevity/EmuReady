@@ -139,7 +139,7 @@ function GameApprovalsClientPage() {
     page: table.page,
     sortField: table.sortField ?? 'submittedAt',
     sortDirection: table.sortDirection ?? Prisma.SortOrder.desc,
-    search: isEmpty(table.search) ? undefined : table.search,
+    search: isEmpty(table.debouncedSearch) ? undefined : table.debouncedSearch,
   })
 
   const gameStatsQuery = api.games.stats.useQuery()

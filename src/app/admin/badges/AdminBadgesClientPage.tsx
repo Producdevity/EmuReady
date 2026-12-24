@@ -106,7 +106,7 @@ export default function AdminBadgesClientPage() {
   const badgesQuery = api.badges.get.useQuery({
     limit: table.limit,
     page: table.page,
-    search: table.search || undefined,
+    search: table.debouncedSearch || undefined,
     isActive: statusFilter === 'all' ? undefined : statusFilter === 'active',
     sortField: table.sortField || 'createdAt',
     sortDirection: table.sortDirection || Prisma.SortOrder.desc,
