@@ -1,13 +1,19 @@
 import { type Metadata } from 'next'
+import { Suspense } from 'react'
+import { AddGamePage } from '@/app/games/new/AddGamePage'
+import { AddGamePageSkeleton } from '@/app/games/new/components/AddGamePageSkeleton'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import IGDBSearchPage from './IGDBSearchPage'
 
 export const metadata: Metadata = generatePageMetadata(
-  'Search Games (IGDB)',
-  'Search IGDB for comprehensive game information. Find and add games to create compatibility reports.',
+  'Add game from IGDB',
+  'Search IGDB and add a game to EmuReady.',
   '/games/new/search/v2',
 )
 
 export default function Page() {
-  return <IGDBSearchPage />
+  return (
+    <Suspense fallback={<AddGamePageSkeleton />}>
+      <AddGamePage method="igdb" />
+    </Suspense>
+  )
 }

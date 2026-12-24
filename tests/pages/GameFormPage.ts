@@ -7,11 +7,11 @@ export class GameFormPage extends BasePage {
   }
 
   get pageHeading() {
-    return this.page.getByRole('heading', { name: /add new game/i })
+    return this.page.getByRole('heading', { name: 'Add game', exact: true })
   }
 
   get titleInput() {
-    return this.page.getByPlaceholder(/enter game title/i).first()
+    return this.page.getByRole('textbox', { name: 'Title', exact: true })
   }
 
   get systemSelect() {
@@ -19,7 +19,7 @@ export class GameFormPage extends BasePage {
   }
 
   get submitButton() {
-    return this.page.getByRole('button', { name: /add game to database/i })
+    return this.page.getByRole('button', { name: 'Add game', exact: true })
   }
 
   get errorMessages() {
