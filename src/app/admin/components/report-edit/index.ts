@@ -1,9 +1,7 @@
-export {
-  AdminAutocompleteField,
-  AdminCustomFieldsSection,
-  AdminNotesField,
-  AdminReportEditLayout,
-  AdminStatusField,
-  keepAuthorAnswers,
-} from './AdminReportEditFields'
+export { AdminAutocompleteField } from './AdminAutocompleteField'
+export { AdminCustomFieldsSection } from './AdminCustomFieldsSection'
+export { AdminNotesField } from './AdminNotesField'
+export { AdminReportEditLayout } from './AdminReportEditLayout'
+export { AdminStatusField } from './AdminStatusField'
+export { keepAuthorAnswers } from './keepAuthorAnswers'
 export { AdminReportEditPage } from './AdminReportEditPage'

@@ -3,7 +3,7 @@ import { type ComponentProps } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { type api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
-import DevicesPage from './DevicesPage'
+import { DevicesPage } from './DevicesPage'
 import type DeviceViewModal from './components/DeviceViewModal'
 import type * as UI from '@/components/ui'
 

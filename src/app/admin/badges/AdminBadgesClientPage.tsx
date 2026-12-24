@@ -2,6 +2,7 @@
 
 import { Plus, Users } from 'lucide-react'
 import { useState } from 'react'
+import { BadgeIdentity } from '@/app/admin/badges/components/BadgeIdentity'
 import {
   AdminPageLayout,
   AdminTableContainer,
@@ -50,7 +51,7 @@ const STATUS_OPTIONS: SelectChoice<StatusFilter>[] = [
   { value: 'inactive', label: 'Inactive' },
 ]
 
-type BadgeData = RouterOutput['badges']['get']['badges'][number]
+export type BadgeData = RouterOutput['badges']['get']['badges'][number]
 
 const BADGE_COLUMNS: ColumnDefinition[] = [
   { key: 'badge', label: 'Badge', defaultVisible: true },
@@ -61,27 +62,6 @@ const BADGE_COLUMNS: ColumnDefinition[] = [
   { key: 'createdAt', label: 'Created', defaultVisible: true },
   { key: 'actions', label: 'Actions', alwaysVisible: true },
 ]
-
-interface Props {
-  badge: BadgeData
-}
-
-function BadgeIdentity(props: Props) {
-  return (
-    <div className="flex items-center gap-3">
-      <div
-        className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
-        style={{ backgroundColor: props.badge.color }}
-      >
-        {props.badge.icon || props.badge.name.charAt(0).toUpperCase()}
-      </div>
-      <div>
-        <div className="text-sm font-medium text-gray-900 dark:text-white">{props.badge.name}</div>
-        <div className="text-xs text-gray-500 dark:text-gray-400">{props.badge.color}</div>
-      </div>
-    </div>
-  )
-}
 
 export default function AdminBadgesClientPage() {
   const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(null)

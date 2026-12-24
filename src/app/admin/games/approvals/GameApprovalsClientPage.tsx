@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { isEmpty } from 'remeda'
-import ImageIndicators from '@/app/admin/components/ImageIndicators'
+import { GameThumbnail } from '@/app/admin/games/approvals/components/GameThumbnail'
 import { ImagePreviewModal } from '@/app/admin/games/components/ImagePreviewModal'
 import {
   AdminPageLayout,
@@ -22,7 +22,6 @@ import {
   TooltipTrigger,
   TooltipContent,
   BulkActions,
-  ImageRenderer,
   LoadingSpinner,
   DisplayToggleButton,
   ApproveButton,
@@ -43,7 +42,6 @@ import { BooleanPreferenceSchema } from '@/schemas/preferences'
 import { type RouterOutput } from '@/types/trpc'
 import { type Nullable } from '@/types/utils'
 import getErrorMessage from '@/utils/getErrorMessage'
-import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { truncateText } from '@/utils/text'
 import { ApprovalStatus, Prisma, Role } from '@orm'
@@ -51,7 +49,8 @@ import ConfirmationModal from './components/ConfirmationModal'
 import GameDetailsModal from './components/GameDetailsModal'
 
 export type ProcessingAction = 'approve' | 'reject'
-type Game = RouterOutput['games']['getPendingGames']['games'][number]
+
+export type Game = RouterOutput['games']['getPendingGames']['games'][number]
 
 interface ConfirmationModalState {
   isOpen: boolean
@@ -69,36 +68,6 @@ const GAME_APPROVALS_COLUMNS: ColumnDefinition[] = [
   { key: 'erotic', label: '18+', defaultVisible: false },
   { key: 'actions', label: 'Actions', alwaysVisible: true },
 ]
-
-interface Props {
-  game: Game
-  onClick: (game: Game) => void
-}
-
-function GameThumbnail(props: Props) {
-  return (
-    <div className="flex-shrink-0 h-16 w-20 flex justify-center items-center relative">
-      <button
-        type="button"
-        onClick={() => props.onClick(props.game)}
-        className="group relative block"
-      >
-        <div className="h-16 w-20 rounded-md overflow-hidden relative">
-          <ImageRenderer
-            src={getGameImageUrl(props.game)}
-            alt={props.game.title}
-            fill
-            className="object-cover cursor-pointer hover:opacity-80 transition-opacity"
-            unoptimized
-          />
-        </div>
-        <div className="absolute -bottom-1 -right-1">
-          <ImageIndicators game={props.game} />
-        </div>
-      </button>
-    </div>
-  )
-}
 
 function GameApprovalsClientPage() {
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null)

@@ -6,13 +6,13 @@ import { getRoleColor } from '@/utils/badge-colors'
 import { formatUserRole } from '@/utils/format'
 import { Role } from '@orm'
 
-interface RoleBadgeProps {
+interface Props {
   role: Role
   size?: 'sm' | 'md'
   className?: string
 }
 
-export function RoleBadge(props: RoleBadgeProps) {
+export function RoleBadge(props: Props) {
   const size = props.size ?? 'sm'
 
   if (props.role === Role.USER) return null

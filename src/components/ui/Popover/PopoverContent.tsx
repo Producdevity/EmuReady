@@ -4,14 +4,6 @@ import * as PopoverPrimitive from '@radix-ui/react-popover'
 import { type ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
-export function Popover(props: ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />
-}
-
-export function PopoverTrigger(props: ComponentProps<typeof PopoverPrimitive.Trigger>) {
-  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
-}
-
 export function PopoverContent(props: ComponentProps<typeof PopoverPrimitive.Content>) {
   const { className, align, sideOffset, ...rest } = props
 

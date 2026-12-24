@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { type ComponentProps } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { type RouterOutput } from '@/types/trpc'
-import EmulatorsPage from './EmulatorsPage'
+import { EmulatorsPage } from './EmulatorsPage'
 import type EmulatorViewModal from './components/EmulatorViewModal'
 import type * as UI from '@/components/ui'
 

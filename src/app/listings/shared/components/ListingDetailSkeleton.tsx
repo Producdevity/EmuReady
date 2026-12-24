@@ -1,18 +1,9 @@
 import { Skeleton } from '@/components/ui/Skeleton'
 import { type ListingType } from '@/schemas/common'
+import { SpecFieldRowSkeleton } from './SpecFieldRowSkeleton'
 
 interface Props {
   variant: ListingType
-}
-
-function SpecFieldRowSkeleton() {
-  return (
-    <div className="flex items-center gap-3">
-      <Skeleton className="h-5 w-5 shrink-0 rounded" />
-      <Skeleton className="h-4 w-16" />
-      <Skeleton className="h-4 w-32" />
-    </div>
-  )
 }
 
 export function ListingDetailSkeleton(props: Props) {
