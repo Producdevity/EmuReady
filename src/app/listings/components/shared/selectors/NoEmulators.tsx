@@ -1,7 +1,11 @@
 import { GitHubIcon } from '@/components/icons'
 import { env } from '@/lib/env'
 
-export function NoEmulators(props: { systemName: string }) {
+interface Props {
+  systemName: string
+}
+
+export function NoEmulators(props: Props) {
   return (
     <p>
       No emulators found for <strong>{props.systemName}</strong>. Try a different search, or{' '}

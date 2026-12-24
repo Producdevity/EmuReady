@@ -1,4 +1,8 @@
-export function FormattingHelp(props: { id: string }) {
+interface Props {
+  id: string
+}
+
+export function FormattingHelp(props: Props) {
   return (
     <div
       id={props.id}

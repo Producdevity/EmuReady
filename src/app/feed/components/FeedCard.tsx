@@ -9,7 +9,11 @@ import { type RouterOutput } from '@/types/trpc'
 
 type FeedItem = RouterOutput['social']['getActivityFeed']['items'][number]
 
-export function FeedCard(props: { item: FeedItem }) {
+interface Props {
+  item: FeedItem
+}
+
+export function FeedCard(props: Props) {
   const isPC = props.item.type === 'pcListing'
   const href = reportHref(isPC ? 'pc' : 'handheld', props.item.data.id)
 

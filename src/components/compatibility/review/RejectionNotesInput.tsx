@@ -10,11 +10,13 @@ const REJECTION_PRESETS = [
   'Emulator version incorrect/missing',
 ] as const
 
-export function RejectionNotesInput(props: {
+interface Props {
   id: string
   value: string
   onChange: (value: string) => void
-}) {
+}
+
+export function RejectionNotesInput(props: Props) {
   return (
     <div>
       <label

@@ -3,7 +3,11 @@ import { ImageRenderer } from '@/components/ui'
 import getImageUrl from '@/utils/getImageUrl'
 import { type CompatibilityReportReviewGame } from './reviewItem'
 
-export function GameInfoSection(props: { game: CompatibilityReportReviewGame }) {
+interface Props {
+  game: CompatibilityReportReviewGame
+}
+
+export function GameInfoSection(props: Props) {
   return (
     <div>
       <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Game</h3>

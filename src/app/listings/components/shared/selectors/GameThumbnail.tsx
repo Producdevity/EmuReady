@@ -3,7 +3,11 @@ import { ImageRenderer } from '@/components/ui'
 import { type GameChoice } from '@/features/games/client/hooks/useGameOptions'
 import getImageUrl from '@/utils/getImageUrl'
 
-export function GameThumbnail(props: { game: GameChoice }) {
+interface Props {
+  game: GameChoice
+}
+
+export function GameThumbnail(props: Props) {
   const imageUrl = props.game.boxartUrl ?? props.game.imageUrl
 
   if (!imageUrl) {

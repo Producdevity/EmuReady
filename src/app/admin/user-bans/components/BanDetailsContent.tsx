@@ -9,7 +9,12 @@ import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 
-export function BanDetailsContent(props: { ban: UserBanWithDetails; onClose: () => void }) {
+interface Props {
+  ban: UserBanWithDetails
+  onClose: () => void
+}
+
+export function BanDetailsContent(props: Props) {
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const confirm = useConfirmDialog()
   const utils = api.useUtils()

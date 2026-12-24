@@ -1,6 +1,10 @@
 import { type CompatibilityReportReviewHardware } from './reviewItem'
 
-export function HardwareSection(props: { hardware: CompatibilityReportReviewHardware }) {
+interface Props {
+  hardware: CompatibilityReportReviewHardware
+}
+
+export function HardwareSection(props: Props) {
   if (props.hardware.type === 'device') {
     return (
       <div>

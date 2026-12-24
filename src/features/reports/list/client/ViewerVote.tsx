@@ -2,7 +2,11 @@ import { CheckCircle, XCircle } from 'lucide-react'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
-export function ViewerVote(props: { vote: boolean | null }) {
+interface Props {
+  vote: boolean | null
+}
+
+export function ViewerVote(props: Props) {
   if (props.vote === null) return null
   const label = props.vote ? 'You confirmed this report' : 'You marked this report as inaccurate'
   const Icon = props.vote ? CheckCircle : XCircle

@@ -1,9 +1,11 @@
 import { PerformanceBadge } from '@/components/ui'
 import { type CompatibilityReportReviewPerformance } from './reviewItem'
 
-export function PerformanceSection(props: {
+interface Props {
   performance: CompatibilityReportReviewPerformance | null
-}) {
+}
+
+export function PerformanceSection(props: Props) {
   if (!props.performance) return null
 
   return (

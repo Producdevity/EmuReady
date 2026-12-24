@@ -1,6 +1,10 @@
 import { Globe } from 'lucide-react'
 
-export function ProviderIcon(props: { provider: string }) {
+interface Props {
+  provider: string
+}
+
+export function ProviderIcon(props: Props) {
   switch (props.provider.toLowerCase()) {
     case 'google':
       return <span className="text-sm font-bold text-blue-500">G</span>

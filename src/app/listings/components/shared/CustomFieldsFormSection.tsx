@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { sortCustomFieldsByCategory } from '@/utils/sortCustomFields'
 import { CustomFieldRenderer, type CustomFieldDefinitionWithOptions } from './CustomFieldRenderer'
 
-interface CustomFieldsFormSectionProps<TFormValues extends FieldValues> {
+interface Props<TFormValues extends FieldValues> {
   parsedCustomFields: CustomFieldDefinitionWithOptions[]
   control: Control<TFormValues, unknown, unknown>
   answerName: (index: number) => FieldPath<TFormValues>
@@ -17,7 +17,7 @@ interface CustomFieldsFormSectionProps<TFormValues extends FieldValues> {
 }
 
 export function CustomFieldsFormSection<TFormValues extends FieldValues>(
-  props: CustomFieldsFormSectionProps<TFormValues>,
+  props: Props<TFormValues>,
 ) {
   const variant = props.variant ?? 'section'
 

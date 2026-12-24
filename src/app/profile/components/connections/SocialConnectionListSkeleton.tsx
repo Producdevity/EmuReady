@@ -1,10 +1,12 @@
 import { Skeleton } from '@/components/ui'
 
-export function SocialConnectionListSkeleton(props: {
+interface Props {
   actionClassName: string
   showAction: boolean
   rows: number
-}) {
+}
+
+export function SocialConnectionListSkeleton(props: Props) {
   return (
     <div className="space-y-1" aria-label="Loading social connections">
       {Array.from({ length: props.rows }, (_, index) => (

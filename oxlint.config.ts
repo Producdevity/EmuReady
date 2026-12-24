@@ -145,6 +145,12 @@ const destructuredProps: Selector = {
   message: 'Take props as `props: Props` and read them as props.foo.',
 }
 
+const inlinePropsType: Selector = {
+  selector:
+    "FunctionDeclaration[id.name=/^[A-Z]/] > Identifier.params[name='props'] > TSTypeAnnotation > TSTypeLiteral",
+  message: 'Name the props type of a component Props.',
+}
+
 const destructuredPropsInBody: Selector = {
   selector:
     "VariableDeclarator[init.type='Identifier'][init.name='props'] > ObjectPattern.id:not(:has(> RestElement))",
@@ -252,6 +258,7 @@ const sourceRules = [
 const componentRules = [
   ...sourceRules,
   destructuredProps,
+  inlinePropsType,
   destructuredPropsInBody,
   ...conditionalText,
 ]

@@ -2,12 +2,14 @@
 
 import { cn } from '@/lib/utils'
 
-export function TypeChip(props: {
+interface Props {
   active: boolean
   onClick: () => void
   label: string
   icon?: React.ReactNode
-}) {
+}
+
+export function TypeChip(props: Props) {
   return (
     <button
       type="button"

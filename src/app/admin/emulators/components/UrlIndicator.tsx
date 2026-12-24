@@ -4,7 +4,12 @@ import { LinkIcon, UnlinkIcon } from 'lucide-react'
 import { TableButton } from '@/components/ui'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 
-export function UrlIndicator(props: { url?: string | null; label: string }) {
+interface Props {
+  url?: string | null
+  label: string
+}
+
+export function UrlIndicator(props: Props) {
   const isPresent = Boolean(props.url)
   const title = props.url || 'No URL'
   const Icon = isPresent ? LinkIcon : UnlinkIcon

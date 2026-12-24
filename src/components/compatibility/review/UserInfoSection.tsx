@@ -2,10 +2,12 @@ import Link from 'next/link'
 import { LocalizedDate } from '@/components/ui'
 import { type CompatibilityReportReviewAuthor } from './reviewItem'
 
-export function UserInfoSection(props: {
+interface Props {
   author: CompatibilityReportReviewAuthor | null
   createdAt: Date
-}) {
+}
+
+export function UserInfoSection(props: Props) {
   return (
     <div>
       <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Submitted By</h3>

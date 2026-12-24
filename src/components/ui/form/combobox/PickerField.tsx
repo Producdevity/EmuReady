@@ -25,7 +25,7 @@ export interface PickerFieldProps {
   'aria-describedby'?: string
 }
 
-interface TriggerProps extends ComponentProps<'button'> {
+interface Props extends ComponentProps<'button'> {
   text: string | null
   placeholder: string
   leftIcon?: ReactNode
@@ -34,7 +34,7 @@ interface TriggerProps extends ComponentProps<'button'> {
 }
 
 /** Radix passes the remaining button props through `asChild`. */
-export function PickerTrigger(props: TriggerProps) {
+export function PickerTrigger(props: Props) {
   const { text, leftIcon, canClear, onOpenWithKey, placeholder, className, ...buttonProps } = props
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {

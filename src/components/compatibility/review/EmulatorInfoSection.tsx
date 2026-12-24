@@ -1,10 +1,12 @@
 import { EmulatorIcon } from '@/components/icons'
 import { type CompatibilityReportReviewEmulator } from './reviewItem'
 
-export function EmulatorInfoSection(props: {
+interface Props {
   emulator: CompatibilityReportReviewEmulator
   showLogo: boolean
-}) {
+}
+
+export function EmulatorInfoSection(props: Props) {
   return (
     <div>
       <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Emulator</h3>

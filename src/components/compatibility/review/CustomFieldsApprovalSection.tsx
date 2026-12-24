@@ -20,9 +20,11 @@ function getCustomFieldReviewKey(fieldValue: CompatibilityCustomFieldValue, inde
   return `${fallback}-${index}`
 }
 
-export function CustomFieldsApprovalSection(props: {
+interface Props {
   fieldValues: readonly CompatibilityCustomFieldValue[] | undefined
-}) {
+}
+
+export function CustomFieldsApprovalSection(props: Props) {
   const [expanded, setExpanded] = useState(false)
 
   if (!props.fieldValues || props.fieldValues.length === 0) return null

@@ -1,4 +1,8 @@
-export function NotesSection(props: { notes: string | null }) {
+interface Props {
+  notes: string | null
+}
+
+export function NotesSection(props: Props) {
   if (!props.notes) return null
 
   return (

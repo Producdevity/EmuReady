@@ -1,6 +1,10 @@
 import { Users } from 'lucide-react'
 
-export function EmptyState(props: { message: string }) {
+interface Props {
+  message: string
+}
+
+export function EmptyState(props: Props) {
   return (
     <div className="text-center py-8">
       <Users className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
