@@ -21,6 +21,7 @@ jobs:
       GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Copy the official image for CI
+        shell: bash
         run: |
           trap 'docker logout ghcr.io >/dev/null 2>&1' EXIT
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
