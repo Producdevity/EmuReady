@@ -5,8 +5,8 @@ import dotenv from 'dotenv'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-dotenv.config({ path: path.resolve(currentDir, '.env.test.local') })
-dotenv.config({ path: path.resolve(currentDir, '.env.test') })
+dotenv.config({ path: path.resolve(currentDir, '.env.test.local'), quiet: true })
+dotenv.config({ path: path.resolve(currentDir, '.env.test'), quiet: true })
 
 const isCI = !!process.env.CI
 const isGitHubActions = process.env.GITHUB_ACTIONS === 'true'
