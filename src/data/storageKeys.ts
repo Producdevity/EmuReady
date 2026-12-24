@@ -30,6 +30,10 @@ const storageKeys = {
     myDevices: `${PREFIX}report_filters_my_devices`,
     otherType: `${PREFIX}report_filters_other_type`,
   },
+  reportColumns: {
+    handheld: `${PREFIX}handheld_report_columns`,
+    pc: `${PREFIX}pc_report_columns`,
+  },
   columnVisibility: {
     listings: `${PREFIX}listings_column_visibility`,
     games: `${PREFIX}games_column_visibility`,

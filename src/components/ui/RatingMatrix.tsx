@@ -57,14 +57,16 @@ export function RatingMatrix(props: Props) {
                 rating.count > 0 ? 'font-semibold' : 'text-soft',
               )}
             >
-              {rating.label}
+              {rating.label || '\u00a0'}
               <span className="sr-only">{`: ${formatCountLabel('report', rating.count)}`}</span>
             </span>
           </li>
         ))}
       </ol>
       <figcaption className="mt-2.5 text-sm text-soft">
-        {`One dot is ${formatCountLabel('report', reportsPerDot)}`}
+        {highest > 0
+          ? `One dot is ${reportsPerDot.toLocaleString('en')} ${reportsPerDot === 1 ? 'report' : 'reports'}`
+          : '\u00a0'}
       </figcaption>
     </figure>
   )

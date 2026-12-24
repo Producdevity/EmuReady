@@ -16,9 +16,9 @@ function openPage(query: string) {
   const steps = window.history.length
   const { result } = renderHook(
     () => {
-      const [isOpen, setIsOpen] = useState(false)
-      const address = useAddress({ isOpen, close: () => setIsOpen(false) })
-      return { isOpen, setIsOpen, address, ...useFilterState(address, 'handheld') }
+      const [openCount, setOpenCount] = useState(0)
+      const address = useAddress({ openCount, closeTop: () => setOpenCount(openCount - 1) })
+      return { openCount, setOpenCount, address, ...useFilterState(address, 'handheld') }
     },
     { wrapper: UrlProvider },
   )
@@ -87,12 +87,12 @@ describe('filters and the browser history', () => {
 
   it('closes an open panel with Back before it undoes the choice made in it', async () => {
     const { page } = openPage('')
-    act(() => page.current.setIsOpen(true))
+    act(() => page.current.setOpenCount(1))
     act(() => page.current.change({ ...anyRating, systemIds: [id] }))
-    expect(page.current.isOpen).toBe(true)
+    expect(page.current.openCount).toBe(1)
 
     await goBack()
-    expect(page.current.isOpen).toBe(false)
+    expect(page.current.openCount).toBe(0)
     expect(page.current.filters.systemIds).toEqual([id])
 
     await goBack()
@@ -100,10 +100,22 @@ describe('filters and the browser history', () => {
     expect(window.location.pathname).toBe('/listings')
   })
 
+  it('closes the panel in the sheet first, then the sheet', async () => {
+    const { page } = openPage('')
+    act(() => page.current.setOpenCount(1))
+    act(() => page.current.setOpenCount(2))
+
+    await goBack()
+    expect(page.current.openCount).toBe(1)
+    await goBack()
+    expect(page.current.openCount).toBe(0)
+    expect(window.location.pathname).toBe('/listings')
+  })
+
   it('leaves no dead step behind when a panel is closed on the page', async () => {
     const { page } = openPage('')
-    act(() => page.current.setIsOpen(true))
-    act(() => page.current.setIsOpen(false))
+    act(() => page.current.setOpenCount(1))
+    act(() => page.current.setOpenCount(0))
 
     await goBack()
     await waitFor(() => expect(window.location.pathname).toBe('/before'))

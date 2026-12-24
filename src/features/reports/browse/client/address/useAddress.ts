@@ -11,8 +11,9 @@ import {
 import { addressQuery } from '@/features/reports/browse/shared/address/address-params'
 
 export interface Overlay {
-  isOpen: boolean
-  close: () => void
+  /** The sheet and a panel inside it count as two. */
+  openCount: number
+  closeTop: () => void
 }
 
 type WriteParams = (params: URLSearchParams) => void
@@ -73,7 +74,7 @@ export function useAddress(overlay: Overlay): Address {
       const hasLeftOverlayStep = isOnOverlayStep.current && !isOverlayStep()
       isOnOverlayStep.current = isOverlayStep()
       if (!hasLeftOverlayStep) return
-      if (overlayRef.current.isOpen) overlayRef.current.close()
+      if (overlayRef.current.openCount > 0) overlayRef.current.closeTop()
       else window.history.back()
     }
 
@@ -82,10 +83,10 @@ export function useAddress(overlay: Overlay): Address {
   }, [])
 
   useEffect(() => {
-    if (!overlay.isOpen || isOverlayStep()) return
+    if (overlay.openCount === 0 || isOverlayStep()) return
     window.history.pushState({ [OVERLAY_STEP]: true }, '')
     isOnOverlayStep.current = true
-  }, [overlay.isOpen])
+  }, [overlay.openCount])
 
   const change = useCallback<Address['change']>(
     (write, options) => {
@@ -101,7 +102,7 @@ export function useAddress(overlay: Overlay): Address {
         setQuery(nextQuery)
         writeHistory(nextQuery, {
           replace: options?.replace ?? false,
-          keepOverlay: overlayRef.current.isOpen,
+          keepOverlay: overlayRef.current.openCount > 0,
         })
         isOnOverlayStep.current = isOverlayStep()
       })

@@ -134,8 +134,11 @@ export function writeFilters(params: URLSearchParams, filters: ReportFilters) {
   writeParam(params, 'myListings', filters.onlyMine || null)
 }
 
+/** Games without reports are a choice too, which My device would undo. */
+const GAME_SCOPE_KEYS = ['listingFilter', 'hideNoListings']
+
 export function hasFilterParams(params: URLSearchParams): boolean {
-  return FILTER_KEYS.some((key) => params.has(key))
+  return [...FILTER_KEYS, ...GAME_SCOPE_KEYS].some((key) => params.has(key))
 }
 
 /** Older addresses list every rating by its database ID. */

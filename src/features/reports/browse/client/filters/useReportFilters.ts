@@ -7,7 +7,7 @@ import {
   isMyHardwareOn,
   toggleMyHardware,
 } from '@/features/reports/browse/client/hardware/my-hardware'
-import { useMyDevices } from '@/features/reports/browse/client/hardware/useMyDevices'
+import { type MyDevice, useMyDevices } from '@/features/reports/browse/client/hardware/useMyDevices'
 import { useMyGraphics } from '@/features/reports/browse/client/hardware/useMyGraphics'
 import {
   hasFilterParams,
@@ -136,6 +136,7 @@ export function useReportFilters(options: Options) {
     type,
     filters,
     applied,
+    written: state.written,
     isReady,
     activeCount: countActiveFilters(filters),
     names,
@@ -152,6 +153,13 @@ export function useReportFilters(options: Options) {
           ? []
           : (type === 'handheld' ? myDevices.devices : myGraphics).map(({ name }) => name),
       }),
+    /** Shows results for the devices that were just chosen as own ones. */
+    showMyDevices: (devices: MyDevice[]) => {
+      const deviceIds = devices.map((device) => device.id)
+      if (filters.type !== 'handheld' || deviceIds.length === 0) return
+      setUsesMyDevice(true, { notifyOnError: false })
+      change({ ...filters, deviceIds, socIds: [], sameChip: false })
+    },
     clear,
     switchType,
   }

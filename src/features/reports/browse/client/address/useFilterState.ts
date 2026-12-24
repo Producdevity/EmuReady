@@ -67,6 +67,8 @@ export function useFilterState(address: Address, type: ReportFilters['type']) {
 
   return {
     filters,
+    /** The filters in the address, without typing or a slider move that has not ended. */
+    written,
     applied: isDrafting && rested.type === type ? rested : written,
     change,
     changeGradually,

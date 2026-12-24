@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { PcOs } from '@orm'
 import {
   applyFilterChange,
   countActiveFilters,
+  hidesGamesWithoutReports,
   possibleFilterChanges,
+  withOptions,
   withoutOptions,
+  withSetting,
 } from './filter-edits'
 import { ReportFiltersSchema } from './report-filters.schemas'
 
@@ -69,4 +73,47 @@ describe('countActiveFilters', () => {
       countActiveFilters(ReportFiltersSchema.parse({ type: 'pc', minMemory: 8, maxMemory: 16 })),
     ).toBe(1)
   })
+})
+
+describe('withOptions', () => {
+  const otherId = '00000000-0000-4000-a000-000000000002'
+
+  it('removes the settings when the emulator changes', () => {
+    expect(withOptions(handheld, 'emulatorIds', [otherId])).toMatchObject({
+      emulatorIds: [otherId],
+      settings: [],
+    })
+  })
+
+  it('includes the same chip only as long as a device is chosen', () => {
+    expect(withOptions(handheld, 'deviceIds', [id, otherId])).toMatchObject({ sameChip: true })
+    expect(withOptions(handheld, 'deviceIds', [])).toMatchObject({ sameChip: false })
+  })
+
+  it('leaves out what is no operating system', () => {
+    const pc = ReportFiltersSchema.parse({ type: 'pc' })
+    expect(withOptions(pc, 'os', [PcOs.LINUX, 'AMIGA'])).toMatchObject({ os: [PcOs.LINUX] })
+  })
+})
+
+describe('withSetting', () => {
+  it('keeps the place of a setting and removes it with its last value', () => {
+    const otherId = '00000000-0000-4000-a000-000000000002'
+    const two = withSetting(handheld, otherId, ['fast'])
+    expect(withSetting(two, id, ['on', 'off']).settings).toEqual([
+      { fieldId: id, values: ['on', 'off'] },
+      { fieldId: otherId, values: ['fast'] },
+    ])
+    expect(withSetting(two, id, []).settings).toEqual([{ fieldId: otherId, values: ['fast'] }])
+  })
+})
+
+it.each([
+  { filters: { systemIds: [id], search: 'zelda' }, hides: false },
+  { filters: { deviceIds: [id] }, hides: true },
+  { filters: { minRating: 3 }, hides: true },
+])('knows whether $filters hides games without reports', ({ filters, hides }) => {
+  expect(
+    hidesGamesWithoutReports(ReportFiltersSchema.parse({ type: 'handheld', ...filters })),
+  ).toBe(hides)
 })

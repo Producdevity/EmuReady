@@ -55,3 +55,5 @@ export function useMyDevices() {
     },
   }
 }
+
+export type MyDevices = ReturnType<typeof useMyDevices>

@@ -7,7 +7,10 @@ interface Stop {
   className?: string
 }
 
-interface Props extends Pick<ComponentProps<'input'>, 'id' | 'name' | 'disabled' | 'onBlur'> {
+interface Props extends Pick<
+  ComponentProps<'input'>,
+  'id' | 'name' | 'disabled' | 'onBlur' | 'onPointerUp'
+> {
   label: string
   stops: readonly Stop[]
   value: number
@@ -32,7 +35,7 @@ export function Slider(props: Props) {
       <span className="relative block h-10.5 rounded-full bg-well shadow-sunken has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-accent">
         {stops.map((item, index) => (
           <span
-            key={item.label}
+            key={getPosition(index)}
             className={cn(
               'absolute top-1/2 size-2.75 -translate-1/2 rounded-full transition-colors duration-250',
               isLit(index) ? cn('bg-current text-accent', item.className) : 'bg-dot',
