@@ -16,7 +16,7 @@ import {
   TextArea,
 } from '@/components/ui'
 import { type OptionSource, type SelectOption } from '@/components/ui/form/combobox/types'
-import { getCustomFieldFormValues } from '@/utils/custom-fields'
+import { getCustomFieldFormValues, hasAnswerPerField } from '@/utils/custom-fields'
 import { ApprovalStatus } from '@orm'
 
 const STATUS_OPTIONS: SelectChoice<ApprovalStatus>[] = [
@@ -173,6 +173,7 @@ export function AdminNotesField(props: NotesFieldProps) {
 
 interface CustomFieldsSectionProps<TFieldValues extends FieldValues> {
   fields: ReturnType<typeof useEmulatorCustomFields>['fields']
+  answers: Parameters<typeof hasAnswerPerField>[1]
   control: Control<TFieldValues>
   errors: FieldErrors<TFieldValues>
 }
@@ -180,7 +181,7 @@ interface CustomFieldsSectionProps<TFieldValues extends FieldValues> {
 export function AdminCustomFieldsSection<TFieldValues extends FieldValues>(
   props: CustomFieldsSectionProps<TFieldValues>,
 ) {
-  if (props.fields.length === 0) return null
+  if (props.fields.length === 0 || !hasAnswerPerField(props.fields, props.answers)) return null
   return (
     <div>
       <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">

@@ -12,7 +12,7 @@ import { type ReportType } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
-import { getCustomFieldFormValues } from '@/utils/custom-fields'
+import { getCustomFieldFormValues, hasAnswerPerField } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { type CustomFieldAnswers } from './report-create.types'
 import { useConfigImport } from './useConfigImport'
@@ -131,6 +131,7 @@ export function useReportCreate(params: Params) {
     analytics,
     target,
     customFields,
+    showCustomFields: fields.length > 0 && hasAnswerPerField(fields, params.answers),
     configImport,
     lastSettings: { available: lastSettings.available, apply: applyLastSettings },
     hasEmulator: params.emulatorId !== '',

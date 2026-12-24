@@ -125,7 +125,7 @@ export function ReportCreateForm(props: Props) {
               </div>
             )}
 
-            {customFields.fields.length > 0 && (
+            {report.showCustomFields && (
               <div className={PANEL_CLASS}>
                 {report.lastSettings.available && (
                   <Button
