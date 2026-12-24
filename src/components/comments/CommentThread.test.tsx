@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import toast from '@/lib/toast'
 import { Role } from '@orm'
-import { type CommentWithReplies, GenericCommentThread } from './GenericCommentThread'
+import { CommentThread } from './CommentThread'
+import { type CommentWithReplies } from './types'
 import type * as UI from '@/components/ui'
 
 const CLERK_ID = 'user_clerk123'
@@ -40,24 +41,30 @@ function renderThread(
   viewer: { id: string; role: Role } | null,
   onDelete = vi.fn<(commentId: string) => Promise<void>>(),
 ) {
+  const onBlockUser = vi.fn()
   const onVote = vi.fn<(commentId: string, isUpvote: boolean) => Promise<void>>()
   render(
-    <GenericCommentThread
+    <CommentThread
       sortOptions={[{ value: 'newest', label: 'Newest' }]}
       sortBy="newest"
       onSortChange={vi.fn()}
       comments={comments}
       totalCount={comments.length}
       isLoading={false}
-      userRole={viewer?.role}
-      currentUserId={viewer?.id}
+      hasMore={false}
+      isLoadingMore={false}
+      onLoadMore={vi.fn()}
+      pinnedComment={null}
+      viewerRole={viewer?.role}
+      viewerId={viewer?.id}
+      onBlockUser={onBlockUser}
       onRefresh={vi.fn()}
       onVote={onVote}
       onDelete={onDelete}
       renderForm={() => null}
     />,
   )
-  return { onVote }
+  return { onVote, onBlockUser }
 }
 
 function card(id: string) {
@@ -66,21 +73,29 @@ function card(id: string) {
   return within(element)
 }
 
-describe('GenericCommentThread', () => {
+describe('CommentThread', () => {
   beforeEach(() => {
     mocks.useUser.mockReturnValue({ user: { id: CLERK_ID } })
   })
 
-  it('lets authors edit and delete their own comments only', () => {
-    renderThread([comment('mine', DATABASE_ID), comment('theirs', 'someone-else')], {
-      id: DATABASE_ID,
-      role: Role.USER,
-    })
+  it('lets authors edit and delete their own comments, and block the authors of others', async () => {
+    const user = userEvent.setup()
+    const { onBlockUser } = renderThread(
+      [comment('mine', DATABASE_ID), comment('theirs', 'someone-else')],
+      { id: DATABASE_ID, role: Role.USER },
+    )
 
-    expect(card('mine').getByRole('button', { name: 'Edit comment' })).toBeInTheDocument()
-    expect(card('mine').getByRole('button', { name: 'Delete comment' })).toBeInTheDocument()
-    expect(card('theirs').queryByRole('button', { name: 'Edit comment' })).not.toBeInTheDocument()
-    expect(card('theirs').queryByRole('button', { name: 'Delete comment' })).not.toBeInTheDocument()
+    await user.click(card('mine').getByRole('button', { name: 'Comment actions' }))
+    expect(screen.getByRole('button', { name: 'Edit comment' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete comment' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Block/ })).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    await user.click(card('theirs').getByRole('button', { name: 'Comment actions' }))
+    expect(screen.queryByRole('button', { name: 'Edit comment' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete comment' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Block Author of theirs' }))
+    expect(onBlockUser).toHaveBeenCalledWith(expect.objectContaining({ id: 'someone-else' }))
   })
 
   it('votes when signed in', async () => {
@@ -99,6 +114,7 @@ describe('GenericCommentThread', () => {
     const onDelete = vi.fn().mockRejectedValue(new Error('You are offline'))
     renderThread([comment('mine', DATABASE_ID)], { id: DATABASE_ID, role: Role.USER }, onDelete)
 
+    await userEvent.click(screen.getByRole('button', { name: 'Comment actions' }))
     await userEvent.click(screen.getByRole('button', { name: 'Delete comment' }))
 
     expect(onDelete).toHaveBeenCalledWith('mine')
@@ -112,7 +128,7 @@ describe('GenericCommentThread', () => {
     expect(card('theirs').getByText('3')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Upvote comment' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Downvote comment' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Edit comment' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Comment actions' })).not.toBeInTheDocument()
   })
 
   it('can show the replies of a deleted comment that start out hidden', async () => {

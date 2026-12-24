@@ -111,7 +111,7 @@ describe.each(kinds)('$reportType report comments', (kind) => {
     renderThread()
 
     expect(await screen.findByText('Comment number 20')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Comments (25)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '25 comments' })).toBeInTheDocument()
     expect(screen.queryByText('Comment number 21')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Show more comments' }))
@@ -143,12 +143,13 @@ describe.each(kinds)('$reportType report comments', (kind) => {
   it('limits a new comment to the comment length and posts it to this report', async () => {
     const user = userEvent.setup()
     renderThread()
-    const editor = await screen.findByPlaceholderText('Write your comment...')
+    await user.click(await screen.findByRole('button', { name: 'Write a comment' }))
+    const editor = await screen.findByRole('textbox')
 
     expect(editor).toHaveAttribute('maxLength', String(CHAR_LIMITS.COMMENT))
 
     await user.type(editor, 'Runs fine on my setup')
-    await user.click(screen.getByRole('button', { name: 'Post Comment' }))
+    await user.click(screen.getByRole('button', { name: 'Post' }))
 
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(

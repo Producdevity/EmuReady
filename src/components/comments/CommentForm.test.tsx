@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { GenericCommentForm } from './GenericCommentForm'
+import { CommentForm } from './CommentForm'
 import type { ReactNode } from 'react'
 
 const testMocks = vi.hoisted(() => ({
@@ -39,7 +39,26 @@ vi.mock('@/lib/dynamic-imports', async () => {
   return { MarkdownEditor: actual.MarkdownEditor }
 })
 
-describe('GenericCommentForm', () => {
+function renderForm(onSubmit = vi.fn()) {
+  const onSuccess = vi.fn()
+  render(
+    <CommentForm
+      maxLength={1000}
+      onSubmit={onSubmit}
+      onUpdate={vi.fn()}
+      onSuccess={onSuccess}
+      isSaving={false}
+    />,
+  )
+  return { onSuccess }
+}
+
+async function openEditor() {
+  await userEvent.click(screen.getByRole('button', { name: 'Write a comment' }))
+  return screen.findByRole('textbox')
+}
+
+describe('CommentForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -51,15 +70,9 @@ describe('GenericCommentForm', () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn().mockResolvedValue(undefined)
 
-    render(
-      <GenericCommentForm
-        placeholder="Write your comment..."
-        maxLength={1000}
-        onSubmit={onSubmit}
-      />,
-    )
+    renderForm(onSubmit)
 
-    const editor = screen.getByRole('textbox')
+    const editor = await openEditor()
     await user.type(editor, 'Runs well')
 
     fireEvent.keyDown(editor, { key: 'Enter', ...keyModifiers })
@@ -74,19 +87,27 @@ describe('GenericCommentForm', () => {
     })
   })
 
+  it('opens the editor on request, with the focus in it, and closes it after posting', async () => {
+    const user = userEvent.setup()
+    const { onSuccess } = renderForm(vi.fn().mockResolvedValue(undefined))
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+
+    expect(await openEditor()).toHaveFocus()
+    await user.keyboard('Runs well')
+    await user.click(screen.getByRole('button', { name: 'Post' }))
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce())
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Write a comment' })).toBeInTheDocument()
+  })
+
   it('does not submit when Enter is pressed without a modifier key', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn().mockResolvedValue(undefined)
 
-    render(
-      <GenericCommentForm
-        placeholder="Write your comment..."
-        maxLength={1000}
-        onSubmit={onSubmit}
-      />,
-    )
+    renderForm(onSubmit)
 
-    const editor = screen.getByRole('textbox')
+    const editor = await openEditor()
     await user.type(editor, 'Runs well')
 
     fireEvent.keyDown(editor, { key: 'Enter' })
@@ -97,15 +118,9 @@ describe('GenericCommentForm', () => {
   it('uses the normal validation flow when the shortcut is pressed with empty content', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
 
-    render(
-      <GenericCommentForm
-        placeholder="Write your comment..."
-        maxLength={1000}
-        onSubmit={onSubmit}
-      />,
-    )
+    renderForm(onSubmit)
 
-    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', metaKey: true })
+    fireEvent.keyDown(await openEditor(), { key: 'Enter', metaKey: true })
 
     await waitFor(() => {
       expect(testMocks.toastError).toHaveBeenCalledWith('Please enter a comment')
@@ -116,15 +131,9 @@ describe('GenericCommentForm', () => {
   it('offers signed-out visitors a way to sign in instead of the form', () => {
     testMocks.useUser.mockReturnValueOnce({ user: null })
 
-    render(
-      <GenericCommentForm
-        placeholder="Write your comment..."
-        maxLength={1000}
-        onSubmit={vi.fn()}
-      />,
-    )
+    renderForm()
 
-    expect(screen.getByRole('button', { name: 'sign in' })).toBeInTheDocument()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Write a comment' })).not.toBeInTheDocument()
   })
 })

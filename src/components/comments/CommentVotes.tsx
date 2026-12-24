@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useOptimistic, useTransition } from 'react'
+import { Button } from '@/components/ui'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -15,9 +16,7 @@ interface Props {
   onVote: (isUpvote: boolean) => Promise<unknown>
 }
 
-const IDLE_COLOR = 'text-gray-500 dark:text-gray-400'
-const BUTTON_CLASS =
-  'p-1 rounded enabled:hover:bg-gray-100 dark:enabled:hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60'
+const BUTTON_CLASS = 'size-10 text-soft disabled:shadow-none'
 
 export function CommentVotes(props: Props) {
   const [isSaving, startSaving] = useTransition()
@@ -40,39 +39,41 @@ export function CommentVotes(props: Props) {
   }
 
   return (
-    <div className="flex items-center space-x-1">
-      <button
-        type="button"
+    <div className="flex items-center">
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={() => handleVote(true)}
         disabled={!props.isSignedIn}
         aria-label="Upvote comment"
         aria-pressed={current.vote === true}
         title={props.isSignedIn ? 'Upvote' : 'Sign in to vote'}
-        className={cn(BUTTON_CLASS, current.vote === true ? 'text-blue-500' : IDLE_COLOR)}
+        className={BUTTON_CLASS}
       >
-        <ChevronUp className="h-4 w-4" />
-      </button>
+        <ChevronUp aria-hidden />
+      </Button>
 
       <span
         className={cn(
-          'font-medium',
-          current.score > 0 ? 'text-blue-500' : current.score < 0 ? 'text-red-500' : IDLE_COLOR,
+          'min-w-4 text-center font-semibold tabular-nums',
+          current.vote === null ? 'text-soft' : 'text-accent',
         )}
       >
         {current.score}
       </span>
 
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={() => handleVote(false)}
         disabled={!props.isSignedIn}
         aria-label="Downvote comment"
         aria-pressed={current.vote === false}
         title={props.isSignedIn ? 'Downvote' : 'Sign in to vote'}
-        className={cn(BUTTON_CLASS, current.vote === false ? 'text-red-500' : IDLE_COLOR)}
+        className={BUTTON_CLASS}
       >
-        <ChevronDown className="h-4 w-4" />
-      </button>
+        <ChevronDown aria-hidden />
+      </Button>
     </div>
   )
 }

@@ -1,2 +1,3 @@
-export * from './GenericCommentThread'
-export * from './GenericCommentForm'
+export * from './CommentForm'
+export * from './CommentThread'
+export type { CommentUser } from './types'

@@ -59,7 +59,6 @@ export function useReportComments(reportType: ListingType, reportId: string) {
     pin: (pin: { commentId: string; replaceExisting: boolean }) =>
       pinComment.mutateAsync({ reportId, ...pin }),
     unpin: () => unpinComment.mutateAsync({ reportId }),
-    isCreating: createComment.isPending,
-    isEditing: editComment.isPending,
+    isSaving: createComment.isPending || editComment.isPending,
   }
 }
