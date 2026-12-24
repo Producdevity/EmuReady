@@ -54,21 +54,9 @@ async function handler(req: NextRequest) {
   const corsHeaders = getTRPCCorsHeaders(req)
 
   try {
-    // Create a new request with properly decoded URL to prevent double encoding issues
-    const url = new URL(req.url)
-    const decodedPathname = decodeURIComponent(url.pathname)
-    const correctedUrl = new URL(decodedPathname + url.search, url.origin)
-
-    const correctedRequest = new Request(correctedUrl, {
-      method: req.method,
-      headers: req.headers,
-      body: req.body,
-      duplex: 'half',
-    } as RequestInit & { duplex: 'half' })
-
     const response = await fetchRequestHandler({
       endpoint: ENDPOINT,
-      req: correctedRequest,
+      req,
       router: mobileRouter,
       allowMethodOverride: true,
       createContext(options) {
