@@ -336,14 +336,14 @@ describe('Clerk webhook route', () => {
     expect(mocks.user.updateMany).not.toHaveBeenCalled()
   })
 
-  it('fills an empty display name with the Clerk username', async () => {
+  it.each([null, ''])('fills the empty display name %j with the Clerk username', async (name) => {
     mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.USER))
-    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', name: null, role: Role.USER })
+    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', name, role: Role.USER })
 
     await POST(request)
 
     expect(mocks.user.updateMany).toHaveBeenCalledExactlyOnceWith({
-      where: { clerkId: 'user_clerk_1', name: null },
+      where: { clerkId: 'user_clerk_1', name },
       data: { name: 'testuser' },
     })
   })

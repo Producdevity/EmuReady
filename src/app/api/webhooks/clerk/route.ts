@@ -79,7 +79,7 @@ async function handleUserCreated(data: ClerkUserId) {
 }
 
 // Users change their display name on EmuReady, so Clerk's username never replaces a stored one.
-async function fillEmptyDisplayName(data: ClerkUserUpdated) {
+async function fillEmptyDisplayName(data: ClerkUserUpdated, emptyName: string | null) {
   const name = displayNameFrom(data.username, data.id)
   if (name === null) return
 
@@ -94,7 +94,7 @@ async function fillEmptyDisplayName(data: ClerkUserUpdated) {
     console.warn(`⚠️ Display name "${name}" is taken. User ${data.id} keeps an empty name.`)
     return
   }
-  await prisma.user.updateMany({ where: { clerkId: data.id, name: null }, data: { name } })
+  await prisma.user.updateMany({ where: { clerkId: data.id, name: emptyName }, data: { name } })
 }
 
 async function handleUserUpdated(data: ClerkUserUpdated) {
@@ -118,7 +118,7 @@ async function handleUserUpdated(data: ClerkUserUpdated) {
       throw error
     })
 
-  if (user.name === null) await fillEmptyDisplayName(data)
+  if (!user.name) await fillEmptyDisplayName(data, user.name)
 
   // The database owns roles. A Clerk role that differs, such as a late write from an older role
   // change, is overwritten with the stored role instead of being copied into the database.
