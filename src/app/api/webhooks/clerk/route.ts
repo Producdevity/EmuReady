@@ -16,6 +16,14 @@ import { publishRoleToClerk } from '@/server/utils/roleSync'
 import { Prisma, Role } from '@orm'
 import type { NextRequest } from 'next/server'
 
+function displayNameFrom(username: string | null | undefined, clerkId: string): string | null {
+  if (!username) return null
+  const name = username.trim().toLowerCase()
+  if (/^[a-z0-9_-]{3,30}$/.test(name)) return name
+  console.warn(`⚠️ Username "${username}" of user ${clerkId} can't be used as a display name.`)
+  return null
+}
+
 async function handleUserCreated(data: ClerkUserId) {
   const existingUser = await prisma.user.findUnique({
     where: { clerkId: data.id },
@@ -45,26 +53,12 @@ async function handleUserCreated(data: ClerkUserId) {
   const role =
     Object.values(Role).find((role) => role === clerkUser.publicMetadata.role) ?? Role.USER
 
-  let displayName: string | null = null
-  if (clerkUser.username) {
-    const sanitizedUsername = clerkUser.username.trim().toLowerCase()
-    const isValidUsername = /^[a-z0-9_-]{3,30}$/.test(sanitizedUsername)
-
-    if (isValidUsername) {
-      displayName = sanitizedUsername
-    } else {
-      console.warn(
-        `⚠️ Invalid username format during user creation: "${clerkUser.username}" (normalized: "${sanitizedUsername}") for user ${data.id}. Creating user without username.`,
-      )
-    }
-  }
-
   try {
     await prisma.user.create({
       data: {
         clerkId: data.id,
         email: primaryEmail.emailAddress,
-        name: displayName,
+        name: displayNameFrom(clerkUser.username, data.id),
         profileImage: clerkUser.imageUrl ?? null,
         role: role,
         settings: { create: {} },
@@ -84,6 +78,25 @@ async function handleUserCreated(data: ClerkUserId) {
   }
 }
 
+// Users change their display name on EmuReady, so Clerk's username never replaces a stored one.
+async function fillEmptyDisplayName(data: ClerkUserUpdated, emptyName: string | null) {
+  const name = displayNameFrom(data.username, data.id)
+  if (name === null) return
+
+  const owner = await prisma.user.findFirst({
+    where: {
+      name: { equals: name, mode: Prisma.QueryMode.insensitive },
+      clerkId: { not: data.id },
+    },
+    select: { id: true },
+  })
+  if (owner) {
+    console.warn(`⚠️ Display name "${name}" is taken. User ${data.id} keeps an empty name.`)
+    return
+  }
+  await prisma.user.updateMany({ where: { clerkId: data.id, name: emptyName }, data: { name } })
+}
+
 async function handleUserUpdated(data: ClerkUserUpdated) {
   const primaryEmail = data.primary_email_address_id
     ? data.email_addresses.find((email) => email.id === data.primary_email_address_id)
@@ -94,48 +107,18 @@ async function handleUserUpdated(data: ClerkUserUpdated) {
     return
   }
 
-  let displayName: string | null = null
-  if (data.username) {
-    const sanitizedUsername = data.username.trim().toLowerCase()
-    const isValidUsername = /^[a-z0-9_-]{3,30}$/.test(sanitizedUsername)
-
-    if (!isValidUsername) {
-      console.warn(
-        `⚠️ Invalid username format: "${data.username}" (normalized: "${sanitizedUsername}") for user ${data.id}. Skipping username update.`,
-      )
-    } else {
-      displayName = sanitizedUsername
-    }
-  }
-
-  if (displayName) {
-    const existingUserWithName = await prisma.user.findFirst({
-      where: {
-        name: { equals: displayName, mode: Prisma.QueryMode.insensitive },
-        clerkId: { not: data.id },
-      },
-    })
-
-    if (existingUserWithName) {
-      console.warn(
-        `⚠️ Username conflict: "${displayName}" already exists for another user. Skipping username update for user ${data.id}`,
-      )
-      displayName = null
-    }
-  }
-
-  const updateData = {
-    email: primaryEmail.email_address,
-    ...(displayName !== null && { name: displayName }),
-    profileImage: data.image_url ?? null,
-  }
-
   const user = await prisma.user
-    .update({ where: { clerkId: data.id }, data: updateData, select: { id: true, role: true } })
+    .update({
+      where: { clerkId: data.id },
+      data: { email: primaryEmail.email_address, profileImage: data.image_url ?? null },
+      select: { id: true, name: true, role: true },
+    })
     .catch((error: unknown) => {
       console.error('❌ Failed to update user in database:', error)
       throw error
     })
+
+  if (!user.name) await fillEmptyDisplayName(data, user.name)
 
   // The database owns roles. A Clerk role that differs, such as a late write from an older role
   // change, is overwritten with the stored role instead of being copied into the database.
