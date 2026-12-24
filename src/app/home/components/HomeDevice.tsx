@@ -8,12 +8,13 @@ import {
   useDeviceOptions,
 } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { RatingAnswer } from '@/features/reports/ratings/client/RatingAnswer'
+import { RatingOverview } from '@/features/reports/ratings/client/RatingOverview'
 import { useReportRatings } from '@/features/reports/ratings/client/useReportRatings'
 
 export function HomeDevice() {
   const { device, isOwnDevice, isPending, choose } = useHomeDevice()
   const deviceOptions = useDeviceOptions()
-  const ratings = useReportRatings(device ? { deviceIds: [device.id] } : {}, !isPending)
+  const ratings = useReportRatings({ deviceId: device?.id }, !isPending)
 
   return (
     <section
@@ -30,6 +31,7 @@ export function HomeDevice() {
         selectedOption={device && toDeviceOption(device)}
         onChange={choose}
       />
+      <RatingOverview ratings={ratings} rows={9} dotsPerRow={3} className="mt-6" />
       <RatingAnswer
         ratings={ratings}
         emptyText={device ? 'No reports for this device yet.' : 'No Handheld Reports yet.'}

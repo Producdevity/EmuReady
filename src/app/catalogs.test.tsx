@@ -80,11 +80,14 @@ function renderPage(page: ReactNode, path: string) {
       emulators: 1,
       devices: 2,
     }),
-    'listings.get': (input) => {
-      const text = JSON.stringify(input)
-      if (text.includes(pocketId)) return { listings: [], pagination: pagination(0) }
-      return { listings: [], pagination: pagination(text.includes('performanceIds') ? 9 : 12) }
+    'reportRatings.counts': (input) => {
+      const hasReports = !JSON.stringify(input).includes(pocketId)
+      return [
+        { rank: 1, label: 'Perfect', count: hasReports ? 9 : 0 },
+        { rank: 3, label: 'Playable', count: hasReports ? 3 : 0 },
+      ]
     },
+    'listings.get': () => ({ listings: [], pagination: pagination(0) }),
     'pcListings.get': () => ({ pcListings: [], pagination: pagination(2) }),
     'userPreferences.get': () => ({
       devicePreferences: [{ id: 'saved', deviceId: pocketId, device: pocket }],
@@ -117,6 +120,7 @@ describe('DevicesPage', () => {
       `/devices?deviceId=${odinId}`,
     )
     expect(await screen.findByRole('heading', { level: 1, name: '2 devices' })).toBeVisible()
+    expect(within(brand).getByRole('heading', { level: 2 })).toHaveTextContent('AYN1')
     expect(screen.getByText('Handhelds, phones and tablets from 2 brands.')).toBeVisible()
   })
 

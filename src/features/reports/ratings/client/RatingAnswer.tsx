@@ -15,14 +15,14 @@ export function RatingAnswer(props: Props) {
     return <p className={cn('text-soft', props.className)}>The ratings could not be loaded.</p>
   }
   if (total === undefined || good === undefined) {
-    return <Skeleton className={cn('h-14 max-w-sm', props.className)} />
+    return <Skeleton className={cn('h-7 max-w-sm', props.className)} />
   }
   if (total === 0) return <p className={cn('text-soft', props.className)}>{props.emptyText}</p>
 
   return (
     <p className={cn('text-lg text-pretty tabular-nums', props.className)}>
-      <strong className="mr-2 text-verdict">{good.toLocaleString('en')}</strong>
-      {`of ${total.toLocaleString('en')} ${total === 1 ? 'report says' : 'reports say'} Great or better`}
+      <strong className="font-bold">{good.toLocaleString('en')}</strong>
+      {` of ${total.toLocaleString('en')} ${total === 1 ? 'report says' : 'reports say'} Great or better`}
     </p>
   )
 }

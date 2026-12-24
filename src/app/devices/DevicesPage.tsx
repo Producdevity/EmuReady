@@ -50,6 +50,7 @@ export function DevicesPage() {
   const devices = devicesQuery.data?.devices ?? []
   const pagination = devicesQuery.data?.pagination
   const brands = brandsQuery.data?.filter((brand) => brand._count.devices > 0) ?? []
+  const devicesPerBrand = new Map(brands.map((brand) => [brand.name, brand._count.devices]))
   const deviceCount = brands.reduce((sum, brand) => sum + brand._count.devices, 0)
   const isInBrandOrder = catalog.order === 'name' && !catalog.search && !socId
   const shownId = catalog.openId ?? (isWide ? (devices[0]?.id ?? null) : null)
@@ -111,7 +112,11 @@ export function DevicesPage() {
           <EmptyState title="No devices found" detail="Try another name or chip." />
         ) : (
           <>
-            <CatalogGroups items={devices} getHeading={getHeading}>
+            <CatalogGroups
+              items={devices}
+              getHeading={getHeading}
+              totals={isInBrandOrder ? devicesPerBrand : undefined}
+            >
               {(device) => (
                 <ListRow
                   key={device.id}
