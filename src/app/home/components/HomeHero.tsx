@@ -1,40 +1,55 @@
-import { HomeActionButtons } from '@/app/home/components/HomeActionButtons'
+'use client'
+
+import Link from 'next/link'
 import { GameSearchField } from '@/features/games/search/client/GameSearchField'
+import { trackEvent } from '@/lib/analytics'
+import { api } from '@/lib/api'
+
+const linkClassName = 'text-ink underline decoration-edge underline-offset-4 hover:text-accent'
 
 export function HomeHero() {
+  const { data } = api.listings.statistics.useQuery()
+  const reports = data && (data.listings + data.pcListings).toLocaleString('en')
+
   return (
-    <section className="relative pt-10 mb-20 overflow-visible">
-      <div className="text-center relative z-20 max-w-6xl mx-auto">
-        <h1 className="text-6xl md:text-8xl font-black text-gray-900 dark:text-white mb-6 tracking-tight leading-tight">
-          <span className="inline-block animate-pulse">Know</span>{' '}
-          <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-blue-800 dark:from-blue-400 dark:via-purple-400 dark:to-blue-600 bg-clip-text text-transparent inline-block transform hover:scale-105 transition-transform duration-300">
-            before
-          </span>{' '}
-          <span className="inline-block animate-pulse delay-150">you</span>{' '}
-          <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-red-600 dark:from-purple-400 dark:via-pink-400 dark:to-red-400 bg-clip-text text-transparent inline-block transform hover:scale-105 transition-transform duration-300">
-            load
-          </span>
-        </h1>
-
-        <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-300 mb-8 max-w-4xl mx-auto font-medium leading-relaxed">
-          The largest{' '}
-          <span className="text-blue-600 dark:text-blue-400 font-semibold">community-driven</span>{' '}
-          hub for tracking{' '}
-          <span className="text-purple-600 dark:text-purple-400 font-semibold">
-            emulation compatibility
-          </span>{' '}
-          across devices, emulators, and platforms.
-        </p>
-
-        <GameSearchField
-          location="home"
-          results="floating"
-          className="mx-auto mb-8 max-w-2xl px-2 sm:px-4"
-          inputClassName="min-h-14 text-lg"
-        />
-
-        <HomeActionButtons />
-      </div>
-    </section>
+    <div>
+      <h1 className="text-hero text-balance">Check if a game runs on your device</h1>
+      <p className="mt-3 mb-5 max-w-xl text-[1.0625rem] leading-relaxed text-soft desk:mt-4.5 desk:mb-6.5 desk:text-lg">
+        {reports ? `${reports} Compatibility Reports` : 'Compatibility Reports'} from players, for{' '}
+        <Link
+          href="/listings"
+          className={linkClassName}
+          onClick={() =>
+            trackEvent('navigation_click', {
+              menu_item: 'Browse Handheld Compatibility',
+              nav_location: 'home_actions',
+            })
+          }
+        >
+          {data
+            ? `${data.devices.toLocaleString('en')} handhelds and phones`
+            : 'handhelds and phones'}
+        </Link>
+        , and for{' '}
+        <Link
+          href="/pc-listings"
+          className={linkClassName}
+          onClick={() =>
+            trackEvent('navigation_click', {
+              menu_item: 'Browse PC Compatibility',
+              nav_location: 'home_actions',
+            })
+          }
+        >
+          PC
+        </Link>
+        .
+      </p>
+      <GameSearchField
+        location="home"
+        results="floating"
+        inputClassName="h-13.5 rounded-[1.25rem] text-base desk:h-15 desk:text-lg"
+      />
+    </div>
   )
 }

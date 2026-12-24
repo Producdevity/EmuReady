@@ -7,7 +7,6 @@ import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma, ApprovalStatus } from '@orm/client'
 import { getTrendingDevices } from '@orm/sql'
 import { BaseRepository } from './base.repository'
-import type { TimeRangeId } from '@/app/home/components/TimeRangeTabs'
 import type {
   TrendingDevice,
   TrendingDevicesSummary,
@@ -369,7 +368,7 @@ export class DevicesRepository extends BaseRepository {
     }
   }
 
-  private resolveTimeRange(timeRange: TimeRangeId): Date | undefined {
+  private resolveTimeRange(timeRange: keyof TrendingDevicesSummary): Date | undefined {
     if (timeRange === 'allTime') return undefined
 
     const now = new Date()
@@ -403,7 +402,7 @@ export class DevicesRepository extends BaseRepository {
     const cached = trendingDevicesSummaryCache.get(cacheKey)
     if (cached) return cached
 
-    const timeRanges: TimeRangeId[] = ['allTime', 'thisMonth', 'thisWeek']
+    const timeRanges: (keyof TrendingDevicesSummary)[] = ['allTime', 'thisMonth', 'thisWeek']
 
     const results = await Promise.all(
       timeRanges.map((range) => this.getTrendingDevices(limit, this.resolveTimeRange(range))),
