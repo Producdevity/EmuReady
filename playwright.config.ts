@@ -5,8 +5,8 @@ import dotenv from 'dotenv'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-dotenv.config({ path: path.resolve(currentDir, '.env.test.local') })
-dotenv.config({ path: path.resolve(currentDir, '.env.test') })
+dotenv.config({ path: path.resolve(currentDir, '.env.test.local'), quiet: true })
+dotenv.config({ path: path.resolve(currentDir, '.env.test'), quiet: true })
 
 const isCI = !!process.env.CI
 const isGitHubActions = process.env.GITHUB_ACTIONS === 'true'
@@ -26,20 +26,13 @@ function createWebServerEnv(): { [key: string]: string } {
   return env
 }
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
 export default defineConfig({
   testDir: './tests',
   testIgnore: ['**/.agents/**'],
-  /* Run tests in files in parallel */
   fullyParallel: true,
-  /* Fail the build on CI when test.only is left on. */
   forbidOnly: !!process.env.CI,
-  /* 1 retry catches timing-sensitive tests without hiding consistent issues */
   retries: 1,
   workers: 1,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'list',
   timeout: 60 * 1000,
 
@@ -58,14 +51,11 @@ export default defineConfig({
     video: isCI ? 'on-first-retry' : 'retain-on-failure',
   },
 
-  /* Configure projects for major browsers */
   projects: [
-    // Auth setup - run this first to create auth states
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
     },
-    // Data setup - creates listings, reports, etc. that other tests depend on
     {
       name: 'data-setup',
       testMatch: /data-setup\.spec\.ts/,
@@ -85,7 +75,6 @@ export default defineConfig({
     },
   ],
 
-  /* Let Playwright handle starting the server */
   webServer:
     process.env.PW_BASE_URL || process.env.PWTEST_SKIP_WEBSERVER
       ? undefined

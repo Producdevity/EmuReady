@@ -4,6 +4,36 @@ type Direction = Prisma.SortOrder
 
 type SharedOrder = Prisma.ListingOrderByWithRelationInput & Prisma.PcListingOrderByWithRelationInput
 
+export interface ReportSort {
+  sortField?: string | null
+  sortDirection?: Direction | null
+}
+
+export interface ReportPosition {
+  createdAt: Date
+  id: string
+}
+
+function byDate(direction: Direction): SharedOrder[] {
+  return [{ createdAt: direction }, { id: direction }]
+}
+
+/** The reports that follow `position` in the default order, newest first. */
+export function reportsAfterWhere(position: ReportPosition) {
+  return {
+    OR: [
+      { createdAt: { lt: position.createdAt } },
+      { createdAt: position.createdAt, id: { lt: position.id } },
+    ],
+  } satisfies Prisma.ListingWhereInput & Prisma.PcListingWhereInput
+}
+
+/** Expects one record more than `limit`, which shows whether another page follows. */
+export function cursorPage<Report extends ReportPosition>(records: Report[], limit: number) {
+  const items = records.slice(0, limit)
+  return { items, next: records.length > limit ? (items.at(-1) ?? null) : null }
+}
+
 function sharedOrder(sortField: string | null | undefined, direction: Direction): SharedOrder[] {
   switch (sortField) {
     case 'game.title':
@@ -13,52 +43,57 @@ function sharedOrder(sortField: string | null | undefined, direction: Direction)
     case 'emulator.name':
       return [{ emulator: { name: direction } }]
     case 'performance.rank':
-      return [{ performance: { rank: direction } }]
+      return [{ performance: { rank: direction } }, { successRate: Prisma.SortOrder.desc }]
     case 'author.name':
       return [{ author: { name: direction } }]
     case 'status':
       return [{ status: direction }]
+    case 'deletedAt':
+      return [{ deletedAt: direction }]
     case 'successRate':
-      return [{ successRate: direction }, { createdAt: Prisma.SortOrder.desc }]
+      return [{ successRate: direction }]
     case 'votes':
       return [{ voteCount: direction }]
-    case 'createdAt':
-      return [{ createdAt: direction }]
     default:
       return []
   }
 }
 
-export function handheldReportOrderBy(
-  sortField: string | null | undefined,
-  sortDirection: Direction | null | undefined,
-): Prisma.ListingOrderByWithRelationInput[] {
+// Every order ends on id, so a page boundary never repeats or skips a report.
+export function handheldReportOrderBy({
+  sortField,
+  sortDirection,
+}: ReportSort = {}): Prisma.ListingOrderByWithRelationInput[] {
   const direction = sortDirection ?? Prisma.SortOrder.desc
+  if (sortField === 'createdAt') return byDate(direction)
   const order: Prisma.ListingOrderByWithRelationInput[] =
     sortField === 'device'
       ? [{ device: { brand: { name: direction } } }, { device: { modelName: direction } }]
       : sharedOrder(sortField, direction)
-  return order.length > 0 ? order : [{ createdAt: Prisma.SortOrder.desc }]
+  return [...order, ...byDate(Prisma.SortOrder.desc)]
 }
 
-export function pcReportOrderBy(
+function pcOrder(
   sortField: string | null | undefined,
-  sortDirection: Direction | null | undefined,
+  direction: Direction,
 ): Prisma.PcListingOrderByWithRelationInput[] {
-  const direction = sortDirection ?? Prisma.SortOrder.desc
-  let order: Prisma.PcListingOrderByWithRelationInput[]
   switch (sortField) {
     case 'cpu':
-      order = [{ cpu: { modelName: direction } }]
-      break
+      return [{ cpu: { modelName: direction } }]
     case 'gpu':
-      order = [{ gpu: { modelName: direction } }]
-      break
+      return [{ gpu: { modelName: direction } }]
     case 'memorySize':
-      order = [{ memorySize: direction }]
-      break
+      return [{ memorySize: direction }]
     default:
-      order = sharedOrder(sortField, direction)
+      return sharedOrder(sortField, direction)
   }
-  return order.length > 0 ? order : [{ createdAt: Prisma.SortOrder.desc }]
+}
+
+export function pcReportOrderBy({
+  sortField,
+  sortDirection,
+}: ReportSort = {}): Prisma.PcListingOrderByWithRelationInput[] {
+  const direction = sortDirection ?? Prisma.SortOrder.desc
+  if (sortField === 'createdAt') return byDate(direction)
+  return [...pcOrder(sortField, direction), ...byDate(Prisma.SortOrder.desc)]
 }

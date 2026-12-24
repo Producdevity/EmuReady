@@ -6,11 +6,12 @@ import { type VerdictTally } from './persistence/report-verdict.prisma'
 import { ReportVerdictRepository } from './report-verdict.repository'
 import { verdictRank } from './verdict-rank'
 import type {
+  BestEmulator,
   GetReportVerdictsSchema,
   ReportVerdict,
   ReportVerdictsSchema,
   VerdictScope,
-} from '../shared/report-verdict.schemas'
+} from '@/features/reports/verdicts/shared/report-verdict.schemas'
 
 type VerdictsInput = z.output<typeof GetReportVerdictsSchema>
 
@@ -39,10 +40,19 @@ export class ReportVerdictService {
         this.tallies(input, missing, showAdultGames),
         this.repository.performanceRanks(),
       ])
+      const emulatorIds = new Set(tallies.map((tally) => tally.emulatorId))
+      const emulators =
+        emulatorIds.size > 0 ? await this.repository.emulatorNames([...emulatorIds]) : []
       const rankById = new Map(ranks.map((scale) => [scale.id, scale.rank]))
+      const emulatorNameById = new Map(emulators.map(({ id, name }) => [id, name]))
       const talliesByGame = Map.groupBy(tallies, (tally) => tally.gameId)
       for (const gameId of missing) {
-        const verdict = summarize(gameId, talliesByGame.get(gameId) ?? [], rankById)
+        const verdict = summarize(
+          gameId,
+          talliesByGame.get(gameId) ?? [],
+          rankById,
+          emulatorNameById,
+        )
         known.set(gameId, verdict)
         reportVerdictCache.set(cacheKey(gameId), verdict)
       }
@@ -80,33 +90,79 @@ function hardwareKey(input: VerdictsInput): string {
 }
 
 function noVerdict(gameId: string): ReportVerdict {
-  return { gameId, scope: null, rank: null, reportCount: 0, latestReportAt: null }
+  return {
+    gameId,
+    scope: null,
+    rank: null,
+    reportCount: 0,
+    latestReportAt: null,
+    bestEmulator: null,
+  }
+}
+
+function countReports(tallies: readonly VerdictTally[]): number {
+  return tallies.reduce((total, tally) => total + tally.count, 0)
+}
+
+function rankOf(
+  tallies: readonly VerdictTally[],
+  rankById: ReadonlyMap<number, number>,
+): number | null {
+  const countsByRank = new Map<number, number>()
+  for (const { performanceId, count } of tallies) {
+    const rank = rankById.get(performanceId)
+    if (rank !== undefined) countsByRank.set(rank, (countsByRank.get(rank) ?? 0) + count)
+  }
+  return verdictRank(countsByRank)
+}
+
+function latestOf(tallies: readonly VerdictTally[]): Date | null {
+  return tallies.reduce<Date | null>(
+    (latest, { latestReportAt }) =>
+      latestReportAt && (!latest || latestReportAt > latest) ? latestReportAt : latest,
+    null,
+  )
+}
+
+function bestEmulatorOf(
+  tallies: readonly VerdictTally[],
+  rankById: ReadonlyMap<number, number>,
+  nameById: ReadonlyMap<string, string>,
+): BestEmulator | null {
+  const emulators: BestEmulator[] = []
+  for (const [id, own] of Map.groupBy(tallies, (tally) => tally.emulatorId)) {
+    const rank = rankOf(own, rankById)
+    const name = nameById.get(id)
+    if (rank === null || name === undefined) continue
+    emulators.push({ id, name, rank, reportCount: countReports(own) })
+  }
+  emulators.sort(
+    (a, b) =>
+      a.rank - b.rank || b.reportCount - a.reportCount || a.name.localeCompare(b.name, 'en'),
+  )
+  return emulators[0] ?? null
 }
 
 function summarize(
   gameId: string,
   tallies: readonly VerdictTally[],
   rankById: ReadonlyMap<number, number>,
+  emulatorNameById: ReadonlyMap<string, string>,
 ): ReportVerdict {
   const scope = SCOPE_PREFERENCE.find((candidate) =>
     tallies.some((tally) => tally.scope === candidate),
   )
   if (!scope) return noVerdict(gameId)
 
-  const countsByRank = new Map<number, number>()
-  let reportCount = 0
-  let latestReportAt: Date | null = null
-  for (const tally of tallies) {
-    if (tally.scope !== scope) continue
-    const rank = rankById.get(tally.performanceId)
-    if (rank !== undefined) countsByRank.set(rank, (countsByRank.get(rank) ?? 0) + tally.count)
-    reportCount += tally.count
-    if (tally.latestReportAt && (!latestReportAt || tally.latestReportAt > latestReportAt)) {
-      latestReportAt = tally.latestReportAt
-    }
+  const counted = tallies.filter((tally) => tally.scope === scope)
+  return {
+    gameId,
+    scope,
+    rank: rankOf(counted, rankById),
+    reportCount: countReports(counted),
+    latestReportAt: latestOf(counted),
+    bestEmulator: bestEmulatorOf(counted, rankById, emulatorNameById),
   }
-
-  return { gameId, scope, rank: verdictRank(countsByRank), reportCount, latestReportAt }
 }
 
 export function createReportVerdictService(prisma: PrismaRepositoryClient): ReportVerdictService {

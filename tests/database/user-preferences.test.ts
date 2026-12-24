@@ -63,7 +63,7 @@ describe('reading preferences', () => {
   })
 
   it('reports a missing user', async () => {
-    await expect(repository.get(crypto.randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(repository.get(crypto.randomUUID())).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 })
 
@@ -128,7 +128,7 @@ describe('updating preferences', () => {
 
   it('reports a missing user', async () => {
     await expect(repository.update(crypto.randomUUID(), { showNsfw: true })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
   })
 })
@@ -143,7 +143,7 @@ describe('device preferences', () => {
     expect(added.device.id).toBe(device.id)
     expect(added.device.brand.id).toBe(device.brandId)
     await expect(repository.addDevice(user.id, device.id)).rejects.toMatchObject({
-      code: 'CONFLICT',
+      kind: 'CONFLICT',
     })
     expect(await db.userDevicePreference.count({ where: { userId: user.id } })).toBe(1)
   })
@@ -153,11 +153,11 @@ describe('device preferences', () => {
     const device = await createDevice()
 
     await expect(repository.addDevice(crypto.randomUUID(), device.id)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
       message: 'User not found',
     })
     await expect(repository.addDevice(user.id, crypto.randomUUID())).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
       message: 'Device not found',
     })
   })
@@ -175,10 +175,10 @@ describe('device preferences', () => {
     const remaining = await db.userDevicePreference.findMany({ where: { userId: user.id } })
     expect(remaining.map((entry) => entry.deviceId)).toEqual([kept.id])
     await expect(repository.removeDevice(user.id, never.id)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
     await expect(repository.removeDevice(crypto.randomUUID(), kept.id)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
       message: 'User not found',
     })
   })
@@ -225,9 +225,9 @@ describe('device preferences', () => {
 
     await expect(
       repository.bulkUpdateDevices(user.id, [device.id, crypto.randomUUID()]),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'Device not found' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND', message: 'Device not found' })
     await expect(repository.bulkUpdateDevices(crypto.randomUUID(), [])).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
       message: 'User not found',
     })
 
@@ -269,9 +269,9 @@ describe('SoC preferences', () => {
 
     await expect(
       repository.bulkUpdateSocs(user.id, [soc.id, crypto.randomUUID()]),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'SoC not found' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND', message: 'SoC not found' })
     await expect(repository.bulkUpdateSocs(crypto.randomUUID(), [])).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
       message: 'User not found',
     })
 
@@ -281,47 +281,6 @@ describe('SoC preferences', () => {
 })
 
 describe('profile', () => {
-  it('counts the user content and the votes their reports received', async () => {
-    const author = await fixtures.createUser({ name: 'Author' })
-    const voter = await fixtures.createUser()
-    const game = await fixtures.createGame({ submittedBy: author.id })
-    const device = await fixtures.createDevice()
-    const cpu = await fixtures.createCpu()
-    const catalog = await fixtures.createReportCatalog()
-    const listing = await fixtures.createListing(
-      catalog,
-      { gameId: game.id, deviceId: device.id },
-      { authorId: author.id },
-    )
-    const pcListing = await fixtures.createPcListing(
-      catalog,
-      { gameId: game.id, cpuId: cpu.id },
-      { authorId: author.id },
-    )
-    await db.vote.create({ data: { userId: voter.id, listingId: listing.id, value: true } })
-    await db.pcListingVote.create({
-      data: { userId: voter.id, pcListingId: pcListing.id, value: false },
-    })
-    await db.comment.create({
-      data: { userId: author.id, listingId: listing.id, content: 'hello' },
-    })
-
-    const profile = await repository.getCurrentProfile(author.id)
-    const voterProfile = await repository.getCurrentProfile(voter.id)
-
-    expect(profile).toMatchObject({
-      id: author.id,
-      name: 'Author',
-      votesReceived: 2,
-      _count: { listings: 1, pcListings: 1, votes: 0, comments: 1, submittedGames: 1 },
-    })
-    expect(voterProfile).toMatchObject({
-      votesReceived: 0,
-      _count: { votes: 1 },
-    })
-    expect(await repository.getCurrentProfile(crypto.randomUUID())).toBeNull()
-  })
-
   it('updates the name and a sanitized bio, and leaves omitted fields', async () => {
     const user = await fixtures.createUser({ name: 'Before' })
 

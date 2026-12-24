@@ -1,47 +1,32 @@
 import { useCallback, useMemo } from 'react'
+import { type z } from 'zod'
 
-type FilterConfigItem<T> = {
-  parse: (raw: string) => T
-  serialize: (value: T) => string
-  defaultValue: T
-}
-
-type FilterConfig<T extends Record<string, unknown>> = {
-  [K in keyof T]: FilterConfigItem<T[K]>
-}
-
-export interface AdminTableFiltersApi {
+interface AdminTableFiltersApi {
   additionalParams: Record<string, string>
   setAdditionalParam: (key: string, value: string) => void
 }
 
-export function useAdminFilters<T extends Record<string, unknown>>(
+type WithFallbacks<TFilters> = z.ZodObject<{
+  [K in keyof TFilters]: z.ZodCatch<z.ZodType<TFilters[K]>>
+}>
+
+export function useAdminFilters<TFilters extends Record<string, string | null>>(
   table: AdminTableFiltersApi,
-  config: FilterConfig<T>,
+  schema: WithFallbacks<TFilters>,
 ) {
-  const filters = useMemo(() => {
-    const out = {} as T
-    const keys = Object.keys(config) as (keyof T)[]
-    for (const key of keys) {
-      const raw = table.additionalParams[key as string] ?? ''
-      out[key] = config[key].parse(raw) as T[typeof key]
-    }
-    return out
-  }, [table.additionalParams, config])
+  const { additionalParams, setAdditionalParam } = table
+  const filters = useMemo(() => schema.parse(additionalParams), [additionalParams, schema])
 
   const setFilter = useCallback(
-    <K extends keyof T>(key: K, value: T[K]) => {
-      const item = config[key]
-      table.setAdditionalParam(key as string, item.serialize(value))
+    <K extends keyof TFilters & string>(key: K, value: TFilters[K]) => {
+      setAdditionalParam(key, value ?? '')
     },
-    [table, config],
+    [setAdditionalParam],
   )
 
   const clearAll = useCallback(() => {
-    for (const key in config) {
-      table.setAdditionalParam(key, '')
-    }
-  }, [table, config])
+    for (const key of Object.keys(schema.shape)) setAdditionalParam(key, '')
+  }, [setAdditionalParam, schema])
 
   return { filters, setFilter, clearAll }
 }

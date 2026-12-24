@@ -7,6 +7,7 @@ import {
 } from '@/app/admin/components/processed-reports'
 import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import storageKeys from '@/data/storageKeys'
+import { ProcessedHandheldReportSortField } from '@/features/reports/approval/shared/report-review-query.schemas'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
@@ -16,11 +17,10 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { ApprovalStatus, Prisma } from '@orm'
 
 type ProcessedListing = RouterOutput['listings']['getProcessed']['listings'][number]
-type ProcessedListingSortField = NonNullable<RouterInput['listings']['getProcessed']['sortField']>
 
 const HANDHELD_HARDWARE_COLUMNS: ReportHardwareColumn<
   ProcessedListing,
-  ProcessedListingSortField
+  ProcessedHandheldReportSortField
 >[] = [
   {
     key: 'device',
@@ -48,7 +48,8 @@ const HANDHELD_REPORT_ACCESSORS: ProcessedReportAccessors<ProcessedListing> = {
 }
 
 function ProcessedListingsClientPage() {
-  const table = useAdminTable<ProcessedListingSortField>({
+  const table = useAdminTable({
+    sortFields: ProcessedHandheldReportSortField.options,
     defaultLimit: 20,
     defaultSortField: 'processedAt',
     defaultSortDirection: Prisma.SortOrder.desc,
@@ -76,7 +77,7 @@ function ProcessedListingsClientPage() {
     ])
   }
 
-  const overrideMutation = api.listings.overrideApprovalStatus.useMutation({
+  const overrideMutation = api.listings.overrideStatus.useMutation({
     onSuccess: async () => {
       toast.success('Handheld report status updated.')
       await invalidateAdminListingViews()
@@ -101,7 +102,7 @@ function ProcessedListingsClientPage() {
   const processedListings = processedListingsQuery.data?.listings ?? []
 
   return (
-    <ProcessedReportsAdminPage<ProcessedListing, ProcessedListingSortField>
+    <ProcessedReportsAdminPage<ProcessedListing, ProcessedHandheldReportSortField>
       title="Handheld Processed Reports"
       description="Review approved and rejected handheld compatibility reports. SUPER_ADMINs can override these decisions."
       reportLabel="Handheld Compatibility Report"
@@ -131,16 +132,16 @@ function ProcessedListingsClientPage() {
       onOverrideStatus={async (request) => {
         if (request.newStatus === ApprovalStatus.PENDING) {
           await resetToPendingMutation.mutateAsync({
-            listingId: request.report.id,
+            reportId: request.report.id,
           } satisfies RouterInput['listings']['resetToPending'])
           return
         }
 
         await overrideMutation.mutateAsync({
-          listingId: request.report.id,
+          reportId: request.report.id,
           newStatus: request.newStatus,
           overrideNotes: request.overrideNotes,
-        } satisfies RouterInput['listings']['overrideApprovalStatus'])
+        } satisfies RouterInput['listings']['overrideStatus'])
       }}
       isOverridePending={overrideMutation.isPending || resetToPendingMutation.isPending}
     />

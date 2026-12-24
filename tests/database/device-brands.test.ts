@@ -185,7 +185,7 @@ describe('creating and renaming brands', () => {
     await createBrand('duplicate')
 
     await expect(repository.create({ name: `${prefix}-DUPLICATE` })).rejects.toMatchObject({
-      code: 'CONFLICT',
+      kind: 'CONFLICT',
     })
     expect(await repository.existsByName(`${prefix}-DUPLICATE`)).toBe(true)
   })
@@ -206,11 +206,11 @@ describe('creating and renaming brands', () => {
     const brand = await createBrand('wants-taken')
 
     await expect(repository.update(brand.id, { name: `${prefix}-TAKEN` })).rejects.toMatchObject({
-      code: 'CONFLICT',
+      kind: 'CONFLICT',
     })
     await expect(
       repository.update(crypto.randomUUID(), { name: `${prefix}-ghost` }),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
     expect(await repository.existsByName(`${prefix}-TAKEN`, brand.id)).toBe(true)
     expect(await repository.existsByName(`${prefix}-wants-taken`, brand.id)).toBe(false)
   })
@@ -229,14 +229,14 @@ describe('deleting brands', () => {
     const brand = await createBrand('delete-used')
     await addDevice(brand.id)
 
-    await expect(repository.delete(brand.id)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    await expect(repository.delete(brand.id)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
 
     expect(await db.deviceBrand.findUnique({ where: { id: brand.id } })).not.toBeNull()
   })
 
   it('reports a missing brand', async () => {
     await expect(repository.delete(crypto.randomUUID())).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
   })
 })

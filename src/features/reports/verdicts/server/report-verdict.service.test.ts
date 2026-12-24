@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type z } from 'zod'
+import { GetReportVerdictsSchema } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import { prisma } from '@/server/db'
 import { invalidateReportVerdictsForGame, reportVerdictCache } from '@/server/utils/cache/instances'
 import { type VerdictTally } from './persistence/report-verdict.prisma'
 import { ReportVerdictRepository } from './report-verdict.repository'
 import { ReportVerdictService } from './report-verdict.service'
-import { GetReportVerdictsSchema } from '../shared/report-verdict.schemas'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 
@@ -21,14 +21,19 @@ const PERFECT = { id: 11, rank: 1 }
 const PLAYABLE = { id: 13, rank: 3 }
 const POOR = { id: 15, rank: 5 }
 
+const EDEN = { id: '00000000-0000-4000-c000-000000000001', name: 'Eden' }
+const CITRON = { id: '00000000-0000-4000-c000-000000000002', name: 'Citron' }
+const SUMI = { id: '00000000-0000-4000-c000-000000000003', name: 'Sumi' }
+
 function tally(
   gameId: string,
   scope: VerdictTally['scope'],
   performanceId: number,
   count: number,
   latest = '2026-12-01T00:00:00.000Z',
+  emulatorId = EDEN.id,
 ): VerdictTally {
-  return { gameId, scope, performanceId, count, latestReportAt: new Date(latest) }
+  return { gameId, scope, emulatorId, performanceId, count, latestReportAt: new Date(latest) }
 }
 
 function setup() {
@@ -37,6 +42,7 @@ function setup() {
   const pcTallies = vi.spyOn(repository, 'pcTallies').mockResolvedValue([])
   const deviceSoc = vi.spyOn(repository, 'deviceSoc').mockResolvedValue({ socId })
   vi.spyOn(repository, 'performanceRanks').mockResolvedValue([PERFECT, PLAYABLE, POOR])
+  vi.spyOn(repository, 'emulatorNames').mockResolvedValue([EDEN, CITRON, SUMI])
   return {
     service: new ReportVerdictService(repository),
     handheldTallies,
@@ -77,6 +83,7 @@ describe('ReportVerdictService', () => {
         rank: 1,
         reportCount: 1,
         latestReportAt: new Date('2026-11-01T00:00:00.000Z'),
+        bestEmulator: { ...EDEN, rank: 1, reportCount: 1 },
       },
       {
         gameId: gameB,
@@ -84,8 +91,16 @@ describe('ReportVerdictService', () => {
         rank: 3,
         reportCount: 3,
         latestReportAt: new Date('2026-10-05T00:00:00.000Z'),
+        bestEmulator: { ...EDEN, rank: 3, reportCount: 3 },
       },
-      { gameId: gameC, scope: null, rank: null, reportCount: 0, latestReportAt: null },
+      {
+        gameId: gameC,
+        scope: null,
+        rank: null,
+        reportCount: 0,
+        latestReportAt: null,
+        bestEmulator: null,
+      },
     ])
   })
 
@@ -99,6 +114,39 @@ describe('ReportVerdictService', () => {
     const [verdict] = (await service.verdicts(input({ gameIds: [gameA] }), false)).verdicts
 
     expect(verdict).toMatchObject({ scope: 'all', rank: 5, reportCount: 4 })
+  })
+
+  it('names the emulator with the best rank in the scope, then the one with more reports', async () => {
+    const { service, handheldTallies } = setup()
+    const on = (
+      gameId: string,
+      scope: VerdictTally['scope'],
+      emulator: { id: string },
+      performanceId: number,
+      count: number,
+    ) => tally(gameId, scope, performanceId, count, undefined, emulator.id)
+    handheldTallies.mockResolvedValue([
+      on(gameA, 'device', EDEN, POOR.id, 2),
+      on(gameA, 'device', CITRON, PERFECT.id, 1),
+      on(gameA, 'device', CITRON, POOR.id, 1),
+      on(gameA, 'device', SUMI, PLAYABLE.id, 1),
+      on(gameA, 'soc', EDEN, PERFECT.id, 9),
+      on(gameB, 'soc', SUMI, PLAYABLE.id, 1),
+      on(gameB, 'soc', EDEN, PLAYABLE.id, 2),
+      on(gameC, 'soc', SUMI, PERFECT.id, 1),
+      on(gameC, 'soc', CITRON, PERFECT.id, 1),
+    ])
+
+    const { verdicts } = await service.verdicts(
+      input({ gameIds: [gameA, gameB, gameC], deviceId }),
+      false,
+    )
+
+    expect(verdicts.map((verdict) => verdict.bestEmulator)).toEqual([
+      { ...SUMI, rank: 3, reportCount: 1 },
+      { ...EDEN, rank: 3, reportCount: 2 },
+      { ...CITRON, rank: 1, reportCount: 1 },
+    ])
   })
 
   it("prefers a given SoC over the device's own", async () => {

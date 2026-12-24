@@ -2,15 +2,13 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
+import { type ReportDeletion } from '@/features/reports/shared/report-deletion.schemas'
 import { createApiWrapper, createTestQueryClient } from '@/test/api'
+import { type RouterOutput } from '@/types/trpc'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, PcOs, Role } from '@orm'
-import {
-  type HandheldReport,
-  HandheldReportDetails,
-  type PcReport,
-  PcReportDetails,
-} from './ReportDetails'
+import { ApprovalStatus, PcOs, ReportDeletionReason, Role } from '@orm'
+import { HandheldReportDetails } from './HandheldReportDetails'
+import { PcReportDetails } from './PcReportDetails'
 import type { ReactNode } from 'react'
 
 const navigation = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn() }))
@@ -117,9 +115,13 @@ function baseReport(status: ApprovalStatus) {
   }
 }
 
-function handheld(status: ApprovalStatus): HandheldReport {
+function handheld(
+  status: ApprovalStatus,
+  deletion: ReportDeletion | null,
+): RouterOutput['listings']['byId'] {
   return {
     ...baseReport(status),
+    deletion,
     deviceId: 'Odin 2-id',
     author: { id: authorId, name: 'Report Author', profileImage: null, isBanned: false },
     device: {
@@ -130,9 +132,13 @@ function handheld(status: ApprovalStatus): HandheldReport {
   }
 }
 
-function pc(status: ApprovalStatus): PcReport {
+function pc(
+  status: ApprovalStatus,
+  deletion: ReportDeletion | null,
+): RouterOutput['pcListings']['byId'] {
   return {
     ...baseReport(status),
+    deletion,
     author: { id: authorId, name: 'Report Author', profileImage: null, isBanned: false },
     cpuId: 'Ryzen 7-id',
     cpu: part('Ryzen 7'),
@@ -149,28 +155,40 @@ const kinds = [
   {
     kind: 'Handheld',
     router: 'listings',
-    reportKey: 'listingId',
     listHref: '/listings',
+    muteKind: 'handheld',
     hardware: ['Brand Odin 2', 'Snapdragon 8 Gen 2'],
-    render: (status: ApprovalStatus) => <HandheldReportDetails report={handheld(status)} />,
+    page: <HandheldReportDetails reportId={reportId} />,
+    report: handheld,
   },
   {
     kind: 'PC',
     router: 'pcListings',
-    reportKey: 'pcListingId',
     listHref: '/pc-listings',
+    muteKind: 'pc',
     hardware: ['Brand Ryzen 7', 'Integrated Graphics', '32GB RAM', 'Fedora 41'],
-    render: (status: ApprovalStatus) => <PcReportDetails report={pc(status)} />,
+    page: <PcReportDetails reportId={reportId} />,
+    report: pc,
   },
 ]
 
 describe.each(kinds)('$kind report details', (kind) => {
   const vote = vi.fn<(input: unknown) => unknown>()
   const remove = vi.fn<(input: unknown) => unknown>()
+  const restore = vi.fn<(input: unknown) => unknown>()
+  const commentThread = vi.fn<(input: unknown) => unknown>()
+  const muteState = vi.fn<(input: unknown) => unknown>()
+  const setMute = vi.fn<(input: unknown) => unknown>()
 
   beforeEach(() => {
     vote.mockReset().mockReturnValue({ userVote: true })
     remove.mockReset().mockReturnValue({ id: 'deleted' })
+    restore.mockReset().mockReturnValue({ id: reportId })
+    commentThread
+      .mockReset()
+      .mockReturnValue({ comments: [], pinnedComment: null, total: 0, hasMore: false })
+    muteState.mockReset().mockReturnValue({ muted: false, canMute: true })
+    setMute.mockReset().mockReturnValue({ muted: true, canMute: true })
     navigation.push.mockReset()
   })
 
@@ -178,27 +196,25 @@ describe.each(kinds)('$kind report details', (kind) => {
     status: ApprovalStatus,
     viewer: { id: string; permissions: string[] },
     queryClient = createTestQueryClient(),
+    deletion: ReportDeletion | null = null,
   ) {
-    const commentsPath = kind.router === 'listings' ? 'getSortedComments' : 'getComments'
-    render(<ConfirmDialogProvider>{kind.render(status)}</ConfirmDialogProvider>, {
+    render(<ConfirmDialogProvider>{kind.page}</ConfirmDialogProvider>, {
       wrapper: createApiWrapper(
         {
           'users.me': () => ({ ...viewer, role: Role.USER }),
           [`${kind.router}.vote`]: vote,
           [`${kind.router}.delete`]: remove,
-          [`${kind.router}.byId`]: () => null,
+          [`${kind.router}.restore`]: restore,
+          [`${kind.router}.byId`]: () => kind.report(status, deletion),
           [`${kind.router}.canEdit`]: () => ({
             canEdit: false,
             grant: null,
             remainingMinutes: null,
           }),
-          [`${kind.router}.${commentsPath}`]: () => ({
-            comments: [],
-            pinnedComment: null,
-            total: 0,
-            hasMore: false,
-          }),
-          'listings.moderatorInfo': () => null,
+          [`${kind.router}.getComments`]: commentThread,
+          [`${kind.router}.moderatorInfo`]: () => null,
+          'reportMute.get': muteState,
+          'reportMute.set': setMute,
           'bookmarks.isBookmarked': () => false,
           'bookmarks.status': () => ({ bookmarked: false }),
           'verifiedDevelopers.isVerifiedDeveloper': () => false,
@@ -262,17 +278,79 @@ describe.each(kinds)('$kind report details', (kind) => {
     expect(await screen.findByRole('button', { name: 'Delete' })).toBeInTheDocument()
   })
 
+  it('shows staff a deleted report read-only, with a way to restore it', async () => {
+    const user = userEvent.setup()
+    show(
+      ApprovalStatus.APPROVED,
+      { id: 'moderator', permissions: [PERMISSIONS.DELETE_ANY_LISTING] },
+      undefined,
+      {
+        deletedAt: new Date('2026-12-20T10:00:00Z'),
+        reason: ReportDeletionReason.SPAM,
+        note: null,
+        deletedBy: null,
+        erasedAt: new Date('2027-03-20T10:00:00Z'),
+      },
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Restore' }))
+
+    await waitFor(() => expect(restore).toHaveBeenCalledWith({ id: reportId }))
+    expect(screen.getByText('Runs at full speed')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Erase' })).not.toBeInTheDocument()
+    expect(commentThread).not.toHaveBeenCalled()
+  })
+
   it('sends a vote for this report', async () => {
     const user = userEvent.setup()
     show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
 
     await user.click(await screen.findByRole('button', { name: 'Confirm' }))
 
+    await waitFor(() => expect(vote).toHaveBeenCalledWith({ reportId, value: true }))
+  })
+
+  it('shows the new mute state before the server answers and lets the viewer undo it', async () => {
+    const user = userEvent.setup()
+    const saved = Promise.withResolvers<{ muted: boolean; canMute: boolean }>()
+    setMute.mockReturnValueOnce(saved.promise).mockReturnValue({ muted: false, canMute: true })
+    show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
+
+    await user.click(await screen.findByRole('button', { name: 'Mute notifications' }))
+    expect(await screen.findByRole('button', { name: 'Unmute notifications' })).toBeDisabled()
+    expect(setMute).toHaveBeenLastCalledWith({ kind: kind.muteKind, reportId, muted: true })
+
+    saved.resolve({ muted: true, canMute: true })
+    const unmute = await screen.findByRole('button', { name: 'Unmute notifications' })
+    await waitFor(() => expect(unmute).toBeEnabled())
+    await user.click(unmute)
+
+    expect(await screen.findByRole('button', { name: 'Mute notifications' })).toBeInTheDocument()
+    expect(setMute).toHaveBeenLastCalledWith({ kind: kind.muteKind, reportId, muted: false })
+  })
+
+  it('goes back to the saved mute state when saving fails', async () => {
+    const user = userEvent.setup()
+    setMute.mockImplementation(() => {
+      throw new Error('offline')
+    })
+    show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
+
+    await user.click(await screen.findByRole('button', { name: 'Mute notifications' }))
+
     await waitFor(() =>
-      expect(vote).toHaveBeenCalledWith({
-        [kind.reportKey]: reportId,
-        value: true,
-      }),
+      expect(screen.getByRole('button', { name: 'Mute notifications' })).toBeEnabled(),
     )
+    expect(setMute).toHaveBeenCalledOnce()
+  })
+
+  it('does not offer muting to viewers who get no notifications about the report', async () => {
+    muteState.mockReturnValue({ muted: false, canMute: false })
+    show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
+
+    await waitFor(() => expect(muteState).toHaveBeenCalled())
+    await screen.findByText('Runs at full speed')
+    expect(screen.queryByRole('button', { name: /mute notifications/i })).not.toBeInTheDocument()
   })
 })

@@ -82,7 +82,7 @@ describe('getClientIdentifier', () => {
     expect(getClientIdentifier(req)).toBe('203.0.113.10')
   })
 
-  it('ignores forgeable cf-connecting-ip by default and uses x-forwarded-for (Vercel-safe)', async () => {
+  it('ignores forgeable cf-connecting-ip by default and uses x-forwarded-for', async () => {
     vi.stubEnv('TRUST_CF_CONNECTING_IP', '')
     const { getClientIdentifier } = await loadProxy()
 

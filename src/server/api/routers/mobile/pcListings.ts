@@ -18,14 +18,16 @@ import {
   VoteReportCommentSchema,
 } from '@/features/reports/comments/shared/report-comment.schemas'
 import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
-import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
-import { createGameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import {
   GetGameReportsPageSchema,
   PcGameReportsPageSchema,
 } from '@/features/reports/game-reports/shared/game-reports.schemas'
-import { createPcReportsService } from '@/features/reports/list/server/pc-reports.service'
+import { createOwnReportsService } from '@/features/reports/history/server/own-reports.service'
+import {
+  GetOwnReportsSchema,
+  OwnPcReportsPageSchema,
+} from '@/features/reports/history/shared/history.schemas'
 import {
   GetMobilePcReportsSchema,
   MobilePcReportCommentChangeSchema,
@@ -40,14 +42,20 @@ import {
   VotePcReportSchema,
 } from '@/features/reports/votes/shared/report-vote.schemas'
 import { CreatePcListingSchema, UpdatePcListingSchema } from '@/schemas/mobile'
-import { GetPcListingByIdSchema } from '@/schemas/pcListing'
 import {
   createMobileTRPCRouter,
   mobileCreateListingProcedure,
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
-import { pcReportComments, reportDetails, reportVotes } from '@/server/api/reports-composition'
+import {
+  mobileGameReports,
+  mobilePcReports,
+  pcReportComments,
+  reportDeletion,
+  reportDetails,
+  reportVotes,
+} from '@/server/api/reports-composition'
 
 export const mobilePcListingsRouter = createMobileTRPCRouter({
   /**
@@ -55,7 +63,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
    * Matches web visibility rules and returns materialized stats + userVote
    */
   byId: mobilePublicProcedure
-    .input(GetPcListingByIdSchema)
+    .input(ReportIdSchema)
     .output(PcReportDetailSchema)
     .query(({ ctx, input }) => reportDetails(ctx.prisma).pc(input.id, reportViewer(ctx.session))),
   /**
@@ -64,9 +72,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
   get: mobilePublicProcedure
     .input(GetMobilePcReportsSchema)
     .output(MobilePcReportsPageSchema)
-    .query(({ ctx, input }) =>
-      createPcReportsService(ctx.prisma).page(input, reportViewer(ctx.session)),
-    ),
+    .query(({ ctx, input }) => mobilePcReports(ctx.prisma).page(input, reportViewer(ctx.session))),
 
   /**
    * Get a page of a game's PC reports, newest first. Pass the returned nextCursor to read the next
@@ -76,8 +82,17 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     .input(GetGameReportsPageSchema)
     .output(PcGameReportsPageSchema)
     .query(({ ctx, input }) =>
-      createGameReportsService(ctx.prisma).pcPage(input, reportViewer(ctx.session)),
+      mobileGameReports(ctx.prisma).pcPage(input, reportViewer(ctx.session)),
     ),
+
+  /**
+   * Get a page of the signed-in user's own PC reports in every status, newest first. Pass the returned
+   * nextCursor to read the next page.
+   */
+  mine: mobileProtectedProcedure
+    .input(GetOwnReportsSchema)
+    .output(OwnPcReportsPageSchema)
+    .query(({ ctx, input }) => createOwnReportsService(ctx.prisma).pc(ctx.session.user.id, input)),
 
   /**
    * Vote on a PC report. Repeating the current vote removes it.
@@ -160,10 +175,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     .input(ReportIdSchema)
     .output(DeletedReportSchema)
     .mutation(({ ctx, input }) =>
-      createReportDeleteService(ctx.prisma).delete(
-        { reportType: 'pc', reportId: input.id },
-        ctx.session.user,
-      ),
+      reportDeletion(ctx.prisma).delete({ reportType: 'pc', reportId: input.id }, ctx.session.user),
     ),
 
   /**

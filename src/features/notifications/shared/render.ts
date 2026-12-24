@@ -1,5 +1,7 @@
+import { REPORT_DELETION_REASON_LABELS } from '@/data/report-deletion-reasons'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { formatEnumLabel, formatUserRole } from '@/utils/format'
-import { ApprovalStatus, NotificationType } from '@orm'
+import { ApprovalStatus, NotificationType, ReportDeletionReason } from '@orm'
 import {
   type NewReportTarget,
   notificationParamsSchema,
@@ -31,7 +33,7 @@ const FALLBACK: RenderedNotification = {
 }
 
 function reportTypeLabel(reportType: ReportSnapshot['reportType']): string {
-  return reportType === 'pc' ? 'PC Report' : 'Handheld Report'
+  return REPORT_KINDS[reportType].label
 }
 
 function reportLabel(report: ReportSnapshot): string {
@@ -43,7 +45,7 @@ function describeSetup(report: ReportSnapshot): string {
 }
 
 function reportUrl(report: ReportSnapshot, commentId: string | null = null): string {
-  const base = report.reportType === 'pc' ? `/pc-listings/${report.id}` : `/listings/${report.id}`
+  const base = reportHref(report.reportType, report.id)
   return commentId ? `${base}#comment-${commentId}` : base
 }
 
@@ -251,6 +253,18 @@ function renderParams(
       return {
         title: `Your ${label} was rejected`,
         message: `Your ${label} for ${describeSetup(params.report)} was rejected.${reason}`,
+        actionUrl: reportUrl(params.report),
+      }
+    }
+    case 'reportDeleted': {
+      const label = reportLabel(params.report)
+      const reason =
+        params.reason === ReportDeletionReason.AUTHOR_REQUEST
+          ? 'at your request'
+          : `by a moderator. Reason: ${REPORT_DELETION_REASON_LABELS[params.reason]}`
+      return {
+        title: `Your ${label} was deleted`,
+        message: `Your ${label} for ${describeSetup(params.report)} was deleted ${reason}.`,
         actionUrl: reportUrl(params.report),
       }
     }

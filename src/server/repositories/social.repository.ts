@@ -1,9 +1,10 @@
 import { ResourceError } from '@/lib/errors'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { excludeUserIds } from '@/server/utils/user-block-filters'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { TIME_CONSTANTS } from '@/utils/time'
 import { ApprovalStatus, Prisma, RelationshipStatus, RelationshipType, Role } from '@orm/client'
 import { BaseRepository } from './base.repository'
@@ -150,7 +151,7 @@ export class SocialRepository extends BaseRepository {
     if (hiddenUserIds.includes(userId)) throw ResourceError.social.userBlocked()
 
     const isOwner = ctx?.requestingUserId === userId
-    const isMod = hasRolePermission(ctx?.requestingUserRole, Role.MODERATOR)
+    const isMod = roleIncludesRole(ctx?.requestingUserRole, Role.MODERATOR)
 
     if (!isOwner && !isMod) {
       const user = await this.prisma.user.findUnique({
@@ -195,7 +196,7 @@ export class SocialRepository extends BaseRepository {
     if (hiddenUserIds.includes(userId)) throw ResourceError.social.userBlocked()
 
     const isOwner = ctx?.requestingUserId === userId
-    const isMod = hasRolePermission(ctx?.requestingUserRole, Role.MODERATOR)
+    const isMod = roleIncludesRole(ctx?.requestingUserRole, Role.MODERATOR)
 
     if (!isOwner && !isMod) {
       const user = await this.prisma.user.findUnique({
@@ -499,11 +500,13 @@ export class SocialRepository extends BaseRepository {
     const listingWhere = {
       ...(authorFilter ? { authorId: authorFilter } : {}),
       status: ApprovalStatus.APPROVED,
+      ...NOT_DELETED,
       ...activityFilter,
     }
     const pcListingWhere = {
       ...(pcAuthorFilter ? { authorId: pcAuthorFilter } : {}),
       status: ApprovalStatus.APPROVED,
+      ...NOT_DELETED,
       ...activityFilter,
     }
 

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { HUMAN_VERIFICATION_ACTION } from '@/features/human-verification/shared/constants'
 import { HumanVerificationProvider, useHumanVerification } from './HumanVerificationProvider'
-import { HUMAN_VERIFICATION_ACTION } from '../../shared/constants'
 
 interface ScriptProps {
   src: string

@@ -3,7 +3,7 @@
 import { Edit3 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui'
-import { type ReportEditAccess } from '../shared/report-edit.schemas'
+import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
 
 interface Props {
   accessQuery: { data: ReportEditAccess | undefined; isError: boolean }

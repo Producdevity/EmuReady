@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import { useReportTarget } from '@/app/listings/hooks/useReportTarget'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
 import { useLastEmulatorSettings } from '@/features/reports/last-settings/client/useLastEmulatorSettings'
 import { useReportFormAnalytics } from '@/hooks/useReportFormAnalytics'
@@ -11,9 +12,8 @@ import { type ReportType } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
-import { getCustomFieldFormValues } from '@/utils/custom-fields'
+import { getCustomFieldFormValues, hasAnswerPerField } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { REPORT_CREATE_COPY } from './report-create.copy'
 import { type CustomFieldAnswers } from './report-create.types'
 import { useConfigImport } from './useConfigImport'
 
@@ -35,7 +35,7 @@ interface Params {
   onFieldsChange: (fields: CustomFieldDefinitionWithOptions[]) => void
 }
 
-interface CreatedReport {
+export interface CreatedReport {
   id: string
   authorId: string | null
   emulatorId: string
@@ -50,7 +50,7 @@ export function useReportCreate(params: Params) {
   const analytics = useReportFormAnalytics(params.reportType)
   const customFields = useEmulatorCustomFields(params.emulatorId)
   const fields = customFields.fields
-  const copy = REPORT_CREATE_COPY[params.reportType]
+  const { label } = REPORT_KINDS[params.reportType]
 
   const target = useReportTarget({
     gameIdFromUrl: searchParams.get('gameId'),
@@ -97,9 +97,9 @@ export function useReportCreate(params: Params) {
     if (values) params.form.setAnswers(values, true)
   }
 
-  async function submit<TReport extends CreatedReport>(
+  async function submit(
     data: { gameId: string; customFieldValues?: CustomFieldAnswers },
-    create: (humanVerificationToken: string | undefined) => Promise<TReport>,
+    create: (humanVerificationToken: string | undefined) => Promise<CreatedReport>,
   ) {
     if (!currentUserQuery.data?.id) {
       analytics.trackSignedOut()
@@ -114,16 +114,14 @@ export function useReportCreate(params: Params) {
       analytics.trackCreate()
 
       await Promise.all([
-        params.reportType === 'pc'
-          ? utils.pcListings.get.invalidate()
-          : utils.listings.get.invalidate(),
+        (params.reportType === 'handheld' ? utils.listings : utils.pcListings).get.invalidate(),
         utils.games.byId.invalidate({ id: data.gameId }),
       ])
-      toast.success(`${copy.label} submitted for review.`)
-      router.push(copy.reportHref(report.id))
+      toast.success(`${label} submitted for review.`)
+      router.push(reportHref(params.reportType, report.id))
     } catch (error) {
       analytics.trackServerError()
-      toast.error(`Could not create the ${copy.label}: ${getErrorMessage(error)}`)
+      toast.error(`Could not create the ${label}: ${getErrorMessage(error)}`)
     }
   }
 
@@ -133,6 +131,7 @@ export function useReportCreate(params: Params) {
     analytics,
     target,
     customFields,
+    showCustomFields: fields.length > 0 && hasAnswerPerField(fields, params.answers),
     configImport,
     lastSettings: { available: lastSettings.available, apply: applyLastSettings },
     hasEmulator: params.emulatorId !== '',

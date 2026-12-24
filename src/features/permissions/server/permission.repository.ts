@@ -1,11 +1,16 @@
 import {
-  PrismaRepository,
+  PrismaWriteRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { type ResolvedPagination } from '@/server/utils/pagination'
 import { type PermissionActionType, type Prisma, type Role, type RolePermission } from '@orm/client'
 import {
+  translatePermissionWriteError,
+  type PermissionWriteContext,
+} from './persistence/permission.errors'
+import {
   PERMISSION_DETAIL_INCLUDE,
+  PERMISSION_KEY_SELECT,
   PERMISSION_LIST_INCLUDE,
   PERMISSION_MATRIX_ORDER_BY,
   PERMISSION_ROLE_COUNT_INCLUDE,
@@ -37,16 +42,24 @@ export interface PermissionActionEntry {
 
 export type RoleAssignment = Pick<RolePermission, 'role' | 'permissionId'>
 
-export interface RolePermissionReplacement {
+export interface RoleAssignmentChange {
   role: Role
-  permissionIds: string[]
+  addedIds: string[]
+  removedIds: string[]
   assignedBy: string
-  logEntry: PermissionActionEntry
 }
 
-export class PermissionRepository extends PrismaRepository {
+export class PermissionRepository extends PrismaWriteRepository<PermissionWriteContext> {
   constructor(prisma: PrismaRepositoryClient) {
     super(prisma)
+  }
+
+  protected translateWriteError(error: unknown, context: PermissionWriteContext): never {
+    return translatePermissionWriteError(error, context)
+  }
+
+  transaction<T>(operation: (repository: PermissionRepository) => Promise<T>): Promise<T> {
+    return this.inTransaction((tx) => operation(new PermissionRepository(tx)))
   }
 
   async list(query: PermissionListQuery) {
@@ -86,16 +99,24 @@ export class PermissionRepository extends PrismaRepository {
     })
   }
 
-  countByIds(ids: string[]) {
-    return this.prisma.permission.count({ where: { id: { in: ids } } })
+  findKeysByIds(ids: string[]) {
+    return this.prisma.permission.findMany({
+      where: { id: { in: ids } },
+      select: PERMISSION_KEY_SELECT,
+    })
   }
 
   create(data: Prisma.PermissionUncheckedCreateInput) {
-    return this.prisma.permission.create({ data })
+    return this.executeWrite(() => this.prisma.permission.create({ data }), {
+      action: 'create',
+      key: data.key,
+    })
   }
 
   update(id: string, data: Prisma.PermissionUncheckedUpdateInput) {
-    return this.prisma.permission.update({ where: { id }, data })
+    return this.executeWrite(() => this.prisma.permission.update({ where: { id }, data }), {
+      action: 'update',
+    })
   }
 
   async delete(id: string) {
@@ -140,29 +161,35 @@ export class PermissionRepository extends PrismaRepository {
   }
 
   createAssignment(assignment: RoleAssignment, assignedBy: string) {
-    return this.prisma.rolePermission.create({
-      data: { ...assignment, assignedBy },
-      include: ROLE_PERMISSION_WITH_PERMISSION_INCLUDE,
-    })
+    return this.executeWrite(
+      () =>
+        this.prisma.rolePermission.create({
+          data: { ...assignment, assignedBy },
+          include: ROLE_PERMISSION_WITH_PERMISSION_INCLUDE,
+        }),
+      { action: 'assign' },
+    )
   }
 
   async deleteAssignment(assignment: RoleAssignment) {
-    await this.prisma.rolePermission.delete({ where: { role_permissionId: assignment } })
+    await this.executeWrite(
+      () => this.prisma.rolePermission.delete({ where: { role_permissionId: assignment } }),
+      { action: 'remove' },
+    )
   }
 
-  replaceRoleAssignments(replacement: RolePermissionReplacement) {
-    const { role, permissionIds, assignedBy, logEntry } = replacement
-    return this.inTransaction(async (tx) => {
-      await tx.rolePermission.deleteMany({ where: { role } })
-
-      if (permissionIds.length > 0) {
-        await tx.rolePermission.createMany({
-          data: permissionIds.map((permissionId) => ({ role, permissionId, assignedBy })),
-        })
-      }
-
-      await tx.permissionActionLog.create({ data: logEntry })
+  async changeRoleAssignments(change: RoleAssignmentChange) {
+    const { role, addedIds, removedIds, assignedBy } = change
+    await this.prisma.rolePermission.deleteMany({
+      where: { role, permissionId: { in: removedIds } },
     })
+    await this.executeWrite(
+      () =>
+        this.prisma.rolePermission.createMany({
+          data: addedIds.map((permissionId) => ({ role, permissionId, assignedBy })),
+        }),
+      { action: 'assign' },
+    )
   }
 
   async recordAction(entry: PermissionActionEntry) {

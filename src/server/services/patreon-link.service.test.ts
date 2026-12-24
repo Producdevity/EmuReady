@@ -91,15 +91,19 @@ describe('Patreon account linking', () => {
   it('refuses a state signed for another user before contacting Patreon', async () => {
     await expect(
       service.complete(USER_ID, callbackInput('another-user'), HEADERS),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
     expect(mocks.exchangeCode).not.toHaveBeenCalled()
   })
 
-  it('does not grant access twice', async () => {
+  it('refreshes the linked account instead of granting access twice', async () => {
     mocks.hasActiveFromSource.mockResolvedValue(true)
 
     await expect(service.complete(USER_ID, callbackInput(), HEADERS)).resolves.toEqual({ ok: true })
     expect(mocks.grant).not.toHaveBeenCalled()
+    expect(mocks.upsertExternalAccount).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: USER_ID, provider: 'patreon', externalId: 'patron' }),
+    )
+    expect(mocks.recordProcessedWebhookEvent).not.toHaveBeenCalled()
   })
 
   it('does not grant access without a paid month', async () => {
@@ -115,7 +119,7 @@ describe('Patreon account linking', () => {
     mocks.exchangeCode.mockRejectedValue(new PatreonError(400, 'invalid_grant'))
 
     await expect(service.complete(USER_ID, callbackInput(), HEADERS)).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
     })
   })
 

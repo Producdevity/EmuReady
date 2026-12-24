@@ -5,25 +5,18 @@ import { Menu, X, Search } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, useCallback, useEffect } from 'react'
-import { LogoIcon, LoadingIcon } from '@/components/icons'
+import { LogoIcon } from '@/components/icons'
 import NotificationCenter from '@/components/notifications/NotificationCenter'
 import { ThemeToggle } from '@/components/ui'
 import useMounted from '@/hooks/useMounted'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
+import { AuthLoadingIndicator } from './AuthLoadingIndicator'
 import { navbarItems } from './data'
 import MobileSearchOverlay from './MobileSearchOverlay'
 import NavbarExpandableSearch from './NavbarExpandableSearch'
-
-function AuthLoadingIndicator() {
-  return (
-    <div className="flex items-center justify-center w-8 h-8">
-      <LoadingIcon />
-    </div>
-  )
-}
 
 function Navbar() {
   const { user, isLoaded } = useUser()
@@ -127,7 +120,7 @@ function Navbar() {
               <>
                 {user ? (
                   <div className="flex items-center space-x-3">
-                    {hasRolePermission(userRole, Role.DEVELOPER) && (
+                    {roleIncludesRole(userRole, Role.DEVELOPER) && (
                       <Link
                         href="/admin"
                         className="px-4 py-2.5 bg-gradient-to-r
@@ -253,7 +246,7 @@ function Navbar() {
                   >
                     Profile
                   </Link>
-                  {hasRolePermission(userRole, Role.AUTHOR) && (
+                  {roleIncludesRole(userRole, Role.AUTHOR) && (
                     <Link
                       href="/listings/new"
                       className="block px-4 py-3 rounded-xl font-semibold text-base bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg"
@@ -262,7 +255,7 @@ function Navbar() {
                       Create Compatibility Report
                     </Link>
                   )}
-                  {hasRolePermission(userRole, Role.DEVELOPER) && (
+                  {roleIncludesRole(userRole, Role.DEVELOPER) && (
                     <Link
                       href="/admin"
                       className="block px-4 py-3 rounded-xl font-semibold text-base bg-gradient-to-r from-orange-500 to-red-600 text-white shadow-lg"

@@ -293,7 +293,7 @@ describe('producers', () => {
         { id: listingReport.id, status: ReportStatus.DISMISSED },
         moderator.id,
       ),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
 
     // Events of one transaction share a timestamp, so they are compared as sets.
     expect((await eventsAbout(handheld.listing.id)).map((event) => event.type).sort()).toEqual(

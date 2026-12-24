@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AdminQuotaDialog } from '@/app/admin/api-access/components/AdminQuotaDialog'
+import CreateBanModal from '@/app/admin/user-bans/components/CreateBanModal'
+import EditVerifiedDeveloperModal from '@/app/admin/verified-developers/components/EditVerifiedDeveloperModal'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role, type User } from '@orm'
-import { AdminQuotaDialog } from '../api-access/components/AdminQuotaDialog'
-import CreateBanModal from '../user-bans/components/CreateBanModal'
-import EditVerifiedDeveloperModal from '../verified-developers/components/EditVerifiedDeveloperModal'
 
 const mocks = vi.hoisted(
   (): {

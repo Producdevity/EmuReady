@@ -5,6 +5,7 @@ import {
   type GetAllUsersSchema,
   type SearchUsersSchema,
 } from '@/features/users/shared/user.schemas'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { buildOrderBy } from '@/server/utils/pagination'
 import { buildSearchFilter, escapeLikePattern } from '@/server/utils/query-builders'
@@ -45,6 +46,7 @@ function visibleStatus(visibility: ActivityVisibility) {
 
 function votedReportWhere(visibility: ActivityVisibility) {
   return {
+    ...NOT_DELETED,
     ...(visibility.canViewBannedUsers ? {} : { NOT: { status: ApprovalStatus.REJECTED } }),
     game: adultGamesWhere(visibility.showNsfw),
   }
@@ -58,6 +60,7 @@ export function profileActivityWhere(
   const game = adultGamesWhere(visibility.showNsfw)
   const listings: Prisma.ListingWhereInput = {
     authorId: input.userId,
+    ...NOT_DELETED,
     status,
     game,
     deviceId: input.listingsDevice || undefined,
@@ -70,6 +73,7 @@ export function profileActivityWhere(
   }
   const pcListings: Prisma.PcListingWhereInput = {
     authorId: input.userId,
+    ...NOT_DELETED,
     status,
     game,
     OR: buildSearchFilter(input.pcListingsSearch, [
@@ -80,8 +84,10 @@ export function profileActivityWhere(
     ]),
   }
   const votedReport = votedReportWhere(visibility)
+  const countedVotes = visibility.canViewBannedUsers ? {} : { nullifiedAt: null }
   const votes: Prisma.VoteWhereInput = {
     userId: input.userId,
+    ...countedVotes,
     listing: andWhere<Prisma.ListingWhereInput>(
       votedReport,
       hiddenAuthorsWhere(visibility.hiddenUserIds),
@@ -94,6 +100,7 @@ export function profileActivityWhere(
   }
   const pcVotes: Prisma.PcListingVoteWhereInput = {
     userId: input.userId,
+    ...countedVotes,
     pcListing: andWhere<Prisma.PcListingWhereInput>(
       votedReport,
       hiddenAuthorsWhere(visibility.hiddenUserIds),

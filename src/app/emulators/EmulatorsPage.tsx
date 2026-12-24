@@ -3,7 +3,7 @@
 import { Search, Monitor, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useState, useMemo, type ChangeEvent, Suspense } from 'react'
+import { useState, useMemo, type ChangeEvent } from 'react'
 import { isEmpty } from 'remeda'
 import { EmulatorIcon } from '@/components/icons'
 import {
@@ -25,6 +25,7 @@ import EmulatorViewModal from './components/EmulatorViewModal'
 import type { SortDirection } from '@/types/api'
 
 type EmulatorSortField = 'name'
+
 type EmulatorData = RouterOutput['emulators']['get']['emulators'][number]
 
 const EMULATORS_COLUMNS: ColumnDefinition[] = [
@@ -34,7 +35,7 @@ const EMULATORS_COLUMNS: ColumnDefinition[] = [
   { key: 'actions', label: 'Actions', defaultVisible: true },
 ]
 
-function EmulatorsPage() {
+export function EmulatorsPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [search, setSearch] = useState('')
@@ -101,14 +102,13 @@ function EmulatorsPage() {
     router.replace(`/emulators${query ? `?${query}` : ''}`)
   }
 
-  const handleSort = (field: string) => {
-    const typedField = field as EmulatorSortField
-    if (sortField === typedField) {
+  const handleSort = (field: EmulatorSortField) => {
+    if (sortField === field) {
       setSortDirection(
         sortDirection === Prisma.SortOrder.asc ? Prisma.SortOrder.desc : Prisma.SortOrder.asc,
       )
     } else {
-      setSortField(typedField)
+      setSortField(field)
       setSortDirection(Prisma.SortOrder.asc)
     }
     setPage(1)
@@ -301,13 +301,3 @@ function EmulatorsPage() {
     </div>
   )
 }
-
-function EmulatorsPageWrapper() {
-  return (
-    <Suspense fallback={<LoadingSpinner text="Loading emulators..." />}>
-      <EmulatorsPage />
-    </Suspense>
-  )
-}
-
-export default EmulatorsPageWrapper

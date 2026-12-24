@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useEffect, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { CACHE_DURATIONS, POLLING_INTERVALS } from '@/data/constants'
+import { LegacyNotificationMetadataSchema } from '@/features/notifications/shared/notifications.schemas'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -125,12 +126,12 @@ function NotificationCenter(props: Props) {
 
     if (notification.actionUrl) return router.push(notification.actionUrl)
 
-    const metadata = notification.metadata as Record<string, unknown>
-    if (typeof metadata?.listingId === 'string') {
+    const metadata = LegacyNotificationMetadataSchema.parse(notification.metadata)
+    if (metadata.listingId !== undefined) {
       router.push(`/listings/${metadata.listingId}`)
-    } else if (typeof metadata?.gameId === 'string') {
+    } else if (metadata.gameId !== undefined) {
       router.push(`/games/${metadata.gameId}`)
-    } else if (typeof metadata?.userId === 'string') {
+    } else if (metadata.userId !== undefined) {
       router.push(`/users/${metadata.userId}`)
     } else {
       router.push('/notifications')

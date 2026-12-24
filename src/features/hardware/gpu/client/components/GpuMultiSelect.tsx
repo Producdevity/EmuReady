@@ -3,8 +3,8 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { type ComponentProps } from 'react'
 import { MultiSelect } from '@/components/ui/form/MultiSelect'
+import { toGpuOption, useGpuOptions } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
 import { api } from '@/lib/api'
-import { toGpuOption, useGpuOptions } from '../hooks/useGpuOptions'
 
 type Props = Omit<ComponentProps<typeof MultiSelect>, 'options' | 'selectedOptions'>
 

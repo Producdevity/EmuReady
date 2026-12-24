@@ -37,17 +37,14 @@ import {
   DisplayToggleButton,
   ImageRenderer,
   LoadingSpinner,
-  LocalizedDate,
   Pagination,
   RejectButton,
   SortableHeader,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
   useConfirmDialog,
   ViewButton,
   ViewUserButton,
 } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import {
   type ColumnDefinition,
@@ -65,6 +62,7 @@ import getImageUrl from '@/utils/getImageUrl'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { formatCountLabel } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
+import { SubmittedAt } from './SubmittedAt'
 import { type PendingReportsState } from './usePendingReportsState'
 
 type PendingReport = CompatibilityReportReviewSource & { id: string }
@@ -73,10 +71,7 @@ interface ServerMessage {
   message: string
 }
 
-const KIND_COPY: Record<ReportType, { label: string; noun: string; scope: 'handheld' | 'PC' }> = {
-  handheld: { label: 'Handheld Report', noun: 'handheld report', scope: 'handheld' },
-  pc: { label: 'PC Report', noun: 'PC report', scope: 'PC' },
-}
+const RISK_SCOPES: Record<ReportType, 'handheld' | 'PC'> = { handheld: 'handheld', pc: 'PC' }
 
 interface Props<TReport extends PendingReport, THardwareSortField extends string> {
   reportType: ReportType
@@ -127,25 +122,6 @@ function buildColumns<TReport>(
   ]
 }
 
-interface SubmittedAtProps {
-  date: Date
-}
-
-function SubmittedAt(props: SubmittedAtProps) {
-  return (
-    <Tooltip>
-      <TooltipTrigger>
-        <span className="cursor-help">
-          <LocalizedDate date={props.date} format="timeAgo" />
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>
-        <LocalizedDate date={props.date} format="dateTime" />
-      </TooltipContent>
-    </Tooltip>
-  )
-}
-
 function formatOptionalCountLabel(word: string, count: number | undefined): string {
   return count === undefined ? 'Loading...' : formatCountLabel(word, count)
 }
@@ -155,7 +131,7 @@ export function PendingReportsAdminPage<
   THardwareSortField extends string,
 >(props: Props<TReport, THardwareSortField>) {
   const router = useRouter()
-  const copy = KIND_COPY[props.reportType]
+  const copy = REPORT_KINDS[props.reportType]
   const table = props.state.table
   const columns = useMemo(() => buildColumns(props.hardwareColumns), [props.hardwareColumns])
   const columnVisibility = useColumnVisibility(columns, { storageKey: props.storageKey })
@@ -328,7 +304,7 @@ export function PendingReportsAdminPage<
 
       {props.state.canAutoReject && isRiskOnly && (
         <ReviewRiskAutoRejectPanel
-          reportLabel={copy.scope}
+          reportLabel={RISK_SCOPES[props.reportType]}
           eligibleCount={props.autoRejectPreview.eligibleCount}
           reviewRiskQueueCount={props.autoRejectPreview.reviewRiskQueueCount}
           isCountLoading={props.autoRejectPreview.isPending}

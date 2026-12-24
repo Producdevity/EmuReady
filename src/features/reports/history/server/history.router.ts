@@ -1,6 +1,9 @@
+import {
+  GetReportHistorySchema,
+  ReportHistoryOutputSchema,
+} from '@/features/reports/history/shared/history.schemas'
 import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc'
 import { ReportHistoryRepository } from './history.repository'
-import { GetReportHistorySchema, ReportHistoryOutputSchema } from '../shared/history.schemas'
 
 export const reportHistoryRouter = createTRPCRouter({
   get: protectedProcedure

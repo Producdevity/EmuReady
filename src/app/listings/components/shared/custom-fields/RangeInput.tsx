@@ -10,7 +10,6 @@ interface Props extends Pick<
   'ref' | 'id' | 'onBlur' | 'aria-required' | 'aria-invalid' | 'aria-describedby'
 > {
   label: string
-  /** `null` while no number is set. */
   value: number | null
   onChange: (value: number | null) => void
   min: number
@@ -19,7 +18,6 @@ interface Props extends Pick<
   unit: string
 }
 
-/** A number between two limits, set with a slider or typed. */
 export function RangeInput(props: Props) {
   const { label, value, onChange, onBlur, min, max, decimals, unit, ...inputProps } = props
 
@@ -102,7 +100,6 @@ export function RangeInput(props: Props) {
   )
 }
 
-/** Removes noise such as the last digit of 0.30000000000000004. */
 function removeFloatError(value: number) {
   return Number(value.toFixed(10))
 }

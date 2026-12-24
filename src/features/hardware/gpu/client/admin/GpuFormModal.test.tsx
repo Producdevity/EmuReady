@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GpuFormModal as GpuFormModalComponent } from './GpuFormModal'
-import type { GpuDetail } from '../../shared/gpu.types'
+import type { GpuDetail } from '@/features/hardware/gpu/shared/gpu.types'
 
 const apiMocks = vi.hoisted(() => ({
   createMutateAsync: vi.fn(),

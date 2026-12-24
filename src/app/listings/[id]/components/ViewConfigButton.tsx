@@ -19,7 +19,7 @@ interface Props {
   emulatorId: string
 }
 
-type ConfigFile = RouterOutput['listings']['getListingConfig']
+type ConfigFile = RouterOutput['listings']['getConfig']
 
 function ViewConfigButton(props: Props) {
   const [configData, setConfigData] = useState<ConfigFile | null>(null)
@@ -39,13 +39,11 @@ function ViewConfigButton(props: Props) {
   const isVerifiedDeveloper = verifiedDeveloperQuery.data === true
   const canViewConfig = isAdmin || (isDeveloper && isVerifiedDeveloper)
 
-  const onDemand = { enabled: false, staleTime: 0 }
-  const handheldConfigQuery = api.listings.getListingConfig.useQuery(
+  const router = props.reportType === 'handheld' ? api.listings : api.pcListings
+  const fetchConfigQuery = router.getConfig.useQuery(
     { id: props.reportId },
-    onDemand,
+    { enabled: false, staleTime: 0 },
   )
-  const pcConfigQuery = api.pcListings.getConfig.useQuery({ id: props.reportId }, onDemand)
-  const fetchConfigQuery = props.reportType === 'pc' ? pcConfigQuery : handheldConfigQuery
 
   if (!canViewConfig) return null
 

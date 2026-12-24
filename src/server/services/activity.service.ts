@@ -11,7 +11,9 @@ import {
 } from '@/features/reports/server/report-visibility.policy'
 import { type TimeRange } from '@/schemas/activity'
 import { type ListingType } from '@/schemas/common'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role, ReportStatus, ApprovalStatus, type PrismaClient, Prisma } from '@orm/client'
 
@@ -178,7 +180,10 @@ export class ActivityService {
     viewer: ReportViewer,
   ): Promise<ActivityTypes.RecentListing[]> {
     const scope = await reviewableReportScope(viewer, this.verifiedDevelopers)
-    const whereClause: ReportWhere = { createdAt: { gte: this.getDateRange(timeRange) } }
+    const whereClause: ReportWhere = {
+      createdAt: { gte: this.getDateRange(timeRange) },
+      ...NOT_DELETED,
+    }
 
     if (scope.kind === 'none') whereClause.status = ApprovalStatus.APPROVED
     if (scope.kind === 'emulators') whereClause.emulatorId = { in: scope.emulatorIds }
@@ -215,8 +220,8 @@ export class ActivityService {
         select: {
           id: true,
           game: { select: { id: true, title: true } },
-          cpu: { select: { modelName: true } },
-          gpu: { select: { modelName: true } },
+          cpu: { select: { modelName: true, brand: { select: { name: true } } } },
+          gpu: { select: { modelName: true, brand: { select: { name: true } } } },
           author: { select: { id: true, name: true } },
           status: true,
           createdAt: true,
@@ -246,8 +251,8 @@ export class ActivityService {
         gameTitle: listing.game.title,
         gameId: listing.game.id,
         deviceName: undefined,
-        cpuName: listing.cpu?.modelName,
-        gpuName: listing.gpu?.modelName,
+        cpuName: brandedName(listing.cpu),
+        gpuName: graphicsLabel(listing.gpu),
         authorName: listing.author?.name ?? null,
         authorId: listing.author?.id ?? null,
         status: listing.status,
@@ -269,6 +274,7 @@ export class ActivityService {
     const whereClause: Prisma.CommentWhereInput = {
       createdAt: { gte: this.getDateRange(timeRange) },
       deletedAt: null,
+      listing: NOT_DELETED,
     }
 
     if (!canSeeBannedAuthors(viewer)) {
@@ -283,7 +289,7 @@ export class ActivityService {
     }
 
     if (scope.kind === 'emulators') {
-      whereClause.listing = { emulatorId: { in: scope.emulatorIds } }
+      whereClause.listing = { ...NOT_DELETED, emulatorId: { in: scope.emulatorIds } }
     }
 
     const comments = await this.prisma.comment.findMany({
@@ -329,6 +335,7 @@ export class ActivityService {
     const [listingReports, pcListingReports] = await Promise.all([
       this.prisma.listingReport.findMany({
         where: {
+          listing: NOT_DELETED,
           createdAt: { gte: dateFrom },
           status: { not: ReportStatus.RESOLVED },
         },
@@ -340,6 +347,7 @@ export class ActivityService {
       }),
       this.prisma.pcListingReport.findMany({
         where: {
+          pcListing: NOT_DELETED,
           createdAt: { gte: dateFrom },
           status: { not: ReportStatus.RESOLVED },
         },
@@ -450,6 +458,7 @@ export class ActivityService {
     if (scope.kind === 'none') return []
 
     const where: ReportWhere = {
+      ...NOT_DELETED,
       status: ApprovalStatus.PENDING,
       ...(scope.kind === 'emulators' && { emulatorId: { in: scope.emulatorIds } }),
     }
@@ -497,14 +506,17 @@ export class ActivityService {
       pendingPcListings,
     ] = await Promise.all([
       this.prisma.user.count({ where: { createdAt: { gte: dateFrom } } }),
-      this.prisma.listing.count({ where: { createdAt: { gte: dateFrom } } }),
-      this.prisma.pcListing.count({ where: { createdAt: { gte: dateFrom } } }),
+      this.prisma.listing.count({ where: { createdAt: { gte: dateFrom }, ...NOT_DELETED } }),
+      this.prisma.pcListing.count({ where: { createdAt: { gte: dateFrom }, ...NOT_DELETED } }),
       this.prisma.listingReport.count({
-        where: { status: { in: [ReportStatus.PENDING, ReportStatus.UNDER_REVIEW] } },
+        where: {
+          status: { in: [ReportStatus.PENDING, ReportStatus.UNDER_REVIEW] },
+          listing: NOT_DELETED,
+        },
       }),
       this.prisma.game.count({ where: { status: ApprovalStatus.PENDING } }),
-      this.prisma.listing.count({ where: { status: ApprovalStatus.PENDING } }),
-      this.prisma.pcListing.count({ where: { status: ApprovalStatus.PENDING } }),
+      this.prisma.listing.count({ where: { status: ApprovalStatus.PENDING, ...NOT_DELETED } }),
+      this.prisma.pcListing.count({ where: { status: ApprovalStatus.PENDING, ...NOT_DELETED } }),
     ])
 
     const [previousUsers, previousListings, previousPcListings] = await Promise.all([
@@ -512,10 +524,10 @@ export class ActivityService {
         where: { createdAt: { gte: previousDateFrom, lt: previousDateTo } },
       }),
       this.prisma.listing.count({
-        where: { createdAt: { gte: previousDateFrom, lt: previousDateTo } },
+        where: { createdAt: { gte: previousDateFrom, lt: previousDateTo }, ...NOT_DELETED },
       }),
       this.prisma.pcListing.count({
-        where: { createdAt: { gte: previousDateFrom, lt: previousDateTo } },
+        where: { createdAt: { gte: previousDateFrom, lt: previousDateTo }, ...NOT_DELETED },
       }),
     ])
 

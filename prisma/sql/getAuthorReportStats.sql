@@ -11,6 +11,7 @@ FROM (
   FROM "Listing" l
   INNER JOIN "listing_reports" lr ON lr."listingId" = l.id
   WHERE l."authorId" = ANY($1)
+    AND l.deleted_at IS NULL
     AND lr.status IN ('PENDING', 'UNDER_REVIEW')
   GROUP BY l."authorId"
 
@@ -20,6 +21,7 @@ FROM (
   FROM "pc_listings" pc
   INNER JOIN "pc_listing_reports" pcr ON pcr."pcListingId" = pc.id
   WHERE pc."authorId" = ANY($1)
+    AND pc.deleted_at IS NULL
     AND pcr.status IN ('PENDING', 'UNDER_REVIEW')
   GROUP BY pc."authorId"
 ) combined

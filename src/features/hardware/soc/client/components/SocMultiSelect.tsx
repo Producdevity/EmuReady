@@ -3,8 +3,8 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { type ComponentProps } from 'react'
 import { MultiSelect } from '@/components/ui/form/MultiSelect'
+import { toSocOption, useSocOptions } from '@/features/hardware/soc/client/hooks/useSocOptions'
 import { api } from '@/lib/api'
-import { toSocOption, useSocOptions } from '../hooks/useSocOptions'
 
 type Props = Omit<ComponentProps<typeof MultiSelect>, 'options' | 'selectedOptions'>
 

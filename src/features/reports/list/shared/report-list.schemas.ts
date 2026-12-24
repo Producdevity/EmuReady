@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ReportDeletionSchema } from '@/features/reports/shared/report-deletion.schemas'
 import {
   PcHardwareSchema,
   ReportAuthorSchema,
@@ -59,8 +60,11 @@ const PcReportSummarySchema = z.object({
 export const HandheldReportDetailSchema = HandheldReportSummarySchema.extend(ReportDetailFields)
 export const PcReportDetailSchema = PcReportSummarySchema.extend(ReportDetailFields)
 
-export const HandheldReportReviewDetailSchema = HandheldReportDetailSchema.extend(ReviewRiskFields)
-export const PcReportReviewDetailSchema = PcReportDetailSchema.extend(ReviewRiskFields)
+const ReviewDetailFields = { ...ReviewRiskFields, deletion: ReportDeletionSchema.nullable() }
+
+export const HandheldReportReviewDetailSchema =
+  HandheldReportDetailSchema.extend(ReviewDetailFields)
+export const PcReportReviewDetailSchema = PcReportDetailSchema.extend(ReviewDetailFields)
 
 export const HandheldReportsPageSchema = z.object({
   listings: z.array(HandheldReportSummarySchema),
@@ -78,6 +82,12 @@ export const MobileHandheldReportsPageSchema = z.object({
   pagination: PaginationResultSchema,
 })
 
+/** `customFieldValues` is missing only when the request turned `includeCustomFieldValues` off. */
+export const MobileHandheldReportListSchema = z.object({
+  listings: z.array(HandheldReportDetailSchema.partial({ customFieldValues: true })),
+  pagination: PaginationResultSchema,
+})
+
 export const FeaturedHandheldReportsSchema = z.array(HandheldReportSummarySchema)
 
 export const CatalogStatisticsSchema = z.object({
@@ -87,5 +97,3 @@ export const CatalogStatisticsSchema = z.object({
   emulators: z.number().int().min(0),
   devices: z.number().int().min(0),
 })
-
-export const PcReportVerificationsSchema = z.array(ReportVerificationSchema)

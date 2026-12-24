@@ -1,9 +1,9 @@
-import { getAppErrorData } from '@/lib/trpc-client-errors'
 import {
   HUMAN_VERIFICATION_ACTION,
   HUMAN_VERIFICATION_ERROR_CODES,
   type HumanVerificationRequiredData,
-} from '../../shared/constants'
+} from '@/features/human-verification/shared/constants'
+import { getAppErrorData } from '@/lib/trpc-client-errors'
 
 export function getHumanVerificationRequest(error: unknown): HumanVerificationRequiredData | null {
   const payload = getAppErrorData(error)

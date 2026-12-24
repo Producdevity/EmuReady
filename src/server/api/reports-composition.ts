@@ -2,14 +2,20 @@ import { ApprovalTrustRepository } from '@/features/reports/approval/server/appr
 import { ApprovalTrustService } from '@/features/reports/approval/server/approval-trust.service'
 import { createReportCommentService } from '@/features/reports/comments/server/report-comment.service'
 import { createReportConfigService } from '@/features/reports/config/server/report-config.service'
+import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
 import { FlaggedAuthorRepository } from '@/features/reports/flag/server/flagged-author.repository'
 import { FlaggedAuthorService } from '@/features/reports/flag/server/flagged-author.service'
 import {
   createReportFlagService,
   type FlagRejection,
 } from '@/features/reports/flag/server/report-flag.service'
+import { GameReportFacetsRepository } from '@/features/reports/game-reports/server/game-report-facets.repository'
+import { GameReportListService } from '@/features/reports/game-reports/server/game-report-list.service'
+import { GameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
+import { PcReportsService } from '@/features/reports/list/server/pc-reports.service'
 import { createReportDetailService } from '@/features/reports/list/server/report-detail.service'
-import { createReportListService } from '@/features/reports/list/server/report-list.service'
+import { createReportMuteService } from '@/features/reports/mute/server/report-mute.service'
+import { createReportListService } from '@/features/reports/server/report-list.service'
 import { createReportVoteService } from '@/features/reports/votes/server/report-vote.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { type ListingType } from '@/schemas/common'
@@ -19,12 +25,28 @@ export function reportLists(prisma: PrismaClient) {
   return createReportListService(prisma, createUserBlockService(prisma))
 }
 
+export function gameReportLists(prisma: PrismaClient) {
+  return new GameReportListService(reportLists(prisma), new GameReportFacetsRepository(prisma))
+}
+
+export function mobileGameReports(prisma: PrismaClient) {
+  return new GameReportsService(reportLists(prisma))
+}
+
+export function mobilePcReports(prisma: PrismaClient) {
+  return new PcReportsService(reportLists(prisma))
+}
+
 export function reportDetails(prisma: PrismaClient) {
   return createReportDetailService(prisma, createUserBlockService(prisma))
 }
 
 export function reportConfigs(prisma: PrismaClient, reportType: ListingType) {
   return createReportConfigService(prisma, reportType, createUserBlockService(prisma))
+}
+
+export function reportMutes(prisma: PrismaClient, reportType: ListingType) {
+  return createReportMuteService(prisma, reportType, createUserBlockService(prisma))
 }
 
 export function reportVotes(prisma: PrismaClient, reportType: ListingType) {
@@ -39,12 +61,23 @@ export function pcReportComments(prisma: PrismaClient) {
   return createReportCommentService(prisma, 'pc', createUserBlockService(prisma))
 }
 
+export function reportComments(prisma: PrismaClient, reportType: ListingType) {
+  return reportType === 'handheld' ? handheldReportComments(prisma) : pcReportComments(prisma)
+}
+
 function reconcileRejectionTrust(tx: Prisma.TransactionClient, rejection: FlagRejection) {
   return new ApprovalTrustService(new ApprovalTrustRepository(tx)).reconcile({
     ...rejection,
     previousStatus: ApprovalStatus.APPROVED,
     newStatus: ApprovalStatus.REJECTED,
   })
+}
+
+export function reportDeletion(prisma: PrismaClient) {
+  return createReportDeleteService(
+    prisma,
+    (tx) => new ApprovalTrustService(new ApprovalTrustRepository(tx)),
+  )
 }
 
 export function reportFlags<Kind extends ListingType>(prisma: PrismaClient, reportType: Kind) {

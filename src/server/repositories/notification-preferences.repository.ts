@@ -1,6 +1,6 @@
 import { isInAppEnabledByDefault } from '@/features/notifications/shared/notification-types'
 import { BaseRepository } from './base.repository'
-import type { NotificationType, Prisma } from '@orm/client'
+import type { NotificationType, Prisma, PrismaClient } from '@orm/client'
 
 interface PreferenceChanges {
   inAppEnabled?: boolean
@@ -8,6 +8,10 @@ interface PreferenceChanges {
 }
 
 export class NotificationPreferencesRepository extends BaseRepository {
+  constructor(protected override readonly prisma: PrismaClient) {
+    super(prisma)
+  }
+
   static readonly selects = {
     default: {
       id: true,
@@ -45,28 +49,6 @@ export class NotificationPreferencesRepository extends BaseRepository {
     return this.handleDatabaseOperation(
       () => this.prisma.$transaction(types.map((type) => this.upsert(userId, type, preferences))),
       'NotificationPreference',
-    )
-  }
-
-  async getListingPreference(userId: string, listingId: string) {
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.listingNotificationPreference.findUnique({
-          where: { userId_listingId: { userId, listingId } },
-        }),
-      'ListingNotificationPreference',
-    )
-  }
-
-  async upsertListingPreference(userId: string, listingId: string, isEnabled: boolean) {
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.listingNotificationPreference.upsert({
-          where: { userId_listingId: { userId, listingId } },
-          update: { isEnabled },
-          create: { userId, listingId, isEnabled },
-        }),
-      'ListingNotificationPreference',
     )
   }
 

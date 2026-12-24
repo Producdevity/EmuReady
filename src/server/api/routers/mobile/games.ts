@@ -1,3 +1,8 @@
+import { createTitleMatchService } from '@/features/games/title-match/server/title-match.service'
+import {
+  MatchTitlesSchema,
+  TitleMatchesSchema,
+} from '@/features/games/title-match/shared/title-match.schemas'
 import { createReportVerdictService } from '@/features/reports/verdicts/server/report-verdict.service'
 import {
   GetReportVerdictsSchema,
@@ -104,6 +109,20 @@ export const mobileGamesRouter = createMobileTRPCRouter({
     .output(ReportVerdictsSchema)
     .query(({ ctx, input }) =>
       createReportVerdictService(ctx.prisma).verdicts(input, ctx.session?.user?.showNsfw === true),
+    ),
+
+  /**
+   * Games that may be behind each of many titles, such as the names of a user's files. The caller
+   * decides which one it is. Send it with POST.
+   */
+  matchTitles: mobilePublicProcedure
+    .input(MatchTitlesSchema)
+    .output(TitleMatchesSchema)
+    .query(({ ctx, input }) =>
+      createTitleMatchService(ctx.prisma).match(
+        input.entries,
+        ctx.session?.user?.showNsfw === true,
+      ),
     ),
 
   /**

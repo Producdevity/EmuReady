@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tgdbGamesCache, tgdbImagesCache, tgdbPlatformsCache } from '@/server/utils/cache'
-import { getGameImages, getPlatforms, searchGames } from './tgdb'
+import { getGameImages, getPlatforms, searchGameImages, searchGames } from './tgdb'
 import type {
   TGDBGamesByNameResponse,
   TGDBGamesImagesResponse,
@@ -92,5 +92,26 @@ describe('TGDB client', () => {
     const result = await getPlatforms()
 
     expect(result).toEqual({ data: response.data })
+  })
+
+  it('leaves out an image type it does not know', async () => {
+    respondWith({ ...apiMetadata, data: { count: 1, games: [{ id: 7, game_title: 'Zelda' }] } })
+    respondWith({
+      ...apiMetadata,
+      data: {
+        count: 2,
+        base_url: baseUrl,
+        images: {
+          '7': [
+            { id: 1, type: 'hologram', side: null, filename: 'hologram/7.jpg', resolution: null },
+            { id: 2, type: 'fanart', side: null, filename: 'fanart/7.jpg', resolution: null },
+          ],
+        },
+      },
+    })
+
+    const images = [...(await searchGameImages('zelda')).values()].flat()
+
+    expect(images.map((image) => image.type)).toEqual(['fanart'])
   })
 })

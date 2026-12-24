@@ -9,7 +9,8 @@ import {
 } from '@/schemas/pagination'
 import { SoCOptionSchema, SoCSchema } from '@/schemas/soc'
 
-const DeviceSortField = z.enum(['brand', 'modelName', 'soc', 'listings'])
+export const DeviceSortField = z.enum(['brand', 'modelName', 'soc', 'listings'])
+export type DeviceSortField = z.output<typeof DeviceSortField>
 
 export const GetDevicesSchema = z
   .object({

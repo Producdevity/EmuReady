@@ -4,6 +4,7 @@ import {
   reportStatusWhere,
   type ReportViewer,
 } from '@/features/reports/server/report-visibility.policy'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, type PcOs, type Prisma } from '@orm/client'
@@ -11,30 +12,32 @@ import { handheldReportSearchWhere, pcReportSearchWhere } from './report-search'
 
 interface ReportListFilters {
   gameId?: string
-  systemIds?: string[]
-  emulatorIds?: string[]
-  performanceIds?: number[]
-  search?: string
-  approvalStatus?: ApprovalStatus
+  gameIds?: readonly string[] | null
+  systemIds?: string[] | null
+  emulatorIds?: string[] | null
+  performanceIds?: number[] | null
+  search?: string | null
+  approvalStatus?: ApprovalStatus | null
   /** For lists that cannot show a report's status. Ignores `approvalStatus`. */
   approvedOrOwnPending?: boolean
-  myListings?: boolean
+  myListings?: boolean | null
   authorId?: string
   viewer: ReportViewer
   showNsfw?: boolean
 }
 
 export interface HandheldReportFilters extends ReportListFilters {
-  deviceIds?: string[]
-  socIds?: string[]
+  deviceIds?: string[] | null
+  socIds?: string[] | null
 }
 
 export interface PcReportFilters extends ReportListFilters {
-  cpuIds?: string[]
-  gpuIds?: string[]
-  osFilter?: PcOs[]
-  memoryMin?: number
-  memoryMax?: number
+  cpuIds?: string[] | null
+  gpuIds?: string[] | null
+  integratedGraphics?: boolean
+  osFilter?: PcOs[] | null
+  memoryMin?: number | null
+  memoryMax?: number | null
   /** Lists leave Windows games out; a game's own page shows all of its reports. */
   includeWindowsGames?: boolean
 }
@@ -45,8 +48,8 @@ const NOT_WINDOWS_SYSTEM = {
   OR: [{ key: null }, { key: { not: 'microsoft_windows' } }],
 } satisfies Prisma.SystemWhereInput
 
-function nonEmpty<T>(values: readonly T[] | undefined): values is T[] {
-  return values !== undefined && values.length > 0
+function nonEmpty<T, List extends readonly T[]>(values: List | null | undefined): values is List {
+  return Boolean(values?.length)
 }
 
 function authorScope(filters: ReportListFilters): string | undefined {
@@ -57,7 +60,9 @@ function authorScope(filters: ReportListFilters): string | undefined {
 function sharedConditions(filters: ReportListFilters, hiddenUserIds: readonly string[]) {
   const authorId = authorScope(filters)
   return [
+    NOT_DELETED,
     filters.gameId ? { gameId: filters.gameId } : undefined,
+    nonEmpty(filters.gameIds) ? { gameId: { in: [...filters.gameIds] } } : undefined,
     authorId ? { authorId } : undefined,
     nonEmpty(filters.emulatorIds) ? { emulatorId: { in: filters.emulatorIds } } : undefined,
     nonEmpty(filters.performanceIds)
@@ -98,6 +103,12 @@ export function handheldReportListWhere(
   }
 }
 
+function gpuWhere(filters: PcReportFilters): Prisma.PcListingWhereInput {
+  const listed = nonEmpty(filters.gpuIds) ? { gpuId: { in: filters.gpuIds } } : null
+  if (!filters.integratedGraphics) return listed ?? {}
+  return listed ? { OR: [{ gpuId: null }, listed] } : { gpuId: null }
+}
+
 export function pcReportListWhere(
   filters: PcReportFilters,
   hiddenUserIds: readonly string[] = [],
@@ -109,7 +120,7 @@ export function pcReportListWhere(
       ...(filters.includeWindowsGames ? {} : { system: NOT_WINDOWS_SYSTEM }),
     },
     ...(nonEmpty(filters.cpuIds) ? { cpuId: { in: filters.cpuIds } } : {}),
-    ...(nonEmpty(filters.gpuIds) ? { gpuId: { in: filters.gpuIds } } : {}),
+    ...gpuWhere(filters),
     ...(nonEmpty(filters.osFilter) ? { os: { in: filters.osFilter } } : {}),
     ...(filters.memoryMin || filters.memoryMax
       ? {

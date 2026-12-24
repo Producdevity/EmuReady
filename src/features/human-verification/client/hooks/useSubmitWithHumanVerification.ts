@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback } from 'react'
-import { useHumanVerification } from '../components/HumanVerificationProvider'
-import { getHumanVerificationRequest } from '../utils/getHumanVerificationRequest'
+import { useHumanVerification } from '@/features/human-verification/client/components/HumanVerificationProvider'
+import { getHumanVerificationRequest } from '@/features/human-verification/client/utils/getHumanVerificationRequest'
 
 export function useSubmitWithHumanVerification() {
   const requestVerification = useHumanVerification()

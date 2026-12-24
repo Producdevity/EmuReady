@@ -8,6 +8,7 @@ import {
   type SubmissionRiskSignal,
   type SubmissionRiskSignalType,
 } from '@/schemas/submissionRisk'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { ApprovalStatus, type PrismaClient } from '@orm/client'
 
 interface CustomFieldDefinitionForRisk {
@@ -105,12 +106,12 @@ async function batchGetAuthorCredibility(
     }),
     prisma.listing.groupBy({
       by: ['authorId'],
-      where: { authorId: { in: uniqueAuthorIds }, status: ApprovalStatus.APPROVED },
+      where: { authorId: { in: uniqueAuthorIds }, status: ApprovalStatus.APPROVED, ...NOT_DELETED },
       _count: true,
     }),
     prisma.pcListing.groupBy({
       by: ['authorId'],
-      where: { authorId: { in: uniqueAuthorIds }, status: ApprovalStatus.APPROVED },
+      where: { authorId: { in: uniqueAuthorIds }, status: ApprovalStatus.APPROVED, ...NOT_DELETED },
       _count: true,
     }),
   ])

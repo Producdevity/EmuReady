@@ -75,7 +75,6 @@ class SwitchGameRefreshService {
       })
     }, this.config.refreshIntervalMs)
 
-    // Allow process to exit if no other tasks are queued
     this.refreshTimer.unref?.()
   }
 
@@ -170,7 +169,6 @@ class SwitchGameRefreshService {
   }
 }
 
-// Refresh every 12 hours since the data updates weekly
 const isTest =
   process.env.NODE_ENV === 'test' ||
   process.env.CI === 'true' ||
@@ -178,7 +176,7 @@ const isTest =
   process.env.PLAYWRIGHT_TEST === 'true'
 
 export const switchGameRefreshService = new SwitchGameRefreshService({
-  refreshIntervalMs: ms.hours(12),
+  refreshIntervalMs: ms.hours(12), // The data updates weekly.
   autoRefreshEnabled: !isTest,
   refreshOnStartup: !isTest,
 })

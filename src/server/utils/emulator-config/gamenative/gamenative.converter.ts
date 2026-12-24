@@ -8,7 +8,7 @@ import { findContainerVariant } from '@/shared/emulator-config/gamenative/contai
 import { toGameNativeDriver } from '@/shared/emulator-config/gamenative/drivers'
 import { GAMENATIVE_FIELD_MAPPINGS } from '@/shared/emulator-config/gamenative/mapping'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
-import type { CustomFieldAnswer } from '../answers'
+import type { CustomFieldAnswer } from '@/server/utils/emulator-config/answers'
 
 /** GameNative reads an imported file differently from the settings of a launch request. */
 export type GameNativeConfigTarget = 'file' | 'launch'

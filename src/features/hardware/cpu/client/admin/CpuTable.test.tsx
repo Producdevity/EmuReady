@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { CpuTable } from './CpuTable'
-import type { CpuDetail } from '../../shared/cpu.types'
+import type { CpuDetail } from '@/features/hardware/cpu/shared/cpu.types'
 
 const cpu = {
   id: '00000000-0000-4000-a000-000000000001',

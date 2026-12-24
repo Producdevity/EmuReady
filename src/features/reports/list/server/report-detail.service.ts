@@ -1,5 +1,9 @@
+import { withDeletion } from '@/features/reports/server/report-deletion.mapper'
+import { type PresentableReport, presentReports } from '@/features/reports/server/report-view'
+import { ReportViewerStateRepository } from '@/features/reports/server/report-viewer-state.repository'
 import {
   reportDetailWhere,
+  reportReviewWhere,
   type ReportViewer,
 } from '@/features/reports/server/report-visibility.policy'
 import { attachReviewRiskProfileForViewer } from '@/features/reports/server/review-risk.service'
@@ -10,8 +14,6 @@ import { VerifiedDeveloperRepository } from '@/server/repositories/verified-deve
 import { type SubmissionForRisk } from '@/server/services/submission-risk.service'
 import { type PrismaClient } from '@orm/client'
 import { ReportDetailRepository } from './report-detail.repository'
-import { type PresentableReport, presentReports } from './report-view'
-import { ReportViewerStateRepository } from './report-viewer-state.repository'
 
 export class ReportDetailService {
   constructor(
@@ -31,19 +33,16 @@ export class ReportDetailService {
     return this.present('pc', record, viewer)
   }
 
-  async pcVerifications(id: string, viewer: ReportViewer) {
-    const report = await this.repository.pcVerifications(reportDetailWhere(id, viewer))
-    if (!report) return ResourceError.report('pc').notFound()
-    await this.blocks.assertReportVisible(viewer.id, report.authorId)
-    return report.developerVerifications
-  }
-
   async handheldForReview(id: string, viewer: ReportViewer) {
-    return this.withReviewRisk(await this.handheld(id, viewer), viewer)
+    const record = await this.repository.handheldForReview(reportReviewWhere(id, viewer))
+    const report = await this.present('handheld', record && withDeletion(record), viewer)
+    return this.withReviewRisk(report, viewer)
   }
 
   async pcForReview(id: string, viewer: ReportViewer) {
-    return this.withReviewRisk(await this.pc(id, viewer), viewer)
+    const record = await this.repository.pcForReview(reportReviewWhere(id, viewer))
+    const report = await this.present('pc', record && withDeletion(record), viewer)
+    return this.withReviewRisk(report, viewer)
   }
 
   private async present<Report extends PresentableReport>(

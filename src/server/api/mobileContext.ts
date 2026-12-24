@@ -8,9 +8,9 @@ import { AppError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { createApiAccessService } from '@/server/services/api-access.service'
 import { type Nullable } from '@/types/utils'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm/client'
+import { throwDomainErrorAsTRPCError, withTRPCErrors } from './trpc-errors'
 import type { ApiKeyWithUser } from '@/server/repositories/api-keys.repository'
 
 type User = {
@@ -139,9 +139,9 @@ async function resolveClerkSessionFromHeaders(headers: Headers): Promise<string 
   if (!token) return null
 
   try {
-    const secretKey = process.env.CLERK_SECRET_KEY!
+    const secretKey = process.env.CLERK_SECRET_KEY
 
-    if (process.env.NODE_ENV === 'production' && secretKey.startsWith('sk_test_')) {
+    if (process.env.NODE_ENV === 'production' && secretKey?.startsWith('sk_test_')) {
       console.warn('Warning: Using test secret key in production environment')
     }
 
@@ -179,11 +179,12 @@ async function createAuthenticatedContext(clerkUserId: string | null, headers: H
 }
 
 export async function createMobileTRPCFetchContext(opts: FetchCreateContextFnOptions) {
-  const headers = opts.req.headers
+  return withTRPCErrors(async () => {
+    const headers = opts.req.headers
+    const clerkUserId = await resolveClerkSessionFromHeaders(headers)
 
-  const clerkUserId = await resolveClerkSessionFromHeaders(headers)
-
-  return createAuthenticatedContext(clerkUserId, headers)
+    return createAuthenticatedContext(clerkUserId, headers)
+  })
 }
 
 const mt = initTRPC.context<typeof createMobileTRPCFetchContext>().create({
@@ -212,53 +213,49 @@ const mobileRateLimitMiddleware = mt.middleware(async ({ ctx, next }) => {
   return next()
 })
 
-export const mobilePublicProcedure = mt.procedure.use(mobileRateLimitMiddleware)
-
-export const mobileProtectedProcedure = mt.procedure
+export const mobilePublicProcedure = mt.procedure
+  .use(async ({ next }) => throwDomainErrorAsTRPCError(await next()))
   .use(mobileRateLimitMiddleware)
-  .use(({ ctx, next }) => {
-    if (!ctx.session?.user) AppError.unauthorized()
 
-    return next({
-      ctx: { session: { ...ctx.session, user: ctx.session.user } },
-    })
+export const mobileProtectedProcedure = mobilePublicProcedure.use(({ ctx, next }) => {
+  if (!ctx.session?.user) AppError.unauthorized()
+
+  return next({
+    ctx: { session: { ...ctx.session, user: ctx.session.user } },
   })
+})
 
-export const mobileAdminProcedure = mt.procedure
-  .use(mobileRateLimitMiddleware)
-  .use(({ ctx, next }) => {
-    if (!ctx.session?.user) {
-      AppError.unauthorized()
-    }
+export const mobileAdminProcedure = mobilePublicProcedure.use(({ ctx, next }) => {
+  if (!ctx.session?.user) {
+    AppError.unauthorized()
+  }
 
-    if (ctx.session.user.role !== Role.ADMIN && ctx.session.user.role !== Role.SUPER_ADMIN) {
-      AppError.insufficientRole(Role.ADMIN)
-    }
+  if (ctx.session.user.role !== Role.ADMIN && ctx.session.user.role !== Role.SUPER_ADMIN) {
+    AppError.insufficientRole(Role.ADMIN)
+  }
 
-    return next({
-      ctx: {
-        session: { ...ctx.session, user: ctx.session.user },
-      },
-    })
+  return next({
+    ctx: {
+      session: { ...ctx.session, user: ctx.session.user },
+    },
   })
+})
 
-export const mobileDeveloperProcedure = mt.procedure
-  .use(mobileRateLimitMiddleware)
-  .use(({ ctx, next }) => {
-    if (!ctx.session?.user) {
-      AppError.unauthorized()
-    }
+export const mobileDeveloperProcedure = mobilePublicProcedure.use(({ ctx, next }) => {
+  if (!ctx.session?.user) {
+    AppError.unauthorized()
+  }
 
-    if (!hasRolePermission(ctx.session.user.role, Role.DEVELOPER)) {
-      AppError.insufficientRole(Role.DEVELOPER)
-    }
+  if (!roleIncludesRole(ctx.session.user.role, Role.DEVELOPER)) {
+    AppError.insufficientRole(Role.DEVELOPER)
+  }
 
-    return next({
-      ctx: {
-        session: { ...ctx.session, user: ctx.session.user },
-      },
-    })
+  return next({
+    ctx: {
+      session: { ...ctx.session, user: ctx.session.user },
+    },
   })
+})
 
 function mobilePermissionProcedure(requiredPermission: string) {
   return mobileProtectedProcedure.use(({ ctx, next }) => {

@@ -20,6 +20,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { isIncludedIn } from 'remeda'
 import {
   Modal,
   Code,
@@ -40,8 +41,7 @@ import { cn } from '@/lib/utils'
 import { getRoleVariant } from '@/utils/badge-colors'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { canBanUser, hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { canBanUser, hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { type ReportStatus, Role } from '@orm'
 import UserActivityBookmarksFollowsTab from './UserActivityBookmarksFollowsTab'
 import UserActivityListingsTab from './UserActivityListingsTab'
@@ -52,8 +52,15 @@ import UserActivityVotesTab from './UserActivityVotesTab'
 import UserBanStatus from './UserBanStatus'
 import UserEntitlementsPanel from './UserEntitlementsPanel'
 
-export type ActivityTab =
-  'listings' | 'votes' | 'trustActions' | 'reports' | 'social' | 'bookmarksFollows'
+const ACTIVITY_TABS = [
+  'listings',
+  'votes',
+  'trustActions',
+  'reports',
+  'social',
+  'bookmarksFollows',
+] as const
+type ActivityTab = (typeof ACTIVITY_TABS)[number]
 
 const ITEMS_PER_PAGE = 10
 
@@ -61,14 +68,16 @@ interface Props {
   userId: string | null
   isOpen: boolean
   onClose: () => void
-  initialTab?: ActivityTab
+  initialTab?: string | null
 }
 
 function UserDetailsModal(props: Props) {
   const utils = api.useUtils()
   const router = useRouter()
 
-  const [activeTab, setActiveTab] = useState<ActivityTab>(props.initialTab ?? 'listings')
+  const [activeTab, setActiveTab] = useState<ActivityTab>(
+    isIncludedIn(props.initialTab, ACTIVITY_TABS) ? props.initialTab : 'listings',
+  )
 
   const [listingsPage, setListingsPage] = useState(1)
   const [listingsSearch, setListingsSearch] = useState('')
@@ -107,8 +116,8 @@ function UserDetailsModal(props: Props) {
   )
 
   const currentUserQuery = api.users.me.useQuery()
-  const isSuperAdmin = hasRolePermission(currentUserQuery.data?.role, Role.SUPER_ADMIN)
-  const isModerator = hasRolePermission(currentUserQuery.data?.role, Role.MODERATOR)
+  const isSuperAdmin = roleIncludesRole(currentUserQuery.data?.role, Role.SUPER_ADMIN)
+  const isModerator = roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR)
   const canBanTarget =
     isModerator &&
     userQuery.data?.role != null &&
@@ -456,7 +465,7 @@ function UserDetailsModal(props: Props) {
               <UnderlineTabBar
                 tabs={TABS}
                 activeTab={activeTab}
-                onTabChange={(id) => setActiveTab(id as ActivityTab)}
+                onTabChange={setActiveTab}
                 size="md"
               />
 
@@ -674,7 +683,7 @@ function UserDetailsModal(props: Props) {
                   Ban User
                 </Button>
               )}
-              {!canBanTarget && hasRolePermission(currentUserQuery.data?.role, Role.MODERATOR) && (
+              {!canBanTarget && roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR) && (
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   Cannot ban {userQuery.data.role} role or higher
                 </span>

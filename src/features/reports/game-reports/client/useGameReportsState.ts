@@ -1,14 +1,15 @@
 import { useCallback } from 'react'
 import { z } from 'zod'
-import { useUrlParams } from '@/hooks/useUrlParams'
-import { parseArrayParam, parseNumberArrayParam } from '@/utils/parse-params'
-import { PcOs } from '@orm'
 import {
   GameReportSortSchema,
+  GpuFilterIdsSchema,
   type GameReportSort,
   type GetGameHandheldReportsSchema,
   type GetGamePcReportsSchema,
-} from '../shared/game-report-list.schemas'
+} from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { useUrlParams } from '@/hooks/useUrlParams'
+import { parseArrayParam, parseNumberArrayParam } from '@/utils/parse-params'
+import { PcOs } from '@orm'
 
 export type GameReportType = 'handheld' | 'pc'
 
@@ -27,9 +28,9 @@ const FILTER_KEYS: GameReportFilterKey[] = [
 const ReportTypeParamSchema = z.enum(['handheld', 'pc']).nullable().catch(null)
 const SortParamSchema = GameReportSortSchema.catch('newest')
 const IdsParamSchema = z.array(z.uuid()).catch([])
+const GpuIdsParamSchema = GpuFilterIdsSchema.catch([])
 const OsParamSchema = z.array(z.enum(PcOs)).catch([])
 
-/** The report type, filters, sort and page of a game page, kept in the address so they can be shared. */
 export function useGameReportsState() {
   const { params, changeParams } = useUrlParams()
 
@@ -93,7 +94,7 @@ export function useGameReportsState() {
     sort: SortParamSchema.parse(params.get('sort')),
     deviceIds: IdsParamSchema.parse(parseArrayParam(params.get('deviceIds'))),
     cpuIds: IdsParamSchema.parse(parseArrayParam(params.get('cpuIds'))),
-    gpuIds: IdsParamSchema.parse(parseArrayParam(params.get('gpuIds'))),
+    gpuIds: GpuIdsParamSchema.parse(parseArrayParam(params.get('gpuIds'))),
     osList: OsParamSchema.parse(parseArrayParam(params.get('os'))),
     emulatorIds: IdsParamSchema.parse(parseArrayParam(params.get('emulatorIds'))),
     performanceIds: parseNumberArrayParam(params.get('performanceIds')),

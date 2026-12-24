@@ -11,7 +11,7 @@ import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import getImageUrl from '@/utils/getImageUrl'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 
 type ImageField = 'imageUrl' | 'boxartUrl' | 'bannerUrl'
@@ -44,7 +44,7 @@ export function GameEditModal(props: Props) {
   const [titleError, setTitleError] = useState<string>()
 
   const userQuery = api.users.me.useQuery(undefined, { enabled: !!user })
-  const isModerator = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
+  const isModerator = roleIncludesRole(userQuery.data?.role, Role.MODERATOR)
 
   const updateGame = api.games.update.useMutation({ onSuccess: handleSaved })
   const updateOwnPendingGame = api.games.updateOwnPendingGame.useMutation({

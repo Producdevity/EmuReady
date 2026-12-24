@@ -78,16 +78,6 @@ test.describe('Listing Form - Authenticated User', () => {
     await expect(page.getByRole('button', { name: /create compatibility report/i })).toBeVisible()
   })
 
-  test('should show validation errors on empty submit', async ({ page }) => {
-    const submitBtn = page.getByRole('button', { name: /create compatibility report/i })
-    await submitBtn.click()
-
-    const errorIndicator = page
-      .locator('.error, [role="alert"], .text-red-500, .text-destructive')
-      .first()
-    await expect(errorIndicator).toBeVisible()
-  })
-
   test('should show the selected game and change it', async ({ page }) => {
     await chooseOption(page, 'Game', 'Mario Kart 8 Deluxe')
     await expect(page.getByText('Mario Kart 8 Deluxe')).toBeVisible()

@@ -35,14 +35,14 @@ describe('Trust Boost Calculation', () => {
   })
 
   it('should calculate linear boost for positive trust scores', () => {
-    expect(calculateTrustBoost(10)).toBe(1) // 10 * 0.1 = 1
-    expect(calculateTrustBoost(25)).toBe(2.5) // 25 * 0.1 = 2.5
+    expect(calculateTrustBoost(10)).toBe(1)
+    expect(calculateTrustBoost(25)).toBe(2.5)
   })
 
   it('should cap boost at 5 points', () => {
-    expect(calculateTrustBoost(50)).toBe(5) // 50 * 0.1 = 5 (max)
-    expect(calculateTrustBoost(60)).toBe(5) // Would be 6, but capped
-    expect(calculateTrustBoost(100)).toBe(5) // Would be 10, but capped
+    expect(calculateTrustBoost(50)).toBe(5)
+    expect(calculateTrustBoost(60)).toBe(5)
+    expect(calculateTrustBoost(100)).toBe(5)
     expect(calculateTrustBoost(1000)).toBe(5)
   })
 })
@@ -219,7 +219,6 @@ describe('calculateListingScore', () => {
       const listingNoTrust = createMockListing(1, 0.95, false, 0, 10, 0)
       const listingHighTrust = createMockListing(1, 0.95, false, 0, 10, 100)
 
-      // Both should have same score since trust is ignored when votes exist
       expect(calculateListingScore(listingNoTrust)).toBe(calculateListingScore(listingHighTrust))
     })
   })
@@ -290,7 +289,7 @@ describe('Vote Weight Calculation', () => {
 
     expect(weight10).toBeGreaterThan(weight0)
     expect(weight100).toBeGreaterThan(weight10)
-    expect(weight100).toBeLessThan(weight10 * 10) // Logarithmic growth
+    expect(weight100).toBeLessThan(weight10 * 10)
   })
 
   it('should match expected logarithmic values', () => {
@@ -353,7 +352,6 @@ describe('Aggregate System Score', () => {
   })
 
   it('should return listing score for single listing', () => {
-    // Performance 85 * 0.5 + votes 85 * 0.3
     expect(aggregateSystemScore(createMockListings(1, 85, 10))).toBe(68)
   })
 
@@ -386,7 +384,6 @@ describe('Aggregate System Score', () => {
 
     const aggregated = aggregateSystemScore([highVoteListing, lowVoteListing])
 
-    // Should be closer to highVoteListing score due to higher weight
     const highScore = calculateListingScore(highVoteListing)
     const lowScore = calculateListingScore(lowVoteListing)
 
@@ -422,8 +419,8 @@ describe('Confidence Level Calculation', () => {
   })
 
   it('should require both thresholds for higher confidence', () => {
-    expect(calculateConfidenceLevel(10, 5)).toBe('medium') // Enough listings, not enough votes
-    expect(calculateConfidenceLevel(2, 30)).toBe('low') // Enough votes, not enough listings
+    expect(calculateConfidenceLevel(10, 5)).toBe('medium')
+    expect(calculateConfidenceLevel(2, 30)).toBe('low')
   })
 })
 
@@ -515,7 +512,7 @@ describe('Aggregate by Emulator', () => {
     const result = aggregateByEmulator(listings)
 
     expect(result).toHaveLength(2)
-    expect(result[0]?.emulatorId).toBe('emu-2') // Better emulator first
+    expect(result[0]?.emulatorId).toBe('emu-2')
     expect(result[1]?.emulatorId).toBe('emu-1')
   })
 
@@ -531,10 +528,10 @@ describe('Aggregate by Emulator', () => {
 
     const result = aggregateByEmulator(listings)
 
-    expect(result[0]?.avgPerformanceRank).toBeCloseTo(2.0, 1) // (1+2+3)/3
-    expect(result[0]?.avgSuccessRate).toBeCloseTo(0.8, 1) // (0.9+0.8+0.7)/3
-    expect(result[0]?.developerVerifiedCount).toBe(1) // One with explicit verification
-    expect(result[0]?.authoredByDeveloperCount).toBe(1) // One authored by verified dev
+    expect(result[0]?.avgPerformanceRank).toBeCloseTo(2.0, 1)
+    expect(result[0]?.avgSuccessRate).toBeCloseTo(0.8, 1)
+    expect(result[0]?.developerVerifiedCount).toBe(1)
+    expect(result[0]?.authoredByDeveloperCount).toBe(1)
   })
 })
 
@@ -612,14 +609,14 @@ describe('Aggregate by System', () => {
   it('should count unique games correctly', () => {
     const listings = [
       createListingWithSystem('system-1', 'game-1', 1),
-      createListingWithSystem('system-1', 'game-1', 2), // Same game
+      createListingWithSystem('system-1', 'game-1', 2),
       createListingWithSystem('system-1', 'game-2', 1),
     ]
 
     const result = aggregateBySystem(listings)
 
-    expect(result[0]?.uniqueGames.size).toBe(2) // Only 2 unique games
-    expect(result[0]?.listings).toHaveLength(3) // But 3 listings total
+    expect(result[0]?.uniqueGames.size).toBe(2)
+    expect(result[0]?.listings).toHaveLength(3)
   })
 
   it('should track last updated timestamp', () => {
@@ -638,14 +635,14 @@ describe('Aggregate by System', () => {
 
   it('should sort systems by compatibility score descending', () => {
     const listings = [
-      createListingWithSystem('system-1', 'game-1', 3), // Lower score
-      createListingWithSystem('system-2', 'game-2', 1), // Higher score
+      createListingWithSystem('system-1', 'game-1', 3),
+      createListingWithSystem('system-2', 'game-2', 1),
     ]
 
     const result = aggregateBySystem(listings)
 
     expect(result).toHaveLength(2)
-    expect(result[0]?.systemId).toBe('system-2') // Better system first
+    expect(result[0]?.systemId).toBe('system-2')
   })
 
   it('should include emulator breakdown', () => {

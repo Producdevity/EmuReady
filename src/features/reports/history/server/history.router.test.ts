@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ZodError } from 'zod'
+import { GetReportHistorySchema } from '@/features/reports/history/shared/history.schemas'
 import { prisma } from '@/server/db'
 import { ApprovalStatus, Role } from '@orm'
 import { reportHistoryRouter } from './history.router'
-import { GetReportHistorySchema } from '../shared/history.schemas'
 
 const database = vi.hoisted(() => ({
   listing: { findMany: vi.fn(), count: vi.fn() },
@@ -83,9 +83,9 @@ describe.each(['handheld', 'pc'] as const)('%s report history', (kind) => {
     const input = { kind, userId: reportId }
     const result = await caller().get(input)
     expect(queries().findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { authorId: userId } }),
+      expect.objectContaining({ where: { authorId: userId, deletedAt: null } }),
     )
-    expect(queries().count).toHaveBeenCalledWith({ where: { authorId: userId } })
+    expect(queries().count).toHaveBeenCalledWith({ where: { authorId: userId, deletedAt: null } })
     expect(result.items[0]).toMatchObject({
       title: 'Mario Kart World',
       systemName: 'Nintendo Switch 2',
@@ -101,6 +101,7 @@ describe.each(['handheld', 'pc'] as const)('%s report history', (kind) => {
       await caller().get({ kind, status, search: ' Mario ' })
       const where = {
         authorId: userId,
+        deletedAt: null,
         status,
         game: { title: { contains: 'Mario', mode: 'insensitive' } },
       }

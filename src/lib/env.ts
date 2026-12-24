@@ -1,4 +1,6 @@
-const APP_ENV_VALUES = ['local', 'test', 'preview', 'staging', 'production'] as const
+import { isIncludedIn } from 'remeda'
+
+const APP_ENV_VALUES = ['local', 'test', 'staging', 'production'] as const
 type AppEnv = (typeof APP_ENV_VALUES)[number]
 
 interface Env {
@@ -39,7 +41,7 @@ function resolveAppEnv(): AppEnv {
   if (process.env.NODE_ENV === 'test') return 'test'
 
   const appEnv = process.env.NEXT_PUBLIC_APP_ENV
-  if (APP_ENV_VALUES.includes(appEnv as AppEnv)) return appEnv as AppEnv
+  if (isIncludedIn(appEnv, APP_ENV_VALUES)) return appEnv
   if (process.env.NODE_ENV === 'development') return 'local'
   return 'local'
 }

@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { SignedInt32Schema } from '@/schemas/common'
 import {
   CustomFieldAttributesSchema,
   CustomFieldLabelSchema,
   CustomFieldNameSchema,
   validateCustomFieldAttributes,
-} from '../../shared/custom-field-attributes.schemas'
+} from '@/features/emulators/shared/custom-field-attributes.schemas'
+import { SignedInt32Schema } from '@/schemas/common'
 
 const categoryNameSchema = z.string().trim().min(1).max(100)
 

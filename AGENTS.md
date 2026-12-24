@@ -9,14 +9,14 @@ setup and pull requests for everyone.
 - Checks: `pnpm lint` (Oxlint, `oxlint.config.ts`), `pnpm types`, `pnpm test`, and
   `pnpm test:db` for database flows (local `emuready_test` only). Test kinds and locations are
   in CONTRIBUTING.md under Testing. `pnpm check` runs `oxlint --fix` and then types, so it
-  changes files. The pre-push hook runs lint, types and the unit tests the pushed commits affect.
-- Lint enforces the code rules it can, including import boundaries, schema placement, error
-  types, props access and persistence file names. Fix what it reports; disable comments are themselves a lint error.
+  changes files. The pre-push hook runs lint, types and the unit tests the pushed commits
+  affect. CI also runs `pnpm knip` (unused code).
+- Fix what lint reports; disable comments are themselves a lint error.
 - `pnpm types` runs `prisma generate --sql`, which needs `DATABASE_URL` (copy `.env.local` into
   a fresh worktree).
 - Branch from `staging` and target `staging`. Releases merge `staging` into `master`.
-- Do not run `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm run deploy`, migrations, seeds or
-  data scripts unless the user asks.
+- Do not run `pnpm dev`, `pnpm build`, `pnpm start`, migrations, seeds or data scripts unless
+  the user asks.
 - Never deploy, commit or push unless the user asks for that exact action. Fixing a PR,
   addressing review comments or checking CI does not imply permission to commit or push.
 
@@ -50,14 +50,14 @@ Code several modules of one domain use goes in the domain's own `shared/` (clien
 import the domain `server/` folder. Code that combines features (one service built from
 another feature's repository) goes in `src/server/api/*-composition.ts`.
 
-Lint enforces the import boundaries between features and layers. It cannot see server-only
-libraries: `shared/` must not import them either.
+Lint enforces the import boundaries between features and layers, and keeps server libraries out
+of `client/` and `shared/`. Add a new server-only dependency to `serverOnlyImports` in
+`oxlint.config.ts`.
 
 Server layers:
 
 - tRPC routers are transport adapters: auth context, validated input, a service or repository
-  call, response formatting. No business logic in routers, and no raw Prisma queries (lint
-  checks feature routers only; legacy routers under `src/server/api/routers` still have them).
+  call, response formatting. No business logic in routers, and no raw Prisma queries.
   `src/server/api/root.ts` only composes routers.
 - Feature procedures declare `.output(...)` with Zod schemas from the feature's
   `shared/*.schemas.ts` (or `src/schemas/*` for legacy code).
@@ -66,15 +66,14 @@ Server layers:
 - All database access goes through repository classes. Feature repositories extend
   `PrismaRepository` or `PrismaWriteRepository` from `src/server/persistence/prisma.repository.ts`.
 - Repositories expose use-case operations with named `select` contracts, not generic CRUD.
-  Selects, filters and orderings live in `server/persistence/<topic>.prisma.ts` (lint checks
-  the name; Prisma error mapping goes in `<topic>.errors.ts`). Derive record types from Prisma
-  `GetPayload` plus those selects.
+  Selects, filters and orderings live in `server/persistence/<topic>.prisma.ts`, Prisma
+  error mapping in `<topic>.errors.ts`. Derive record types from Prisma `GetPayload` plus those
+  selects.
 - Services depend on the concrete repository. Add repository interfaces only for real
   boundaries (several implementations, external providers).
 - Multi-step logic, external API calls and calculations belong in services.
 - Use policy functions for access rules shared across transports.
-- Use `AppError` and `ResourceError`, not raw `Error` or strings (lint checks feature server
-  code and `TRPCError` everywhere).
+- Use `AppError` and `ResourceError`, not raw `Error`, `TRPCError` or strings.
 - Use `protectedProcedure`, `adminProcedure` and `permissionProcedure(...)`, not ad hoc
   permission checks.
 
@@ -106,6 +105,7 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
 - Derive types from existing contracts (Prisma `GetPayload`, Zod `z.input`/`z.output`, tRPC
   `RouterInput`/`RouterOutput`, `ReturnType`, `typeof`) before writing a new interface.
 - Import enum values from `@orm`, in tests too.
+- In `src`, import with `@/`, or `./` within the same folder and its subfolders.
 - No unused exports or speculative helpers. Remove dead code when refactoring.
 
 ## Comments
@@ -117,7 +117,7 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
   code.
 - A comment that explains or excuses our own code (a workaround, an odd name, an
   inconsistency) means the code needs fixing. If it can't be fixed in this change, write
-  `TODO(#123): ...` with the issue that tracks it (lint checks the issue reference).
+  `TODO(#123): ...` with the issue that tracks it.
 - Entry points may state their arguments and environment variables. Licence headers are fine.
 
 ## React and UI

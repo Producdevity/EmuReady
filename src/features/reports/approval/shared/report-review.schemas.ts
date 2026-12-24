@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ReportDeletionSchema } from '@/features/reports/shared/report-deletion.schemas'
 import {
   PcHardwareSchema,
   ReportCustomFieldValueSchema,
@@ -74,13 +75,15 @@ export const ProcessedPcReportsPageSchema = z.object({
   pagination: PaginationResultSchema,
 })
 
+const AdminListFields = { ...ReviewListFields, deletion: ReportDeletionSchema.nullable() }
+
 export const AdminHandheldReportsPageSchema = z.object({
-  listings: z.array(z.object({ ...ReviewListFields, ...HandheldHardwareFields })),
+  listings: z.array(z.object({ ...AdminListFields, ...HandheldHardwareFields })),
   pagination: PaginationResultSchema,
 })
 
 export const AdminPcReportsPageSchema = z.object({
-  pcListings: z.array(z.object({ ...ReviewListFields, ...PcHardwareFields })),
+  pcListings: z.array(z.object({ ...AdminListFields, ...PcHardwareFields })),
   pagination: PaginationResultSchema,
 })
 

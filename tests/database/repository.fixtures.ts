@@ -182,6 +182,9 @@ export function createRepositoryFixtures(name: string) {
     await db.gpu.deleteMany({ where: { brand: { name: { startsWith: prefix } } } })
     await db.soC.deleteMany({ where: { name: { startsWith: prefix } } })
     await db.deviceBrand.deleteMany({ where: { name: { startsWith: prefix } } })
+    await db.customFieldDefinition.deleteMany({
+      where: { emulator: { name: { startsWith: prefix } } },
+    })
     await db.emulator.deleteMany({ where: { name: { startsWith: prefix } } })
     await db.performanceScale.deleteMany({ where: { label: { startsWith: prefix } } })
     await db.user.deleteMany({ where: { id: { in: userIds } } })

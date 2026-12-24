@@ -23,7 +23,6 @@ export function FormValidationSummary<TFieldValues extends FieldValues = FieldVa
 
   if (!hasErrors) return null
 
-  // Collect all error messages
   type ErrorEntry = { path: string[]; message: string }
 
   function formatFieldKey(key: string): string {
@@ -45,14 +44,11 @@ export function FormValidationSummary<TFieldValues extends FieldValues = FieldVa
     if (typeof node !== 'object') return []
 
     const entries: ErrorEntry[] = []
-    const errorNode = node as Record<string, unknown>
-
-    const message = errorNode.message
-    if (typeof message === 'string' && message.length > 0) {
-      entries.push({ path, message })
+    if ('message' in node && typeof node.message === 'string' && node.message.length > 0) {
+      entries.push({ path, message: node.message })
     }
 
-    Object.entries(errorNode).forEach(([key, value]) => {
+    Object.entries(node).forEach(([key, value]: [string, unknown]) => {
       if (key === 'message' || key === 'type' || key === 'ref' || key === 'types') return
       entries.push(...collectErrorEntries(value, [...path, key]))
     })

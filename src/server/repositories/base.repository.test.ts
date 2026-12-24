@@ -1,6 +1,6 @@
-import { TRPCError } from '@trpc/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getSerializableAppError } from '@/lib/app-error-cause'
+import { DomainError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
@@ -56,7 +56,7 @@ describe('BaseRepository', () => {
       await repository.execute(() => Promise.reject(providerError))
       throw new Error('Expected the database operation to fail')
     } catch (error) {
-      if (!(error instanceof TRPCError) || !error.cause) throw error
+      if (!(error instanceof DomainError) || !error.cause) throw error
       expect(error.message).toBe('Database error during test operation')
       expect(error.cause.cause).toBe(providerError)
       expect(getSerializableAppError(error.cause)).toBeNull()
@@ -78,7 +78,7 @@ describe('BaseRepository', () => {
       await repository.execute(() => Promise.reject(providerError))
       throw new Error('Expected the database operation to fail')
     } catch (error) {
-      if (!(error instanceof TRPCError) || !error.cause) throw error
+      if (!(error instanceof DomainError) || !error.cause) throw error
       expect(error.message).toBe('Database error during test operation')
       expect(error.cause.cause).toBe(providerError)
       expect(getSerializableAppError(error.cause)).toBeNull()

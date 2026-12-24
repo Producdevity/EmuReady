@@ -6,12 +6,13 @@ import {
 } from '@/app/admin/components/pending-reports'
 import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import { POLLING_INTERVALS } from '@/data/constants'
+import { reportHref } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 
-type PendingPcReport = RouterOutput['pcListings']['pending']['pcListings'][number]
+type PendingPcReport = RouterOutput['pcListings']['getPending']['pcListings'][number]
 
 const PC_COLUMNS: ReportHardwareColumn<PendingPcReport, 'cpu' | 'gpu'>[] = [
   {
@@ -31,9 +32,9 @@ const PC_COLUMNS: ReportHardwareColumn<PendingPcReport, 'cpu' | 'gpu'>[] = [
 ]
 
 function PcListingApprovalsClientPage() {
-  const state = usePendingReportsState<'cpu' | 'gpu'>()
+  const state = usePendingReportsState(['cpu', 'gpu'])
   const utils = api.useUtils()
-  const pendingQuery = api.pcListings.pending.useQuery(state.queueInput)
+  const pendingQuery = api.pcListings.getPending.useQuery(state.queueInput)
   const statsQuery = api.pcListings.stats.useQuery(undefined, {
     refetchInterval: POLLING_INTERVALS.SHORT,
   })
@@ -52,7 +53,7 @@ function PcListingApprovalsClientPage() {
       state={state}
       storageKey={storageKeys.columnVisibility.adminPcListingApprovals}
       hardwareColumns={PC_COLUMNS}
-      reportHref={(reportId) => `/pc-listings/${reportId}`}
+      reportHref={(reportId) => reportHref('pc', reportId)}
       queue={{
         reports: pendingQuery.data?.pcListings ?? [],
         pagination: pendingQuery.data?.pagination,
@@ -69,16 +70,16 @@ function PcListingApprovalsClientPage() {
         isPending: previewQuery.isPending,
         isError: previewQuery.isError,
       }}
-      approve={(pcListingId) => approve.mutateAsync({ pcListingId })}
-      reject={(pcListingId, notes) => reject.mutateAsync({ pcListingId, notes })}
-      bulkApprove={(pcListingIds) => bulkApprove.mutateAsync({ pcListingIds })}
-      bulkReject={(pcListingIds, notes) => bulkReject.mutateAsync({ pcListingIds, notes })}
+      approve={(reportId) => approve.mutateAsync({ reportId })}
+      reject={(reportId, notes) => reject.mutateAsync({ reportId, notes })}
+      bulkApprove={(reportIds) => bulkApprove.mutateAsync({ reportIds })}
+      bulkReject={(reportIds, notes) => bulkReject.mutateAsync({ reportIds, notes })}
       autoReject={() => autoReject.mutateAsync()}
       isDeciding={approve.isPending || reject.isPending}
       isAutoRejecting={autoReject.isPending}
       refresh={() =>
         Promise.all([
-          utils.pcListings.pending.invalidate(),
+          utils.pcListings.getPending.invalidate(),
           utils.pcListings.getProcessed.invalidate(),
           utils.pcListings.get.invalidate(),
           utils.pcListings.stats.invalidate(),

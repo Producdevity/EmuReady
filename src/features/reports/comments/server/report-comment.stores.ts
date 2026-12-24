@@ -1,5 +1,6 @@
 import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { buildShadowBanFilter } from '@/server/utils/query-builders'
 import { type Role } from '@orm/client'
 import { withoutDeletedText } from './comment-visibility'
@@ -46,7 +47,7 @@ export class HandheldCommentStore extends ReportCommentStore<HandheldComment> {
 
   async comment(commentId: string) {
     const comment = await this.prisma.comment.findUnique({
-      where: { id: commentId },
+      where: { id: commentId, listing: NOT_DELETED },
       select: { ...STORED_COMMENT_FIELDS, listingId: true },
     })
     return comment && { ...comment, reportId: comment.listingId }
@@ -177,7 +178,7 @@ export class PcCommentStore extends ReportCommentStore<PcComment> {
 
   async comment(commentId: string) {
     const comment = await this.prisma.pcListingComment.findUnique({
-      where: { id: commentId },
+      where: { id: commentId, pcListing: NOT_DELETED },
       select: { ...STORED_COMMENT_FIELDS, pcListingId: true },
     })
     return comment && { ...comment, reportId: comment.pcListingId }

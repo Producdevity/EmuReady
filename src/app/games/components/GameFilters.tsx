@@ -11,7 +11,7 @@ import {
 } from '@/components/ui'
 import { api } from '@/lib/api'
 import { type GameListingFilterValue } from '@/schemas/game'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 
 interface Props {
@@ -26,7 +26,7 @@ interface Props {
 
 function GameFilters(props: Props) {
   const userQuery = api.users.me.useQuery()
-  const isModerator = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
+  const isModerator = roleIncludesRole(userQuery.data?.role, Role.MODERATOR)
 
   const listingFilterOptions: SegmentedControlOption<GameListingFilterValue>[] = [
     { value: 'all', label: 'All', icon: <List className="w-4 h-4" /> },

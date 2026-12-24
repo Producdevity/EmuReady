@@ -1,13 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createGameReportListService } from '@/features/reports/game-reports/server/game-report-list.service'
 import {
   GetGameHandheldReportsSchema,
   GetGamePcReportsSchema,
 } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { updateReportVoteCounts } from '@/features/reports/votes/server/vote-counts'
 import { canUserAutoApprove } from '@/lib/trust/service'
-import { reportDetails as createReportDetails } from '@/server/api/reports-composition'
+import {
+  gameReportLists,
+  reportDetails as createReportDetails,
+} from '@/server/api/reports-composition'
 import { createAccountDeletionRepository } from '@/server/api/users-composition'
 import { createPrismaClient } from '@/server/prisma-client'
 import { ActivityService } from '@/server/services/activity.service'
@@ -19,7 +21,7 @@ const db = createPrismaClient()
 const accounts = createAccountDeletionRepository(db)
 const reportDetails = createReportDetails(db)
 const signedOut = { id: null, role: null, permissions: null }
-const gameReports = createGameReportListService(db)
+const gameReports = gameReportLists(db)
 const anonymousViewer = { ...signedOut, showNsfw: false }
 
 async function gameReportIds(gameId: string) {
@@ -358,10 +360,10 @@ describe('account deletion against PostgreSQL', () => {
       downvoteCount: 0,
     })
     await expect(reportDetails.handheld(report.id, signedOut)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
     await expect(reportDetails.pc(pcReport.id, signedOut)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
     const reportsOnGamePage = await gameReportIds(fixtures.game.id)
     expect(reportsOnGamePage.handheld).not.toContain(report.id)

@@ -16,16 +16,17 @@ import { FormValidationSummary } from '@/app/listings/components/shared'
 import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
 import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
 import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { toGameOption, useGameOptions } from '@/features/games/client/hooks/useGameOptions'
 import {
   toDeviceOption,
   useDeviceOptions,
 } from '@/features/hardware/device/client/hooks/useDeviceOptions'
+import { UpdateHandheldReportAdminSchema } from '@/features/reports/approval/shared/report-admin-edit.schemas'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
-import { UpdateListingAdminSchema } from '@/schemas/listing'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 
@@ -39,7 +40,7 @@ const FIELD_LABELS: Record<string, string> = {
   notes: 'Notes',
 }
 
-type Values = z.infer<typeof UpdateListingAdminSchema>
+type Values = z.infer<typeof UpdateHandheldReportAdminSchema>
 
 interface Props {
   listing: RouterOutput['listings']['getForEdit']
@@ -53,23 +54,23 @@ function ListingEditForm(props: Props) {
   const deviceOptions = useDeviceOptions()
   const emulatorOptions = useEmulatorOptions()
 
-  const updateMutation = api.listings.updateListingAdmin.useMutation({
+  const updateMutation = api.listings.updateAdmin.useMutation({
     onSuccess: async () => {
-      toast.success('Handheld Report updated')
+      toast.success(`${REPORT_KINDS.handheld.label} updated`)
       await Promise.all([
-        utils.listings.getAllListings.invalidate(),
+        utils.listings.getAll.invalidate(),
         utils.listings.getForEdit.invalidate({ id: props.listing.id }),
       ])
       router.push(LIST_HREF)
     },
     onError: (error) => {
       logger.error('Failed to update handheld report:', error)
-      toast.error(`Failed to update the Handheld Report: ${getErrorMessage(error)}`)
+      toast.error(`Failed to update the ${REPORT_KINDS.handheld.label}: ${getErrorMessage(error)}`)
     },
   })
 
   const form = useForm<Values>({
-    resolver: reportFormResolver(UpdateListingAdminSchema),
+    resolver: reportFormResolver(UpdateHandheldReportAdminSchema),
     defaultValues: {
       id: props.listing.id,
       gameId: props.listing.gameId,
@@ -92,6 +93,7 @@ function ListingEditForm(props: Props) {
 
   const emulatorId = useWatch({ control: form.control, name: 'emulatorId' })
   const { fields: customFields } = useEmulatorCustomFields(emulatorId)
+  const answers = useWatch({ control: form.control, name: 'customFieldValues' })
   const { getValues, setValue } = form
 
   useEffect(() => {
@@ -151,8 +153,10 @@ function ListingEditForm(props: Props) {
 
       <AdminCustomFieldsSection
         fields={customFields}
+        answers={answers}
         control={form.control}
-        errors={form.formState.errors}
+        answerName={(index) => `customFieldValues.${index}.value` as const}
+        answerError={(index) => form.formState.errors.customFieldValues?.[index]?.value?.message}
       />
 
       <FormValidationSummary

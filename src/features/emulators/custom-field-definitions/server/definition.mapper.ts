@@ -1,8 +1,11 @@
+import {
+  type CustomFieldInput,
+  type CustomFieldOutput,
+} from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
+import { parseStoredDefault } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { parseCustomFieldOptions } from '@/utils/custom-fields'
 import { CustomFieldType, Prisma } from '@orm'
 import { type CustomFieldRecord } from './persistence/definition.prisma'
-import { parseStoredDefault } from '../../shared/custom-field-attributes.schemas'
-import { type CustomFieldInput, type CustomFieldOutput } from '../shared/definition.schemas'
 
 export function toCustomField(field: CustomFieldRecord): CustomFieldOutput {
   return {

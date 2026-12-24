@@ -2,6 +2,7 @@ import {
   reportAuthorVisibilityWhere,
   type ReportViewer,
 } from '@/features/reports/server/report-visibility.policy'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { ApprovalStatus, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
@@ -16,6 +17,7 @@ function compatibilityWhere(
 ): Prisma.ListingWhereInput {
   return {
     ...hardware,
+    ...NOT_DELETED,
     status: ApprovalStatus.APPROVED,
     ...(filter.systemIds?.length ? { game: { systemId: { in: filter.systemIds } } } : {}),
     ...reportAuthorVisibilityWhere(filter.viewer),

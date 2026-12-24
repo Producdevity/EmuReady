@@ -4,11 +4,6 @@ import { ApprovalStatus, Prisma } from '@orm/client'
 
 const SEO_GAME_SELECT = { title: true, imageUrl: true, isErotic: true } as const
 
-const BRANDED_HARDWARE_SELECT = {
-  modelName: true,
-  brand: { select: { name: true } },
-} as const
-
 export const SEO_GAME_RECORD_SELECT = {
   id: true,
   ...SEO_GAME_SELECT,
@@ -30,15 +25,15 @@ const SEO_REPORT_SELECT = {
 export const SEO_HANDHELD_REPORT_SELECT = {
   ...SEO_REPORT_SELECT,
   deviceId: true,
-  device: { select: BRANDED_HARDWARE_SELECT },
+  device: { select: { modelName: true, brand: { select: { name: true } } } },
 } satisfies Prisma.ListingSelect
 
 export const SEO_PC_REPORT_SELECT = {
   ...SEO_REPORT_SELECT,
   cpuId: true,
   gpuId: true,
-  cpu: { select: BRANDED_HARDWARE_SELECT },
-  gpu: { select: BRANDED_HARDWARE_SELECT },
+  cpu: { select: { modelName: true } },
+  gpu: { select: { modelName: true } },
 } satisfies Prisma.PcListingSelect
 
 export const SEO_USER_SELECT = {

@@ -7,6 +7,7 @@ import { Badge, Button, LoadingSpinner, useConfirmDialog } from '@/components/ui
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
+import { ProviderIcon } from './ProviderIcon'
 import SettingsSection from './SettingsSection'
 
 function AccountSettings() {
@@ -223,21 +224,6 @@ function AccountSettings() {
       </SettingsSection>
     </div>
   )
-}
-
-function ProviderIcon(props: { provider: string }) {
-  switch (props.provider.toLowerCase()) {
-    case 'google':
-      return <span className="text-sm font-bold text-blue-500">G</span>
-    case 'github':
-      return <span className="text-sm font-bold text-gray-900 dark:text-white">GH</span>
-    case 'apple':
-      return <span className="text-sm font-bold text-gray-900 dark:text-white">A</span>
-    case 'discord':
-      return <span className="text-sm font-bold text-indigo-500">D</span>
-    default:
-      return <Globe className="w-4 h-4 text-gray-500" />
-  }
 }
 
 export default AccountSettings

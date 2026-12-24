@@ -1,7 +1,5 @@
 'use client'
 
-import { Suspense } from 'react'
-import { LoadingSpinner } from '@/components/ui'
 import { PAGINATION } from '@/data/constants'
 import storageKeys from '@/data/storageKeys'
 import BookmarkButton from '@/features/bookmarks/client/components/BookmarkButton'
@@ -14,15 +12,13 @@ import {
   ReportListPage,
   useReportListState,
 } from '@/features/reports/list/client'
+import { HANDHELD_REPORT_SORT_FIELDS } from '@/features/reports/list/shared/report-list-query.schemas'
 import { api } from '@/lib/api'
-import { GetListingsSchema } from '@/schemas/listing'
 import { type RouterOutput } from '@/types/trpc'
 import { ApprovalStatus } from '@orm'
 import { useHandheldHardwareFilters } from './hooks/useHandheldHardwareFilters'
 
 type HandheldReport = RouterOutput['listings']['get']['listings'][number]
-
-const SORT_FIELDS = GetListingsSchema.shape.sortField.unwrap().unwrap().options
 
 const HARDWARE_COLUMNS: ReportListColumn<HandheldReport>[] = [
   {
@@ -34,11 +30,11 @@ const HARDWARE_COLUMNS: ReportListColumn<HandheldReport>[] = [
   },
 ]
 
-function ListingsPage() {
+export function ListingsPage() {
   const state = useReportListState({
     storageKey: storageKeys.pagination.listingsPageSize,
-    maxLimit: PAGINATION.PUBLIC_MAX_LIMIT_LISTINGS,
-    sortFields: SORT_FIELDS,
+    maxLimit: PAGINATION.PUBLIC_MAX_LIMIT,
+    sortFields: HANDHELD_REPORT_SORT_FIELDS,
   })
   const hardware = useHandheldHardwareFilters(state)
 
@@ -60,7 +56,7 @@ function ListingsPage() {
   )
   const reports = reportsQuery.data?.listings
   const bookmarks = useBulkBookmarkStatuses(
-    'listing',
+    'handheld',
     (reports ?? [])
       .filter((report) => report.status === ApprovalStatus.APPROVED)
       .map((report) => report.id),
@@ -80,19 +76,11 @@ function ListingsPage() {
       hardwareFilters={hardware.filters}
       renderBookmark={(report) => (
         <BookmarkButton
-          type="listing"
-          listingId={report.id}
+          reportType="handheld"
+          reportId={report.id}
           status={getBookmarkStatus(bookmarks, report.id)}
         />
       )}
     />
-  )
-}
-
-export default function Page() {
-  return (
-    <Suspense fallback={<LoadingSpinner size="lg" />}>
-      <ListingsPage />
-    </Suspense>
   )
 }

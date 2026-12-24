@@ -1,9 +1,9 @@
+import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
 import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { type PrismaClient, Role } from '@orm/client'
-import { type ReportEditAccess } from '../shared/report-edit.schemas'
 import { type ReportEditRecord } from './persistence/report-edit.prisma'
 import { EDIT_WINDOW_MINUTES, getReportEditAccess, type EditActor } from './report-edit.policy'
 import {
@@ -15,12 +15,12 @@ import {
 export class ReportEditService {
   constructor(private readonly repository: ReportEditRepository) {}
 
-  async handheldAccess(id: string, actor: EditActor) {
-    return this.access('handheld', await this.repository.findHandheld(id), actor)
-  }
-
-  async pcAccess(id: string, actor: EditActor) {
-    return this.access('pc', await this.repository.findPc(id), actor)
+  async access(reportType: ListingType, id: string, actor: EditActor): Promise<ReportEditAccess> {
+    const report =
+      reportType === 'handheld'
+        ? await this.repository.findHandheld(id)
+        : await this.repository.findPc(id)
+    return report ? getReportEditAccess(report, actor) : ResourceError.report(reportType).notFound()
   }
 
   async handheldEditForm(id: string, actor: EditActor) {
@@ -65,14 +65,6 @@ export class ReportEditService {
       return ResourceError.report(reportType).canOnlyEditOwn()
     }
     return report
-  }
-
-  private access(
-    reportType: ListingType,
-    report: ReportEditRecord | null,
-    actor: EditActor,
-  ): ReportEditAccess {
-    return report ? getReportEditAccess(report, actor) : ResourceError.report(reportType).notFound()
   }
 
   private async assertCanSave(

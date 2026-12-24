@@ -7,6 +7,7 @@ import {
 } from '@/app/admin/components/processed-reports'
 import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import storageKeys from '@/data/storageKeys'
+import { ProcessedPcReportSortField } from '@/features/reports/approval/shared/report-review-query.schemas'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
@@ -17,11 +18,8 @@ import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { ApprovalStatus, Prisma } from '@orm'
 
 type ProcessedPcListing = RouterOutput['pcListings']['getProcessed']['pcListings'][number]
-type ProcessedPcListingSortField = NonNullable<
-  RouterInput['pcListings']['getProcessed']['sortField']
->
 
-const PC_HARDWARE_COLUMNS: ReportHardwareColumn<ProcessedPcListing, ProcessedPcListingSortField>[] =
+const PC_HARDWARE_COLUMNS: ReportHardwareColumn<ProcessedPcListing, ProcessedPcReportSortField>[] =
   [
     {
       key: 'cpu',
@@ -56,7 +54,8 @@ const PC_REPORT_ACCESSORS: ProcessedReportAccessors<ProcessedPcListing> = {
 }
 
 function PcProcessedListingsClientPage() {
-  const table = useAdminTable<ProcessedPcListingSortField>({
+  const table = useAdminTable({
+    sortFields: ProcessedPcReportSortField.options,
     defaultLimit: 20,
     defaultSortField: 'processedAt',
     defaultSortDirection: Prisma.SortOrder.desc,
@@ -78,7 +77,7 @@ function PcProcessedListingsClientPage() {
   const invalidateAdminPcListingViews = async () => {
     await Promise.all([
       utils.pcListings.getProcessed.invalidate(),
-      utils.pcListings.pending.invalidate(),
+      utils.pcListings.getPending.invalidate(),
       utils.pcListings.get.invalidate(),
       utils.pcListings.stats.invalidate(),
     ])
@@ -109,7 +108,7 @@ function PcProcessedListingsClientPage() {
   const processedPcListings = processedPcListingsQuery.data?.pcListings ?? []
 
   return (
-    <ProcessedReportsAdminPage<ProcessedPcListing, ProcessedPcListingSortField>
+    <ProcessedReportsAdminPage<ProcessedPcListing, ProcessedPcReportSortField>
       title="PC Processed Reports"
       description="Review approved and rejected PC compatibility reports. SUPER_ADMINs can override these decisions."
       reportLabel="PC Compatibility Report"
@@ -139,13 +138,13 @@ function PcProcessedListingsClientPage() {
       onOverrideStatus={async (request) => {
         if (request.newStatus === ApprovalStatus.PENDING) {
           await resetToPendingMutation.mutateAsync({
-            pcListingId: request.report.id,
+            reportId: request.report.id,
           } satisfies RouterInput['pcListings']['resetToPending'])
           return
         }
 
         await overrideMutation.mutateAsync({
-          pcListingId: request.report.id,
+          reportId: request.report.id,
           newStatus: request.newStatus,
           overrideNotes: request.overrideNotes,
         } satisfies RouterInput['pcListings']['overrideStatus'])

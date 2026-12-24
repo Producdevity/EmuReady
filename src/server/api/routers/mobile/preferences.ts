@@ -1,4 +1,5 @@
 import { createUserSummaryService } from '@/features/users/server/user-summary.service'
+import { MobileOwnProfileOutputSchema } from '@/features/users/shared/user-output.schemas'
 import {
   AddDevicePreferenceSchema,
   BulkUpdateDevicePreferencesSchema,
@@ -53,10 +54,9 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
       return repo.bulkUpdateSocs(ctx.session.user.id, input.socIds)
     }),
 
-  currentProfile: mobileProtectedProcedure.query(async ({ ctx }) => {
-    const repo = new UserPreferencesRepository(ctx.prisma)
-    return repo.getCurrentProfile(ctx.session.user.id)
-  }),
+  currentProfile: mobileProtectedProcedure
+    .output(MobileOwnProfileOutputSchema)
+    .query(({ ctx }) => createUserSummaryService(ctx.prisma).ownProfile(ctx.session.user.id)),
 
   profile: mobileProtectedProcedure
     .input(GetUserProfileSchema)

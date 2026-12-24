@@ -1,9 +1,12 @@
-import { CustomFieldType } from '@orm'
 import {
   type CustomFieldLayoutRecord,
   type ManagedCustomFieldRecord,
-} from '../server/persistence/definition.prisma'
-import { type CustomFieldInput, type CustomFieldOutput } from '../shared/definition.schemas'
+} from '@/features/emulators/custom-field-definitions/server/persistence/definition.prisma'
+import {
+  type CustomFieldInput,
+  type CustomFieldOutput,
+} from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
+import { CustomFieldType } from '@orm'
 
 export const EMULATOR_ID = '00000000-0000-4000-a000-000000000001'
 export const FIELD_ID = '00000000-0000-4000-a000-000000000002'

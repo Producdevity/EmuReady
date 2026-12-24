@@ -2,10 +2,13 @@ import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { connection, type NextRequest, NextResponse } from 'next/server'
 import { getCORSHeaders } from '@/lib/cors'
 import { logger } from '@/lib/logger'
+import { recordTRPCCalls } from '@/server/api/client-usage'
 import { createMobileTRPCFetchContext } from '@/server/api/mobileContext'
 import { mobileRouter } from '@/server/api/routers/mobile'
 import { getTRPCResponseCacheHeaders, TRPC_PRIVATE_CACHE_CONTROL } from '@/server/api/trpc-cache'
 import { reportTRPCError } from '@/server/api/trpc-errors'
+
+const ENDPOINT = '/api/mobile/trpc'
 
 function getTRPCCorsHeaders(request: NextRequest) {
   const baseHeaders = getCORSHeaders(request)
@@ -51,23 +54,15 @@ async function handler(req: NextRequest) {
   const corsHeaders = getTRPCCorsHeaders(req)
 
   try {
-    // Create a new request with properly decoded URL to prevent double encoding issues
-    const url = new URL(req.url)
-    const decodedPathname = decodeURIComponent(url.pathname)
-    const correctedUrl = new URL(decodedPathname + url.search, url.origin)
-
-    const correctedRequest = new Request(correctedUrl, {
-      method: req.method,
-      headers: req.headers,
-      body: req.body,
-      duplex: 'half',
-    } as RequestInit & { duplex: 'half' })
-
     const response = await fetchRequestHandler({
-      endpoint: '/api/mobile/trpc',
-      req: correctedRequest,
+      endpoint: ENDPOINT,
+      req,
       router: mobileRouter,
-      createContext: createMobileTRPCFetchContext,
+      allowMethodOverride: true,
+      createContext(options) {
+        recordTRPCCalls({ endpoint: ENDPOINT, router: mobileRouter }, options)
+        return createMobileTRPCFetchContext(options)
+      },
       onError: (options) => reportTRPCError(options.error, options.path),
       responseMeta(opts) {
         return {

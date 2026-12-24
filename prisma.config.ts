@@ -3,9 +3,9 @@ import { config as loadEnv } from 'dotenv'
 import { defineConfig, env } from 'prisma/config'
 
 if (existsSync('.env.local')) {
-  loadEnv({ path: '.env.local' })
+  loadEnv({ path: '.env.local', quiet: true })
 } else {
-  loadEnv()
+  loadEnv({ quiet: true })
 }
 
 const datasource = process.env.SHADOW_DATABASE_URL

@@ -1,9 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { BookmarkRepository } from '@/features/bookmarks/server/bookmark.repository'
-import {
-  GetListingBookmarksSchema,
-  GetPcListingBookmarksSchema,
-} from '@/features/bookmarks/shared/bookmark.schemas'
+import { GetReportBookmarksSchema } from '@/features/bookmarks/shared/bookmark.schemas'
 import { ApprovalStatus } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -30,6 +27,7 @@ afterAll(fixtures.cleanup)
 const kinds = [
   {
     kind: 'Handheld Report',
+    reportType: 'handheld' as const,
     countKey: 'listingBookmarks' as const,
     async save(userId: string, options: ReportOptions = {}, savedAt?: Date) {
       const gameId = options.gameId ?? (await fixtures.createGame()).id
@@ -41,9 +39,12 @@ const kinds = [
       return { id, gameId, hardware: [{ deviceIds: [device.id] }, { socIds: [soc.id] }] }
     },
     async list(userId: string, input: object = {}) {
-      const result = await repository.list(GetListingBookmarksSchema.parse({ userId, ...input }), {
-        requestingUserId: userId,
-      })
+      const result = await repository.listHandheld(
+        GetReportBookmarksSchema.parse({ userId, ...input }),
+        {
+          requestingUserId: userId,
+        },
+      )
       if (result.visibility === 'hidden') return { total: null, ids: [] }
       return {
         total: result.pagination.total,
@@ -53,6 +54,7 @@ const kinds = [
   },
   {
     kind: 'PC Report',
+    reportType: 'pc' as const,
     countKey: 'pcListingBookmarks' as const,
     async save(userId: string, options: ReportOptions = {}, savedAt?: Date) {
       const gameId = options.gameId ?? (await fixtures.createGame()).id
@@ -76,10 +78,9 @@ const kinds = [
       return { id, gameId, hardware }
     },
     async list(userId: string, input: object = {}) {
-      const result = await repository.pcList(
-        GetPcListingBookmarksSchema.parse({ userId, ...input }),
-        { requestingUserId: userId },
-      )
+      const result = await repository.listPc(GetReportBookmarksSchema.parse({ userId, ...input }), {
+        requestingUserId: userId,
+      })
       if (result.visibility === 'hidden') return { total: null, ids: [] }
       return {
         total: result.pagination.total,
@@ -107,6 +108,40 @@ describe.each(kinds)('saved $kind list', (kind) => {
 
     expect(await kind.list(user.id)).toEqual({ ids: [shown.id], total: 1 })
     expect(await savedCount(user.id)).toBe(1)
+  })
+
+  it('saves an approved report once, reports its status and removes it', async () => {
+    const { reportType } = kind
+    const [owner, user] = [await fixtures.createUser(), await fixtures.createUser()]
+    const { id } = await kind.save(owner.id)
+    const other = await kind.save(owner.id)
+
+    await repository.bookmark(reportType, user.id, id)
+    await repository.bookmark(reportType, user.id, id)
+
+    expect(await savedCount(user.id)).toBe(1)
+    expect(await repository.isBookmarked(reportType, user.id, id)).toBe(true)
+    expect(await repository.bulkStatuses(reportType, user.id, [id, other.id])).toEqual({
+      [id]: true,
+      [other.id]: false,
+    })
+
+    await repository.unbookmark(reportType, user.id, id)
+    expect(await repository.isBookmarked(reportType, user.id, id)).toBe(false)
+    expect(await repository.isBookmarked(reportType, owner.id, id)).toBe(true)
+  })
+
+  it('refuses to save a pending or missing report', async () => {
+    const user = await fixtures.createUser()
+    const pending = await kind.save(user.id, { status: ApprovalStatus.PENDING })
+    const reader = await fixtures.createUser()
+
+    await expect(repository.bookmark(kind.reportType, reader.id, pending.id)).rejects.toMatchObject(
+      { kind: 'BAD_REQUEST' },
+    )
+    await expect(repository.bookmark(kind.reportType, reader.id, reader.id)).rejects.toMatchObject({
+      kind: 'NOT_FOUND',
+    })
   })
 
   it('narrows the list by every filter', async () => {

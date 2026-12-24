@@ -5,19 +5,16 @@ import { canonicalNotificationType } from '@/features/notifications/shared/notif
 import {
   NotificationInboxPageSchema,
   NotificationStatsSchema,
-  ReportNotificationPreferenceSchema,
 } from '@/features/notifications/shared/notifications.schemas'
 import { MutationSuccessSchema } from '@/schemas/common'
 import {
   BulkUpdateNotificationPreferencesSchema,
   CreateSystemNotificationSchema,
   DeleteNotificationSchema,
-  GetListingPreferencesSchema,
   GetNotificationsSchema,
   MarkAsReadSchema,
   NotificationPreferenceItemListSchema,
   NotificationPreferenceListSchema,
-  UpdateListingNotificationPreferenceSchema,
   UpdateNotificationPreferenceSchema,
 } from '@/schemas/notification'
 import { adminProcedure, createTRPCRouter, protectedProcedure } from '@/server/api/trpc'
@@ -96,27 +93,6 @@ export const notificationsRouter = createTRPCRouter({
         ctx.session.user.id,
         [...types],
         { inAppEnabled: input.inAppEnabled, emailEnabled: input.emailEnabled },
-      )
-      return { success: true as const }
-    }),
-
-  getListingPreferences: protectedProcedure
-    .input(GetListingPreferencesSchema)
-    .output(ReportNotificationPreferenceSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new NotificationPreferencesRepository(ctx.prisma)
-      const preference = await repo.getListingPreference(ctx.session.user.id, input.listingId)
-      return preference ?? { isEnabled: true }
-    }),
-
-  updateListingPreference: protectedProcedure
-    .input(UpdateListingNotificationPreferenceSchema)
-    .output(MutationSuccessSchema)
-    .mutation(async ({ ctx, input }) => {
-      await new NotificationPreferencesRepository(ctx.prisma).upsertListingPreference(
-        ctx.session.user.id,
-        input.listingId,
-        input.isEnabled,
       )
       return { success: true as const }
     }),

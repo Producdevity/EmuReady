@@ -1,25 +1,16 @@
 'use client'
 
-import { Monitor, Smartphone } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef } from 'react'
-import { Button, Card, SegmentedTabs } from '@/components/ui'
+import { Button, Card } from '@/components/ui'
 import { api } from '@/lib/api'
-import { HandheldGameReports } from './HandheldGameReports'
-import { PcGameReports } from './PcGameReports'
-import {
-  handheldReportsInput,
-  pcReportsInput,
-  useGameReportsState,
-  type GameReportType,
-} from './useGameReportsState'
-import type { GameReportFacets } from '../shared/game-report-list.schemas'
+import { GameReportsTabs } from './GameReportsTabs'
+import { handheldReportsInput, pcReportsInput, useGameReportsState } from './useGameReportsState'
 
 interface Props {
   gameId: string
   canEdit: boolean
 }
 
-/** Every approved Handheld and PC Report of a game, with filters, sort and pages. */
 export function GameReports(props: Props) {
   const sectionRef = useRef<HTMLElement>(null)
   const state = useGameReportsState()
@@ -56,7 +47,7 @@ export function GameReports(props: Props) {
           </div>
         ) : facetsQuery.isError ? (
           <div className="py-8 text-center">
-            <p className="text-gray-600 dark:text-gray-400">The reports could not be loaded.</p>
+            <p className="text-gray-600 dark:text-gray-400">Couldn&apos;t load the reports.</p>
             <Button
               variant="outline"
               size="sm"
@@ -78,62 +69,4 @@ export function GameReports(props: Props) {
       </Card>
     </section>
   )
-}
-
-interface TabsProps {
-  gameId: string
-  canEdit: boolean
-  facets: GameReportFacets
-  state: ReturnType<typeof useGameReportsState>
-  onPageChange: (page: number) => void
-}
-
-function GameReportsTabs(props: TabsProps) {
-  const type = props.state.type ?? defaultType(props.facets)
-
-  return (
-    <div className="space-y-6">
-      <SegmentedTabs
-        layoutId="game-reports-type"
-        activeTab={type}
-        onTabChange={(id) => props.state.setType(id === 'pc' ? 'pc' : 'handheld')}
-        tabs={[
-          {
-            id: 'handheld',
-            label: 'Handheld Reports',
-            icon: <Smartphone className="h-4 w-4" />,
-            count: props.facets.handheld.total,
-          },
-          {
-            id: 'pc',
-            label: 'PC Reports',
-            icon: <Monitor className="h-4 w-4" />,
-            count: props.facets.pc.total,
-          },
-        ]}
-      />
-
-      {type === 'handheld' ? (
-        <HandheldGameReports
-          gameId={props.gameId}
-          canEdit={props.canEdit}
-          facets={props.facets.handheld}
-          state={props.state}
-          onPageChange={props.onPageChange}
-        />
-      ) : (
-        <PcGameReports
-          gameId={props.gameId}
-          canEdit={props.canEdit}
-          facets={props.facets.pc}
-          state={props.state}
-          onPageChange={props.onPageChange}
-        />
-      )}
-    </div>
-  )
-}
-
-function defaultType(facets: GameReportFacets): GameReportType {
-  return facets.handheld.total === 0 && facets.pc.total > 0 ? 'pc' : 'handheld'
 }

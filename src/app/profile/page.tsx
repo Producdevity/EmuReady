@@ -1,6 +1,8 @@
 import { type Metadata } from 'next'
+import { Suspense } from 'react'
+import { PageSkeletonLoading } from '@/components/ui'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import ProfilePage from './ProfilePage'
+import { ProfilePage } from './ProfilePage'
 
 export const metadata: Metadata = generatePageMetadata(
   'My Profile',
@@ -9,5 +11,9 @@ export const metadata: Metadata = generatePageMetadata(
 )
 
 export default function Page() {
-  return <ProfilePage />
+  return (
+    <Suspense fallback={<PageSkeletonLoading />}>
+      <ProfilePage />
+    </Suspense>
+  )
 }

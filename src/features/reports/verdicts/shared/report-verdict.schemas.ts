@@ -27,13 +27,21 @@ export const GetReportVerdictsSchema = z
     cpuId: z.uuid().optional().describe('PC only: reports on this CPU'),
   })
   .refine((input) => input.kind === 'handheld' || (!input.deviceId && !input.socId), {
-    message: 'deviceId and socId apply to Handheld Reports only',
+    error: 'deviceId and socId apply to Handheld Reports only',
     path: ['kind'],
   })
   .refine((input) => input.kind === 'pc' || !input.cpuId, {
-    message: 'cpuId applies to PC Reports only',
+    error: 'cpuId applies to PC Reports only',
     path: ['kind'],
   })
+
+const BestEmulatorSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  rank: z.number().int().describe('Performance rank most of its reports give (1 is best)'),
+  reportCount: z.number().int().positive(),
+})
+export type BestEmulator = z.output<typeof BestEmulatorSchema>
 
 const ReportVerdictSchema = z.object({
   gameId: z.uuid(),
@@ -47,6 +55,9 @@ const ReportVerdictSchema = z.object({
     ),
   reportCount: z.number().int().nonnegative(),
   latestReportAt: z.date().nullable(),
+  bestEmulator: BestEmulatorSchema.nullable().describe(
+    'The emulator with the best rank in the scope; between equal ranks, the one with more reports',
+  ),
 })
 export type ReportVerdict = z.output<typeof ReportVerdictSchema>
 

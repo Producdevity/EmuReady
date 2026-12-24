@@ -1,358 +1,235 @@
-import { renderHook, act } from '@testing-library/react'
-import { type ChangeEvent } from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { useAdminTable } from './useAdminTable'
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { UrlProvider } from '@/test/navigation'
+import { useAdminTable, type UseAdminTableOptions } from './useAdminTable'
 
-const mockPush = vi.fn()
-const mockReplace = vi.fn()
-const mockSearchParams = new URLSearchParams()
-const mockRouter = { push: mockPush, replace: mockReplace }
+vi.mock('next/navigation', () => import('@/test/navigation'))
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => mockRouter,
-  useSearchParams: () => mockSearchParams,
-}))
+const SORT_FIELDS = ['name', 'createdAt'] as const
+type SortField = (typeof SORT_FIELDS)[number]
+
+const NEWEST_FIRST: Partial<UseAdminTableOptions<SortField>> = {
+  defaultSortField: 'createdAt',
+  defaultSortDirection: 'desc',
+}
+
+function openTable(query = '', options: Partial<UseAdminTableOptions<SortField>> = {}) {
+  window.history.replaceState(null, '', `/admin/reports${query}`)
+  return renderHook(() => useAdminTable({ sortFields: SORT_FIELDS, ...options }), {
+    wrapper: UrlProvider,
+  })
+}
+
+function openLink(query: string) {
+  act(() => window.history.pushState(null, '', `/admin/reports${query}`))
+}
+
+function finishTyping() {
+  act(() => {
+    vi.advanceTimersByTime(300)
+  })
+}
 
 describe('useAdminTable', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    for (const key of [...mockSearchParams.keys()]) mockSearchParams.delete(key)
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
-  describe('initialization', () => {
-    it('should initialize with default values', () => {
-      const { result } = renderHook(() => useAdminTable())
+  it('starts on the first page without a search or sort', () => {
+    const { result } = openTable()
 
-      expect(result.current.search).toBe('')
-      expect(result.current.page).toBe(1)
-      expect(result.current.limit).toBe(20)
-      expect(result.current.sortField).toBe(null)
-      expect(result.current.sortDirection).toBe(null)
-    })
-
-    it('should initialize with custom options', () => {
-      const options = {
-        defaultLimit: 50,
-        defaultSortField: 'name' as const,
-        defaultSortDirection: 'asc' as const,
-      }
-
-      const { result } = renderHook(() => useAdminTable(options))
-
-      expect(result.current.limit).toBe(50)
-      expect(result.current.sortField).toBe('name')
-      expect(result.current.sortDirection).toBe('asc')
+    expect(result.current).toMatchObject({
+      search: '',
+      debouncedSearch: '',
+      page: 1,
+      limit: 20,
+      sortField: null,
+      sortDirection: null,
+      additionalParams: {},
     })
   })
 
-  describe('search functionality', () => {
-    it('should update search value', () => {
-      const { result } = renderHook(() => useAdminTable())
+  it('uses the defaults of the page and keeps them out of the address', () => {
+    const { result } = openTable('', { ...NEWEST_FIRST, defaultLimit: 50 })
 
-      act(() => {
-        result.current.setSearch('test search')
-      })
-
-      expect(result.current.search).toBe('test search')
+    expect(result.current).toMatchObject({
+      limit: 50,
+      sortField: 'createdAt',
+      sortDirection: 'desc',
     })
+    expect(window.location.search).toBe('')
+  })
 
-    it('should handle search change event and reset page', () => {
-      const { result } = renderHook(() => useAdminTable())
+  it('reads the table from the address', () => {
+    const { result } = openTable(
+      '?search=zelda&page=3&sortField=name&sortDirection=asc&type=pc',
+      NEWEST_FIRST,
+    )
 
-      act(() => {
-        result.current.setPage(3)
-      })
-
-      expect(result.current.page).toBe(3)
-
-      const mockEvent = {
-        target: { value: 'new search' },
-      } as ChangeEvent<HTMLInputElement>
-
-      act(() => {
-        result.current.handleSearchChange(mockEvent)
-      })
-
-      expect(result.current.search).toBe('new search')
-      expect(result.current.page).toBe(1)
+    expect(result.current).toMatchObject({
+      search: 'zelda',
+      debouncedSearch: 'zelda',
+      page: 3,
+      sortField: 'name',
+      sortDirection: 'asc',
+      additionalParams: { type: 'pc' },
     })
   })
 
-  describe('pagination functionality', () => {
-    it('should update page value', () => {
-      const { result } = renderHook(() => useAdminTable())
+  it.each(['?page=0', '?page=abc', '?sortDirection=up'])('ignores %s', (query) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { result } = openTable(query)
 
-      act(() => {
-        result.current.setPage(5)
-      })
+    expect(result.current).toMatchObject({ page: 1, sortDirection: null })
+  })
 
-      expect(result.current.page).toBe(5)
+  it.each(['password', 'toString', ''])('uses the default for the unknown sort %j', (sortField) => {
+    const { result } = openTable(`?sortField=${sortField}`, NEWEST_FIRST)
+
+    expect(result.current).toMatchObject({ sortField: 'createdAt', sortDirection: 'desc' })
+  })
+
+  it('follows a link or the back button', () => {
+    const { result } = openTable('?type=handheld')
+    openLink('?type=pc&search=zelda&page=3&sortField=createdAt&sortDirection=desc')
+
+    expect(result.current).toMatchObject({
+      search: 'zelda',
+      debouncedSearch: 'zelda',
+      page: 3,
+      sortField: 'createdAt',
+      sortDirection: 'desc',
+      additionalParams: { type: 'pc' },
     })
   })
 
-  describe('sorting functionality', () => {
-    it('should update sort field and direction', () => {
-      const { result } = renderHook(() => useAdminTable<'name' | 'email'>())
+  it('applies the search after a pause and returns to the first page', () => {
+    const { result } = openTable('?page=3&type=pc')
+    act(() => result.current.setSearch('zelda'))
+    expect(result.current).toMatchObject({ search: 'zelda', debouncedSearch: '', page: 3 })
 
-      act(() => {
-        result.current.setSortField('name')
-        result.current.setSortDirection('desc')
-      })
+    finishTyping()
+    expect(result.current).toMatchObject({ search: 'zelda', debouncedSearch: 'zelda', page: 1 })
+    expect(window.location.search).toBe('?type=pc&search=zelda')
+  })
 
-      expect(result.current.sortField).toBe('name')
-      expect(result.current.sortDirection).toBe('desc')
+  it('keeps unfinished typing when a dialog adds its own parameter', () => {
+    const { result } = openTable()
+    act(() => result.current.setSearch('zel'))
+    openLink('?userId=user-1')
+    expect(result.current.search).toBe('zel')
+
+    finishTyping()
+    expect(result.current.debouncedSearch).toBe('zel')
+    expect(window.location.search).toBe('?userId=user-1&search=zel')
+  })
+
+  it('does not bring back a parameter that a closed dialog removed', () => {
+    const { result } = openTable('?userId=user-1&page=2')
+    openLink('?page=2')
+    act(() => result.current.setPage(3))
+
+    expect(result.current.additionalParams).toEqual({})
+    expect(window.location.search).toBe('?page=3')
+  })
+
+  it('leaves the first page out of the address', () => {
+    const { result } = openTable()
+    act(() => result.current.setPage(2))
+    expect(window.location.search).toBe('?page=2')
+
+    act(() => result.current.setPage(1))
+    expect(window.location.search).toBe('')
+    expect(result.current.page).toBe(1)
+  })
+
+  it('sorts a column up, down and then not at all', () => {
+    const { result } = openTable('?page=3')
+    act(() => result.current.handleSort('name'))
+    expect(result.current).toMatchObject({ sortField: 'name', sortDirection: 'asc', page: 1 })
+
+    act(() => result.current.handleSort('name'))
+    expect(result.current).toMatchObject({ sortField: 'name', sortDirection: 'desc' })
+
+    act(() => result.current.handleSort('name'))
+    expect(result.current).toMatchObject({ sortField: null, sortDirection: null })
+    expect(window.location.search).toBe('')
+  })
+
+  it('starts up again on another column', () => {
+    const { result } = openTable('?sortField=name&sortDirection=desc')
+    act(() => result.current.handleSort('createdAt'))
+
+    expect(result.current).toMatchObject({ sortField: 'createdAt', sortDirection: 'asc' })
+  })
+
+  it('returns to the default sort, whose own column only turns around', () => {
+    const { result } = openTable('?sortField=name&sortDirection=desc', NEWEST_FIRST)
+    act(() => result.current.handleSort('name'))
+    expect(result.current).toMatchObject({ sortField: 'createdAt', sortDirection: 'desc' })
+
+    act(() => result.current.handleSort('createdAt'))
+    expect(result.current).toMatchObject({ sortField: 'createdAt', sortDirection: 'asc' })
+    act(() => result.current.handleSort('createdAt'))
+    expect(result.current).toMatchObject({ sortField: 'createdAt', sortDirection: 'desc' })
+  })
+
+  it('applies several changes made together', () => {
+    const { result } = openTable('?page=4')
+    act(() => {
+      result.current.setAdditionalParam('status', 'DELETED')
+      result.current.setSortField('createdAt')
+      result.current.setSortDirection('desc')
     })
 
-    it('should handle sort cycling: null -> asc -> desc -> null', () => {
-      const { result } = renderHook(() => useAdminTable<'name' | 'email'>())
-
-      expect(result.current.sortField).toBe(null)
-      expect(result.current.sortDirection).toBe(null)
-
-      act(() => {
-        result.current.handleSort('name')
-      })
-
-      expect(result.current.sortField).toBe('name')
-      expect(result.current.sortDirection).toBe('asc')
-      expect(result.current.page).toBe(1)
-
-      act(() => {
-        result.current.handleSort('name')
-      })
-
-      expect(result.current.sortField).toBe('name')
-      expect(result.current.sortDirection).toBe('desc')
-
-      act(() => {
-        result.current.handleSort('name')
-      })
-
-      expect(result.current.sortField).toBe(null)
-      expect(result.current.sortDirection).toBe(null)
-    })
-
-    it('should switch to new field when clicking different field', () => {
-      const { result } = renderHook(() => useAdminTable<'name' | 'email'>())
-
-      act(() => {
-        result.current.handleSort('name')
-      })
-
-      expect(result.current.sortField).toBe('name')
-      expect(result.current.sortDirection).toBe('asc')
-
-      act(() => {
-        result.current.handleSort('email')
-      })
-
-      expect(result.current.sortField).toBe('email')
-      expect(result.current.sortDirection).toBe('asc')
-    })
-
-    it('should reset page when sorting changes', () => {
-      const { result } = renderHook(() => useAdminTable<'name'>())
-
-      act(() => {
-        result.current.setPage(3)
-      })
-
-      expect(result.current.page).toBe(3)
-
-      act(() => {
-        result.current.handleSort('name')
-      })
-
-      expect(result.current.page).toBe(1)
+    expect(result.current).toMatchObject({
+      page: 1,
+      sortField: 'createdAt',
+      sortDirection: 'desc',
+      additionalParams: { status: 'DELETED' },
     })
   })
 
-  describe('reset functionality', () => {
-    it('should reset all filters to default values', () => {
-      const { result } = renderHook(() => useAdminTable<'name'>())
+  it('removes an emptied filter from the address', () => {
+    const { result } = openTable('?brandId=brand-1&page=2')
+    act(() => result.current.setAdditionalParam('brandId', ''))
 
-      act(() => {
-        result.current.setSearch('test search')
-        result.current.setSortField('name')
-        result.current.setSortDirection('desc')
-        result.current.setPage(5)
-      })
-
-      expect(result.current.search).toBe('test search')
-      expect(result.current.page).toBe(5)
-      expect(result.current.sortField).toBe('name')
-      expect(result.current.sortDirection).toBe('desc')
-
-      act(() => {
-        result.current.resetFilters()
-      })
-
-      expect(result.current.search).toBe('')
-      expect(result.current.page).toBe(1)
-      expect(result.current.sortField).toBe(null)
-      expect(result.current.sortDirection).toBe(null)
-    })
-
-    it('should reset to custom default values when provided', () => {
-      const options = {
-        defaultSortField: 'name' as const,
-        defaultSortDirection: 'asc' as const,
-      }
-
-      const { result } = renderHook(() => useAdminTable(options))
-
-      act(() => {
-        result.current.setSearch('test')
-        result.current.setPage(3)
-        result.current.setSortField(null)
-        result.current.setSortDirection('desc')
-      })
-
-      act(() => {
-        result.current.resetFilters()
-      })
-
-      expect(result.current.search).toBe('')
-      expect(result.current.page).toBe(1)
-      expect(result.current.sortField).toBe('name')
-      expect(result.current.sortDirection).toBe('asc')
-    })
+    expect(result.current).toMatchObject({ page: 1, additionalParams: {} })
+    expect(window.location.search).toBe('')
   })
 
-  describe('URL navigation', () => {
-    function navigate(query: string) {
-      window.history.replaceState(null, '', `/admin/reports?${query}`)
-      for (const key of [...mockSearchParams.keys()]) mockSearchParams.delete(key)
-      new URLSearchParams(query).forEach((value, key) => mockSearchParams.set(key, value))
-    }
+  it('resets the search, page and sort, also while typing', () => {
+    const { result } = openTable(
+      '?search=zelda&page=2&sortField=name&sortDirection=asc',
+      NEWEST_FIRST,
+    )
+    act(() => result.current.setSearch('mario'))
+    act(() => result.current.resetFilters())
+    finishTyping()
 
-    beforeEach(() => {
-      window.history.replaceState(null, '', '/admin/reports')
-      mockReplace.mockImplementation((url: string) => window.history.replaceState(null, '', url))
+    expect(result.current).toMatchObject({
+      search: '',
+      debouncedSearch: '',
+      page: 1,
+      sortField: 'createdAt',
+      sortDirection: 'desc',
     })
+    expect(window.location.search).toBe('')
+  })
 
-    it('reads back a URL changed by back/forward or a link to the same page', () => {
-      navigate('type=handheld')
-      const { result, rerender } = renderHook(() => useAdminTable())
-      expect(result.current.additionalParams.type).toBe('handheld')
+  it('leaves the address alone when the page keeps the table to itself', () => {
+    const { result } = openTable('?page=5&search=zelda', { enableUrlState: false })
+    expect(result.current).toMatchObject({ page: 1, search: '' })
 
-      navigate('type=pc&search=zelda&page=3&sortField=createdAt&sortDirection=desc')
-      rerender()
+    act(() => result.current.setPage(2))
+    act(() => result.current.handleSort('name'))
+    act(() => result.current.setSearch('mario'))
+    finishTyping()
 
-      expect(result.current.additionalParams.type).toBe('pc')
-      expect(result.current.search).toBe('zelda')
-      expect(result.current.debouncedSearch).toBe('zelda')
-      expect(result.current.page).toBe(3)
-      expect(result.current.sortField).toBe('createdAt')
-      expect(result.current.sortDirection).toBe('desc')
-      expect(mockReplace).not.toHaveBeenCalled()
-    })
-
-    it('ignores its own URL writes even when they are reflected late', () => {
-      const { result, rerender } = renderHook(() => useAdminTable())
-      act(() => result.current.setPage(2))
-      act(() => result.current.setPage(3))
-      expect(mockReplace.mock.calls.map((call) => call[0])).toEqual([
-        '/admin/reports?page=2',
-        '/admin/reports?page=3',
-      ])
-
-      mockSearchParams.set('page', '2')
-      rerender()
-      expect(result.current.page).toBe(3)
-      mockSearchParams.set('page', '3')
-      rerender()
-      expect(result.current.page).toBe(3)
-      expect(mockReplace).toHaveBeenCalledTimes(2)
-    })
-
-    it('reads back an outside link to a query of a write that Next superseded', () => {
-      const { result, rerender } = renderHook(() => useAdminTable())
-      act(() => result.current.setPage(2))
-      act(() => result.current.setPage(3))
-
-      mockSearchParams.set('page', '3')
-      rerender()
-      navigate('page=2')
-      rerender()
-
-      expect(result.current.page).toBe(2)
-      expect(mockReplace).toHaveBeenCalledTimes(2)
-    })
-
-    it('replaces a pending write even when the address bar still shows the requested query', () => {
-      navigate('page=2')
-      mockReplace.mockImplementation(() => undefined)
-      const { result } = renderHook(() => useAdminTable())
-      act(() => result.current.setPage(3))
-      act(() => result.current.setPage(2))
-
-      expect(mockReplace.mock.calls.map((call) => call[0])).toEqual([
-        '/admin/reports?page=3',
-        '/admin/reports?page=2',
-      ])
-    })
-
-    it('reads back an outside link after a write returned to the shown query', () => {
-      navigate('page=2')
-      mockReplace.mockImplementation(() => undefined)
-      const { result, rerender } = renderHook(() => useAdminTable())
-      act(() => result.current.setPage(3))
-      act(() => result.current.setPage(2))
-
-      navigate('page=3')
-      rerender()
-
-      expect(result.current.page).toBe(3)
-    })
-
-    it('applies the URL search when a link changes the table params during a draft', () => {
-      navigate('sortDirection=asc')
-      const { result, rerender } = renderHook(() => useAdminTable())
-      act(() => result.current.setSearch('zel'))
-
-      navigate('sortDirection=desc')
-      rerender()
-
-      expect(result.current.search).toBe('')
-      expect(result.current.debouncedSearch).toBe('')
-      expect(result.current.sortDirection).toBe('desc')
-    })
-
-    it('keeps the page reset of a search when a modal link copies the old page', () => {
-      navigate('page=3')
-      mockReplace.mockImplementation(() => undefined)
-      const { result, rerender } = renderHook(() => useAdminTable())
-      act(() => result.current.setSearch('zel'))
-
-      navigate('page=3&userId=user-1')
-      rerender()
-
-      expect(result.current.page).toBe(1)
-      expect(result.current.search).toBe('zel')
-      expect(result.current.additionalParams.userId).toBe('user-1')
-    })
-
-    it('keeps a search draft when a modal link adds its own parameter', () => {
-      vi.useFakeTimers()
-      try {
-        const { result, rerender } = renderHook(() => useAdminTable())
-        act(() => result.current.setSearch('zel'))
-
-        navigate('userId=user-1')
-        rerender()
-        expect(result.current.search).toBe('zel')
-
-        act(() => {
-          vi.advanceTimersByTime(500)
-        })
-        expect(result.current.debouncedSearch).toBe('zel')
-        expect(mockReplace).toHaveBeenLastCalledWith('/admin/reports?userId=user-1&search=zel', {
-          scroll: false,
-        })
-      } finally {
-        vi.useRealTimers()
-      }
-    })
+    expect(result.current).toMatchObject({ page: 1, sortField: 'name', debouncedSearch: 'mario' })
+    expect(window.location.search).toBe('?page=5&search=zelda')
   })
 })

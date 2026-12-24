@@ -5,11 +5,12 @@ import {
   useManageReportsState,
 } from '@/app/admin/components/manage-reports'
 import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
+import { reportHref } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
 
-type HandheldReport = RouterOutput['listings']['getAllListings']['listings'][number]
+type HandheldReport = RouterOutput['listings']['getAll']['listings'][number]
 
 const HARDWARE_COLUMNS: ReportHardwareColumn<HandheldReport, 'device'>[] = [
   {
@@ -30,14 +31,9 @@ const HARDWARE_COLUMNS: ReportHardwareColumn<HandheldReport, 'device'>[] = [
 ]
 
 function AdminListingsClientPage() {
-  const state = useManageReportsState<'device'>()
-  const utils = api.useUtils()
-  const reportsQuery = api.listings.getAllListings.useQuery(state.queryInput)
+  const state = useManageReportsState(['device'])
+  const reportsQuery = api.listings.getAll.useQuery(state.queryInput)
   const statsQuery = api.listings.stats.useQuery()
-  const deleteReport = api.listings.delete.useMutation({
-    onSuccess: () =>
-      Promise.all([utils.listings.getAllListings.invalidate(), utils.listings.stats.invalidate()]),
-  })
 
   return (
     <ManageReportsAdminPage
@@ -45,7 +41,7 @@ function AdminListingsClientPage() {
       state={state}
       storageKey={storageKeys.columnVisibility.adminListings}
       hardwareColumns={HARDWARE_COLUMNS}
-      reportHref={(id) => `/listings/${id}`}
+      reportHref={(id) => reportHref('handheld', id)}
       editHref={(id) => `/admin/listings/${id}/edit`}
       query={{
         reports: reportsQuery.data?.listings ?? [],
@@ -55,7 +51,6 @@ function AdminListingsClientPage() {
         onRetry: () => void reportsQuery.refetch(),
       }}
       stats={{ data: statsQuery.data, isPending: statsQuery.isPending }}
-      onDelete={(id) => deleteReport.mutateAsync({ id })}
     />
   )
 }

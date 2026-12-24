@@ -1,6 +1,3 @@
-import { reportViewer } from '@/features/reports/server/report-visibility.policy'
-import { createTRPCRouter, publicProcedure } from '@/server/api/trpc'
-import { createGameReportListService } from './game-report-list.service'
 import {
   GameHandheldReportsPageSchema,
   GamePcReportsPageSchema,
@@ -8,27 +5,30 @@ import {
   GetGameHandheldReportsSchema,
   GetGamePcReportsSchema,
   GetGameReportFacetsSchema,
-} from '../shared/game-report-list.schemas'
+} from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
+import { createTRPCRouter, publicProcedure } from '@/server/api/trpc'
+import { type GameReportListServiceFactory } from './game-report-list.service'
 
-export const gameReportsRouter = createTRPCRouter({
-  facets: publicProcedure
-    .input(GetGameReportFacetsSchema)
-    .output(GameReportFacetsSchema)
-    .query(({ ctx, input }) =>
-      createGameReportListService(ctx.prisma).facets(input.gameId, reportViewer(ctx.session)),
-    ),
+export function createGameReportsRouter(gameReportLists: GameReportListServiceFactory) {
+  return createTRPCRouter({
+    facets: publicProcedure
+      .input(GetGameReportFacetsSchema)
+      .output(GameReportFacetsSchema)
+      .query(({ ctx, input }) =>
+        gameReportLists(ctx.prisma).facets(input.gameId, reportViewer(ctx.session)),
+      ),
 
-  handheld: publicProcedure
-    .input(GetGameHandheldReportsSchema)
-    .output(GameHandheldReportsPageSchema)
-    .query(({ ctx, input }) =>
-      createGameReportListService(ctx.prisma).handheld(input, reportViewer(ctx.session)),
-    ),
+    handheld: publicProcedure
+      .input(GetGameHandheldReportsSchema)
+      .output(GameHandheldReportsPageSchema)
+      .query(({ ctx, input }) =>
+        gameReportLists(ctx.prisma).handheld(input, reportViewer(ctx.session)),
+      ),
 
-  pc: publicProcedure
-    .input(GetGamePcReportsSchema)
-    .output(GamePcReportsPageSchema)
-    .query(({ ctx, input }) =>
-      createGameReportListService(ctx.prisma).pc(input, reportViewer(ctx.session)),
-    ),
-})
+    pc: publicProcedure
+      .input(GetGamePcReportsSchema)
+      .output(GamePcReportsPageSchema)
+      .query(({ ctx, input }) => gameReportLists(ctx.prisma).pc(input, reportViewer(ctx.session))),
+  })
+}

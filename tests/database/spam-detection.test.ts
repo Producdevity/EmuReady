@@ -404,7 +404,7 @@ describe('SpamCheckService', () => {
 
   it('rejects spam as a bad request with the reason', async () => {
     await expect(check(await fixtures.createUser(), BLOCKED)).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
       message: expect.stringMatching(/^Spam detected: Spam patterns detected/),
     })
   })
@@ -413,7 +413,7 @@ describe('SpamCheckService', () => {
     const user = await fixtures.createUser()
     await createReports(user, 5)
     await expect(check(user, CLEAN, { entityType: 'listing' })).rejects.toMatchObject({
-      code: 'TOO_MANY_REQUESTS',
+      kind: 'TOO_MANY_REQUESTS',
       message: expect.stringContaining('Too many recent reports'),
     })
   })
@@ -429,7 +429,7 @@ describe('SpamCheckService', () => {
     const user = await fixtures.createUser()
     await createComments(user, 3, 'duplicate comment text')
     await expect(check(user, 'duplicate comment text')).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
       message: expect.stringContaining('very similar'),
     })
   })
@@ -438,8 +438,8 @@ describe('SpamCheckService', () => {
     await expect(
       check(await fixtures.createUser(), CHALLENGEABLE, { challengeMode: 'challenge' }),
     ).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-      cause: {
+      kind: 'BAD_REQUEST',
+      details: {
         code: HUMAN_VERIFICATION_ERROR_CODES.REQUIRED,
         provider: 'turnstile',
         action: 'content_submission',
@@ -467,7 +467,7 @@ describe('SpamCheckService', () => {
         challengeMode: 'challenge',
         humanVerificationToken: 'bad-token',
       }),
-    ).rejects.toMatchObject({ cause: { code: HUMAN_VERIFICATION_ERROR_CODES.FAILED } })
+    ).rejects.toMatchObject({ details: { code: HUMAN_VERIFICATION_ERROR_CODES.FAILED } })
   })
 
   it('rejects oversized tokens without calling the provider', async () => {
@@ -476,7 +476,7 @@ describe('SpamCheckService', () => {
         challengeMode: 'challenge',
         humanVerificationToken: 'a'.repeat(HUMAN_VERIFICATION_TOKEN_MAX_LENGTH + 1),
       }),
-    ).rejects.toMatchObject({ cause: { code: HUMAN_VERIFICATION_ERROR_CODES.FAILED } })
+    ).rejects.toMatchObject({ details: { code: HUMAN_VERIFICATION_ERROR_CODES.FAILED } })
     expect(verifyTurnstileToken).not.toHaveBeenCalled()
   })
 
@@ -487,7 +487,7 @@ describe('SpamCheckService', () => {
         challengeMode: 'challenge',
         humanVerificationToken: 'valid-token',
       }),
-    ).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    ).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
     expect(verifyTurnstileToken).not.toHaveBeenCalled()
   })
 
@@ -501,8 +501,8 @@ describe('SpamCheckService', () => {
           humanVerificationToken,
         }),
       ).rejects.toMatchObject({
-        code: 'INTERNAL_SERVER_ERROR',
-        cause: { code: HUMAN_VERIFICATION_ERROR_CODES.UNAVAILABLE },
+        kind: 'INTERNAL_SERVER_ERROR',
+        details: { code: HUMAN_VERIFICATION_ERROR_CODES.UNAVAILABLE },
       })
     },
   )

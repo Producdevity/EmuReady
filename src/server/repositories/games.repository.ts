@@ -1,9 +1,10 @@
 import { PAGINATION } from '@/data/constants'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { normalizeString } from '@/utils/text'
 import { Prisma, ApprovalStatus, Role } from '@orm/client'
 import { findGameIdsBySteamLookup } from '@orm/sql'
@@ -82,7 +83,7 @@ export class GamesRepository extends BaseRepository {
       approvedAt: true,
       createdAt: true,
       system: { select: { id: true, name: true } },
-      _count: { select: { listings: true, pcListings: true } },
+      _count: { select: { listings: { where: NOT_DELETED }, pcListings: { where: NOT_DELETED } } },
     } satisfies Prisma.GameSelect,
 
     withSubmitter: {
@@ -105,7 +106,7 @@ export class GamesRepository extends BaseRepository {
       createdAt: true,
       system: { select: { id: true, name: true } },
       submitter: { select: { id: true, name: true } },
-      _count: { select: { listings: true, pcListings: true } },
+      _count: { select: { listings: { where: NOT_DELETED }, pcListings: { where: NOT_DELETED } } },
     } satisfies Prisma.GameSelect,
 
     details: {
@@ -155,7 +156,7 @@ export class GamesRepository extends BaseRepository {
       system: { select: { id: true, name: true, key: true } },
       _count: {
         select: {
-          listings: { where: { status: ApprovalStatus.APPROVED } },
+          listings: { where: { status: ApprovalStatus.APPROVED, ...NOT_DELETED } },
         },
       },
     } satisfies Prisma.GameSelect,
@@ -173,7 +174,7 @@ export class GamesRepository extends BaseRepository {
     const where = this.buildWhereClause(filters)
     const orderBy = this.buildOrderBy(sortField, sortDirection)
     const pagination = resolvePagination(filters)
-    const includeSubmitter = hasRolePermission(userRole, Role.ADMIN)
+    const includeSubmitter = roleIncludesRole(userRole, Role.ADMIN)
 
     const [total, games] = await Promise.all([
       this.prisma.game.count({ where }),
@@ -340,12 +341,14 @@ export class GamesRepository extends BaseRepository {
     if (systemId) conditions.push({ systemId })
 
     if (listingFilter === 'withListings') {
-      conditions.push({ OR: [{ listings: { some: {} } }, { pcListings: { some: {} } }] })
+      conditions.push({
+        OR: [{ listings: { some: NOT_DELETED } }, { pcListings: { some: NOT_DELETED } }],
+      })
     } else if (listingFilter === 'noListings') {
-      conditions.push({ listings: { none: {} } }, { pcListings: { none: {} } })
+      conditions.push({ listings: { none: NOT_DELETED } }, { pcListings: { none: NOT_DELETED } })
     }
 
-    if (hasRolePermission(userRole, Role.ADMIN)) {
+    if (roleIncludesRole(userRole, Role.ADMIN)) {
       if (status) conditions.push({ status })
       if (submittedBy) conditions.push({ submittedBy })
     } else if (userId) {
@@ -421,6 +424,7 @@ export class GamesRepository extends BaseRepository {
 
     const listingsWhere = andWhere<Prisma.ListingWhereInput>(
       {
+        ...NOT_DELETED,
         status: ApprovalStatus.APPROVED,
         ...(emulatorName && {
           emulator: {
@@ -529,31 +533,22 @@ export class GamesRepository extends BaseRepository {
     }[] = []
 
     for (const [steamAppId, steamAppName] of steamAppIdToName.entries()) {
-      if (gamesBySteamAppId.has(steamAppId)) {
-        results.push({
-          steamAppId,
-          game: gamesBySteamAppId.get(steamAppId)!,
-          matchStrategy: 'metadata',
-        })
+      const gameWithAppId = gamesBySteamAppId.get(steamAppId)
+      if (gameWithAppId) {
+        results.push({ steamAppId, game: gameWithAppId, matchStrategy: 'metadata' })
         continue
       }
 
-      if (gamesByTitle.has(steamAppName)) {
-        results.push({
-          steamAppId,
-          game: gamesByTitle.get(steamAppName)!,
-          matchStrategy: 'exact',
-        })
+      const gameWithTitle = gamesByTitle.get(steamAppName)
+      if (gameWithTitle) {
+        results.push({ steamAppId, game: gameWithTitle, matchStrategy: 'exact' })
         continue
       }
 
       const normalizedName = normalizeGameTitle(steamAppName)
-      if (gamesByNormalizedTitle.has(normalizedName)) {
-        results.push({
-          steamAppId,
-          game: gamesByNormalizedTitle.get(normalizedName)!,
-          matchStrategy: 'normalized',
-        })
+      const gameWithNormalizedTitle = gamesByNormalizedTitle.get(normalizedName)
+      if (gameWithNormalizedTitle) {
+        results.push({ steamAppId, game: gameWithNormalizedTitle, matchStrategy: 'normalized' })
         continue
       }
 

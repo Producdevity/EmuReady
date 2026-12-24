@@ -2,18 +2,17 @@
 
 # glibc base — the repo pins linux-x64-gnu native binaries (sharp, rollup,
 # tailwindcss/oxide, lightningcss) that do not resolve on Alpine/musl.
-ARG NODE_IMAGE=node:22-bookworm-slim
+ARG NODE_IMAGE=node:26-bookworm-slim
 
 FROM ${NODE_IMAGE} AS base
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates \
-    && rm -rf /var/lib/apt/lists/* \
-    && corepack enable
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 # Pin pnpm to match package.json#packageManager (pnpm@11.5.2).
-RUN corepack prepare pnpm@11.5.2 --activate
+RUN npm install --global pnpm@11.5.2
 
 # Development: retained for docker-compose.yml and scripts/docker-dev.sh.
 FROM base AS dev

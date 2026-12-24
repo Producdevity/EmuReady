@@ -1,63 +1,44 @@
 import { type z } from 'zod'
+import { type ReportPosition } from '@/features/reports/server/report-list-order'
+import { type ReportListService } from '@/features/reports/server/report-list.service'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
-import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { UserBlockRepository } from '@/server/repositories/user-block.repository'
-import { GameReportsRepository } from './game-reports.repository'
-import { mapGameReport, mapPcGameReport } from './persistence/game-reports.prisma'
-import {
-  encodeGameReportsCursor,
-  type GameReportsCursor,
-  type GameReportsPageSchema,
-  type GetGameReportsPageSchema,
-  type PcGameReportsPageSchema,
-} from '../shared/game-reports.schemas'
+import { encodeReportCursor } from '@/features/reports/shared/report-cursor.schemas'
+import { calculateWilsonScore } from '@/utils/wilson-score'
+import type {
+  GameReportsPageSchema,
+  GetGameReportsPageSchema,
+  PcGameReportsPageSchema,
+} from '@/features/reports/game-reports/shared/game-reports.schemas'
 
 export class GameReportsService {
-  constructor(
-    private readonly repository: GameReportsRepository,
-    private readonly userBlocks: UserBlockRepository,
-  ) {}
+  constructor(private readonly lists: Pick<ReportListService, 'handheldCards' | 'pcCards'>) {}
 
   async page(
     input: z.output<typeof GetGameReportsPageSchema>,
     viewer: ListViewer,
   ): Promise<z.output<typeof GameReportsPageSchema>> {
-    const query = await this.pageQuery(input, viewer)
-    return pageOf(await this.repository.pageByGame(query), input.limit, mapGameReport)
+    return pageOf(await this.lists.handheldCards({ ...input, approvedOrOwnPending: true }, viewer))
   }
 
   async pcPage(
     input: z.output<typeof GetGameReportsPageSchema>,
     viewer: ListViewer,
   ): Promise<z.output<typeof PcGameReportsPageSchema>> {
-    const query = await this.pageQuery(input, viewer)
-    return pageOf(await this.repository.pcPageByGame(query), input.limit, mapPcGameReport)
-  }
-
-  private async pageQuery(input: z.output<typeof GetGameReportsPageSchema>, viewer: ListViewer) {
-    return {
-      gameId: input.gameId,
-      viewer,
-      hiddenUserIds: viewer.id ? await this.userBlocks.hiddenUserIds(viewer.id) : [],
-      after: input.cursor,
-      take: input.limit + 1,
-    }
+    return pageOf(await this.lists.pcCards({ ...input, approvedOrOwnPending: true }, viewer))
   }
 }
 
-function pageOf<Record extends GameReportsCursor, Item>(
-  records: Record[],
-  limit: number,
-  map: (record: Record) => Item,
-): { items: Item[]; nextCursor: string | null } {
-  const items = records.slice(0, limit)
-  const last = items.at(-1)
+function pageOf<Card extends { upvoteCount: number; downvoteCount: number }>(page: {
+  items: Card[]
+  next: ReportPosition | null
+}) {
   return {
-    items: items.map(map),
-    nextCursor: records.length > limit && last ? encodeGameReportsCursor(last) : null,
+    items: page.items.map(({ upvoteCount, downvoteCount, ...card }) => ({
+      ...card,
+      upVotes: upvoteCount,
+      downVotes: downvoteCount,
+      successRate: calculateWilsonScore(upvoteCount, downvoteCount),
+    })),
+    nextCursor: page.next && encodeReportCursor(page.next),
   }
-}
-
-export function createGameReportsService(prisma: PrismaRepositoryClient): GameReportsService {
-  return new GameReportsService(new GameReportsRepository(prisma), new UserBlockRepository(prisma))
 }

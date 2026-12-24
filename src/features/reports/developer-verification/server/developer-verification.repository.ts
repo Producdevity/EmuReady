@@ -2,6 +2,7 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { recordDeveloperVerified } from '@/server/notifications/events/report-events'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { TrustScoreRepository } from '@/server/repositories/trust-score.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
@@ -68,20 +69,26 @@ export class DeveloperVerificationRepository extends PrismaWriteRepository<Listi
 
   async findReport(reportType: ListingType, reportId: string) {
     return reportType === 'handheld'
-      ? this.prisma.listing.findUnique({ where: { id: reportId }, select: HANDHELD_REPORT_SELECT })
-      : this.prisma.pcListing.findUnique({ where: { id: reportId }, select: PC_REPORT_SELECT })
+      ? this.prisma.listing.findUnique({
+          where: { id: reportId, ...NOT_DELETED },
+          select: HANDHELD_REPORT_SELECT,
+        })
+      : this.prisma.pcListing.findUnique({
+          where: { id: reportId, ...NOT_DELETED },
+          select: PC_REPORT_SELECT,
+        })
   }
 
   async find(reportType: ListingType, verificationId: string) {
     if (reportType === 'handheld') {
       const record = await this.prisma.listingDeveloperVerification.findUnique({
-        where: { id: verificationId },
+        where: { id: verificationId, listing: NOT_DELETED },
         select: HANDHELD_VERIFICATION_SELECT,
       })
       return record ? fromHandheld(record) : null
     }
     const record = await this.prisma.pcListingDeveloperVerification.findUnique({
-      where: { id: verificationId },
+      where: { id: verificationId, pcListing: NOT_DELETED },
       select: PC_VERIFICATION_SELECT,
     })
     return record ? fromPc(record) : null
@@ -108,14 +115,14 @@ export class DeveloperVerificationRepository extends PrismaWriteRepository<Listi
 
   handheldReportVerifications(listingId: string) {
     return this.prisma.listingDeveloperVerification.findMany({
-      where: { listingId },
+      where: { listingId, listing: NOT_DELETED },
       include: MOBILE_REPORT_VERIFICATIONS_INCLUDE,
       orderBy: VERIFICATION_ORDER,
     })
   }
 
   async handheldVerificationsBy(developerId: string, page: { skip: number; take: number }) {
-    const where = { verifiedBy: developerId }
+    const where = { verifiedBy: developerId, listing: NOT_DELETED }
     const [verifications, total] = await Promise.all([
       this.prisma.listingDeveloperVerification.findMany({
         where,
@@ -171,7 +178,7 @@ export class DeveloperVerificationRepository extends PrismaWriteRepository<Listi
   }
 
   async recordVerified(target: VerificationTarget): Promise<void> {
-    await recordDeveloperVerified(this.prisma, {
+    await recordDeveloperVerified(this.requireTransaction(), {
       reportType: target.reportType,
       reportId: target.reportId,
       actorId: target.developerId,

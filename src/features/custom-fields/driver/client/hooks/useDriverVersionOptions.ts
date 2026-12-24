@@ -20,7 +20,7 @@ export function useDriverVersionOptions(): RemoteOptions<SelectOption> {
         hasMore: page.hasMore,
         notice:
           page.rateLimited || page.errorMessage
-            ? 'Some drivers could not be loaded from GitHub. Type the name of your driver if it is missing.'
+            ? 'Some drivers failed to load from GitHub. If yours is missing, type its name.'
             : undefined,
       }
     },

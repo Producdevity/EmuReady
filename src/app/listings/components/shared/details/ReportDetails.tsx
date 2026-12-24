@@ -1,34 +1,34 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { ArrowLeft, Cpu, Gamepad2, Globe2, HardDrive, Hash, Monitor } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, type ReactNode } from 'react'
-import EditListingButton from '@/app/listings/[id]/components/EditListingButton'
 import ViewConfigButton from '@/app/listings/[id]/components/ViewConfigButton'
 import { CustomFieldsSection } from '@/app/listings/components/shared/CustomFieldsSection'
+import { EditReportButton } from '@/app/listings/components/shared/edit/EditReportButton'
 import { NotesSection } from '@/app/listings/components/shared/NotesSection'
 import { VoteButtons } from '@/app/listings/components/shared/voting/VoteButtons'
 import { VoteReminderBanner } from '@/app/listings/components/shared/voting/VoteReminderBanner'
 import { GameImage } from '@/app/listings/shared/components'
-import EditPcListingButton from '@/app/pc-listings/[id]/components/EditPcListingButton'
 import CommunitySupportBanner from '@/components/banners/CommunitySupportBanner'
 import { CompatibilityReportApprovalActions } from '@/components/compatibility/review'
 import { Button, Card } from '@/components/ui'
-import GenericVerifyButton from '@/components/verify/GenericVerifyButton'
-import { PC_OS_LABELS } from '@/data/pc-os'
+import { VerifyReportButton } from '@/components/verify/VerifyReportButton'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import BookmarkButton from '@/features/bookmarks/client/components/BookmarkButton'
-import { type BookmarkConfig } from '@/features/bookmarks/client/hooks/useBookmarkToggle'
 import { ReportCommentThread } from '@/features/reports/comments/client/ReportCommentThread'
+import { DeletedReportBanner } from '@/features/reports/delete/client/DeletedReportBanner'
+import { canEraseDeletedReports } from '@/features/reports/delete/shared/report-delete.rules'
 import { FlagReportButton } from '@/features/reports/flag/client/components/FlagReportButton'
+import { ReportMuteButton } from '@/features/reports/mute/client/ReportMuteButton'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
-import { trackEvent, type AnalyticsEventParams, type ReportType } from '@/lib/analytics'
+import { trackEvent, type ReportType } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { graphicsLabel } from '@/utils/hardware-label'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { ActionButtonsStack } from './ActionButtonsStack'
@@ -40,8 +40,7 @@ import { DetailsHeaderBadges } from './DetailsHeaderBadges'
 import { ModeratorInfoPanel } from './ModeratorInfoPanel'
 import { VotingSection } from './VotingSection'
 
-export type HandheldReport = NonNullable<RouterOutput['listings']['byId']>
-export type PcReport = NonNullable<RouterOutput['pcListings']['byId']>
+type Report = NonNullable<RouterOutput['listings']['byId'] | RouterOutput['pcListings']['byId']>
 
 interface HardwareField {
   id: string
@@ -50,188 +49,17 @@ interface HardwareField {
   value: string
 }
 
-interface ReportActions {
-  refresh: () => Promise<unknown>
-  vote: (value: boolean) => Promise<unknown>
-  sendVote: (value: boolean) => void
-  isVoting: boolean
-  remove: () => Promise<unknown>
-  isDeleting: boolean
-}
-
-interface ViewProps {
+interface Props {
   reportType: ReportType
-  report: HandheldReport | PcReport
-  actions: ReportActions
-  upVotes: number
-  totalVotes: number
+  report: Report
   hardwareTitle: string
   hardware: HardwareField[]
-  bookmark: BookmarkConfig
-  listHref: string
-  viewEvent: AnalyticsEventParams<'report_view'>
-  editButton: ReactNode
-  configButton?: ReactNode
+  deviceName?: string
 }
 
-export function HandheldReportDetails(props: { report: HandheldReport }) {
-  const report = props.report
+export function ReportDetails(props: Props) {
+  const navigation = useRouter()
   const utils = api.useUtils()
-  const refresh = () =>
-    Promise.all([
-      utils.listings.byId.invalidate({ id: report.id }),
-      utils.listings.moderatorInfo.invalidate({ id: report.id, type: 'handheld' }),
-    ])
-  const voteMutation = api.listings.vote.useMutation({
-    onSuccess: refresh,
-    onError: (error) => reportVoteError(error, report.id),
-  })
-  const deleteMutation = api.listings.delete.useMutation({
-    onSuccess: () => Promise.all([utils.listings.get.invalidate(), utils.gameReports.invalidate()]),
-  })
-  const deviceName = `${report.device.brand.name} ${report.device.modelName}`
-
-  return (
-    <ReportDetailsView
-      reportType="handheld"
-      report={report}
-      actions={{
-        refresh,
-        vote: (value) => voteMutation.mutateAsync({ listingId: report.id, value }),
-        sendVote: (value) => voteMutation.mutate({ listingId: report.id, value }),
-        isVoting: voteMutation.isPending,
-        remove: () => deleteMutation.mutateAsync({ id: report.id }),
-        isDeleting: deleteMutation.isPending,
-      }}
-      upVotes={report.upVotes}
-      totalVotes={report.totalVotes}
-      hardwareTitle="Handheld"
-      hardware={[
-        {
-          id: 'device',
-          icon: <Gamepad2 className="h-5 w-5" />,
-          label: 'Device',
-          value: deviceName,
-        },
-        ...(report.device.soc
-          ? [
-              {
-                id: 'soc',
-                icon: <Cpu className="h-5 w-5" />,
-                label: 'SoC',
-                value: report.device.soc.name,
-              },
-            ]
-          : []),
-      ]}
-      bookmark={{ type: 'listing', listingId: report.id }}
-      listHref="/listings"
-      viewEvent={{
-        report_type: 'handheld',
-        emulator_name: report.emulator.name,
-        system_name: report.game.system.name,
-        device_name: deviceName,
-        performance_label: report.performance.label,
-      }}
-      editButton={<EditListingButton listingId={report.id} onSuccess={refresh} />}
-      configButton={
-        <ViewConfigButton
-          reportType="handheld"
-          reportId={report.id}
-          emulatorId={report.emulatorId}
-        />
-      }
-    />
-  )
-}
-
-export function PcReportDetails(props: { report: PcReport }) {
-  const report = props.report
-  const utils = api.useUtils()
-  const refresh = () =>
-    Promise.all([
-      utils.pcListings.byId.invalidate({ id: report.id }),
-      utils.listings.moderatorInfo.invalidate({ id: report.id, type: 'pc' }),
-    ])
-  const voteMutation = api.pcListings.vote.useMutation({
-    onSuccess: refresh,
-    onError: (error) => reportVoteError(error, report.id),
-  })
-  const deleteMutation = api.pcListings.delete.useMutation({
-    onSuccess: () =>
-      Promise.all([utils.pcListings.get.invalidate(), utils.gameReports.invalidate()]),
-  })
-
-  return (
-    <ReportDetailsView
-      reportType="pc"
-      report={report}
-      actions={{
-        refresh,
-        vote: (value) => voteMutation.mutateAsync({ pcListingId: report.id, value }),
-        sendVote: (value) => voteMutation.mutate({ pcListingId: report.id, value }),
-        isVoting: voteMutation.isPending,
-        remove: () => deleteMutation.mutateAsync({ id: report.id }),
-        isDeleting: deleteMutation.isPending,
-      }}
-      upVotes={report.upVotes}
-      totalVotes={report.totalVotes}
-      hardwareTitle="PC Specifications"
-      hardware={[
-        {
-          id: 'cpu',
-          icon: <Cpu className="h-5 w-5" />,
-          label: 'CPU',
-          value: `${report.cpu.brand.name} ${report.cpu.modelName}`,
-        },
-        {
-          id: 'gpu',
-          icon: <Monitor className="h-5 w-5" />,
-          label: 'GPU',
-          value: graphicsLabel(report.gpu),
-        },
-        {
-          id: 'memory',
-          icon: <HardDrive className="h-5 w-5" />,
-          label: 'Memory',
-          value: `${report.memorySize}GB RAM`,
-        },
-        {
-          id: 'os',
-          icon: <Globe2 className="h-5 w-5" />,
-          label: 'OS',
-          value: PC_OS_LABELS[report.os],
-        },
-        {
-          id: 'os-version',
-          icon: <Hash className="h-5 w-5" />,
-          label: 'OS Version',
-          value: report.osVersion.trim() || '—',
-        },
-      ]}
-      bookmark={{ type: 'pcListing', pcListingId: report.id }}
-      listHref="/pc-listings"
-      viewEvent={{
-        report_type: 'pc',
-        emulator_name: report.emulator.name,
-        system_name: report.game.system.name,
-        performance_label: report.performance.label,
-      }}
-      editButton={<EditPcListingButton pcListingId={report.id} onSuccess={refresh} />}
-      configButton={
-        <ViewConfigButton reportType="pc" reportId={report.id} emulatorId={report.emulatorId} />
-      }
-    />
-  )
-}
-
-function reportVoteError(error: unknown, reportId: string) {
-  logger.error('[ReportDetails] vote failed:', error, { reportId })
-  toast.error(`Failed to vote: ${getErrorMessage(error)}`)
-}
-
-function ReportDetailsView(props: ViewProps) {
-  const router = useRouter()
   const currentUserQuery = api.users.me.useQuery()
   const blockActions = useUserBlockActions()
   const report = props.report
@@ -240,23 +68,48 @@ function ReportDetailsView(props: ViewProps) {
   const viewerVerification = report.developerVerifications.find(
     (verification) => verification.developer.id === viewer?.id,
   )
+  const isHandheld = props.reportType === 'handheld'
+  const router = isHandheld ? api.listings : api.pcListings
+  const cache = isHandheld ? utils.listings : utils.pcListings
+  const listHref = REPORT_KINDS[props.reportType].path
   const refresh = () => {
-    props.actions.refresh().catch((error: unknown) => {
+    Promise.all([
+      cache.byId.invalidate({ id: report.id }),
+      cache.moderatorInfo.invalidate({ id: report.id }),
+    ]).catch((error: unknown) => {
       logger.error('[ReportDetails] refresh failed:', error)
     })
   }
+  const voteMutation = router.vote.useMutation({
+    onSuccess: refresh,
+    onError: (error) => {
+      logger.error('[ReportDetails] vote failed:', error, { reportId: report.id })
+      toast.error(`Failed to vote: ${getErrorMessage(error)}`)
+    },
+  })
 
-  const { report_type, emulator_name, system_name, device_name, performance_label } =
-    props.viewEvent
+  const refreshMute = () => {
+    utils.reportMute.get
+      .invalidate({ kind: props.reportType, reportId: report.id })
+      .catch((error: unknown) => {
+        logger.error('[ReportDetails] mute refresh failed:', error)
+      })
+  }
+
+  const reportType = props.reportType
+  const deviceName = props.deviceName
+  const emulatorName = report.emulator.name
+  const systemName = report.game.system.name
+  const performanceLabel = report.performance.label
   useEffect(() => {
     trackEvent('report_view', {
-      report_type,
-      emulator_name,
-      system_name,
-      device_name,
-      performance_label,
+      report_type: reportType,
+      emulator_name: emulatorName,
+      system_name: systemName,
+      device_name: deviceName,
+      performance_label: performanceLabel,
     })
-  }, [report.id, report_type, emulator_name, system_name, device_name, performance_label])
+  }, [report.id, reportType, emulatorName, systemName, deviceName, performanceLabel])
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 dark:from-gray-900 dark:to-indigo-950 py-4 lg:py-10 px-4 overflow-x-hidden">
@@ -271,14 +124,24 @@ function ReportDetailsView(props: ViewProps) {
             variant="outline"
             size="sm"
             icon={ArrowLeft}
-            onClick={() => router.back()}
+            onClick={() => navigation.back()}
             className="mb-4"
           >
             Back
           </Button>
         </div>
 
-        <CommunitySupportBanner variant="detail" />
+        {report.deletion ? (
+          <DeletedReportBanner
+            reportType={props.reportType}
+            reportId={report.id}
+            deletion={report.deletion}
+            canErase={canEraseDeletedReports(viewer?.permissions)}
+            onErased={() => navigation.push(listHref)}
+          />
+        ) : (
+          <CommunitySupportBanner variant="detail" />
+        )}
 
         <Card className="w-full p-4 lg:p-8 shadow-2xl rounded-2xl lg:rounded-3xl border-0 bg-white dark:bg-gray-900 overflow-hidden">
           <div className="flex w-full min-w-0 flex-col items-start gap-6 lg:gap-8 md:flex-row">
@@ -334,82 +197,102 @@ function ReportDetailsView(props: ViewProps) {
             <div className="flex w-full flex-col items-center gap-4 md:w-auto md:min-w-[180px] md:shrink-0 md:items-start">
               <div className="flex items-start justify-between w-full gap-2">
                 <AuthorPanel author={report.author} postedAt={report.createdAt} />
-                <BookmarkButton {...props.bookmark} />
+                {!report.deletion && (
+                  <BookmarkButton reportType={props.reportType} reportId={report.id} />
+                )}
               </div>
-              <ActionButtonsStack>
-                {props.editButton}
-                <DeleteReportButton
-                  report={report}
-                  viewer={viewer}
-                  isDeleting={props.actions.isDeleting}
-                  onDelete={async () => {
-                    await props.actions.remove()
-                    router.push(props.listHref)
-                  }}
-                />
-                <FlagReportButton
-                  reportType={props.reportType}
-                  reportId={report.id}
-                  authorId={report.authorId}
-                  currentUserId={viewer?.id}
-                  onSuccess={refresh}
-                />
-                <GenericVerifyButton
-                  type={props.reportType === 'handheld' ? 'listing' : 'pcListing'}
-                  listingId={report.id}
-                  emulatorId={report.emulatorId}
-                  authorId={report.authorId}
-                  isAlreadyVerified={Boolean(viewerVerification)}
-                  verificationId={viewerVerification?.id}
-                  onSuccess={refresh}
-                />
-                {props.configButton}
-                <CompatibilityReportApprovalActions
-                  listing={report}
-                  listingType={props.reportType}
-                  onApprovalSuccess={refresh}
-                />
-              </ActionButtonsStack>
+              {!report.deletion && (
+                <ActionButtonsStack>
+                  <EditReportButton
+                    reportType={props.reportType}
+                    reportId={report.id}
+                    onSuccess={refresh}
+                  />
+                  <DeleteReportButton
+                    reportType={props.reportType}
+                    report={report}
+                    viewer={viewer}
+                    onDeleted={() => navigation.push(listHref)}
+                  />
+                  <FlagReportButton
+                    reportType={props.reportType}
+                    reportId={report.id}
+                    authorId={report.authorId}
+                    currentUserId={viewer?.id}
+                    onSuccess={() => {
+                      refresh()
+                      refreshMute()
+                    }}
+                  />
+                  <VerifyReportButton
+                    reportType={props.reportType}
+                    reportId={report.id}
+                    emulatorId={report.emulatorId}
+                    authorId={report.authorId}
+                    isAlreadyVerified={Boolean(viewerVerification)}
+                    verificationId={viewerVerification?.id}
+                    onSuccess={refresh}
+                  />
+                  <ReportMuteButton reportType={props.reportType} reportId={report.id} />
+                  <ViewConfigButton
+                    reportType={props.reportType}
+                    reportId={report.id}
+                    emulatorId={report.emulatorId}
+                  />
+                  <CompatibilityReportApprovalActions
+                    listing={report}
+                    listingType={props.reportType}
+                    onApprovalSuccess={refresh}
+                  />
+                </ActionButtonsStack>
+              )}
             </div>
           </div>
 
-          <VotingSection id="vote-section">
-            <VoteButtons
-              reportType={props.reportType}
-              currentVote={report.userVote ?? null}
-              upVoteCount={props.upVotes}
-              totalVotes={props.totalVotes}
-              onVote={props.actions.vote}
-              isLoading={props.actions.isVoting}
-            />
-          </VotingSection>
+          {!report.deletion && (
+            <VotingSection id="vote-section">
+              <VoteButtons
+                reportType={props.reportType}
+                currentVote={report.userVote ?? null}
+                upVoteCount={report.upVotes}
+                totalVotes={report.totalVotes}
+                onVote={(value) => voteMutation.mutateAsync({ reportId: report.id, value })}
+                isLoading={voteMutation.isPending}
+              />
+            </VotingSection>
+          )}
 
           {isModerator && (
             <ModeratorInfoPanel listingId={report.id} listingType={props.reportType} />
           )}
 
-          <div className="mt-10 border-t border-gray-200 dark:border-gray-700 pt-8">
-            <ReportCommentThread
-              reportType={props.reportType}
-              reportId={report.id}
-              reportOwnerId={report.authorId}
-              emulatorId={report.emulatorId}
-              onBlockUser={(author) => {
-                blockActions.block(author).catch((error: unknown) => {
-                  logger.error('[ReportDetails] block failed:', error)
-                })
-              }}
-            />
-          </div>
+          {!report.deletion && (
+            <div className="mt-10 border-t border-gray-200 dark:border-gray-700 pt-8">
+              <ReportCommentThread
+                reportType={props.reportType}
+                reportId={report.id}
+                reportOwnerId={report.authorId}
+                emulatorId={report.emulatorId}
+                onCommentsChange={refreshMute}
+                onBlockUser={(author) => {
+                  blockActions.block(author).catch((error: unknown) => {
+                    logger.error('[ReportDetails] block failed:', error)
+                  })
+                }}
+              />
+            </div>
+          )}
         </Card>
       </motion.div>
 
-      <VoteReminderBanner
-        listingId={report.id}
-        currentVote={report.userVote ?? null}
-        onVote={props.actions.sendVote}
-        isLoading={props.actions.isVoting}
-      />
+      {!report.deletion && (
+        <VoteReminderBanner
+          listingId={report.id}
+          currentVote={report.userVote ?? null}
+          onVote={(value) => voteMutation.mutate({ reportId: report.id, value })}
+          isLoading={voteMutation.isPending}
+        />
+      )}
     </div>
   )
 }

@@ -30,16 +30,20 @@ interface Props {
   isFetching: boolean
 }
 
-// Thresholds: 10+ amber (elevated activity), 50+ red (potential spam)
+const ELEVATED_ACTIVITY_THRESHOLD = 10
+const POTENTIAL_SPAM_THRESHOLD = 50
+
 function getRateColor(value: number): string {
-  if (value >= 50) return 'text-red-600 dark:text-red-400'
-  if (value >= 10) return 'text-amber-600 dark:text-amber-400'
+  if (value >= POTENTIAL_SPAM_THRESHOLD) return 'text-red-600 dark:text-red-400'
+  if (value >= ELEVATED_ACTIVITY_THRESHOLD) return 'text-amber-600 dark:text-amber-400'
   return 'text-gray-900 dark:text-white'
 }
 
 function getRateBg(value: number): string {
-  if (value >= 50) return 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
-  if (value >= 10) return 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800'
+  if (value >= POTENTIAL_SPAM_THRESHOLD)
+    return 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
+  if (value >= ELEVATED_ACTIVITY_THRESHOLD)
+    return 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800'
   return 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700'
 }
 
@@ -156,7 +160,7 @@ function UserActivitySocialTab(props: Props) {
       <UnderlineTabBar
         tabs={sections}
         activeTab={activeSection}
-        onTabChange={(id) => handleSectionChange(id as ListSection)}
+        onTabChange={handleSectionChange}
       />
 
       <Input

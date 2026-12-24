@@ -7,7 +7,7 @@ import UserDetailsModal from './UserDetailsModal'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
-vi.mock('./UserActivityListingsTab', () => ({ default: () => null }))
+vi.mock('./UserActivityListingsTab', () => ({ default: () => 'Handheld list' }))
 vi.mock('./UserEntitlementsPanel', () => ({ default: () => null }))
 
 const MODERATOR = {
@@ -16,8 +16,8 @@ const MODERATOR = {
   permissions: [PERMISSIONS.ACCESS_ADMIN_PANEL, PERMISSIONS.VIEW_USER_BANS],
 }
 
-function renderModal(answers: ApiAnswers, onClose = vi.fn()) {
-  render(<UserDetailsModal userId="user-1" isOpen onClose={onClose} />, {
+function renderModal(answers: ApiAnswers, onClose = vi.fn(), initialTab?: string) {
+  render(<UserDetailsModal userId="user-1" isOpen onClose={onClose} initialTab={initialTab} />, {
     wrapper: createApiWrapper({
       'users.me': () => MODERATOR,
       'users.getUserById': () => ({
@@ -66,6 +66,12 @@ it('stays open while a trust score adjustment is saved', async () => {
   await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toBeEnabled())
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   expect(onClose).toHaveBeenCalledOnce()
+})
+
+it('opens the first tab for an unknown tab in the address', async () => {
+  renderModal({}, vi.fn(), 'nonsense')
+
+  expect(await screen.findByText('Handheld list')).toBeInTheDocument()
 })
 
 it('shows an active ban to viewers who may see bans', async () => {

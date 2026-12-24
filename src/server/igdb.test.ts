@@ -166,7 +166,7 @@ describe('IGDB responses', () => {
     respondWith([{ id: 1 }])
 
     await expect(searchGames('Zelda')).rejects.toMatchObject({
-      code: 'INTERNAL_SERVER_ERROR',
+      kind: 'INTERNAL_SERVER_ERROR',
       message: 'IGDB returned an unexpected response',
     })
   })
@@ -204,13 +204,13 @@ describe('IGDB responses', () => {
   it('maps a rate limit to TOO_MANY_REQUESTS', async () => {
     respondWith(igdbError(429))
 
-    await expect(searchGames('Zelda')).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' })
+    await expect(searchGames('Zelda')).rejects.toMatchObject({ kind: 'TOO_MANY_REQUESTS' })
   })
 
   it('retries once after a rejected token, then fails', async () => {
     respondWith(igdbError(401))
 
-    await expect(searchGames('Zelda')).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' })
+    await expect(searchGames('Zelda')).rejects.toMatchObject({ kind: 'INTERNAL_SERVER_ERROR' })
     const igdbCalls = post.mock.calls.filter(([url]) => String(url).includes('/games'))
     expect(igdbCalls).toHaveLength(2)
   })
@@ -222,7 +222,7 @@ describe('IGDB responses', () => {
   })
 
   it('rejects an empty search before calling IGDB', async () => {
-    await expect(searchGames('   ')).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    await expect(searchGames('   ')).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
     expect(post).not.toHaveBeenCalled()
   })
 })

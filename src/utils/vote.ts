@@ -9,7 +9,6 @@ export interface ScoreState {
   score: number
 }
 
-/** Choosing the current vote again removes it. */
 function getNextVote(vote: boolean | null, value: boolean): boolean | null {
   return vote === value ? null : value
 }

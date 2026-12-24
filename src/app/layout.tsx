@@ -1,9 +1,6 @@
 import './globals.css'
-import { ClerkProvider } from '@clerk/nextjs'
-import { shadesOfPurple } from '@clerk/ui/themes'
 import { type Metadata, type Viewport } from 'next'
 import { Inter } from 'next/font/google'
-import { connection } from 'next/server'
 import { Suspense, type PropsWithChildren } from 'react'
 import { Toaster } from 'sonner'
 import AnalyticsUserTracker from '@/components/AnalyticsUserTracker'
@@ -18,6 +15,7 @@ import KofiWidget from '@/components/ui/KofiWidget'
 import { env } from '@/lib/env'
 import { defaultMetadata } from '@/lib/seo/metadata'
 import { cn } from '@/lib/utils'
+import { ClerkBoundary } from './ClerkBoundary'
 import Main from './Main'
 import ServiceWorkerRegistrar from './ServiceWorkerRegistrar'
 
@@ -67,26 +65,4 @@ export default function RootLayout(props: PropsWithChildren) {
       </body>
     </html>
   )
-}
-
-function ClerkBoundary(props: PropsWithChildren) {
-  if (process.env.NODE_ENV !== 'development') {
-    return (
-      <Suspense fallback={null}>
-        <ClerkProvider appearance={{ theme: shadesOfPurple }}>{props.children}</ClerkProvider>
-      </Suspense>
-    )
-  }
-
-  return (
-    <Suspense fallback={null}>
-      <DevelopmentClerkProvider>{props.children}</DevelopmentClerkProvider>
-    </Suspense>
-  )
-}
-
-async function DevelopmentClerkProvider(props: PropsWithChildren) {
-  await connection()
-
-  return <ClerkProvider appearance={{ theme: shadesOfPurple }}>{props.children}</ClerkProvider>
 }

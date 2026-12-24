@@ -1,6 +1,5 @@
-import { TRPCError } from '@trpc/server'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
-import { AppError } from '@/lib/errors'
+import { AppError, DomainError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { GamesRepository } from '@/server/repositories/games.repository'
 import { steamBatchQueryCache } from '@/server/utils/cache'
@@ -115,7 +114,7 @@ export async function lookupGamesBySteamAppIds(
     steamBatchQueryCache.set(cacheKey, response)
     return response
   } catch (error) {
-    if (error instanceof TRPCError) throw error
+    if (error instanceof DomainError) throw error
 
     const diagnosticError = new Error('Steam App ID lookup failed', { cause: error })
     logger.error('Error in batch Steam App ID lookup', diagnosticError)

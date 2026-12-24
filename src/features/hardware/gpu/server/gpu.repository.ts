@@ -1,4 +1,5 @@
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { paginationResult } from '@/server/utils/pagination'
 import {
   buildGpuListQuery,
@@ -34,7 +35,7 @@ import type {
   GetGpusInput,
   MobileGetGpusInput,
   MobilePcListingGpusInput,
-} from '../shared/gpu.types'
+} from '@/features/hardware/gpu/shared/gpu.types'
 
 export class GpuRepository extends PrismaWriteRepository<GpuWriteContext> {
   protected translateWriteError(error: unknown, context: GpuWriteContext): never {
@@ -176,8 +177,8 @@ export class GpuRepository extends PrismaWriteRepository<GpuWriteContext> {
     withoutListings: number
   }> {
     const [withListings, withoutListings] = await Promise.all([
-      this.prisma.gpu.count({ where: { pcListings: { some: {} } } }),
-      this.prisma.gpu.count({ where: { pcListings: { none: {} } } }),
+      this.prisma.gpu.count({ where: { pcListings: { some: NOT_DELETED } } }),
+      this.prisma.gpu.count({ where: { pcListings: { none: NOT_DELETED } } }),
     ])
 
     return {

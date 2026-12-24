@@ -28,7 +28,7 @@ export default function AdminGameEditClientPage(props: Props) {
         message={
           isNotFound
             ? 'The game you are trying to edit was not found or is no longer available.'
-            : 'The game data could not be loaded. Please try again.'
+            : "Couldn't load the game data. Please try again."
         }
         onRetry={() => void gameQuery.refetch()}
       />

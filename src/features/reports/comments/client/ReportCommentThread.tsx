@@ -6,15 +6,9 @@ import { CHAR_LIMITS } from '@/data/constants'
 import useVerifiedDeveloper from '@/hooks/useVerifiedDeveloper'
 import { trackEvent, type ReportType } from '@/lib/analytics'
 import { api } from '@/lib/api'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
-import {
-  type CommentSort,
-  type NewReportComment,
-  type ReportComments,
-  useHandheldReportComments,
-  usePcReportComments,
-} from './useReportComments'
+import { type CommentSort, type NewReportComment, useReportComments } from './useReportComments'
 
 const SORT_OPTIONS: { value: CommentSort; label: string }[] = [
   { value: 'newest', label: 'Newest' },
@@ -28,41 +22,23 @@ interface Props {
   reportOwnerId: string | null
   emulatorId: string
   onBlockUser: (author: CommentUser) => void
+  onCommentsChange: () => void
 }
 
 export function ReportCommentThread(props: Props) {
-  return props.reportType === 'handheld' ? (
-    <HandheldCommentThread {...props} />
-  ) : (
-    <PcCommentThread {...props} />
-  )
-}
-
-function HandheldCommentThread(props: Props) {
-  return <CommentThreadView {...props} comments={useHandheldReportComments(props.reportId)} />
-}
-
-function PcCommentThread(props: Props) {
-  return <CommentThreadView {...props} comments={usePcReportComments(props.reportId)} />
-}
-
-interface ViewProps extends Props {
-  comments: ReportComments
-}
-
-function CommentThreadView(props: ViewProps) {
   const clerk = useUser()
   const userQuery = api.users.me.useQuery(undefined, { enabled: Boolean(clerk.user) })
   const verifiedDeveloper = useVerifiedDeveloper(userQuery.data?.id ?? '', props.emulatorId)
-  const comments = props.comments
+  const comments = useReportComments(props.reportType, props.reportId)
 
   const role = userQuery.data?.role
   const canPin =
-    hasRolePermission(role, Role.MODERATOR) ||
+    roleIncludesRole(role, Role.MODERATOR) ||
     (role === Role.DEVELOPER && verifiedDeveloper.isVerifiedDeveloper)
 
   async function createComment(comment: NewReportComment) {
     await comments.create(comment)
+    props.onCommentsChange()
     trackEvent('comment_create', {
       report_type: props.reportType,
       is_reply: Boolean(comment.parentId),
@@ -102,6 +78,7 @@ function CommentThreadView(props: ViewProps) {
       onVote={comments.vote}
       onDelete={async (commentId) => {
         await comments.remove(commentId)
+        props.onCommentsChange()
       }}
       currentUserId={userQuery.data?.id}
       onBlockUser={props.onBlockUser}

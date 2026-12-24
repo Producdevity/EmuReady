@@ -19,7 +19,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useState, useMemo } from 'react'
-import { isArray, isString } from 'remeda'
+import { isArray, isIncludedIn, isString } from 'remeda'
 import { z } from 'zod'
 import {
   Badge,
@@ -33,6 +33,7 @@ import {
   TrustLevelBadge,
   UserBadgeItem,
 } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { BlockUserButton } from '@/features/user-blocks/client/components/BlockUserButton'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
@@ -60,15 +61,18 @@ interface ContributionHighlight {
   accent: string
 }
 
+const PROFILE_TABS = ['listings', 'pcListings', 'votes', 'bookmarks'] as const
+type ProfileTab = (typeof PROFILE_TABS)[number]
+
 function UserDetailsPage() {
   const params = useParams()
   const searchParams = useSearchParams()
 
   const userId = isString(params.id) ? params.id : isArray(params.id) ? params.id[0] : ''
 
-  type ProfileTab = 'listings' | 'pcListings' | 'votes' | 'bookmarks'
+  const tabInUrl = searchParams.get('tab')
   const [activeTab, setActiveTab] = useState<ProfileTab>(
-    (searchParams.get('tab') as ProfileTab) || 'listings',
+    isIncludedIn(tabInUrl, PROFILE_TABS) ? tabInUrl : 'listings',
   )
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [listingsPage, setListingsPage] = useState(
@@ -233,7 +237,7 @@ function UserDetailsPage() {
     : 0
   const showBookmarksTab = bookmarkCounts !== null && totalBookmarks > 0
 
-  const activityTabs = [
+  const activityTabs: { id: ProfileTab; label: string; count: number }[] = [
     { id: 'listings', label: 'Handheld', count: userQuery.data?._count?.listings ?? 0 },
     { id: 'pcListings', label: 'PC', count: userQuery.data?._count?.pcListings ?? 0 },
   ]
@@ -270,13 +274,13 @@ function UserDetailsPage() {
       accent: 'from-yellow-400 to-amber-500',
     },
     {
-      label: 'Handheld Reports',
+      label: `${REPORT_KINDS.handheld.label}s`,
       value: contributionSummary?.listings ?? 0,
       icon: <GamepadIcon className="h-5 w-5" />,
       accent: 'from-blue-500 to-blue-600',
     },
     {
-      label: 'PC Reports',
+      label: `${REPORT_KINDS.pc.label}s`,
       value: contributionSummary?.pcListings ?? 0,
       icon: <Monitor className="h-5 w-5" />,
       accent: 'from-purple-500 to-purple-600',
@@ -531,7 +535,7 @@ function UserDetailsPage() {
                   <SegmentedTabs
                     tabs={activityTabs}
                     activeTab={activeTab}
-                    onTabChange={(tab) => handleTabChange(tab as ProfileTab)}
+                    onTabChange={handleTabChange}
                     layoutId="profile-activity-tabs"
                     className="w-full xl:w-auto"
                   />

@@ -3,28 +3,27 @@
 import { useUser } from '@clerk/nextjs'
 import { ArrowLeft, Smartphone, Monitor } from 'lucide-react'
 import Link from 'next/link'
-import { notFound, useParams, useRouter } from 'next/navigation'
+import { notFound, useRouter } from 'next/navigation'
 import { GameDetailsPageSkeleton } from '@/app/games/[id]/components/GameDetailsPageSkeleton'
 import { Badge, Button } from '@/components/ui'
 import { GameReports } from '@/features/reports/game-reports/client/GameReports'
 import { api } from '@/lib/api'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, Role } from '@orm'
 import FollowGameButton from './components/FollowGameButton'
 import { GameBoxartImage } from './components/GameBoxartImage'
 import { GameEditForm } from './components/GameEditForm'
 
-function GameDetailsPage() {
-  const params = useParams()
+interface Props {
+  gameId: string
+}
+
+function GameDetailsPage(props: Props) {
   const router = useRouter()
   const clerkUser = useUser()
 
   // A query sent before Clerk knows the session is reset and sent again once it does.
-  const gameQuery = api.games.byId.useQuery(
-    { id: params.id as string },
-    { enabled: clerkUser.isLoaded },
-  )
+  const gameQuery = api.games.byId.useQuery({ id: props.gameId }, { enabled: clerkUser.isLoaded })
 
   const userQuery = api.users.me.useQuery(undefined, { enabled: !!clerkUser.user })
 
@@ -34,7 +33,7 @@ function GameDetailsPage() {
     gameQuery.data.submittedBy === userQuery.data.id &&
     gameQuery.data.status === ApprovalStatus.PENDING
 
-  const canEdit = hasRolePermission(userQuery.data?.role, Role.MODERATOR) || isOwnerOfPendingGame
+  const canEdit = roleIncludesRole(userQuery.data?.role, Role.MODERATOR) || isOwnerOfPendingGame
 
   if (gameQuery.isPending) return <GameDetailsPageSkeleton />
 

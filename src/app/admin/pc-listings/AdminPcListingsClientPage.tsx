@@ -1,5 +1,6 @@
 'use client'
 
+import { z } from 'zod'
 import {
   ManageReportsAdminPage,
   useManageReportsState,
@@ -7,6 +8,7 @@ import {
 import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import { Select, type SelectChoice } from '@/components/ui'
 import { PC_OS_LABELS, PC_OS_OPTIONS } from '@/data/pc-os'
+import { reportHref } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import { useAdminFilters } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -15,21 +17,11 @@ import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { PcOs } from '@orm'
 
 type PcReport = RouterOutput['pcListings']['getAll']['pcListings'][number]
-type PcHardwareSortField = 'cpu' | 'gpu' | 'memorySize'
 
-const OS_VALUES: readonly string[] = Object.values(PcOs)
+const HARDWARE_SORT_FIELDS = ['cpu', 'gpu', 'memorySize'] as const
+type PcHardwareSortField = (typeof HARDWARE_SORT_FIELDS)[number]
 
-function isPcOs(value: string): value is PcOs {
-  return OS_VALUES.includes(value)
-}
-
-const OS_FILTER = {
-  os: {
-    parse: (value: string): PcOs | '' => (isPcOs(value) ? value : ''),
-    serialize: (value: PcOs | '') => value,
-    defaultValue: '' as const,
-  },
-}
+const OsFilterSchema = z.object({ os: z.union([z.enum(PcOs), z.literal('')]).catch('') })
 
 const OS_FILTER_OPTIONS: SelectChoice<PcOs | ''>[] = [
   { value: '', label: 'All Operating Systems' },
@@ -65,18 +57,13 @@ const HARDWARE_COLUMNS: ReportHardwareColumn<PcReport, PcHardwareSortField>[] = 
 ]
 
 function AdminPcListingsClientPage() {
-  const state = useManageReportsState<PcHardwareSortField>()
-  const osFilter = useAdminFilters<{ os: PcOs | '' }>(state.table, OS_FILTER)
-  const utils = api.useUtils()
+  const state = useManageReportsState(HARDWARE_SORT_FIELDS)
+  const osFilter = useAdminFilters(state.table, OsFilterSchema)
   const reportsQuery = api.pcListings.getAll.useQuery({
     ...state.queryInput,
     osFilter: osFilter.filters.os || undefined,
   })
   const statsQuery = api.pcListings.stats.useQuery()
-  const deleteReport = api.pcListings.delete.useMutation({
-    onSuccess: () =>
-      Promise.all([utils.pcListings.getAll.invalidate(), utils.pcListings.stats.invalidate()]),
-  })
 
   return (
     <ManageReportsAdminPage
@@ -98,7 +85,7 @@ function AdminPcListingsClientPage() {
           />
         ),
       }}
-      reportHref={(id) => `/pc-listings/${id}`}
+      reportHref={(id) => reportHref('pc', id)}
       editHref={(id) => `/admin/pc-listings/${id}/edit`}
       query={{
         reports: reportsQuery.data?.pcListings ?? [],
@@ -108,7 +95,6 @@ function AdminPcListingsClientPage() {
         onRetry: () => void reportsQuery.refetch(),
       }}
       stats={{ data: statsQuery.data, isPending: statsQuery.isPending }}
-      onDelete={(id) => deleteReport.mutateAsync({ id })}
     />
   )
 }

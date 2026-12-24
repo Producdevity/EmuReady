@@ -1,17 +1,34 @@
 import { type z } from 'zod'
 import {
+  handheldReportOrderBy,
+  pcReportOrderBy,
+  type ReportPosition,
+  reportsAfterWhere,
+} from '@/features/reports/server/report-list-order'
+import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { Prisma } from '@orm'
+import { andWhere } from '@/server/utils/user-block-filters'
+import { type ApprovalStatus, Prisma } from '@orm/client'
 import {
   HANDHELD_REPORT_HISTORY_SELECT,
+  OWN_HANDHELD_REPORT_SELECT,
+  OWN_PC_REPORT_SELECT,
   PC_REPORT_HISTORY_SELECT,
   mapHandheldReport,
   mapPcReport,
+  ownReportsWhere,
 } from './persistence/history.prisma'
-import type { GetReportHistorySchema } from '../shared/history.schemas'
+import type { GetReportHistorySchema } from '@/features/reports/history/shared/history.schemas'
+
+interface OwnReportsQuery {
+  authorId: string
+  status?: ApprovalStatus
+  after?: ReportPosition
+  take: number
+}
 
 export class ReportHistoryRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
@@ -20,8 +37,7 @@ export class ReportHistoryRepository extends PrismaRepository {
 
   async list(userId: string, input: z.output<typeof GetReportHistorySchema>) {
     const where = {
-      authorId: userId,
-      ...(input.status ? { status: input.status } : {}),
+      ...ownReportsWhere(userId, input.status),
       ...(input.search
         ? { game: { title: { contains: input.search, mode: Prisma.QueryMode.insensitive } } }
         : {}),
@@ -34,7 +50,7 @@ export class ReportHistoryRepository extends PrismaRepository {
           where,
           skip: pagination.skip,
           take: pagination.take,
-          orderBy: [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }],
+          orderBy: pcReportOrderBy(),
           select: PC_REPORT_HISTORY_SELECT,
         }),
         this.prisma.pcListing.count({ where }),
@@ -47,7 +63,7 @@ export class ReportHistoryRepository extends PrismaRepository {
         where,
         skip: pagination.skip,
         take: pagination.take,
-        orderBy: [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }],
+        orderBy: handheldReportOrderBy(),
         select: HANDHELD_REPORT_HISTORY_SELECT,
       }),
       this.prisma.listing.count({ where }),
@@ -56,5 +72,29 @@ export class ReportHistoryRepository extends PrismaRepository {
       items: reports.map(mapHandheldReport),
       pagination: paginationResult(total, pagination),
     }
+  }
+
+  ownHandheldReports({ authorId, status, after, take }: OwnReportsQuery) {
+    return this.prisma.listing.findMany({
+      where: andWhere<Prisma.ListingWhereInput>(
+        ownReportsWhere(authorId, status),
+        after && reportsAfterWhere(after),
+      ),
+      orderBy: handheldReportOrderBy(),
+      take,
+      select: OWN_HANDHELD_REPORT_SELECT,
+    })
+  }
+
+  ownPcReports({ authorId, status, after, take }: OwnReportsQuery) {
+    return this.prisma.pcListing.findMany({
+      where: andWhere<Prisma.PcListingWhereInput>(
+        ownReportsWhere(authorId, status),
+        after && reportsAfterWhere(after),
+      ),
+      orderBy: pcReportOrderBy(),
+      take,
+      select: OWN_PC_REPORT_SELECT,
+    })
   }
 }

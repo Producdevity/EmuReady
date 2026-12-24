@@ -66,7 +66,7 @@ it.each([
   render(<EditPage />, {
     wrapper: createApiWrapper({
       'listings.getForEdit': () => storedReport,
-      'listings.updateListingAdmin': update,
+      'listings.updateAdmin': update,
       'performanceScales.get': () => [{ id: 1, label: 'Perfect', rank: 5, description: null }],
       'customFieldDefinitions.getByEmulator': () =>
         fields.map((field) => ({ ...field, emulator, category: null })),

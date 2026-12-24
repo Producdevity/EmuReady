@@ -1,16 +1,22 @@
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { connection, type NextRequest } from 'next/server'
+import { recordTRPCCalls } from '@/server/api/client-usage'
 import { appRouter } from '@/server/api/root'
 import { createAppRouterTRPCContext } from '@/server/api/trpc'
 import { getTRPCResponseCacheHeaders } from '@/server/api/trpc-cache'
 import { reportTRPCError } from '@/server/api/trpc-errors'
 
+const ENDPOINT = '/api/trpc'
+
 async function handler(req: NextRequest) {
   return fetchRequestHandler({
-    endpoint: '/api/trpc',
+    endpoint: ENDPOINT,
     req,
     router: appRouter,
-    createContext: createAppRouterTRPCContext,
+    createContext(options) {
+      recordTRPCCalls({ endpoint: ENDPOINT, router: appRouter }, options)
+      return createAppRouterTRPCContext(options)
+    },
     onError: (options) => reportTRPCError(options.error, options.path),
     responseMeta(opts) {
       return {

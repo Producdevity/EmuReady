@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { type DriverVersions } from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import { mobileDriverVersionsRouter } from '@/server/api/routers/mobile/driverVersions'
 import { prisma } from '@/server/db'
 import { driverVersionsRouter } from './driver.router'
-import { type DriverVersions } from '../shared/driver-version.schemas'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 const mocks = vi.hoisted(() => ({ getDriverVersions: vi.fn<() => Promise<DriverVersions>>() }))

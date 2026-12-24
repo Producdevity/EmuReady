@@ -38,7 +38,7 @@ const endpoints = [
   {
     kind: 'handheld' as const,
     configFile: (user: User, id: string) =>
-      listingsRouter.createCaller(context(user)).getListingConfig({ id }),
+      listingsRouter.createCaller(context(user)).getConfig({ id }),
   },
   {
     kind: 'pc' as const,
@@ -141,6 +141,22 @@ describe.each(endpoints)('$kind report config file', (endpoint) => {
     await expect(endpoint.configFile(users.user, reportIds[endpoint.kind])).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
+  })
+
+  it('hides the file of a deleted report', async () => {
+    const id = reportIds[endpoint.kind]
+    const setDeletedAt = async (deletedAt: Date | null) => {
+      await db.listing.updateMany({ where: { id }, data: { deletedAt } })
+      await db.pcListing.updateMany({ where: { id }, data: { deletedAt } })
+    }
+    await setDeletedAt(new Date())
+    try {
+      await expect(endpoint.configFile(users.verified, id)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      })
+    } finally {
+      await setDeletedAt(null)
+    }
   })
 
   it('reports a missing report as not found', async () => {

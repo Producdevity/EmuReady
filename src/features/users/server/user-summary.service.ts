@@ -41,6 +41,15 @@ export class UserSummaryService {
     }
   }
 
+  async ownProfile(userId: string) {
+    const [user, totals, received] = await Promise.all([
+      this.repository.ownProfile(userId),
+      this.repository.approvedReportTotals(userId),
+      this.users.receivedReportVoteSummary(userId),
+    ])
+    return user && { ...user, ...totals, votesReceived: received.total }
+  }
+
   async profile(userId: string, viewer: RoleHolder & { showNsfw: boolean }) {
     const access = await this.checkAccess(userId, {
       currentUserId: viewer.id,
@@ -63,7 +72,7 @@ export class UserSummaryService {
         ...user,
         bio: null,
         _count: { listings: 0, votes: 0, comments: 0 },
-        blockedByViewer: access.reason === PROFILE_ACCESS_REASONS.BLOCKED,
+        blockedByViewer: access.reason === PROFILE_ACCESS_REASONS.BLOCKED_BY_VIEWER,
       }
     }
 

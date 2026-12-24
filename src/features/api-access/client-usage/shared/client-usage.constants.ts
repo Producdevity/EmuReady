@@ -1,0 +1,7 @@
+export const CLIENT_USAGE_PERIODS = [30, 90, 365] as const
+export const DEFAULT_CLIENT_USAGE_PERIOD = 30
+export const CLIENT_USAGE_PAGE_SIZE = 100
+export const MAX_CLIENT_USAGE_LIMIT = 1000
+export const MAX_CLIENT_NAME_LENGTH = 64
+export const MAX_CLIENT_VERSION_LENGTH = 32
+export const MAX_ENDPOINT_SEARCH_LENGTH = 100

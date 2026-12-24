@@ -26,6 +26,7 @@ import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { SoCSortField } from '@/schemas/soc'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
@@ -33,7 +34,6 @@ import { Prisma } from '@orm'
 import SocModal from './components/SocModal'
 import SocViewModal from './components/SocViewModal'
 
-type SocSortField = 'name' | 'manufacturer' | 'devicesCount'
 type SocData = RouterOutput['socs']['get']['socs'][number]
 
 const SOCS_COLUMNS: ColumnDefinition[] = [
@@ -44,7 +44,8 @@ const SOCS_COLUMNS: ColumnDefinition[] = [
 ]
 
 function AdminSoCsClientPage() {
-  const table = useAdminTable<SocSortField>({
+  const table = useAdminTable({
+    sortFields: SoCSortField.options,
     defaultSortField: 'name',
     defaultSortDirection: Prisma.SortOrder.asc,
   })
@@ -160,7 +161,7 @@ function AdminSoCsClientPage() {
         isLoading={socsStatsQuery.isPending}
       />
 
-      <AdminSearchFilters<SocSortField> table={table} searchPlaceholder="Search SoCs..." />
+      <AdminSearchFilters<SoCSortField> table={table} searchPlaceholder="Search SoCs..." />
 
       <AdminTableContainer>
         {socsQuery.isPending ? (

@@ -11,7 +11,8 @@
  *     [--notes "Bug fixes"]
  *
  * Required env:
- *   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_BASE_URL
+ *   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET,
+ *   R2_PUBLIC_BASE_URL (e.g. https://cdn.emuready.com)
  * Optional env for auto-register:
  *   APP_URL (e.g. https://emuready.com), INTERNAL_API_KEY
  */
@@ -67,7 +68,7 @@ async function main() {
   const accessKeyId = process.env.R2_ACCESS_KEY_ID
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
   const bucket = process.env.R2_BUCKET
-  const publicBase = process.env.R2_PUBLIC_BASE_URL // e.g., https://cdn.emuready.com
+  const publicBase = process.env.R2_PUBLIC_BASE_URL
 
   if (!accountId || !accessKeyId || !secretAccessKey || !bucket || !publicBase) {
     throw new Error(
@@ -88,7 +89,6 @@ async function main() {
   const size = statSync(args.file).size
   const sha256 = await sha256File(args.file)
 
-  // Upload APK
   await s3.send(
     new PutObjectCommand({
       Bucket: bucket,
@@ -101,7 +101,6 @@ async function main() {
 
   const apkUrl = `${publicBase}/${key}`
 
-  // Upload latest.json
   const latest = {
     channel: args.channel,
     versionCode: args.versionCode,
@@ -125,7 +124,6 @@ async function main() {
   console.log('✅ Uploaded APK:', apkUrl)
   console.log('✅ Updated latest.json:', `${publicBase}/${latestKey}`)
 
-  // Optional: auto-register release via TRPC if server details present
   const appUrl = process.env.APP_URL
   const internalKey = process.env.INTERNAL_API_KEY
   if (appUrl && internalKey) {

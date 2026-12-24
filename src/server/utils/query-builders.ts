@@ -1,12 +1,12 @@
 import { activeBanWhere } from '@/server/persistence/user-bans.prisma'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Prisma, type PrismaClient, Role } from '@orm/client'
 
 export function buildShadowBanFilter(
   userRole?: Role | null,
   userId?: string | null,
 ): Prisma.UserWhereInput | undefined {
-  if (userRole && hasRolePermission(userRole, Role.MODERATOR)) {
+  if (userRole && roleIncludesRole(userRole, Role.MODERATOR)) {
     return undefined
   }
 

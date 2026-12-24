@@ -10,12 +10,10 @@ interface PermissionDefinition {
 
 interface RolePermissionAssignment {
   role: Role
-  permissions: string[] // permission keys
+  permissions: string[]
 }
 
-// Core permissions based on current functionality
 const permissions: PermissionDefinition[] = [
-  // Content Management
   {
     key: 'create_listing',
     label: 'Create Listing',
@@ -44,8 +42,14 @@ const permissions: PermissionDefinition[] = [
     category: PermissionCategory.CONTENT,
     isSystem: true,
   },
+  {
+    key: 'erase_deleted_content',
+    label: 'Erase Deleted Content',
+    description: 'Can permanently erase content that was already deleted',
+    category: PermissionCategory.MODERATION,
+    isSystem: true,
+  },
 
-  // Comment Management
   {
     key: 'edit_own_comment',
     label: 'Edit Own Comment',
@@ -75,7 +79,6 @@ const permissions: PermissionDefinition[] = [
     isSystem: true,
   },
 
-  // Game Management
   {
     key: 'edit_games',
     label: 'Edit Games',
@@ -105,7 +108,6 @@ const permissions: PermissionDefinition[] = [
     isSystem: true,
   },
 
-  // Emulator Management
   {
     key: 'manage_emulators',
     label: 'Manage Emulators',
@@ -128,7 +130,6 @@ const permissions: PermissionDefinition[] = [
     isSystem: true,
   },
 
-  // User Management
   {
     key: 'manage_users',
     label: 'Manage Users',
@@ -151,7 +152,6 @@ const permissions: PermissionDefinition[] = [
     isSystem: true,
   },
 
-  // User Moderation
   {
     key: 'view_user_bans',
     label: 'View User Bans',
@@ -167,7 +167,6 @@ const permissions: PermissionDefinition[] = [
     isSystem: true,
   },
 
-  // System Access
   {
     key: 'access_admin_panel',
     label: 'Access Admin Panel',
@@ -190,7 +189,6 @@ const permissions: PermissionDefinition[] = [
     isSystem: true,
   },
 
-  // Permission Management
   {
     key: 'manage_permissions',
     label: 'Manage Permissions',
@@ -206,7 +204,6 @@ const permissions: PermissionDefinition[] = [
     isSystem: true,
   },
 
-  // Trust System
   {
     key: 'manage_trust_system',
     label: 'Manage Trust System',
@@ -222,7 +219,6 @@ const permissions: PermissionDefinition[] = [
     isSystem: true,
   },
 
-  // Device Management
   {
     key: 'manage_devices',
     label: 'Manage Devices',
@@ -231,7 +227,6 @@ const permissions: PermissionDefinition[] = [
     isSystem: true,
   },
 
-  // Badges Management
   {
     key: 'manage_badges',
     label: 'Manage Badges',
@@ -240,7 +235,6 @@ const permissions: PermissionDefinition[] = [
     isSystem: true,
   },
 
-  // System Management
   {
     key: 'manage_systems',
     label: 'Manage Systems',
@@ -309,6 +303,7 @@ const rolePermissionAssignments: RolePermissionAssignment[] = [
       'approve_listings',
       'edit_any_listing',
       'delete_any_listing',
+      'erase_deleted_content',
       'delete_any_comment',
       'edit_any_comment',
       'edit_games',
@@ -334,7 +329,6 @@ const rolePermissionAssignments: RolePermissionAssignment[] = [
   {
     role: Role.SUPER_ADMIN,
     permissions: [
-      // All permissions
       'create_listing',
       'edit_own_comment',
       'delete_own_comment',
@@ -342,6 +336,7 @@ const rolePermissionAssignments: RolePermissionAssignment[] = [
       'approve_listings',
       'edit_any_listing',
       'delete_any_listing',
+      'erase_deleted_content',
       'edit_any_comment',
       'delete_any_comment',
       'edit_games',
@@ -373,7 +368,6 @@ const rolePermissionAssignments: RolePermissionAssignment[] = [
 export default async function permissionsSeeder(prisma: PrismaClient) {
   console.info('🔐 Seeding permissions...')
 
-  // Create permissions
   console.info('  Creating permissions...')
   for (const permission of permissions) {
     try {
@@ -393,7 +387,6 @@ export default async function permissionsSeeder(prisma: PrismaClient) {
     }
   }
 
-  // Assign permissions to roles
   console.info('  Assigning permissions to roles...')
   for (const assignment of rolePermissionAssignments) {
     console.info(`    Assigning permissions to ${assignment.role}...`)
@@ -432,16 +425,10 @@ export default async function permissionsSeeder(prisma: PrismaClient) {
   console.info('✅ Permissions seeded successfully!')
 }
 
-/**
- * Safe, additive-only seeder for permissions and role assignments.
- * - Only creates permissions that do not exist.
- * - Does NOT update existing permission fields (label, description, category, isSystem).
- * - Adds missing rolePermission links, does NOT remove any existing links.
- */
+/** Runs on production too, so it never updates or removes what exists. */
 export async function permissionsSeederAddOnly(prisma: PrismaClient) {
   console.info('🔐 Seeding permissions (add-only)...')
 
-  // Create permissions if missing
   console.info('  Ensuring permissions exist (no updates to existing)...')
   for (const def of permissions) {
     try {
@@ -457,7 +444,6 @@ export async function permissionsSeederAddOnly(prisma: PrismaClient) {
     }
   }
 
-  // Assign permissions to roles if missing
   console.info('  Ensuring role-permission assignments (add-only)...')
   for (const assignment of rolePermissionAssignments) {
     console.info(`    Role ${assignment.role}:`)

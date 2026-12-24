@@ -1,11 +1,3 @@
-import { type ReportSnapshot } from '@/features/notifications/shared/notification-params.schemas'
-import {
-  PrismaRepository,
-  type PrismaRepositoryClient,
-} from '@/server/persistence/prisma.repository'
-import { brandedName, graphicsLabel } from '@/utils/hardware-label'
-import { getSocLabel } from '@/utils/soc-label'
-import { type ApprovalStatus, NotificationSubjectType } from '@orm'
 import {
   COMMENT_SUBJECT_SELECT,
   GAME_SUBJECT_SELECT,
@@ -15,7 +7,16 @@ import {
   PC_COMMENT_SUBJECT_SELECT,
   PC_LISTING_SUBJECT_SELECT,
   type PcListingSubjectRecord,
-} from '../persistence/notification-subject.prisma'
+} from '@/features/notifications/server/persistence/notification-subject.prisma'
+import { type ReportSnapshot } from '@/features/notifications/shared/notification-params.schemas'
+import {
+  PrismaRepository,
+  type PrismaRepositoryClient,
+} from '@/server/persistence/prisma.repository'
+import { NOT_DELETED, ONLY_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
+import { getSocLabel } from '@/utils/soc-label'
+import { type ApprovalStatus, NotificationSubjectType } from '@orm'
 
 export type ReportSubjectType =
   typeof NotificationSubjectType.LISTING | typeof NotificationSubjectType.PC_LISTING
@@ -92,26 +93,19 @@ export class NotificationSubjectRepository extends PrismaRepository {
     super(prisma)
   }
 
-  async findReport(subjectType: ReportSubjectType, id: string): Promise<ReportSubject | null> {
-    if (subjectType === NotificationSubjectType.LISTING) {
-      const listing = await this.prisma.listing.findUnique({
-        where: { id },
-        select: LISTING_SUBJECT_SELECT,
-      })
-      return listing ? toListingSubject(listing) : null
-    }
-    const pcListing = await this.prisma.pcListing.findUnique({
-      where: { id },
-      select: PC_LISTING_SUBJECT_SELECT,
-    })
-    return pcListing ? toPcListingSubject(pcListing) : null
+  findReport(subjectType: ReportSubjectType, id: string): Promise<ReportSubject | null> {
+    return this.reportSubject(subjectType, { id, ...NOT_DELETED })
+  }
+
+  findDeletedReport(subjectType: ReportSubjectType, id: string): Promise<ReportSubject | null> {
+    return this.reportSubject(subjectType, { id, ...ONLY_DELETED })
   }
 
   // A deleted comment is not a subject: its votes and replies notify nobody.
   async findComment(subjectType: CommentSubjectType, id: string): Promise<CommentSubject | null> {
     if (subjectType === NotificationSubjectType.COMMENT) {
       const comment = await this.prisma.comment.findFirst({
-        where: { id, deletedAt: null },
+        where: { id, ...NOT_DELETED },
         select: COMMENT_SUBJECT_SELECT,
       })
       return comment
@@ -124,7 +118,7 @@ export class NotificationSubjectRepository extends PrismaRepository {
         : null
     }
     const comment = await this.prisma.pcListingComment.findFirst({
-      where: { id, deletedAt: null },
+      where: { id, ...NOT_DELETED },
       select: PC_COMMENT_SUBJECT_SELECT,
     })
     return comment
@@ -139,5 +133,23 @@ export class NotificationSubjectRepository extends PrismaRepository {
 
   async findGame(id: string): Promise<GameSubjectRecord | null> {
     return this.prisma.game.findUnique({ where: { id }, select: GAME_SUBJECT_SELECT })
+  }
+
+  private async reportSubject(
+    subjectType: ReportSubjectType,
+    where: { id: string } & (typeof NOT_DELETED | typeof ONLY_DELETED),
+  ): Promise<ReportSubject | null> {
+    if (subjectType === NotificationSubjectType.LISTING) {
+      const listing = await this.prisma.listing.findUnique({
+        where,
+        select: LISTING_SUBJECT_SELECT,
+      })
+      return listing ? toListingSubject(listing) : null
+    }
+    const pcListing = await this.prisma.pcListing.findUnique({
+      where,
+      select: PC_LISTING_SUBJECT_SELECT,
+    })
+    return pcListing ? toPcListingSubject(pcListing) : null
   }
 }

@@ -1,4 +1,5 @@
 import { Cpu, HardDrive, MemoryStick, Monitor } from 'lucide-react'
+import PcHardwareFilterFields from '@/app/pc-listings/components/PcHardwareFilterFields'
 import {
   createHardwareFilterHandler,
   type ReportHardwareFilters,
@@ -7,7 +8,6 @@ import {
 } from '@/features/reports/list/client'
 import { parseArrayParam } from '@/utils/parse-params'
 import { PcOs } from '@orm'
-import PcHardwareFilterFields from '../components/PcHardwareFilterFields'
 
 function isPcOs(value: string): value is PcOs {
   return Object.values(PcOs).some((os) => os === value)

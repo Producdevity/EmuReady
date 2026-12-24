@@ -11,8 +11,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { CACHE_DURATIONS, POLLING_INTERVALS } from '@/data/constants'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import AdminNavbar from './components/AdminNavbar'
 import {
@@ -64,7 +63,7 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
     refetchOnWindowFocus: true,
   })
 
-  const isSuperAdmin = hasRolePermission(userQuery.data?.role, Role.SUPER_ADMIN)
+  const isSuperAdmin = roleIncludesRole(userQuery.data?.role, Role.SUPER_ADMIN)
 
   const flagStatsOptions = {
     enabled: !!userQuery.data && isSuperAdmin,
@@ -79,8 +78,8 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
     handheldFlagStatsQuery.data && pcFlagStatsQuery.data
       ? handheldFlagStatsQuery.data.pending + pcFlagStatsQuery.data.pending
       : null
-  const isAdmin = hasRolePermission(userQuery.data?.role, Role.ADMIN)
-  const isModerator = hasRolePermission(userQuery.data?.role, Role.MODERATOR)
+  const isAdmin = roleIncludesRole(userQuery.data?.role, Role.ADMIN)
+  const isModerator = roleIncludesRole(userQuery.data?.role, Role.MODERATOR)
   const isDeveloper = userQuery.data?.role === Role.DEVELOPER
 
   const devPendingListingsQuery = api.listings.getPending.useQuery(
@@ -88,7 +87,7 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
     { enabled: isDeveloper },
   )
 
-  const devPendingPcListingsQuery = api.pcListings.pending.useQuery(
+  const devPendingPcListingsQuery = api.pcListings.getPending.useQuery(
     { page: 1, limit: 1 },
     { enabled: isDeveloper },
   )

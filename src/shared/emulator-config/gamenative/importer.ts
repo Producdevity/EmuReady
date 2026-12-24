@@ -1,10 +1,10 @@
-import { parseFlag } from '../answers'
+import { parseFlag } from '@/shared/emulator-config/answers'
 import {
   type EmulatorConfigImportResult,
   type ImportedSetting,
   importFields,
   type ImportField,
-} from '../import-fields'
+} from '@/shared/emulator-config/import-fields'
 import { parseConfigString } from './config-string'
 import { findContainerVariant } from './container'
 import { fromGameNativeDriver } from './drivers'

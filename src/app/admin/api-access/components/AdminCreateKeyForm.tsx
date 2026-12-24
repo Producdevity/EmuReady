@@ -1,11 +1,11 @@
 import { type SubmitEvent, useId, useMemo, useState } from 'react'
+import { normalizeExpiration } from '@/app/admin/api-access/utils/normalize-expiration'
 import { Autocomplete, Button, Input, Toggle } from '@/components/ui'
 import { API_KEY_LIMITS } from '@/data/constants'
 import { useUserOptions } from '@/features/users/client/hooks/useUserOptions'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { QuotaInputField } from './QuotaInputField'
-import { normalizeExpiration } from '../utils/normalize-expiration'
 
 interface SavedQuotas {
   monthlyQuota: number

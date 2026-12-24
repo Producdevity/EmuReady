@@ -1,5 +1,6 @@
 import axios, { type AxiosResponse } from 'axios'
-import { CACHE_DURATIONS, PLATFORM_MAPPINGS, type PlatformKey } from '@/data/constants'
+import { isIncludedIn } from 'remeda'
+import { CACHE_DURATIONS } from '@/data/constants'
 import { isValidImageUrl } from '@/lib/tgdb-utils'
 import {
   tgdbGamesCache,
@@ -10,7 +11,9 @@ import {
   createCacheKey,
 } from '@/server/utils/cache'
 import scoreGameMatch from '@/server/utils/scoreGameMatch'
+import { TGDB_GAME_IMAGE_TYPES } from '@/types/tgdb'
 import getErrorMessage from '@/utils/getErrorMessage'
+import { getPlatformId } from '@/utils/system-platform-mapping'
 import type {
   TGDBGamesByName,
   TGDBGamesByNameResponse,
@@ -80,9 +83,7 @@ export async function searchGames(
     throw new TGDBError('Search query cannot be empty')
   }
 
-  const tgdbPlatformId = systemKey
-    ? (PLATFORM_MAPPINGS.tgdb[systemKey as PlatformKey] ?? null)
-    : null
+  const tgdbPlatformId = getPlatformId('tgdb', systemKey)
 
   const cacheKey = createCacheKey('tgdb:searchGames', query.trim(), systemKey ?? 'none', page)
 
@@ -132,7 +133,7 @@ export async function getGameImages(gameIds: number[]): Promise<TGDBGamesImages>
 
   const response = await makeRequest<TGDBGamesImagesResponse>('/v1/Games/Images', {
     games_id: gameIds.join(','),
-    'filter[type]': 'boxart,fanart,banner,screenshot,clearlogo,titlescreen',
+    'filter[type]': TGDB_GAME_IMAGE_TYPES.join(','),
   })
 
   const result: TGDBGamesImages = { data: response.data }
@@ -254,19 +255,20 @@ function createBoxartImages(
   gamesResponse: TGDBGamesByName,
 ): GameImageOption[] {
   const gameIdStr = game.id.toString()
-  const boxartData = gamesResponse.include?.boxart?.data[gameIdStr]
+  const boxart = gamesResponse.include?.boxart
+  const boxartData = boxart?.data[gameIdStr]
 
-  if (!boxartData || !gamesResponse.include?.boxart?.base_url) return []
+  if (!boxartData || !boxart?.base_url) return []
 
   return boxartData
-    .filter((boxart) => boxart.filename)
-    .map((boxart, index) => {
-      const url = `${gamesResponse.include!.boxart!.base_url.original}${boxart.filename}`
+    .filter((image) => image.filename)
+    .map((image, index) => {
+      const url = `${boxart.base_url.original}${image.filename}`
       return {
-        filename: boxart.filename,
+        filename: image.filename,
         url,
-        resolution: boxart.resolution,
-        id: boxart.id,
+        resolution: image.resolution,
+        id: image.id,
         index,
       }
     })
@@ -298,15 +300,19 @@ function createOtherImages(
           url: `${imagesResponse.data.base_url.original}${image.filename}`,
         }))
         .filter((image) => isValidImageUrl(image.url))
-        .map((image) => ({
-          id: `tgdb-${game.id}-${image.type}-${image.id}`,
-          url: image.url,
-          type: image.type as GameImageOption['type'],
-          source: 'tgdb' as const,
-          gameId: game.id,
-          gameName: game.game_title,
-          width: image.resolution ? parseInt(image.resolution.split('x')[0]) : undefined,
-          height: image.resolution ? parseInt(image.resolution.split('x')[1]) : undefined,
-        }))
+        .flatMap(({ type, ...image }) =>
+          isIncludedIn(type, TGDB_GAME_IMAGE_TYPES)
+            ? {
+                id: `tgdb-${game.id}-${type}-${image.id}`,
+                url: image.url,
+                type,
+                source: 'tgdb' as const,
+                gameId: game.id,
+                gameName: game.game_title,
+                width: image.resolution ? parseInt(image.resolution.split('x')[0]) : undefined,
+                height: image.resolution ? parseInt(image.resolution.split('x')[1]) : undefined,
+              }
+            : [],
+        )
     : []
 }

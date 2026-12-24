@@ -1,5 +1,5 @@
 import { AppError, ResourceError } from '@/lib/errors'
-import { Prisma, type PerformanceScale } from '@orm/client'
+import { Prisma, type PerformanceScale, type PrismaClient } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type {
   GetPerformanceScalesInput,
@@ -8,6 +8,10 @@ import type {
 } from '@/schemas/performanceScale'
 
 export class PerformanceScalesRepository extends BaseRepository {
+  constructor(protected override readonly prisma: PrismaClient) {
+    super(prisma)
+  }
+
   static readonly includes = {
     default: {} satisfies Prisma.PerformanceScaleInclude,
 

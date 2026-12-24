@@ -1,7 +1,5 @@
 'use client'
 
-import { Suspense } from 'react'
-import { LoadingSpinner } from '@/components/ui'
 import { PAGINATION } from '@/data/constants'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import storageKeys from '@/data/storageKeys'
@@ -15,16 +13,14 @@ import {
   ReportListPage,
   useReportListState,
 } from '@/features/reports/list/client'
+import { PC_REPORT_SORT_FIELDS } from '@/features/reports/list/shared/report-list-query.schemas'
 import { api } from '@/lib/api'
-import { GetPcListingsSchema } from '@/schemas/pcListing'
 import { type RouterOutput } from '@/types/trpc'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { ApprovalStatus } from '@orm'
 import { usePcHardwareFilters } from './hooks/usePcHardwareFilters'
 
 type PcReport = RouterOutput['pcListings']['get']['pcListings'][number]
-
-const SORT_FIELDS = GetPcListingsSchema.shape.sortField.unwrap().options
 
 const HIDDEN_SYSTEM_KEYS = ['microsoft_windows']
 
@@ -55,11 +51,11 @@ const HARDWARE_COLUMNS: ReportListColumn<PcReport>[] = [
   },
 ]
 
-function PcListingsPage() {
+export function PcListingsPage() {
   const state = useReportListState({
     storageKey: storageKeys.pagination.pcListingsPageSize,
-    maxLimit: PAGINATION.PUBLIC_MAX_LIMIT_PC_LISTINGS,
-    sortFields: SORT_FIELDS,
+    maxLimit: PAGINATION.PUBLIC_MAX_LIMIT,
+    sortFields: PC_REPORT_SORT_FIELDS,
   })
   const hardware = usePcHardwareFilters(state)
 
@@ -84,7 +80,7 @@ function PcListingsPage() {
   )
   const reports = reportsQuery.data?.pcListings
   const bookmarks = useBulkBookmarkStatuses(
-    'pcListing',
+    'pc',
     (reports ?? [])
       .filter((report) => report.status === ApprovalStatus.APPROVED)
       .map((report) => report.id),
@@ -105,19 +101,11 @@ function PcListingsPage() {
       hardwareFilters={hardware.filters}
       renderBookmark={(report) => (
         <BookmarkButton
-          type="pcListing"
-          pcListingId={report.id}
+          reportType="pc"
+          reportId={report.id}
           status={getBookmarkStatus(bookmarks, report.id)}
         />
       )}
     />
-  )
-}
-
-export default function Page() {
-  return (
-    <Suspense fallback={<LoadingSpinner size="lg" />}>
-      <PcListingsPage />
-    </Suspense>
   )
 }

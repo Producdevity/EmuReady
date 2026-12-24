@@ -11,7 +11,7 @@ needs:
 
 - `CONTAINER_PUBLIC_BUILD_ENV`: a **variable**, not a secret (the workflow reads `vars`), holding
   a JSON object of public build arguments. The URL, app environment and Clerk publishable key must
-  match the values pinned in `scripts/container_build_config.py`. Never put secrets in it: public
+  match the values pinned in `scripts/container-build-config.ts`. Never put secrets in it: public
   settings are baked into the image.
 - `COOLIFY_APPLICATION_UUID`: a variable.
 - `COOLIFY_TOKEN`: a secret. A team-scoped token with `read`, `write` and `deploy`, without
@@ -31,17 +31,20 @@ with minified stack traces in Sentry.
 
 ## Schema changes
 
-A deployment stops when the schema or migrations differ from the live deployment's commit. To
-release one: take and verify a backup, get explicit approval, build the same-commit `migrator`
-target off the application VPS and follow [Self-hosting](SELF_HOSTING.md#build-and-release-contract).
+A deployment stops when the migrations differ from the live deployment's commit. CI checks that they
+produce exactly `schema.prisma` (`pnpm db:migrate:check`), so a schema change always needs one.
+
+To release a migration: take and verify a backup, get explicit approval, build the same-commit
+`migrator` target off the application VPS and follow
+[Self-hosting](SELF_HOSTING.md#build-and-release-contract).
 After the migration is verified, set the environment variable `CONTAINER_APPROVED_SCHEMA_DIGEST`
 to the output of:
 
 ```sh
-GITHUB_SHA="$(git rev-parse HEAD)" python3 scripts/container_deploy.py --schema-digest
+GITHUB_SHA="$(git rev-parse HEAD)" node scripts/container-deploy.ts --schema-digest
 ```
 
-The approval covers only that exact schema.
+The approval covers only those exact migrations.
 
 ## Failed releases
 

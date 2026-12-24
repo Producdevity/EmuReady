@@ -71,7 +71,7 @@ describe('blocking', () => {
 
     await expect(
       blocks.block(viewer.id, '00000000-0000-4000-8000-00000000dead'),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 })
 

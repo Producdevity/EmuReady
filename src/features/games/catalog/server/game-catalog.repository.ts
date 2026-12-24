@@ -4,6 +4,7 @@ import {
   PrismaWriteRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { type ResolvedPagination } from '@/server/utils/pagination'
 import { normalizeString } from '@/utils/text'
 import { ApprovalStatus, type Prisma } from '@orm/client'
@@ -115,8 +116,8 @@ export class GameCatalogRepository extends PrismaWriteRepository<GameWriteContex
   async submissionCounts(userId: string) {
     const [gamesCount, listingsCount, pcListingsCount] = await Promise.all([
       this.prisma.game.count({ where: { submittedBy: userId } }),
-      this.prisma.listing.count({ where: { authorId: userId } }),
-      this.prisma.pcListing.count({ where: { authorId: userId } }),
+      this.prisma.listing.count({ where: { authorId: userId, ...NOT_DELETED } }),
+      this.prisma.pcListing.count({ where: { authorId: userId, ...NOT_DELETED } }),
     ])
     return { gamesCount, listingsCount, pcListingsCount }
   }

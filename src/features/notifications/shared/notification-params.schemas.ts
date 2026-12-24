@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ApprovalStatus, ReportStatus, Role } from '@orm'
+import { ApprovalStatus, ReportDeletionReason, ReportStatus, Role } from '@orm'
 import { InternalPathSchema } from './notifications.schemas'
 
 const reportTypeSchema = z.enum(['handheld', 'pc'])
@@ -32,6 +32,11 @@ export const notificationParamsSchema = z.discriminatedUnion('kind', [
     kind: z.literal('reportRejected'),
     report: reportSnapshotSchema,
     reason: z.string().nullable(),
+  }),
+  z.object({
+    kind: z.literal('reportDeleted'),
+    report: reportSnapshotSchema,
+    reason: z.enum(ReportDeletionReason),
   }),
   z.object({
     kind: z.literal('abuseReport'),

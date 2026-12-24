@@ -24,6 +24,7 @@ import {
   LocalizedDate,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
+import { UserSortField } from '@/features/users/shared/user.schemas'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -31,25 +32,13 @@ import toast from '@/lib/toast'
 import { type RouterOutput, type RouterInput } from '@/types/trpc'
 import { getRoleVariant } from '@/utils/badge-colors'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import UserBadgeModal from './components/UserBadgeModal'
-import UserDetailsModal, { type ActivityTab } from './components/UserDetailsModal'
+import UserDetailsModal from './components/UserDetailsModal'
 import UserRoleModal from './components/UserRoleModal'
 
 type AdminUser = RouterOutput['users']['get']['users'][number]
-type UserSortField =
-  | 'name'
-  | 'email'
-  | 'role'
-  | 'createdAt'
-  | 'listingsCount'
-  | 'votesCount'
-  | 'commentsCount'
-  | 'trustScore'
-  | 'followersCount'
-  | 'followingCount'
 
 interface UserForModal {
   id: string
@@ -75,7 +64,7 @@ const USERS_COLUMNS: ColumnDefinition[] = [
 function AdminUsersClientPage() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const table = useAdminTable<UserSortField>()
+  const table = useAdminTable({ sortFields: UserSortField.options })
   const columnVisibility = useColumnVisibility(USERS_COLUMNS, {
     storageKey: storageKeys.columnVisibility.adminUsers,
   })
@@ -93,14 +82,14 @@ function AdminUsersClientPage() {
   const canManageBadges = currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_BADGES)
   const canChangeRoles = currentUserQuery.data?.permissions?.includes(PERMISSIONS.CHANGE_USER_ROLES)
   const isModerator =
-    hasRolePermission(currentUserQuery.data?.role, Role.MODERATOR) &&
-    !hasRolePermission(currentUserQuery.data?.role, Role.ADMIN)
+    roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR) &&
+    !roleIncludesRole(currentUserQuery.data?.role, Role.ADMIN)
   const canBanUsers =
-    hasRolePermission(currentUserQuery.data?.role, Role.MODERATOR) &&
+    roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR) &&
     currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_USER_BANS)
 
   const usersQuery = api.users.get.useQuery({
-    search: isEmpty(table.search) ? null : table.search,
+    search: isEmpty(table.debouncedSearch) ? null : table.debouncedSearch,
     sortField: table.sortField ?? null,
     sortDirection: table.sortDirection ?? null,
     page: table.page,
@@ -464,7 +453,7 @@ function AdminUsersClientPage() {
         userId={userIdFromUrl}
         isOpen={!!userIdFromUrl}
         onClose={closeUserDetailsModal}
-        initialTab={(searchParams.get('tab') as ActivityTab) ?? undefined}
+        initialTab={searchParams.get('tab')}
       />
     </AdminPageLayout>
   )

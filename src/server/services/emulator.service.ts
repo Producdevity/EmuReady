@@ -6,7 +6,7 @@ import { canManageEmulator } from '@/server/policies/emulator-management.policy'
 import { EmulatorsRepository } from '@/server/repositories/emulators.repository'
 import { SystemsRepository } from '@/server/repositories/systems.repository'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { type PrismaClient, Role } from '@orm/client'
 
 class EmulatorService {
@@ -25,7 +25,7 @@ class EmulatorService {
   }
 
   async delete(actor: RoleHolder, id: string) {
-    if (!hasRolePermission(actor.role, Role.ADMIN)) {
+    if (!roleIncludesRole(actor.role, Role.ADMIN)) {
       return ResourceError.emulator.requiresPermissionToDelete()
     }
     await this.emulators.delete(id)

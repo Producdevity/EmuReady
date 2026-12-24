@@ -1,18 +1,15 @@
 import { BATCH_SIZES } from '@/data/constants'
-import { AppError, ResourceError } from '@/lib/errors'
+import { AppError, DomainError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { bypassesSettingVisibility } from '@/server/policies/setting-visibility.policy'
-import { Prisma, type PrismaClient } from '@orm/client'
+import { Prisma } from '@orm/client'
 import type { VisibilityContext } from './types'
 
 export abstract class BaseRepository {
-  protected readonly prisma: PrismaClient
   protected readonly mode: Prisma.QueryMode = Prisma.QueryMode.insensitive
   protected readonly sortOrder: Prisma.SortOrder = Prisma.SortOrder.asc
 
-  constructor(prisma: PrismaClient | Prisma.TransactionClient) {
-    this.prisma = prisma as PrismaClient
-  }
+  constructor(protected readonly prisma: Prisma.TransactionClient) {}
 
   protected async *cursorBatchIterator<T extends { id: string }>(
     queryFn: (params: { cursor?: { id: string }; take: number; skip?: number }) => Promise<T[]>,
@@ -48,12 +45,7 @@ export abstract class BaseRepository {
             throw AppError.resourceInUse(context || 'Resource')
         }
       }
-      if (error instanceof AppError || error instanceof ResourceError) {
-        throw error
-      }
-      if (error instanceof Error && error.name === 'TRPCError') {
-        throw error
-      }
+      if (error instanceof DomainError) throw error
       // Provider codes and metadata must not become a public appError payload.
       const diagnosticError = new Error('Database operation failed', { cause: error })
       logger.error('[BaseRepository] Database error', diagnosticError, { context })

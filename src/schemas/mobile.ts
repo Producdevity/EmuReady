@@ -5,12 +5,18 @@ import {
   NotificationIdSchema,
 } from '@/features/notifications/shared/notifications.schemas'
 import { ReportStatsSchema } from '@/features/reports/approval/shared/report-review.schemas'
+import {
+  CreateHandheldReportSchema,
+  CreatePcReportSchema,
+} from '@/features/reports/create/shared/report-create.schemas'
+import {
+  UpdateHandheldReportSchema,
+  UpdatePcReportSchema,
+} from '@/features/reports/edit/shared/report-edit.schemas'
 import { FlagStatsSchema } from '@/features/reports/flag/shared/report-flag.schemas'
+import { ReportAnswersSchema } from '@/features/reports/shared/report-input.schemas'
 import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
-import { UpdateListingUserSchema } from '@/schemas/listing'
-import { CreateListingBaseSchema, CreatePcListingBaseSchema } from '@/schemas/listingCreate'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
-import { UpdatePcListingUserSchema } from '@/schemas/pcListing'
 import { ApprovalStatus, ReportStatus, PcOs, NotificationType } from '@orm'
 
 const MOBILE_SEARCH_QUERY_MAX_LENGTH = 100
@@ -111,13 +117,13 @@ export const BatchBySteamAppIdsSchema = z.object({
     .string()
     .max(MOBILE_EMULATOR_NAME_MAX_LENGTH)
     .optional()
-    .describe('Filter listings by emulator name'),
+    .describe('Filter handheld reports by emulator name'),
   maxListingsPerGame: z
     .number()
     .min(1)
     .max(50)
     .default(1)
-    .describe('Maximum listings per game (1-50)'),
+    .describe('Maximum handheld reports per game (1-50)'),
   showNsfw: z.boolean().default(false).describe('Include NSFW games'),
   minimal: z
     .boolean()
@@ -275,9 +281,13 @@ export const GetUserListingsSchema = z.object({
   userId: z.uuid(),
 })
 
-export const CreateListingSchema = CreateListingBaseSchema
+export const CreateListingSchema = CreateHandheldReportSchema.extend({
+  customFieldValues: z
+    .array(z.object({ customFieldDefinitionId: z.uuid(), value: JsonValueSchema }))
+    .nullish(),
+})
 
-export const UpdateListingSchema = UpdateListingUserSchema.partial({
+export const UpdateListingSchema = UpdateHandheldReportSchema.partial({
   performanceId: true,
 }).strict()
 
@@ -337,7 +347,7 @@ export const GetListingsSchema = z
             .string()
             .transform(Number)
             .refine((value) => SignedInt32Schema.safeParse(value).success, {
-              message: 'Performance ID must be a signed 32-bit integer',
+              error: 'Performance ID must be a signed 32-bit integer',
             }),
         ]),
       )
@@ -347,11 +357,17 @@ export const GetListingsSchema = z
       .string()
       .max(MOBILE_SEARCH_QUERY_MAX_LENGTH)
       .optional()
-      .describe('Search listings by game name'),
+      .describe('Search handheld reports by game name'),
+    includeCustomFieldValues: z
+      .boolean()
+      .default(true)
+      .describe(
+        'Set to false to leave out customFieldValues, which makes the response much smaller. byId always returns them',
+      ),
   })
   .superRefine(refinePaginationOffset)
   .prefault({})
-  .describe('Get listings with optional filters and pagination')
+  .describe('Get handheld reports with optional filters and pagination')
 
 export type GetListingsInput = z.infer<typeof GetListingsSchema>
 
@@ -410,6 +426,14 @@ export const GetDevicesSchema = z
       .optional()
       .describe('Search devices by name'),
     brandId: z.uuid().optional().describe('Filter by brand ID'),
+    page: z
+      .number()
+      .int()
+      .min(1)
+      .default(1)
+      .nullable()
+      .transform((val) => val ?? 1)
+      .describe('Page number for pagination'),
     limit: z
       .number()
       .int()
@@ -418,6 +442,7 @@ export const GetDevicesSchema = z
       .default(50)
       .describe('Number of results to return (1-1000)'),
   })
+  .superRefine(refinePaginationOffset)
   .prefault({})
   .describe('Get devices with optional filters')
 
@@ -540,11 +565,14 @@ export const GetMyVerificationsSchema = z
   })
   .superRefine(refinePaginationOffset)
 
-export const CreatePcListingSchema = CreatePcListingBaseSchema
+export const CreatePcListingSchema = CreatePcReportSchema.extend({
+  gpuId: z.uuid().optional(),
+  notes: z.string().max(5000).optional(),
+  customFieldValues: ReportAnswersSchema.optional(),
+})
 
-export const UpdatePcListingSchema = UpdatePcListingUserSchema.extend({
-  performanceId: CreatePcListingBaseSchema.shape.performanceId,
-  memorySize: CreatePcListingBaseSchema.shape.memorySize,
+export const UpdatePcListingSchema = UpdatePcReportSchema.extend({
+  customFieldValues: ReportAnswersSchema.optional(),
 })
   .partial({ performanceId: true, memorySize: true, os: true, osVersion: true })
   .strict()
@@ -556,7 +584,7 @@ export const GetPcPresetsSchema = z.object({
 export const CreatePcPresetSchema = z.object({
   name: z.string().min(1).max(50),
   cpuId: z.uuid(),
-  gpuId: z.uuid(),
+  gpuId: z.uuid().nullish(),
   memorySize: z.number().int().min(1).max(256),
   os: z.enum(PcOs),
   osVersion: z.string().min(1),
@@ -566,7 +594,7 @@ export const UpdatePcPresetSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1).max(50).optional(),
   cpuId: z.uuid().optional(),
-  gpuId: z.uuid().optional(),
+  gpuId: z.uuid().nullish(),
   memorySize: z.number().int().min(1).max(256).optional(),
   os: z.enum(PcOs).optional(),
   osVersion: z.string().min(1).optional(),
@@ -735,10 +763,10 @@ export const GetDeviceCompatibilitySchema = z
       .min(0)
       .max(CATALOG_MIN_LISTING_COUNT_MAX)
       .default(1)
-      .describe('Minimum number of listings required to include a system'),
+      .describe('Minimum number of handheld reports required to include a system'),
   })
   .refine((data) => data.deviceId || (data.deviceModelName && data.deviceBrandName), {
-    message: 'Either deviceId or both deviceModelName and deviceBrandName must be provided',
+    error: 'Either deviceId or both deviceModelName and deviceBrandName must be provided',
   })
   .describe('Fetch device compatibility scores aggregated by system')
 
@@ -747,14 +775,14 @@ const EmulatorCompatibilitySchema = z.object({
   name: z.string().describe('Emulator name'),
   key: z.string().describe('Emulator key identifier'),
   emulatorLogo: z.string().nullable().describe('Emulator logo filename'),
-  listingCount: z.number().describe('Number of listings for this emulator'),
+  listingCount: z.number().describe('Number of handheld reports for this emulator'),
   avgCompatibilityScore: z.number().min(0).max(100).describe('Average compatibility score (0-100)'),
   avgPerformanceRank: z.number().describe('Average performance rank (1=best, 8=worst)'),
   avgSuccessRate: z
     .number()
     .nullable()
     .describe('Average success rate from community votes (0-1), null if no votes'),
-  developerVerifiedCount: z.number().describe('Count of developer-verified listings'),
+  developerVerifiedCount: z.number().describe('Count of developer-verified handheld reports'),
 })
 
 const SystemCompatibilitySchema = z.object({
@@ -774,28 +802,32 @@ const SystemCompatibilitySchema = z.object({
     .describe('Indicates if score is based on device-specific data or SoC fallback data'),
   dataSourceInfo: z
     .object({
-      deviceListingCount: z.number().describe('Number of listings from this specific device'),
-      socListingCount: z.number().describe('Number of listings from SoC fallback (other devices)'),
+      deviceListingCount: z
+        .number()
+        .describe('Number of handheld reports from this specific device'),
+      socListingCount: z
+        .number()
+        .describe('Number of handheld reports from SoC fallback (other devices)'),
       otherDevicesUsed: z.number().describe('Number of other devices that contributed SoC data'),
     })
     .optional()
     .describe('Detailed breakdown of data sources used for scoring'),
   metrics: z.object({
-    totalListings: z.number().describe('Total number of approved listings'),
+    totalListings: z.number().describe('Total number of approved handheld reports'),
     uniqueGames: z.number().describe('Number of unique games tested'),
-    avgPerformanceRank: z.number().describe('Average performance rank across all listings'),
+    avgPerformanceRank: z.number().describe('Average performance rank across all handheld reports'),
     avgSuccessRate: z
       .number()
       .nullable()
       .describe('Average success rate from votes, null if no votes'),
-    developerVerifiedCount: z.number().describe('Number of developer-verified listings'),
+    developerVerifiedCount: z.number().describe('Number of developer-verified handheld reports'),
     totalVotes: z.number().describe('Total community votes'),
     authoredByDeveloperCount: z
       .number()
-      .describe('Listings created by verified developers for this emulator'),
+      .describe('Handheld reports created by verified developers for this emulator'),
   }),
   emulators: z.array(EmulatorCompatibilitySchema).describe('Per-emulator compatibility breakdown'),
-  lastUpdated: z.date().describe('Most recent listing timestamp'),
+  lastUpdated: z.date().describe('Most recent handheld report timestamp'),
 })
 
 export const DeviceCompatibilityResponseSchema = z.object({

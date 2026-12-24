@@ -3,14 +3,15 @@ import { AdminPageLayout, AdminSearchFilters, AdminStatsDisplay } from '@/compon
 import { Button, Card, Checkbox, ColumnVisibilityControl, useConfirmDialog } from '@/components/ui'
 import { POLLING_INTERVALS } from '@/data/constants'
 import storageKeys from '@/data/storageKeys'
+import { ApiClientUsageCard } from '@/features/api-access/client-usage/client/admin/ApiClientUsageCard'
 import { useColumnVisibility } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { type ColumnDefinition } from '@/hooks/useColumnVisibility'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
-import { type ApiKeySortField } from '@/schemas/apiAccess'
+import { type ApiKeySortField, ApiKeySortFieldSchema } from '@/schemas/apiAccess'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Prisma, Role } from '@orm'
 import { AdminCreateKeyForm, type AdminCreateFormState } from './AdminCreateKeyForm'
 import { AdminKeyTable } from './AdminKeyTable'
@@ -42,7 +43,8 @@ interface Props {
 
 export function AdminApiAccessPanel(props: Props) {
   const confirmDialog = useConfirmDialog()
-  const table = useAdminTable<ApiKeySortField>({
+  const table = useAdminTable({
+    sortFields: ApiKeySortFieldSchema.options,
     defaultSortField: 'createdAt',
     defaultSortDirection: Prisma.SortOrder.desc,
   })
@@ -69,7 +71,7 @@ export function AdminApiAccessPanel(props: Props) {
   const statsQuery = api.apiKeys.adminStats.useQuery(undefined, {
     refetchInterval: POLLING_INTERVALS.LONG,
   })
-  const canManageSystemKeys = hasRolePermission(props.userRole, Role.SUPER_ADMIN)
+  const canManageSystemKeys = roleIncludesRole(props.userRole, Role.SUPER_ADMIN)
   const systemKeysQuery = api.apiKeys.adminSystemKeys.useQuery(undefined, {
     refetchInterval: POLLING_INTERVALS.EXTRA_LONG,
     enabled: canManageSystemKeys,
@@ -264,6 +266,8 @@ export function AdminApiAccessPanel(props: Props) {
         onRevokeKey={handleRevokeKey}
         onOpenQuotaDialog={(keyId) => setQuotaKeyId(keyId)}
       />
+
+      <ApiClientUsageCard />
 
       {quotaKeyId ? (
         <AdminQuotaDialog

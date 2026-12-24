@@ -70,48 +70,6 @@ describe('notification type preferences', () => {
   })
 })
 
-describe('report notification preferences', () => {
-  async function createReport() {
-    const author = await fixtures.createUser()
-    const game = await fixtures.createGame()
-    const device = await fixtures.createDevice()
-    const catalog = await fixtures.createReportCatalog()
-    return fixtures.createListing(
-      catalog,
-      { gameId: game.id, deviceId: device.id },
-      {
-        authorId: author.id,
-      },
-    )
-  }
-
-  it('returns null until a preference is stored for that user and report', async () => {
-    const user = await fixtures.createUser()
-    const other = await fixtures.createUser()
-    const report = await createReport()
-    await repository.upsertListingPreference(other.id, report.id, false)
-
-    expect(await repository.getListingPreference(user.id, report.id)).toBeNull()
-  })
-
-  it('stores, reads and flips the preference without creating a second row', async () => {
-    const user = await fixtures.createUser()
-    const report = await createReport()
-
-    await repository.upsertListingPreference(user.id, report.id, false)
-    expect(await repository.getListingPreference(user.id, report.id)).toMatchObject({
-      isEnabled: false,
-    })
-
-    await repository.upsertListingPreference(user.id, report.id, true)
-
-    expect(await repository.getListingPreference(user.id, report.id)).toMatchObject({
-      isEnabled: true,
-    })
-    expect(await db.listingNotificationPreference.count({ where: { userId: user.id } })).toBe(1)
-  })
-})
-
 describe('bulk preference updates', () => {
   it('sets every type, and stores one row when two types share a preference', async () => {
     const user = await fixtures.createUser()

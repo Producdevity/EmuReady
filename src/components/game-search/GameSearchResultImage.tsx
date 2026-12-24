@@ -2,12 +2,12 @@ import { Gamepad2 } from 'lucide-react'
 import { useState } from 'react'
 import { ImageRenderer } from '@/components/ui'
 
-interface GameImageProps {
+interface Props {
   src: string
   alt: string
 }
 
-export function GameSearchResultImage(props: GameImageProps) {
+export function GameSearchResultImage(props: Props) {
   const [hasError, setHasError] = useState(false)
 
   if (hasError) {

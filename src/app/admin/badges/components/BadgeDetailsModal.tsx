@@ -1,5 +1,6 @@
 'use client'
 
+import { skipToken } from '@tanstack/react-query'
 import { Users, Calendar, User, Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -37,15 +38,12 @@ export default function BadgeDetailsModal(props: Props) {
   const [isDeleting, setIsDeleting] = useState(false)
   const confirm = useConfirmDialog()
 
-  const badgeQuery = api.badges.byId.useQuery(
-    { id: props.badgeId! },
-    { enabled: Boolean(props.badgeId) },
-  )
+  const badgeQuery = api.badges.byId.useQuery(props.badgeId ? { id: props.badgeId } : skipToken)
 
   const deleteBadgeMutation = api.badges.delete.useMutation({
-    onSuccess: () => {
+    onSuccess: (_result, badge) => {
       toast.success('Badge deleted successfully')
-      props.onDelete(props.badgeId!)
+      props.onDelete(badge.id)
       props.onClose()
     },
     onError: (error) => {

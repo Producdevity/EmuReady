@@ -1,4 +1,5 @@
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
+import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { paginationResult } from '@/server/utils/pagination'
 import {
   buildCpuListQuery,
@@ -34,7 +35,7 @@ import type {
   GetCpusInput,
   MobileGetCpusInput,
   MobilePcListingCpusInput,
-} from '../shared/cpu.types'
+} from '@/features/hardware/cpu/shared/cpu.types'
 
 export class CpuRepository extends PrismaWriteRepository<CpuWriteContext> {
   protected translateWriteError(error: unknown, context: CpuWriteContext): never {
@@ -176,8 +177,8 @@ export class CpuRepository extends PrismaWriteRepository<CpuWriteContext> {
     withoutListings: number
   }> {
     const [withListings, withoutListings] = await Promise.all([
-      this.prisma.cpu.count({ where: { pcListings: { some: {} } } }),
-      this.prisma.cpu.count({ where: { pcListings: { none: {} } } }),
+      this.prisma.cpu.count({ where: { pcListings: { some: NOT_DELETED } } }),
+      this.prisma.cpu.count({ where: { pcListings: { none: NOT_DELETED } } }),
     ])
 
     return {

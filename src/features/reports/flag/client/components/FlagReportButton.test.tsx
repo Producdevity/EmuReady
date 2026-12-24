@@ -49,9 +49,9 @@ it.each([
 })
 
 it.each([
-  ['handheld', flagHandheld, { listingId: 'report-1' }],
-  ['pc', flagPc, { pcListingId: 'report-1' }],
-] as const)('flags a %s report with a reason and details', async (reportType, flag, target) => {
+  ['handheld', flagHandheld],
+  ['pc', flagPc],
+] as const)('flags a %s report with a reason and details', async (reportType, flag) => {
   const { onSuccess, user } = mount({ reportType })
   await user.click(screen.getByRole('button', { name: 'Report' }))
   await user.selectOptions(
@@ -63,7 +63,7 @@ it.each([
 
   await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce())
   expect(flag).toHaveBeenCalledExactlyOnceWith({
-    ...target,
+    reportId: 'report-1',
     reason: 'MISLEADING_INFORMATION',
     description: 'Wrong device',
   })

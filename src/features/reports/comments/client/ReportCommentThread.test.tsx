@@ -62,24 +62,24 @@ function threadPage(input: ThreadInput) {
 const kinds = [
   {
     reportType: 'handheld' as const,
-    threadPath: 'listings.getSortedComments',
+    threadPath: 'listings.getComments',
     createPath: 'listings.createComment',
-    reportKey: 'listingId',
   },
   {
     reportType: 'pc' as const,
     threadPath: 'pcListings.getComments',
     createPath: 'pcListings.createComment',
-    reportKey: 'pcListingId',
   },
 ]
 
 describe.each(kinds)('$reportType report comments', (kind) => {
   const thread = vi.fn((input: unknown) => threadPage(input as ThreadInput))
   const create = vi.fn<(input: unknown) => unknown>()
+  const onCommentsChange = vi.fn()
 
   beforeEach(() => {
     thread.mockClear()
+    onCommentsChange.mockClear()
     create.mockReset().mockReturnValue({ id: 'new' })
   })
 
@@ -92,6 +92,7 @@ describe.each(kinds)('$reportType report comments', (kind) => {
           reportOwnerId={null}
           emulatorId="00000000-0000-4000-a000-000000000003"
           onBlockUser={vi.fn()}
+          onCommentsChange={onCommentsChange}
         />
       </ConfirmDialogProvider>,
       {
@@ -118,7 +119,7 @@ describe.each(kinds)('$reportType report comments', (kind) => {
     expect(await screen.findByText('Comment number 25')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Show more comments' })).not.toBeInTheDocument()
     expect(thread).toHaveBeenLastCalledWith(
-      expect.objectContaining({ [kind.reportKey]: reportId, limit: 40, offset: 0 }),
+      expect.objectContaining({ reportId, limit: 40, offset: 0 }),
     )
   })
 
@@ -151,8 +152,9 @@ describe.each(kinds)('$reportType report comments', (kind) => {
 
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
-        expect.objectContaining({ [kind.reportKey]: reportId, content: 'Runs fine on my setup' }),
+        expect.objectContaining({ reportId, content: 'Runs fine on my setup' }),
       ),
     )
+    await waitFor(() => expect(onCommentsChange).toHaveBeenCalledOnce())
   })
 })

@@ -1,4 +1,3 @@
-import { TRPCError } from '@trpc/server'
 import {
   HUMAN_VERIFICATION_ACTION,
   HUMAN_VERIFICATION_ERROR_CODES,
@@ -36,6 +35,36 @@ export type AppErrorCode = (typeof APP_ERROR_CODES)[keyof typeof APP_ERROR_CODES
 
 export type ErrorCode = keyof typeof ERROR_CODES
 
+export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
+  BAD_REQUEST: 400,
+  CONFLICT: 409,
+  FORBIDDEN: 403,
+  INTERNAL_SERVER_ERROR: 500,
+  NOT_FOUND: 404,
+  TOO_MANY_REQUESTS: 429,
+  UNAUTHORIZED: 401,
+}
+
+type DomainErrorInput = {
+  kind: ErrorCode
+  message: string
+  details?: Record<string, unknown>
+  cause?: Error
+}
+
+export class DomainError extends Error {
+  readonly kind: ErrorCode
+  readonly details?: Record<string, unknown>
+  declare readonly cause?: Error
+
+  constructor(input: DomainErrorInput) {
+    super(input.message, { cause: input.cause })
+    this.name = 'DomainError'
+    this.kind = input.kind
+    this.details = input.details
+  }
+}
+
 export const ERROR_MESSAGES = {
   FORBIDDEN: 'You do not have permission to perform this action',
   INSUFFICIENT_PERMISSIONS: 'You do not have sufficient permissions',
@@ -58,22 +87,22 @@ export const ERROR_MESSAGES = {
 
 export class AppError {
   static notAuthenticated(message?: string): never {
-    throw new TRPCError({
-      code: ERROR_CODES.UNAUTHORIZED,
+    throw new DomainError({
+      kind: ERROR_CODES.UNAUTHORIZED,
       message: message ?? ERROR_MESSAGES.NOT_AUTHENTICATED,
     })
   }
 
   static unauthorized(message?: string): never {
-    throw new TRPCError({
-      code: ERROR_CODES.UNAUTHORIZED,
+    throw new DomainError({
+      kind: ERROR_CODES.UNAUTHORIZED,
       message: message ?? ERROR_MESSAGES.UNAUTHORIZED,
     })
   }
 
   static forbidden(message?: string): never {
-    throw new TRPCError({
-      code: ERROR_CODES.FORBIDDEN,
+    throw new DomainError({
+      kind: ERROR_CODES.FORBIDDEN,
       message: message ?? ERROR_MESSAGES.FORBIDDEN,
     })
   }
@@ -84,25 +113,18 @@ export class AppError {
       ? `You need ${formattedRole} role to perform this action`
       : ERROR_MESSAGES.INSUFFICIENT_PERMISSIONS
 
-    throw new TRPCError({ code: ERROR_CODES.FORBIDDEN, message })
-  }
-
-  static insufficientRoles(roles: Role[] | string[]): never {
-    const formattedRoles = roles.map((role) => formatUserRole(role as Role)).join(' or ')
-    const message = `You need one of the following roles to perform this action: ${formattedRoles}`
-
-    throw new TRPCError({ code: ERROR_CODES.FORBIDDEN, message })
+    throw new DomainError({ kind: ERROR_CODES.FORBIDDEN, message })
   }
 
   static insufficientPermissions(permissions: string | string[]): never {
     const message = `You need the following permissions: ${toArray(permissions).join(', ')}`
-    throw new TRPCError({ code: ERROR_CODES.FORBIDDEN, message })
+    throw new DomainError({ kind: ERROR_CODES.FORBIDDEN, message })
   }
 
   static notFound(resource?: string): never {
     const message = resource ? `${resource} not found` : ERROR_MESSAGES.NOT_FOUND
 
-    throw new TRPCError({ code: ERROR_CODES.NOT_FOUND, message })
+    throw new DomainError({ kind: ERROR_CODES.NOT_FOUND, message })
   }
 
   static alreadyExists(resource?: string, identifier?: string): never {
@@ -114,38 +136,38 @@ export class AppError {
       message = `${resource} already exists`
     }
 
-    throw new TRPCError({ code: ERROR_CODES.CONFLICT, message })
+    throw new DomainError({ kind: ERROR_CODES.CONFLICT, message })
   }
 
-  static conflict(message: string, cause?: Record<string, unknown>): never {
-    throw new TRPCError({ code: ERROR_CODES.CONFLICT, message, cause })
+  static conflict(message: string, details?: Record<string, unknown>): never {
+    throw new DomainError({ kind: ERROR_CODES.CONFLICT, message, details })
   }
 
-  static badRequest(message?: string, cause?: Record<string, unknown>): never {
-    throw new TRPCError({
-      code: ERROR_CODES.BAD_REQUEST,
+  static badRequest(message?: string, details?: Record<string, unknown>): never {
+    throw new DomainError({
+      kind: ERROR_CODES.BAD_REQUEST,
       message: message ?? ERROR_MESSAGES.INVALID_INPUT,
-      cause,
+      details,
     })
   }
 
   static invalidInput(field?: string): never {
     const message = field ? `Invalid input for field: ${field}` : ERROR_MESSAGES.INVALID_INPUT
 
-    throw new TRPCError({ code: ERROR_CODES.BAD_REQUEST, message })
+    throw new DomainError({ kind: ERROR_CODES.BAD_REQUEST, message })
   }
 
   static missingRequiredField(field: string): never {
-    throw new TRPCError({
-      code: ERROR_CODES.BAD_REQUEST,
+    throw new DomainError({
+      kind: ERROR_CODES.BAD_REQUEST,
       message: `Required field missing: ${field}`,
     })
   }
 
   // Shadow ban enforcement — deliberately vague to not reveal ban status
   static shadowBanned(): never {
-    throw new TRPCError({
-      code: ERROR_CODES.FORBIDDEN,
+    throw new DomainError({
+      kind: ERROR_CODES.FORBIDDEN,
       message: 'Unable to perform this action',
     })
   }
@@ -155,7 +177,7 @@ export class AppError {
       ? `Cannot delete ${resource} that is used in ${count} records`
       : `Cannot delete ${resource} as it is currently in use`
 
-    throw new TRPCError({ code: ERROR_CODES.BAD_REQUEST, message })
+    throw new DomainError({ kind: ERROR_CODES.BAD_REQUEST, message })
   }
 
   static operationNotAllowed(operation?: string): never {
@@ -163,75 +185,105 @@ export class AppError {
       ? `Operation not allowed: ${operation}`
       : ERROR_MESSAGES.OPERATION_NOT_ALLOWED
 
-    throw new TRPCError({ code: ERROR_CODES.BAD_REQUEST, message })
+    throw new DomainError({ kind: ERROR_CODES.BAD_REQUEST, message })
   }
 
   static tooManyRequests(message?: string): never {
-    throw new TRPCError({
-      code: ERROR_CODES.TOO_MANY_REQUESTS,
+    throw new DomainError({
+      kind: ERROR_CODES.TOO_MANY_REQUESTS,
       message: message ?? ERROR_MESSAGES.TOO_MANY_REQUESTS,
     })
   }
 
   static humanVerificationRequired(): never {
-    const cause = {
+    const details = {
       code: APP_ERROR_CODES.HUMAN_VERIFICATION_REQUIRED,
       provider: 'turnstile',
       action: HUMAN_VERIFICATION_ACTION,
     } satisfies HumanVerificationRequiredData
 
-    throw new TRPCError({
-      code: ERROR_CODES.BAD_REQUEST,
+    throw new DomainError({
+      kind: ERROR_CODES.BAD_REQUEST,
       message: 'Please complete human verification to continue.',
-      cause,
+      details,
     })
   }
 
   static humanVerificationFailed(message?: string): never {
-    const cause = {
+    const details = {
       code: APP_ERROR_CODES.HUMAN_VERIFICATION_FAILED,
     } satisfies { code: HumanVerificationErrorCode }
 
-    throw new TRPCError({
-      code: ERROR_CODES.BAD_REQUEST,
+    throw new DomainError({
+      kind: ERROR_CODES.BAD_REQUEST,
       message: message ?? 'Human verification failed. Please try again.',
-      cause,
+      details,
     })
   }
 
   static humanVerificationUnavailable(): never {
-    const cause = {
+    const details = {
       code: APP_ERROR_CODES.HUMAN_VERIFICATION_UNAVAILABLE,
     } satisfies { code: HumanVerificationErrorCode }
 
-    throw new TRPCError({
-      code: ERROR_CODES.INTERNAL_SERVER_ERROR,
+    throw new DomainError({
+      kind: ERROR_CODES.INTERNAL_SERVER_ERROR,
       message: 'Human verification is not configured.',
-      cause,
+      details,
     })
   }
 
   static internalError(message?: string, cause?: Error): never {
-    throw new TRPCError({
-      code: ERROR_CODES.INTERNAL_SERVER_ERROR,
+    throw new DomainError({
+      kind: ERROR_CODES.INTERNAL_SERVER_ERROR,
       message: message ?? 'An internal server error occurred',
       cause,
     })
   }
 
   // NOT_FOUND keeps clients from retrying and older clients treat it as a missing report.
-  static blockedContent(message: string, cause: BlockedContentErrorData): never {
-    throw new TRPCError({ code: ERROR_CODES.NOT_FOUND, message, cause })
+  static blockedContent(message: string, details: BlockedContentErrorData): never {
+    throw new DomainError({ kind: ERROR_CODES.NOT_FOUND, message, details })
   }
 
   static databaseError(operation?: string, cause?: Error): never {
     const message = operation ? `Database error during ${operation}` : ERROR_MESSAGES.DATABASE_ERROR
 
-    throw new TRPCError({ code: ERROR_CODES.INTERNAL_SERVER_ERROR, message, cause })
+    throw new DomainError({ kind: ERROR_CODES.INTERNAL_SERVER_ERROR, message, cause })
   }
 
   static custom(code: ErrorCode, message: string): never {
-    throw new TRPCError({ code: ERROR_CODES[code], message })
+    throw new DomainError({ kind: ERROR_CODES[code], message })
+  }
+}
+
+function reportErrors(title: string, noun: string) {
+  return {
+    notFound: () => AppError.notFound(title),
+    notDeleted: () => AppError.notFound(`Deleted ${noun}`),
+    notPending: () => AppError.notFound(`Pending ${noun} not found or already processed`),
+    alreadyPending: () => AppError.badRequest(`${title} is already in pending status`),
+    canOnlyEditOwn: () => AppError.forbidden(`You can only edit your own ${noun}`),
+    canOnlyDeleteOwn: () => AppError.forbidden(`You can only delete your own ${noun}s`),
+    canOnlyDeletePending: () =>
+      AppError.forbidden(`You can only delete your ${noun} while it is waiting for review`),
+    cannotEditRejected: () => AppError.badRequest(`Rejected ${noun}s cannot be edited`),
+    editTimeExpired: (timeLimitMinutes: number) =>
+      AppError.badRequest(
+        `You can only edit ${noun}s within ${timeLimitMinutes} minutes of approval`,
+      ),
+    requiresDeveloperToApprove: () =>
+      AppError.forbidden(`You need to be at least a Developer to approve ${noun}s`),
+    requiresDeveloperToReject: () =>
+      AppError.forbidden(`You need to be at least a Developer to reject ${noun}s`),
+    mustBeVerifiedToApprove: () =>
+      AppError.forbidden(`You can only approve ${noun}s for emulators you are verified for`),
+    mustBeVerifiedToReject: () =>
+      AppError.forbidden(`You can only reject ${noun}s for emulators you are verified for`),
+    cannotApproveBannedUser: (banReason: string) =>
+      AppError.badRequest(
+        `${title} rejected instead: its author is currently banned (${banReason})`,
+      ),
   }
 }
 
@@ -313,61 +365,13 @@ export class ResourceError {
       AppError.forbidden('You do not have permission to delete emulators'),
   }
 
-  static listing = {
-    notFound: () => AppError.notFound('Report'),
-    notPending: () => AppError.notFound('Pending report not found or already processed'),
-    alreadyPending: () => AppError.badRequest('Report is already in pending status'),
-    canOnlyEditOwn: () => AppError.forbidden('You can only edit your own report'),
-    canOnlyDeleteOwn: () => AppError.forbidden('You can only delete your own reports'),
-    canOnlyDeletePending: () =>
-      AppError.forbidden('You can only delete your report while it is waiting for review'),
-    cannotEditRejected: () => AppError.badRequest('Rejected reports cannot be edited'),
-    editTimeExpired: (timeLimitMinutes: number) =>
-      AppError.badRequest(
-        `You can only edit reports within ${timeLimitMinutes} minutes of approval`,
-      ),
-    requiresDeveloperToApprove: () =>
-      AppError.forbidden('You need to be at least a Developer to approve reports'),
-    requiresDeveloperToReject: () =>
-      AppError.forbidden('You need to be at least a Developer to reject reports'),
-    mustBeVerifiedToApprove: () =>
-      AppError.forbidden('You can only approve reports for emulators you are verified for'),
-    mustBeVerifiedToReject: () =>
-      AppError.forbidden('You can only reject reports for emulators you are verified for'),
-    cannotApproveBannedUser: (banReason: string) =>
-      AppError.badRequest(`Report rejected instead: its author is currently banned (${banReason})`),
-  }
+  static listing = reportErrors('Report', 'report')
 
   static report(reportType: 'handheld' | 'pc') {
     return reportType === 'handheld' ? ResourceError.listing : ResourceError.pcListing
   }
 
-  static pcListing = {
-    notFound: () => AppError.notFound('PC Report'),
-    notPending: () => AppError.notFound('Pending PC report not found or already processed'),
-    alreadyPending: () => AppError.badRequest('PC report is already in pending status'),
-    canOnlyEditOwn: () => AppError.forbidden('You can only edit your own PC report'),
-    canOnlyDeleteOwn: () => AppError.forbidden('You can only delete your own PC reports'),
-    canOnlyDeletePending: () =>
-      AppError.forbidden('You can only delete your PC report while it is waiting for review'),
-    cannotEditRejected: () => AppError.badRequest('Rejected PC reports cannot be edited'),
-    editTimeExpired: (timeLimitMinutes: number) =>
-      AppError.badRequest(
-        `You can only edit PC reports within ${timeLimitMinutes} minutes of approval`,
-      ),
-    requiresDeveloperToApprove: () =>
-      AppError.forbidden('You need to be at least a Developer to approve PC reports'),
-    requiresDeveloperToReject: () =>
-      AppError.forbidden('You need to be at least a Developer to reject PC reports'),
-    mustBeVerifiedToApprove: () =>
-      AppError.forbidden('You can only approve PC reports for emulators you are verified for'),
-    mustBeVerifiedToReject: () =>
-      AppError.forbidden('You can only reject PC reports for emulators you are verified for'),
-    cannotApproveBannedUser: (banReason: string) =>
-      AppError.badRequest(
-        `PC Report rejected instead: its author is currently banned (${banReason})`,
-      ),
-  }
+  static pcListing = reportErrors('PC Report', 'PC report')
 
   static notification = {
     notFound: () => AppError.notFound('Notification'),

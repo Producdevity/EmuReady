@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { Button, MultiSelect } from '@/components/ui'
 import { type SelectOption } from '@/components/ui/form/combobox/types'
 import { CACHE_DURATIONS } from '@/data/constants'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -21,7 +22,7 @@ import {
 import { GameReportsResults } from './GameReportsResults'
 import { GameReportsTable } from './GameReportsTable'
 import { handheldReportsInput, type GameReportsState } from './useGameReportsState'
-import type { GameReportFacets } from '../shared/game-report-list.schemas'
+import type { GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 
 interface Props {
   gameId: string
@@ -98,7 +99,7 @@ export function HandheldGameReports(props: Props) {
 
   return (
     <GameReportsResults
-      noun="Handheld Report"
+      noun={REPORT_KINDS.handheld.label}
       addHref={addHref}
       total={props.facets.total}
       hasActiveFilters={hasActiveFilters}
@@ -172,8 +173,8 @@ export function HandheldGameReports(props: Props) {
         myDevices.ids.length === 0 && (
           <div className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-blue-800 dark:bg-blue-900/20">
             <p className="text-blue-900 dark:text-blue-100">
-              None of your saved devices has a Handheld Report for this game yet. Tested it on one
-              of them? Your report would be the first.
+              There are no Handheld Reports for this game on your saved devices yet. Have you tried
+              it on one of them?
             </p>
             <Button asChild variant="primary" size="sm">
               <Link href={addHref}>Add a Handheld Report</Link>
@@ -189,7 +190,7 @@ export function HandheldGameReports(props: Props) {
           name: brandedName(report.device),
           details: report.device.soc?.name ?? null,
         })}
-        detailHref={(id) => `/listings/${id}`}
+        detailHref={(id) => reportHref('handheld', id)}
         editHref={props.canEdit ? (id) => `/admin/listings/${id}/edit` : null}
       />
     </GameReportsResults>

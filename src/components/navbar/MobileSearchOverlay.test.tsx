@@ -6,6 +6,9 @@ const { push, trackSearch } = vi.hoisted(() => ({ push: vi.fn(), trackSearch: vi
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@/lib/analytics', () => ({ trackSearch }))
+vi.mock('@/lib/api', () => ({
+  api: { games: { search: { useQuery: () => ({ data: [], isError: false, isFetching: false }) } } },
+}))
 
 beforeEach(() => vi.clearAllMocks())
 

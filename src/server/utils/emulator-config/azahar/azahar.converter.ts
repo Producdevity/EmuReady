@@ -4,7 +4,7 @@ import {
   type AzaharSection,
 } from '@/shared/emulator-config/azahar/mapping'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
-import type { CustomFieldAnswer } from '../answers'
+import type { CustomFieldAnswer } from '@/server/utils/emulator-config/answers'
 import type { ConfigValue } from '@/shared/emulator-config/answers'
 
 export function exportAzaharConfig(customFieldValues: readonly CustomFieldAnswer[]): string {

@@ -1,3 +1,4 @@
+import { type NotificationInboxRecord } from '@/features/notifications/server/persistence/notification-inbox.prisma'
 import { canonicalNotificationType } from '@/features/notifications/shared/notification-types'
 import { type NotificationInboxItem } from '@/features/notifications/shared/notifications.schemas'
 import { renderNotification } from '@/features/notifications/shared/render'
@@ -5,7 +6,6 @@ import { ResourceError } from '@/lib/errors'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { type InboxFilter, NotificationInboxRepository } from './notification-inbox.repository'
-import { type NotificationInboxRecord } from '../persistence/notification-inbox.prisma'
 
 function toInboxItem(record: NotificationInboxRecord): NotificationInboxItem {
   const rendered =

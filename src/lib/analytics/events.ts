@@ -14,7 +14,7 @@ const RETRO_CATALOG_LINK_LOCATIONS = [
 export const analyticsEvents = {
   search: z.object({
     search_term: z.string().min(1),
-    search_location: z.enum(['navbar', 'games', 'handheld_reports', 'pc_reports']),
+    search_location: z.enum(['navbar', 'home', 'games', 'handheld_reports', 'pc_reports']),
   }),
   filter_change: z.object({
     report_type: reportType,

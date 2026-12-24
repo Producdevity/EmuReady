@@ -2,13 +2,13 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CACHE_DURATIONS } from '@/data/constants'
-import { createApiWrapper, createTestQueryClient } from '@/test/api'
-import { UrlProvider } from '@/test/navigation'
-import { GameReports } from './GameReports'
 import {
   GetGameHandheldReportsSchema,
   type GameReportFacets,
-} from '../shared/game-report-list.schemas'
+} from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { createApiWrapper, createTestQueryClient } from '@/test/api'
+import { UrlProvider } from '@/test/navigation'
+import { GameReports } from './GameReports'
 import type * as Clerk from '@clerk/nextjs'
 
 const user = vi.hoisted(() => ({ isLoaded: true, isSignedIn: false }))
@@ -44,7 +44,15 @@ function facets(handheldTotal: number, pcTotal: number): GameReportFacets {
       emulators: [],
       performance: [],
     },
-    pc: { total: pcTotal, cpus: [], gpus: [], os: [], emulators: [], performance: [] },
+    pc: {
+      total: pcTotal,
+      cpus: [],
+      gpus: [],
+      integratedGraphicsCount: 0,
+      os: [],
+      emulators: [],
+      performance: [],
+    },
   }
 }
 
@@ -194,7 +202,7 @@ describe('GameReports', () => {
     })
 
     expect(
-      await screen.findByText(/None of your saved devices has a Handheld Report/),
+      await screen.findByText(/There are no Handheld Reports for this game on your saved devices/),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /My devices/ })).not.toBeInTheDocument()
   })

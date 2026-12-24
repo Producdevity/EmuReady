@@ -4,15 +4,19 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { type z } from 'zod'
 import { ErrorFallback, LoadingSpinner, Pagination } from '@/components/ui'
+import {
+  useBulkBookmarkStatuses,
+  getBookmarkStatus,
+} from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
+import { type BookmarkFiltersSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'
 import { api } from '@/lib/api'
+import { type ListingType } from '@/schemas/common'
 import { type RouterOutput } from '@/types/trpc'
 import BookmarkCard from './BookmarkCard'
 import SearchEmptyState from './SearchEmptyState'
-import { type BookmarkFiltersSchema } from '../../shared/bookmark-filters.schemas'
-import { useBulkBookmarkStatuses, getBookmarkStatus } from '../hooks/useBulkBookmarkStatuses'
 
 interface Props {
-  variant: 'handheld' | 'pc'
+  variant: ListingType
   userId: string
   page: number
   limit: number
@@ -29,27 +33,22 @@ type BookmarkPagination = Extract<
 >['pagination']
 
 function BookmarkGrid(props: Props) {
-  const listingQuery = api.bookmarks.getListingBookmarks.useQuery(
-    {
-      userId: props.userId,
-      page: props.page,
-      limit: props.limit,
-      search: props.search || undefined,
-      ...props.filters,
-    },
-    { placeholderData: keepPreviousData, enabled: props.variant === 'handheld' },
-  )
+  const input = {
+    userId: props.userId,
+    page: props.page,
+    limit: props.limit,
+    search: props.search || undefined,
+    ...props.filters,
+  }
+  const listingQuery = api.bookmarks.getListingBookmarks.useQuery(input, {
+    placeholderData: keepPreviousData,
+    enabled: props.variant === 'handheld',
+  })
 
-  const pcQuery = api.bookmarks.getPcListingBookmarks.useQuery(
-    {
-      userId: props.userId,
-      page: props.page,
-      limit: props.limit,
-      search: props.search || undefined,
-      ...props.filters,
-    },
-    { placeholderData: keepPreviousData, enabled: props.variant === 'pc' },
-  )
+  const pcQuery = api.bookmarks.getPcListingBookmarks.useQuery(input, {
+    placeholderData: keepPreviousData,
+    enabled: props.variant === 'pc',
+  })
 
   const query = props.variant === 'handheld' ? listingQuery : pcQuery
   const paginationScope = JSON.stringify([
@@ -97,10 +96,7 @@ function BookmarkGrid(props: Props) {
       : pcQuery.data?.visibility === 'visible'
         ? pcQuery.data.items.map((item) => item.pcListing.id)
         : []
-  const bookmarks = useBulkBookmarkStatuses(
-    props.variant === 'handheld' ? 'listing' : 'pcListing',
-    ids,
-  )
+  const bookmarks = useBulkBookmarkStatuses(props.variant, ids)
 
   const page = props.page
   const onPageChange = props.onPageChange

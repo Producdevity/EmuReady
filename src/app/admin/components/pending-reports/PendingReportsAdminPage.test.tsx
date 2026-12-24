@@ -47,11 +47,9 @@ const kinds = [
     router: 'listings',
     pendingPath: 'listings.getPending',
     listKey: 'listings',
-    reject: 'listings.rejectListing',
-    approve: 'listings.approveListing',
-    bulkApprove: 'listings.bulkApproveListing',
-    reportKey: 'listingId',
-    bulkKey: 'listingIds',
+    reject: 'listings.reject',
+    approve: 'listings.approve',
+    bulkApprove: 'listings.bulkApprove',
     report: { ...pendingReport(), device: { brand, modelName: 'Odin 2' } },
     hardware: ['Brand Odin 2'],
   },
@@ -59,13 +57,11 @@ const kinds = [
     kind: 'PC',
     page: PcListingApprovalsClientPage,
     router: 'pcListings',
-    pendingPath: 'pcListings.pending',
+    pendingPath: 'pcListings.getPending',
     listKey: 'pcListings',
     reject: 'pcListings.reject',
     approve: 'pcListings.approve',
     bulkApprove: 'pcListings.bulkApprove',
-    reportKey: 'pcListingId',
-    bulkKey: 'pcListingIds',
     report: { ...pendingReport(), cpu: { brand, modelName: 'Ryzen 7' }, gpu: null },
     hardware: ['Brand Ryzen 7', 'Integrated Graphics'],
   },
@@ -133,9 +129,7 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     await user.type(screen.getByPlaceholderText('Reason for rejection...'), 'Wrong emulator')
     await user.click(screen.getByRole('button', { name: 'Confirm Rejection' }))
 
-    await waitFor(() =>
-      expect(reject).toHaveBeenCalledWith({ [kind.reportKey]: reportId, notes: 'Wrong emulator' }),
-    )
+    await waitFor(() => expect(reject).toHaveBeenCalledWith({ reportId, notes: 'Wrong emulator' }))
     expect(toast.success).toHaveBeenCalledWith(`${kind.kind} Report rejected.`)
   })
 
@@ -162,7 +156,7 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     const dialog = await screen.findByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Approve Selected' }))
 
-    await waitFor(() => expect(bulkApprove).toHaveBeenCalledWith({ [kind.bulkKey]: [reportId] }))
+    await waitFor(() => expect(bulkApprove).toHaveBeenCalledWith({ reportIds: [reportId] }))
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Approved 1 report from the server'),
     )

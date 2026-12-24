@@ -6,6 +6,11 @@ import {
   BulkGameApprovalResultSchema,
   BulkGameRejectionResultSchema,
 } from '@/features/games/moderation/shared/game-moderation.schemas'
+import { createGameSearchService } from '@/features/games/search/server/game-search.service'
+import {
+  GameSearchResultsSchema,
+  SearchGamesInputSchema,
+} from '@/features/games/search/shared/game-search.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { EntityIdOutputSchema, MutationSuccessSchema } from '@/schemas/common'
 import {
@@ -82,6 +87,13 @@ export const gamesRouter = createTRPCRouter({
         showNsfw: canSeeAdultGames(ctx.session?.user),
       })
     }),
+
+  search: publicProcedure
+    .input(SearchGamesInputSchema)
+    .output(GameSearchResultsSchema)
+    .query(({ ctx, input }) =>
+      createGameSearchService(ctx.prisma).search(input.query, canSeeAdultGames(ctx.session?.user)),
+    ),
 
   stats: viewStatisticsProcedure
     .output(GameStatsOutputSchema)

@@ -35,7 +35,7 @@ function wrapper(
         async function respond() {
           if (op.type === 'mutation') {
             if (rejectMutation) throw new Error('Bookmark unavailable')
-            saved = !op.path.endsWith('Unbookmark') && !op.path.endsWith('.unbookmark')
+            saved = !op.path.endsWith('.unbookmark')
             return { success: true }
           }
           if (statusGate) await statusGate
@@ -82,13 +82,10 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe.each(['listing', 'pcListing'] as const)('%s bookmark status', (type) => {
+describe.each(['handheld', 'pc'] as const)('%s bookmark status', (reportType) => {
   function useControlledBookmark() {
-    const bulk = useBulkBookmarkStatuses(type, [reportId])
-    return useBookmarkToggle(
-      type === 'listing' ? { type, listingId: reportId } : { type, pcListingId: reportId },
-      getBookmarkStatus(bulk, reportId),
-    )
+    const bulk = useBulkBookmarkStatuses(reportType, [reportId])
+    return useBookmarkToggle({ reportType, reportId }, getBookmarkStatus(bulk, reportId))
   }
 
   it('blocks toggles when the batch status read fails', async () => {
@@ -102,13 +99,9 @@ describe.each(['listing', 'pcListing'] as const)('%s bookmark status', (type) =>
 
   it('blocks toggles when an individual status read fails', async () => {
     rejectStatus = true
-    const { result } = renderHook(
-      () =>
-        useBookmarkToggle(
-          type === 'listing' ? { type, listingId: reportId } : { type, pcListingId: reportId },
-        ),
-      { wrapper: wrapper() },
-    )
+    const { result } = renderHook(() => useBookmarkToggle({ reportType, reportId }), {
+      wrapper: wrapper(),
+    })
     await waitFor(() => expect(result.current.isStatusError).toBe(true))
     act(() => result.current.handleToggle())
     expect(operations).toHaveLength(1)
@@ -124,11 +117,7 @@ describe.each(['listing', 'pcListing'] as const)('%s bookmark status', (type) =>
     try {
       act(() => {
         void queryClient.invalidateQueries({
-          queryKey: getQueryKey(
-            type === 'listing'
-              ? api.bookmarks.getBulkListingBookmarkStatuses
-              : api.bookmarks.getBulkPcListingBookmarkStatuses,
-          ),
+          queryKey: getQueryKey(api.bookmarks.getBulkStatuses),
         })
       })
       await waitFor(() => expect(result.current.isStatusPending).toBe(true))
@@ -150,11 +139,7 @@ describe.each(['listing', 'pcListing'] as const)('%s bookmark status', (type) =>
     await waitFor(() => expect(result.current.isPending).toBe(false))
     expect(result.current.isBookmarked).toBe(false)
     expect(operations.filter((op) => op.path.includes('getBulk'))).toHaveLength(2)
-    expect(
-      operations.some(
-        (op) => op.path.endsWith('.isBookmarked') || op.path.endsWith('.isPcBookmarked'),
-      ),
-    ).toBe(false)
+    expect(operations.some((op) => op.path.endsWith('.isBookmarked'))).toBe(false)
   })
 
   it('rolls back the optimistic state when the write fails', async () => {
@@ -184,20 +169,20 @@ describe('bookmark status batching', () => {
       { length: 51 },
       (_, index) => `00000000-0000-4000-a000-${String(index).padStart(12, '0')}`,
     )
-    const { result } = renderHook(() => useBulkBookmarkStatuses('listing', ids), {
+    const { result } = renderHook(() => useBulkBookmarkStatuses('handheld', ids), {
       wrapper: wrapper(),
     })
     await waitFor(() => expect(result.current.isPending).toBe(false))
     expect(operations).toHaveLength(2)
     expect(operations.map((op) => op.input)).toEqual([
-      { listingIds: ids.slice(0, 50) },
-      { listingIds: ids.slice(50) },
+      { reportType: 'handheld', reportIds: ids.slice(0, 50) },
+      { reportType: 'handheld', reportIds: ids.slice(50) },
     ])
   })
 
   it('does not request personal bookmark statuses for signed-out visitors', async () => {
     signedIn = false
-    renderHook(() => useBulkBookmarkStatuses('listing', [reportId]), { wrapper: wrapper() })
+    renderHook(() => useBulkBookmarkStatuses('handheld', [reportId]), { wrapper: wrapper() })
     await act(async () => {})
     expect(operations).toHaveLength(0)
   })

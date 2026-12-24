@@ -124,6 +124,6 @@ describe.each(kinds)('$kind report vote counts', (report) => {
       db.$transaction((tx) =>
         updateReportVoteCounts(tx, report.kind, randomUUID(), { operation: 'create', value: true }),
       ),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 })

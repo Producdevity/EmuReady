@@ -2,7 +2,8 @@
 
 import { type ReactElement, useId, useState } from 'react'
 import { needsSearch } from './combobox/option-helpers'
-import { PickerClearButton, type PickerFieldProps, PickerTrigger } from './combobox/PickerField'
+import { PickerClearButton } from './combobox/PickerClearButton'
+import { type PickerFieldProps, PickerTrigger } from './combobox/PickerField'
 import { PickerPanel } from './combobox/PickerPanel'
 import { PickerSurface } from './combobox/PickerSurface'
 import { type OptionSource, type SelectOption } from './combobox/types'
@@ -17,7 +18,6 @@ interface Props<TOption extends SelectOption> extends PickerFieldProps {
   selectedOption?: SelectOption | null
   searchPlaceholder?: string
   emptyMessage?: ReactElement
-  /** Also accepts text that is not in the list. */
   allowText?: boolean
 }
 

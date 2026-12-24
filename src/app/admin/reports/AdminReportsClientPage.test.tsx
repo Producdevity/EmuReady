@@ -16,7 +16,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('./components/ReportDetailsModal', () => ({ default: () => null }))
 vi.mock('./components/ReportStatusModal', () => ({ default: () => null }))
-vi.mock('../users/components/UserDetailsModal', () => ({ default: () => null }))
+vi.mock('@/app/admin/users/components/UserDetailsModal', () => ({ default: () => null }))
 vi.mock('@/lib/api', () => {
   const query = { useQuery: () => ({ data: undefined, isPending: false }) }
   const mutation = { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) }

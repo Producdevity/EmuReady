@@ -1,4 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  ConfigFieldSchema,
+  type SaveCustomFieldConfig,
+} from '@/features/emulators/custom-field-config/shared/config.schemas'
+import {
+  CATEGORY_ID,
+  configRecord,
+  FIELD_ID,
+  TARGET_ID,
+} from '@/features/emulators/custom-field-config/tests/fixtures'
 import { type UserActor } from '@/server/auth/actor'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
@@ -6,8 +16,6 @@ import { CustomFieldType, Role } from '@orm'
 import { toConfigSnapshot } from './config.mapper'
 import { CustomFieldConfigRepository } from './config.repository'
 import { CustomFieldConfigService } from './config.service'
-import { ConfigFieldSchema, type SaveCustomFieldConfig } from '../shared/config.schemas'
-import { CATEGORY_ID, configRecord, FIELD_ID, TARGET_ID } from '../tests/fixtures'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 
@@ -140,7 +148,7 @@ describe('custom field configuration service', () => {
   it('rejects stale revisions before any writes', async () => {
     const s = setup()
     s.input.expectedRevision = '0'.repeat(64)
-    await expect(s.service.save(actor, s.input)).rejects.toMatchObject({ code: 'CONFLICT' })
+    await expect(s.service.save(actor, s.input)).rejects.toMatchObject({ kind: 'CONFLICT' })
     expect(s.saveCategory).not.toHaveBeenCalled()
     expect(s.saveField).not.toHaveBeenCalled()
   })
@@ -154,12 +162,12 @@ describe('custom field configuration service', () => {
   it('rejects unverified developers on the destination', async () => {
     const s = setup()
     await expect(s.service.save({ ...actor, role: Role.DEVELOPER }, s.input)).rejects.toMatchObject(
-      { code: 'FORBIDDEN' },
+      { kind: 'FORBIDDEN' },
     )
     expect(s.saveCategory).not.toHaveBeenCalled()
     await expect(
       s.service.get({ ...actor, role: Role.DEVELOPER }, TARGET_ID),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
   })
 
   it('allows verified developers using the authenticated actor ID', async () => {
@@ -187,7 +195,7 @@ describe('custom field configuration service', () => {
         }),
       ]
       await expect(s.service.save(actor, s.input)).rejects.toMatchObject({
-        code: 'BAD_REQUEST',
+        kind: 'BAD_REQUEST',
         message: expect.stringContaining('type'),
       })
       expect(s.saveCategory).not.toHaveBeenCalled()
@@ -216,7 +224,7 @@ describe('custom field configuration service', () => {
   it('rejects missing emulators', async () => {
     const s = setup()
     s.get.mockResolvedValue(null)
-    await expect(s.service.save(actor, s.input)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(s.service.save(actor, s.input)).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 
   it('blocks narrowing populated ranges and permits widening them', async () => {
@@ -327,7 +335,7 @@ describe('custom field configuration service', () => {
       field.rangeMax = 4
       field.defaultValue = value
       await expect(s.service.get(actor, TARGET_ID)).rejects.toMatchObject({
-        code: 'BAD_REQUEST',
+        kind: 'BAD_REQUEST',
         message: expect.stringContaining(field.name),
       })
       expect(s.saveField).not.toHaveBeenCalled()

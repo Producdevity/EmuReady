@@ -36,10 +36,12 @@ export interface CustomFieldDefinitionWithOptions {
   } | null
 }
 
+export type RenderedCustomField = Omit<CustomFieldDefinitionWithOptions, 'defaultValue'>
+
 interface Props<TFieldValues extends FieldValues> {
-  fieldDef: CustomFieldDefinitionWithOptions
+  fieldDef: RenderedCustomField
   fieldName: FieldPath<TFieldValues>
-  control: Control<TFieldValues>
+  control: Control<TFieldValues, unknown, unknown>
   errorMessage?: string
 }
 

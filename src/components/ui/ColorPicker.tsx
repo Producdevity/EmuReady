@@ -48,14 +48,14 @@ const COLOR_CLASSES: Record<TailwindColor, string> = {
   stone: 'bg-stone-500',
 }
 
-interface ColorPickerProps {
+interface Props {
   selectedColor: TailwindColor
   onColorChange: (color: TailwindColor) => void
   label?: string
   className?: string
 }
 
-export function ColorPicker(props: ColorPickerProps) {
+export function ColorPicker(props: Props) {
   return (
     <div className={props.className}>
       {props.label && (

@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import PerformanceScaleModal from '@/app/admin/performance/components/PerformanceScaleModal'
+import SocModal from '@/app/admin/socs/components/SocModal'
+import EditVerifiedDeveloperModal from '@/app/admin/verified-developers/components/EditVerifiedDeveloperModal'
 import { createApiWrapper } from '@/test/api'
-import PerformanceScaleModal from '../performance/components/PerformanceScaleModal'
-import SocModal from '../socs/components/SocModal'
-import EditVerifiedDeveloperModal from '../verified-developers/components/EditVerifiedDeveloperModal'
 
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
 

@@ -7,7 +7,7 @@ import { ApiUsagePeriod } from '@orm'
 const quotaValueSchema = z.number().int().positive().max(1_000_000_000)
 const quotaSchema = quotaValueSchema.or(z.literal(0)).or(z.null())
 
-const ApiKeySortFieldSchema = z.enum(['name', 'createdAt', 'lastUsedAt', 'monthlyQuota'])
+export const ApiKeySortFieldSchema = z.enum(['name', 'createdAt', 'lastUsedAt', 'monthlyQuota'])
 
 export const CreateApiKeySchema = z.object({
   name: z.string().describe('Friendly label for the key').trim().min(1).max(100).optional(),

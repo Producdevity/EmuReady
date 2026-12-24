@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import * as driverVersionSchemas from '@/features/custom-fields/driver/shared/driver-version.schemas'
+import * as titleMatchSchemas from '@/features/games/title-match/shared/title-match.schemas'
 import * as cpuSchemas from '@/features/hardware/cpu/shared/cpu.schemas'
 import * as gpuSchemas from '@/features/hardware/gpu/shared/gpu.schemas'
 import * as notificationsSchemas from '@/features/notifications/shared/notifications.schemas'
@@ -10,6 +11,7 @@ import * as reportConfigSchemas from '@/features/reports/config/shared/report-co
 import * as developerVerificationSchemas from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import * as reportFlagSchemas from '@/features/reports/flag/shared/report-flag.schemas'
 import * as gameReportsSchemas from '@/features/reports/game-reports/shared/game-reports.schemas'
+import * as reportHistorySchemas from '@/features/reports/history/shared/history.schemas'
 import * as pcReportsSchemas from '@/features/reports/list/shared/pc-reports.schemas'
 import * as reportListSchemas from '@/features/reports/list/shared/report-list.schemas'
 import * as reportSchemas from '@/features/reports/shared/report.schemas'
@@ -25,11 +27,9 @@ import * as deviceBrandSchemas from '@/schemas/deviceBrand'
 import * as emulatorSchemas from '@/schemas/emulator'
 import * as gameLookupSchemas from '@/schemas/gameLookup'
 import * as igdbSchemas from '@/schemas/igdb'
-import * as listingSchemas from '@/schemas/listing'
 import * as mobileSchemas from '@/schemas/mobile'
 import * as mobileAuthSchemas from '@/schemas/mobileAuth'
 import * as notificationSchemas from '@/schemas/notification'
-import * as pcListingSchemas from '@/schemas/pcListing'
 import * as performanceScaleSchemas from '@/schemas/performanceScale'
 import * as rawgSchemas from '@/schemas/rawg'
 import * as socSchemas from '@/schemas/soc'
@@ -43,6 +43,7 @@ import * as voteInvestigationSchemas from '@/schemas/voteInvestigation'
 
 const schemaModules: Record<string, Record<string, unknown>> = {
   '@/features/custom-fields/driver/shared/driver-version.schemas': driverVersionSchemas,
+  '@/features/games/title-match/shared/title-match.schemas': titleMatchSchemas,
   '@/features/hardware/cpu/shared/cpu.schemas': cpuSchemas,
   '@/features/hardware/gpu/shared/gpu.schemas': gpuSchemas,
   '@/features/notifications/shared/notifications.schemas': notificationsSchemas,
@@ -54,6 +55,7 @@ const schemaModules: Record<string, Record<string, unknown>> = {
     developerVerificationSchemas,
   '@/features/reports/flag/shared/report-flag.schemas': reportFlagSchemas,
   '@/features/reports/game-reports/shared/game-reports.schemas': gameReportsSchemas,
+  '@/features/reports/history/shared/history.schemas': reportHistorySchemas,
   '@/features/reports/list/shared/pc-reports.schemas': pcReportsSchemas,
   '@/features/reports/list/shared/report-list.schemas': reportListSchemas,
   '@/features/reports/shared/report.schemas': reportSchemas,
@@ -69,11 +71,9 @@ const schemaModules: Record<string, Record<string, unknown>> = {
   '@/schemas/emulator': emulatorSchemas,
   '@/schemas/gameLookup': gameLookupSchemas,
   '@/schemas/igdb': igdbSchemas,
-  '@/schemas/listing': listingSchemas,
   '@/schemas/mobile': mobileSchemas,
   '@/schemas/mobileAuth': mobileAuthSchemas,
   '@/schemas/notification': notificationSchemas,
-  '@/schemas/pcListing': pcListingSchemas,
   '@/schemas/performanceScale': performanceScaleSchemas,
   '@/schemas/rawg': rawgSchemas,
   '@/schemas/soc': socSchemas,

@@ -51,7 +51,6 @@ export function CustomFieldsSection(props: Props) {
     setTimeout(() => setIsToggling(false), TOGGLE_DELAY_MS)
   }
 
-  // Group and sort fields by category using utility function
   const categoryGroups = sortCustomFieldsByCategory(fieldsToShow)
 
   return (

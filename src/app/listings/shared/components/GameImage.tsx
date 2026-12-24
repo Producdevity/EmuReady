@@ -29,7 +29,6 @@ export function GameImage(props: Props) {
     : (props.game.boxartUrl ?? props.game.bannerUrl ?? props.game.imageUrl)
   const imageUrl = getImageUrl(displayImageUrl ?? null, props.game.title)
 
-  // Determine aspect ratio class based on prop
   const aspectRatioClass = {
     square: 'aspect-square',
     video: 'aspect-video',
@@ -37,10 +36,8 @@ export function GameImage(props: Props) {
     auto: '',
   }[props.aspectRatio ?? 'auto']
 
-  // If no image is available and we're not showing fallback, return null
   if (!displayImageUrl && !props.showFallback) return null
 
-  // If there's an error or no image, show fallback
   if (imageError || !displayImageUrl) {
     return (
       <div

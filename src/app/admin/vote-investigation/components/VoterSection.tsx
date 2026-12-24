@@ -35,12 +35,12 @@ import { useAdminTable } from '@/hooks/admin'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks/useColumnVisibility'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { VoteSortField } from '@/schemas/voteInvestigation'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { formatCountLabel } from '@/utils/text'
 import { Prisma } from '@orm'
 import VoteStatCard from './VoteStatCard'
 
-type VoteSortField = 'createdAt' | 'value' | 'listingTitle'
 type VoteTypeFilter = 'all' | 'up' | 'down'
 type ReportTypeFilter = 'all' | 'handheld' | 'pc'
 
@@ -72,7 +72,8 @@ function VoterSection() {
   const [reportTypeFilter, setReportTypeFilter] = useState<ReportTypeFilter>('all')
   const confirm = useConfirmDialog()
 
-  const table = useAdminTable<VoteSortField>({
+  const table = useAdminTable({
+    sortFields: VoteSortField.options,
     defaultLimit: 25,
     defaultSortField: 'createdAt',
     defaultSortDirection: Prisma.SortOrder.desc,

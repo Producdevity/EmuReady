@@ -123,8 +123,8 @@ export async function getDeviceCompatibility(
         const systemId = listing.game?.system.id
         if (!systemId) continue
 
-        if (!socDevicesBySystem.has(systemId)) socDevicesBySystem.set(systemId, new Set())
-        socDevicesBySystem.get(systemId)!.add(listing.deviceId)
+        const socDevices = socDevicesBySystem.get(systemId) ?? new Set()
+        socDevicesBySystem.set(systemId, socDevices.add(listing.deviceId))
       }
 
       const socListingsWithMetadata = await withVerifiedAuthors(verifiedDevelopers, socListings)

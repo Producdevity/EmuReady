@@ -37,14 +37,12 @@ export function VoteReminderBanner(props: Props) {
     setIsVisible(false)
   }
 
-  // Randomly select a message when the component mounts
   const [selectedMessage] = useState(() => {
     const randomIndex = Math.floor(Math.random() * voteReminderMessages.length)
     return voteReminderMessages[randomIndex]
   })
 
   useEffect(() => {
-    // Don't show if user has already voted or dismissed
     if (hasBeenDismissed || props.currentVote !== null) return
 
     const timer = setTimeout(() => {
@@ -74,7 +72,6 @@ export function VoteReminderBanner(props: Props) {
     setIsVisible(false)
   }
 
-  // Don't render component at all if dismissed, no message, or user already voted on mount
   if (hasBeenDismissed || !selectedMessage || props.currentVote !== null) {
     return null
   }

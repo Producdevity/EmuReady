@@ -13,7 +13,7 @@ import {
   NotificationSubjectRepository,
   type ReportSubject,
 } from './notification-subject.repository'
-import type { NotificationEventInput } from '../../shared/notification-events.schemas'
+import type { NotificationEventInput } from '@/features/notifications/shared/notification-events.schemas'
 
 const handheldReport: ReportSubject = {
   subjectType: NotificationSubjectType.LISTING,

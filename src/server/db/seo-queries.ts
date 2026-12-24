@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from 'next/cache'
+import { type ListingType } from '@/schemas/common'
 import { prisma } from '@/server/db'
 import { SeoRepository } from '@/server/repositories/seo.repository'
 
@@ -30,42 +31,24 @@ export async function getGameForSEO(id: string) {
   return game && withoutAdultDetails(game)
 }
 
-export async function getListingForSEO(id: string) {
-  'use cache'
-
-  const listing = await seo.handheldReport(id)
-
-  cacheTag('listings', `listing-${id}`)
-  if (listing) {
-    cacheTag(
-      `game-${listing.gameId}`,
-      `device-${listing.deviceId}`,
-      `emulator-${listing.emulatorId}`,
-    )
-  }
-
-  cacheLife(listing ? SEO_CACHE_PROFILE.REPORT : SEO_CACHE_PROFILE.MISS)
-  return listing && { ...listing, game: withoutAdultDetails(listing.game) }
+const REPORT_CACHE_TAGS: Record<ListingType, { list: string; record: string }> = {
+  handheld: { list: 'listings', record: 'listing' },
+  pc: { list: 'pc-listings', record: 'pc-listing' },
 }
 
-export async function getPcListingForSEO(id: string) {
+export async function getReportForSEO(reportType: ListingType, id: string) {
   'use cache'
 
-  const listing = await seo.pcReport(id)
+  const report = await seo.report(reportType, id)
+  const tags = REPORT_CACHE_TAGS[reportType]
 
-  cacheTag('pc-listings', `pc-listing-${id}`)
-  if (listing) {
-    const tags = [
-      `game-${listing.gameId}`,
-      `cpu-${listing.cpuId}`,
-      `emulator-${listing.emulatorId}`,
-    ]
-    if (listing.gpuId) tags.push(`gpu-${listing.gpuId}`)
-    cacheTag(...tags)
+  cacheTag(tags.list, `${tags.record}-${id}`)
+  if (report) {
+    cacheTag(`game-${report.gameId}`, `emulator-${report.emulatorId}`, ...report.hardware.cacheTags)
   }
 
-  cacheLife(listing ? SEO_CACHE_PROFILE.REPORT : SEO_CACHE_PROFILE.MISS)
-  return listing && { ...listing, game: withoutAdultDetails(listing.game) }
+  cacheLife(report ? SEO_CACHE_PROFILE.REPORT : SEO_CACHE_PROFILE.MISS)
+  return report && { ...report, game: withoutAdultDetails(report.game) }
 }
 
 export async function getUserForSEO(id: string) {
@@ -88,22 +71,12 @@ export async function getApprovedGamesForSitemap(limit = 1000) {
   return games
 }
 
-export async function getApprovedListingsForSitemap(limit = 500) {
+export async function getApprovedReportsForSitemap(reportType: ListingType, limit = 500) {
   'use cache'
 
-  const listings = await seo.sitemapHandheldReports(limit)
+  const reports = await seo.sitemapReports(reportType, limit)
 
   cacheLife(SEO_CACHE_PROFILE.SITEMAP)
-  cacheTag('sitemap', 'listings')
-  return listings
-}
-
-export async function getApprovedPcListingsForSitemap(limit = 500) {
-  'use cache'
-
-  const listings = await seo.sitemapPcReports(limit)
-
-  cacheLife(SEO_CACHE_PROFILE.SITEMAP)
-  cacheTag('sitemap', 'pc-listings')
-  return listings
+  cacheTag('sitemap', REPORT_CACHE_TAGS[reportType].list)
+  return reports
 }

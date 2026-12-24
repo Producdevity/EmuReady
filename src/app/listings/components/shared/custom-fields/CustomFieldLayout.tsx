@@ -5,13 +5,13 @@ import {
   type FieldPath,
   type FieldValues,
 } from 'react-hook-form'
-import { type CustomFieldDefinitionWithOptions } from '../CustomFieldRenderer'
+import { type RenderedCustomField } from '@/app/listings/components/shared/CustomFieldRenderer'
 
 export interface CustomFieldTypeProps<TFieldValues extends FieldValues> {
-  fieldDef: CustomFieldDefinitionWithOptions
+  fieldDef: RenderedCustomField
   fieldName: FieldPath<TFieldValues>
   rules: NonNullable<ControllerProps<TFieldValues, FieldPath<TFieldValues>>['rules']>
-  control: Control<TFieldValues>
+  control: Control<TFieldValues, unknown, unknown>
   errorMessage?: string
   icon: ReactNode
 }
@@ -20,7 +20,6 @@ interface Props extends Pick<
   CustomFieldTypeProps<FieldValues>,
   'fieldDef' | 'fieldName' | 'errorMessage'
 > {
-  /** For fields that show their label next to the control. */
   hideLabel?: boolean
   children: ReactNode
 }
@@ -46,13 +45,10 @@ export function CustomFieldLayout(props: Props) {
   )
 }
 
-export function getCustomFieldLabel(
-  fieldDef: Pick<CustomFieldDefinitionWithOptions, 'label' | 'isRequired'>,
-) {
+export function getCustomFieldLabel(fieldDef: Pick<RenderedCustomField, 'label' | 'isRequired'>) {
   return fieldDef.isRequired ? `${fieldDef.label} *` : fieldDef.label
 }
 
-/** Connects the control inside a `CustomFieldLayout` to its label and error. */
 export function getCustomFieldControlProps(
   props: Pick<CustomFieldTypeProps<FieldValues>, 'fieldDef' | 'fieldName' | 'errorMessage'>,
 ) {

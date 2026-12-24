@@ -2,10 +2,10 @@
 
 import { Puzzle } from 'lucide-react'
 import { type Ref } from 'react'
-import { Autocomplete, ImageRenderer } from '@/components/ui'
+import { Autocomplete } from '@/components/ui'
 import { type GameChoice, useGameOptions } from '@/features/games/client/hooks/useGameOptions'
-import getImageUrl from '@/utils/getImageUrl'
 import { ApprovalStatus } from '@orm'
+import { GameThumbnail } from './GameThumbnail'
 import { getSelectorFieldProps, SelectorField } from './SelectorField'
 
 interface Props {
@@ -48,28 +48,5 @@ export function GameSelector(props: Props) {
         searchPlaceholder="Search for a game..."
       />
     </SelectorField>
-  )
-}
-
-function GameThumbnail(props: { game: GameChoice }) {
-  const imageUrl = props.game.boxartUrl ?? props.game.imageUrl
-
-  if (!imageUrl) {
-    return (
-      <div className="w-12 h-16 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
-        <Puzzle className="w-6 h-6 text-gray-400" />
-      </div>
-    )
-  }
-  return (
-    <div className="relative w-12 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700">
-      <ImageRenderer
-        src={getImageUrl(imageUrl, props.game.title)}
-        alt={props.game.title}
-        fill
-        className="object-cover"
-        sizes="48px"
-      />
-    </div>
   )
 }

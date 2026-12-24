@@ -1,3 +1,4 @@
+import { clientUsageRouter } from '@/features/api-access/client-usage/server/client-usage.router'
 import { bookmarksRouter } from '@/features/bookmarks/server/bookmarks.router'
 import { driverVersionsRouter } from '@/features/custom-fields/driver/server/driver.router'
 import { customFieldConfigRouter } from '@/features/emulators/custom-field-config/server/config.router'
@@ -5,9 +6,11 @@ import { customFieldDefinitionRouter } from '@/features/emulators/custom-field-d
 import { customFieldTemplateRouter } from '@/features/emulators/custom-field-templates/server/template.router'
 import { cpuRouter } from '@/features/hardware/cpu/server/cpu.router'
 import { gpuRouter } from '@/features/hardware/gpu/server/gpu.router'
-import { gameReportsRouter } from '@/features/reports/game-reports/server/game-reports.router'
+import { createGameReportsRouter } from '@/features/reports/game-reports/server/game-reports.router'
 import { reportHistoryRouter } from '@/features/reports/history/server/history.router'
+import { createReportMuteRouter } from '@/features/reports/mute/server/report-mute.router'
 import { createUsersRouter } from '@/features/users/server/user.router'
+import { gameReportLists, reportMutes } from '@/server/api/reports-composition'
 import { createTRPCRouter } from '@/server/api/trpc'
 import { createUserService } from '@/server/api/users-composition'
 import { accountRouter } from './routers/account'
@@ -49,13 +52,15 @@ import { voteInvestigationRouter } from './routers/voteInvestigation'
 
 export const appRouter = createTRPCRouter({
   reportHistory: reportHistoryRouter,
-  gameReports: gameReportsRouter,
+  reportMute: createReportMuteRouter(reportMutes),
+  gameReports: createGameReportsRouter(gameReportLists),
   account: accountRouter,
   activity: activityRouter,
   listings: listingsRouter,
   pcListings: pcListingsRouter,
   pcListingReports: pcListingReportsRouter,
   apiKeys: apiKeysRouter,
+  apiClientUsage: clientUsageRouter,
   devices: devicesRouter,
   cpus: cpuRouter,
   gpus: gpuRouter,

@@ -1,85 +1,83 @@
 import { type z } from 'zod'
 import {
-  canSeeBannedAuthors,
-  type ListViewer,
-} from '@/features/reports/server/report-visibility.policy'
-import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { UserBlockRepository } from '@/server/repositories/user-block.repository'
-import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
-import { paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { brandedName } from '@/utils/hardware-label'
-import { GameReportListRepository } from './game-report-list.repository'
+  INTEGRATED_GRAPHICS_ID,
+  type GameHandheldReportsPageSchema,
+  type GamePcReportsPageSchema,
+  type GameReportFacets,
+  type GameReportSort,
+  type GetGameHandheldReportsSchema,
+  type GetGamePcReportsSchema,
+} from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { type ReportSort } from '@/features/reports/server/report-list-order'
 import {
-  mapHandheldReport,
-  mapPcReport,
-  type GameReportViewer,
-} from './persistence/game-report-list.prisma'
-import type {
-  GameHandheldReportsPageSchema,
-  GamePcReportsPageSchema,
-  GameReportFacets,
-  GetGameHandheldReportsSchema,
-  GetGamePcReportsSchema,
-} from '../shared/game-report-list.schemas'
+  type HandheldListFilters,
+  type PcListFilters,
+  type ReportListService,
+} from '@/features/reports/server/report-list.service'
+import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
+import { brandedName } from '@/utils/hardware-label'
+import { ApprovalStatus, Prisma, type PrismaClient } from '@orm/client'
+import { type GameReportFacetsRepository } from './game-report-facets.repository'
 
-interface ReportAuthorship {
-  author: { id: string } | null
-  emulator: { id: string }
-}
+type ReportLists = Pick<
+  ReportListService,
+  'handheldPage' | 'pcPage' | 'handheldCombinations' | 'pcCombinations'
+>
+
+const HANDHELD_FILTERS = { approvalStatus: ApprovalStatus.APPROVED } satisfies HandheldListFilters
+
+const PC_FILTERS = {
+  approvalStatus: ApprovalStatus.APPROVED,
+  includeWindowsGames: true,
+} satisfies PcListFilters
+
+const SORTS = {
+  newest: { sortField: 'createdAt', sortDirection: Prisma.SortOrder.desc },
+  successRate: { sortField: 'successRate', sortDirection: Prisma.SortOrder.desc },
+  performance: { sortField: 'performance.rank', sortDirection: Prisma.SortOrder.asc },
+} satisfies Record<GameReportSort, ReportSort>
+
+export type GameReportListServiceFactory = (prisma: PrismaClient) => GameReportListService
 
 export class GameReportListService {
   constructor(
-    private readonly repository: GameReportListRepository,
-    private readonly userBlocks: UserBlockRepository,
-    private readonly verifiedDevelopers: VerifiedDeveloperRepository,
+    private readonly lists: ReportLists,
+    private readonly facetLabels: GameReportFacetsRepository,
   ) {}
 
   async handheld(
-    input: z.output<typeof GetGameHandheldReportsSchema>,
-    session: ListViewer,
+    { sort, ...input }: z.output<typeof GetGameHandheldReportsSchema>,
+    viewer: ListViewer,
   ): Promise<z.output<typeof GameHandheldReportsPageSchema>> {
-    const pagination = resolvePagination(input)
-    const viewer = await this.viewer(session)
-    const page = await this.repository.handheldPage({
-      filters: input,
+    const { listings, pagination } = await this.lists.handheldPage(
+      { ...input, ...HANDHELD_FILTERS, ...SORTS[sort] },
       viewer,
-      sort: input.sort,
-      skip: pagination.skip,
-      take: pagination.take,
-    })
-    const context = await this.rowContext(page.records, viewer)
-    return {
-      items: page.records.map((record) => mapHandheldReport(record, context)),
-      pagination: paginationResult(page.total, pagination),
-    }
+    )
+    return { items: listings.map(toRow), pagination }
   }
 
   async pc(
-    input: z.output<typeof GetGamePcReportsSchema>,
-    session: ListViewer,
+    { sort, osList, gpuIds, ...input }: z.output<typeof GetGamePcReportsSchema>,
+    viewer: ListViewer,
   ): Promise<z.output<typeof GamePcReportsPageSchema>> {
-    const pagination = resolvePagination(input)
-    const viewer = await this.viewer(session)
-    const page = await this.repository.pcPage({
-      filters: input,
+    const { pcListings, pagination } = await this.lists.pcPage(
+      {
+        ...input,
+        gpuIds: gpuIds.filter((id) => id !== INTEGRATED_GRAPHICS_ID),
+        integratedGraphics: gpuIds.includes(INTEGRATED_GRAPHICS_ID),
+        osFilter: osList,
+        ...PC_FILTERS,
+        ...SORTS[sort],
+      },
       viewer,
-      sort: input.sort,
-      skip: pagination.skip,
-      take: pagination.take,
-    })
-    const context = await this.rowContext(page.records, viewer)
-    return {
-      items: page.records.map((record) => mapPcReport(record, context)),
-      pagination: paginationResult(page.total, pagination),
-    }
+    )
+    return { items: pcListings.map(toRow), pagination }
   }
 
-  /** What the filters can offer: only hardware, emulators and ratings that this game has reports for. */
-  async facets(gameId: string, session: ListViewer): Promise<GameReportFacets> {
-    const viewer = await this.viewer(session)
+  async facets(gameId: string, viewer: ListViewer): Promise<GameReportFacets> {
     const [handheldGroups, pcGroups] = await Promise.all([
-      this.repository.handheldFacetGroups(gameId, viewer),
-      this.repository.pcFacetGroups(gameId, viewer),
+      this.lists.handheldCombinations({ gameId, ...HANDHELD_FILTERS }, viewer),
+      this.lists.pcCombinations({ gameId, ...PC_FILTERS }, viewer),
     ])
 
     const handheld = {
@@ -96,13 +94,13 @@ export class GameReportListService {
     }
 
     const [devices, cpus, gpus, emulators, performanceScales] = await Promise.all([
-      this.repository.devicesByIds([...handheld.devices.keys()]),
-      this.repository.cpusByIds([...pc.cpus.keys()]),
-      this.repository.gpusByIds([...pc.gpus.keys()].filter((id) => id !== null)),
-      this.repository.emulatorsByIds([
+      this.facetLabels.devicesByIds([...handheld.devices.keys()]),
+      this.facetLabels.cpusByIds([...pc.cpus.keys()]),
+      this.facetLabels.gpusByIds([...pc.gpus.keys()].filter((id) => id !== null)),
+      this.facetLabels.emulatorsByIds([
         ...new Set([...handheld.emulators.keys(), ...pc.emulators.keys()]),
       ]),
-      this.repository.performanceScalesByIds([
+      this.facetLabels.performanceScalesByIds([
         ...new Set([...handheld.performance.keys(), ...pc.performance.keys()]),
       ]),
     ])
@@ -118,30 +116,19 @@ export class GameReportListService {
         total: sumCounts(pc.cpus),
         cpus: byCount(withCounts(cpus, pc.cpus), brandedName),
         gpus: byCount(withCounts(gpus, pc.gpus), brandedName),
+        integratedGraphicsCount: pc.gpus.get(null) ?? 0,
         os: [...pc.os].map(([os, count]) => ({ os, count })).sort((a, b) => b.count - a.count),
         emulators: byCount(withCounts(emulators, pc.emulators), (emulator) => emulator.name),
         performance: byRank(withCounts(performanceScales, pc.performance)),
       },
     }
   }
+}
 
-  private async viewer(session: ListViewer): Promise<GameReportViewer> {
-    return {
-      ...session,
-      hiddenUserIds: session.id ? await this.userBlocks.hiddenUserIds(session.id) : [],
-    }
-  }
-
-  private async rowContext(records: ReportAuthorship[], viewer: GameReportViewer) {
-    return {
-      canSeeBannedAuthors: canSeeBannedAuthors(viewer),
-      verifiedAuthors: await this.verifiedDevelopers.verifiedPairs(
-        records.flatMap((record) =>
-          record.author ? [{ userId: record.author.id, emulatorId: record.emulator.id }] : [],
-        ),
-      ),
-    }
-  }
+function toRow<Report extends { totalVotes: number; _count: { comments: number } }>(
+  report: Report,
+) {
+  return { ...report, voteCount: report.totalVotes, commentCount: report._count.comments }
 }
 
 function countBy<Group extends { _count: { _all: number } }, Key>(
@@ -181,12 +168,4 @@ function byCount<Facet extends { count: number }>(
 
 function byRank<Facet extends { rank: number }>(facets: Facet[]): Facet[] {
   return facets.sort((a, b) => a.rank - b.rank)
-}
-
-export function createGameReportListService(prisma: PrismaRepositoryClient): GameReportListService {
-  return new GameReportListService(
-    new GameReportListRepository(prisma),
-    new UserBlockRepository(prisma),
-    new VerifiedDeveloperRepository(prisma),
-  )
 }
