@@ -1,5 +1,3 @@
-/** Imported at the top of instrumentation.ts. A service that fails to initialize is retried on next access. */
-
 import { startNotificationWorker } from '@/features/notifications/server/worker/notification.worker'
 import { startReportRetention } from '@/features/reports/delete/server/report-retention.job'
 import { logger } from '@/lib/logger'

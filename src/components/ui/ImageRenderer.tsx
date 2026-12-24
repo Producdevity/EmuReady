@@ -11,7 +11,6 @@ type Props = Omit<ImageProps, 'priority'> & {
   onSettled?: () => void
 }
 
-/** Shows a smaller version of large covers, then the original, then the placeholder. */
 export function ImageRenderer(props: Props) {
   const { onSettled, ...imageProps } = props
   const [failure, setFailure] = useState({ src: props.src, count: 0 })

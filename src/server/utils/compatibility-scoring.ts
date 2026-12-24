@@ -63,7 +63,7 @@ const SCORING_CONFIG = {
   },
   voteWeight: {
     logBase: 10,
-    offset: 10, // Offset added to vote count before log (prevents log(0))
+    offset: 10, // Prevents log(0).
   },
   recencyWeight: {
     halfLifeDays: 180,
@@ -72,14 +72,14 @@ const SCORING_CONFIG = {
 } as const
 
 const PERFORMANCE_RANK_TO_QUALITY: Record<number, number> = {
-  1: 100, // Perfect - Plays perfectly
-  2: 85, // Great - Very few non-game-breaking issues
-  3: 70, // Playable - Minor issues or frame drops
-  4: 40, // Poor - FPS in single digits
-  5: 30, // Ingame - Major issues
-  6: 15, // Intro - Doesn't play past intro/menu
-  7: 5, // Loadable - Loads but doesn't play
-  8: 0, // Nothing - Doesn't work at all
+  1: 100, // Perfect
+  2: 85, // Great
+  3: 70, // Playable
+  4: 40, // Poor
+  5: 30, // Ingame
+  6: 15, // Intro
+  7: 5, // Loadable
+  8: 0, // Nothing
 }
 
 export interface ConfidenceThresholds {

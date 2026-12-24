@@ -9,7 +9,6 @@ interface Props {
   loadError: string | undefined
   isSaving: boolean
   onClose: () => void
-  /** The form, once the report is loaded. */
   children: ReactNode
 }
 

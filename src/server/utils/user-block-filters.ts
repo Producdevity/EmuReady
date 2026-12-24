@@ -5,7 +5,7 @@ export function excludeUserIds(hiddenUserIds: readonly string[]): Prisma.StringF
 }
 
 // Relation filter, not a scalar `authorId notIn`: `notIn` also drops rows with a NULL authorId, which
-// master allows for reports of deleted accounts. Never spread it next to another NOT; use `andWhere`.
+// reports of deleted accounts have. Never spread it next to another NOT; use `andWhere`.
 export function hiddenAuthorsWhere(
   hiddenUserIds: readonly string[],
 ): { NOT: { author: Prisma.UserWhereInput } } | undefined {

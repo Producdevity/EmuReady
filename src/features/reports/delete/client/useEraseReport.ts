@@ -1,6 +1,5 @@
 import { useConfirmDialog } from '@/components/ui'
 
-/** Asks before erasing, because nothing can bring an erased report back. */
 export function useEraseReport(erase: (id: string) => Promise<boolean>) {
   const confirm = useConfirmDialog()
 

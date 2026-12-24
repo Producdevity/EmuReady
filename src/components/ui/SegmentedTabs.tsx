@@ -15,7 +15,7 @@ interface Props {
   tabs: SegmentedTab[]
   activeTab: string
   onTabChange: (tabId: string) => void
-  /** Unique layoutId for framer-motion animated indicator. Required when multiple SegmentedTabs exist on the same page. */
+  /** Must be unique when a page has several SegmentedTabs. */
   layoutId?: string
   size?: 'sm' | 'md'
   className?: string

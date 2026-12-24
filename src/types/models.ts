@@ -1,1 +1,1 @@
-export type GameImageType = 'boxart' /*boxartUrl*/ | 'banner' /*bannerUrl*/ | 'main' /*imageUrl*/
+export type GameImageType = 'boxart' | 'banner' | 'main'

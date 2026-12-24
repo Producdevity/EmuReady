@@ -4,7 +4,6 @@ import { type HardwareCatalog } from './schema'
 
 type Brand = { brand: string }
 
-/** Rows that already exist are left as they are. */
 async function brandIds(prisma: PrismaClient, rows: readonly Brand[]) {
   const names = [...new Set(rows.map((row) => row.brand))]
   await prisma.deviceBrand.createMany({

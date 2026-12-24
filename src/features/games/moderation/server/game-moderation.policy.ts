@@ -3,7 +3,6 @@ import { requireUserActor, type Actor, type UserActor } from '@/server/auth/acto
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 
-// A super admin may override a game's status without the APPROVE_GAMES permission.
 export function requireGameStatusOverride(actor: Actor): UserActor {
   const user = requireUserActor(actor)
   if (roleIncludesRole(user.role, Role.SUPER_ADMIN)) return user

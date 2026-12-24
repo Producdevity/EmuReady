@@ -102,7 +102,6 @@ class ReportDeleteService {
     return { id: target.reportId }
   }
 
-  /** Null unless the viewer wrote the report and it is deleted. */
   async noticeForAuthor(
     target: ReportTarget,
     viewerId: string | null | undefined,

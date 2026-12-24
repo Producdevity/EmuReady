@@ -66,7 +66,6 @@ export class GameReportListService {
     return { items: pcListings.map(toRow), pagination }
   }
 
-  /** What the filters can offer: only hardware, emulators and ratings that this game has reports for. */
   async facets(gameId: string, viewer: ListViewer): Promise<GameReportFacets> {
     const [handheldGroups, pcGroups] = await Promise.all([
       this.lists.handheldCombinations({ gameId, ...HANDHELD_FILTERS }, viewer),

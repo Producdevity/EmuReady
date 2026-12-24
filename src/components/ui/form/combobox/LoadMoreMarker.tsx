@@ -9,7 +9,6 @@ interface Props {
   count: number
 }
 
-/** Loads the next options shortly before the end of the list comes into view. */
 export function LoadMoreMarker(props: Props) {
   const markerRef = useRef<HTMLDivElement>(null)
   const loadMore = useEffectEvent(() => props.results.loadMore())

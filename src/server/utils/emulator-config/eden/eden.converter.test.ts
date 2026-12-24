@@ -104,14 +104,13 @@ describe('Eden Converter', () => {
 
   describe('TEXT Field Type Detection', () => {
     it('should handle text fields with flexible input formats', () => {
-      // Test with TEXT type fields that need smart detection
       const config = convertToEdenConfig({
         customFieldValues: [
           {
             customFieldDefinition: {
               name: 'rosolution',
             },
-            value: '2X', // Mixed case
+            value: '2X',
           },
         ],
       })
@@ -120,9 +119,8 @@ describe('Eden Converter', () => {
     })
   })
 
-  describe('convertToEdenConfig - Complete Example from EdenListingByIdExample.ts', () => {
+  describe('convertToEdenConfig - Complete Example', () => {
     it('should convert all fields from the complete example listing', () => {
-      // This is the exact data from notes/EdenListingByIdExample.ts
       const input: EdenConfigInput = {
         customFieldValues: [
           {
@@ -322,7 +320,6 @@ describe('Eden Converter', () => {
 
       const config = convertToEdenConfig(input)
 
-      // Test all mapped fields - using proper numeric types
       expect(config.Renderer?.gpu_accuracy?.value).toBe(0) // Normal
       expect(config.Renderer?.max_anisotropy?.value).toBe(1) // Default
       expect(config.Renderer?.anti_aliasing?.value).toBe(0) // None
@@ -357,9 +354,6 @@ describe('Eden Converter', () => {
       expect(config.Renderer?.use_vsync?.value).toBe(2) // FIFO
       expect(config.Renderer?.scaling_filter?.value).toBe(1) // Bilinear
 
-      // Verify informational fields don't affect config
-      // average_fps, emulator_version, game_version, media_url, youtube should be ignored
-      // Check that defaults remain for fields that should not be affected
       expect(config.Core!.use_multi_core!.use_global).toBe(true)
     })
   })
@@ -429,9 +423,9 @@ describe('Eden Converter', () => {
       const testCases = [
         { input: '1280x720', expected: 3 }, // Not a multiplier, defaults to native
         { input: '1920x1080', expected: 3 }, // Not a multiplier, defaults to native
-        { input: '1X (720p/1080p)', expected: 3 }, // 1x = native
-        { input: '2X (1440p/4K)', expected: 6 }, // 2x multiplier
-        { input: 'Native', expected: 3 }, // Native = 1x
+        { input: '1X (720p/1080p)', expected: 3 },
+        { input: '2X (1440p/4K)', expected: 6 },
+        { input: 'Native', expected: 3 },
       ]
 
       testCases.forEach(({ input, expected }) => {
@@ -439,7 +433,7 @@ describe('Eden Converter', () => {
           customFieldValues: [
             {
               customFieldDefinition: {
-                name: 'rosolution', // Note the typo
+                name: 'rosolution',
               },
               value: input,
             },
@@ -489,8 +483,6 @@ describe('Eden Converter', () => {
 
       const config = convertToEdenConfig(input)
 
-      // These fields should not affect any config values
-      // Check that defaults remain unchanged
       expect(config.Core!.use_multi_core!.use_global).toBe(true)
       expect(config.Core!.use_multi_core!.value).toBe(true)
       expect(config.Renderer!.shader_backend!.use_global).toBe(true)
@@ -532,7 +524,6 @@ describe('Eden Converter', () => {
 
       const config = convertToEdenConfig(input)
 
-      // Check key defaults - using proper types
       expect(config.Controls?.vibration_enabled?.value).toBe(true)
       expect(config.Controls?.vibration_enabled?.use_global).toBe(true)
 
@@ -566,15 +557,13 @@ describe('Eden Converter', () => {
 
       const config = convertToEdenConfig(input)
 
-      // Changed field
       expect(config.Renderer?.backend?.value).toBe(0) // OpenGL
       expect(config.Renderer?.backend?.use_global).toBe(false)
 
-      // Unchanged fields should remain default
       expect(config.Core?.use_multi_core?.value).toBe(true)
       expect(config.Core?.use_multi_core?.use_global).toBe(true)
 
-      expect(config.Cpu?.cpu_backend?.value).toBe(0) // Default value
+      expect(config.Cpu?.cpu_backend?.value).toBe(0)
       expect(config.Cpu?.cpu_backend?.use_global).toBe(true)
     })
   })
@@ -601,7 +590,6 @@ describe('Eden Converter', () => {
       const config = convertToEdenConfig(input)
       const serialized = serializeEdenConfig(config)
 
-      // Check format structure
       expect(serialized).toContain('[Controls]')
       expect(serialized).toContain('[Core]')
       expect(serialized).toContain('[Cpu]')
@@ -611,7 +599,6 @@ describe('Eden Converter', () => {
       expect(serialized).toContain('[System]')
       expect(serialized).toContain('[GpuDriver]')
 
-      // Check that custom values are written correctly
       expect(serialized).toContain('use_asynchronous_shaders\\use_global=false')
       expect(serialized).toContain('use_asynchronous_shaders\\default=false')
       expect(serialized).toContain('use_asynchronous_shaders=true')
@@ -624,7 +611,6 @@ describe('Eden Converter', () => {
       expect(serialized).not.toContain('use_multi_core\\default')
       expect(serialized).toMatch(/^use_multi_core=true$/m)
 
-      // Check section separators (double newlines)
       const lines = serialized.split('\n')
       const coreIndex = lines.indexOf('[Core]')
       expect(lines[coreIndex - 1]).toBe('')
@@ -639,16 +625,13 @@ describe('Eden Converter', () => {
       const config = convertToEdenConfig(input)
       const serialized = serializeEdenConfig(config)
 
-      // All sections should be present even with defaults
       expect(serialized).toContain('[Controls]')
       expect(serialized).toContain('[Linux]')
 
-      // All values should be global (use_global=true)
       const useGlobalLines = serialized.match(/\\use_global=true/g)
       expect(useGlobalLines).toBeTruthy()
-      expect(useGlobalLines!.length).toBeGreaterThan(50) // Many default settings
+      expect(useGlobalLines!.length).toBeGreaterThan(50)
 
-      // No custom values should be present
       const customValueLines = serialized.match(/\\use_global=false/g)
       expect(customValueLines).toBeNull()
     })

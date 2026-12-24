@@ -337,7 +337,6 @@ declare global {
   var notificationWorker: NotificationWorker | undefined
 }
 
-// Starts the worker unless NOTIFICATIONS_WORKER is "off". Returns whether it runs.
 export function startNotificationWorker(prisma: PrismaClient): boolean {
   if (process.env.NOTIFICATIONS_WORKER === 'off') return false
   if (!globalThis.notificationWorker) {
