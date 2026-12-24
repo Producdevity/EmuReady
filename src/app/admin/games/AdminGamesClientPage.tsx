@@ -139,7 +139,7 @@ function AdminGamesClientPage() {
 
   const systemsQuery = api.systems.get.useQuery()
   const gamesQuery = api.games.get.useQuery({
-    search: isEmpty(table.search) ? null : table.search,
+    search: isEmpty(table.debouncedSearch) ? null : table.debouncedSearch,
     systemId: isEmpty(filters.systemId) ? null : filters.systemId,
     page: table.page,
     limit: table.limit,

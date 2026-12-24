@@ -73,7 +73,7 @@ function AdminVerifiedDevelopersClientPage() {
   const verifiedDevelopersQuery = api.verifiedDevelopers.getVerifiedDevelopers.useQuery({
     page: table.page,
     limit: table.limit,
-    search: table.search || null,
+    search: table.debouncedSearch || null,
     emulatorFilter: emulatorFilter || null,
   })
 

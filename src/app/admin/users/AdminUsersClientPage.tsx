@@ -99,7 +99,7 @@ function AdminUsersClientPage() {
     currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_USER_BANS)
 
   const usersQuery = api.users.get.useQuery({
-    search: isEmpty(table.search) ? null : table.search,
+    search: isEmpty(table.debouncedSearch) ? null : table.debouncedSearch,
     sortField: table.sortField ?? null,
     sortDirection: table.sortDirection ?? null,
     page: table.page,

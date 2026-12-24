@@ -16,7 +16,6 @@ const table: UseAdminTableReturn<string> = {
   setSearch: vi.fn(),
   handleSearchChange: vi.fn(),
   debouncedSearch: '',
-  isSearching: false,
   page: 1,
   setPage: vi.fn(),
   limit: 20,
@@ -27,7 +26,6 @@ const table: UseAdminTableReturn<string> = {
   handleSort: vi.fn(),
   additionalParams: {},
   setAdditionalParam: vi.fn(),
-  updateUrl: vi.fn(),
   resetFilters: vi.fn(),
 }
 

@@ -72,7 +72,7 @@ function AdminTrustLogsClientPage() {
     limit: table.limit,
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
-    search: isEmpty(table.search) ? undefined : table.search,
+    search: isEmpty(table.debouncedSearch) ? undefined : table.debouncedSearch,
     action: selectedAction || undefined,
   })
 
