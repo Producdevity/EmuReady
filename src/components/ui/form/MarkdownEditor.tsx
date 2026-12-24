@@ -140,7 +140,7 @@ export function MarkdownEditor(props: Props) {
       )}
 
       <FieldShell className="flex-col items-stretch overflow-hidden">
-        <div className="flex items-center gap-1 border-b border-gray-200 bg-gray-50 px-2 py-1 dark:border-gray-700 dark:bg-gray-900">
+        <div className="flex items-center gap-1 border-b px-2 py-1">
           <div
             role="toolbar"
             aria-label="Formatting"
@@ -189,7 +189,7 @@ export function MarkdownEditor(props: Props) {
               {text.trim() ? (
                 <MarkdownRenderer content={text} />
               ) : (
-                <p className="text-gray-500 italic dark:text-gray-400">Nothing to preview</p>
+                <p className="text-soft italic">Nothing to preview</p>
               )}
             </div>
           )}
@@ -220,7 +220,7 @@ export function MarkdownEditor(props: Props) {
 
       <div className="flex justify-between gap-4 text-xs">
         {props.error && (
-          <p id={errorId} className="text-red-600 dark:text-red-400">
+          <p id={errorId} className="text-danger">
             {props.error}
           </p>
         )}
@@ -261,7 +261,7 @@ function formatLines(format: LineFormat, text: string, start: number, end: numbe
 }
 
 function getCountColor(usage: number) {
-  if (usage > 1) return 'font-medium text-red-600 dark:text-red-400'
-  if (usage > 0.9) return 'text-orange-600 dark:text-orange-400'
-  return 'text-gray-500 dark:text-gray-400'
+  if (usage > 1) return 'font-medium text-danger'
+  if (usage > 0.9) return 'text-warning'
+  return 'text-soft'
 }

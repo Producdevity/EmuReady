@@ -264,7 +264,7 @@ export function DevicesPage() {
                         <RetroCatalogButton
                           brandName={device.brand.name}
                           modelName={device.modelName}
-                          variant="pill"
+                          variant="link"
                           analyticsSource="devices_table"
                         />
                       </td>

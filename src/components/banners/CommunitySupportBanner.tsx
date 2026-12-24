@@ -11,6 +11,11 @@ interface Props {
   variant: Parameters<typeof useCommunitySupportBanner>[0]
 }
 
+const BANNER_MARGINS = { home: 'mb-12', list: 'mb-4', detail: '' } satisfies Record<
+  Props['variant'],
+  string
+>
+
 function CommunitySupportBanner(props: Props) {
   const { isVisible, dismiss, handleCTAClick } = useCommunitySupportBanner(props.variant)
 
@@ -25,7 +30,7 @@ function CommunitySupportBanner(props: Props) {
           aria-label="Community support"
           className={cn(
             'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card bg-card-face p-4 shadow-raised sm:flex-nowrap desk:px-6',
-            props.variant === 'home' ? 'mb-12' : 'mb-4',
+            BANNER_MARGINS[props.variant],
           )}
         >
           <p className="basis-full sm:basis-auto sm:flex-1">

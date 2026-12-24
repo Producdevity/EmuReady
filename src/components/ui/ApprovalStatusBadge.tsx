@@ -1,57 +1,42 @@
-import { CheckCircle, Clock, XCircle, HelpCircle, type LucideIcon } from 'lucide-react'
+import { CheckCircle, Clock, XCircle, type LucideIcon } from 'lucide-react'
 import { Badge, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
-import { cn } from '@/lib/utils'
 import { getApprovalStatusVariant } from '@/utils/badge-colors'
 import { ApprovalStatus } from '@orm'
 
-type Status = {
-  icon: LucideIcon
-  colorClass: string
-  tooltip: string
-}
-
-const statusMap: Record<ApprovalStatus | 'UNKNOWN', Status> = {
-  [ApprovalStatus.APPROVED]: {
-    icon: CheckCircle,
-    colorClass: 'text-green-600 dark:text-green-400',
-    tooltip: 'Approved',
-  },
-  [ApprovalStatus.REJECTED]: {
-    icon: XCircle,
-    colorClass: 'text-red-600 dark:text-red-400',
-    tooltip: 'Rejected',
-  },
-  [ApprovalStatus.PENDING]: {
-    icon: Clock,
-    colorClass: 'text-amber-600 dark:text-amber-400',
-    tooltip: 'Under Review',
-  },
-  UNKNOWN: {
-    icon: HelpCircle,
-    colorClass: 'text-gray-600 dark:text-gray-400',
-    tooltip: 'Unknown Status',
-  },
+const statuses: Record<ApprovalStatus, { icon: LucideIcon; label: string }> = {
+  [ApprovalStatus.APPROVED]: { icon: CheckCircle, label: 'Approved' },
+  [ApprovalStatus.REJECTED]: { icon: XCircle, label: 'Rejected' },
+  [ApprovalStatus.PENDING]: { icon: Clock, label: 'Under Review' },
 }
 
 interface Props {
   status: ApprovalStatus
+  showText?: boolean
   className?: string
 }
 
 export function ApprovalStatusBadge(props: Props) {
-  const statusConfig = statusMap[props.status] || statusMap.UNKNOWN
-  const IconComponent = statusConfig.icon
+  const { icon: Icon, label } = statuses[props.status]
+  const badge = (
+    <Badge
+      pill
+      variant={getApprovalStatusVariant(props.status)}
+      size={props.showText ? 'sm' : 'md'}
+      className={props.className}
+    >
+      <Icon aria-hidden className={props.showText ? 'mr-1 size-3.5' : 'size-4'} />
+      <span className={props.showText ? undefined : 'sr-only'}>{label}</span>
+    </Badge>
+  )
+
+  if (props.showText) return badge
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <div className={cn('inline-flex cursor-pointer', props.className)}>
-          <Badge pill variant={getApprovalStatusVariant(props.status)}>
-            <IconComponent className={cn('w-4 h-4', statusConfig.colorClass)} />
-          </Badge>
-        </div>
+        <span className="relative inline-flex">{badge}</span>
       </TooltipTrigger>
-      <TooltipContent>{statusConfig.tooltip}</TooltipContent>
+      <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   )
 }

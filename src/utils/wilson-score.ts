@@ -22,7 +22,3 @@ export function calculateWilsonScore(upvotes: number, downvotes: number): number
 
   return wilsonLowerBound + (upvoteRate - wilsonLowerBound) * confidence * OBSERVED_RATE_WEIGHT
 }
-
-export function wilsonPercent(upvotes: number, downvotes: number): number {
-  return Math.round(calculateWilsonScore(upvotes, downvotes) * 100)
-}

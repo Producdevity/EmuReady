@@ -90,6 +90,7 @@ export function TranslatableMarkdown(props: Props) {
             icon={ButtonIcon}
             onClick={toggleTranslation}
             disabled={isTranslating}
+            className="-ml-3.5"
           >
             {getButtonLabel()}
           </Button>
@@ -98,7 +99,7 @@ export function TranslatableMarkdown(props: Props) {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="text-xs text-gray-500 dark:text-gray-400 mt-1"
+              className="mt-1 text-xs text-soft"
             >
               {getTranslationInfo()}
             </motion.div>

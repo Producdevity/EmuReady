@@ -4,11 +4,8 @@ interface Props {
 
 export function FormattingHelp(props: Props) {
   return (
-    <div
-      id={props.id}
-      className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
-    >
-      <p className="mb-2 font-medium text-gray-800 dark:text-gray-200">Markdown Formatting:</p>
+    <div id={props.id} className="rounded-field bg-well p-4 text-sm text-soft">
+      <p className="mb-2 font-semibold text-ink">Markdown Formatting:</p>
       <ul className="grid grid-cols-2 gap-2">
         <li>
           <code>**bold**</code> → <strong>bold</strong>
