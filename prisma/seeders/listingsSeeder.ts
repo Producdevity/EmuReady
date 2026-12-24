@@ -1,3 +1,4 @@
+import { isIncludedIn, keys } from 'remeda'
 import { Role, ApprovalStatus, type PrismaClient } from '@orm/client'
 import {
   createCustomFieldDefinitionCache,
@@ -223,8 +224,10 @@ async function listingsSeeder(prisma: PrismaClient) {
       const selectedPerformance = getRandomElement(performanceScales)
       const author = getRandomElement(users)
 
-      const notesForLevel = sampleNotes[selectedPerformance.label as keyof typeof sampleNotes]
-      const notes = getRandomElement(notesForLevel)
+      const label = selectedPerformance.label
+      const notes = isIncludedIn(label, keys(sampleNotes))
+        ? getRandomElement(sampleNotes[label])
+        : null
 
       const isApproved = i === 1
       const processor = isApproved ? getRandomElement(adminUsers) : null

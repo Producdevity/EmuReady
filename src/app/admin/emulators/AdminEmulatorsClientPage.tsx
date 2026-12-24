@@ -31,6 +31,7 @@ import { type ColumnDefinition, useColumnVisibility, useEmulatorLogos } from '@/
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { EmulatorSortField } from '@/schemas/emulator'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -38,8 +39,6 @@ import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission
 import { Role } from '@orm'
 
 type AdminEmulator = RouterOutput['emulators']['getForAdmin']['emulators'][number]
-
-type EmulatorSortField = 'name' | 'systemCount' | 'listingCount'
 
 const EMULATORS_COLUMNS: ColumnDefinition[] = [
   { key: 'name', label: 'Name', defaultVisible: true },
@@ -52,7 +51,7 @@ const EMULATORS_COLUMNS: ColumnDefinition[] = [
 ]
 
 function AdminEmulatorsClientPage() {
-  const table = useAdminTable<EmulatorSortField>({ defaultLimit: 20 })
+  const table = useAdminTable({ sortFields: EmulatorSortField.options, defaultLimit: 20 })
   const utils = api.useUtils()
   const emulatorLogos = useEmulatorLogos()
   const columnVisibility = useColumnVisibility(EMULATORS_COLUMNS, {
@@ -386,7 +385,7 @@ export default AdminEmulatorsClientPage
 
 function UrlIndicator(props: { url?: string | null; label: string }) {
   const isPresent = Boolean(props.url)
-  const title = isPresent ? (props.url as string) : 'No URL'
+  const title = props.url || 'No URL'
   const Icon = isPresent ? LinkIcon : UnlinkIcon
 
   return (

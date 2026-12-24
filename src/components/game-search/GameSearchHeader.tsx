@@ -51,6 +51,7 @@ export function GameSearchHeader(props: Props) {
   const router = useRouter()
   const config = providerConfig[props.provider]
   const BadgeIcon = config.badgeIcon
+  const alternativeProvider = config.alternativeProvider
 
   return (
     <div className="mb-8">
@@ -73,19 +74,19 @@ export function GameSearchHeader(props: Props) {
               </Button>
             </motion.div>
           )}
-          {props.showAlternativeSearch && config.alternativeProvider && (
+          {props.showAlternativeSearch && alternativeProvider && (
             <motion.div
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.4 }}
             >
               <Button
-                onClick={() => router.push(config.alternativeProvider!.path)}
+                onClick={() => router.push(alternativeProvider.path)}
                 variant="outline"
                 size="sm"
                 className="text-slate-600 dark:text-slate-400"
               >
-                {config.alternativeProvider.label}
+                {alternativeProvider.label}
               </Button>
             </motion.div>
           )}

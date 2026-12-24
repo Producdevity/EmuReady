@@ -99,14 +99,13 @@ function DevicesPage() {
     router.replace(`/devices${query ? `?${query}` : ''}`)
   }
 
-  const handleSort = (field: string) => {
-    const typedField = field as DeviceSortField
-    if (sortField === typedField) {
+  const handleSort = (field: DeviceSortField) => {
+    if (sortField === field) {
       setSortDirection(
         sortDirection === Prisma.SortOrder.asc ? Prisma.SortOrder.desc : Prisma.SortOrder.asc,
       )
     } else {
-      setSortField(typedField)
+      setSortField(field)
       setSortDirection(Prisma.SortOrder.asc)
     }
     setPage(1)

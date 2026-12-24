@@ -31,6 +31,7 @@ import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { UserBanSortField } from '@/schemas/userBan'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
@@ -38,8 +39,6 @@ import { Role } from '@orm'
 import BanDetailsModal from './components/BanDetailsModal'
 import CreateBanModal from './components/CreateBanModal'
 import { type BanModalState, type CreateBanModalState } from './types'
-
-type BanSortField = 'bannedAt' | 'expiresAt' | 'isActive' | 'reason'
 
 type BanStatusFilter = '' | 'true' | 'false'
 
@@ -77,7 +76,7 @@ function AdminUserBansClientPage() {
   const { user: clerkUser } = useUser()
   const searchParams = useSearchParams()
   const router = useRouter()
-  const table = useAdminTable<BanSortField>({ defaultLimit: 20 })
+  const table = useAdminTable({ sortFields: UserBanSortField.options, defaultLimit: 20 })
   const confirm = useConfirmDialog()
   const utils = api.useUtils()
   const columnVisibility = useColumnVisibility(BAN_COLUMNS, {
@@ -232,7 +231,7 @@ function AdminUserBansClientPage() {
     >
       <AdminStatsDisplay stats={statsData} isLoading={bansStatsQuery.isPending} />
 
-      <AdminSearchFilters<BanSortField>
+      <AdminSearchFilters<UserBanSortField>
         table={table}
         searchPlaceholder="Search bans by user name, email, or reason..."
       >

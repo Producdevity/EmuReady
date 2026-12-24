@@ -2,17 +2,14 @@ import { BATCH_SIZES } from '@/data/constants'
 import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { bypassesSettingVisibility } from '@/server/policies/setting-visibility.policy'
-import { Prisma, type PrismaClient } from '@orm/client'
+import { Prisma } from '@orm/client'
 import type { VisibilityContext } from './types'
 
 export abstract class BaseRepository {
-  protected readonly prisma: PrismaClient
   protected readonly mode: Prisma.QueryMode = Prisma.QueryMode.insensitive
   protected readonly sortOrder: Prisma.SortOrder = Prisma.SortOrder.asc
 
-  constructor(prisma: PrismaClient | Prisma.TransactionClient) {
-    this.prisma = prisma as PrismaClient
-  }
+  constructor(protected readonly prisma: Prisma.TransactionClient) {}
 
   protected async *cursorBatchIterator<T extends { id: string }>(
     queryFn: (params: { cursor?: { id: string }; take: number; skip?: number }) => Promise<T[]>,

@@ -24,7 +24,7 @@ const HANDHELD_COLUMNS: ReportHardwareColumn<PendingHandheldReport, 'device'>[] 
 ]
 
 function AdminApprovalsClientPage() {
-  const state = usePendingReportsState<'device'>()
+  const state = usePendingReportsState(['device'])
   const utils = api.useUtils()
   const pendingQuery = api.listings.getPending.useQuery(state.queueInput)
   const statsQuery = api.listings.stats.useQuery(undefined, {

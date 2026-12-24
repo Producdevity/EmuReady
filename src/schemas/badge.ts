@@ -24,6 +24,9 @@ const TAILWIND_COLORS = [
   'stone',
 ] as const
 
+export const BadgeSortField = z.enum(['name', 'createdAt', 'updatedAt'])
+export type BadgeSortField = z.output<typeof BadgeSortField>
+
 export const CreateBadgeSchema = z.object({
   name: z.string().min(1, 'Name is required').max(50, 'Name must be 50 characters or less'),
   description: z.string().max(200, 'Description must be 200 characters or less').optional(),
@@ -65,7 +68,7 @@ export const GetBadgesSchema = z
     page: z.number().int().min(1).optional(),
     search: z.string().optional(),
     isActive: z.boolean().optional(),
-    sortField: z.enum(['name', 'createdAt', 'updatedAt']).optional(),
+    sortField: BadgeSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })
   .superRefine(refinePaginationOffset)

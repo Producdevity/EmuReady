@@ -17,6 +17,7 @@ import {
 } from '@/components/ui'
 import { PAGINATION } from '@/data/constants'
 import storageKeys from '@/data/storageKeys'
+import { CpuSortFieldSchema } from '@/features/hardware/cpu/shared/cpu.schemas'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -37,7 +38,8 @@ const CPUS_COLUMNS: ColumnDefinition[] = [
 ]
 
 export default function AdminCpusView() {
-  const table = useAdminTable<CpuSortField>({
+  const table = useAdminTable({
+    sortFields: CpuSortFieldSchema.options,
     defaultSortField: 'brand',
     defaultSortDirection: Prisma.SortOrder.asc,
   })

@@ -239,4 +239,20 @@ describe('threeDsGameSearch', () => {
     const results = await findThreeDsTitleIdForGameName('Tears of the Kingdom')
     expect(results).toHaveLength(0)
   })
+
+  it('skips odd titles and names and keeps the rest', async () => {
+    const titleId = '000400000019C200'
+    fetchMock.mockImplementation(async (input) =>
+      createJsonResponse(
+        toUrl(input) === TITLES_URL
+          ? { ...sampleTitles, broken: null, numeric: { title_id: 4, platform_device: 'CTR' } }
+          : { ...sampleNames, [titleId]: { ...sampleNames[titleId], JP: 42 } },
+      ),
+    )
+
+    const results = await findThreeDsTitleIdForGameName('Tri Force Heroes')
+
+    expect(results[0]?.titleId).toBe(titleId)
+    expect((await getThreeDsGamesStats()).totalGames).toBe(2)
+  })
 })

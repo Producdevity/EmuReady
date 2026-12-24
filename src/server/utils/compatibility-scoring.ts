@@ -245,10 +245,9 @@ export function aggregateByEmulator(listings: ScoringListingWithMetadata[]): Emu
     if (!listing.emulator) continue
 
     const emulatorId = listing.emulator.id
-    if (!emulatorMap.has(emulatorId)) {
-      emulatorMap.set(emulatorId, [])
-    }
-    emulatorMap.get(emulatorId)!.push(listing)
+    const emulatorListings = emulatorMap.get(emulatorId)
+    if (emulatorListings) emulatorListings.push(listing)
+    else emulatorMap.set(emulatorId, [listing])
   }
 
   const results: EmulatorScoring[] = []
@@ -306,27 +305,26 @@ export interface SystemScoring {
 }
 
 export function aggregateBySystem(listings: ScoringListingWithMetadata[]): SystemScoring[] {
-  const systemMap = new Map<string, ScoringListingWithMetadata[]>()
+  const systemMap = new Map<
+    string,
+    { system: System; uniqueGames: Set<string>; listings: ScoringListingWithMetadata[] }
+  >()
 
   for (const listing of listings) {
     if (!listing.game?.system) continue
 
-    const systemId = listing.game.system.id
-    if (!systemMap.has(systemId)) {
-      systemMap.set(systemId, [])
-    }
-    systemMap.get(systemId)!.push(listing)
+    const system = listing.game.system
+    const group = systemMap.get(system.id) ?? { system, uniqueGames: new Set(), listings: [] }
+    group.uniqueGames.add(listing.game.id)
+    group.listings.push(listing)
+    systemMap.set(system.id, group)
   }
 
   const results: SystemScoring[] = []
 
-  for (const [systemId, systemListings] of systemMap.entries()) {
-    const system = systemListings[0]?.game?.system
-    if (!system) continue
-
+  for (const [systemId, group] of systemMap.entries()) {
+    const { system, uniqueGames, listings: systemListings } = group
     const compatibilityScore = aggregateSystemScore(systemListings)
-
-    const uniqueGames = new Set(systemListings.map((l) => l.game!.id))
 
     const avgPerformanceRank =
       systemListings.reduce((sum, l) => sum + l.performance.rank, 0) / systemListings.length
@@ -346,7 +344,7 @@ export function aggregateBySystem(listings: ScoringListingWithMetadata[]): Syste
 
     const lastUpdated = systemListings.reduce(
       (latest, l) => (l.createdAt > latest ? l.createdAt : latest),
-      systemListings[0]!.createdAt,
+      systemListings[0].createdAt,
     )
 
     const emulatorBreakdown = aggregateByEmulator(systemListings)

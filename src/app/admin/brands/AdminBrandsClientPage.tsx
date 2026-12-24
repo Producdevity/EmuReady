@@ -23,12 +23,11 @@ import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { DeviceBrandSortField } from '@/schemas/deviceBrand'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import BrandModal from './components/BrandModal'
-
-type DeviceBrandSortField = 'name' | 'devicesCount'
 
 const BRANDS_COLUMNS: ColumnDefinition[] = [
   { key: 'name', label: 'Brand Name', defaultVisible: true },
@@ -37,7 +36,7 @@ const BRANDS_COLUMNS: ColumnDefinition[] = [
 ]
 
 function AdminBrandsClientPage() {
-  const table = useAdminTable<DeviceBrandSortField>()
+  const table = useAdminTable({ sortFields: DeviceBrandSortField.options })
   const columnVisibility = useColumnVisibility(BRANDS_COLUMNS, {
     storageKey: storageKeys.columnVisibility.adminBrands,
   })

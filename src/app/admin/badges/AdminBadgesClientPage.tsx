@@ -34,6 +34,7 @@ import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { BadgeSortField } from '@/schemas/badge'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
@@ -49,7 +50,6 @@ const STATUS_OPTIONS: SelectChoice<StatusFilter>[] = [
   { value: 'inactive', label: 'Inactive' },
 ]
 
-type BadgeSortField = 'name' | 'createdAt' | 'updatedAt'
 type BadgeData = RouterOutput['badges']['get']['badges'][number]
 
 const BADGE_COLUMNS: ColumnDefinition[] = [
@@ -92,7 +92,8 @@ export default function AdminBadgesClientPage() {
   const [editingBadge, setEditingBadge] = useState<BadgeData | null>(null)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
 
-  const table = useAdminTable<BadgeSortField>({
+  const table = useAdminTable({
+    sortFields: BadgeSortField.options,
     defaultLimit: 20,
     defaultSortField: 'createdAt',
     defaultSortDirection: Prisma.SortOrder.desc,

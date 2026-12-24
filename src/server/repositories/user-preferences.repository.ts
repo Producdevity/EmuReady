@@ -1,6 +1,6 @@
 import { ResourceError } from '@/lib/errors'
 import { sanitizeBio } from '@/utils/sanitization'
-import { type Prisma } from '@orm/client'
+import { type Prisma, type PrismaClient } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { UpdateUserPreferencesSchema } from '@/schemas/userPreferences'
 import type { z } from 'zod'
@@ -24,6 +24,10 @@ const SETTINGS_FIELDS = {
 } satisfies Prisma.UserSettingsSelect
 
 export class UserPreferencesRepository extends BaseRepository {
+  constructor(protected override readonly prisma: PrismaClient) {
+    super(prisma)
+  }
+
   static readonly selects = {
     preferences: {
       id: true,

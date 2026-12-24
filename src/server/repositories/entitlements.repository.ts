@@ -15,10 +15,14 @@ import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { isRetryableTransactionError } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
 import { roleIncludesRole } from '@/utils/permission-system'
-import { EntitlementSource, EntitlementStatus, Prisma, Role } from '@orm/client'
+import { EntitlementSource, EntitlementStatus, Prisma, Role, type PrismaClient } from '@orm/client'
 import { BaseRepository } from './base.repository'
 
 export class EntitlementsRepository extends BaseRepository {
+  constructor(protected override readonly prisma: PrismaClient) {
+    super(prisma)
+  }
+
   static readonly includes = {
     minimal: {} satisfies Prisma.EntitlementInclude,
   } as const

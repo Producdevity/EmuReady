@@ -1,6 +1,6 @@
 import { isInAppEnabledByDefault } from '@/features/notifications/shared/notification-types'
 import { BaseRepository } from './base.repository'
-import type { NotificationType, Prisma } from '@orm/client'
+import type { NotificationType, Prisma, PrismaClient } from '@orm/client'
 
 interface PreferenceChanges {
   inAppEnabled?: boolean
@@ -8,6 +8,10 @@ interface PreferenceChanges {
 }
 
 export class NotificationPreferencesRepository extends BaseRepository {
+  constructor(protected override readonly prisma: PrismaClient) {
+    super(prisma)
+  }
+
   static readonly selects = {
     default: {
       id: true,

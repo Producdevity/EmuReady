@@ -18,7 +18,7 @@ import { useAdminTable } from '@/hooks/admin'
 import { type ColumnDefinition } from '@/hooks/useColumnVisibility'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
-import { type ApiKeySortField } from '@/schemas/apiAccess'
+import { type ApiKeySortField, ApiKeySortFieldSchema } from '@/schemas/apiAccess'
 import { formatters, getLocale } from '@/utils/date'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { ApiUsagePeriod, Prisma } from '@orm'
@@ -49,7 +49,8 @@ const EMPTY_KEY_ROWS: DeveloperApiKeyRow[] = []
 export function DeveloperApiAccessPanel(props: Props) {
   const confirmDialog = useConfirmDialog()
   const canCreateKeys = props.canCreateKeys
-  const table = useAdminTable<ApiKeySortField>({
+  const table = useAdminTable({
+    sortFields: ApiKeySortFieldSchema.options,
     defaultSortField: 'createdAt',
     defaultSortDirection: Prisma.SortOrder.desc,
     defaultLimit: 10,

@@ -17,6 +17,7 @@ import {
 } from '@/components/ui'
 import { PAGINATION } from '@/data/constants'
 import storageKeys from '@/data/storageKeys'
+import { GpuSortFieldSchema } from '@/features/hardware/gpu/shared/gpu.schemas'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -37,7 +38,8 @@ const GPUS_COLUMNS: ColumnDefinition[] = [
 ]
 
 export default function AdminGpusView() {
-  const table = useAdminTable<GpuSortField>({
+  const table = useAdminTable({
+    sortFields: GpuSortFieldSchema.options,
     defaultSortField: 'brand',
     defaultSortDirection: Prisma.SortOrder.asc,
   })

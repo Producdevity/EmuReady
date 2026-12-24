@@ -5,7 +5,14 @@ import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { ApprovalStatus } from '@orm'
 
-const GameSortField = z.enum(['title', 'system.name', 'listingsCount', 'submittedAt', 'status'])
+export const GameSortField = z.enum([
+  'title',
+  'system.name',
+  'listingsCount',
+  'submittedAt',
+  'status',
+])
+export type GameSortField = z.output<typeof GameSortField>
 
 export const GameListingFilter = z.enum(['all', 'withListings', 'noListings'])
 export type GameListingFilterValue = z.infer<typeof GameListingFilter>

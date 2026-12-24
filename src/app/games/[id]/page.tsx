@@ -60,7 +60,7 @@ async function GamePageContent(props: Props) {
   return (
     <PageWithMetadata structuredData={[pageStructuredData, breadcrumbData]}>
       <Suspense fallback={<GameDetailsPageSkeleton />}>
-        <GameDetailsPage />
+        <GameDetailsPage gameId={game.id} />
       </Suspense>
     </PageWithMetadata>
   )

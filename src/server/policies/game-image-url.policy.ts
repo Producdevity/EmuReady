@@ -1,3 +1,4 @@
+import { keys } from 'remeda'
 import { AppError } from '@/lib/errors'
 import { getGameImageUrlValidationError, isKnownGameImageProviderUrl } from '@/utils/imageUrls'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
@@ -29,7 +30,7 @@ export function canUseArbitraryGameImageUrls(actor: Actor): boolean {
 export function assertGameImageUrlsAllowed(input: GameImageInput, actor: Actor): void {
   const canUseArbitraryUrls = canUseArbitraryGameImageUrls(actor)
 
-  for (const field of Object.keys(GAME_IMAGE_FIELD_LABELS) as GameImageField[]) {
+  for (const field of keys(GAME_IMAGE_FIELD_LABELS)) {
     const value = input[field]
     if (!value) continue
 

@@ -1,17 +1,12 @@
 import Fuse from 'fuse.js'
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
+import {
+  ThreeDsNamesSchema,
+  ThreeDsTitleSchema,
+  ThreeDsByTitleIdSchema,
+} from '@/schemas/titleSources'
 import type { IFuseOptions } from 'fuse.js'
-
-interface RawThreeDsTitleEntry {
-  title_id: string
-  product_code?: string
-  platform_device?: string
-  languages?: string[]
-}
-
-type RawThreeDsTitleMap = Record<string, RawThreeDsTitleEntry>
-type RawThreeDsNamesMap = Record<string, Record<string, string>>
 
 interface ThreeDsGameEntry {
   titleId: string
@@ -107,13 +102,11 @@ function getRegionRank(region: string): number {
 }
 
 function pickPreferredName(
-  names: Record<string, string> | undefined,
-  languages: string[] | undefined,
+  names: Record<string, string>,
+  languages: string[],
 ): { name: string; region: string } | null {
-  if (!names) return null
-
   const sanitizedEntries = Object.entries(names)
-    .map(([region, value]) => ({ region, value: value?.trim() ?? '' }))
+    .map(([region, value]) => ({ region, value: value.trim() }))
     .filter((entry) => entry.value.length > 0)
 
   if (sanitizedEntries.length === 0) return null
@@ -125,12 +118,10 @@ function pickPreferredName(
     }
   }
 
-  if (languages) {
-    for (const region of languages) {
-      const entry = names[region]
-      if (entry && entry.trim().length > 0) {
-        return { name: entry.trim(), region }
-      }
+  for (const region of languages) {
+    const entry = names[region]
+    if (entry && entry.trim().length > 0) {
+      return { name: entry.trim(), region }
     }
   }
 
@@ -163,30 +154,29 @@ async function fetchThreeDsGamesData(): Promise<ThreeDsGameEntry[]> {
     )
   }
 
-  const titlesJson = (await titlesResponse.json()) as RawThreeDsTitleMap
-  const namesJson = (await titleNamesResponse.json()) as RawThreeDsNamesMap
+  const titles = ThreeDsByTitleIdSchema.parse(await titlesResponse.json())
+  const namesByTitleId = ThreeDsByTitleIdSchema.parse(await titleNamesResponse.json())
 
   const entries: ThreeDsGameEntry[] = []
 
-  for (const metadata of Object.values(titlesJson)) {
-    if (!metadata || metadata.platform_device !== 'CTR') continue
-    if (!metadata.title_id || !metadata.title_id.startsWith('00040000')) continue
+  for (const title of Object.values(titles)) {
+    const metadata = ThreeDsTitleSchema.safeParse(title).data
+    if (!metadata) continue
 
-    const titleNames = namesJson[metadata.title_id]
-    const preferred = pickPreferredName(titleNames, metadata.languages)
+    const titleNames = ThreeDsNamesSchema.safeParse(namesByTitleId[metadata.title_id]).data
+    if (!titleNames) continue
+
+    const languages = metadata.languages ?? []
+    const preferred = pickPreferredName(titleNames, languages)
     if (!preferred) continue
 
     const normalizedTitle = normalizeTitle(preferred.name)
     if (!normalizedTitle) continue
 
     const aliasSet = new Set<string>()
-    if (titleNames) {
-      for (const value of Object.values(titleNames)) {
-        const trimmed = value?.trim()
-        if (trimmed && trimmed.length > 0) {
-          aliasSet.add(trimmed)
-        }
-      }
+    for (const value of Object.values(titleNames)) {
+      const trimmed = value.trim()
+      if (trimmed) aliasSet.add(trimmed)
     }
     aliasSet.delete(preferred.name)
 
@@ -195,7 +185,7 @@ async function fetchThreeDsGamesData(): Promise<ThreeDsGameEntry[]> {
       name: preferred.name,
       normalizedTitle,
       aliases: Array.from(aliasSet),
-      languages: metadata.languages ?? [],
+      languages,
       region: preferred.region,
       productCode: metadata.product_code ?? null,
     })

@@ -533,31 +533,22 @@ export class GamesRepository extends BaseRepository {
     }[] = []
 
     for (const [steamAppId, steamAppName] of steamAppIdToName.entries()) {
-      if (gamesBySteamAppId.has(steamAppId)) {
-        results.push({
-          steamAppId,
-          game: gamesBySteamAppId.get(steamAppId)!,
-          matchStrategy: 'metadata',
-        })
+      const gameWithAppId = gamesBySteamAppId.get(steamAppId)
+      if (gameWithAppId) {
+        results.push({ steamAppId, game: gameWithAppId, matchStrategy: 'metadata' })
         continue
       }
 
-      if (gamesByTitle.has(steamAppName)) {
-        results.push({
-          steamAppId,
-          game: gamesByTitle.get(steamAppName)!,
-          matchStrategy: 'exact',
-        })
+      const gameWithTitle = gamesByTitle.get(steamAppName)
+      if (gameWithTitle) {
+        results.push({ steamAppId, game: gameWithTitle, matchStrategy: 'exact' })
         continue
       }
 
       const normalizedName = normalizeGameTitle(steamAppName)
-      if (gamesByNormalizedTitle.has(normalizedName)) {
-        results.push({
-          steamAppId,
-          game: gamesByNormalizedTitle.get(normalizedName)!,
-          matchStrategy: 'normalized',
-        })
+      const gameWithNormalizedTitle = gamesByNormalizedTitle.get(normalizedName)
+      if (gameWithNormalizedTitle) {
+        results.push({ steamAppId, game: gameWithNormalizedTitle, matchStrategy: 'normalized' })
         continue
       }
 

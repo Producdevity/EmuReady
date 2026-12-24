@@ -4,24 +4,24 @@ import { motion } from 'framer-motion'
 import { type KeyboardEvent, type ReactNode, useCallback, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
-interface SegmentedTab {
-  id: string
+interface SegmentedTab<TId extends string> {
+  id: TId
   label: string
   icon?: ReactNode
   count?: number
 }
 
-interface Props {
-  tabs: SegmentedTab[]
-  activeTab: string
-  onTabChange: (tabId: string) => void
+interface Props<TId extends string> {
+  tabs: SegmentedTab<TId>[]
+  activeTab: TId
+  onTabChange: (tabId: TId) => void
   /** Must be unique when a page has several SegmentedTabs. */
   layoutId?: string
   size?: 'sm' | 'md'
   className?: string
 }
 
-export function SegmentedTabs(props: Props) {
+export function SegmentedTabs<TId extends string>(props: Props<TId>) {
   const layoutId = props.layoutId ?? 'segmented-tabs-indicator'
   const size = props.size ?? 'md'
   const containerRef = useRef<HTMLDivElement>(null)

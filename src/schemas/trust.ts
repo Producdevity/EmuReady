@@ -3,11 +3,14 @@ import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { TrustAction } from '@orm'
 
+export const TrustLogSortField = z.enum(['createdAt', 'action', 'weight', 'user.trustScore'])
+export type TrustLogSortField = z.output<typeof TrustLogSortField>
+
 export const GetTrustLogsSchema = z
   .object({
     page: z.number().int().positive().default(1),
     limit: z.number().int().positive().max(100).default(20),
-    sortField: z.enum(['createdAt', 'action', 'weight', 'user.trustScore']).optional(),
+    sortField: TrustLogSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
     search: z.string().min(1).optional(),
     action: z.enum(TrustAction).optional(),

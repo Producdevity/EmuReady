@@ -8,6 +8,7 @@ import { Prisma } from '@orm'
 import type { SortDirection } from '@/types/api'
 
 export interface UseAdminTableOptions<TSortField extends string> {
+  sortFields: readonly TSortField[]
   defaultLimit?: number
   defaultSortField?: TSortField | null
   defaultSortDirection?: SortDirection | null
@@ -65,7 +66,7 @@ function useLocalParams(): UrlParams {
 }
 
 export function useAdminTable<TSortField extends string>(
-  opts: UseAdminTableOptions<TSortField> = {},
+  opts: UseAdminTableOptions<TSortField>,
 ): UseAdminTableReturn<TSortField> {
   const urlParams = useUrlParams()
   const localParams = useLocalParams()
@@ -76,14 +77,11 @@ export function useAdminTable<TSortField extends string>(
     UI_CONSTANTS.DEBOUNCE_DELAY,
   )
 
-  const { page, sortField, sortDirection } = useMemo(() => {
-    const read = readTableParams(params)
-    return {
-      page: read.page,
-      sortField: (read.sortField as TSortField | null) ?? opts.defaultSortField ?? null,
-      sortDirection: read.sortDirection ?? opts.defaultSortDirection ?? null,
-    }
-  }, [params, opts.defaultSortField, opts.defaultSortDirection])
+  const tableState = useMemo(() => readTableParams(params), [params])
+  const page = tableState.page
+  const sortField =
+    opts.sortFields.find((field) => field === tableState.sortField) ?? opts.defaultSortField ?? null
+  const sortDirection = tableState.sortDirection ?? opts.defaultSortDirection ?? null
 
   const additionalParams = useMemo(
     () => Object.fromEntries([...params].filter(([key]) => !TABLE_PARAMS.includes(key))),

@@ -1,3 +1,4 @@
+import { entries, keys } from 'remeda'
 import { NotificationInboxRepository } from '@/features/notifications/server/inbox/notification-inbox.repository'
 import { NotificationDeliveryRepository } from '@/features/notifications/server/recipients/notification-delivery.repository'
 import { NotificationFanoutRepository } from '@/features/notifications/server/recipients/notification-fanout.repository'
@@ -91,7 +92,7 @@ export class NotificationWorker {
     if (this.started) return
     this.started = true
     this.stopRequested = false
-    for (const lane of Object.keys(CLAIM_LANES) as ClaimLane[]) {
+    for (const lane of keys(CLAIM_LANES)) {
       this.schedule(lane, 0, () => this.claimTick(lane))
     }
     this.schedule('retention', RETENTION_INTERVAL_MS, () => this.retentionTick())
@@ -107,7 +108,7 @@ export class NotificationWorker {
 
   async runOnce(): Promise<number> {
     let claimed = 0
-    for (const lane of Object.keys(CLAIM_LANES) as ClaimLane[]) {
+    for (const lane of keys(CLAIM_LANES)) {
       claimed += await this.runLane(lane)
     }
     return claimed
@@ -124,9 +125,7 @@ export class NotificationWorker {
         run: (tx: Prisma.TransactionClient) =>
           new NotificationFanoutRepository(tx).deleteStale(EVENT_RETENTION_BATCH_SIZE),
       },
-      ...(
-        Object.entries(EVENT_RETENTION_DAYS) as [keyof typeof EVENT_RETENTION_DAYS, number][]
-      ).map(([status, days]) => ({
+      ...entries(EVENT_RETENTION_DAYS).map(([status, days]) => ({
         size: EVENT_RETENTION_BATCH_SIZE,
         run: (tx: Prisma.TransactionClient) =>
           new NotificationEventRepository(tx).deleteProcessed(

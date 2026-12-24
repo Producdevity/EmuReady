@@ -27,6 +27,7 @@ import { useAdminTable } from '@/hooks/admin'
 import { useColumnVisibility } from '@/hooks/useColumnVisibility'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { EntitlementSortField } from '@/schemas/entitlementsAdmin'
 import { type RouterOutput } from '@/types/trpc'
 import { exportCsv } from '@/utils/export-csv'
 import { EntitlementSource, EntitlementStatus, Prisma } from '@orm'
@@ -46,7 +47,6 @@ const STATUS_OPTIONS: SelectChoice<EntitlementStatus | ''>[] = [
   { value: EntitlementStatus.REVOKED, label: EntitlementStatus.REVOKED },
 ]
 
-type SortField = 'grantedAt' | 'revokedAt' | 'source' | 'status' | 'userEmail' | 'userName'
 type Entitlement = RouterOutput['adminEntitlements']['list']['items'][number]
 
 interface ColumnDef {
@@ -67,7 +67,8 @@ const COLUMNS: ColumnDef[] = [
 ]
 
 export default function AdminEntitlementsClientPage() {
-  const table = useAdminTable<SortField>({
+  const table = useAdminTable({
+    sortFields: EntitlementSortField.options,
     defaultLimit: 20,
     defaultSortField: 'grantedAt',
     defaultSortDirection: Prisma.SortOrder.desc,

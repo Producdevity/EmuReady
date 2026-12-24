@@ -20,6 +20,12 @@ interface SwaggerEndpoint {
   security?: unknown[]
 }
 
+type Operation = Pick<
+  SwaggerEndpoint,
+  'summary' | 'description' | 'tags' | 'parameters' | 'requestBody' | 'responses' | 'security'
+>
+type PathOperations = Partial<Record<SwaggerEndpoint['method'], Operation>>
+
 interface SchemaReference {
   name: string
   module: string
@@ -252,10 +258,9 @@ function generateScalarExample(propName: string, schema: Record<string, unknown>
   if (schema.const !== undefined) return schema.const
   if (Array.isArray(schema.enum)) return schema.enum[0]
 
-  const propType = schema.type as string | undefined
-  const format = schema.format as string | undefined
+  const format = schema.format
 
-  switch (propType) {
+  switch (schema.type) {
     case 'string':
       if (format === 'uuid') return SAMPLE_UUID
       if (format === 'date-time') return '2026-01-31T12:00:00.000Z'
@@ -304,15 +309,11 @@ function generateArrayExample(items: unknown): unknown[] {
 
 function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown {
   const resolvedSchema = resolveReferencedSchema(jsonSchema)
-  const schemaType = resolvedSchema.type as string | undefined
+  const schemaType = resolvedSchema.type
 
   if (schemaType === 'array') {
     const items = resolvedSchema.items
-    if (items && typeof items === 'object' && !Array.isArray(items)) {
-      return [generateExampleFromSchema(items as Record<string, unknown>)]
-    }
-
-    return []
+    return isRecord(items) ? [generateExampleFromSchema(items)] : []
   }
 
   if (schemaType && schemaType !== 'object' && !resolvedSchema.properties) {
@@ -321,16 +322,15 @@ function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown
 
   const example: Record<string, unknown> = {}
 
-  const properties = resolvedSchema.properties as
-    Record<string, Record<string, unknown>> | undefined
-  const required = resolvedSchema.required as string[] | undefined
+  const { properties, required } = resolvedSchema
 
-  if (!properties) return {}
+  if (!isRecord(properties)) return {}
 
   for (const [propName, declaredSchema] of Object.entries(properties)) {
-    const isRequired = required?.includes(propName) || false
+    if (!isRecord(declaredSchema)) continue
+
+    const isRequired = Array.isArray(required) && required.includes(propName)
     const propSchema = isRequired ? firstUnionOption(declaredSchema) : declaredSchema
-    const propType = propSchema.type as string
 
     if (isRequired && Array.isArray(propSchema.type) && propSchema.type.includes('null')) {
       example[propName] = null
@@ -338,7 +338,7 @@ function generateExampleFromSchema(jsonSchema: Record<string, unknown>): unknown
     }
 
     if (isRequired || ['search', 'limit', 'page'].includes(propName)) {
-      switch (propType) {
+      switch (propSchema.type) {
         case 'string':
         case 'number':
         case 'integer':
@@ -445,7 +445,7 @@ function extractRouterInfo(filePath: string): RouterInfo | null {
 
       procedures.push({
         name,
-        type: type as 'query' | 'mutation',
+        type: type === 'mutation' ? 'mutation' : 'query',
         input: schemaReference(inputSchema),
         output: schemaReference(outputSchema),
         auth: authType === 'mobilePublicProcedure' ? 'public' : 'protected',
@@ -515,44 +515,25 @@ function convertJsonSchemaToOpenApi30(schema: Record<string, unknown>): Record<s
     convertExclusiveBound(obj, 'minimum', 'exclusiveMinimum')
     convertExclusiveBound(obj, 'maximum', 'exclusiveMaximum')
 
-    if (obj.type && Array.isArray(obj.type)) {
-      const types = obj.type as string[]
-      const nullIndex = types.indexOf('null')
-      if (nullIndex !== -1) {
-        types.splice(nullIndex, 1)
-        if (types.length === 1) {
-          obj.type = types[0]
-          obj.nullable = true
-        } else {
-          obj.oneOf = types.map((t) => ({ type: t }))
-          delete obj.type
-          obj.nullable = true
-        }
+    if (Array.isArray(obj.type) && obj.type.includes('null')) {
+      const types: unknown[] = obj.type.filter((type) => type !== 'null')
+      if (types.length === 1) {
+        obj.type = types[0]
+      } else {
+        obj.oneOf = types.map((type) => ({ type }))
+        delete obj.type
       }
+      obj.nullable = true
     }
 
     for (const [key, value] of Object.entries(obj)) {
-      if (value && typeof value === 'object') {
-        if (key === 'properties' && !Array.isArray(value)) {
-          for (const propValue of Object.values(value)) {
-            if (propValue && typeof propValue === 'object' && !Array.isArray(propValue)) {
-              processSchema(propValue as Record<string, unknown>)
-            }
-          }
-        } else if (key === 'items' && !Array.isArray(value)) {
-          processSchema(value as Record<string, unknown>)
-        } else if (
-          Array.isArray(value) &&
-          (key === 'allOf' || key === 'anyOf' || key === 'oneOf')
-        ) {
-          for (const item of value) {
-            if (item && typeof item === 'object' && !Array.isArray(item)) {
-              processSchema(item as Record<string, unknown>)
-            }
-          }
-        } else if (!Array.isArray(value) && typeof value === 'object' && key !== 'definitions') {
-          processSchema(value as Record<string, unknown>)
+      if (Array.isArray(value)) {
+        if (key === 'allOf' || key === 'anyOf' || key === 'oneOf') {
+          value.filter(isRecord).forEach(processSchema)
         }
+      } else if (isRecord(value)) {
+        if (key === 'properties') Object.values(value).filter(isRecord).forEach(processSchema)
+        else if (key !== 'definitions') processSchema(value)
       }
     }
   }
@@ -910,14 +891,12 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
 }
 
 function generateOpenAPISpec(endpoints: SwaggerEndpoint[], schemas: Record<string, unknown>) {
-  const paths: Record<string, unknown> = {}
+  const paths: Record<string, PathOperations> = {}
 
   for (const endpoint of endpoints) {
-    if (!paths[endpoint.path]) {
-      paths[endpoint.path] = {}
-    }
+    const operations = (paths[endpoint.path] ??= {})
 
-    ;(paths[endpoint.path] as Record<string, unknown>)[endpoint.method] = {
+    operations[endpoint.method] = {
       summary: endpoint.summary,
       description: endpoint.description,
       tags: endpoint.tags,
@@ -928,7 +907,7 @@ function generateOpenAPISpec(endpoints: SwaggerEndpoint[], schemas: Record<strin
     }
 
     if (endpoint.longInputBody) {
-      ;(paths[endpoint.path] as Record<string, unknown>).post = {
+      operations.post = {
         summary: `${endpoint.summary} (long input)`,
         description: endpoint.description,
         tags: endpoint.tags,
@@ -1146,24 +1125,9 @@ This API provides endpoints for:
   }
 }
 
-interface EndpointInfo {
+interface EndpointInfo extends Operation {
   path: string
   method: string
-  summary: string
-  description?: string
-  tags?: string[]
-  parameters?: {
-    name: string
-    schema: { type: string }
-    required: boolean
-    description?: string
-  }[]
-  requestBody?: {
-    required?: boolean
-    content?: unknown
-    description?: string
-  }
-  security?: unknown[]
 }
 
 function requestBodyLines({ method, requestBody }: EndpointInfo): string {
@@ -1174,8 +1138,7 @@ function requestBodyLines({ method, requestBody }: EndpointInfo): string {
 
 function generateMarkdownDocs(openApiSpec: ReturnType<typeof generateOpenAPISpec>): string {
   const { info, paths } = openApiSpec
-  const endpoints = Object.entries(paths).map(([path, methods]) => {
-    const operations = methods as Record<string, Record<string, unknown>>
+  const endpoints = Object.entries(paths).map(([path, operations]): EndpointInfo => {
     const [operation] = Object.values(operations)
     return {
       path,
@@ -1183,7 +1146,7 @@ function generateMarkdownDocs(openApiSpec: ReturnType<typeof generateOpenAPISpec
       method: Object.keys(operations).join(' or '),
       requestBody: operations.post?.requestBody,
     }
-  }) as EndpointInfo[]
+  })
 
   const publicEndpoints = endpoints.filter((e) => !e.security || e.security.length === 0)
   const protectedEndpoints = endpoints.filter((e) => e.security && e.security.length > 0)

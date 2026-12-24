@@ -3,14 +3,14 @@ import { logger } from '@/lib/logger'
 import { AuditLogsRepository } from '@/server/repositories/audit-logs.repository'
 import { type AuditAction, type AuditEntityType, type Prisma, type PrismaClient } from '@orm/client'
 
-const MetadataSchema = z.record(z.string(), z.unknown()).optional()
+const MetadataSchema = z.record(z.string(), z.json())
 
 function extractRequestMeta(headers?: Headers | Record<string, string>) {
   try {
     const get = (key: string) => {
       if (!headers) return undefined
       if (headers instanceof Headers) return headers.get(key) || undefined
-      const val = (headers as Record<string, string>)[key]
+      const val = headers[key]
       return val || undefined
     }
 
@@ -41,7 +41,6 @@ export async function logAudit(prisma: PrismaLike, params: Params): Promise<void
   const { actorId, action, entityType, entityId, targetUserId, metadata, headers } = params
 
   const meta = extractRequestMeta(headers)
-  const safeMetadata = MetadataSchema.parse(metadata) as Prisma.InputJsonValue | undefined
 
   try {
     const repository = new AuditLogsRepository(prisma)
@@ -51,7 +50,7 @@ export async function logAudit(prisma: PrismaLike, params: Params): Promise<void
       entityType,
       entityId,
       targetUserId,
-      metadata: safeMetadata ?? null,
+      metadata: metadata ? MetadataSchema.parse(JSON.parse(JSON.stringify(metadata))) : null,
       ipAddress: meta.ipAddress ?? null,
       userAgent: meta.userAgent ?? null,
       requestId: meta.requestId ?? null,

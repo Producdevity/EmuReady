@@ -23,13 +23,12 @@ import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { SystemSortField } from '@/schemas/system'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { Prisma } from '@orm'
 import SystemModal from './components/SystemModal'
-
-type SystemSortField = 'name' | 'key' | 'gamesCount'
 
 const SYSTEMS_COLUMNS: ColumnDefinition[] = [
   { key: 'name', label: 'System Name', defaultVisible: true },
@@ -39,7 +38,8 @@ const SYSTEMS_COLUMNS: ColumnDefinition[] = [
 ]
 
 function AdminSystemsClientPage() {
-  const table = useAdminTable<SystemSortField>({
+  const table = useAdminTable({
+    sortFields: SystemSortField.options,
     defaultSortField: 'name',
     defaultSortDirection: Prisma.SortOrder.asc,
   })

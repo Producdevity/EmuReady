@@ -51,6 +51,8 @@ export function EditHandheldReportForm(props: Props) {
       errors={form.formState.errors}
       performanceName="performanceId"
       performanceError={form.formState.errors.performanceId?.message}
+      answerName={(index) => `customFieldValues.${index}.value` as const}
+      answerError={(index) => form.formState.errors.customFieldValues?.[index]?.value?.message}
       notes={notes}
       isSaving={props.isSaving}
       onSubmit={form.handleSubmit((values) => props.onSave(values))}

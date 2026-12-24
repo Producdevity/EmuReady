@@ -3,6 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Settings, Shield, BarChart3, Target, Cookie, Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { entries } from 'remeda'
 import { type z } from 'zod'
 import { Button } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
@@ -277,9 +278,9 @@ function CookieConsent(props: Props) {
                 >
                   <div className="space-y-5">
                     <div className="grid gap-3">
-                      {Object.entries(COOKIE_CATEGORIES).map(([key, category], index) => {
+                      {entries(COOKIE_CATEGORIES).map(([key, category], index) => {
                         const Icon = category.icon
-                        const isEnabled = preferences[key as CookieCategory]
+                        const isEnabled = preferences[key]
                         const colors = colorClasses[category.color]
 
                         return (
@@ -312,7 +313,7 @@ function CookieConsent(props: Props) {
                                   role="switch"
                                   aria-checked={isEnabled}
                                   aria-label={category.title}
-                                  onClick={() => handleCategoryToggle(key as CookieCategory)}
+                                  onClick={() => handleCategoryToggle(key)}
                                   disabled={category.required}
                                   className={cn(
                                     'relative inline-flex h-5 w-9 items-center rounded-full transition-all duration-200 transform hover:scale-105 active:scale-95',
