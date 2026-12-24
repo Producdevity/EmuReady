@@ -32,8 +32,7 @@ export const PROFILE_ACCESS_REASONS = {
   NOT_FOUND: 'not_found',
   BANNED: 'banned',
   PRIVATE: 'private',
-  // The viewer blocked the owner.
-  BLOCKED: 'blocked',
+  BLOCKED_BY_VIEWER: 'blocked',
   BLOCKED_BY_OWNER: 'blocked_by_owner',
 } as const
 
@@ -119,7 +118,7 @@ export function evaluateProfileAccess(
     return { accessible: false, reason: PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER }
   }
   if (blocks.relation.viewerBlockedTarget) {
-    return { accessible: false, reason: PROFILE_ACCESS_REASONS.BLOCKED }
+    return { accessible: false, reason: PROFILE_ACCESS_REASONS.BLOCKED_BY_VIEWER }
   }
 
   const privacySettings: PrivacySettings = {
