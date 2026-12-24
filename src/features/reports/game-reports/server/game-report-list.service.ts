@@ -1,4 +1,13 @@
 import { type z } from 'zod'
+import {
+  INTEGRATED_GRAPHICS_ID,
+  type GameHandheldReportsPageSchema,
+  type GamePcReportsPageSchema,
+  type GameReportFacets,
+  type GameReportSort,
+  type GetGameHandheldReportsSchema,
+  type GetGamePcReportsSchema,
+} from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { type ReportSort } from '@/features/reports/server/report-list-order'
 import {
   type HandheldListFilters,
@@ -9,14 +18,6 @@ import { type ListViewer } from '@/features/reports/server/report-visibility.pol
 import { brandedName } from '@/utils/hardware-label'
 import { ApprovalStatus, Prisma, type PrismaClient } from '@orm/client'
 import { type GameReportFacetsRepository } from './game-report-facets.repository'
-import type {
-  GameHandheldReportsPageSchema,
-  GamePcReportsPageSchema,
-  GameReportFacets,
-  GameReportSort,
-  GetGameHandheldReportsSchema,
-  GetGamePcReportsSchema,
-} from '@/features/reports/game-reports/shared/game-report-list.schemas'
 
 type ReportLists = Pick<
   ReportListService,
@@ -56,11 +57,18 @@ export class GameReportListService {
   }
 
   async pc(
-    { sort, osList, ...input }: z.output<typeof GetGamePcReportsSchema>,
+    { sort, osList, gpuIds, ...input }: z.output<typeof GetGamePcReportsSchema>,
     viewer: ListViewer,
   ): Promise<z.output<typeof GamePcReportsPageSchema>> {
     const { pcListings, pagination } = await this.lists.pcPage(
-      { ...input, osFilter: osList, ...PC_FILTERS, ...SORTS[sort] },
+      {
+        ...input,
+        gpuIds: gpuIds.filter((id) => id !== INTEGRATED_GRAPHICS_ID),
+        integratedGraphics: gpuIds.includes(INTEGRATED_GRAPHICS_ID),
+        osFilter: osList,
+        ...PC_FILTERS,
+        ...SORTS[sort],
+      },
       viewer,
     )
     return { items: pcListings.map(toRow), pagination }
@@ -108,6 +116,7 @@ export class GameReportListService {
         total: sumCounts(pc.cpus),
         cpus: byCount(withCounts(cpus, pc.cpus), brandedName),
         gpus: byCount(withCounts(gpus, pc.gpus), brandedName),
+        integratedGraphicsCount: pc.gpus.get(null) ?? 0,
         os: [...pc.os].map(([os, count]) => ({ os, count })).sort((a, b) => b.count - a.count),
         emulators: byCount(withCounts(emulators, pc.emulators), (emulator) => emulator.name),
         performance: byRank(withCounts(performanceScales, pc.performance)),

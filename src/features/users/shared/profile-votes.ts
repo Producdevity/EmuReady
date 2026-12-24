@@ -1,5 +1,6 @@
 import { type z } from 'zod'
 import { reportHref } from '@/data/report-kinds'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { type PublicUserProfileOutputSchema } from './user-output.schemas'
 
 type VotedReport = z.output<
@@ -12,8 +13,7 @@ export function votedReportHref(report: VotedReport) {
 
 export function votedReportHardware(report: VotedReport) {
   if (report.reportType === 'handheld') {
-    return [report.device.brand.name, report.device.modelName].join(' ')
+    return brandedName(report.device)
   }
-  const cpu = [report.cpu.brand.name, report.cpu.modelName].join(' ')
-  return report.gpu ? `${cpu} / ${report.gpu.brand.name} ${report.gpu.modelName}` : cpu
+  return `${brandedName(report.cpu)} / ${graphicsLabel(report.gpu)}`
 }

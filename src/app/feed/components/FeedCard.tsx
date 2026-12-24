@@ -6,6 +6,7 @@ import { PerformanceBadge, Badge, LocalizedDate } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
 import { cn } from '@/lib/utils'
 import { type RouterOutput } from '@/types/trpc'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 
 type FeedItem = RouterOutput['social']['getActivityFeed']['items'][number]
 
@@ -60,20 +61,10 @@ export function FeedCard(props: Props) {
               </h3>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 {props.item.type === 'listing' ? (
-                  <>
-                    {props.item.data.device.brand?.name} {props.item.data.device.modelName}
-                  </>
+                  brandedName(props.item.data.device)
                 ) : (
                   <>
-                    <span>
-                      {props.item.data.cpu.brand?.name} {props.item.data.cpu.modelName}
-                    </span>
-                    {props.item.data.gpu && (
-                      <span>
-                        {' · '}
-                        {props.item.data.gpu.brand?.name} {props.item.data.gpu.modelName}
-                      </span>
-                    )}
+                    {brandedName(props.item.data.cpu)} · {graphicsLabel(props.item.data.gpu)}
                   </>
                 )}
               </p>

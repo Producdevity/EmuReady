@@ -13,6 +13,7 @@ import { type TimeRange } from '@/schemas/activity'
 import { type ListingType } from '@/schemas/common'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role, ReportStatus, ApprovalStatus, type PrismaClient, Prisma } from '@orm/client'
 
@@ -219,8 +220,8 @@ export class ActivityService {
         select: {
           id: true,
           game: { select: { id: true, title: true } },
-          cpu: { select: { modelName: true } },
-          gpu: { select: { modelName: true } },
+          cpu: { select: { modelName: true, brand: { select: { name: true } } } },
+          gpu: { select: { modelName: true, brand: { select: { name: true } } } },
           author: { select: { id: true, name: true } },
           status: true,
           createdAt: true,
@@ -250,8 +251,8 @@ export class ActivityService {
         gameTitle: listing.game.title,
         gameId: listing.game.id,
         deviceName: undefined,
-        cpuName: listing.cpu?.modelName,
-        gpuName: listing.gpu?.modelName,
+        cpuName: brandedName(listing.cpu),
+        gpuName: graphicsLabel(listing.gpu),
         authorName: listing.author?.name ?? null,
         authorId: listing.author?.id ?? null,
         status: listing.status,

@@ -37,7 +37,7 @@ const PC_OS_VALUES = new Set<string>(Object.values(PcOs))
 export function PcGameReports(props: Props) {
   const state = props.state
   const cpuOptions = useMemo(() => cpuFacetOptions(props.facets.cpus), [props.facets])
-  const gpuOptions = useMemo(() => gpuFacetOptions(props.facets.gpus), [props.facets])
+  const gpuOptions = useMemo(() => gpuFacetOptions(props.facets), [props.facets])
   const osOptions = useMemo(() => osFacetOptions(props.facets.os), [props.facets])
   const emulatorOptions = useMemo(
     () => emulatorFacetOptions(props.facets.emulators),
