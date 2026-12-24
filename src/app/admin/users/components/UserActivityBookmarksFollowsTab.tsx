@@ -3,7 +3,7 @@
 import { Bookmark, Gamepad2, Monitor, Search } from 'lucide-react'
 import { useState } from 'react'
 import GameFollowRow from '@/components/game-follows/GameFollowRow'
-import { Input, LoadingSpinner, Pagination, UnderlineTabBar } from '@/components/ui'
+import { Input, LoadingSpinner, Pagination, SegmentedTabs } from '@/components/ui'
 import { UI_CONSTANTS } from '@/data/constants'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
@@ -108,10 +108,11 @@ function UserActivityBookmarksFollowsTab(props: Props) {
         />
       </div>
 
-      <UnderlineTabBar
+      <SegmentedTabs
         tabs={sections}
         activeTab={activeSection}
         onTabChange={handleSectionChange}
+        size="sm"
       />
 
       <Input

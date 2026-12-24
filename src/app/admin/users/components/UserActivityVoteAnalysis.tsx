@@ -148,7 +148,7 @@ function UserActivityVoteAnalysis(props: Props) {
             </Button>
           )}
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             icon={RotateCcw}
             onClick={handleRestore}

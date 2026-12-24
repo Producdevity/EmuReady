@@ -221,7 +221,7 @@ function AdminUserBansClientPage() {
       headerActions={
         <div className="flex gap-2">
           {canCreateBans && (
-            <Button onClick={() => setCreateBanModal({ isOpen: true })} variant="default">
+            <Button onClick={() => setCreateBanModal({ isOpen: true })} variant="primary">
               New Ban
             </Button>
           )}
@@ -443,7 +443,7 @@ function AdminUserBansClientPage() {
               placeholder={archiveModal.ban.user.email || archiveModal.ban.user.name || ''}
             />
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={closeArchiveModal}>
+              <Button variant="secondary" onClick={closeArchiveModal}>
                 Cancel
               </Button>
               <Button

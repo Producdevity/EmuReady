@@ -23,7 +23,7 @@ export function ReportEditButton(props: Props) {
     <>
       {canStart && (
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           icon={Edit3}
           onClick={() => setIsOpen(true)}

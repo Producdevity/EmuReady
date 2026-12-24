@@ -185,7 +185,7 @@ function VoterSection() {
           leftIcon={<Search className="size-5" />}
         />
         {selectedUser && (
-          <Button asChild variant="outline" icon={Ban}>
+          <Button asChild variant="secondary" icon={Ban}>
             <Link href={`${ADMIN_ROUTES.USER_BANS}?userId=${selectedUser.id}`}>Ban user</Link>
           </Button>
         )}
@@ -310,7 +310,7 @@ function VoterSection() {
               </Button>
             )}
             <Button
-              variant="outline"
+              variant="secondary"
               icon={RotateCcw}
               onClick={handleRestore}
               isLoading={restoreMutation.isPending}

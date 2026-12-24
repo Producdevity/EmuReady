@@ -55,7 +55,7 @@ export function KeySecretBanner(props: Props) {
             />
           </div>
         </div>
-        <Button size="sm" variant="outline" className={styles.button} onClick={props.onDismiss}>
+        <Button size="sm" variant="secondary" className={styles.button} onClick={props.onDismiss}>
           Dismiss
         </Button>
       </div>

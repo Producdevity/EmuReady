@@ -4,16 +4,6 @@ import { GameSearchField } from '@/features/games/search/client/GameSearchField'
 export function HomeHero() {
   return (
     <section className="relative pt-10 mb-20 overflow-visible">
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="h-full w-full bg-hero-glow animate-pulse-slow" />
-        </div>
-      </div>
-
-      <div className="absolute inset-0 -z-20 opacity-30">
-        <div className="h-full w-full bg-[linear-gradient(to_right,#8882_1px,transparent_1px),linear-gradient(to_bottom,#8882_1px,transparent_1px)] bg-[size:14px_24px]" />
-      </div>
-
       <div className="text-center relative z-20 max-w-6xl mx-auto">
         <h1 className="text-6xl md:text-8xl font-black text-gray-900 dark:text-white mb-6 tracking-tight leading-tight">
           <span className="inline-block animate-pulse">Know</span>{' '}

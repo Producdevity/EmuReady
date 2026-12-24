@@ -108,7 +108,7 @@ function MobileApiDocsPage() {
           </div>
 
           <div>
-            <h3 className="font-semibold text-blue-600 mb-2">Endpoints</h3>
+            <h3 className="font-semibold text-accent mb-2">Endpoints</h3>
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
               all endpoints across all routers that EmuReady uses for the mobile app are available.
             </p>

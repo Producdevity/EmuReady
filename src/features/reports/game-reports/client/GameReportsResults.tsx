@@ -116,7 +116,7 @@ export function GameReportsResults(props: Props) {
         <div className="py-8 text-center">
           <p className="text-gray-600 dark:text-gray-400">Couldn&apos;t load the reports.</p>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             className="mt-3"
             onClick={() => props.query.refetch()}
@@ -131,7 +131,7 @@ export function GameReportsResults(props: Props) {
             No {props.noun}s match these filters.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={props.onClearFilters}>
+            <Button variant="secondary" size="sm" onClick={props.onClearFilters}>
               Clear filters
             </Button>
             <Button asChild variant="primary" size="sm">

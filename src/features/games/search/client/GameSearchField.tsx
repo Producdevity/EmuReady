@@ -143,12 +143,12 @@ export function GameSearchField(props: Props) {
       {isOpen && canSearch && (
         <div
           className={cn(
-            'mt-2 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-2xl dark:border-gray-700 dark:bg-gray-800',
+            'mt-2 overflow-y-auto rounded-list bg-card-face p-2 shadow-floating',
             props.results === 'floating' &&
-              'absolute top-full left-1/2 z-50 max-h-[min(32rem,70vh)] w-full min-w-88 -translate-x-1/2',
+              'absolute top-full right-0 z-50 max-h-[min(32rem,70vh)] w-full min-w-88',
           )}
         >
-          <output className="block p-2 text-left text-sm text-gray-600 empty:hidden dark:text-gray-300">
+          <output className="block p-2 text-left text-sm text-soft empty:hidden">
             {getStatus()}
           </output>
           <ul aria-label="Games" aria-busy={isSearching}>
@@ -162,7 +162,7 @@ export function GameSearchField(props: Props) {
           </ul>
           <GameSearchLink
             href={allResultsHref}
-            className="mt-1 min-h-11 justify-between px-3 text-sm font-semibold text-blue-600 dark:text-blue-400"
+            className="mt-1 min-h-11 justify-between px-3 text-sm font-semibold text-accent"
             {...linkHandlers}
           >
             <span className="truncate">See all results for &quot;{term}&quot;</span>

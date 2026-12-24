@@ -5,10 +5,7 @@ import { StatSkeleton } from './StatSkeleton'
 
 function UserProfilePageSkeleton() {
   return (
-    <div
-      className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900"
-      aria-hidden
-    >
+    <div className="" aria-hidden>
       <div className="container mx-auto px-4 py-8">
         <div className="mx-auto max-w-6xl space-y-8">
           <div className="rounded-2xl border border-gray-100 bg-white p-8 shadow-xl dark:border-gray-700 dark:bg-gray-800">

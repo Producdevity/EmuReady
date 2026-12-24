@@ -38,7 +38,7 @@ const pcColumns = [
 
 export function GameDetailsPageSkeleton() {
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4" aria-busy="true">
+    <div className="py-8 px-4" aria-busy="true">
       <output className="sr-only">Loading game details</output>
       <div className="max-w-6xl mx-auto animate-pulse">
         <div className="mb-4 md:mb-6">
@@ -67,6 +67,6 @@ export function GameDetailsPageSkeleton() {
         <SkeletonTable titleWidth="w-48" columns={handheldColumns} />
         <SkeletonTable titleWidth="w-40" columns={pcColumns} className="mt-8" />
       </div>
-    </main>
+    </div>
   )
 }

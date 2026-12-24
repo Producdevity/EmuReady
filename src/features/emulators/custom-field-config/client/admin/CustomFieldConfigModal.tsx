@@ -48,7 +48,7 @@ export function CustomFieldConfigModal(props: Props) {
       ) : config.isError ? (
         <div className="space-y-3">
           <p role="alert">Couldn&apos;t load the configuration. {config.error.message}</p>
-          <Button variant="outline" onClick={() => config.refetch()}>
+          <Button variant="secondary" onClick={() => config.refetch()}>
             Retry
           </Button>
         </div>

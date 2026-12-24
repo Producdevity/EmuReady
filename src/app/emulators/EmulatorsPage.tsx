@@ -122,7 +122,7 @@ export function EmulatorsPage() {
   return (
     <div className="container mx-auto px-2 sm:px-4 pt-4">
       <div className="mb-4 md:mb-6">
-        <Button variant="outline" size="sm" icon={ArrowLeft} onClick={() => router.back()}>
+        <Button variant="secondary" size="sm" icon={ArrowLeft} onClick={() => router.back()}>
           Back
         </Button>
       </div>
@@ -151,7 +151,7 @@ export function EmulatorsPage() {
             columnVisibility={columnVisibility}
           />
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => {
               setSearch('')
               setPage(1)

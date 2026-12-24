@@ -43,9 +43,9 @@ export function PcPresetPicker(props: Props) {
             <Button
               key={preset.id}
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => props.onSelect(preset)}
-              className="p-4 h-auto text-left justify-start hover:bg-white dark:hover:bg-gray-800 hover:border-blue-300 dark:hover:border-blue-600 transition-colors"
+              className="h-auto justify-start p-4 text-left whitespace-normal"
             >
               <div className="w-full">
                 <div className="font-medium text-gray-900 dark:text-white mb-2">{preset.name}</div>

@@ -136,7 +136,7 @@ function AdminTrustLogsClientPage() {
       headerActions={
         <>
           <Button
-            variant="outline"
+            variant="secondary"
             icon={Calendar}
             onClick={() => runMonthlyBonusMutation.mutate({})}
             disabled={runMonthlyBonusMutation.isPending}
@@ -189,7 +189,7 @@ function AdminTrustLogsClientPage() {
             onChange={setSelectedAction}
           />
           <div className="flex gap-2">
-            <Button variant="outline" className="h-full" onClick={clearFilters}>
+            <Button variant="secondary" className="h-full" onClick={clearFilters}>
               Clear
             </Button>
           </div>

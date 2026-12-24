@@ -23,7 +23,6 @@ export function ImagePreviewModal(props: Props) {
       <GameImageViewer
         game={props.game}
         initialImageType={props.initialImageType}
-        layoutId="game-image-preview"
         heightClassName="h-96"
       />
       <div className="mt-4 flex justify-end border-t border-gray-200 pt-4 dark:border-gray-700">

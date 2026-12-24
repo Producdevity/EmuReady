@@ -9,12 +9,6 @@ export function HomeJoinTheCommunity() {
 
   return (
     <section className="relative overflow-visible mb-20">
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="h-full w-full bg-cta-glow animate-pulse-slow" />
-        </div>
-      </div>
-
       <div className="relative p-12 rounded-3xl bg-gradient-to-br from-white/80 via-blue-50/80 to-purple-50/80 dark:from-gray-800/80 dark:via-gray-800/80 dark:to-gray-900/80 backdrop-blur-xl border border-gray-200/50 dark:border-gray-700/50 shadow-2xl text-center">
         <div className="max-w-3xl mx-auto">
           <h2 className="text-4xl md:text-5xl font-black text-gray-900 dark:text-white mb-6">

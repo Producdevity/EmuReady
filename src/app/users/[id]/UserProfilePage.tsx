@@ -294,7 +294,7 @@ function UserDetailsPage() {
   ] satisfies { label: string; value: number; icon: ReactNode; accent: string }[]
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+    <>
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 mb-8 border border-gray-100 dark:border-gray-700 transform transition-all duration-300 hover:shadow-2xl">
@@ -384,9 +384,8 @@ function UserDetailsPage() {
                       <div className="mb-3 flex justify-center lg:justify-start">
                         {followQuery.data?.isFollowing ? (
                           <Button
-                            variant="outline"
+                            variant="secondary"
                             size="sm"
-                            rounded
                             onClick={() => unfollowMutation.mutate({ userId })}
                             disabled={unfollowMutation.isPending}
                           >
@@ -396,7 +395,6 @@ function UserDetailsPage() {
                           <Button
                             variant="primary"
                             size="sm"
-                            rounded
                             onClick={() => followMutation.mutate({ userId })}
                             disabled={followMutation.isPending}
                           >
@@ -434,14 +432,14 @@ function UserDetailsPage() {
                   ) : null}
                   {isOwnProfile && (
                     <div className="mt-4">
-                      <Button variant="outline" size="sm" rounded asChild icon={Settings}>
+                      <Button variant="secondary" size="sm" asChild icon={Settings}>
                         <Link href="/profile">Account Settings</Link>
                       </Button>
                     </div>
                   )}
                   {canViewBannedUsers && !isOwnProfile && (
                     <div className="mt-2">
-                      <Button variant="outline" size="sm" rounded asChild icon={Shield}>
+                      <Button variant="secondary" size="sm" asChild icon={Shield}>
                         <Link href={`/admin/users?userId=${userId}`}>Manage User</Link>
                       </Button>
                     </div>
@@ -536,7 +534,6 @@ function UserDetailsPage() {
                     tabs={activityTabs}
                     activeTab={activeTab}
                     onTabChange={handleTabChange}
-                    layoutId="profile-activity-tabs"
                     className="w-full xl:w-auto"
                   />
 
@@ -572,7 +569,7 @@ function UserDetailsPage() {
 
                     <div className="flex h-11 items-center gap-1 rounded-xl border border-gray-200 bg-white/80 px-1 shadow-sm dark:border-gray-700 dark:bg-gray-900/60">
                       <Button
-                        variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                        variant={viewMode === 'grid' ? 'primary' : 'ghost'}
                         size="sm"
                         onClick={() => setViewMode('grid')}
                         className={cn(
@@ -586,7 +583,7 @@ function UserDetailsPage() {
                         <Grid3X3 className="w-4 h-4" />
                       </Button>
                       <Button
-                        variant={viewMode === 'list' ? 'default' : 'ghost'}
+                        variant={viewMode === 'list' ? 'primary' : 'ghost'}
                         size="sm"
                         onClick={() => setViewMode('list')}
                         className={cn(
@@ -777,7 +774,7 @@ function UserDetailsPage() {
         open={gameFollowModalOpen}
         onOpenChange={setGameFollowModalOpen}
       />
-    </div>
+    </>
   )
 }
 

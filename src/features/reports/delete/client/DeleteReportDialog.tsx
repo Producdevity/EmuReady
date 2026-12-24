@@ -80,12 +80,12 @@ export function DeleteReportDialog(props: Props) {
           />
         </div>
         <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={props.onClose} disabled={props.isDeleting}>
+          <Button variant="secondary" onClick={props.onClose} disabled={props.isDeleting}>
             Cancel
           </Button>
           <Button
             type="submit"
-            variant="destructive"
+            variant="danger"
             disabled={!reason || props.isDeleting}
             isLoading={props.isDeleting}
           >

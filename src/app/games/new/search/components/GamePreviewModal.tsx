@@ -124,7 +124,7 @@ function GamePreviewModal(props: Props) {
         )}
 
         <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-          <Button onClick={props.onClose} variant="outline" className="flex-1">
+          <Button onClick={props.onClose} variant="secondary" className="sm:flex-1">
             Close Preview
           </Button>
           <Button
@@ -137,7 +137,7 @@ function GamePreviewModal(props: Props) {
             }
             disabled={props.isSelecting}
             variant="primary"
-            className="flex-1"
+            className="sm:flex-1"
           >
             Add This Game
           </Button>

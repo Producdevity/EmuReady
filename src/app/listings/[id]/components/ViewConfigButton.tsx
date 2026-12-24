@@ -64,7 +64,7 @@ function ViewConfigButton(props: Props) {
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         icon={Settings}
         onClick={handleViewConfig}

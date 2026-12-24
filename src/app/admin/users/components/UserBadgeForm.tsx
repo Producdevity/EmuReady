@@ -129,7 +129,7 @@ export function UserBadgeForm(props: Props) {
         <div role="alert" className="space-y-3">
           <p className="text-red-600 dark:text-red-400">Badge details are unavailable.</p>
           <Button
-            variant="outline"
+            variant="secondary"
             disabled={isPending || badgesQuery.isFetching || userBadgesQuery.isFetching}
             onClick={() => {
               if (badgesQuery.error) void badgesQuery.refetch().catch(console.error)
@@ -186,7 +186,7 @@ export function UserBadgeForm(props: Props) {
                     size="sm"
                     onClick={() => handleRemoveBadge(userBadge.id)}
                     disabled={isPending}
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                    className="text-danger"
                   >
                     <X className="w-4 h-4" />
                   </Button>

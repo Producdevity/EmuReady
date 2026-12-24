@@ -85,14 +85,14 @@ function ViewConfigModal(props: Props) {
         </p>
         <div className="flex gap-2">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             icon={copied ? Check : Copy}
             onClick={handleCopyToClipboard}
           >
             {copied ? 'Copied' : 'Copy'}
           </Button>
-          <Button variant="outline" size="sm" icon={Download} onClick={handleSaveFile}>
+          <Button variant="secondary" size="sm" icon={Download} onClick={handleSaveFile}>
             Save File
           </Button>
         </div>

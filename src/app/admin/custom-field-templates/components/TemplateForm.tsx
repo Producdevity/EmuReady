@@ -484,7 +484,7 @@ export function TemplateForm(props: Props) {
                   <span className="font-medium">Field {fieldIndex + 1}</span>
                 </div>
                 <Button
-                  variant="destructive"
+                  variant="danger"
                   size="sm"
                   icon={Trash2}
                   onClick={() => removeField(fieldIndex)}

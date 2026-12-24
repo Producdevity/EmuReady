@@ -15,7 +15,7 @@ interface Props {
 function BookmarkSubTabButton(props: Props) {
   return (
     <Button
-      variant={props.active ? 'default' : 'ghost'}
+      variant={props.active ? 'primary' : 'ghost'}
       size="sm"
       onClick={props.onClick}
       className={cn('gap-2', props.active && 'shadow-sm')}

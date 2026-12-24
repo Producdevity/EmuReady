@@ -130,7 +130,7 @@ export function BanDetailsContent(props: Props) {
             <div className="mt-4 flex gap-2">
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 icon={ExternalLink}
                 onClick={() => {
                   window.open(`/admin/users?search=${props.ban.user.email}`, '_blank')
@@ -368,7 +368,7 @@ export function BanDetailsContent(props: Props) {
         <div className="flex gap-2">
           {props.ban.isActive && (
             <Button
-              variant="default"
+              variant="primary"
               icon={ShieldOff}
               onClick={async () => {
                 const ok = await confirm({
@@ -387,7 +387,7 @@ export function BanDetailsContent(props: Props) {
               Lift Ban
             </Button>
           )}
-          <Button variant="outline" onClick={props.onClose}>
+          <Button variant="secondary" onClick={props.onClose}>
             Close
           </Button>
         </div>

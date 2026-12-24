@@ -31,7 +31,7 @@ export function ReportMuteButton(props: Props) {
 
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="sm"
       icon={muted ? Bell : BellOff}
       disabled={muteMutation.isPending}

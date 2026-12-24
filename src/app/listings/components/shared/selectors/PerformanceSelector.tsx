@@ -3,7 +3,7 @@
 import { Zap } from 'lucide-react'
 import { type Control, Controller, type FieldPath, type FieldValues } from 'react-hook-form'
 import { Select } from '@/components/ui'
-import { performanceColorMap, defaultPerformanceColor } from '@/data/styles'
+import { getRatingColors } from '@/data/ratings'
 import { cn } from '@/lib/utils'
 import { getSelectorFieldProps, SelectorField } from './SelectorField'
 
@@ -45,14 +45,7 @@ export function PerformanceSelector<TFieldValues extends FieldValues = FieldValu
               label={field.label}
               hideLabel
               leftIcon={
-                <span
-                  className={cn(
-                    'flex size-5 items-center justify-center rounded',
-                    selected && (performanceColorMap[selected.rank] ?? defaultPerformanceColor),
-                  )}
-                >
-                  <Zap className="size-4" />
-                </span>
+                <Zap className={cn('size-4', selected && getRatingColors(selected.rank).text)} />
               }
               options={scales.map((scale) => ({ value: String(scale.id), label: scale.label }))}
               placeholder="Choose a rating"
@@ -60,9 +53,7 @@ export function PerformanceSelector<TFieldValues extends FieldValues = FieldValu
               onChange={(scaleId) => performance.onChange(Number(scaleId))}
             />
             {selected?.description && (
-              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                {selected.description}
-              </p>
+              <p className="mt-1 text-sm text-soft">{selected.description}</p>
             )}
           </SelectorField>
         )

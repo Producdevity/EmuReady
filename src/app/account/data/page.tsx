@@ -66,7 +66,7 @@ export default function DataExportPage() {
       <div className="min-h-screen flex flex-col items-center justify-center p-4">
         <div className="max-w-md w-full space-y-8 text-center">
           <div>
-            <Shield className="mx-auto h-12 w-12 text-blue-600" />
+            <Shield className="mx-auto h-12 w-12 text-accent" />
             <h1 className="mt-4 text-3xl font-bold text-gray-900 dark:text-white">
               Download Your Data
             </h1>
@@ -99,7 +99,7 @@ export default function DataExportPage() {
     <div className="min-h-screen flex flex-col items-center justify-center p-4">
       <div className="max-w-2xl w-full space-y-8">
         <div className="text-center">
-          <Download className="mx-auto h-12 w-12 text-blue-600" />
+          <Download className="mx-auto h-12 w-12 text-accent" />
           <h1 className="mt-4 text-3xl font-bold text-gray-900 dark:text-white">
             Download Your Data
           </h1>
@@ -184,7 +184,7 @@ export default function DataExportPage() {
         </div>
 
         <div className="text-center">
-          <Link href="/account" className="text-blue-600 hover:text-blue-700 text-sm font-medium">
+          <Link href="/account" className="text-accent hover:underline text-sm font-medium">
             ← Back to Account Settings
           </Link>
         </div>

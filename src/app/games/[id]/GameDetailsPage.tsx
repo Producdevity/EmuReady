@@ -40,10 +40,10 @@ function GameDetailsPage(props: Props) {
   if (gameQuery.error || !gameQuery.data) notFound()
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4">
+    <div className="py-8 px-4">
       <div className="max-w-6xl mx-auto">
         <div className="mb-4 md:mb-6">
-          <Button variant="outline" size="sm" icon={ArrowLeft} onClick={() => router.back()}>
+          <Button variant="secondary" size="sm" icon={ArrowLeft} onClick={() => router.back()}>
             Back
           </Button>
         </div>
@@ -81,18 +81,12 @@ function GameDetailsPage(props: Props) {
         </div>
 
         <div className="mb-8 flex flex-col sm:flex-row gap-3 sm:gap-4">
-          <Link href={`/listings/new?gameId=${gameQuery.data.id}`} className="flex-1">
-            <Button variant="fancy" size="lg" className="w-full group">
-              <Smartphone className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
-              Add Handheld Report
-            </Button>
-          </Link>
-          <Link href={`/pc-listings/new?gameId=${gameQuery.data.id}`} className="flex-1">
-            <Button variant="fancy" size="lg" className="w-full group">
-              <Monitor className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
-              Add PC Report
-            </Button>
-          </Link>
+          <Button asChild size="lg" icon={Smartphone} className="sm:flex-1">
+            <Link href={`/listings/new?gameId=${gameQuery.data.id}`}>Add Handheld Report</Link>
+          </Button>
+          <Button asChild size="lg" icon={Monitor} className="sm:flex-1">
+            <Link href={`/pc-listings/new?gameId=${gameQuery.data.id}`}>Add PC Report</Link>
+          </Button>
         </div>
 
         <GameReports
@@ -100,7 +94,7 @@ function GameDetailsPage(props: Props) {
           canEdit={hasPermission(userQuery.data?.permissions, PERMISSIONS.EDIT_ANY_LISTING)}
         />
       </div>
-    </main>
+    </div>
   )
 }
 

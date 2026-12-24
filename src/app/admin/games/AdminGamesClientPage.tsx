@@ -203,7 +203,7 @@ function AdminGamesClientPage() {
       headerActions={
         <>
           <ColumnVisibilityControl columns={GAMES_COLUMNS} columnVisibility={columnVisibility} />
-          <Button asChild variant="default">
+          <Button asChild variant="primary">
             <Link href="/admin/games/approvals">Game Approvals</Link>
           </Button>
           <Button asChild variant="primary">

@@ -112,7 +112,7 @@ export function SortableTemplateOptionItem(props: Props) {
       </div>
       <Button
         type="button"
-        variant="destructive"
+        variant="danger"
         size="sm"
         aria-label="Remove option"
         onClick={() => props.onRemove(props.fieldIndex, props.optionIndex)}

@@ -98,7 +98,7 @@ export function VerifyReportButton(props: Props) {
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               icon={ShieldCheck}
               aria-label="Remove verification"
@@ -140,13 +140,13 @@ export function VerifyReportButton(props: Props) {
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             icon={Shield}
             aria-label={`Verify this ${reportName}`}
             disabled={isLoading}
             onClick={() => setIsVerifyDialogOpen(true)}
-            className="text-blue-600 hover:text-blue-700 border-blue-200 hover:border-blue-300"
+            className="text-accent"
           />
         </TooltipTrigger>
         <TooltipContent>Verify this {reportName}</TooltipContent>

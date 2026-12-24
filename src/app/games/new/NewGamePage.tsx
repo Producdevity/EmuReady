@@ -135,7 +135,7 @@ function AddGamePage() {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4">
+    <div className="py-8 px-4">
       <div className="max-w-5xl mx-auto">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Add New Game</h1>
@@ -190,7 +190,7 @@ function AddGamePage() {
 
                   {method.href ? (
                     <Link href={method.href} className="block">
-                      <Button variant="outline" size="sm" className="w-full">
+                      <Button variant="secondary" size="sm" className="w-full">
                         <span>Use This Method</span>
                         <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
                       </Button>

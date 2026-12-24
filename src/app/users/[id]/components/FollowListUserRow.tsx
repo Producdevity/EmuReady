@@ -57,7 +57,7 @@ function FollowListUserRow(props: Props) {
     isAuthenticated && !isOwnProfile ? (
       isFollowing ? (
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           onClick={() => unfollowMutation.mutate({ userId: props.user.id })}
           disabled={unfollowMutation.isPending}

@@ -120,7 +120,7 @@ export function CompatibilityReportApprovalActions(props: Props) {
           <div className="flex items-center gap-3 flex-wrap justify-center">
             <ApprovalStatusBadge status={props.listing.status} />
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={handleResetToPending}
               disabled={resetMutation.isPending}

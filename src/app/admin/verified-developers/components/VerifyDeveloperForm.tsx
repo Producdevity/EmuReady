@@ -104,7 +104,7 @@ export function VerifyDeveloperForm(props: Props) {
       <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200 dark:border-gray-700">
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           onClick={props.onClose}
           disabled={verifyDeveloperMutation.isPending}
         >

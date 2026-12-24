@@ -35,7 +35,7 @@ export function DeleteReportButton(props: Props) {
       title: 'Delete Compatibility Report',
       description: "Your report will be deleted. You can't undo this.",
       confirmText: 'Delete',
-      confirmVariant: 'destructive',
+      confirmVariant: 'danger',
     })
     if (!confirmed) return
     if (await deletion.remove({ id: props.report.id }, { canUndo: false })) props.onDeleted()
@@ -44,7 +44,7 @@ export function DeleteReportButton(props: Props) {
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         icon={Trash2}
         onClick={() => (isStaff ? setIsDialogOpen(true) : void handleAuthorDelete())}

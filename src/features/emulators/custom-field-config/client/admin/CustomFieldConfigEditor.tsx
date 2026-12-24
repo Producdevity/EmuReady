@@ -135,7 +135,7 @@ export function CustomFieldConfigEditor(props: Props) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex gap-2">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               icon={Copy}
               onClick={() => copyToClipboard(json, 'configuration JSON')}
@@ -143,7 +143,7 @@ export function CustomFieldConfigEditor(props: Props) {
               Copy JSON
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               icon={FileJson}
               disabled={!parsed.success || busy}

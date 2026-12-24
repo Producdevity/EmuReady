@@ -34,11 +34,11 @@ function ConfirmationModal(props: Props) {
         )}
 
         <div className="flex justify-end gap-3 pt-4">
-          <Button variant="outline" onClick={props.onClose} disabled={props.isProcessing}>
+          <Button variant="secondary" onClick={props.onClose} disabled={props.isProcessing}>
             Cancel
           </Button>
           <Button
-            variant={props.action === 'approve' ? 'default' : 'danger'}
+            variant={props.action === 'approve' ? 'primary' : 'danger'}
             onClick={props.onConfirm}
             disabled={props.isProcessing}
             isLoading={props.isProcessing}

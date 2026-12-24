@@ -154,11 +154,11 @@ function ReportDetailsModal(props: Props) {
         )}
 
         <div className="flex gap-3 justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
-          <Button variant="outline" onClick={props.onClose}>
+          <Button variant="secondary" onClick={props.onClose}>
             Close
           </Button>
           {report.compatibilityReport.author && (
-            <Button variant="outline" asChild>
+            <Button variant="secondary" asChild>
               <a
                 href={`/users/${report.compatibilityReport.author.id}`}
                 target="_blank"

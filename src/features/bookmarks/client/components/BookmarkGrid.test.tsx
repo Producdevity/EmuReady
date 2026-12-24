@@ -269,7 +269,7 @@ it.each(['owner', 'variant', 'search', 'filters', 'limit', 'hidden'] as const)(
     mocks.pc.mockReturnValue(error)
     mocks.handheld.mockReturnValue(error)
     view.rerender(<BookmarkGrid {...props} page={2} />)
-    expect(screen.getByRole('navigation', { name: 'Pagination navigation' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeInTheDocument()
     const changes = {
       owner: { userId: '00000000-0000-4000-a000-000000000002' },
       variant: { variant: 'handheld' as const },
@@ -280,8 +280,6 @@ it.each(['owner', 'variant', 'search', 'filters', 'limit', 'hidden'] as const)(
     }
     if (change === 'hidden') mocks.pc.mockReturnValue({ ...error, data: { visibility: 'hidden' } })
     view.rerender(<BookmarkGrid {...props} page={2} {...changes[change]} />)
-    expect(
-      screen.queryByRole('navigation', { name: 'Pagination navigation' }),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
   },
 )

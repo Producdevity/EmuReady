@@ -300,7 +300,7 @@ export function GameBoxartContent(props: Props) {
                     {selectedUrl || getFieldValue(activeImageType)}
                   </p>
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={() => {
                       if (selectedUrl) {

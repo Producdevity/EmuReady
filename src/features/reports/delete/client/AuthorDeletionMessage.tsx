@@ -34,7 +34,7 @@ export function AuthorDeletionMessage(props: Props) {
           </>
         )}
       </p>
-      <Button variant="outline" asChild>
+      <Button variant="secondary" asChild>
         <Link href={props.backHref}>Browse Compatibility Reports</Link>
       </Button>
     </div>

@@ -69,7 +69,7 @@ export function OptionsEditor() {
         </p>
       )}
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         icon={Plus}
         onClick={() => options.append({ value: '', label: '' })}

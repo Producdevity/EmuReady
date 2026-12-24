@@ -8,10 +8,7 @@ interface Props {
 
 export function ListingDetailSkeleton(props: Props) {
   return (
-    <div
-      aria-busy="true"
-      className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 dark:from-gray-900 dark:to-indigo-950 py-4 lg:py-10 px-4 overflow-x-hidden"
-    >
+    <div aria-busy="true" className="py-4 lg:py-10 px-4 overflow-x-hidden">
       <output className="sr-only">Loading...</output>
       <div className="mx-auto w-full max-w-5xl">
         <div className="mb-6">

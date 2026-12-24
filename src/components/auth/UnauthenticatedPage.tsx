@@ -25,7 +25,7 @@ export default function UnauthenticatedPage(props: Props) {
       <div className="relative z-10 w-full max-w-md mx-4">
         <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 overflow-hidden transition-all duration-300 hover:shadow-3xl">
           <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-500 dark:to-indigo-500 p-6 text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full mb-4 animate-pulse-slow">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full mb-4">
               <props.icon className="w-8 h-8 text-white" />
             </div>
             <h1 className="text-3xl font-bold text-white mb-2 flex items-center justify-center gap-2">
@@ -40,7 +40,7 @@ export default function UnauthenticatedPage(props: Props) {
 
             <div className="flex justify-center">
               <SignInButton mode="modal">
-                <Button variant="fancy" icon={CircleUser} className="w-full">
+                <Button variant="primary" icon={CircleUser} className="w-full">
                   Sign In
                 </Button>
               </SignInButton>

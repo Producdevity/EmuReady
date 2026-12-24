@@ -1,9 +1,9 @@
 'use client'
 
+import { Users } from 'lucide-react'
 import { type ReactNode } from 'react'
-import { Pagination } from '@/components/ui'
+import { EmptyState, Pagination } from '@/components/ui'
 import { ConnectionUserRow } from './ConnectionUserRow'
-import { EmptyState } from './EmptyState'
 import { SocialConnectionListSkeleton } from './SocialConnectionListSkeleton'
 import type { RouterOutput } from '@/types/trpc'
 
@@ -45,7 +45,7 @@ export function SocialConnectionList(props: Props) {
       {props.header}
 
       {!props.items || props.items.length === 0 ? (
-        <EmptyState message={props.emptyMessage} />
+        <EmptyState icon={Users} title={props.emptyMessage} className="py-8" />
       ) : (
         <div className="space-y-1">
           {props.items.map((item) => (

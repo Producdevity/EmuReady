@@ -29,7 +29,7 @@ import {
   LoadingSpinner,
   Input,
   LocalizedDate,
-  UnderlineTabBar,
+  SegmentedTabs,
   UserBadgeItem,
 } from '@/components/ui'
 import { UI_CONSTANTS } from '@/data/constants'
@@ -462,12 +462,7 @@ function UserDetailsModal(props: Props) {
             </div>
 
             <div className="space-y-4">
-              <UnderlineTabBar
-                tabs={TABS}
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-                size="md"
-              />
+              <SegmentedTabs tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} />
 
               <div className="min-h-[200px]">
                 {activeTab === 'listings' && (
@@ -561,7 +556,7 @@ function UserDetailsModal(props: Props) {
                       {[-10, -1, 1, 10].map((value) => (
                         <Button
                           key={value}
-                          variant="outline"
+                          variant="secondary"
                           size="sm"
                           onClick={() => handleTrustScoreAdjustment(value)}
                           disabled={isAdjusting || !adjustmentReason.trim()}
@@ -600,7 +595,7 @@ function UserDetailsModal(props: Props) {
                       max="1000"
                     />
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       onClick={() => {
                         const adjustment = parseInt(customAdjustment)
@@ -689,7 +684,12 @@ function UserDetailsModal(props: Props) {
                 </span>
               )}
               <div className="ml-auto">
-                <Button size="sm" variant="outline" onClick={props.onClose} disabled={isAdjusting}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={props.onClose}
+                  disabled={isAdjusting}
+                >
                   Close
                 </Button>
               </div>

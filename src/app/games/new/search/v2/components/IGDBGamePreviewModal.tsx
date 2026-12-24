@@ -215,7 +215,7 @@ export default function IGDBGamePreviewModal(props: Props) {
 
             <div className="flex flex-col-reverse sm:flex-row gap-3 pt-4">
               <Button
-                variant="outline"
+                variant="secondary"
                 onClick={props.onClose}
                 disabled={props.isSelecting}
                 className="w-full sm:w-auto sm:min-w-[100px]"
@@ -224,7 +224,7 @@ export default function IGDBGamePreviewModal(props: Props) {
               </Button>
               {existingGameId ? (
                 <Link href={`/listings/new?gameId=${existingGameId}`} className="w-full sm:flex-1">
-                  <Button variant="outline" icon={CheckCircle} className="w-full">
+                  <Button variant="secondary" icon={CheckCircle} className="w-full">
                     Go to Existing Game
                   </Button>
                 </Link>

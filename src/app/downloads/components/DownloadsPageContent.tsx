@@ -13,30 +13,26 @@ export function DownloadsPageContent() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-        <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-            Sign in to access downloads
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400">
-            You need to be signed in to download the EmuReady app.
-          </p>
-        </div>
+      <div className="max-w-4xl mx-auto px-4 py-12 text-center">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+          Sign in to access downloads
+        </h1>
+        <p className="text-gray-600 dark:text-gray-400">
+          You need to be signed in to download the EmuReady app.
+        </p>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <div className="mb-6 flex items-center gap-3">
-          <Button variant="ghost" size="sm" rounded asChild icon={ArrowLeft}>
-            <Link href="/profile">Back to Profile</Link>
-          </Button>
-        </div>
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-8">Downloads</h1>
-        <DownloadsSection />
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <div className="mb-6 flex items-center gap-3">
+        <Button variant="ghost" size="sm" asChild icon={ArrowLeft}>
+          <Link href="/profile">Back to Profile</Link>
+        </Button>
       </div>
+      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-8">Downloads</h1>
+      <DownloadsSection />
     </div>
   )
 }

@@ -102,7 +102,7 @@ function CustomFieldTemplateList(props: Props) {
               </div>
               <div className="flex space-x-2">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   icon={Eye}
                   onClick={() => toggleExpanded(template.id)}
@@ -110,7 +110,7 @@ function CustomFieldTemplateList(props: Props) {
                   {expandedTemplates.has(template.id) ? 'Hide' : 'Show'} Fields
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   icon={Pencil}
                   onClick={() => props.onEdit(template.id)}
@@ -118,7 +118,7 @@ function CustomFieldTemplateList(props: Props) {
                   Edit
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   icon={Copy}
                   onClick={() => handleDuplicate(template.id, template.name)}
@@ -127,7 +127,7 @@ function CustomFieldTemplateList(props: Props) {
                   Duplicate
                 </Button>
                 <Button
-                  variant="destructive"
+                  variant="danger"
                   size="sm"
                   icon={Trash2}
                   onClick={() => handleDelete(template.id, template.name)}

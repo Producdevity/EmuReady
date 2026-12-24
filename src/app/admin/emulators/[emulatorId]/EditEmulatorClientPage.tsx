@@ -47,7 +47,7 @@ export default function EditEmulatorClientPage(props: Props) {
     return (
       <div className="container mx-auto p-8">
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           icon={ArrowLeft}
           onClick={() => router.back()}
@@ -112,7 +112,7 @@ export default function EditEmulatorClientPage(props: Props) {
   return (
     <div className="container mx-auto p-4 md:p-8">
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         icon={ArrowLeft}
         onClick={() => router.back()}

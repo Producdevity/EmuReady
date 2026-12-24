@@ -65,7 +65,6 @@ export function ReportHistory() {
       </div>
 
       <SegmentedTabs
-        layoutId="report-history-tabs"
         tabs={[
           { id: 'handheld', label: `${REPORT_KINDS.handheld.label}s` },
           { id: 'pc', label: `${REPORT_KINDS.pc.label}s` },
@@ -106,7 +105,7 @@ export function ReportHistory() {
       ) : history.error ? (
         <div role="alert" className="space-y-3">
           <p className="text-red-600 dark:text-red-400">Couldn&apos;t load your report history.</p>
-          <Button variant="outline" onClick={() => void history.refetch()}>
+          <Button variant="secondary" onClick={() => void history.refetch()}>
             Try again
           </Button>
         </div>

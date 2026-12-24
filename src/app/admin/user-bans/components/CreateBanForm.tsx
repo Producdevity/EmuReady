@@ -155,7 +155,7 @@ export function CreateBanForm(props: Props) {
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
             You must have at least {formatUserRole(Role.MODERATOR)} role to ban users.
           </p>
-          <Button variant="outline" onClick={props.onClose}>
+          <Button variant="secondary" onClick={props.onClose}>
             Close
           </Button>
         </div>

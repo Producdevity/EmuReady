@@ -40,7 +40,7 @@ export default function EntitlementDetailsModal(props: Props) {
           <div className="mt-1">
             <a
               href={`/admin/users?userId=${props.row.user.id}`}
-              className="text-blue-600 hover:underline"
+              className="text-accent hover:underline"
             >
               {props.row.user.name ?? '—'}
             </a>

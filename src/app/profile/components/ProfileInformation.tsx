@@ -164,7 +164,11 @@ function ProfileInformation(props: Props) {
             <Button icon={Save} onClick={handleFormSubmit} isLoading={updateProfile.isPending}>
               Save Changes
             </Button>
-            <Button variant="outline" onClick={handleFormReset} disabled={updateProfile.isPending}>
+            <Button
+              variant="secondary"
+              onClick={handleFormReset}
+              disabled={updateProfile.isPending}
+            >
               Reset
             </Button>
           </div>

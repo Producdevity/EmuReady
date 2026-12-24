@@ -11,7 +11,7 @@ const game: GameWithImages = {
 }
 
 function renderViewer(props: Partial<Parameters<typeof GameImageViewer>[0]> = {}) {
-  return render(<GameImageViewer game={game} layoutId="test" heightClassName="h-64" {...props} />)
+  return render(<GameImageViewer game={game} heightClassName="h-64" {...props} />)
 }
 
 describe('GameImageViewer', () => {

@@ -31,7 +31,7 @@ export function BlockedReportNotice(props: Props) {
           : 'It may have been removed or is hidden from you.'}
       </p>
       <div className="flex gap-3">
-        <Button variant="outline" asChild>
+        <Button variant="secondary" asChild>
           <Link href={props.backHref}>Browse Compatibility Reports</Link>
         </Button>
         {blockedUserId && (

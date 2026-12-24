@@ -66,7 +66,7 @@ function FriendsList(props: Props) {
                   Accept
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => respondMutation.mutate({ requestId: item.id, accept: false })}
                   disabled={respondMutation.isPending}

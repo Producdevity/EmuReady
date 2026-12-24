@@ -25,7 +25,7 @@ export function UsageLimitRow(props: Props) {
           {props.canShowMore ? (
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               aria-label={`Show more ${props.noun}`}
               isLoading={props.isLoading}
               onClick={props.onShowMore}

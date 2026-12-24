@@ -26,7 +26,7 @@ export function AdminErrorState(props: Props) {
             </div>
           </div>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             icon={RefreshCw}
             onClick={props.onRetry}

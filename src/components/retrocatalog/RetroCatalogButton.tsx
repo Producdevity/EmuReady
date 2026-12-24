@@ -123,7 +123,7 @@ export function RetroCatalogButton(props: Props) {
             onMouseLeave={() => setIsHovered(false)}
             aria-label={`View ${props.brandName} ${props.modelName} specifications on RetroCatalog`}
             className={cn(
-              buttonVariants({ variant: 'outline' }),
+              buttonVariants({ variant: 'secondary' }),
               'hover:border-brand-retrocatalog hover:text-brand-retrocatalog',
               '[&_svg]:size-auto overflow-visible',
               props.className,

@@ -253,7 +253,7 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
   const visible = columnVisibility.isColumnVisible
 
   return (
-    <main className="bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+    <>
       <div className="lg:flex">
         <div className="hidden lg:block">
           <ReportFilterSidebar
@@ -287,14 +287,14 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
             <div className="flex items-center gap-2 lg:gap-3">
               {userQuery.data && (
                 <Button
-                  variant={state.myListings ? 'primary' : 'outline'}
+                  variant={state.myListings ? 'primary' : 'secondary'}
                   size="sm"
                   onClick={toggleMyReports}
                 >
                   {state.myListings ? 'All Reports' : 'My Reports'}
                 </Button>
               )}
-              <Button asChild size="sm" variant="fancy">
+              <Button asChild size="sm" variant="primary">
                 <Link href={kind.newHref}>
                   <span className="lg:hidden">Add</span>
                   <span className="hidden lg:inline">{kind.addLabel}</span>
@@ -580,7 +580,7 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
         onClick={() => setIsMobileSheetOpen(true)}
         activeCount={activeCount}
       />
-    </main>
+    </>
   )
 }
 

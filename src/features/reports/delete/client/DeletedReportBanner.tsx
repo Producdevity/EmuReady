@@ -47,7 +47,7 @@ export function DeletedReportBanner(props: Props) {
         {props.canErase && (
           <Button
             size="sm"
-            variant="destructive"
+            variant="danger"
             icon={Trash2}
             onClick={() => void handleErase()}
             isLoading={deletion.isErasing}

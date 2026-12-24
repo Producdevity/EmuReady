@@ -79,26 +79,12 @@ function ProfileHeader(props: Props) {
 
               <div className="flex items-center gap-3">
                 {process.env.NEXT_PUBLIC_ENABLE_ANDROID_DOWNLOADS === 'true' && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    rounded
-                    asChild
-                    icon={Download}
-                    className="bg-white/15 hover:bg-white/25 text-white shadow-lg backdrop-blur-sm"
-                  >
+                  <Button variant="secondary" size="sm" asChild icon={Download}>
                     <Link href="/downloads">Downloads</Link>
                   </Button>
                 )}
                 {props.profileData?.id && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    rounded
-                    asChild
-                    icon={ExternalLink}
-                    className="bg-white/15 hover:bg-white/25 text-white shadow-lg backdrop-blur-sm"
-                  >
+                  <Button variant="secondary" size="sm" asChild icon={ExternalLink}>
                     <Link href={`/users/${props.profileData.id}`}>View Public Profile</Link>
                   </Button>
                 )}

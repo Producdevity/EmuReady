@@ -94,7 +94,7 @@ function FollowConnectionList(props: Props) {
       skeletonRows={props.limit}
       renderAction={(user) => (
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           onClick={() => mutation.mutate({ userId: user.id })}
           disabled={mutation.isPending}

@@ -40,7 +40,7 @@ function ConnectionsManager(props: Props) {
           {(['followers', 'following', 'friends', 'blocked'] as const).map((tab) => (
             <Button
               key={tab}
-              variant={subTab === tab ? 'default' : 'ghost'}
+              variant={subTab === tab ? 'primary' : 'ghost'}
               size="sm"
               onClick={() => handleSubTabChange(tab)}
               className={cn('capitalize', subTab === tab && 'shadow-sm')}

@@ -77,7 +77,7 @@ function FollowGameButton(props: Props) {
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           icon={isFollowing ? BellOff : Bell}
           onClick={handleToggle}

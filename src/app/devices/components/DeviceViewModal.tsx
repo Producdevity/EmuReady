@@ -100,7 +100,7 @@ function DeviceViewModal(props: Props) {
             analyticsSource="device_view_modal"
           />
           <div className="flex-1" />
-          <Button variant="outline" onClick={props.onClose}>
+          <Button variant="secondary" onClick={props.onClose}>
             Close
           </Button>
         </div>

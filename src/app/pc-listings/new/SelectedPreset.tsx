@@ -25,7 +25,7 @@ export function SelectedPreset(props: Props) {
     <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
       <div className="flex items-center justify-between mb-3">
         <h4 className="font-medium text-gray-900 dark:text-white">{props.preset.name}</h4>
-        <Button type="button" variant="outline" size="sm" onClick={props.onChange}>
+        <Button type="button" variant="secondary" size="sm" onClick={props.onChange}>
           Change Preset
         </Button>
       </div>

@@ -11,8 +11,6 @@ import { getGameImages, type GameWithImages } from './game-images'
 interface Props {
   game: GameWithImages
   initialImageType?: GameImageType
-  /** Separates the moving tab highlight from other viewers on the page. */
-  layoutId: string
   heightClassName: string
   onImageClick?: (imageType: GameImageType) => void
 }
@@ -59,7 +57,6 @@ export function GameImageViewer(props: Props) {
           onTabChange={(tabId) =>
             setSelectedType(images.find((image) => image.type === tabId)?.type)
           }
-          layoutId={props.layoutId}
           size="sm"
         />
       )}

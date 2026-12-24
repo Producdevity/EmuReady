@@ -59,7 +59,7 @@ function AccountSettings() {
                 {primaryEmail?.emailAddress ?? 'No email set'}
               </p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => openUserProfile()} icon={Mail}>
+            <Button variant="secondary" size="sm" onClick={() => openUserProfile()} icon={Mail}>
               Change
             </Button>
           </div>
@@ -71,7 +71,7 @@ function AccountSettings() {
                 {user.passwordEnabled ? 'Password is set' : 'No password set (using social login)'}
               </p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => openUserProfile()} icon={KeyRound}>
+            <Button variant="secondary" size="sm" onClick={() => openUserProfile()} icon={KeyRound}>
               {user.passwordEnabled ? 'Change' : 'Set Password'}
             </Button>
           </div>
@@ -204,7 +204,7 @@ function AccountSettings() {
                 Get a copy of all your EmuReady data
               </p>
             </div>
-            <Button variant="outline" size="sm" icon={Download} asChild>
+            <Button variant="secondary" size="sm" icon={Download} asChild>
               <Link href="/account/data">Download</Link>
             </Button>
           </div>

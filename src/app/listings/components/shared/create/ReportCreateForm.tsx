@@ -128,7 +128,7 @@ export function ReportCreateForm(props: Props) {
                 {report.lastSettings.available && (
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     className="mb-4"
                     disabled={props.isSubmitting}

@@ -1,9 +1,10 @@
 'use client'
 
-import { Monitor, Search, Smartphone } from 'lucide-react'
+import { Bookmark, Monitor, Search, Smartphone } from 'lucide-react'
+import Link from 'next/link'
 import { type ReactNode, useId } from 'react'
 import { type z } from 'zod'
-import { Button, Input, MultiSelect, Select, type SelectChoice } from '@/components/ui'
+import { Button, EmptyState, Input, MultiSelect, Select, type SelectChoice } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { type useBookmarkBrowser } from '@/features/bookmarks/client/hooks/useBookmarkBrowser'
 import { type BookmarkSortFieldSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'
@@ -11,7 +12,6 @@ import { api } from '@/lib/api'
 import { type SortDirectionSchema } from '@/schemas/common'
 import { emulatorOptions, performanceOptions, systemOptions } from '@/utils/options'
 import { Prisma } from '@orm'
-import BookmarkEmptyState from './BookmarkEmptyState'
 import BookmarkGrid from './BookmarkGrid'
 import BookmarkSubTabButton from './BookmarkSubTabButton'
 import NoBookmarksMessage from './NoBookmarksMessage'
@@ -177,7 +177,7 @@ export default function BookmarkBrowser(props: Props) {
           />
         </div>
         {browser.hasFilters && (
-          <Button variant="outline" onClick={browser.clearFilters}>
+          <Button variant="secondary" onClick={browser.clearFilters}>
             Clear filters
           </Button>
         )}
@@ -194,10 +194,17 @@ export default function BookmarkBrowser(props: Props) {
         onPageChange={browser.setPage}
         emptyContent={
           props.ownProfile ? (
-            <BookmarkEmptyState
-              listingType={browser.variant === 'handheld' ? 'handheld' : 'PC'}
-              browseHref={REPORT_KINDS[browser.variant].path}
-            />
+            <EmptyState
+              icon={Bookmark}
+              title={`No ${REPORT_KINDS[browser.variant].label} bookmarks yet`}
+              detail="Bookmark Compatibility Reports to find them here later"
+            >
+              <Button variant="secondary" size="sm" asChild>
+                <Link href={REPORT_KINDS[browser.variant].path}>
+                  {`Browse ${REPORT_KINDS[browser.variant].label}s`}
+                </Link>
+              </Button>
+            </EmptyState>
           ) : (
             <NoBookmarksMessage />
           )

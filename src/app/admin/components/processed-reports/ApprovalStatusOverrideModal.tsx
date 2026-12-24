@@ -68,7 +68,7 @@ export function ApprovalStatusOverrideModal(props: Props) {
           </div>
         )}
         <div className="flex justify-end space-x-3 pt-4 border-t dark:border-gray-700 mt-6">
-          <Button variant="outline" onClick={props.onClose} disabled={props.isLoading}>
+          <Button variant="secondary" onClick={props.onClose} disabled={props.isLoading}>
             Cancel
           </Button>
           <Button

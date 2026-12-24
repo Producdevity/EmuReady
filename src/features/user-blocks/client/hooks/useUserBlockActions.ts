@@ -47,7 +47,7 @@ export function useUserBlockActions() {
       description:
         "You will no longer see each other's Compatibility Reports, comments or votes, and neither of you can comment on or vote on the other's content. Blocking also removes any follows and friendship between you. They are not notified, and you can unblock them later from your profile.",
       confirmText: 'Block',
-      confirmVariant: 'destructive',
+      confirmVariant: 'danger',
     })
     if (!confirmed) return
     blockMutation.mutate({ userId: target.id })

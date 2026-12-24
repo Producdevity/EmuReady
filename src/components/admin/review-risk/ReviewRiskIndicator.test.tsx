@@ -50,7 +50,7 @@ describe('ReviewRiskIndicator', () => {
 
     const status = screen.getByRole('status')
     expect(status).toHaveAttribute('aria-label', 'Review risk: high severity, 2 signals')
-    expect(status.querySelector('svg')).toHaveClass('text-red-500')
+    expect(status.querySelector('svg')).toHaveClass('text-danger')
   })
 
   it('renders for submission risk without author risk', () => {

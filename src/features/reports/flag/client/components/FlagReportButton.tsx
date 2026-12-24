@@ -21,13 +21,7 @@ export function FlagReportButton(props: Props) {
 
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        icon={Flag}
-        onClick={() => setIsDialogOpen(true)}
-        className="text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 border-gray-300 dark:border-gray-600 hover:border-red-300 dark:hover:border-red-600"
-      >
+      <Button variant="secondary" size="sm" icon={Flag} onClick={() => setIsDialogOpen(true)}>
         Report
       </Button>
 

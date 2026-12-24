@@ -512,7 +512,7 @@ export function GenericCommentThread<TSort extends string>(props: Props<TSort>) 
       {props.hasMore && props.onLoadMore && (
         <div className="flex justify-center">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={props.onLoadMore}
             isLoading={props.isLoadingMore}

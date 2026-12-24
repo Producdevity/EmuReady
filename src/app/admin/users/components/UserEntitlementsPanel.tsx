@@ -89,7 +89,7 @@ export default function UserEntitlementsPanel(props: Props) {
               {e.status === 'ACTIVE' && (
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => handleRevoke(e.id)}
                   isLoading={revokeMutation.isPending}
                   className="h-7 px-2 text-xs"

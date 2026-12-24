@@ -1,10 +1,11 @@
 'use client'
 
 import { SignInButton, SignUpButton } from '@clerk/nextjs'
-import { House, ArrowLeft } from 'lucide-react'
+import { ArrowLeft, House } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import { Button } from '@/components/ui'
 import { trackEvent } from '@/lib/analytics'
 
 export default function NotFound() {
@@ -17,64 +18,34 @@ export default function NotFound() {
   }, [pathname])
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center p-5">
-      <div className="max-w-lg w-full text-center">
-        <h1 className="text-9xl font-extrabold text-indigo-600 mb-8">404</h1>
+    <div className="page-width grid justify-items-center gap-8 py-16 text-center">
+      <h1 className="text-title">
+        <span className="block text-hero text-accent">404</span> Page Not Found
+      </h1>
+      <p className="text-lg text-soft">How did you even end up here? Better get moving.</p>
 
-        <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Page Not Found</h2>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Button variant="secondary" size="lg" icon={ArrowLeft} onClick={() => router.back()}>
+          Go Back
+        </Button>
+        <Button asChild size="lg" icon={House}>
+          <Link href="/">Go Home</Link>
+        </Button>
+      </div>
 
-        <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
-          How did you even end up here? Better get moving.
-        </p>
-
-        <div className="flex flex-col sm:flex-row justify-center gap-4">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-white text-indigo-600 border border-indigo-600 rounded-lg font-medium hover:bg-indigo-50 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            Go Back
-          </button>
-
-          <Link
-            href="/"
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors"
-          >
-            <House className="w-5 h-5" />
-            Go Home
-          </Link>
-        </div>
-
-        <div className="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <Link
-            href="/listings"
-            className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow"
-          >
-            <span className="block text-gray-900 dark:text-white font-medium">
-              Handheld Reports
-            </span>
-          </Link>
-
-          <Link
-            href="/games"
-            className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow"
-          >
-            <span className="block text-gray-900 dark:text-white font-medium">Games</span>
-          </Link>
-
-          <SignInButton mode="modal">
-            <p className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow">
-              <span className="block text-gray-900 dark:text-white font-medium">Login</span>
-            </p>
-          </SignInButton>
-
-          <SignUpButton mode="modal">
-            <p className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow">
-              <span className="block text-gray-900 dark:text-white font-medium">Sign Up</span>
-            </p>
-          </SignUpButton>
-        </div>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Button asChild variant="secondary">
+          <Link href="/listings">Handheld Reports</Link>
+        </Button>
+        <Button asChild variant="secondary">
+          <Link href="/games">Games</Link>
+        </Button>
+        <SignInButton mode="modal">
+          <Button variant="secondary">Login</Button>
+        </SignInButton>
+        <SignUpButton mode="modal">
+          <Button variant="secondary">Sign Up</Button>
+        </SignUpButton>
       </div>
     </div>
   )

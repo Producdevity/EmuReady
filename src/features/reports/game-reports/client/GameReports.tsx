@@ -31,7 +31,7 @@ export function GameReports(props: Props) {
   }
 
   return (
-    <section ref={sectionRef} aria-labelledby="game-reports-heading" className="scroll-mt-20">
+    <section ref={sectionRef} aria-labelledby="game-reports-heading">
       <Card className="p-6">
         <h2
           id="game-reports-heading"
@@ -49,7 +49,7 @@ export function GameReports(props: Props) {
           <div className="py-8 text-center">
             <p className="text-gray-600 dark:text-gray-400">Couldn&apos;t load the reports.</p>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               className="mt-3"
               onClick={() => facetsQuery.refetch()}

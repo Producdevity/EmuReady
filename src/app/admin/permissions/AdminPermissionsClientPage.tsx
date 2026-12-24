@@ -152,7 +152,7 @@ function AdminPermissionsClientPage() {
       headerActions={
         <>
           <Button
-            variant={showMatrix ? 'default' : 'outline'}
+            variant={showMatrix ? 'primary' : 'secondary'}
             onClick={() => setShowMatrix(!showMatrix)}
           >
             {showMatrix ? 'Hide Matrix' : 'Show Matrix'}

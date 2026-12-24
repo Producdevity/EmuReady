@@ -17,9 +17,7 @@ export function ReviewRiskFilterButton(props: Props) {
       onChange={props.onToggle}
       label={
         <span className="inline-flex items-center gap-1.5">
-          <ShieldAlert
-            className={cn('size-4', props.isActive ? 'text-amber-500' : 'text-muted-foreground')}
-          />
+          <ShieldAlert className={cn('size-4', props.isActive ? 'text-amber-500' : 'text-soft')} />
           Risk only
         </span>
       }

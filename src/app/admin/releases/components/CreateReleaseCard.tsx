@@ -259,7 +259,7 @@ export default function CreateReleaseCard() {
                   onChange={handleFileSelect}
                 />
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => document.getElementById('apk-file-input')?.click()}
                 >
@@ -349,7 +349,7 @@ export default function CreateReleaseCard() {
             label="Auto-publish latest.json"
           />
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => {
               setVersionCode('')
               setVersionName('')

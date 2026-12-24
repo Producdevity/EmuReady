@@ -180,7 +180,7 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
   return (
     <>
       <Show when="signed-in">
-        <div className="min-h-screen flex bg-gray-50 dark:bg-gray-900">
+        <div className="flex flex-1">
           <aside
             className={cn(
               'bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex-shrink-0 hidden md:flex flex-col transition-all duration-300 ease-in-out overflow-hidden',
@@ -227,11 +227,7 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
             </div>
           </aside>
 
-          <div className="flex-1 flex flex-col min-w-0">
-            <main className="flex-1 p-2 sm:px-4 md:px-6 overflow-auto">
-              <div className="max-w-full">{props.children}</div>
-            </main>
-          </div>
+          <div className="min-w-0 flex-1 overflow-auto p-2 sm:px-4 md:px-6">{props.children}</div>
         </div>
       </Show>
       <Show when="signed-out">

@@ -16,9 +16,8 @@ export function BlockUserButton(props: Props) {
 
   return props.blocked ? (
     <Button
-      variant="outline"
+      variant="secondary"
       size="sm"
-      rounded
       icon={ShieldOff}
       onClick={() => actions.unblock(target)}
       disabled={actions.isPending}
@@ -29,7 +28,6 @@ export function BlockUserButton(props: Props) {
     <Button
       variant="ghost"
       size="sm"
-      rounded
       icon={Ban}
       onClick={() => actions.block(target)}
       disabled={actions.isPending}

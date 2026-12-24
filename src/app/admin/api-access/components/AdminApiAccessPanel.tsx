@@ -193,7 +193,7 @@ export function AdminApiAccessPanel(props: Props) {
         <div className="flex items-center gap-2">
           <ColumnVisibilityControl columns={ADMIN_COLUMNS} columnVisibility={columnVisibility} />
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => window.open('/admin/api-access/developer', '_blank')}
           >
             View developer dashboard

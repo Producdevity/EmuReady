@@ -18,9 +18,6 @@ export function HomeAppFeatured() {
   return (
     <section className="relative mb-20">
       <div className="absolute inset-0 -z-30 bg-gradient-to-b from-blue-500/20 via-indigo-500/10 to-transparent dark:from-blue-500/20 dark:via-indigo-500/10" />
-      <div className="pointer-events-none overflow-hidden absolute inset-0 -z-20">
-        <div className="h-full w-full bg-app-glow" />
-      </div>
 
       <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl border border-white/30 bg-white/95 shadow-2xl shadow-blue-500/20 backdrop-blur-xl dark:border-gray-700/50 dark:bg-gray-900/85 dark:shadow-blue-900/30">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-white/80 via-white/30 to-transparent dark:from-white/10 dark:via-white/5" />

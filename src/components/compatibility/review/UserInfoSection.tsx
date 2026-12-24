@@ -17,7 +17,7 @@ export function UserInfoSection(props: Props) {
             href={`/users/${props.author.id}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-brand-500 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300"
+            className="text-accent hover:underline"
           >
             {props.author.name || 'Unknown'}
           </Link>

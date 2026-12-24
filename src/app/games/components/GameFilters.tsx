@@ -29,16 +29,16 @@ function GameFilters(props: Props) {
   const isModerator = roleIncludesRole(userQuery.data?.role, Role.MODERATOR)
 
   const listingFilterOptions: SegmentedControlOption<GameListingFilterValue>[] = [
-    { value: 'all', label: 'All', icon: <List className="w-4 h-4" /> },
+    { value: 'all', label: 'All', icon: List },
     {
       value: 'withListings',
       label: 'With reports',
-      icon: <Eye className="w-4 h-4" />,
+      icon: Eye,
     },
     {
       value: 'noListings',
       label: 'No reports',
-      icon: <EyeOff className="w-4 h-4" />,
+      icon: EyeOff,
     },
   ]
 

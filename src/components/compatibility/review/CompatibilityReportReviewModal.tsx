@@ -35,11 +35,7 @@ export function CompatibilityReportReviewModal(props: Props) {
   const modalTitle = `${actionText} ${props.reportLabel}: ${props.report.game.title}`
 
   const buttonVariant =
-    props.decision === CompatibilityReportReviewDecision.REJECTED
-      ? 'danger'
-      : hasRisk
-        ? 'destructive'
-        : 'default'
+    props.decision === CompatibilityReportReviewDecision.REJECTED || hasRisk ? 'danger' : 'primary'
 
   const buttonText =
     props.decision === CompatibilityReportReviewDecision.REJECTED

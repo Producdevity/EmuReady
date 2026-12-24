@@ -341,7 +341,7 @@ function PrivacyPolicyPage() {
                 <strong>GitHub Issues:</strong>{' '}
                 <a
                   href={env.GITHUB_ISSUES_URL}
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                  className="wrap-anywhere text-accent hover:underline"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -352,7 +352,7 @@ function PrivacyPolicyPage() {
                 <strong>Email:</strong>{' '}
                 <a
                   href={`mailto:${env.EMUREADY_EMAIL}`}
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                  className="wrap-anywhere text-accent hover:underline"
                 >
                   {env.EMUREADY_EMAIL}
                 </a>

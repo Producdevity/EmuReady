@@ -123,12 +123,12 @@ function ReplacementSelectionModal(props: Props) {
         )}
 
         <div className="flex gap-3 justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
-          <Button type="button" variant="outline" onClick={handleClose}>
+          <Button type="button" variant="secondary" onClick={handleClose}>
             Cancel
           </Button>
           <Button
             onClick={handleDelete}
-            variant="destructive"
+            variant="danger"
             disabled={selectedReplacementId === null || deletePerformanceScale.isPending}
             isLoading={deletePerformanceScale.isPending}
           >

@@ -41,7 +41,12 @@ export function ActiveNotice(props: Props) {
           <Settings2 className="w-3 h-3" />
           {props.manageLabel}
         </Link>
-        <Button variant="outline" size="sm" onClick={props.onShowAll} className="text-xs h-7 px-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={props.onShowAll}
+          className="text-xs h-7 px-2"
+        >
           {props.showAllLabel}
         </Button>
       </div>

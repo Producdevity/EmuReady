@@ -105,7 +105,7 @@ export function GenericCommentForm(props: Props) {
         <p className="text-gray-600 dark:text-gray-400">
           Please{' '}
           <SignInButton mode="modal">
-            <button type="button" className="text-blue-600 hover:text-blue-700 cursor-pointer">
+            <button type="button" className="text-accent hover:underline cursor-pointer">
               sign in
             </button>
           </SignInButton>{' '}
@@ -131,7 +131,7 @@ export function GenericCommentForm(props: Props) {
       />
       <div className="flex justify-end gap-2 mt-2 mb-8">
         {(!!props.editingComment || isReply) && props.onCancel && (
-          <Button variant="outline" size="sm" onClick={handleCancel} disabled={isLoading}>
+          <Button variant="secondary" size="sm" onClick={handleCancel} disabled={isLoading}>
             Cancel
           </Button>
         )}

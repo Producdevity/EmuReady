@@ -220,7 +220,7 @@ export default function BadgeDetailsModal(props: Props) {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    variant="destructive"
+                    variant="danger"
                     onClick={handleDelete}
                     disabled={isDeleting || badge._count.userBadges > 0}
                     isLoading={isDeleting}

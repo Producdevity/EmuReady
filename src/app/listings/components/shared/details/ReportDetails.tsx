@@ -112,7 +112,7 @@ export function ReportDetails(props: Props) {
   }, [report.id, reportType, emulatorName, systemName, deviceName, performanceLabel])
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 dark:from-gray-900 dark:to-indigo-950 py-4 lg:py-10 px-4 overflow-x-hidden">
+    <div className="py-4 lg:py-10 px-4 overflow-x-hidden">
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
@@ -121,7 +121,7 @@ export function ReportDetails(props: Props) {
       >
         <div className="mb-6">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             icon={ArrowLeft}
             onClick={() => navigation.back()}
@@ -143,7 +143,7 @@ export function ReportDetails(props: Props) {
           <CommunitySupportBanner variant="detail" />
         )}
 
-        <Card className="w-full p-4 lg:p-8 shadow-2xl rounded-2xl lg:rounded-3xl border-0 bg-white dark:bg-gray-900 overflow-hidden">
+        <Card className="overflow-hidden lg:p-8">
           <div className="flex w-full min-w-0 flex-col items-start gap-6 lg:gap-8 md:flex-row">
             <div className="w-full min-w-0 flex-1 md:pr-8 sm:border-r-0 md:border-r md:border-gray-200 md:dark:border-gray-700">
               <div className="mb-6 w-full max-w-full overflow-hidden">

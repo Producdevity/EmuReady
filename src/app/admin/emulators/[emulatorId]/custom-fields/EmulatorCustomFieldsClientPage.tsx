@@ -54,7 +54,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
 
   const backToEmulatorsAction = (
     <Link href="/admin/emulators" className="inline-flex">
-      <Button variant="outline">Back to Emulators</Button>
+      <Button variant="secondary">Back to Emulators</Button>
     </Link>
   )
 
@@ -163,12 +163,12 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
       <div className="flex flex-wrap gap-4 justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Custom Fields for {emulatorQuery.data.name}</h1>
         <div className="flex flex-wrap gap-3">
-          <Button variant="outline" icon={FileJson} onClick={() => setIsJsonModalOpen(true)}>
+          <Button variant="secondary" icon={FileJson} onClick={() => setIsJsonModalOpen(true)}>
             Edit JSON
           </Button>
           {canApplyTemplates && (
             <Button
-              variant="outline"
+              variant="secondary"
               icon={Copy}
               onClick={() => setIsApplyTemplatesModalOpen(true)}
             >

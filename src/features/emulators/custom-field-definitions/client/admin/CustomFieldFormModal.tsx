@@ -174,7 +174,7 @@ export function CustomFieldFormModal(props: Props) {
             )}
 
             <div className="flex justify-end gap-3">
-              <Button variant="outline" onClick={props.onClose}>
+              <Button variant="secondary" onClick={props.onClose}>
                 Cancel
               </Button>
               <Button type="submit" isLoading={isPending}>

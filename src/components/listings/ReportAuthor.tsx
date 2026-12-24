@@ -44,10 +44,7 @@ export function ReportAuthor(props: Props) {
           <BannedUserBadge isBanned={author?.isBanned ?? false} className="mt-1" />
         </div>
         {author && (
-          <Link
-            href={`/users/${author.id}`}
-            className="mt-2 text-indigo-600 hover:underline text-xs"
-          >
+          <Link href={`/users/${author.id}`} className="mt-2 text-accent hover:underline text-xs">
             View Profile
           </Link>
         )}

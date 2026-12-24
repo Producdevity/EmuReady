@@ -56,7 +56,7 @@ export function CustomFieldsApprovalSection(props: Props) {
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="text-xs text-brand-500 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300"
+            className="text-xs text-accent hover:underline"
           >
             {`Show ${formatCountLabel('more setting', remainingFields.length)}`}
           </button>
@@ -79,7 +79,7 @@ export function CustomFieldsApprovalSection(props: Props) {
           <button
             type="button"
             onClick={() => setExpanded(false)}
-            className="text-xs text-brand-500 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300"
+            className="text-xs text-accent hover:underline"
           >
             Hide settings
           </button>

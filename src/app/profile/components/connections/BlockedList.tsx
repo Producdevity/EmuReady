@@ -33,7 +33,7 @@ function BlockedList(props: Props) {
       skeletonRows={props.limit}
       renderAction={(user) => (
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           onClick={() => {
             blockActions.unblock({ id: user.id, name: user.name }).catch(console.error)

@@ -47,7 +47,7 @@ export function AdminReportEditLayout(props: Props) {
           {props.children}
 
           <div className="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
-            <Button variant="outline" asChild disabled={props.isSubmitting}>
+            <Button variant="secondary" asChild disabled={props.isSubmitting}>
               <Link href={props.cancelHref}>Cancel</Link>
             </Button>
             <Button

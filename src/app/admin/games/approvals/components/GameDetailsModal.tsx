@@ -114,7 +114,6 @@ export default function GameDetailsModal(props: Props) {
               </h3>
               <GameImageViewer
                 game={props.selectedGame}
-                layoutId="game-details-images"
                 heightClassName="h-64"
                 onImageClick={handleImageClick}
               />
@@ -322,7 +321,6 @@ export default function GameDetailsModal(props: Props) {
               }}
               disabled={props.isProcessing}
               isLoading={props.processingAction === 'reject'}
-              className="min-w-[100px] transition-all duration-200 hover:scale-105"
             >
               Reject
             </Button>
@@ -335,7 +333,6 @@ export default function GameDetailsModal(props: Props) {
               }}
               disabled={props.isProcessing}
               isLoading={props.processingAction === 'approve'}
-              className="min-w-[100px] transition-all duration-200 hover:scale-105"
             >
               Approve
             </Button>

@@ -48,7 +48,7 @@ export default function AdminGameEditClientPage(props: Props) {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="outline" size="sm" asChild>
+        <Button variant="secondary" size="sm" asChild>
           <Link href="/admin/games">
             <ArrowLeft className="h-4 w-4" />
             Back
@@ -80,12 +80,12 @@ export default function AdminGameEditClientPage(props: Props) {
               Quick Actions
             </h3>
             <div className="space-y-3">
-              <Button asChild variant="outline" className="w-full justify-start">
+              <Button asChild variant="secondary" className="w-full justify-start">
                 <Link href={`/games/${gameQuery.data.id}`} target="_blank">
                   View Public Page
                 </Link>
               </Button>
-              <Button asChild variant="outline" className="w-full justify-start">
+              <Button asChild variant="secondary" className="w-full justify-start">
                 <Link href={`/listings/new?gameId=${gameQuery.data.id}`}>
                   Add New Handheld Report
                 </Link>

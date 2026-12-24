@@ -29,7 +29,7 @@ export function AvailableNotice(props: Props) {
         <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{props.title}</span>
       </div>
       <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">{props.description}</p>
-      <Button variant="outline" size="sm" onClick={props.onAction} className="text-xs h-7 px-3">
+      <Button variant="secondary" size="sm" onClick={props.onAction} className="text-xs h-7 px-3">
         {props.actionLabel}
       </Button>
     </motion.div>

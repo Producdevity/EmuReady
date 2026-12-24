@@ -1,9 +1,10 @@
 'use client'
 
 import { keepPreviousData } from '@tanstack/react-query'
+import { Search } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { type z } from 'zod'
-import { ErrorFallback, LoadingSpinner, Pagination } from '@/components/ui'
+import { EmptyState, ErrorFallback, LoadingSpinner, Pagination } from '@/components/ui'
 import {
   useBulkBookmarkStatuses,
   getBookmarkStatus,
@@ -13,7 +14,6 @@ import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
 import { type RouterOutput } from '@/types/trpc'
 import BookmarkCard from './BookmarkCard'
-import SearchEmptyState from './SearchEmptyState'
 
 interface Props {
   variant: ListingType
@@ -140,7 +140,13 @@ function BookmarkGrid(props: Props) {
 
   if (query.data.items.length === 0) {
     if (props.hasFilters) {
-      return <SearchEmptyState />
+      return (
+        <EmptyState
+          icon={Search}
+          title="No matching bookmarks found"
+          detail="Try a different search or clear your filters"
+        />
+      )
     }
     return <>{props.emptyContent}</>
   }

@@ -323,7 +323,7 @@ export default function AdminEntitlementsClientPage() {
                         <td className="py-2 px-3">
                           <a
                             href={`/admin/users?userId=${e.user.id}`}
-                            className="text-blue-600 hover:underline"
+                            className="text-accent hover:underline"
                           >
                             {e.user.name ?? '—'}
                           </a>

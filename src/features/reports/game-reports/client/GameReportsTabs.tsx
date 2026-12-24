@@ -22,20 +22,19 @@ export function GameReportsTabs(props: Props) {
   return (
     <div className="space-y-6">
       <SegmentedTabs
-        layoutId="game-reports-type"
         activeTab={type}
         onTabChange={(id) => props.state.setType(id === 'pc' ? 'pc' : 'handheld')}
         tabs={[
           {
             id: 'handheld',
             label: `${REPORT_KINDS.handheld.label}s`,
-            icon: <Smartphone className="h-4 w-4" />,
+            icon: Smartphone,
             count: props.facets.handheld.total,
           },
           {
             id: 'pc',
             label: `${REPORT_KINDS.pc.label}s`,
-            icon: <Monitor className="h-4 w-4" />,
+            icon: Monitor,
             count: props.facets.pc.total,
           },
         ]}

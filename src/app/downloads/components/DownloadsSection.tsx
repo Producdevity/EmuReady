@@ -101,7 +101,7 @@ export default function DownloadsSection() {
                     <TooltipTrigger asChild>
                       <button
                         type="button"
-                        className="text-xs text-blue-600 hover:text-blue-700"
+                        className="text-xs text-accent hover:underline"
                         onClick={() => copyToClipboard(latest.sha256 ?? '', 'checksum')}
                       >
                         Copy

@@ -87,7 +87,7 @@ export default function RecentReleasesCard() {
 
                     <div className="flex items-center gap-2">
                       <Button
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         icon={Rocket}
                         onClick={() => publishLatest.mutate({ id: r.id })}

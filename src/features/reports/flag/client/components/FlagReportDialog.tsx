@@ -107,7 +107,7 @@ export function FlagReportDialog(props: Props) {
         )}
 
         <div className="flex justify-end gap-3 pt-4">
-          <Button variant="outline" onClick={handleClose} disabled={isPending}>
+          <Button variant="secondary" onClick={handleClose} disabled={isPending}>
             Cancel
           </Button>
           <Button type="submit" variant="danger" isLoading={isPending}>

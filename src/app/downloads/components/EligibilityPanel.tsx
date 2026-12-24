@@ -27,7 +27,7 @@ export default function EligibilityPanel(_: Props) {
   return (
     <Card className="p-6">
       <div className="flex items-start gap-3">
-        <Shield className="w-5 h-5 text-blue-600 mt-0.5" />
+        <Shield className="w-5 h-5 text-accent mt-0.5" />
         <div className="flex-1">
           <h3 className="font-semibold">Who can download?</h3>
           <p className="text-sm text-gray-600 dark:text-gray-400">

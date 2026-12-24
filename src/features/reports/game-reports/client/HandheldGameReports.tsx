@@ -147,7 +147,7 @@ export function HandheldGameReports(props: Props) {
         myDevices.hasPreferences
           ? myDevices.ids.length > 0 && (
               <Button
-                variant={isMyDevicesOn ? 'primary' : 'outline'}
+                variant={isMyDevicesOn ? 'primary' : 'secondary'}
                 size="sm"
                 aria-pressed={isMyDevicesOn}
                 onClick={handleMyDevicesToggle}

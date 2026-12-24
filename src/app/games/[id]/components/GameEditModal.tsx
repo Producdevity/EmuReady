@@ -180,14 +180,14 @@ export function GameEditModal(props: Props) {
             )}
             <div className="flex gap-2">
               <Button
-                variant="outline"
+                variant="secondary"
                 onClick={() => setIsSelectingImage(true)}
                 className="flex-1"
               >
                 Search for {imageLabel}
               </Button>
               {imageUrl && (
-                <Button variant="outline" onClick={() => setActiveImageUrl('')}>
+                <Button variant="secondary" onClick={() => setActiveImageUrl('')}>
                   Clear
                 </Button>
               )}
@@ -223,7 +223,7 @@ export function GameEditModal(props: Props) {
           )}
 
           <div className="flex justify-end gap-3">
-            <Button variant="outline" onClick={props.onClose}>
+            <Button variant="secondary" onClick={props.onClose}>
               Cancel
             </Button>
             <Button type="submit" isLoading={mutation.isPending}>

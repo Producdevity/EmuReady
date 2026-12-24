@@ -125,61 +125,57 @@ export function ProfilePage() {
   )
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        <ProfileHeader clerkUser={user} profileData={userQuery.data} />
+    <div className="max-w-6xl mx-auto px-4 py-8">
+      <ProfileHeader clerkUser={user} profileData={userQuery.data} />
 
-        <div className="mt-8">
-          <ProfileTabs tabs={visibleTabs} activeTab={activeTab} onTabChange={handleTabChange} />
-        </div>
+      <div className="mt-8">
+        <ProfileTabs tabs={visibleTabs} activeTab={activeTab} onTabChange={handleTabChange} />
+      </div>
 
-        <div className="mt-8">
-          {activeTab === 'profile' && <ProfileInformation userQuery={userQuery} />}
+      <div className="mt-8">
+        {activeTab === 'profile' && <ProfileInformation userQuery={userQuery} />}
 
-          {activeTab === 'account' && <AccountSettings />}
+        {activeTab === 'account' && <AccountSettings />}
 
-          {activeTab === 'reports' && <ReportHistory />}
+        {activeTab === 'reports' && <ReportHistory />}
 
-          {activeTab === 'privacy' && <PrivacySettings preferencesQuery={preferencesQuery} />}
+        {activeTab === 'privacy' && <PrivacySettings preferencesQuery={preferencesQuery} />}
 
-          {activeTab === 'connections' && userQuery.data && (
-            <ConnectionsManager userId={userQuery.data.id} />
-          )}
+        {activeTab === 'connections' && userQuery.data && (
+          <ConnectionsManager userId={userQuery.data.id} />
+        )}
 
-          {activeTab === 'bookmarks' && userQuery.data && (
-            <BookmarksManager userId={userQuery.data.id} />
-          )}
+        {activeTab === 'bookmarks' && userQuery.data && (
+          <BookmarksManager userId={userQuery.data.id} />
+        )}
 
-          {activeTab === 'devices' && (
-            <DeviceAndSocPreferences preferencesQuery={preferencesQuery} />
-          )}
+        {activeTab === 'devices' && <DeviceAndSocPreferences preferencesQuery={preferencesQuery} />}
 
-          {activeTab === 'pc-presets' && <PcPresets />}
+        {activeTab === 'pc-presets' && <PcPresets />}
 
-          {activeTab === 'notifications' && (
-            <NotificationPreferences notificationPreferencesQuery={notificationPreferencesQuery} />
-          )}
+        {activeTab === 'notifications' && (
+          <NotificationPreferences notificationPreferencesQuery={notificationPreferencesQuery} />
+        )}
 
-          {activeTab === 'admin' && roleIncludesRole(userQuery.data?.role, Role.MODERATOR) && (
-            <SettingsSection
-              title="Admin Tools"
-              description="Quick access to administrative areas"
-              icon={<Settings className="w-6 h-6" />}
-            >
-              <div className="flex flex-wrap gap-3">
-                <Button variant="primary" size="sm" asChild>
-                  <Link href="/admin">Admin Dashboard</Link>
-                </Button>
-                <Button variant="outline" size="sm" asChild>
-                  <Link href="/admin/reports">Reports</Link>
-                </Button>
-                <Button variant="outline" size="sm" asChild>
-                  <Link href="/admin/users">Users</Link>
-                </Button>
-              </div>
-            </SettingsSection>
-          )}
-        </div>
+        {activeTab === 'admin' && roleIncludesRole(userQuery.data?.role, Role.MODERATOR) && (
+          <SettingsSection
+            title="Admin Tools"
+            description="Quick access to administrative areas"
+            icon={<Settings className="w-6 h-6" />}
+          >
+            <div className="flex flex-wrap gap-3">
+              <Button variant="primary" size="sm" asChild>
+                <Link href="/admin">Admin Dashboard</Link>
+              </Button>
+              <Button variant="secondary" size="sm" asChild>
+                <Link href="/admin/reports">Reports</Link>
+              </Button>
+              <Button variant="secondary" size="sm" asChild>
+                <Link href="/admin/users">Users</Link>
+              </Button>
+            </div>
+          </SettingsSection>
+        )}
       </div>
     </div>
   )
