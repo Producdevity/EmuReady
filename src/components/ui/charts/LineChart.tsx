@@ -89,7 +89,7 @@ export function LineChart(props: Props) {
         className={cn('flex items-center justify-center border rounded-lg', props.className)}
         style={{ width, height }}
       >
-        <span className="text-muted-foreground text-sm">No data available</span>
+        <span className="text-soft text-sm">No data available</span>
       </div>
     )
   }

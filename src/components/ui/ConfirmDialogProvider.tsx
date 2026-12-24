@@ -93,17 +93,17 @@ export function ConfirmDialogProvider(props: PropsWithChildren) {
             )}
           </AlertDialogHeader>
           {options.details && options.details.length > 0 && (
-            <dl className="grid gap-2 rounded-md border bg-gray-50 p-3 text-sm dark:bg-gray-900/40">
+            <dl className="grid gap-2 rounded-lg bg-well p-4 text-sm">
               {options.details.map((detail, index) => (
                 <div
                   key={`${detail.label}-${index}`}
                   className="grid gap-1 sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-4"
                 >
-                  <dt className="text-gray-600 dark:text-gray-400">{detail.label}</dt>
+                  <dt className="text-soft">{detail.label}</dt>
                   <dd
                     className={cn(
-                      'min-w-0 break-words font-medium text-gray-900 sm:text-right dark:text-gray-100',
-                      detail.tone === 'danger' && 'text-red-700 dark:text-red-300',
+                      'min-w-0 font-semibold break-words sm:text-right',
+                      detail.tone === 'danger' && 'text-danger',
                     )}
                   >
                     {detail.value}

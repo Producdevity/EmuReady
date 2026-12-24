@@ -5,10 +5,5 @@ interface Props {
 }
 
 export function Skeleton(props: Props) {
-  return (
-    <div
-      className={cn('animate-pulse rounded bg-gray-200 dark:bg-gray-700', props.className)}
-      aria-hidden="true"
-    />
-  )
+  return <div aria-hidden className={cn('animate-pulse rounded-sm bg-skeleton', props.className)} />
 }

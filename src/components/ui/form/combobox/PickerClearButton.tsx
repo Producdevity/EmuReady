@@ -18,7 +18,7 @@ export function PickerClearButton(props: Props) {
       type="button"
       aria-label={props.label}
       onClick={handleClick}
-      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-gray-500 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none focus-visible:ring-inset dark:text-gray-400 dark:hover:text-gray-200"
+      className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-field text-soft hover:text-ink focus-visible:-outline-offset-3"
     >
       <X className="size-4" />
     </button>

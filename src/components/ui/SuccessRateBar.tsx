@@ -34,7 +34,7 @@ export function SuccessRateBar(props: Props) {
       <div
         aria-hidden="true"
         className={cn(
-          'w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden',
+          'w-full overflow-hidden rounded-full bg-well shadow-sunken',
           compact ? 'h-1.5' : 'h-2',
         )}
       >
@@ -47,7 +47,7 @@ export function SuccessRateBar(props: Props) {
         />
       </div>
       {!props.hideVoteCount && !compact && (
-        <span className="text-xs text-gray-600 dark:text-gray-400">
+        <span className="text-xs text-soft">
           {voteCount > 0
             ? `${roundedRate}% (${formatCountLabel('vote', voteCount)})`
             : `${roundedRate}%`}

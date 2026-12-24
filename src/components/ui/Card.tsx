@@ -7,7 +7,7 @@ interface Props extends PropsWithChildren {
 
 export function Card(props: Props) {
   return (
-    <div className={cn('bg-white dark:bg-gray-800 rounded-lg shadow p-4', props.className)}>
+    <div className={cn('rounded-card bg-card-face p-4 shadow-raised desk:p-6', props.className)}>
       {props.children}
     </div>
   )

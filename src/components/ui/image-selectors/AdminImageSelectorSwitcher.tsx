@@ -240,7 +240,7 @@ export function AdminImageSelectorSwitcher(props: Props) {
                     <Button
                       type="button"
                       aria-label="Clear image URL"
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       icon={X}
                       onClick={handleClearUrl}

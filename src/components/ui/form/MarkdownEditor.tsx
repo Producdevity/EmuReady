@@ -134,7 +134,7 @@ export function MarkdownEditor(props: Props) {
   return (
     <div className="space-y-2">
       {props.label && (
-        <label htmlFor={id} className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+        <label htmlFor={id} className="font-medium">
           {props.label}
         </label>
       )}

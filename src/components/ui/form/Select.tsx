@@ -72,7 +72,7 @@ export function Select<TValue extends string>(props: Props<TValue>) {
         onChange={handleChange}
         className={cn(
           getFieldControlClassName({ size, hasLeftIcon: Boolean(leftIcon), hasRightIcon: true }),
-          'cursor-pointer appearance-none truncate [&>option]:bg-white [&>option]:text-gray-900 dark:[&>option]:bg-gray-800 dark:[&>option]:text-white',
+          'cursor-pointer appearance-none truncate [&>option]:bg-surface [&>option]:text-ink',
         )}
       >
         {placeholder !== undefined && (
@@ -99,7 +99,7 @@ export function Select<TValue extends string>(props: Props<TValue>) {
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium">
+      <label htmlFor={id} className="mb-2 block font-medium">
         {label}
       </label>
       {field}

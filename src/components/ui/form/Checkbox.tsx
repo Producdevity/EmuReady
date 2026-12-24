@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { type ComponentProps, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -10,14 +11,18 @@ export function Checkbox(props: Props) {
   const { label, className, ...inputProps } = props
 
   const box = (
-    <input
-      {...inputProps}
-      type="checkbox"
-      className={cn(
-        'size-4 shrink-0 cursor-pointer rounded accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:size-6 dark:accent-blue-500',
-        label === undefined && className,
-      )}
-    />
+    <span className={cn('inline-grid size-6 shrink-0', label === undefined && className)}>
+      <input
+        {...inputProps}
+        type="checkbox"
+        className="peer col-start-1 row-start-1 size-6 cursor-pointer appearance-none rounded-sm bg-well shadow-sunken transition-colors checked:bg-fill checked:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+      />
+      <Check
+        aria-hidden
+        strokeWidth={3.4}
+        className="pointer-events-none col-start-1 row-start-1 size-4 place-self-center text-on-fill opacity-0 peer-checked:opacity-100"
+      />
+    </span>
   )
 
   if (label === undefined) return box
@@ -25,7 +30,7 @@ export function Checkbox(props: Props) {
   return (
     <label
       className={cn(
-        'inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700 has-disabled:cursor-not-allowed pointer-coarse:min-h-11 dark:text-gray-200',
+        'inline-flex cursor-pointer items-center gap-2.5 has-disabled:cursor-not-allowed pointer-coarse:min-h-11',
         className,
       )}
     >

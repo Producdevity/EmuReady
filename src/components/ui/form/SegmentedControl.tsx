@@ -1,24 +1,19 @@
 'use client'
 
-import { type ComponentProps, type ReactNode, type Ref, useId } from 'react'
+import { type LucideIcon } from 'lucide-react'
+import { type ComponentProps, type Ref, useId } from 'react'
+import {
+  type ChoiceSize,
+  choiceBarClassName,
+  getChoiceItemClassName,
+} from '@/components/ui/choice-bar'
+import { ChoicePad } from '@/components/ui/ChoicePad'
 import { cn } from '@/lib/utils'
-
-const sizeClasses = {
-  sm: 'h-8 text-xs pointer-coarse:h-11 pointer-coarse:text-sm',
-  md: 'h-11 text-sm',
-  lg: 'h-12 text-base',
-}
-
-const paddingClasses = {
-  sm: 'px-2',
-  md: 'px-3',
-  lg: 'px-4',
-}
 
 export interface SegmentedControlOption<T extends string> {
   value: T
   label: string
-  icon?: ReactNode
+  icon?: LucideIcon
 }
 
 interface Props<T extends string> extends Pick<
@@ -31,14 +26,12 @@ interface Props<T extends string> extends Pick<
   value: NoInfer<T> | null
   onChange: (value: T) => void
   className?: string
-  size?: 'sm' | 'md' | 'lg'
-  /** The option that takes the keyboard focus. */
+  size?: ChoiceSize
   ref?: Ref<HTMLInputElement>
 }
 
 export function SegmentedControl<T extends string>(props: Props<T>) {
   const name = useId()
-  const size = props.size ?? 'md'
   const focusedIndex = Math.max(
     0,
     props.options.findIndex((option) => option.value === props.value),
@@ -54,37 +47,38 @@ export function SegmentedControl<T extends string>(props: Props<T>) {
       aria-describedby={props['aria-describedby']}
       onBlur={props.onBlur}
       className={cn(
-        'relative inline-grid gap-1 rounded-xl bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm p-1',
-        props['aria-invalid'] && 'border-red-500 dark:border-red-500',
-        sizeClasses[size],
+        choiceBarClassName,
+        props['aria-invalid'] && 'ring-2 ring-danger',
         props.className,
       )}
-      style={{ gridTemplateColumns: `repeat(${props.options.length}, minmax(0, 1fr))` }}
     >
-      {props.options.map((option, index) => (
-        <label
-          key={option.value}
-          className={cn(
-            'relative flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent font-medium transition-colors duration-200 has-focus-visible:outline-2 has-focus-visible:outline-blue-500 has-disabled:cursor-not-allowed has-disabled:opacity-50',
-            paddingClasses[size],
-            props.value === option.value
-              ? 'bg-white dark:bg-gray-700 shadow-sm border-gray-200 dark:border-gray-600 text-gray-900 dark:text-gray-100'
-              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200',
-          )}
-        >
-          <input
-            ref={index === focusedIndex ? props.ref : undefined}
-            type="radio"
-            name={name}
-            value={option.value}
-            checked={props.value === option.value}
-            onChange={() => props.onChange(option.value)}
-            className="sr-only"
-          />
-          {option.icon && <span className="flex-shrink-0">{option.icon}</span>}
-          <span className="whitespace-nowrap">{option.label}</span>
-        </label>
-      ))}
+      {props.options.map((option, index) => {
+        const isSelected = props.value === option.value
+        const Icon = option.icon
+
+        return (
+          <label
+            key={option.value}
+            className={cn(
+              getChoiceItemClassName(isSelected, props.size),
+              'has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-accent',
+            )}
+          >
+            <input
+              ref={index === focusedIndex ? props.ref : undefined}
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={isSelected}
+              onChange={() => props.onChange(option.value)}
+              className="sr-only"
+            />
+            {isSelected && <ChoicePad layoutId={name} />}
+            {Icon && <Icon aria-hidden className="size-4" />}
+            {option.label}
+          </label>
+        )
+      })}
     </div>
   )
 }

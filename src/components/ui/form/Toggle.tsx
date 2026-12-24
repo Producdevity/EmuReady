@@ -5,8 +5,8 @@ import { type ReactNode, useId } from 'react'
 import { cn } from '@/lib/utils'
 
 const sizeClasses = {
-  sm: { track: 'h-5 w-9', thumb: 'size-4 data-[state=checked]:translate-x-4' },
-  md: { track: 'h-6 w-11', thumb: 'size-5 data-[state=checked]:translate-x-5' },
+  sm: { track: 'h-6 w-10.5', thumb: 'size-4.5 data-[state=checked]:translate-x-4.5' },
+  md: { track: 'h-7.5 w-13', thumb: 'size-6 data-[state=checked]:translate-x-5.5' },
 }
 
 interface Props {
@@ -37,14 +37,14 @@ export function Toggle(props: Props & Name & { 'aria-describedby'?: string }) {
       aria-describedby={props['aria-describedby']}
       className={cn(
         // The pseudo-element makes the touch area at least 44px high and wide.
-        'relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-gray-300 transition-colors after:absolute after:top-1/2 after:left-1/2 after:size-full after:-translate-1/2 after:content-[""] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-blue-600 pointer-coarse:after:size-11 dark:bg-gray-600 dark:ring-offset-gray-900 dark:data-[state=checked]:bg-blue-500',
+        'relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-well px-0.75 shadow-sunken transition-colors after:absolute after:top-1/2 after:left-1/2 after:size-full after:-translate-1/2 after:content-[""] disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-fill data-[state=checked]:shadow-none pointer-coarse:after:size-11',
         size.track,
         props.label === undefined && props.className,
       )}
     >
       <SwitchPrimitive.Thumb
         className={cn(
-          'pointer-events-none block rounded-full bg-white shadow transition-transform motion-reduce:transition-none',
+          'pointer-events-none block rounded-full bg-switch-face shadow-low transition-transform duration-280 ease-spring',
           size.thumb,
         )}
       />
@@ -59,7 +59,7 @@ export function Toggle(props: Props & Name & { 'aria-describedby'?: string }) {
       <label
         htmlFor={id}
         className={cn(
-          'text-sm font-medium text-gray-900 dark:text-gray-200',
+          'font-medium',
           props.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
         )}
       >

@@ -23,7 +23,7 @@ export function ColumnVisibilityControl(props: Props) {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" icon={Eye} className={props.className}>
+        <Button variant="secondary" size="sm" icon={Eye} className={props.className}>
           {`Columns (${props.columnVisibility.isHydrated ? visibleCount : '...'}/${props.columns.length})`}
           <ChevronDown className={cn('size-4 transition-transform', isOpen && 'rotate-180')} />
         </Button>

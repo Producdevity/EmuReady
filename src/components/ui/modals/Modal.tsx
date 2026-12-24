@@ -5,7 +5,9 @@ import { type ReactNode } from 'react'
 import {
   Dialog,
   DialogClose,
+  dialogCloseClassName,
   DialogDescription,
+  dialogPanelClassName,
   DialogSurface,
   DialogTitle,
 } from '@/components/ui/Dialog'
@@ -47,23 +49,21 @@ export function Modal(props: Props) {
         closeOnEscape={canClose && (props.closeOnEscape ?? true)}
         {...(props.description ? {} : { 'aria-describedby': undefined })}
         className={cn(
-          'data-[state=open]:animate-in data-[state=open]:zoom-in-95 flex max-h-full w-full flex-col overflow-hidden rounded-xl bg-white text-gray-900 shadow-2xl duration-200 motion-reduce:animate-none dark:bg-gray-800 dark:text-gray-100',
+          dialogPanelClassName,
+          'flex flex-col overflow-hidden',
           sizeClasses[props.size ?? 'md'],
         )}
       >
-        <header className="flex shrink-0 items-center gap-3 border-b border-gray-200 py-3 pr-3 pl-4 sm:pl-6 dark:border-gray-700">
+        <header className="flex shrink-0 items-center gap-3 border-b py-3 pr-3 pl-4 sm:pl-6">
           <div className="min-w-0 flex-1 py-1.5">
-            <DialogTitle className="text-xl leading-tight break-words">{props.title}</DialogTitle>
+            <DialogTitle className="wrap-anywhere">{props.title}</DialogTitle>
             {props.description && (
               <DialogDescription className="mt-1">{props.description}</DialogDescription>
             )}
           </div>
           {canClose && (
-            <DialogClose
-              aria-label="Close modal"
-              className="flex size-11 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none dark:text-gray-400 dark:hover:bg-gray-700"
-            >
-              <X className="size-5" />
+            <DialogClose aria-label="Close modal" className={dialogCloseClassName}>
+              <X aria-hidden />
             </DialogClose>
           )}
         </header>

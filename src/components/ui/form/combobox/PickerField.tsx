@@ -56,16 +56,14 @@ export function PickerTrigger(props: Props) {
       onKeyDown={handleKeyDown}
       data-placeholder={text === null ? '' : undefined}
       className={cn(
-        'flex min-h-10.5 w-full items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 py-2 text-left text-base text-gray-900 shadow-sm transition-colors hover:border-gray-400 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 data-[state=open]:border-blue-500 pointer-coarse:min-h-11.5 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:border-gray-500',
-        'data-placeholder:text-gray-500 dark:data-placeholder:text-gray-400',
-        'aria-invalid:border-red-300 aria-invalid:dark:border-red-600',
-        canClear && 'pr-11',
+        'flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-field bg-well px-4 py-2.5 text-left font-medium shadow-sunken aria-invalid:ring-2 aria-invalid:ring-danger focus-visible:ring-[2.5px] focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 data-placeholder:text-soft data-[state=open]:ring-[2.5px] data-[state=open]:ring-accent',
+        canClear && 'pr-12',
         className,
       )}
     >
-      {leftIcon && <span className="shrink-0 text-gray-400 dark:text-gray-500">{leftIcon}</span>}
+      {leftIcon && <span className="shrink-0 text-soft">{leftIcon}</span>}
       <span className="min-w-0 flex-1 truncate">{text ?? placeholder}</span>
-      {!canClear && <ChevronDown className="size-4 shrink-0 text-gray-400" />}
+      {!canClear && <ChevronDown className="size-4 shrink-0 text-soft" />}
     </button>
   )
 }

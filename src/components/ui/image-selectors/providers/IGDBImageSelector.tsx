@@ -340,7 +340,7 @@ export function IGDBImageSelector(props: Props) {
               />
             </div>
             <div className="flex justify-end gap-3">
-              <Button variant="outline" onClick={() => setPreviewImage(null)}>
+              <Button variant="secondary" onClick={() => setPreviewImage(null)}>
                 Close
               </Button>
               <Button

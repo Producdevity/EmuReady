@@ -12,7 +12,7 @@ interface Props {
 export function DisplayToggleButton(props: Props) {
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="sm"
       icon={props.showLogos ? Type : ImageIcon}
       onClick={props.onToggle}

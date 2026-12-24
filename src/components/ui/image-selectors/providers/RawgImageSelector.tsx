@@ -341,7 +341,7 @@ export function RawgImageSelector(props: Props) {
                     <Button
                       icon={Camera}
                       onClick={enableScreenshots}
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       className="text-sm"
                     >

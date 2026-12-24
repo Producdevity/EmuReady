@@ -73,7 +73,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
 
   return (
     <div className={props.className}>
-      <label htmlFor={id} className="mb-1 block font-medium text-gray-700 dark:text-gray-300">
+      <label htmlFor={id} className="mb-2 block font-medium">
         {props.label}
       </label>
 

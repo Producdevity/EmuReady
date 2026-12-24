@@ -1,6 +1,5 @@
-import { isNullish } from 'remeda'
 import { Tooltip, TooltipContent, TooltipTrigger, Badge } from '@/components/ui'
-import { performanceColorMap, defaultPerformanceColor } from '@/data/styles'
+import { getRatingColors } from '@/data/ratings'
 import { cn } from '@/lib/utils'
 import { type PerformanceRank } from '@/types/api'
 
@@ -13,16 +12,17 @@ interface Props {
 }
 
 export function PerformanceBadge(props: Props) {
-  const customColorClass = performanceColorMap[props.rank] ?? defaultPerformanceColor
-
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <div className={cn('flex justify-center items-center', props.className)}>
-          <Badge className={customColorClass} pill={isNullish(props.pill) ? false : props.pill}>
+        <span className={cn('flex items-center justify-center', props.className)}>
+          <Badge
+            className={cn('font-semibold', getRatingColors(props.rank).text)}
+            pill={props.pill}
+          >
             {props.label}
           </Badge>
-        </div>
+        </span>
       </TooltipTrigger>
       <TooltipContent>{props.description ?? 'No description available'}</TooltipContent>
     </Tooltip>

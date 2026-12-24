@@ -1,6 +1,7 @@
 'use client'
 
 import * as Sentry from '@sentry/nextjs'
+import { TriangleAlert } from 'lucide-react'
 import { useEffect } from 'react'
 import { Button } from './Button'
 
@@ -37,14 +38,13 @@ export function ErrorFallback(props: Props) {
   }
 
   return (
-    <div className="m-6 p-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg shadow-sm">
-      <h2 className="text-lg font-semibold text-red-800 dark:text-red-400 mb-2">
-        Something went wrong
-      </h2>
-      <p className="text-sm text-red-600 dark:text-red-300 mb-4">
+    <div role="alert" className="mx-auto my-10 w-full max-w-xl px-4 text-center">
+      <TriangleAlert aria-hidden className="mx-auto mb-4 size-9 text-danger" strokeWidth={1.75} />
+      <h2 className="text-section">Something went wrong</h2>
+      <p className="mt-1 mb-5 wrap-anywhere text-soft">
         {props.message ?? error?.message ?? 'An unexpected error occurred'}
       </p>
-      <Button variant="danger" onClick={handleRetry}>
+      <Button variant="secondary" onClick={handleRetry}>
         Please try again
       </Button>
     </div>

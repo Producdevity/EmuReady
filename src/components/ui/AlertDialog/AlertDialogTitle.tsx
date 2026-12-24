@@ -10,7 +10,7 @@ export function AlertDialogTitle(props: ComponentProps<typeof AlertDialogPrimiti
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn('text-lg font-semibold', className)}
+      className={cn('text-section', className)}
       {...rest}
     />
   )

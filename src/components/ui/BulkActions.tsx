@@ -126,12 +126,17 @@ export function BulkActions(props: Props) {
           <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
             {props.selectedIds.length} of {props.totalCount} selected
           </span>
-          <Button variant="outline" size="sm" onClick={props.onClearSelection} disabled={isLoading}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={props.onClearSelection}
+            disabled={isLoading}
+          >
             Clear Selection
           </Button>
           {props.selectedIds.length < props.totalCount && (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => props.onSelectAll(true)}
               disabled={isLoading}
@@ -178,7 +183,6 @@ export function BulkActions(props: Props) {
               icon={CheckCircle}
               onClick={() => handleAction(approve.onAction)}
               disabled={isLoading || approve.disabled}
-              className="bg-green-600 hover:bg-green-700"
             >
               {approve.label}
             </Button>
@@ -196,18 +200,17 @@ export function BulkActions(props: Props) {
                 />
               )}
               <Button
-                variant="primary"
+                variant="danger"
                 size="sm"
                 icon={XCircle}
                 onClick={handleReject}
                 disabled={isLoading || props.actions.reject.disabled}
-                className="bg-red-600 hover:bg-red-700"
               >
                 {showRejectInput ? 'Confirm Reject' : props.actions.reject.label}
               </Button>
               {showRejectInput && (
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     setShowRejectInput(false)
@@ -223,13 +226,12 @@ export function BulkActions(props: Props) {
 
           {remove && (
             <Button
-              variant="primary"
+              variant="danger"
               size="sm"
+              icon={Trash2}
               onClick={() => handleAction(remove.onAction)}
               disabled={isLoading || remove.disabled}
-              className="bg-red-600 hover:bg-red-700"
             >
-              <Trash2 className="w-4 h-4 mr-1" />
               {remove.label}
             </Button>
           )}

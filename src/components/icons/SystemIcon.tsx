@@ -1,4 +1,4 @@
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip'
 import { cn } from '@/lib/utils'
 import { type Maybe } from '@/types/utils'
 import getSystemIcon from './systems/getSystemIcon'

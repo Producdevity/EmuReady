@@ -56,10 +56,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
   return (
     <div className={props.className}>
       {props.label && (
-        <label
-          htmlFor={id}
-          className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
-        >
+        <label htmlFor={id} className="mb-2 block font-medium">
           {props.label}
         </label>
       )}

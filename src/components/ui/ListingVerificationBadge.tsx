@@ -47,17 +47,12 @@ export function ListingVerificationBadge(props: Props) {
       )}
       aria-label={ariaLabel}
     >
-      <Shield
-        className={cn(
-          'text-green-500 dark:text-green-400',
-          size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4',
-        )}
-      />
-      {showText && <span className="text-green-600 dark:text-green-400 font-medium">{title}</span>}
+      <Shield className={cn('text-success', size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4')} />
+      {showText && <span className="font-medium text-success">{title}</span>}
       {verificationCount > 1 && (
         <span
           className={cn(
-            'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-full px-1.5 py-0.5 font-bold',
+            'rounded-full bg-well px-1.5 py-0.5 font-bold text-success',
             size === 'sm' ? 'text-xs min-w-[16px] h-4' : 'text-xs min-w-[18px] h-5',
           )}
         >
@@ -76,20 +71,20 @@ export function ListingVerificationBadge(props: Props) {
       <div className="font-semibold">{title}</div>
       {props.verifications.slice(0, 3).map((verification) => (
         <div key={verification.id} className="flex items-center gap-2 text-sm">
-          <User className="w-3 h-3 text-gray-400" />
+          <User className="w-3 h-3 opacity-70" />
           <span>{verification.developer.name ?? 'Unknown Developer'}</span>
-          <span className="text-gray-400">
+          <span className="opacity-70">
             <LocalizedDate date={verification.verifiedAt} format="date" />
           </span>
         </div>
       ))}
       {verificationCount > 3 && (
-        <div className="text-xs text-gray-400">
+        <div className="text-xs opacity-70">
           {`+${formatCountLabel('more verification', verificationCount - 3)}`}
         </div>
       )}
       {latestVerification.notes && (
-        <div className="text-sm text-gray-600 dark:text-gray-300 border-t pt-2">
+        <div className="border-t border-current/20 pt-2 text-sm">
           &#34;{latestVerification.notes}&#34;
         </div>
       )}

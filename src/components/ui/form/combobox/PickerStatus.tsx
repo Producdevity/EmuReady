@@ -9,7 +9,7 @@ interface Props {
 
 export function PickerStatus(props: Props) {
   return (
-    <output className="block text-sm text-gray-600 *:px-4 *:py-3 empty:hidden dark:text-gray-400">
+    <output className="block text-sm text-soft *:px-4 *:py-3 empty:hidden">
       {getMessage(props)}
       {props.results.notice && <p>{props.results.notice}</p>}
       {props.results.hasError && (
@@ -18,7 +18,7 @@ export function PickerStatus(props: Props) {
           <button
             type="button"
             onClick={props.results.retry}
-            className="min-h-11 rounded-lg px-3 font-medium text-blue-600 hover:underline focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none dark:text-blue-400"
+            className="min-h-11 cursor-pointer rounded-lg px-3 font-semibold text-accent hover:underline"
           >
             Try again
           </button>

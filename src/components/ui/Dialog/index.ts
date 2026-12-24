@@ -1,3 +1,4 @@
+export * from './dialog-classes'
 export * from './insideDialog'
 export * from './Dialog'
 export * from './DialogTrigger'

@@ -10,7 +10,7 @@ export function AlertDialogCancel(props: ComponentProps<typeof AlertDialogPrimit
 
   return (
     <AlertDialogPrimitive.Cancel
-      className={cn(buttonVariants({ variant: 'outline' }), className)}
+      className={cn(buttonVariants({ variant: 'secondary' }), className)}
       {...rest}
     />
   )

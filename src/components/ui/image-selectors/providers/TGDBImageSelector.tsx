@@ -350,7 +350,7 @@ export function TGDBImageSelector(props: Props) {
                     <Button
                       icon={Camera}
                       onClick={enableAllTypes}
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       className="text-sm"
                     >

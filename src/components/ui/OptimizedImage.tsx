@@ -45,7 +45,7 @@ export function OptimizedImage(props: Props) {
   return (
     <div className={cn('relative', props.className)}>
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-800 animate-pulse">
+        <div className="absolute inset-0 flex animate-pulse items-center justify-center bg-skeleton">
           <LoadingSpinner size="sm" />
         </div>
       )}

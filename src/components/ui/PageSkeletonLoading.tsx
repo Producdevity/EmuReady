@@ -1,11 +1,11 @@
+import { Skeleton } from './Skeleton'
+
 export function PageSkeletonLoading() {
   return (
-    <output className="container mx-auto block px-4 py-12" aria-busy="true">
-      <div className="animate-pulse">
-        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded w-1/3 mb-4" />
-        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/4 mb-8" />
-        <div className="h-32 bg-gray-200 dark:bg-gray-700 rounded mb-6" />
-      </div>
+    <output className="page-width block py-10" aria-busy="true">
+      <Skeleton className="mb-4 h-10 w-1/3" />
+      <Skeleton className="mb-8 h-4 w-1/4" />
+      <Skeleton className="h-32 rounded-card" />
     </output>
   )
 }

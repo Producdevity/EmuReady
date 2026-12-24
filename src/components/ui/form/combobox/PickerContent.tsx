@@ -83,8 +83,8 @@ export function PickerContent<TOption extends SelectOption>(
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="relative shrink-0 border-b border-gray-200 dark:border-gray-700">
-        <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+      <div className="relative shrink-0 border-b">
+        <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-soft">
           {results.isLoading ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
@@ -112,7 +112,7 @@ export function PickerContent<TOption extends SelectOption>(
             props.onSearchChange(event.target.value)
             if (listRef.current) listRef.current.scrollTop = 0
           }}
-          className="h-11 w-full bg-transparent pr-11 pl-10 text-base outline-none placeholder:text-gray-500 dark:placeholder:text-gray-400"
+          className="h-12 w-full bg-transparent pr-12 pl-11.5 font-medium outline-none placeholder:text-soft"
         />
         {props.search && (
           <button
@@ -122,7 +122,7 @@ export function PickerContent<TOption extends SelectOption>(
               props.onSearchChange('')
               searchRef.current?.focus()
             }}
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-gray-500 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none focus-visible:ring-inset dark:text-gray-400 dark:hover:text-gray-200"
+            className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center text-soft hover:text-ink focus-visible:-outline-offset-3"
           >
             <X className="size-4" />
           </button>
@@ -139,7 +139,7 @@ export function PickerContent<TOption extends SelectOption>(
           aria-label={props.label}
           aria-multiselectable={props.multiple || undefined}
           aria-busy={results.isLoading}
-          className={rows.length > 0 ? 'p-1' : undefined}
+          className={rows.length > 0 ? 'p-1.5' : undefined}
         >
           {rows.map((row, index) => (
             <PickerOption
