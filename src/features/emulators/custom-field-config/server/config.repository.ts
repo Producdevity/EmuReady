@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { TRPCError } from '@trpc/server'
 import { AppError, ResourceError } from '@/lib/errors'
 import {
+  isTransactionClient,
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
@@ -25,7 +26,7 @@ export class CustomFieldConfigRepository extends PrismaRepository {
   async transaction<T>(
     operation: (repository: CustomFieldConfigRepository) => Promise<T>,
   ): Promise<T> {
-    if (!('$transaction' in this.prisma)) return operation(this)
+    if (isTransactionClient(this.prisma)) return operation(this)
     try {
       return await this.prisma.$transaction(
         (tx) => operation(new CustomFieldConfigRepository(tx)),

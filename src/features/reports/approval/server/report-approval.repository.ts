@@ -64,7 +64,7 @@ export class ReportApprovalRepository extends PrismaWriteRepository<Target> {
   }
 
   async recordDecision(input: Parameters<typeof recordReportDecision>[1]): Promise<void> {
-    await recordReportDecision(this.prisma, input)
+    await recordReportDecision(this.requireTransaction(), input)
   }
 
   async find(target: Target) {

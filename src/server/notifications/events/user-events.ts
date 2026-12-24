@@ -1,9 +1,9 @@
-import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import { type TransactionOnlyClient } from '@/server/persistence/prisma.repository'
 import { NotificationEventType, NotificationSubjectType, type Role } from '@orm'
 import { NotificationEventRepository } from './notification-event.repository'
 
 export async function recordRoleChanged(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: { userId: string; actorId: string; oldRole: Role; newRole: Role },
 ): Promise<void> {
   await new NotificationEventRepository(tx).record({
@@ -16,7 +16,7 @@ export async function recordRoleChanged(
 }
 
 export async function recordUserBanned(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: { userId: string; actorId: string; expiresAt: Date | null },
 ): Promise<void> {
   await new NotificationEventRepository(tx).record({
@@ -29,7 +29,7 @@ export async function recordUserBanned(
 }
 
 export async function recordUserUnbanned(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: { userId: string; actorId: string },
 ): Promise<void> {
   await new NotificationEventRepository(tx).record({
