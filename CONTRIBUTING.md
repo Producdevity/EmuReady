@@ -20,7 +20,7 @@ Report security problems privately to a maintainer on Discord, not in a public i
 
 ## Local setup
 
-You need Node.js from [`.nvmrc`](.nvmrc), pnpm (`corepack enable pnpm`), PostgreSQL and a Clerk
+You need Node.js from [`.nvmrc`](.nvmrc), [pnpm](https://pnpm.io/installation), PostgreSQL and a Clerk
 development instance.
 
 ```bash
