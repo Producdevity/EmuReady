@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createReportAdminEditService } from '@/features/reports/approval/server/report-admin-edit.service'
 import { UpdatePcReportAdminSchema } from '@/features/reports/approval/shared/report-admin-edit.schemas'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, CustomFieldType, PcOs, Role, type User } from '@orm/client'
+import {
+  ApprovalStatus,
+  CustomFieldType,
+  NotificationEventType,
+  PcOs,
+  Role,
+  type User,
+} from '@orm/client'
 import {
   catalog,
   createHandheldReport,
@@ -33,6 +40,12 @@ interface Answer {
 
 type SavedAnswer = Answer & { value: string }
 
+interface Edit {
+  customFieldValues?: Answer[]
+  status?: ApprovalStatus
+  permissions?: string[]
+}
+
 function createSelectField(name: string) {
   return db.customFieldDefinition.create({
     data: {
@@ -62,7 +75,7 @@ const reportTypes = [
     name: 'handheld',
     create: async (author: User) =>
       (await createHandheldReport(author, ApprovalStatus.APPROVED)).listing,
-    edit: async (id: string, actor: User, customFieldValues?: Answer[]) => {
+    edit: async (id: string, actor: User, changes: Edit = {}) => {
       const report = await db.listing.findUniqueOrThrow({ where: { id } })
       return service.updateHandheld(
         {
@@ -71,11 +84,15 @@ const reportTypes = [
           deviceId: report.deviceId,
           emulatorId: report.emulatorId,
           performanceId: report.performanceId,
-          status: report.status,
+          status: changes.status ?? report.status,
           notes: 'Corrected',
-          customFieldValues,
+          customFieldValues: changes.customFieldValues,
         },
-        { id: actor.id, role: actor.role, permissions: [PERMISSIONS.APPROVE_LISTINGS] },
+        {
+          id: actor.id,
+          role: actor.role,
+          permissions: changes.permissions ?? [PERMISSIONS.APPROVE_LISTINGS],
+        },
       )
     },
     read: (id: string) =>
@@ -86,7 +103,7 @@ const reportTypes = [
   {
     name: 'PC',
     create: async (author: User) => (await createPcReport(author)).pcListing,
-    edit: async (id: string, actor: User, customFieldValues?: Answer[]) => {
+    edit: async (id: string, actor: User, changes: Edit = {}) => {
       const report = await db.pcListing.findUniqueOrThrow({ where: { id } })
       return service.updatePc(
         {
@@ -99,11 +116,15 @@ const reportTypes = [
           memorySize: report.memorySize,
           os: PcOs.WINDOWS,
           osVersion: '11',
-          status: report.status,
+          status: changes.status ?? report.status,
           notes: 'Corrected',
-          customFieldValues,
+          customFieldValues: changes.customFieldValues,
         },
-        { id: actor.id, role: actor.role, permissions: [PERMISSIONS.APPROVE_LISTINGS] },
+        {
+          id: actor.id,
+          role: actor.role,
+          permissions: changes.permissions ?? [PERMISSIONS.APPROVE_LISTINGS],
+        },
       )
     },
     read: (id: string) =>
@@ -120,9 +141,9 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
     const report = await reportType.create(author)
     const field = await createRequiredField('Docked mode')
 
-    await reportType.edit(report.id, moderator, [
-      { customFieldDefinitionId: field.id, value: null },
-    ])
+    await reportType.edit(report.id, moderator, {
+      customFieldValues: [{ customFieldDefinitionId: field.id, value: null }],
+    })
 
     expect(await reportType.read(report.id)).toMatchObject({
       notes: 'Corrected',
@@ -136,10 +157,12 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
     const report = await reportType.create(author)
     const field = await createRequiredField('Docked mode')
     const answer = { customFieldDefinitionId: field.id, value: false }
-    await reportType.edit(report.id, moderator, [answer])
+    await reportType.edit(report.id, moderator, { customFieldValues: [answer] })
 
     for (const answers of [[], [{ ...answer, value: null }]]) {
-      await expect(reportType.edit(report.id, moderator, answers)).rejects.toThrow('Docked mode')
+      await expect(
+        reportType.edit(report.id, moderator, { customFieldValues: answers }),
+      ).rejects.toThrow('Docked mode')
     }
     await reportType.edit(report.id, moderator)
 
@@ -158,9 +181,9 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
       value: 'vulkan',
     })
 
-    await reportType.edit(report.id, moderator, [answer])
+    await reportType.edit(report.id, moderator, { customFieldValues: [answer] })
     const replaced = await reportType.read(report.id)
-    await reportType.edit(report.id, moderator, [])
+    await reportType.edit(report.id, moderator, { customFieldValues: [] })
     const cleared = await reportType.read(report.id)
 
     expect(replaced.customFieldValues).toMatchObject([answer])
@@ -174,9 +197,9 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
     const field = await createSelectField('Renderer')
 
     await expect(
-      reportType.edit(report.id, moderator, [
-        { customFieldDefinitionId: field.id, value: 'OpenGL' },
-      ]),
+      reportType.edit(report.id, moderator, {
+        customFieldValues: [{ customFieldDefinitionId: field.id, value: 'OpenGL' }],
+      }),
     ).rejects.toThrow('Renderer')
 
     expect((await reportType.read(report.id)).customFieldValues).toEqual([])
@@ -190,7 +213,7 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
     const answer = { customFieldDefinitionId: field.id, value: 'OpenGL' }
     await reportType.saveAnswer(report.id, answer)
 
-    await reportType.edit(report.id, moderator, [answer])
+    await reportType.edit(report.id, moderator, { customFieldValues: [answer] })
 
     expect(await reportType.read(report.id)).toMatchObject({
       notes: 'Corrected',
@@ -213,8 +236,92 @@ describe.each(reportTypes)('moderator edits of a $name report', (reportType) => 
     })
 
     await expect(
-      reportType.edit(report.id, moderator, [{ customFieldDefinitionId: field.id, value: true }]),
+      reportType.edit(report.id, moderator, {
+        customFieldValues: [{ customFieldDefinitionId: field.id, value: true }],
+      }),
     ).rejects.toThrow('Invalid custom field definition ID')
+  })
+})
+
+describe.each(reportTypes)('the status of a $name report in the moderator editor', (reportType) => {
+  async function setup() {
+    const author = await createUser('author', Role.AUTHOR)
+    const moderator = await createUser('moderator', Role.MODERATOR)
+    const report = await reportType.create(author)
+    const setStatus = (status: ApprovalStatus) => reportType.edit(report.id, moderator, { status })
+    const trust = async () =>
+      (await db.user.findUniqueOrThrow({ where: { id: author.id } })).trustScore
+    const decisions = async () => {
+      const events = await db.notificationEvent.findMany({
+        where: {
+          subjectId: report.id,
+          type: {
+            in: [NotificationEventType.LISTING_APPROVED, NotificationEventType.LISTING_REJECTED],
+          },
+        },
+        orderBy: { createdAt: 'asc' },
+      })
+      return events.map((event) => event.type)
+    }
+    return { author, moderator, report, setStatus, trust, decisions }
+  }
+
+  it('gives the author the trust of the current status only, and tells them once', async () => {
+    const { setStatus, trust, decisions } = await setup()
+
+    await setStatus(ApprovalStatus.REJECTED)
+    expect(await trust()).toBe(-8)
+    await setStatus(ApprovalStatus.APPROVED)
+    expect(await trust()).toBe(6)
+    await setStatus(ApprovalStatus.APPROVED)
+    expect(await trust()).toBe(6)
+    await setStatus(ApprovalStatus.PENDING)
+    expect(await trust()).toBe(0)
+
+    expect(await decisions()).toEqual([
+      NotificationEventType.LISTING_REJECTED,
+      NotificationEventType.LISTING_APPROVED,
+    ])
+  })
+
+  it('cannot become approved while its author is banned', async () => {
+    const { author, moderator, report, setStatus, trust, decisions } = await setup()
+    await setStatus(ApprovalStatus.REJECTED)
+    await db.userBan.create({
+      data: { userId: author.id, bannedById: moderator.id, reason: 'Spam' },
+    })
+
+    await expect(setStatus(ApprovalStatus.APPROVED)).rejects.toThrow(/banned/)
+
+    expect((await reportType.read(report.id)).status).toBe(ApprovalStatus.REJECTED)
+    expect(await trust()).toBe(-8)
+    expect(await decisions()).toEqual([NotificationEventType.LISTING_REJECTED])
+  })
+
+  it('stays as it was, with the trust, when the rest of the edit is refused', async () => {
+    const { moderator, report, trust, decisions } = await setup()
+
+    await expect(
+      reportType.edit(report.id, moderator, {
+        status: ApprovalStatus.REJECTED,
+        customFieldValues: [{ customFieldDefinitionId: nextId(), value: true }],
+      }),
+    ).rejects.toThrow('Invalid custom field definition ID')
+
+    expect(await reportType.read(report.id)).toMatchObject({ status: ApprovalStatus.APPROVED })
+    expect(await trust()).toBe(0)
+    expect(await decisions()).toEqual([])
+  })
+
+  it('needs the permission to approve reports, whatever the role', async () => {
+    const { report } = await setup()
+    const admin = await createUser('admin', Role.SUPER_ADMIN)
+
+    await expect(
+      reportType.edit(report.id, admin, { status: ApprovalStatus.REJECTED, permissions: [] }),
+    ).rejects.toThrow(/permission/i)
+
+    expect(await reportType.read(report.id)).toMatchObject({ status: ApprovalStatus.APPROVED })
   })
 })
 
