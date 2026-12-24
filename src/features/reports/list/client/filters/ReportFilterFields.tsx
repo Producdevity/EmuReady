@@ -41,7 +41,6 @@ export function ReportFilterFields(props: Props) {
         value={props.systemIds}
         onChange={props.onSystemChange}
         options={systemOptions(props.systems)}
-        color="blue"
         placeholder="All systems"
         maxDisplayed={1}
       />
@@ -54,7 +53,6 @@ export function ReportFilterFields(props: Props) {
         value={props.emulatorIds}
         onChange={props.onEmulatorChange}
         options={emulatorOptions(props.emulators)}
-        color="orange"
         placeholder="All emulators"
         maxDisplayed={1}
       />
@@ -65,7 +63,6 @@ export function ReportFilterFields(props: Props) {
         value={props.performanceIds.map(String)}
         onChange={props.onPerformanceChange}
         options={performanceOptions(props.performanceScales)}
-        color="red"
         placeholder="All performance levels"
         maxDisplayed={1}
       />
