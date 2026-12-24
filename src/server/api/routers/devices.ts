@@ -35,7 +35,7 @@ export const devicesRouter = createTRPCRouter({
     .output(DevicesOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
-      return repository.list(input)
+      return repository.list(input, ctx.session?.user?.showNsfw)
     }),
 
   options: publicProcedure
@@ -51,7 +51,7 @@ export const devicesRouter = createTRPCRouter({
     .output(DeviceWithCountsOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
-      const device = await repository.byIdWithCounts(input.id)
+      const device = await repository.byIdWithCounts(input.id, ctx.session?.user?.showNsfw)
       return device ?? ResourceError.device.notFound()
     }),
 

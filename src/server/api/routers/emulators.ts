@@ -44,13 +44,20 @@ export const emulatorsRouter = createTRPCRouter({
   get: publicProcedure
     .input(GetEmulatorsSchema)
     .output(EmulatorsOutputSchema)
-    .query(({ ctx, input }) => new EmulatorsRepository(ctx.prisma).list(input)),
+    .query(({ ctx, input }) =>
+      new EmulatorsRepository(ctx.prisma).list({
+        ...input,
+        showNsfw: ctx.session?.user?.showNsfw,
+      }),
+    ),
 
   byId: publicProcedure
     .input(GetEmulatorByIdSchema)
     .output(EmulatorOutputSchema)
     .query(async ({ ctx, input }) => {
-      const emulator = await new EmulatorsRepository(ctx.prisma).byId(input.id)
+      const emulator = await new EmulatorsRepository(ctx.prisma).byId(input.id, {
+        showNsfw: ctx.session?.user?.showNsfw,
+      })
 
       return emulator ?? ResourceError.emulator.notFound()
     }),
@@ -68,6 +75,7 @@ export const emulatorsRouter = createTRPCRouter({
         page: input.page,
         sortField: input.sortDirection ? input.sortField : undefined,
         sortDirection: input.sortDirection,
+        showNsfw: ctx.session.user.showNsfw,
         verifiedDeveloperId:
           ctx.session.user.role === Role.DEVELOPER ? ctx.session.user.id : undefined,
       })

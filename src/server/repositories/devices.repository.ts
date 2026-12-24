@@ -1,9 +1,11 @@
 import { startOfMonth, subDays } from 'date-fns'
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS, HOME_PAGE_LIMITS } from '@/data/constants'
+import { publicHandheldReportsWhere } from '@/features/reports/server/report-list-where'
 import { ResourceError } from '@/lib/errors'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
+import { idsByReportCount, inIdOrder } from '@/server/utils/report-count-order'
 import { Prisma, ApprovalStatus } from '@orm/client'
 import { getTrendingDevices } from '@orm/sql'
 import { BaseRepository } from './base.repository'
@@ -40,6 +42,13 @@ const SOC_SELECTION = {
   },
 } satisfies Prisma.DeviceInclude['soc']
 
+function withPublicReportCount(showNsfw?: boolean) {
+  return {
+    ...DevicesRepository.includes.default,
+    _count: { select: { listings: { where: publicHandheldReportsWhere(showNsfw) } } },
+  } satisfies Prisma.DeviceInclude
+}
+
 export class DevicesRepository extends BaseRepository {
   static readonly includes = {
     default: {
@@ -52,16 +61,12 @@ export class DevicesRepository extends BaseRepository {
       soc: { select: { id: true, name: true, manufacturer: true } },
     } satisfies Prisma.DeviceInclude,
 
-    withCounts: {
-      brand: BRAND_SELECTION,
-      soc: SOC_SELECTION,
-      _count: { select: { listings: { where: NOT_DELETED } } },
-    } satisfies Prisma.DeviceInclude,
-
     forMobile: {
       brand: { select: { id: true, name: true } },
       soc: { select: { id: true, name: true, manufacturer: true } },
-      _count: { select: { listings: { where: NOT_DELETED } } },
+      _count: {
+        select: { listings: { where: { status: ApprovalStatus.APPROVED, ...NOT_DELETED } } },
+      },
     } satisfies Prisma.DeviceInclude,
   } as const
 
@@ -197,35 +202,63 @@ export class DevicesRepository extends BaseRepository {
         return [{ modelName: direction }]
       case 'soc':
         return [{ soc: { name: direction } }, { brand: { name: this.sortOrder } }]
-      case 'listings':
-        return [{ listings: { _count: direction } }, { brand: { name: this.sortOrder } }]
       case 'brand':
       default:
         return [{ brand: { name: direction } }, { modelName: this.sortOrder }]
     }
   }
 
-  async list(input: GetDevicesInput): Promise<{
-    devices: Prisma.DeviceGetPayload<{ include: typeof DevicesRepository.includes.withCounts }>[]
-    pagination: PaginationResult
-  }> {
+  async list(input: GetDevicesInput, showNsfw?: boolean) {
     const pagination = resolvePagination(input)
-
     const where = this.buildWhere(input)
-    const orderBy = this.buildOrderBy(input)
+    const include = withPublicReportCount(showNsfw)
+
+    if (input.sortField === 'listings') {
+      const ids = await this.idsByReportCount(where, input.sortDirection, showNsfw)
+      const pageIds = ids.slice(pagination.skip, pagination.skip + pagination.take)
+      const devices = await this.prisma.device.findMany({ where: { id: { in: pageIds } }, include })
+      return {
+        devices: inIdOrder(devices, pageIds),
+        pagination: paginationResult(ids.length, pagination),
+      }
+    }
 
     const [total, devices] = await Promise.all([
       this.prisma.device.count({ where }),
       this.prisma.device.findMany({
         where,
-        include: DevicesRepository.includes.withCounts,
-        orderBy,
+        include,
+        orderBy: this.buildOrderBy(input),
         skip: pagination.skip,
         take: pagination.take,
       }),
     ])
 
     return { devices, pagination: paginationResult(total, pagination) }
+  }
+
+  private async idsByReportCount(
+    where: Prisma.DeviceWhereInput,
+    direction: Prisma.SortOrder | null | undefined,
+    showNsfw?: boolean,
+  ) {
+    const [devices, reports] = await Promise.all([
+      this.prisma.device.findMany({
+        where,
+        select: { id: true },
+        orderBy: [{ brand: { name: this.sortOrder } }, { modelName: this.sortOrder }],
+      }),
+      this.prisma.listing.groupBy({
+        by: ['deviceId'],
+        where: publicHandheldReportsWhere(showNsfw),
+        _count: { _all: true },
+      }),
+    ])
+    const counts = new Map(reports.map((group) => [group.deviceId, group._count._all]))
+    return idsByReportCount(
+      devices.map(({ id }) => ({ id, count: counts.get(id) ?? 0 })),
+      direction ?? this.sortOrder,
+    )
   }
 
   async options(input: GetDeviceOptionsInput): Promise<{
@@ -255,12 +288,10 @@ export class DevicesRepository extends BaseRepository {
     return device ? device.id : false
   }
 
-  async byIdWithCounts(id: string): Promise<Prisma.DeviceGetPayload<{
-    include: typeof DevicesRepository.includes.withCounts
-  }> | null> {
+  async byIdWithCounts(id: string, showNsfw?: boolean) {
     return this.prisma.device.findUnique({
       where: { id },
-      include: DevicesRepository.includes.withCounts,
+      include: withPublicReportCount(showNsfw),
     })
   }
 
