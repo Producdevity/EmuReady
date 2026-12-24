@@ -1,0 +1,35 @@
+name: Postgres image
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 1 * *"
+
+permissions:
+  packages: write
+
+concurrency:
+  group: postgres-image
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SOURCE: public.ecr.aws/docker/library/postgres:15
+      COPY: ghcr.io/producdevity/emuready-postgres:15
+      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Copy the official image for CI
+        run: |
+          trap 'docker logout ghcr.io >/dev/null 2>&1' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for attempt in 1 2 3 4 5; do
+            docker buildx imagetools create \
+              --annotation "index:org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --tag "$COPY" "$SOURCE" && break
+            test "$attempt" -lt 5
+            sleep $((attempt * 30))
+          done
+          docker pull --quiet "$COPY"
+          docker run --rm "$COPY" postgres --version | tee -a "$GITHUB_STEP_SUMMARY"
