@@ -128,8 +128,8 @@ const inlineProcedureSchema: Selector = {
   message: "Move the schema to the feature's shared/*.schemas.ts (or src/schemas) and import it.",
 }
 
-const rawTrpcError: Selector = {
-  selector: "NewExpression[callee.name='TRPCError']",
+const rawAppError: Selector = {
+  selector: 'NewExpression[callee.name=/^(TRPCError|DomainError)$/]',
   message: 'Throw AppError or ResourceError from @/lib/errors.',
 }
 
@@ -245,7 +245,7 @@ const legacyRepositoryBase: Selector = {
 const sourceRules = [
   zAny,
   inlineProcedureSchema,
-  rawTrpcError,
+  rawAppError,
   topLevelArrowFunction,
   wholeUserRelation,
 ]
@@ -431,8 +431,31 @@ export default defineConfig({
       rules: restrictSyntax([...sourceRules, ...routerPrismaAccess, routerInlineService]),
     },
     {
-      files: ['src/lib/errors.ts'],
-      rules: restrictSyntax(sourceRules.filter((rule) => rule !== rawTrpcError)),
+      files: ['src/lib/errors.ts', 'src/server/api/trpc-errors.ts'],
+      rules: restrictSyntax(sourceRules.filter((rule) => rule !== rawAppError)),
+    },
+    {
+      files: [
+        'src/lib/**/*.{ts,tsx}',
+        'src/features/**/server/**/*.ts',
+        'src/server/repositories/**/*.ts',
+        'src/server/services/**/*.ts',
+      ],
+      excludeFiles: ['**/*.router.ts', ...testFiles],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: [
+              {
+                group: ['@trpc/server', '@trpc/server/*'],
+                message:
+                  'Only routers and src/server/api use tRPC. Throw AppError or ResourceError.',
+              },
+            ],
+          },
+        ],
+      },
     },
     {
       files: ['src/**/persistence/**/*.ts'],

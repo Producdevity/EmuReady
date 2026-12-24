@@ -129,7 +129,7 @@ describe('permission writes', () => {
     })
     await expect(
       permissions.create(actor.id, { key, label: 'Again', category: PermissionCategory.CONTENT }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
     const updated = await permissions.update(actor.id, { id: created.id, label: 'Renamed' })
     const deleted = await permissions.delete(actor.id, created.id)
 
@@ -167,7 +167,7 @@ describe('permission writes', () => {
 
     expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1)
     expect(outcomes.find((outcome) => outcome.status === 'rejected')).toMatchObject({
-      reason: { code: 'CONFLICT' },
+      reason: { kind: 'CONFLICT' },
     })
   })
 
@@ -374,7 +374,7 @@ describe('role assignments', () => {
         update: {},
       })
       const service = createPermissionService(tx)
-      const forbidden = { code: 'FORBIDDEN' }
+      const forbidden = { kind: 'FORBIDDEN' }
 
       await expect(service.removeFromRole(actor.id, assignment)).rejects.toMatchObject(forbidden)
       await expect(

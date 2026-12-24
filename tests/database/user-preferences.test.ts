@@ -63,7 +63,7 @@ describe('reading preferences', () => {
   })
 
   it('reports a missing user', async () => {
-    await expect(repository.get(crypto.randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(repository.get(crypto.randomUUID())).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 })
 
@@ -128,7 +128,7 @@ describe('updating preferences', () => {
 
   it('reports a missing user', async () => {
     await expect(repository.update(crypto.randomUUID(), { showNsfw: true })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
   })
 })
@@ -143,7 +143,7 @@ describe('device preferences', () => {
     expect(added.device.id).toBe(device.id)
     expect(added.device.brand.id).toBe(device.brandId)
     await expect(repository.addDevice(user.id, device.id)).rejects.toMatchObject({
-      code: 'CONFLICT',
+      kind: 'CONFLICT',
     })
     expect(await db.userDevicePreference.count({ where: { userId: user.id } })).toBe(1)
   })
@@ -153,11 +153,11 @@ describe('device preferences', () => {
     const device = await createDevice()
 
     await expect(repository.addDevice(crypto.randomUUID(), device.id)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
       message: 'User not found',
     })
     await expect(repository.addDevice(user.id, crypto.randomUUID())).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
       message: 'Device not found',
     })
   })
@@ -175,10 +175,10 @@ describe('device preferences', () => {
     const remaining = await db.userDevicePreference.findMany({ where: { userId: user.id } })
     expect(remaining.map((entry) => entry.deviceId)).toEqual([kept.id])
     await expect(repository.removeDevice(user.id, never.id)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
     await expect(repository.removeDevice(crypto.randomUUID(), kept.id)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
       message: 'User not found',
     })
   })
@@ -225,9 +225,9 @@ describe('device preferences', () => {
 
     await expect(
       repository.bulkUpdateDevices(user.id, [device.id, crypto.randomUUID()]),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'Device not found' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND', message: 'Device not found' })
     await expect(repository.bulkUpdateDevices(crypto.randomUUID(), [])).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
       message: 'User not found',
     })
 
@@ -269,9 +269,9 @@ describe('SoC preferences', () => {
 
     await expect(
       repository.bulkUpdateSocs(user.id, [soc.id, crypto.randomUUID()]),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'SoC not found' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND', message: 'SoC not found' })
     await expect(repository.bulkUpdateSocs(crypto.randomUUID(), [])).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
       message: 'User not found',
     })
 

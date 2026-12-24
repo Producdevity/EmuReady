@@ -16,7 +16,7 @@ describe('ReportApprovalRepository.transaction', () => {
 
     await new ReportApprovalRepository(prisma).transaction(async (boundRepository) => {
       await expect(async () => boundRepository.transaction(nestedOperation)).rejects.toMatchObject({
-        code: 'INTERNAL_SERVER_ERROR',
+        kind: 'INTERNAL_SERVER_ERROR',
       })
     })
 

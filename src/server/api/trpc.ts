@@ -10,6 +10,7 @@ import { SessionUsersRepository } from '@/server/repositories/session-users.repo
 import { type Nullable } from '@/types/utils'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm/client'
+import { throwDomainErrorAsTRPCError, withTRPCErrors } from './trpc-errors'
 
 type User = {
   id: string
@@ -101,15 +102,14 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
 }
 
 export async function createAppRouterTRPCContext(opts?: FetchCreateContextFnOptions) {
-  const { userId } = await auth()
+  return withTRPCErrors(async () => {
+    const { userId } = await auth()
+    const session = userId ? await createSessionFromClerkUserId(userId) : null
 
-  let session: Nullable<Session> = null
-
-  if (userId) session = await createSessionFromClerkUserId(userId)
-
-  return createInnerTRPCContext({
-    session,
-    headers: opts?.req.headers ?? new Headers(),
+    return createInnerTRPCContext({
+      session,
+      headers: opts?.req.headers ?? new Headers(),
+    })
   })
 }
 
@@ -131,9 +131,11 @@ const t = initTRPC.context<TRPCContext>().create({
 
 export const createTRPCRouter = t.router
 
-export const publicProcedure = t.procedure
+export const publicProcedure = t.procedure.use(async ({ next }) =>
+  throwDomainErrorAsTRPCError(await next()),
+)
 
-export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
+export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) return AppError.unauthorized()
 
   return next({
@@ -141,7 +143,7 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   })
 })
 
-export const moderatorProcedure = t.procedure.use(({ ctx, next }) => {
+export const moderatorProcedure = publicProcedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
   if (!roleIncludesRole(ctx.session.user.role, Role.MODERATOR)) {
@@ -151,7 +153,7 @@ export const moderatorProcedure = t.procedure.use(({ ctx, next }) => {
   return next({ ctx: { session: { ...ctx.session, user: ctx.session.user } } })
 })
 
-export const developerProcedure = t.procedure.use(({ ctx, next }) => {
+export const developerProcedure = publicProcedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
   if (!roleIncludesRole(ctx.session.user.role, Role.DEVELOPER)) {
@@ -161,7 +163,7 @@ export const developerProcedure = t.procedure.use(({ ctx, next }) => {
   return next({ ctx: { session: { ...ctx.session, user: ctx.session.user } } })
 })
 
-export const adminProcedure = t.procedure.use(({ ctx, next }) => {
+export const adminProcedure = publicProcedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) AppError.unauthorized()
 
   if (!roleIncludesRole(ctx.session.user.role, Role.ADMIN)) {
@@ -171,7 +173,7 @@ export const adminProcedure = t.procedure.use(({ ctx, next }) => {
   return next({ ctx: { session: { ...ctx.session, user: ctx.session.user } } })
 })
 
-export const superAdminProcedure = t.procedure.use(({ ctx, next }) => {
+export const superAdminProcedure = publicProcedure.use(({ ctx, next }) => {
   if (!ctx.session?.user) return AppError.unauthorized()
 
   if (!roleIncludesRole(ctx.session.user.role, Role.SUPER_ADMIN)) {

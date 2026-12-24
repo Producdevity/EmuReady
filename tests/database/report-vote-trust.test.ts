@@ -183,7 +183,7 @@ describe.each(kinds)('$kind report vote trust', (report) => {
     const { voter, author, vote } = await reportVote()
     await report.setStatus(author.id, ApprovalStatus.REJECTED)
 
-    await expect(vote(true)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(vote(true)).rejects.toMatchObject({ kind: 'NOT_FOUND' })
 
     expect(await trustOf(voter.id)).toBe(0)
     expect(await trustOf(author.id)).toBe(0)

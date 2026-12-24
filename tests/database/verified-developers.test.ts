@@ -123,14 +123,14 @@ describe('VerifiedDeveloperService', () => {
   it('verifies developers once per emulator and refuses members', async () => {
     await expect(
       service.verify({ userId: member.id, emulatorId: verified.emulator.id, verifierId: admin.id }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
     await expect(
       service.verify({
         userId: developer.id,
         emulatorId: verified.emulator.id,
         verifierId: admin.id,
       }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
 
     const created = await service.verify({
       userId: otherDeveloper.id,
@@ -149,7 +149,7 @@ describe('VerifiedDeveloperService', () => {
 
     await expect(
       service.update({ id: created.id, emulatorId: verified.emulator.id }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
     const updated = await service.update({
       id: created.id,
       emulatorId: unverified.emulator.id,

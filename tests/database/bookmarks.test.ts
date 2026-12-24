@@ -137,10 +137,10 @@ describe.each(kinds)('saved $kind list', (kind) => {
     const reader = await fixtures.createUser()
 
     await expect(repository.bookmark(kind.reportType, reader.id, pending.id)).rejects.toMatchObject(
-      { code: 'BAD_REQUEST' },
+      { kind: 'BAD_REQUEST' },
     )
     await expect(repository.bookmark(kind.reportType, reader.id, reader.id)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
   })
 

@@ -1,21 +1,22 @@
-import { TRPCError } from '@trpc/server'
+import { type TRPCError } from '@trpc/server'
 import superjson from 'superjson'
 import { describe, expect, it } from 'vitest'
 import {
   HUMAN_VERIFICATION_ACTION,
   HUMAN_VERIFICATION_ERROR_CODES,
 } from '@/features/human-verification/shared/constants'
-import { APP_ERROR_CODES, AppError, ResourceError } from '@/lib/errors'
+import { APP_ERROR_CODES, AppError, DomainError, ResourceError } from '@/lib/errors'
+import { toTRPCError } from '@/server/api/trpc-errors'
 import { getSerializableAppError } from './app-error-cause'
 
 function captureTrpcError(throwing: () => void): TRPCError {
   try {
     throwing()
   } catch (error) {
-    if (error instanceof TRPCError) return error
+    if (error instanceof DomainError) return toTRPCError(error)
     throw error
   }
-  throw new Error('Expected the callback to throw a TRPCError')
+  throw new Error('Expected the callback to throw a DomainError')
 }
 
 function roundTripAppError(error: TRPCError): unknown {

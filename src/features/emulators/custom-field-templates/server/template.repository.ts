@@ -1,11 +1,10 @@
-import { TRPCError } from '@trpc/server'
 import { type z } from 'zod'
 import {
   type CreateCustomFieldTemplateSchema,
   type UpdateCustomFieldTemplateSchema,
   type TemplateFieldSchema,
 } from '@/features/emulators/custom-field-templates/shared/template.schemas'
-import { AppError, ResourceError } from '@/lib/errors'
+import { AppError, DomainError, ResourceError } from '@/lib/errors'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
@@ -147,7 +146,7 @@ export class CustomFieldTemplateRepository extends PrismaWriteRepository<WriteCo
   }
 
   protected translateWriteError(error: unknown, context: WriteContext): never {
-    if (error instanceof TRPCError) throw error
+    if (error instanceof DomainError) throw error
     if (isPrismaError(error, PRISMA_ERROR_CODES.TRANSACTION_FAILED)) {
       if (this.transactionClient !== null) throw error
       return AppError.conflict('Template data changed. Retry the operation.')
