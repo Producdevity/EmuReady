@@ -72,23 +72,24 @@ Test data shared by a feature's unit tests goes in that feature's `tests/fixture
 `pnpm test:db` needs a local Postgres database named `emuready_test`; the setup refuses any
 other. Browser tests are described in [docs/E2E_TESTING_SETUP.md](docs/E2E_TESTING_SETUP.md).
 
-The pre-push hook runs lint, types and the unused code check (`pnpm knip`), plus the unit tests
-your commits affect (the whole suite when a shared file such as `package.json` or the test setup
-changed). `pnpm types` generates the Prisma client and TypedSQL, which needs a `DATABASE_URL`.
-CI runs the same checks, all unit, database and browser tests, a mobile API docs check and a
-production build.
+The pre-push hook runs lint, types and the unit tests your commits affect (the whole suite when a
+shared file such as `package.json` or the test setup changed). `pnpm types` generates the Prisma client and TypedSQL, which needs a `DATABASE_URL`.
+CI runs the same checks, the unused code check (`pnpm knip`), all unit, database and browser
+tests, a mobile API docs check and a production build.
 
 ## Code style
 
-Lint (`oxlint.config.ts`) enforces most rules. Fix what it reports; comments that switch a
-check off are themselves a lint error. Lint can't check these:
+Fix what lint (`oxlint.config.ts`) reports; comments that switch a check off are themselves a
+lint error. Conventions lint doesn't check:
 
 - No casts that hide a type problem.
 - Use enum values from `@orm`, not string literals.
-- One component per file, with its props type named `Props`.
+- Use function declarations for top-level functions.
+- One component per file, with its props type named `Props`. Take `props: Props` and read
+  `props.foo`.
 - File names: components in `PascalCase.tsx`, hooks in `useThing.ts`, feature-module files as
   `<name>.<role>.ts` (`bookmark.repository.ts`, `bookmarks.router.ts`). Prisma selects and
-  filters go in `server/persistence/<topic>.prisma.ts`; lint checks that one.
+  filters go in `server/persistence/<topic>.prisma.ts`.
 - User-facing text says "Compatibility Report", "Handheld Report" or "PC Report", never
   "listing".
 
@@ -99,8 +100,7 @@ constraint such as an API's behaviour or a platform limit, a business rule, or t
 deliberate choice looks wrong at first sight. Don't describe what the code does.
 
 If a comment would explain a workaround or an odd name in our own code, fix the code instead.
-If that has to wait, open an issue and write `TODO(#123): ...`; lint rejects a TODO without an
-issue.
+If that has to wait, open an issue and write `TODO(#123): ...`.
 
 ## Documentation
 
