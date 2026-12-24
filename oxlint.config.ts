@@ -328,6 +328,7 @@ export default defineConfig({
     'emuready/no-disable-directives': 'error',
     'emuready/no-parent-imports': 'error',
     'emuready/todo-needs-issue': 'error',
+    'react/no-multi-comp': 'error',
     'prefer-template': 'error',
     'no-unused-vars': [
       'error',
@@ -465,6 +466,11 @@ export default defineConfig({
       files: ['src/app/admin/**/{page,layout,template,default}.tsx', 'src/app/admin/**/route.ts'],
       rules: { 'emuready/require-admin-auth': 'error' },
     },
+    // require-admin-auth keeps the sign-in check in the route file, next to its Suspense wrapper.
+    {
+      files: ['src/app/admin/**/{page,layout}.tsx'],
+      rules: { 'react/no-multi-comp': 'off' },
+    },
     {
       files: ['src/lib/analytics/**', 'src/components/GoogleTag.tsx'],
       rules: restrictBrowserGlobals({ analytics: false }),
@@ -485,6 +491,7 @@ export default defineConfig({
         ...restrictSyntax([zAny, topLevelArrowFunction]),
         ...restrictBrowserGlobals({ analytics: false }),
         'nextjs/no-img-element': 'off',
+        'react/no-multi-comp': 'off',
         'typescript/no-non-null-assertion': 'off',
         'typescript/no-unsafe-type-assertion': 'off',
       },

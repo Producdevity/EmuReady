@@ -2,14 +2,14 @@
 
 import { AlertCircle, Gamepad2 } from 'lucide-react'
 import { type Ref } from 'react'
-import { EmulatorIcon, GitHubIcon } from '@/components/icons'
+import { EmulatorIcon } from '@/components/icons'
 import { Autocomplete } from '@/components/ui'
 import {
   type EmulatorChoice,
   useEmulatorOptions,
 } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { type GameChoice } from '@/features/games/client/hooks/useGameOptions'
-import { env } from '@/lib/env'
+import { NoEmulators } from './NoEmulators'
 import { getSelectorFieldProps, SelectorField } from './SelectorField'
 
 interface Props {
@@ -68,23 +68,5 @@ export function EmulatorSelector(props: Props) {
         emptyMessage={<NoEmulators systemName={props.game.system.name} />}
       />
     </SelectorField>
-  )
-}
-
-function NoEmulators(props: { systemName: string }) {
-  return (
-    <p>
-      No emulators found for <strong>{props.systemName}</strong>. Try a different search, or{' '}
-      <a
-        href={env.GITHUB_REQUEST_EMULATOR_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="underline text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors"
-      >
-        <GitHubIcon className="inline w-4 h-4 mr-1" />
-        request an emulator
-      </a>
-      .
-    </p>
   )
 }

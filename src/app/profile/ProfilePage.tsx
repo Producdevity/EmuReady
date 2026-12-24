@@ -15,7 +15,6 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { Suspense } from 'react'
 import { Button, PageSkeletonLoading } from '@/components/ui'
 import { ReportHistory } from '@/features/reports/history/client/ReportHistory'
 import { trackEvent } from '@/lib/analytics'
@@ -89,7 +88,7 @@ const baseTabs = [
   },
 ]
 
-function ProfilePage() {
+export function ProfilePage() {
   const { user, isLoaded } = useUser()
   const searchParams = useSearchParams()
   const pathname = usePathname()
@@ -185,13 +184,3 @@ function ProfilePage() {
     </div>
   )
 }
-
-function ProfilePageWithSuspense() {
-  return (
-    <Suspense fallback={<PageSkeletonLoading />}>
-      <ProfilePage />
-    </Suspense>
-  )
-}
-
-export default ProfilePageWithSuspense

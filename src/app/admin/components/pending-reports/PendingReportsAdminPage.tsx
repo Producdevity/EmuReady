@@ -37,13 +37,9 @@ import {
   DisplayToggleButton,
   ImageRenderer,
   LoadingSpinner,
-  LocalizedDate,
   Pagination,
   RejectButton,
   SortableHeader,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
   useConfirmDialog,
   ViewButton,
   ViewUserButton,
@@ -66,6 +62,7 @@ import getImageUrl from '@/utils/getImageUrl'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { formatCountLabel } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
+import { SubmittedAt } from './SubmittedAt'
 import { type PendingReportsState } from './usePendingReportsState'
 
 type PendingReport = CompatibilityReportReviewSource & { id: string }
@@ -123,25 +120,6 @@ function buildColumns<TReport>(
     { key: 'submittedAt', label: 'Submitted', defaultVisible: false },
     { key: 'actions', label: 'Actions', alwaysVisible: true },
   ]
-}
-
-interface SubmittedAtProps {
-  date: Date
-}
-
-function SubmittedAt(props: SubmittedAtProps) {
-  return (
-    <Tooltip>
-      <TooltipTrigger>
-        <span className="cursor-help">
-          <LocalizedDate date={props.date} format="timeAgo" />
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>
-        <LocalizedDate date={props.date} format="dateTime" />
-      </TooltipContent>
-    </Tooltip>
-  )
 }
 
 function formatOptionalCountLabel(word: string, count: number | undefined): string {

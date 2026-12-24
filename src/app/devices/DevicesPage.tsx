@@ -3,7 +3,7 @@
 import { Search, Smartphone, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useState, useMemo, type ChangeEvent, Suspense } from 'react'
+import { useState, useMemo, type ChangeEvent } from 'react'
 import { isEmpty } from 'remeda'
 import { RetroCatalogButton } from '@/components/retrocatalog'
 import {
@@ -25,6 +25,7 @@ import DeviceViewModal from './components/DeviceViewModal'
 import type { SortDirection } from '@/types/api'
 
 type DeviceSortField = 'brand' | 'modelName' | 'soc'
+
 type DeviceData = RouterOutput['devices']['get']['devices'][number]
 
 const DEVICES_COLUMNS: ColumnDefinition[] = [
@@ -35,7 +36,7 @@ const DEVICES_COLUMNS: ColumnDefinition[] = [
   { key: 'external', label: 'External', defaultVisible: false },
 ]
 
-function DevicesPage() {
+export function DevicesPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [search, setSearch] = useState('')
@@ -309,13 +310,3 @@ function DevicesPage() {
     </div>
   )
 }
-
-function DevicesPageWrapper() {
-  return (
-    <Suspense fallback={<LoadingSpinner text="Loading devices..." />}>
-      <DevicesPage />
-    </Suspense>
-  )
-}
-
-export default DevicesPageWrapper

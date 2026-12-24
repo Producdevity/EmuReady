@@ -1,7 +1,7 @@
 'use client'
 
 import { useUser } from '@clerk/nextjs'
-import { CheckCircle, Clock, CpuIcon, GamepadIcon, XCircle } from 'lucide-react'
+import { Clock, CpuIcon, GamepadIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type ComponentProps, type MouseEvent, type ReactNode, useState } from 'react'
@@ -60,6 +60,7 @@ import { ReportFilterSidebar } from './filters/ReportFilterSidebar'
 import { reportActiveFilterItems, reportFilterBadges } from './filters/reportFilterSummary'
 import { ReportTableSkeleton } from './ReportTableSkeleton'
 import { type ReportListState } from './state/useReportListState'
+import { ViewerVote } from './ViewerVote'
 
 const KIND = {
   handheld: {
@@ -585,28 +586,4 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
 
 function isButtonTarget(event: MouseEvent) {
   return event.target instanceof Element && event.target.closest('button') !== null
-}
-
-function ViewerVote(props: { vote: boolean | null }) {
-  if (props.vote === null) return null
-  const label = props.vote ? 'You confirmed this report' : 'You marked this report as inaccurate'
-  const Icon = props.vote ? CheckCircle : XCircle
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="relative">
-          <Icon
-            aria-hidden
-            className={cn(
-              'h-4 w-4 shrink-0',
-              props.vote ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400',
-            )}
-          />
-          <span className="sr-only">{label}</span>
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  )
 }

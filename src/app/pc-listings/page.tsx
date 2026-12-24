@@ -1,6 +1,8 @@
 import { type Metadata } from 'next'
+import { Suspense } from 'react'
+import { LoadingSpinner } from '@/components/ui'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import PcListingsPage from './PcListingsPage'
+import { PcListingsPage } from './PcListingsPage'
 
 export const metadata: Metadata = generatePageMetadata(
   'PC Compatibility Reports',
@@ -9,5 +11,9 @@ export const metadata: Metadata = generatePageMetadata(
 )
 
 export default function Page() {
-  return <PcListingsPage />
+  return (
+    <Suspense fallback={<LoadingSpinner size="lg" />}>
+      <PcListingsPage />
+    </Suspense>
+  )
 }

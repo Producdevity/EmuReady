@@ -1,10 +1,9 @@
 import { type Metadata } from 'next'
-import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
+import { UserPageContent } from '@/app/users/[id]/components/UserPageContent'
 import { generatePageMetadata, USER_PROFILE_TITLE } from '@/lib/seo/metadata'
 import { getUserForSEO } from '@/server/db/seo-queries'
 import UserProfilePageSkeleton from './components/UserProfilePageSkeleton'
-import UserProfilePage from './UserProfilePage'
 
 interface Props {
   params: Promise<{ id: string }>
@@ -31,19 +30,6 @@ export default function Page(props: Props) {
   return (
     <Suspense fallback={<UserProfilePageSkeleton />}>
       <UserPageContent params={props.params} />
-    </Suspense>
-  )
-}
-
-async function UserPageContent(props: Props) {
-  const params = await props.params
-  const user = await getUserForSEO(params.id)
-
-  if (!user) notFound()
-
-  return (
-    <Suspense fallback={<UserProfilePageSkeleton />}>
-      <UserProfilePage />
     </Suspense>
   )
 }

@@ -1,0 +1,109 @@
+'use client'
+
+import { useState, type SubmitEvent } from 'react'
+import { Autocomplete, Input, Button } from '@/components/ui'
+import { PAGINATION } from '@/data/constants'
+import {
+  type CpuDetail,
+  type CreateCpuInput,
+  type UpdateCpuInput,
+} from '@/features/hardware/cpu/shared/cpu.types'
+import { api } from '@/lib/api'
+import getErrorMessage from '@/utils/getErrorMessage'
+
+interface Props {
+  onClose: () => void
+  cpuData: CpuDetail | null
+  onSuccess: () => void
+}
+
+export function CpuForm(props: Props) {
+  const createCpu = api.cpus.create.useMutation()
+  const updateCpu = api.cpus.update.useMutation()
+  const deviceBrandsQuery = api.deviceBrands.get.useQuery({
+    limit: PAGINATION.MAX_LIMIT,
+    category: 'cpu',
+  })
+
+  const [brandId, setBrandId] = useState(props.cpuData?.brand.id ?? '')
+  const [modelName, setModelName] = useState(props.cpuData?.modelName ?? '')
+  const [error, setError] = useState('')
+
+  const handleSubmit = async (ev: SubmitEvent) => {
+    ev.preventDefault()
+    setError('')
+
+    try {
+      const cpuData = {
+        brandId,
+        modelName,
+      } satisfies CreateCpuInput
+
+      if (props.cpuData) {
+        await updateCpu.mutateAsync({
+          id: props.cpuData.id,
+          ...cpuData,
+        } satisfies UpdateCpuInput)
+      } else {
+        await createCpu.mutateAsync(cpuData)
+      }
+
+      props.onSuccess()
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to save CPU.'))
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label htmlFor="brand" className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
+          Brand
+        </label>
+        <Autocomplete
+          id="brand"
+          aria-label="Brand"
+          value={brandId}
+          onChange={(value) => setBrandId(value ?? '')}
+          options={deviceBrandsQuery.data ?? []}
+          placeholder="Select a brand..."
+          searchPlaceholder="Search brands..."
+        />
+      </div>
+
+      <div>
+        <label
+          htmlFor="modelName"
+          className="block mb-2 font-medium text-gray-700 dark:text-gray-300"
+        >
+          Model Name
+        </label>
+        <Input
+          id="modelName"
+          value={modelName}
+          onChange={(ev) => setModelName(ev.target.value)}
+          required
+          className="w-full"
+          placeholder="e.g., Core i7-13700K"
+        />
+      </div>
+
+      {error && (
+        <div className="text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded">{error}</div>
+      )}
+
+      <div className="flex gap-3 justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
+        <Button type="button" variant="ghost" onClick={props.onClose}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          isLoading={createCpu.isPending || updateCpu.isPending}
+          disabled={createCpu.isPending || updateCpu.isPending}
+        >
+          {props.cpuData ? 'Save' : 'Create'}
+        </Button>
+      </div>
+    </form>
+  )
+}

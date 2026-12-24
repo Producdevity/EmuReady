@@ -1,7 +1,5 @@
 'use client'
 
-import { Suspense } from 'react'
-import { LoadingSpinner } from '@/components/ui'
 import { PAGINATION } from '@/data/constants'
 import storageKeys from '@/data/storageKeys'
 import BookmarkButton from '@/features/bookmarks/client/components/BookmarkButton'
@@ -32,7 +30,7 @@ const HARDWARE_COLUMNS: ReportListColumn<HandheldReport>[] = [
   },
 ]
 
-function ListingsPage() {
+export function ListingsPage() {
   const state = useReportListState({
     storageKey: storageKeys.pagination.listingsPageSize,
     maxLimit: PAGINATION.PUBLIC_MAX_LIMIT,
@@ -84,13 +82,5 @@ function ListingsPage() {
         />
       )}
     />
-  )
-}
-
-export default function Page() {
-  return (
-    <Suspense fallback={<LoadingSpinner size="lg" />}>
-      <ListingsPage />
-    </Suspense>
   )
 }
