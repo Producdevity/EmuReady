@@ -36,8 +36,7 @@ export const PROFILE_ACCESS_REASONS = {
   BLOCKED_BY_OWNER: 'blocked_by_owner',
 } as const
 
-export type ProfileAccessReason =
-  (typeof PROFILE_ACCESS_REASONS)[keyof typeof PROFILE_ACCESS_REASONS]
+type ProfileAccessReason = (typeof PROFILE_ACCESS_REASONS)[keyof typeof PROFILE_ACCESS_REASONS]
 
 interface AccessibleProfile {
   accessible: true
