@@ -1,8 +1,8 @@
 import { TRPCError } from '@trpc/server'
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { GET as mobileGET } from '@/app/api/mobile/trpc/[trpc]/route'
-import { GET as webGET } from '@/app/api/trpc/[trpc]/route'
+import { GET as mobileGET, POST as mobilePOST } from '@/app/api/mobile/trpc/[trpc]/route'
+import { GET as webGET, POST as webPOST } from '@/app/api/trpc/[trpc]/route'
 import { ClientUsageRecorder } from '@/features/api-access/client-usage/server/client-usage.recorder'
 import type * as NextServer from 'next/server'
 
@@ -28,6 +28,7 @@ vi.mock('@/server/api/root', async () => {
         throw mocks.error
       }),
       games: trpc.router({ get: trpc.procedure.query(() => []) }),
+      echo: trpc.procedure.input((value) => value).mutation((options) => options.input),
     }),
   }
 })
@@ -39,6 +40,7 @@ vi.mock('@/server/api/routers/mobile', async () => {
         throw mocks.error
       }),
       games: trpc.router({ get: trpc.procedure.query(() => []) }),
+      echo: trpc.procedure.input((value) => value).mutation((options) => options.input),
     }),
   }
 })
@@ -93,5 +95,40 @@ describe.each([
       `${route.endpoint}/games.get`,
     ])
     expect(record.mock.calls[0][0].get('user-agent')).toBe('GameNative/1.4.2')
+  })
+})
+
+describe.each([
+  { name: 'web', get: webGET, post: webPOST, endpoint: '/api/trpc' },
+  { name: 'mobile', get: mobileGET, post: mobilePOST, endpoint: '/api/mobile/trpc' },
+])('$name tRPC route requests', (route) => {
+  const url = (path: string) => `https://example.test${route.endpoint}/${path}`
+
+  it.each(['games.get,games.get', 'games.get%2Cgames.get'])(
+    'answers the batch %s',
+    async (path) => {
+      const response = await route.get(new NextRequest(url(`${path}?batch=1`)))
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual([{ result: { data: [] } }, { result: { data: [] } }])
+    },
+  )
+
+  it('refuses a path it cannot decode', async () => {
+    const response = await route.get(new NextRequest(url('games%E0%A4%A')))
+
+    expect(response.status).toBe(400)
+  })
+
+  it('hands the body to a mutation', async () => {
+    const response = await route.post(
+      new NextRequest(url('echo'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title: 'Pokémon' }),
+      }),
+    )
+
+    expect(await response.json()).toEqual({ result: { data: { title: 'Pokémon' } } })
   })
 })
