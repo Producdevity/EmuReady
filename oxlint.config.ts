@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { builtinModules } from 'node:module'
 import { defineConfig, type DummyRuleMap } from 'oxlint'
 
 type Selector = { selector: string; message: string }
@@ -250,11 +251,16 @@ const legacyRepositoryBase: Selector = {
 
 const reportWordingMessage =
   'Say "Compatibility Report", "Handheld Report" or "PC Report" in text, not "listing".'
-const sentenceWithListing = String.raw`/^(?=[^]*\s)[^]*\blistings?\b(?!\.)/i`
+const sentenceWithListing = String.raw`/^(?=[^]*\s)[^]*\blistings?\b(?!\.\w)/i`
 const reportWording: Selector[] = [
   { selector: String.raw`JSXText[value=/\blistings?\b/i]`, message: reportWordingMessage },
   {
-    selector: 'JSXAttribute > Literal[value=/^Listings?$/]',
+    selector:
+      'JSXAttribute[name.name=/^(alt|aria-label|description|label|placeholder|title)$/] Literal[value=/^listings?$/i]',
+    message: reportWordingMessage,
+  },
+  {
+    selector: `${jsxContent} > Literal[value=/^listings?$/i]`,
     message: reportWordingMessage,
   },
   { selector: `Literal[value=${sentenceWithListing}]`, message: reportWordingMessage },
@@ -311,20 +317,19 @@ function restrictBrowserGlobals(options: { analytics: boolean }): DummyRuleMap {
 }
 
 const serverOnlyImports = [
-  'node:*',
+  ...builtinModules,
   'server-only',
   'jsdom',
   'next/cache',
   'next/headers',
   'next/server',
-  '@aws-sdk/*',
   '@clerk/backend',
   '@clerk/nextjs/server',
   '@orm/client',
-  '@prisma/*',
   '@trpc/server',
-  '@trpc/server/*',
 ]
+const serverOnlyImportGroups = ['node:*', '@aws-sdk/*', '@prisma/*', '@trpc/server/*']
+const serverOnlyMessage = 'This code also runs in the browser. Import server libraries in server/.'
 
 const testFiles = ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', 'tests/**/*.{ts,tsx}']
 
@@ -506,12 +511,8 @@ export default defineConfig({
         'no-restricted-imports': [
           'error',
           {
-            patterns: [
-              {
-                group: serverOnlyImports,
-                message: 'This code also runs in the browser. Import server libraries in server/.',
-              },
-            ],
+            paths: serverOnlyImports.map((name) => ({ name, message: serverOnlyMessage })),
+            patterns: [{ group: serverOnlyImportGroups, message: serverOnlyMessage }],
           },
         ],
       },
