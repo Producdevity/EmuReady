@@ -166,7 +166,6 @@ export function GameSearchForm(props: GameSearchFormProps) {
                 type="submit"
                 icon={Search}
                 size="lg"
-                rounded
                 disabled={!searchQuery.trim() || searchQuery.trim().length < 2 || props.isSearching}
                 isLoading={props.isSearching}
                 className="px-6 w-full sm:w-auto"

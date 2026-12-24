@@ -1,38 +1,39 @@
 import './globals.css'
 import { type Metadata, type Viewport } from 'next'
-import { Inter } from 'next/font/google'
 import { Suspense, type PropsWithChildren } from 'react'
-import { Toaster } from 'sonner'
 import AnalyticsUserTracker from '@/components/AnalyticsUserTracker'
 import ConsentSync from '@/components/ConsentSync'
 import CookieConsent from '@/components/CookieConsent'
 import Footer from '@/components/footer/Footer'
 import GoogleTag from '@/components/GoogleTag'
-import Navbar from '@/components/navbar/Navbar'
+import { Header } from '@/components/header/Header'
 import PageViewTracker from '@/components/PageViewTracker'
 import Providers from '@/components/Providers'
 import KofiWidget from '@/components/ui/KofiWidget'
+import { Toaster } from '@/components/ui/Toaster'
 import { env } from '@/lib/env'
 import { defaultMetadata } from '@/lib/seo/metadata'
-import { cn } from '@/lib/utils'
 import { ClerkBoundary } from './ClerkBoundary'
+import { hostGrotesk } from './fonts'
 import Main from './Main'
 import ServiceWorkerRegistrar from './ServiceWorkerRegistrar'
-
-const inter = Inter({ subsets: ['latin'] })
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#e9edf3' },
+    { media: '(prefers-color-scheme: dark)', color: '#1b1f27' },
+  ],
 }
 
 export const metadata: Metadata = defaultMetadata
 
 export default function RootLayout(props: PropsWithChildren) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={cn(inter.className, 'min-h-screen bg-background font-sans antialiased')}>
+    <html lang="en" className={hostGrotesk.variable} suppressHydrationWarning>
+      <body className="flex min-h-dvh flex-col antialiased">
         {env.ENABLE_ANALYTICS && env.GA_ID && (
           <>
             <GoogleTag />
@@ -45,15 +46,11 @@ export default function RootLayout(props: PropsWithChildren) {
         <ServiceWorkerRegistrar enabled={env.ENABLE_SW} />
         <ClerkBoundary>
           <Providers>
-            <Toaster richColors closeButton toastOptions={{ className: 'pointer-events-auto' }} />
+            <Toaster />
             <CookieConsent promptForChoice={env.ENABLE_ANALYTICS && !env.DISABLE_COOKIE_BANNER} />
-            <div className="flex flex-col min-h-screen bg-background text-foreground">
-              <Suspense fallback={null}>
-                <Navbar />
-              </Suspense>
-              <Main>{props.children}</Main>
-              <Footer />
-            </div>
+            <Header />
+            <Main>{props.children}</Main>
+            <Footer />
             {env.ENABLE_ANALYTICS && env.GA_ID && (
               <Suspense fallback={null}>
                 <AnalyticsUserTracker />

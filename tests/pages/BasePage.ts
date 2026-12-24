@@ -13,16 +13,16 @@ export abstract class BasePage {
     return this.page.getByRole('link', { name: /emuready/i }).first()
   }
 
-  get homeLink() {
-    return this.page.getByRole('link', { name: /^home$/i }).first()
+  get navigation() {
+    return this.page.getByRole('navigation', { name: 'Main' })
   }
 
   get handheldLink() {
-    return this.page.getByRole('link', { name: /handheld/i }).first()
+    return this.navigation.getByRole('link', { name: 'Handheld Reports' })
   }
 
   get pcLink() {
-    return this.page.getByRole('link', { name: /^pc$/i }).first()
+    return this.navigation.getByRole('link', { name: 'PC Reports' })
   }
 
   get signInButton() {
@@ -34,14 +34,11 @@ export abstract class BasePage {
   }
 
   get mobileMenuButton() {
-    return this.page.getByRole('button', { name: /open main menu/i })
+    return this.page.getByRole('button', { name: 'Open menu' })
   }
 
   get mobileMenu() {
-    return this.page
-      .locator('.md\\:hidden')
-      .filter({ has: this.page.locator('a[href="/"]') })
-      .last()
+    return this.page.getByRole('dialog', { name: 'Menu' })
   }
 
   async navigateToHome() {
@@ -70,8 +67,11 @@ export abstract class BasePage {
   }
 
   async openMobileMenu() {
-    await this.mobileMenuButton.click()
-    await expect(this.mobileMenu).toBeVisible()
+    // The button does nothing until the page has hydrated.
+    await expect(async () => {
+      if (!(await this.mobileMenu.isVisible())) await this.mobileMenuButton.click({ timeout: 1000 })
+      await expect(this.mobileMenu).toBeVisible({ timeout: 1000 })
+    }).toPass()
   }
 
   async waitForPageLoad() {

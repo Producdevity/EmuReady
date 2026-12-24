@@ -1,15 +1,14 @@
 'use client'
 
-import { Bell, Check, Trash2, Loader2 } from 'lucide-react'
-import { LocalizedDate } from '@/components/ui'
-import { cn } from '@/lib/utils'
-import type { RouterOutput } from '@/types/trpc'
+import { Check, Trash2 } from 'lucide-react'
+import { Badge, Button, LoadingSpinner, LocalizedDate } from '@/components/ui'
+import { type RouterOutput } from '@/types/trpc'
 
 type Notification = RouterOutput['notifications']['get']['notifications'][number]
 
 interface Props {
   notifications: Notification[]
-  isLoading: boolean
+  isBusy: boolean
   isPending: boolean
   error: { message: string } | null
   onNotificationClick: (notification: Notification) => void
@@ -18,95 +17,76 @@ interface Props {
 }
 
 function NotificationList(props: Props) {
-  if (props.isPending) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-      </div>
-    )
-  }
+  if (props.isPending) return <LoadingSpinner />
 
   if (props.error) {
     return (
-      <div className="p-4 text-center text-red-600 dark:text-red-400">
+      <p role="alert" className="px-5 pb-6 text-danger">
         Failed to load notifications: {props.error.message}
-      </div>
+      </p>
     )
   }
 
   if (props.notifications.length === 0) {
     return (
-      <div
-        className="p-8 text-center text-gray-500 dark:text-gray-400"
-        data-testid="notification-empty-state"
-      >
-        <Bell className="w-12 h-12 mx-auto mb-3 opacity-30" />
-        <p>No notifications yet</p>
-      </div>
+      <p data-testid="notification-empty-state" className="px-5 pb-6 text-soft">
+        No notifications yet
+      </p>
     )
   }
 
   return (
-    <div className="divide-y divide-gray-200 dark:divide-gray-700">
+    <ul className="inset-lines min-h-0 overflow-y-auto">
       {props.notifications.map((notification) => (
-        <div
+        <li
           key={notification.id}
           data-testid="notification-item"
-          className={cn(
-            'flex items-start gap-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors',
-            !notification.isRead && 'bg-blue-50 dark:bg-blue-900/20',
-          )}
+          className="flex items-start gap-1 pr-3 hover:bg-accent/5"
         >
           <button
             type="button"
             onClick={() => props.onNotificationClick(notification)}
-            className="min-w-0 flex-1 cursor-pointer py-4 pl-4 text-left"
+            className="min-w-0 flex-1 cursor-pointer py-3.5 pl-5 text-left focus-visible:-outline-offset-3"
           >
-            <div className="flex items-center gap-2 mb-1">
-              <h4 className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                {notification.title}
-              </h4>
+            <span className="flex items-center gap-2 font-semibold">
               {!notification.isRead && (
-                <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
+                <span className="size-2 shrink-0 rounded-full bg-accent">
+                  <span className="sr-only">Unread</span>
+                </span>
               )}
-            </div>
-            <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
-              {notification.message}
-            </p>
-            <div className="flex items-center gap-2 mt-2">
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                <LocalizedDate date={notification.createdAt} format="date" />
-              </span>
-              <span className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">
-                {notification.category}
-              </span>
-            </div>
+              <span className="truncate">{notification.title}</span>
+            </span>
+            <span className="line-clamp-2 text-sm text-soft">{notification.message}</span>
+            <span className="mt-1.5 flex items-center gap-2 text-sm text-soft">
+              <LocalizedDate date={notification.createdAt} format="date" />
+              <Badge size="sm">{notification.category}</Badge>
+            </span>
           </button>
-          <div className="flex items-center gap-1 flex-shrink-0 py-4 pr-4">
-            {!notification.isRead && (
-              <button
-                type="button"
-                onClick={() => props.onMarkAsRead(notification.id)}
-                disabled={props.isLoading}
-                className="p-1 text-gray-400 hover:text-green-600 dark:hover:text-green-400 transition-colors"
-                aria-label="Mark as read"
-              >
-                <Check className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => props.onDelete(notification.id)}
-              disabled={props.isLoading}
-              className="p-1 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-              aria-label="Delete notification"
+          {!notification.isRead && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Mark as read"
+              disabled={props.isBusy}
+              onClick={() => props.onMarkAsRead(notification.id)}
+              className="mt-2"
             >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+              <Check aria-hidden />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Delete notification"
+            disabled={props.isBusy}
+            onClick={() => props.onDelete(notification.id)}
+            className="mt-2"
+          >
+            <Trash2 aria-hidden />
+          </Button>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
 

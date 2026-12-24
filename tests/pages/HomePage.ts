@@ -28,7 +28,6 @@ export class HomePage extends BasePage {
   }
 
   async verifyNavigationVisible() {
-    await this.homeLink.waitFor({ state: 'visible' })
     await this.handheldLink.waitFor({ state: 'visible' })
     await this.pcLink.waitFor({ state: 'visible' })
   }

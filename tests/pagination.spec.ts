@@ -3,8 +3,8 @@ import { GamesPage } from './pages/GamesPage'
 import { ListingsPage } from './pages/ListingsPage'
 import type { Page } from '@playwright/test'
 
-function desktopPaginationControls(page: Page) {
-  return page.locator('nav[aria-label="Pagination navigation"] > div.hidden.md\\:flex')
+function paginationControls(page: Page) {
+  return page.getByRole('navigation', { name: 'Pagination' })
 }
 
 test.describe('Pagination Tests', () => {
@@ -15,7 +15,7 @@ test.describe('Pagination Tests', () => {
     await listingsPage.goto()
     await expect(listingsPage.listingItems.first()).toBeVisible()
 
-    const pagination = desktopPaginationControls(page)
+    const pagination = paginationControls(page)
     await expect(pagination).toBeVisible()
     await expect(pagination.getByRole('button', { name: 'Go to previous page' })).toBeDisabled()
     await expect(pagination.getByRole('button', { name: 'Go to next page' })).toBeEnabled()
@@ -27,7 +27,7 @@ test.describe('Pagination Tests', () => {
     await listingsPage.goto()
     await expect(listingsPage.listingItems.first()).toBeVisible()
 
-    const pagination = desktopPaginationControls(page)
+    const pagination = paginationControls(page)
     const currentPage = pagination.locator('button[aria-current="page"]')
     const nextButton = pagination.getByRole('button', { name: 'Go to next page' })
     const prevButton = pagination.getByRole('button', { name: 'Go to previous page' })
@@ -46,14 +46,12 @@ test.describe('Pagination Tests', () => {
     await expect(listingsPage.listingItems.first()).toBeVisible()
   })
 
-  test('should show "Showing X to Y of Z results" label', async ({ page }) => {
+  test('should show which results are on the page', async ({ page }) => {
     const listingsPage = new ListingsPage(page)
     await listingsPage.goto()
     await expect(listingsPage.listingItems.first()).toBeVisible()
 
-    await expect(
-      desktopPaginationControls(page).getByText(/Showing \d+ to \d+ of \d+ results/),
-    ).toBeVisible()
+    await expect(paginationControls(page).getByText(/\d+ to \d+ of \d+ results/)).toBeVisible()
   })
 
   test('should navigate via numbered page button', async ({ page }) => {
@@ -61,7 +59,7 @@ test.describe('Pagination Tests', () => {
     await gamesPage.goto()
     await expect(gamesPage.gameItems.first()).toBeVisible()
 
-    const pagination = desktopPaginationControls(page)
+    const pagination = paginationControls(page)
     const page2Button = pagination.getByRole('button', { name: 'Go to page 2' })
     await expect(page2Button).toBeVisible()
     await page2Button.click()
@@ -74,7 +72,7 @@ test.describe('Pagination Tests', () => {
     await listingsPage.goto()
     await expect(listingsPage.listingItems.first()).toBeVisible()
 
-    const pagination = desktopPaginationControls(page)
+    const pagination = paginationControls(page)
     const lastPageButton = pagination.getByRole('button', { name: 'Go to last page' })
     await expect(lastPageButton).toBeVisible()
     await lastPageButton.click()

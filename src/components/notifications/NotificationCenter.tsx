@@ -1,29 +1,36 @@
 'use client'
 
 import { useUser } from '@clerk/nextjs'
-import { motion, AnimatePresence } from 'framer-motion'
 import { Bell, X } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useEffect, type MouseEvent } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
+import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui'
 import { CACHE_DURATIONS, POLLING_INTERVALS } from '@/data/constants'
 import { LegacyNotificationMetadataSchema } from '@/features/notifications/shared/notifications.schemas'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
-import { cn } from '@/lib/utils'
+import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import NotificationList from './NotificationList'
 
-interface Props {
-  className?: string
+type Notification = RouterOutput['notifications']['get']['notifications'][number]
+
+function getNotificationHref(notification: Notification) {
+  if (notification.actionUrl) return notification.actionUrl
+
+  const metadata = LegacyNotificationMetadataSchema.parse(notification.metadata)
+  if (metadata.listingId !== undefined) return `/listings/${metadata.listingId}`
+  if (metadata.gameId !== undefined) return `/games/${metadata.gameId}`
+  if (metadata.userId !== undefined) return `/users/${metadata.userId}`
+  return '/notifications'
 }
 
-function NotificationCenter(props: Props) {
+function NotificationCenter() {
   const { user } = useUser()
   const utils = api.useUtils()
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
 
   const notificationsQuery = api.notifications.get.useQuery(
     { limit: 10 },
@@ -42,8 +49,12 @@ function NotificationCenter(props: Props) {
     refetchIntervalInBackground: false,
   })
 
-  const markAsReadMutation = api.notifications.markAsRead.useMutation({
-    onMutate: () => setIsLoading(true),
+  const invalidateNotifications = async () => {
+    await utils.notifications.get.invalidate()
+    await utils.notifications.getUnreadCount.invalidate()
+  }
+
+  const markAsRead = api.notifications.markAsRead.useMutation({
     onSuccess: () => {
       void invalidateNotifications()
       toast.success('Notification marked as read')
@@ -51,11 +62,8 @@ function NotificationCenter(props: Props) {
     onError: (error) => {
       toast.error(`Failed to mark as read: ${getErrorMessage(error)}`)
     },
-    onSettled: () => setIsLoading(false),
   })
-
-  const markAllAsReadMutation = api.notifications.markAllAsRead.useMutation({
-    onMutate: () => setIsLoading(true),
+  const markAllAsRead = api.notifications.markAllAsRead.useMutation({
     onSuccess: () => {
       void invalidateNotifications()
       toast.success('All notifications marked as read')
@@ -63,11 +71,8 @@ function NotificationCenter(props: Props) {
     onError: (error) => {
       toast.error(`Failed to mark all as read: ${getErrorMessage(error)}`)
     },
-    onSettled: () => setIsLoading(false),
   })
-
-  const deleteMutation = api.notifications.delete.useMutation({
-    onMutate: () => setIsLoading(true),
+  const deleteNotification = api.notifications.delete.useMutation({
     onSuccess: () => {
       void invalidateNotifications()
       toast.success('Notification deleted')
@@ -75,270 +80,88 @@ function NotificationCenter(props: Props) {
     onError: (error) => {
       toast.error(`Failed to delete notification: ${getErrorMessage(error)}`)
     },
-    onSettled: () => setIsLoading(false),
   })
-
-  const invalidateNotifications = async () => {
-    await utils.notifications.get.invalidate()
-    await utils.notifications.getUnreadCount.invalidate()
-  }
-
-  const handleViewAllNotifications = () => {
-    setIsOpen(false)
-    router.push('/notifications')
-  }
-
-  const handleToggleNotifications = () => {
-    const nextIsOpen = !isOpen
-    setIsOpen(nextIsOpen)
-
-    if (nextIsOpen) {
-      void utils.notifications.getUnreadCount.invalidate()
-    }
-  }
-
-  useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isOpen) {
-        setIsOpen(false)
-      }
-    }
-
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape)
-    } else {
-      document.removeEventListener('keydown', handleEscape)
-    }
-
-    return () => {
-      document.removeEventListener('keydown', handleEscape)
-    }
-  }, [isOpen])
 
   if (!user) return null
 
-  const handleNotificationClick = (notification: (typeof notifications)[0]) => {
-    if (!notification.isRead) {
-      markAsReadMutation.mutateAsync({ notificationId: notification.id }).catch(console.error)
-    }
+  const isBusy = markAsRead.isPending || markAllAsRead.isPending || deleteNotification.isPending
+  const unreadCount = unreadCountQuery.data ?? 0
+  const notifications = notificationsQuery.data?.notifications ?? []
 
+  function handleOpenChange(nextIsOpen: boolean) {
+    setIsOpen(nextIsOpen)
+    if (nextIsOpen) void utils.notifications.getUnreadCount.invalidate()
+  }
+
+  function handleNotificationClick(notification: Notification) {
+    if (!notification.isRead) markAsRead.mutate({ notificationId: notification.id })
     setIsOpen(false)
-
-    if (notification.actionUrl) return router.push(notification.actionUrl)
-
-    const metadata = LegacyNotificationMetadataSchema.parse(notification.metadata)
-    if (metadata.listingId !== undefined) {
-      router.push(`/listings/${metadata.listingId}`)
-    } else if (metadata.gameId !== undefined) {
-      router.push(`/games/${metadata.gameId}`)
-    } else if (metadata.userId !== undefined) {
-      router.push(`/users/${metadata.userId}`)
-    } else {
-      router.push('/notifications')
-    }
+    router.push(getNotificationHref(notification))
   }
-
-  const handleMarkAsRead = (notificationId: string) => {
-    markAsReadMutation.mutateAsync({ notificationId }).catch(console.error)
-  }
-
-  const handleDelete = (notificationId: string) => {
-    deleteMutation.mutateAsync({ notificationId }).catch(console.error)
-  }
-
-  const handleBackdropClick = (ev: MouseEvent) => {
-    if (ev.target !== ev.currentTarget) return
-    setIsOpen(false)
-  }
-
-  const unreadCount = unreadCountQuery.data || 0
-  const notifications = notificationsQuery.data?.notifications || []
 
   return (
-    <div className={cn('relative', props.className)}>
-      <button
-        aria-label={
-          unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'
-        }
-        onClick={(ev) => {
-          ev.stopPropagation()
-          handleToggleNotifications()
-        }}
-        className="relative p-2 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 transition-colors"
-        disabled={isLoading}
+    <Popover open={isOpen} onOpenChange={handleOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="secondary"
+          size="icon"
+          aria-label={
+            unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'
+          }
+          className="relative"
+        >
+          <Bell aria-hidden />
+          {unreadCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 min-w-5.5 rounded-full bg-fill px-1.5 text-center text-xs leading-5.5 text-on-fill tabular-nums">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        collisionPadding={16}
+        aria-labelledby="notifications-title"
+        className="flex max-h-[min(36rem,var(--radix-popover-content-available-height))] w-[min(26rem,calc(100vw-2rem))] flex-col rounded-card p-0"
       >
-        <Bell className="w-6 h-6" />
-        {unreadCount > 0 && (
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium"
-          >
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </motion.div>
+        <div className="flex items-center gap-2 p-3 pl-5">
+          <h2 id="notifications-title" className="mr-auto text-lg font-bold">
+            Notifications
+          </h2>
+          {unreadCount > 0 && (
+            <Button
+              variant="link"
+              size="sm"
+              disabled={isBusy}
+              onClick={() => markAllAsRead.mutate()}
+            >
+              Mark all read
+            </Button>
+          )}
+          <PopoverClose asChild>
+            <Button variant="ghost" size="icon" aria-label="Close notifications">
+              <X aria-hidden />
+            </Button>
+          </PopoverClose>
+        </div>
+        <NotificationList
+          notifications={notifications}
+          isBusy={isBusy}
+          isPending={notificationsQuery.isPending}
+          error={notificationsQuery.error}
+          onNotificationClick={handleNotificationClick}
+          onMarkAsRead={(notificationId) => markAsRead.mutate({ notificationId })}
+          onDelete={(notificationId) => deleteNotification.mutate({ notificationId })}
+        />
+        {notifications.length > 0 && (
+          <Button asChild variant="ghost" className="m-3 text-accent">
+            <Link href="/notifications" onClick={() => setIsOpen(false)}>
+              View all notifications
+            </Link>
+          </Button>
         )}
-      </button>
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.section
-            key="desktop-dropdown"
-            initial={{ opacity: 0, y: -10, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
-            className="hidden md:block absolute right-0 top-full mt-2 w-96 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 z-50 max-h-96 overflow-hidden"
-            onClick={(ev) => ev.stopPropagation()}
-            aria-label="Notifications"
-          >
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Notifications</h3>
-              <div className="flex items-center gap-2">
-                {unreadCount > 0 && (
-                  <button
-                    onClick={() => markAllAsReadMutation.mutateAsync()}
-                    disabled={isLoading}
-                    className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors"
-                  >
-                    Mark all read
-                  </button>
-                )}
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-                  aria-label="Close notifications"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="max-h-72 overflow-y-auto">
-              <NotificationList
-                notifications={notifications}
-                isLoading={isLoading}
-                isPending={notificationsQuery.isPending}
-                error={notificationsQuery.error}
-                onNotificationClick={handleNotificationClick}
-                onMarkAsRead={handleMarkAsRead}
-                onDelete={handleDelete}
-              />
-            </div>
-
-            {notifications.length > 0 && (
-              <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 sticky bottom-0">
-                <button
-                  onClick={handleViewAllNotifications}
-                  className="w-full text-center text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors font-medium py-2 px-4 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                >
-                  View all notifications
-                </button>
-              </div>
-            )}
-          </motion.section>
-        )}
-      </AnimatePresence>
-
-      {typeof document !== 'undefined' &&
-        createPortal(
-          <AnimatePresence mode="wait">
-            {isOpen && (
-              <>
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  onClick={handleBackdropClick}
-                  className="fixed inset-0 z-40 bg-black/30 md:hidden"
-                  aria-hidden="true"
-                />
-
-                <motion.dialog
-                  open
-                  initial={{ translateY: '100%' }}
-                  animate={{ translateY: 0 }}
-                  exit={{ translateY: '100%' }}
-                  transition={{
-                    type: 'spring',
-                    damping: 40,
-                    stiffness: 400,
-                  }}
-                  className="fixed inset-x-0 bottom-0 z-50 m-0 flex h-[85vh] max-h-[85vh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl border-0 bg-white p-0 text-inherit shadow-2xl md:hidden dark:bg-gray-800"
-                  onClick={(ev) => ev.stopPropagation()}
-                  aria-modal="true"
-                  aria-label="Notifications"
-                >
-                  <div className="flex flex-shrink-0 justify-center pb-2 pt-3">
-                    <div className="h-1 w-12 rounded-full bg-gray-300 dark:bg-gray-600" />
-                  </div>
-
-                  <div className="flex flex-shrink-0 items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-gray-700">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                      Notifications
-                    </h3>
-                    <div className="flex items-center gap-2">
-                      {unreadCount > 0 && (
-                        <button
-                          onClick={() => markAllAsReadMutation.mutateAsync()}
-                          disabled={isLoading}
-                          className="text-sm text-blue-600 transition-colors hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                        >
-                          Mark all read
-                        </button>
-                      )}
-                      <button
-                        onClick={() => setIsOpen(false)}
-                        className="text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-300"
-                        aria-label="Close notifications"
-                      >
-                        <X className="h-5 w-5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="min-h-0 flex-1 overflow-y-auto">
-                    <NotificationList
-                      notifications={notifications}
-                      isLoading={isLoading}
-                      isPending={notificationsQuery.isPending}
-                      error={notificationsQuery.error}
-                      onNotificationClick={handleNotificationClick}
-                      onMarkAsRead={handleMarkAsRead}
-                      onDelete={handleDelete}
-                    />
-                  </div>
-
-                  {notifications.length > 0 && (
-                    <div className="flex-shrink-0 border-t border-gray-200 p-4 pb-safe dark:border-gray-700">
-                      <button
-                        onClick={handleViewAllNotifications}
-                        className="w-full rounded-lg py-3 px-4 text-center text-sm font-medium text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-800 dark:text-blue-400 dark:hover:bg-blue-900/20 dark:hover:text-blue-300"
-                      >
-                        View all notifications
-                      </button>
-                    </div>
-                  )}
-                </motion.dialog>
-              </>
-            )}
-          </AnimatePresence>,
-          document.body,
-        )}
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            onClick={handleBackdropClick}
-            className="fixed inset-0 z-40 hidden bg-transparent md:block"
-          />
-        )}
-      </AnimatePresence>
-    </div>
+      </PopoverContent>
+    </Popover>
   )
 }
 

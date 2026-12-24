@@ -82,7 +82,7 @@ export function GameSearchHeader(props: Props) {
             >
               <Button
                 onClick={() => router.push(alternativeProvider.path)}
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 className="text-slate-600 dark:text-slate-400"
               >

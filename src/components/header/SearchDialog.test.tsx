@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import MobileSearchOverlay from './MobileSearchOverlay'
+import { SearchDialog } from './SearchDialog'
 
 const { push, trackSearch } = vi.hoisted(() => ({ push: vi.fn(), trackSearch: vi.fn() }))
 
@@ -19,13 +19,13 @@ function search(text: string) {
 }
 
 it('focuses the search field as soon as it opens', async () => {
-  render(<MobileSearchOverlay isOpen onClose={vi.fn()} />)
+  render(<SearchDialog isOpen onClose={vi.fn()} />)
   await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus())
 })
 
 it('opens the results, tracks the search and closes', () => {
   const onClose = vi.fn()
-  render(<MobileSearchOverlay isOpen onClose={onClose} />)
+  render(<SearchDialog isOpen onClose={onClose} />)
   search('  Mario & Luigi ')
 
   expect(push).toHaveBeenCalledWith('/games?search=Mario%20%26%20Luigi')
@@ -35,7 +35,7 @@ it('opens the results, tracks the search and closes', () => {
 
 it('does nothing for an empty search', () => {
   const onClose = vi.fn()
-  render(<MobileSearchOverlay isOpen onClose={onClose} />)
+  render(<SearchDialog isOpen onClose={onClose} />)
   search('   ')
 
   expect(push).not.toHaveBeenCalled()
@@ -44,9 +44,9 @@ it('does nothing for an empty search', () => {
 })
 
 it('starts empty each time it opens', () => {
-  const { rerender } = render(<MobileSearchOverlay isOpen onClose={vi.fn()} />)
+  const { rerender } = render(<SearchDialog isOpen onClose={vi.fn()} />)
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zelda' } })
-  rerender(<MobileSearchOverlay isOpen={false} onClose={vi.fn()} />)
-  rerender(<MobileSearchOverlay isOpen onClose={vi.fn()} />)
+  rerender(<SearchDialog isOpen={false} onClose={vi.fn()} />)
+  rerender(<SearchDialog isOpen onClose={vi.fn()} />)
   expect(screen.getByRole('searchbox')).toHaveValue('')
 })

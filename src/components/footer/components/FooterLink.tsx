@@ -1,31 +1,24 @@
-import { cn } from '@/lib/utils'
-
-const colorClasses = {
-  blue: 'hover:text-blue-600 dark:hover:text-blue-400',
-  purple: 'hover:text-purple-600 dark:hover:text-purple-400',
-}
+import Link from 'next/link'
 
 interface Props {
   href: string
   label: string
-  color: keyof typeof colorClasses
 }
+
+const className = 'inline-block py-1 hover:text-ink'
 
 export function FooterLink(props: Props) {
   return (
-    <a
-      href={props.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Visit EmuReady's ${props.label}`}
-      className={cn(
-        'group flex items-center gap-2 text-gray-600 dark:text-gray-400 ',
-        colorClasses[props.color],
-        'transition-colors duration-300',
+    <li>
+      {props.href.startsWith('/') ? (
+        <Link href={props.href} className={className}>
+          {props.label}
+        </Link>
+      ) : (
+        <a href={props.href} target="_blank" rel="noopener noreferrer" className={className}>
+          {props.label}
+        </a>
       )}
-    >
-      <span className="w-1.5 h-1.5 bg-current rounded-full opacity-50 group-hover:opacity-100 transition-opacity" />
-      {props.label}
-    </a>
+    </li>
   )
 }

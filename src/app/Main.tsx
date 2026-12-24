@@ -36,7 +36,7 @@ function Main(props: PropsWithChildren) {
   }
 
   return (
-    <main className="flex-1 flex flex-col pt-20">
+    <main className="flex flex-1 flex-col">
       <ErrorBoundary
         fallbackRender={isReloading ? renderReloading : renderCrash}
         onReset={handleReset}
