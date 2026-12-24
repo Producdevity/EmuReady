@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  GetGamePcReportsSchema,
+  INTEGRATED_GRAPHICS_ID,
+} from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { prisma } from '@/server/db'
 import { ApprovalStatus, PcOs, Role } from '@orm/client'
@@ -100,13 +104,14 @@ describe('GameReportListService.facets', () => {
     ])
   })
 
-  it('counts PC reports without a dedicated GPU in the total but not as a GPU', async () => {
+  it('counts PC reports without a GPU as integrated graphics', async () => {
     const facets = await service.facets(gameId, anonymous)
 
     expect(labels.gpusByIds).toHaveBeenCalledWith([gpu.id])
     expect(facets.pc.total).toBe(5)
     expect(facets.pc.cpus).toEqual([{ ...cpu, count: 5 }])
     expect(facets.pc.gpus).toEqual([{ ...gpu, count: 2 }])
+    expect(facets.pc.integratedGraphicsCount).toBe(3)
     expect(facets.pc.os).toEqual([
       { os: PcOs.LINUX, count: 3 },
       { os: PcOs.WINDOWS, count: 2 },
@@ -123,5 +128,22 @@ describe('GameReportListService.facets', () => {
     const facets = await service.facets(gameId, anonymous)
 
     expect(facets.handheld.devices.map((device) => device.id)).toEqual([odin.id, deck.id])
+  })
+})
+
+describe('GameReportListService.pc', () => {
+  it('separates integrated graphics from the chosen GPUs', async () => {
+    const gpuId = '00000000-0000-4000-b000-000000000001'
+    lists.pcPage.mockResolvedValue({ pcListings: [], pagination: {} })
+
+    await service.pc(
+      GetGamePcReportsSchema.parse({ gameId, gpuIds: [INTEGRATED_GRAPHICS_ID, gpuId] }),
+      anonymous,
+    )
+
+    expect(lists.pcPage).toHaveBeenCalledWith(
+      expect.objectContaining({ gpuIds: [gpuId], integratedGraphics: true }),
+      anonymous,
+    )
   })
 })

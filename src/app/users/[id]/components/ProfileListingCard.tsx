@@ -4,6 +4,7 @@ import { SystemIcon } from '@/components/icons'
 import { Badge, LocalizedDate, PerformanceBadge, SuccessRateBar } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
 import { cn } from '@/lib/utils'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import type { RouterOutput } from '@/types/trpc'
 
 type UserProfile = RouterOutput['users']['getUserById']
@@ -32,7 +33,7 @@ function ProfileListingCard(props: Props) {
   const href = reportHref(props.variant, props.report.id)
   const accentColor = isPC ? 'purple' : 'blue'
 
-  const subtitle = isPC ? formatPcSubtitle(props.report) : formatHandheldSubtitle(props.report)
+  const subtitle = isPC ? formatPcSubtitle(props.report) : brandedName(props.report.device)
 
   return (
     <Link
@@ -146,19 +147,8 @@ function ProfileListingCard(props: Props) {
   )
 }
 
-function formatHandheldSubtitle(report: HandheldListing): string {
-  return (
-    [report.device?.brand.name, report.device?.modelName].filter(Boolean).join(' ').trim() ||
-    'Unknown device'
-  )
-}
-
 function formatPcSubtitle(report: PcListing): string {
-  const cpu = [report.cpu?.brand?.name, report.cpu?.modelName].filter(Boolean).join(' ').trim()
-  const gpu = report.gpu
-    ? [report.gpu.brand?.name, report.gpu.modelName].filter(Boolean).join(' ').trim()
-    : null
-  return [cpu, gpu].filter(Boolean).join(' · ') || 'Unknown hardware'
+  return `${brandedName(report.cpu)} · ${graphicsLabel(report.gpu)}`
 }
 
 export default ProfileListingCard

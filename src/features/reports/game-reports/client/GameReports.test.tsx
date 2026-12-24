@@ -44,7 +44,15 @@ function facets(handheldTotal: number, pcTotal: number): GameReportFacets {
       emulators: [],
       performance: [],
     },
-    pc: { total: pcTotal, cpus: [], gpus: [], os: [], emulators: [], performance: [] },
+    pc: {
+      total: pcTotal,
+      cpus: [],
+      gpus: [],
+      integratedGraphicsCount: 0,
+      os: [],
+      emulators: [],
+      performance: [],
+    },
   }
 }
 

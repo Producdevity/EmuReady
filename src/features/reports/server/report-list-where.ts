@@ -34,6 +34,7 @@ export interface HandheldReportFilters extends ReportListFilters {
 export interface PcReportFilters extends ReportListFilters {
   cpuIds?: string[] | null
   gpuIds?: string[] | null
+  integratedGraphics?: boolean
   osFilter?: PcOs[] | null
   memoryMin?: number | null
   memoryMax?: number | null
@@ -102,6 +103,12 @@ export function handheldReportListWhere(
   }
 }
 
+function gpuWhere(filters: PcReportFilters): Prisma.PcListingWhereInput {
+  const listed = nonEmpty(filters.gpuIds) ? { gpuId: { in: filters.gpuIds } } : null
+  if (!filters.integratedGraphics) return listed ?? {}
+  return listed ? { OR: [{ gpuId: null }, listed] } : { gpuId: null }
+}
+
 export function pcReportListWhere(
   filters: PcReportFilters,
   hiddenUserIds: readonly string[] = [],
@@ -113,7 +120,7 @@ export function pcReportListWhere(
       ...(filters.includeWindowsGames ? {} : { system: NOT_WINDOWS_SYSTEM }),
     },
     ...(nonEmpty(filters.cpuIds) ? { cpuId: { in: filters.cpuIds } } : {}),
-    ...(nonEmpty(filters.gpuIds) ? { gpuId: { in: filters.gpuIds } } : {}),
+    ...gpuWhere(filters),
     ...(nonEmpty(filters.osFilter) ? { os: { in: filters.osFilter } } : {}),
     ...(filters.memoryMin || filters.memoryMax
       ? {
