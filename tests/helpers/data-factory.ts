@@ -29,7 +29,7 @@ interface ListingFixture {
 }
 
 async function fillEmptySelects(page: Page) {
-  const selects = page.locator('form select')
+  const selects = page.locator('main form select')
   const selectCount = await selects.count()
 
   for (let i = 0; i < selectCount; i++) {
@@ -55,7 +55,7 @@ async function fillEmptySelects(page: Page) {
 
 async function fillRequiredPickers(page: Page) {
   const emptyPickers = page.locator(
-    'form button[role="combobox"][aria-required="true"][data-placeholder]',
+    'main form button[role="combobox"][aria-required="true"][data-placeholder]',
   )
   while ((await emptyPickers.count()) > 0) {
     const picker = emptyPickers.first()
@@ -71,7 +71,7 @@ async function fillRequiredPickers(page: Page) {
 
 async function fillEmptyTextInputs(page: Page) {
   const textInputs = page.locator(
-    'form input[type="text"], form input[type="number"], form input[type="url"]',
+    'main form input:is([type="text"], [type="number"], [type="url"])',
   )
   const inputCount = await textInputs.count()
 
@@ -92,7 +92,7 @@ async function fillEmptyTextInputs(page: Page) {
 }
 
 async function answerRequiredBooleanFields(page: Page) {
-  const fields = page.locator('form [role="radiogroup"][aria-required="true"]')
+  const fields = page.locator('main form [role="radiogroup"][aria-required="true"]')
   for (const field of await fields.all()) {
     if (await field.isVisible()) await field.locator('label').last().click()
   }

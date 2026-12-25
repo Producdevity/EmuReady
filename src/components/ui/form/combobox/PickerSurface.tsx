@@ -57,7 +57,7 @@ export function PickerSurface(props: Props) {
           className={cn(
             'flex max-h-[min(var(--radix-popover-content-available-height),26rem)] w-(--radix-popover-trigger-width) min-w-64 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl bg-card-face text-ink shadow-modal outline-hidden',
             // On a page the list scrolls under the site header, together with its field.
-            isInsideDialog ? 'z-50' : 'z-40',
+            isInsideDialog ? 'z-50' : 'z-30',
           )}
         >
           {props.children}

@@ -119,40 +119,6 @@ test.describe('Content Display Tests', () => {
     await page.goto('/listings')
     await expect(page).toHaveTitle(/compatibility.*reports.*emuready/i)
   })
-})
-
-test.describe('Responsive Design - Tablet', () => {
-  test.use({ viewport: { width: 768, height: 1024 } })
-
-  test('should load and navigate on tablet viewport', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await homePage.verifyHeroSectionVisible()
-    await expect(homePage.mobileMenuButton).toBeVisible()
-
-    await homePage.navigateToGames()
-    await expect(page).toHaveURL('/games')
-
-    const gamesPage = new GamesPage(page)
-    await gamesPage.verifyPageLoaded()
-  })
-})
-
-test.describe('Responsive Design - Mobile', () => {
-  test.use({ viewport: { width: 375, height: 667 } })
-
-  test('should display desktop nav after resizing from mobile to desktop', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await expect(homePage.mobileMenuButton).toBeVisible()
-
-    await page.setViewportSize({ width: 1200, height: 800 })
-    await homePage.verifyNavigationVisible()
-
-    await expect(page.getByText(/emuready/i).first()).toBeVisible()
-  })
 
   test('returns to the opened report with the back button', async ({ page }) => {
     await page.goto('/listings')
@@ -187,5 +153,39 @@ test.describe('Responsive Design - Mobile', () => {
     await expect(search).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(columns).toBeFocused()
+  })
+})
+
+test.describe('Responsive Design - Tablet', () => {
+  test.use({ viewport: { width: 768, height: 1024 } })
+
+  test('should load and navigate on tablet viewport', async ({ page }) => {
+    const homePage = new HomePage(page)
+    await homePage.goto()
+
+    await homePage.verifyHeroSectionVisible()
+    await expect(homePage.mobileMenuButton).toBeVisible()
+
+    await homePage.navigateToGames()
+    await expect(page).toHaveURL('/games')
+
+    const gamesPage = new GamesPage(page)
+    await gamesPage.verifyPageLoaded()
+  })
+})
+
+test.describe('Responsive Design - Mobile', () => {
+  test.use({ viewport: { width: 375, height: 667 } })
+
+  test('should display desktop nav after resizing from mobile to desktop', async ({ page }) => {
+    const homePage = new HomePage(page)
+    await homePage.goto()
+
+    await expect(homePage.mobileMenuButton).toBeVisible()
+
+    await page.setViewportSize({ width: 1200, height: 800 })
+    await homePage.verifyNavigationVisible()
+
+    await expect(page.getByText(/emuready/i).first()).toBeVisible()
   })
 })
