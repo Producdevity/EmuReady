@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useUserPageState } from '@/app/users/[id]/useUserPageState'
 import { Button, LoadError, NoticePage } from '@/components/ui'
+import { useIsVisitor } from '@/hooks/useIsVisitor'
 import { api } from '@/lib/api'
 import { LimitedUser } from './LimitedUser'
 import { UserActions } from './UserActions'
@@ -39,9 +40,10 @@ export function UserPage(props: Props) {
     },
     { placeholderData: (previous) => previous },
   )
-  const viewerQuery = api.users.me.useQuery()
+  const isVisitor = useIsVisitor()
+  const viewerQuery = api.users.me.useQuery(undefined, { enabled: !isVisitor })
 
-  if (userQuery.isPending || viewerQuery.isPending) return <UserPageSkeleton />
+  if (userQuery.isPending || (!isVisitor && viewerQuery.isPending)) return <UserPageSkeleton />
 
   if (userQuery.isError) {
     if (userQuery.error.data?.code === 'FORBIDDEN') {

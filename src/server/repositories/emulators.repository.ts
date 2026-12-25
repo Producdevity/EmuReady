@@ -147,7 +147,7 @@ export class EmulatorsRepository extends BaseRepository {
       where.verifiedDevelopers = { some: { userId: filters.verifiedDeveloperId } }
     }
     if (filters.hasPcReports) {
-      where.pcListings = { some: publicPcReportsWhere(filters.showNsfw) }
+      where.pcListings = { some: publicPcReportsWhere({ showNsfw: filters.showNsfw }) }
     }
     const resolved = resolvePagination(filters)
     const { skip, take } = resolved

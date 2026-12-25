@@ -2,7 +2,7 @@
 
 import { Shield } from 'lucide-react'
 import Link from 'next/link'
-import { z } from 'zod'
+import * as z from 'zod'
 import { type LogEntry } from '@/app/admin/components/log/log.types'
 import { LogPage } from '@/app/admin/components/log/LogPage'
 import { LogPersonLink } from '@/app/admin/components/log/LogPersonLink'
@@ -15,7 +15,7 @@ import { PermissionLogSortField } from '@/schemas/permission'
 import { type RouterOutput } from '@/types/trpc'
 import { formatUserRole } from '@/utils/format'
 import { ROLE_HIERARCHY } from '@/utils/permission-system'
-import { PermissionActionType, Prisma, Role } from '@orm'
+import { PermissionActionType, Role } from '@orm'
 import { getPermissionLogTitle, PERMISSION_ACTION_NAMES } from './permission-entry'
 
 type PermissionLog = RouterOutput['permissionLogs']['get']['logs'][number]
@@ -69,7 +69,7 @@ export default function AdminPermissionLogsClientPage() {
     sortFields: PermissionLogSortField.options,
     defaultLimit: 50,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
   const summary = api.permissionLogs.stats.useQuery().data?.summary

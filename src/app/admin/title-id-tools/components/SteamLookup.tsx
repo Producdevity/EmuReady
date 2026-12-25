@@ -6,7 +6,7 @@ import {
   toSteamRow,
   toSteamText,
 } from '@/app/admin/title-id-tools/steam-lookup'
-import { AdminFacts, SwitchRow, TwoColumns } from '@/components/admin'
+import { AdminFacts, TwoColumns } from '@/components/admin'
 import {
   Autocomplete,
   Button,
@@ -15,6 +15,7 @@ import {
   Input,
   List,
   ListRow,
+  SwitchField,
   TextArea,
 } from '@/components/ui'
 import { type SelectOption } from '@/components/ui/form/combobox/types'
@@ -140,8 +141,8 @@ export function SteamLookup() {
             )}
           </FormField>
           <div className="divide-y divide-line">
-            <SwitchRow label="Include adult games" checked={showNsfw} onChange={setShowNsfw} />
-            <SwitchRow
+            <SwitchField label="Include adult games" checked={showNsfw} onChange={setShowNsfw} />
+            <SwitchField
               label="Short answer"
               hint="One report per game, without details"
               checked={minimal}

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { createNotificationInboxService } from '@/features/notifications/server/inbox/notification-inbox.service'
 import { listNotificationPreferenceItems } from '@/features/notifications/server/preferences/notification-preference.policy'
 import { canonicalNotificationType } from '@/features/notifications/shared/notification-types'

@@ -3,8 +3,15 @@ import { useState } from 'react'
 import { SuggestionLinks } from '@/app/admin/components/catalog/SuggestionLinks'
 import { useAdminUser } from '@/app/admin/users/useAdminUser'
 import { getUserName } from '@/app/admin/utils/user-name'
-import { FormDialog, SwitchRow } from '@/components/admin'
-import { Autocomplete, FormField, Input, SegmentedControl, TextArea } from '@/components/ui'
+import { FormDialog } from '@/components/admin'
+import {
+  Autocomplete,
+  FormField,
+  Input,
+  SegmentedControl,
+  SwitchField,
+  TextArea,
+} from '@/components/ui'
 import { CHAR_LIMITS } from '@/data/constants'
 import { useUserOptions } from '@/features/users/client/hooks/useUserOptions'
 import { api } from '@/lib/api'
@@ -149,7 +156,7 @@ export function BanUserDialog(props: Props) {
           </FormField>
         )}
       </div>
-      <SwitchRow
+      <SwitchField
         label="Do not count the votes of this user"
         hint={
           user

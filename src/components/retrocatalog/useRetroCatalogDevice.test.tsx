@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import http from '@/rest/http'
 import { useRetroCatalogDevice } from './useRetroCatalogDevice'
 import type { PropsWithChildren } from 'react'
 
@@ -30,7 +29,7 @@ function createLookup() {
 }
 
 function mockGet() {
-  return vi.spyOn(http, 'get')
+  return vi.spyOn(globalThis, 'fetch')
 }
 
 describe('useRetroCatalogDevice', () => {
@@ -40,8 +39,8 @@ describe('useRetroCatalogDevice', () => {
 
   it('looks the device up again after a lookup that got no answer', async () => {
     mockGet()
-      .mockResolvedValueOnce({ data: null })
-      .mockResolvedValueOnce({ data: [device] })
+      .mockResolvedValueOnce(Response.json(null))
+      .mockResolvedValueOnce(Response.json([device]))
     const lookup = createLookup()
 
     const first = lookup()
@@ -58,7 +57,7 @@ describe('useRetroCatalogDevice', () => {
     ['a match', [device], true],
     ['no match', [], false],
   ])('remembers %s', async (_name, data, exists) => {
-    mockGet().mockResolvedValue({ data })
+    mockGet().mockResolvedValue(Response.json(data))
     const lookup = createLookup()
 
     const first = lookup()
@@ -72,7 +71,7 @@ describe('useRetroCatalogDevice', () => {
   })
 
   it('asks for the device by its encoded brand and model', async () => {
-    mockGet().mockResolvedValue({ data: [device] })
+    mockGet().mockResolvedValue(Response.json([device]))
 
     const lookup = renderHook(
       () => useRetroCatalogDevice({ brandName: 'AYN & Co', modelName: 'Odin 2/Pro' }),
@@ -83,7 +82,6 @@ describe('useRetroCatalogDevice', () => {
     expect(mockGet()).toHaveBeenCalledExactlyOnceWith(
       '/api/retrocatalog/AYN%20%26%20Co/Odin%202%2FPro',
     )
-    expect(lookup.result.current.deviceId).toBe(device.id)
   })
 
   it.each([
@@ -98,7 +96,6 @@ describe('useRetroCatalogDevice', () => {
       exists: false,
       url: null,
       isLoading: false,
-      deviceId: null,
     })
     expect(get).not.toHaveBeenCalled()
   })

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { RATING_COUNT } from '@/data/ratings'
 import {
   MAX_FILTER_VALUES,

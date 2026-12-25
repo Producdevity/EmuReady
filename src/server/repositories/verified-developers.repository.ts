@@ -95,6 +95,14 @@ export class VerifiedDeveloperRepository extends PrismaRepository {
     return { records, total }
   }
 
+  async totals() {
+    const [developers, emulators] = await Promise.all([
+      this.prisma.verifiedDeveloper.groupBy({ by: ['userId'] }),
+      this.prisma.verifiedDeveloper.groupBy({ by: ['emulatorId'] }),
+    ])
+    return { developers: developers.length, emulators: emulators.length }
+  }
+
   findSubject(id: string) {
     return this.prisma.verifiedDeveloper.findUnique({
       where: { id },

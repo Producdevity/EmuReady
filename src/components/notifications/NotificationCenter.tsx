@@ -2,17 +2,28 @@
 
 import { useUser } from '@clerk/nextjs'
 import { Bell, X } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui'
+import {
+  Button,
+  LoadingSpinner,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui'
 import { CACHE_DURATIONS, POLLING_INTERVALS } from '@/data/constants'
 import { getNotificationHref } from '@/features/notifications/shared/notification-href'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import NotificationList from './NotificationList'
+
+const NotificationList = dynamic(() => import('./NotificationList'), {
+  loading: () => <LoadingSpinner />,
+})
 
 type Notification = RouterOutput['notifications']['get']['notifications'][number]
 

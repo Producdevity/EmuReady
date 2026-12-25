@@ -42,7 +42,6 @@ const update = vi.fn<(input: unknown) => unknown>()
 const updateOwnPendingGame = vi.fn<(input: unknown) => unknown>()
 
 beforeEach(() => {
-  vi.resetAllMocks()
   loadGame.mockReturnValue(storedGame)
   update.mockReturnValue(storedGame)
   updateOwnPendingGame.mockReturnValue(storedGame)

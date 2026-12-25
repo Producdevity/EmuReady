@@ -6,8 +6,15 @@ import {
   type ReleaseDraft,
 } from '@/app/admin/releases/release-draft'
 import { useAddRelease } from '@/app/admin/releases/useAddRelease'
-import { SwitchRow } from '@/components/admin'
-import { Button, Card, FormField, Input, SegmentedControl, TextArea } from '@/components/ui'
+import {
+  Button,
+  Card,
+  FormField,
+  Input,
+  SegmentedControl,
+  SwitchField,
+  TextArea,
+} from '@/components/ui'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -124,7 +131,7 @@ export function ReleaseForm() {
               />
             )}
           </FormField>
-          <SwitchRow
+          <SwitchField
             label="Offer as an update right away"
             hint="Changes latest.json"
             checked={draft.isOffered}

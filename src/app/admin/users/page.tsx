@@ -1,6 +1,6 @@
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
-import { z } from 'zod'
+import * as z from 'zod'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import AdminUsersClientPage from './AdminUsersClientPage'
 import { USER_RECORD_TABS_BY_OLD_NAME } from './user-record-tabs'

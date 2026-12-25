@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { HumanVerificationFields } from '@/features/human-verification/shared/schema'
 import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'

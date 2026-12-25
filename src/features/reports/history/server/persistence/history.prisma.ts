@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import {
   PC_HARDWARE_SELECT,
   REPORT_DEVICE_SELECT,

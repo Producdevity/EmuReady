@@ -165,7 +165,9 @@ export function pcReportListWhere(
   }
 }
 
-/** The reports a visitor finds on the public PC Reports list. */
-export function publicPcReportsWhere(showNsfw?: boolean): Prisma.PcListingWhereInput {
-  return pcReportListWhere({ ...PUBLIC_REPORTS, showNsfw })
+/** The reports a visitor finds on the public PC Reports list, which leaves out Windows games. */
+export function publicPcReportsWhere(
+  options: Pick<PcReportFilters, 'showNsfw' | 'includeWindowsGames'> = {},
+): Prisma.PcListingWhereInput {
+  return pcReportListWhere({ ...PUBLIC_REPORTS, ...options })
 }

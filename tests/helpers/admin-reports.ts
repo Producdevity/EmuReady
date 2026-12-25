@@ -30,12 +30,11 @@ export async function openFlag(page: Page, kind: FlagKind, description: string) 
 }
 
 export async function expectFlagDetails(page: Page, kind: FlagKind) {
-  const hardware = kind === 'PC' ? 'Hardware' : 'Device'
-  for (const label of ['Reason', 'Flagged by', hardware, 'Emulator']) {
-    await expect(page.getByRole('term').filter({ hasText: label }).first()).toBeVisible()
-  }
-  await expect(page.getByText(`${kind} Report by`)).toBeVisible()
-  await expect(page.getByRole('link', { name: 'View report' })).toHaveAttribute(
+  await expect(page.getByText('Flagged by')).toBeVisible()
+  await expect(
+    page.getByRole('term').filter({ hasText: 'Other flags on this report' }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: `${kind} Report, ` })).toHaveAttribute(
     'href',
     kind === 'PC' ? /^\/pc-listings\// : /^\/listings\//,
   )

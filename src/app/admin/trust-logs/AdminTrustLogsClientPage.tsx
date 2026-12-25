@@ -2,7 +2,7 @@
 
 import { CalendarCheck } from 'lucide-react'
 import { sumBy } from 'remeda'
-import { z } from 'zod'
+import * as z from 'zod'
 import { type LogEntry } from '@/app/admin/components/log/log.types'
 import { LogPage } from '@/app/admin/components/log/LogPage'
 import { LogPersonLink } from '@/app/admin/components/log/LogPersonLink'
@@ -16,7 +16,7 @@ import { TrustLogSortField } from '@/schemas/trust'
 import { type RouterOutput } from '@/types/trpc'
 import { runWithToast } from '@/utils/runWithToast'
 import { formatCountLabel, pluralize } from '@/utils/text'
-import { Prisma, TrustAction } from '@orm'
+import { TrustAction } from '@orm'
 
 type TrustLog = RouterOutput['trust']['getTrustLogs']['logs'][number]
 
@@ -63,7 +63,7 @@ export default function AdminTrustLogsClientPage() {
     sortFields: TrustLogSortField.options,
     defaultLimit: 50,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
   const utils = api.useUtils()

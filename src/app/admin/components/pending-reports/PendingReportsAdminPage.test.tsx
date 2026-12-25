@@ -21,16 +21,18 @@ vi.mock('@/lib/toast', () => ({
 }))
 
 const reportId = '00000000-0000-4000-a000-000000000001'
+const otherId = '00000000-0000-4000-a000-000000000002'
 const brand = { name: 'Brand' }
 
 /** A decision waits for a few seconds, and is sent at once when the page is left. */
 function leavePage() {
-  fireEvent(window, new Event('beforeunload'))
+  fireEvent(window, new Event('pagehide'))
 }
 
 function pendingReport() {
   return {
     id: reportId,
+    status: ApprovalStatus.PENDING,
     authorId: 'author-id',
     author: { id: 'author-id', name: 'Report Author' },
     gameId: 'game-id',
@@ -60,7 +62,11 @@ const kinds = [
     reject: 'listings.reject',
     approve: 'listings.approve',
     bulkApprove: 'listings.bulkApprove',
-    report: { ...pendingReport(), deviceId: 'device-id', device: { brand, modelName: 'Odin 2' } },
+    report: {
+      ...pendingReport(),
+      deviceId: 'device-id',
+      device: { id: 'device-id', brand, modelName: 'Odin 2', soc: null },
+    },
     hardware: ['Brand Odin 2'],
     noun: REPORT_KINDS.handheld.noun,
     editHref: `/admin/listings/${reportId}/edit`,
@@ -77,6 +83,8 @@ const kinds = [
     report: {
       ...pendingReport(),
       cpu: { brand, modelName: 'Ryzen 7' },
+      cpuId: 'cpu-id',
+      gpuId: null,
       gpu: null,
       memorySize: 32,
       os: PcOs.LINUX,
@@ -94,10 +102,10 @@ describe.each(kinds)('$kind report approvals', (kind) => {
   const approve = vi.fn<(input: unknown) => unknown>()
   const pending = vi.fn<(input: unknown) => unknown>()
 
-  function queueOf(report: object) {
+  function queueOf(...reports: object[]) {
     return {
-      [kind.listKey]: [report],
-      pagination: { total: 1, pages: 1, page: 1, limit: 20 },
+      [kind.listKey]: reports,
+      pagination: { total: reports.length, pages: 1, page: 1, limit: 20 },
     }
   }
 
@@ -108,7 +116,7 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     vi.mocked(toast.warning).mockReset()
     push.mockReset()
     pending.mockReset().mockReturnValue(queueOf(kind.report))
-    approve.mockReset().mockReturnValue({ id: reportId, status: 'REJECTED', processedAt: null })
+    approve.mockReset().mockReturnValue({ id: reportId, status: 'APPROVED', processedAt: null })
     reject.mockReset().mockReturnValue({ id: reportId, status: 'REJECTED', processedAt: null })
     bulkApprove.mockReset().mockReturnValue({
       success: true,
@@ -135,6 +143,8 @@ describe.each(kinds)('$kind report approvals', (kind) => {
           }),
           [kind.pendingPath]: pending,
           'reportRatings.counts': () => [],
+          'reportRatings.pcCounts': () => [],
+          [`${kind.router}.byId`]: () => ({ status: ApprovalStatus.PENDING }),
           [`${kind.router}.stats`]: () => ({ total: 1, pending: 1, approved: 0, rejected: 0 }),
           'games.stats': () => ({ pending: 0 }),
           [kind.reject]: reject,
@@ -237,18 +247,31 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     expect(screen.getByRole('heading', { name: 'Test Game' })).toBeInTheDocument()
   })
 
-  it('says so when approving rejects the report because its author is banned', async () => {
-    const user = userEvent.setup()
+  it('says before the decision that a report of a banned user gets rejected', async () => {
+    const authorRiskProfile = {
+      authorId: 'author-id',
+      highestSeverity: 'high',
+      signals: [
+        {
+          type: 'ACTIVE_BAN',
+          severity: 'high',
+          label: 'Active Ban',
+          description: 'Banned for: Spam',
+        },
+      ],
+    }
+    pending.mockReturnValue(queueOf({ ...kind.report, authorRiskProfile }))
     show()
 
-    await user.click(await screen.findByRole('button', { name: 'Approve' }))
-    leavePage()
-
-    await waitFor(() =>
-      expect(toast.warning).toHaveBeenCalledExactlyOnceWith(
-        'Test Game was rejected automatically because its author is banned.',
+    expect(
+      await screen.findByText(
+        'Approving rejects this report instead, because its author is banned.',
       ),
-    )
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Approve anyway' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'View the other reports of this user' }),
+    ).toHaveAttribute('href', '/admin/users/author-id')
   })
 
   it('puts a report back when the decision could not be sent', async () => {
@@ -262,9 +285,13 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     leavePage()
 
     const problem = await screen.findByRole('alert')
-    expect(problem).toHaveTextContent('Approval not sentTest Game. No connection')
+    expect(problem).toHaveTextContent(
+      'Approval not sentTest Game is back in the list. The server did not respond.',
+    )
     expect(await screen.findByRole('heading', { name: 'Test Game' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Send again' }))
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
+    const [sendAgain] = screen.getAllByRole('button', { name: 'Send again' })
+    if (sendAgain) await user.click(sendAgain)
     await waitFor(() => expect(approve).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   })
@@ -304,19 +331,51 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     )
   })
 
-  it('approves the selected reports and shows the server message', async () => {
+  it('approves the selected reports together after the time to undo', async () => {
+    const user = userEvent.setup()
+    pending.mockReturnValue(
+      queueOf(kind.report, {
+        ...kind.report,
+        id: otherId,
+        game: { ...kind.report.game, title: 'Other Game' },
+      }),
+    )
+    show()
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Test Game' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select Other Game' }))
+    await user.click(screen.getByRole('button', { name: 'Approve selected' }))
+    const dialog = await screen.findByRole('alertdialog')
+    await user.keyboard('a')
+    await user.click(within(dialog).getByRole('button', { name: `Approve 2 ${kind.noun}s` }))
+
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith('2 reports approved', expect.anything())
+    expect(bulkApprove).not.toHaveBeenCalled()
+    leavePage()
+    await waitFor(() =>
+      expect(bulkApprove).toHaveBeenCalledExactlyOnceWith({ reportIds: [reportId, otherId] }),
+    )
+    expect(approve).not.toHaveBeenCalled()
+  })
+
+  it('counts a decision at once and takes it back with Undo', async () => {
+    const user = userEvent.setup()
+    show([PERMISSIONS.APPROVE_LISTINGS, PERMISSIONS.VIEW_STATISTICS])
+
+    expect(await screen.findByRole('radio', { name: 'All 1' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Approve' }))
+    expect(screen.getByRole('radio', { name: 'All 0' })).toBeInTheDocument()
+    await user.keyboard('z')
+    expect(screen.getByRole('radio', { name: 'All 1' })).toBeInTheDocument()
+  })
+
+  it('does nothing by key while a field has the focus', async () => {
     const user = userEvent.setup()
     show()
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select Test Game' }))
-    await user.click(screen.getByRole('button', { name: 'Approve selected' }))
-    const dialog = await screen.findByRole('alertdialog')
-    await user.click(within(dialog).getByRole('button', { name: `Approve 1 ${kind.noun}` }))
-
-    await waitFor(() => expect(bulkApprove).toHaveBeenCalledWith({ reportIds: [reportId] }))
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Approved 1 report from the server'),
-    )
+    await user.keyboard('a')
+    expect(screen.getByRole('heading', { name: 'Test Game' })).toBeInTheDocument()
   })
 
   it('clears the selection when the search changes the rows on screen', async () => {

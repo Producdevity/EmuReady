@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ReportDeletionSchema } from '@/features/reports/shared/report-deletion.schemas'
 import {
   PcHardwareSchema,

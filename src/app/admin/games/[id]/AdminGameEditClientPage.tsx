@@ -29,7 +29,7 @@ export default function AdminGameEditClientPage(props: Props) {
     >
       {game ? (
         <>
-          <AsideLayout aside={<GameLinks game={game} />}>
+          <AsideLayout from="xl" aside={<GameLinks game={game} />}>
             <GameEditForm key={game.id} game={game} />
           </AsideLayout>
           <section className="mt-10">

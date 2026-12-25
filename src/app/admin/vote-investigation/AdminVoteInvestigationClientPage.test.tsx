@@ -19,6 +19,8 @@ const VOTE = {
   type: 'handheld',
   listingId: 'report',
   game: GAME,
+  hardware: 'AYN Odin 2',
+  emulator: 'Eden',
 }
 const votes = vi.fn<(input: unknown) => unknown>()
 const nullify = vi.fn<(input: unknown) => unknown>()
@@ -53,7 +55,7 @@ function renderPage(address: string) {
             authorName: 'kofi',
             totalVotes: 31,
             downvotes: 0,
-            concentration: 0.1,
+            concentration: 14.49,
           },
         ],
         flags: [
@@ -95,6 +97,8 @@ it('shows the votes of the user in the address with the votes that are not count
 
   expect(await screen.findByText('31 votes within 5 minutes')).toBeInTheDocument()
   expect(await screen.findByText('Not counted')).toBeInTheDocument()
+  expect(screen.getByText('AYN Odin 2, Eden')).toBeInTheDocument()
+  expect(screen.getByText('31 Yes, 0 No, 14% of all votes')).toBeInTheDocument()
   expect(votes).toHaveBeenLastCalledWith(
     expect.objectContaining({ userId: TEST_USER_ID, includeNullified: true }),
   )

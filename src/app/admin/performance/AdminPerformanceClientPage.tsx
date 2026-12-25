@@ -10,7 +10,6 @@ import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { PerformanceScaleSortField } from '@/schemas/performanceScale'
 import { formatCountLabel, pluralize } from '@/utils/text'
-import { Prisma } from '@orm'
 import { DeleteRatingDialog } from './components/DeleteRatingDialog'
 import { RatingForm } from './components/RatingForm'
 import { countReports, type RatingEntry, toRatingEntry } from './performance-scale'
@@ -25,7 +24,7 @@ export default function AdminPerformanceClientPage() {
   const table = useAdminTable({
     sortFields: PerformanceScaleSortField.options,
     defaultSortField: 'rank',
-    defaultSortDirection: Prisma.SortOrder.asc,
+    defaultSortDirection: 'asc',
   })
   const utils = api.useUtils()
   const query = api.performanceScales.getWithCounts.useQuery(

@@ -1,12 +1,14 @@
 'use client'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { httpBatchLink } from '@trpc/client'
+import { httpBatchLink, httpLink, splitLink } from '@trpc/client'
 import { getQueryKey } from '@trpc/react-query'
-import { type PropsWithChildren, useState, useRef, useLayoutEffect } from 'react'
+import { type PropsWithChildren, useState, useLayoutEffect } from 'react'
 import superjson from 'superjson'
 import { CACHE_DURATIONS } from '@/data/constants'
+import { createSessionGate } from '@/lib/session-gate'
 import { shouldRetryTRPCQuery } from '@/lib/trpc-client-errors'
+import { isSentWhenPageCloses } from './request-context'
 import { api } from './trpc-react'
 
 function configureQueryDefaults(queryClient: QueryClient) {
@@ -49,6 +51,8 @@ function createQueryClient() {
   return queryClient
 }
 
+const API_URL = '/api/trpc'
+
 const MAX_URL_LENGTH = 2000
 
 const MAX_TRPC_BATCH_ITEMS = 20
@@ -57,24 +61,35 @@ export function SessionQueryProvider(
   props: PropsWithChildren<{ sessionId: string | null | undefined }>,
 ) {
   const [queryClient] = useState(createQueryClient)
-  const initialSession = useRef(props.sessionId)
+  const [sessionGate] = useState(() => createSessionGate(props.sessionId))
 
   useLayoutEffect(() => {
-    if (initialSession.current === undefined && props.sessionId !== undefined) {
-      initialSession.current = props.sessionId
-      void queryClient.resetQueries()
-    }
-  }, [props.sessionId, queryClient])
+    if (props.sessionId === undefined) return
+    const { hasOtherAnswers } = sessionGate.open(props.sessionId)
+    if (hasOtherAnswers) void queryClient.resetQueries()
+  }, [props.sessionId, queryClient, sessionGate])
 
   const [trpcClient] = useState(() =>
     api.createClient({
       links: [
-        httpBatchLink({
-          url: '/api/trpc',
-          transformer: superjson,
-          headers: () => ({}),
-          maxURLLength: MAX_URL_LENGTH,
-          maxItems: MAX_TRPC_BATCH_ITEMS,
+        splitLink({
+          condition: isSentWhenPageCloses,
+          // A batch waits for a timer, which a page that closes no longer runs.
+          true: httpLink({
+            url: API_URL,
+            transformer: superjson,
+            fetch: (url, options) => fetch(url, { ...options, keepalive: true }),
+          }),
+          false: httpBatchLink({
+            url: API_URL,
+            transformer: superjson,
+            headers: async () => {
+              await sessionGate.pass()
+              return {}
+            },
+            maxURLLength: MAX_URL_LENGTH,
+            maxItems: MAX_TRPC_BATCH_ITEMS,
+          }),
         }),
       ],
     }),

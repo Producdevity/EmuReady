@@ -8,15 +8,15 @@ import { AddKeyDialog } from '@/app/admin/api-access/components/AddKeyDialog'
 import { KeyDetails } from '@/app/admin/api-access/components/KeyDetails'
 import { NewKeyNotice } from '@/app/admin/api-access/components/NewKeyNotice'
 import { useKeyActions } from '@/app/admin/api-access/useKeyActions'
-import { AdminPage, AdminToolbar, IconTile, SplitList } from '@/components/admin'
-import { Badge, Button, FilterSelect, Toggle } from '@/components/ui'
+import { AdminPage, AdminToolbar, SplitList } from '@/components/admin'
+import { Badge, Button, FilterSelect, IconTile, Toggle } from '@/components/ui'
 import { POLLING_INTERVALS } from '@/data/constants'
 import { useAdminTable, useOpenEntry, useSortSelect } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { ApiKeySortFieldSchema } from '@/schemas/apiAccess'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { pluralize } from '@/utils/text'
-import { Prisma, Role } from '@orm'
+import { Role } from '@orm'
 
 const SORT_OPTIONS = [
   { value: 'createdAt:desc', label: 'Newest' },
@@ -31,7 +31,7 @@ export default function DeveloperApiAccessClientPage() {
   const table = useAdminTable({
     sortFields: ApiKeySortFieldSchema.options,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
     defaultLimit: 10,
   })
   const sort = useSortSelect(table, ApiKeySortFieldSchema.options)

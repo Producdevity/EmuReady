@@ -1,6 +1,7 @@
 import { useUser } from '@clerk/nextjs'
-import { z } from 'zod'
+import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
+import { useIsVisitor } from '@/hooks/useIsVisitor'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
@@ -18,6 +19,7 @@ const NO_IDS: string[] = []
 /** The devices someone owns and whether the lists start with them: saved in the account, or in the browser while signed out. */
 export function useMyDevices() {
   const { isLoaded, isSignedIn } = useUser()
+  const isVisitor = useIsVisitor()
   const utils = api.useUtils()
   const preferencesQuery = api.userPreferences.get.useQuery(undefined, {
     enabled: isSignedIn === true,
@@ -71,7 +73,10 @@ export function useMyDevices() {
 
   return {
     isSignedIn: isSignedIn === true,
-    isPending: !isLoaded || !isHydrated || (isSignedIn && preferencesQuery.isPending),
+    isPending:
+      !(isLoaded || isVisitor) ||
+      !isHydrated ||
+      (isSignedIn === true && preferencesQuery.isPending),
     devices,
     /** Whether the lists start with My device. */
     isStart: isSignedIn ? preferences?.defaultToUserDevices === true : isStartHere,

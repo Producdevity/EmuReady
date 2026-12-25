@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
 import { SignedInt32Schema } from '@/schemas/common'
 

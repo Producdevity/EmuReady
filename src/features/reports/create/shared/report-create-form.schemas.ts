@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { PcMemoryFieldSchema } from '@/features/reports/shared/report-input.schemas'
 import {
   createCustomFieldValuesSchema,

@@ -1,11 +1,11 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
-import { z } from 'zod'
+import * as z from 'zod'
 import { ADMIN_LIST_SORT_FIELDS } from '@/features/reports/approval/shared/report-review-query.schemas'
 import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import { ApprovalStatus, Prisma } from '@orm'
+import { ApprovalStatus } from '@orm'
 
 /** Deleted reports keep their approval status, so this is a filter and not a status. */
 export const DELETED_FILTER = 'DELETED'
@@ -35,7 +35,7 @@ export function useManageReportsState<THardware extends string>(
     sortFields: [...ADMIN_LIST_SORT_FIELDS, ...hardwareSortFields],
     defaultLimit: 20,
     defaultSortField: isDeletedInUrl ? 'deletedAt' : 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const filterState = useAdminFilters(table, FiltersSchema)
   const userQuery = api.users.me.useQuery()
@@ -44,7 +44,7 @@ export function useManageReportsState<THardware extends string>(
 
   function sortByNewest(isDeleted: boolean) {
     table.setSortField(isDeleted ? 'deletedAt' : 'createdAt')
-    table.setSortDirection(Prisma.SortOrder.desc)
+    table.setSortDirection('desc')
   }
 
   function setStatus(next: ManagedStatusFilter) {

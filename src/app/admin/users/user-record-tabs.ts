@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const UserRecordTab = z.enum(['reports', 'votes', 'trust', 'flags', 'people', 'saved'])
 export type UserRecordTab = z.output<typeof UserRecordTab>

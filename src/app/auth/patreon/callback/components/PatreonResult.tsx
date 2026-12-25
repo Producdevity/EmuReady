@@ -1,5 +1,7 @@
 import Link from 'next/link'
-import { Button, LoadingSpinner, NoticePage } from '@/components/ui'
+import { Button } from '@/components/ui/Button'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { NoticePage } from '@/components/ui/NoticePage'
 
 const TITLES = {
   pending: 'Connecting Patreon',

@@ -1,7 +1,10 @@
 import { CheckCircle, Clock, XCircle, type LucideIcon } from 'lucide-react'
-import { Badge, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
 import { getApprovalStatusVariant } from '@/utils/badge-colors'
 import { ApprovalStatus } from '@orm'
+import { Badge } from './Badge'
+import { Tooltip } from './Tooltip/Tooltip'
+import { TooltipContent } from './Tooltip/TooltipContent'
+import { TooltipTrigger } from './Tooltip/TooltipTrigger'
 
 const statuses: Record<ApprovalStatus, { icon: LucideIcon; label: string }> = {
   [ApprovalStatus.APPROVED]: { icon: CheckCircle, label: 'Approved' },

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { logger } from '@/lib/logger'
 import http from '@/rest/http'
 import type { Prisma } from '@orm/client'

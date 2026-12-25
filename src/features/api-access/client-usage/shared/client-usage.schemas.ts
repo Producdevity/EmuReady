@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import {
   CLIENT_USAGE_PAGE_SIZE,
   CLIENT_USAGE_PERIODS,

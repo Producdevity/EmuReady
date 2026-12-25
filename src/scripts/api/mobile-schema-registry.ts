@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import * as driverVersionSchemas from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import * as titleMatchSchemas from '@/features/games/title-match/shared/title-match.schemas'
 import * as cpuSchemas from '@/features/hardware/cpu/shared/cpu.schemas'

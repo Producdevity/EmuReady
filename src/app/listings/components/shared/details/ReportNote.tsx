@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Button, Card, Section, TranslatableMarkdown } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
@@ -15,11 +15,15 @@ export function ReportNote(props: Props) {
   const [isExpanded, setIsExpanded] = useState(false)
   const [isLong, setIsLong] = useState(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = text.current
-    if (!element || typeof ResizeObserver === 'undefined') return
+    if (!element) return
 
-    const observer = new ResizeObserver(() => setIsLong(element.offsetHeight > SHORT_NOTE_HEIGHT))
+    const measure = () => setIsLong(element.offsetHeight > SHORT_NOTE_HEIGHT)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+
+    const observer = new ResizeObserver(measure)
     observer.observe(element)
     return () => observer.disconnect()
   }, [])

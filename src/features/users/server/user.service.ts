@@ -182,7 +182,7 @@ export class UserService {
           label: brandedName(device),
           count: device.count,
         })),
-        emulators: [...new Set(filterOptions.emulators.map((entry) => entry.emulator.name))],
+        emulators: filterOptions.emulators.map((emulator) => emulator.name),
         systems: filterOptions.systems,
       },
       ratings,

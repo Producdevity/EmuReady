@@ -1,5 +1,5 @@
 import { isIncludedIn } from 'remeda'
-import { z } from 'zod'
+import * as z from 'zod'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
 

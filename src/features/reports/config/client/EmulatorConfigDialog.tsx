@@ -1,11 +1,16 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { LoadingSpinner, Modal } from '@/components/ui'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
 import { EMULATOR_CONFIG_FORMATS } from '@/shared/emulator-config/formats'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { EmulatorConfigFile } from './EmulatorConfigFile'
+
+const EmulatorConfigFile = dynamic(
+  () => import('./EmulatorConfigFile').then((module) => module.EmulatorConfigFile),
+  { loading: () => <LoadingSpinner text="Generating the config..." /> },
+)
 
 interface Props {
   reportType: ListingType

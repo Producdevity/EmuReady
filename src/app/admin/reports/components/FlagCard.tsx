@@ -1,5 +1,3 @@
-import { ExternalLink } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { AdminUserLink } from '@/app/admin/components/AdminUserLink'
 import { type AdminReportWithDetails } from '@/app/admin/reports/adminReport'
@@ -16,6 +14,7 @@ import {
 import { FLAG_REASON_NAMES } from '@/features/reports/flag/shared/flag-reasons'
 import { api } from '@/lib/api'
 import { ReportStatus } from '@orm'
+import { FlaggedReport } from './FlaggedReport'
 
 const STATUSES = [
   { value: ReportStatus.PENDING, label: 'Pending' },
@@ -55,33 +54,23 @@ export function FlagCard(props: Props) {
 
   return (
     <Card>
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="mr-auto min-w-0">
-          <h2 className="text-section wrap-anywhere">{report.gameTitle}</h2>
-          <p className="text-soft">
-            {`${report.reportLabel} by `}
-            <AdminUserLink user={report.author} />
-          </p>
-        </div>
-        <Button asChild variant="secondary" size="sm" icon={ExternalLink}>
-          <Link href={report.href} target="_blank">
-            View report
-          </Link>
-        </Button>
-      </div>
+      <h2 className="text-section">{FLAG_REASON_NAMES[flag.reason]}</h2>
+      <p className="wrap-anywhere text-soft">
+        {'Flagged by '}
+        <AdminUserLink user={flag.reportedBy} />
+        {`, ${flag.reportedBy.email}, `}
+        <LocalizedDate date={flag.createdAt} format="date" />
+      </p>
+      {flag.description && (
+        <p className="mt-3 wrap-anywhere whitespace-pre-line">{flag.description}</p>
+      )}
+      <FlaggedReport report={report} />
       <PlainDetails className="mt-3">
-        <DetailRow label="Reason">{FLAG_REASON_NAMES[flag.reason]}</DetailRow>
-        <DetailRow label="Flagged by">
-          <AdminUserLink user={flag.reportedBy} />
-          <span className="block text-sm text-soft">{flag.reportedBy.email}</span>
-        </DetailRow>
-        <DetailRow label="Date">
-          <LocalizedDate date={flag.createdAt} format="dateTime" />
-        </DetailRow>
-        <DetailRow label={report.hardwareFieldLabel}>{report.hardwareLabel}</DetailRow>
-        <DetailRow label="Emulator">{report.emulatorName}</DetailRow>
-        {otherFlags !== undefined && (
-          <DetailRow label="Other flags on this user">{otherFlags}</DetailRow>
+        <DetailRow label="Other flags on this report">{report.flagCount - 1}</DetailRow>
+        {report.author && (
+          <DetailRow label={`Other flags on ${report.author.name ?? 'this user'}`}>
+            {otherFlags ?? '...'}
+          </DetailRow>
         )}
         {flag.reviewedAt && (
           <DetailRow label="Last change">
@@ -92,9 +81,6 @@ export function FlagCard(props: Props) {
           </DetailRow>
         )}
       </PlainDetails>
-      {flag.description && (
-        <p className="mt-4 wrap-anywhere whitespace-pre-line">{flag.description}</p>
-      )}
       {props.canManage ? (
         <form
           className="mt-5 space-y-5"
@@ -103,7 +89,7 @@ export function FlagCard(props: Props) {
             props.onSave(status, notes.trim() || undefined)
           }}
         >
-          <div>
+          <div className="@container">
             <p aria-hidden className="mb-2 font-medium">
               Status
             </p>
@@ -112,7 +98,7 @@ export function FlagCard(props: Props) {
               options={STATUSES}
               value={status}
               onChange={setStatus}
-              className="max-w-full overflow-x-auto"
+              className="@max-[26rem]:grid @max-[26rem]:grid-flow-row @max-[26rem]:grid-cols-2"
             />
             <p className="mt-2 text-sm text-soft">{STATUS_HINTS[status]}</p>
           </div>

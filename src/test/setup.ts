@@ -12,7 +12,7 @@ afterEach(() => {
   cleanup()
 })
 
-// jsdom implements no layout APIs.
+// jsdom implements no layout and animation APIs.
 class MockResizeObserver implements ResizeObserver {
   constructor(_callback: ResizeObserverCallback) {}
 
@@ -39,7 +39,10 @@ class MockIntersectionObserver implements IntersectionObserver {
 
 global.IntersectionObserver = MockIntersectionObserver
 
-if (typeof Element !== 'undefined') Element.prototype.scrollIntoView = vi.fn()
+if (typeof Element !== 'undefined') {
+  Element.prototype.scrollIntoView = vi.fn()
+  Element.prototype.animate = vi.fn()
+}
 
 if (typeof window !== 'undefined') {
   Object.defineProperty(window, 'matchMedia', {

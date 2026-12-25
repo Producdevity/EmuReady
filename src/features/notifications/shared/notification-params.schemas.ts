@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ApprovalStatus, ReportDeletionReason, ReportStatus, Role } from '@orm'
 import { InternalPathSchema } from './notifications.schemas'
 

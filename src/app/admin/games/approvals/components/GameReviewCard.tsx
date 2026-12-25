@@ -1,6 +1,6 @@
 import { Copy, ExternalLink, Pencil } from 'lucide-react'
 import { AdminUserLink } from '@/app/admin/components/AdminUserLink'
-import { DecisionBar, type DecisionBarState } from '@/app/admin/components/queue'
+import { DecisionBar, type DecisionBarState, type ReviewedGame } from '@/app/admin/components/queue'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { GameImageViewer } from '@/app/admin/games/components/GameImageViewer'
 import { PlainDetails, StatusBadge } from '@/components/admin'
@@ -14,7 +14,7 @@ import {
 } from '@/components/ui'
 import { getTgdbGameId } from '@/schemas/gameMetadata'
 import { copyToClipboard } from '@/utils/copyToClipboard'
-import { type ReviewedGame } from './reviewed-game'
+import { SimilarGames } from './SimilarGames'
 
 interface Props {
   game: ReviewedGame
@@ -27,7 +27,7 @@ export function GameReviewCard(props: Props) {
   const tgdbGameId = getTgdbGameId(game)
 
   return (
-    <Card className="flex flex-col duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-3">
+    <Card className="flex flex-col duration-220 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="mr-auto text-section wrap-anywhere">{game.title}</h2>
         {game.isErotic && <Badge variant="danger">18+</Badge>}
@@ -65,7 +65,7 @@ export function GameReviewCard(props: Props) {
           )}
         </DetailRow>
         {game.submittedAt && (
-          <DetailRow label="Sent">
+          <DetailRow label="Submitted">
             <LocalizedDate date={game.submittedAt} format="dateTime" />
           </DetailRow>
         )}
@@ -78,6 +78,7 @@ export function GameReviewCard(props: Props) {
           </DetailRow>
         )}
       </PlainDetails>
+      <SimilarGames game={game} />
     </Card>
   )
 }

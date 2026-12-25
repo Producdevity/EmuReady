@@ -102,7 +102,7 @@ export class ReportListRepository extends PrismaRepository {
     const publicGames = { status: ApprovalStatus.APPROVED, ...adultGamesWhere(showNsfw) }
     const [listings, pcListings, games, emulators, devices] = await Promise.all([
       this.prisma.listing.count({ where: publicHandheldReportsWhere(showNsfw) }),
-      this.prisma.pcListing.count({ where: publicPcReportsWhere(showNsfw) }),
+      this.prisma.pcListing.count({ where: publicPcReportsWhere({ showNsfw }) }),
       this.prisma.game.count({ where: publicGames }),
       this.prisma.emulator.count(),
       this.prisma.device.count(),

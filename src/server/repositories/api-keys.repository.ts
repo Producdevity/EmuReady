@@ -132,6 +132,7 @@ export class ApiKeysRepository extends BaseRepository {
       })
     }
     if (input.userId) conditions.push({ userId: input.userId })
+    if (input.isSystemKey !== undefined) conditions.push({ isSystemKey: input.isSystemKey })
     if (!input.includeRevoked) {
       conditions.push({
         revokedAt: null,

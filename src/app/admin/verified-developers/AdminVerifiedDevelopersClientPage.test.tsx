@@ -48,6 +48,7 @@ beforeEach(() => {
     {
       wrapper: createApiWrapper({
         'verifiedDevelopers.getVerifiedDevelopers': list,
+        'verifiedDevelopers.totals': () => ({ developers: 17, emulators: 9 }),
         'verifiedDevelopers.removeVerifiedDeveloper': remove,
       }),
     },
@@ -72,4 +73,9 @@ it('removes a developer only after the question', async () => {
   expect(remove).not.toHaveBeenCalled()
   await userEvent.click(within(dialog).getByRole('button', { name: 'Remove developer' }))
   await waitFor(() => expect(remove).toHaveBeenCalledWith({ id: 'verification' }))
+})
+
+it('shows how many emulators have a developer', async () => {
+  expect(await screen.findByText('17')).toBeInTheDocument()
+  expect(screen.getByText('9').closest('li')).toHaveTextContent('9 emulators with a developer')
 })

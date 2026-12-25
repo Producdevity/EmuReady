@@ -28,14 +28,16 @@ export function PendingReportCard(props: Props) {
   const { report } = props
 
   return (
-    <Card className="flex flex-col duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-3">
+    <Card className="flex flex-col duration-220 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
       <div className="flex items-center gap-4">
         <GameCover game={report.game} size="md" />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-section wrap-anywhere">{report.game.title}</h2>
-          <p className="text-soft">{report.game.system.name}</p>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="min-w-0 flex-[1_1_10rem]">
+            <h2 className="text-section wrap-anywhere">{report.game.title}</h2>
+            <p className="text-soft">{report.game.system.name}</p>
+          </div>
+          {report.performance && <RatingMark performance={report.performance} />}
         </div>
-        {report.performance && <RatingMark performance={report.performance} />}
       </div>
 
       <RiskNotice report={report} />
@@ -66,7 +68,7 @@ export function PendingReportCard(props: Props) {
         <DetailRow label="User">
           <AdminUserLink user={report.author} />
         </DetailRow>
-        <DetailRow label="Sent">
+        <DetailRow label="Submitted">
           <LocalizedDate date={report.createdAt} format="dateTime" />
         </DetailRow>
       </PlainDetails>
@@ -78,14 +80,14 @@ export function PendingReportCard(props: Props) {
         </div>
       )}
 
+      {props.children}
+
       <div className="mt-4.5">
         <ReviewSettings
           fieldValues={report.customFieldValues ?? []}
           listClassName={plainDetailsClassName}
         />
       </div>
-
-      {props.children}
     </Card>
   )
 }

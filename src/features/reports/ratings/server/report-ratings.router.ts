@@ -3,6 +3,7 @@ import {
   EmulatorSettingsSchema,
   GetDeviceSystemsSchema,
   GetEmulatorSettingsSchema,
+  GetPcReportRatingsSchema,
   GetReportRatingsSchema,
   GetWellRatedGamesSchema,
   ReportRatingsSchema,
@@ -20,6 +21,13 @@ export const reportRatingsRouter = createTRPCRouter({
     .output(ReportRatingsSchema)
     .query(({ ctx, input }) =>
       createReportRatingsService(ctx.prisma).counts(input, ctx.session?.user?.showNsfw === true),
+    ),
+
+  pcCounts: publicProcedure
+    .input(GetPcReportRatingsSchema)
+    .output(ReportRatingsSchema)
+    .query(({ ctx, input }) =>
+      createReportRatingsService(ctx.prisma).pcCounts(input, ctx.session?.user?.showNsfw === true),
     ),
 
   wellRatedGames: publicProcedure

@@ -26,7 +26,7 @@ export function AdminOverview() {
     <AdminPage title="Overview">
       <WaitingForReview viewer={viewer} />
       {hasPermission(viewer.permissions, PERMISSIONS.VIEW_STATISTICS) && (
-        <div className="mt-11 grid grid-cols-1 items-start gap-x-11 gap-y-11 desk:grid-cols-2">
+        <div className="mt-11 grid grid-cols-1 items-start gap-x-11 gap-y-11 xl:grid-cols-2">
           <ReportsPerDay />
           <DashboardTotals />
         </div>

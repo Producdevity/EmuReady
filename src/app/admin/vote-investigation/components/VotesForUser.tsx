@@ -47,7 +47,7 @@ export function VotesForUser(props: Props) {
           { value: summary?.largestVoterVotes, label: 'most from one user' },
         ]}
       />
-      <div className="grid grid-cols-1 items-start gap-x-7 gap-y-11 desk:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-x-7 gap-y-11 xl:grid-cols-2">
         <Section title="Voters">
           <p className="-mt-2 mb-3 text-sm text-soft">Users with the most No votes come first.</p>
           <AdminListView

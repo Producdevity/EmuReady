@@ -26,6 +26,8 @@ const badge = (id: string, name: string, userBadges: number) => ({
   color: '#3B82F6',
   icon: null,
   isActive: true,
+  createdAt: new Date('2026-12-01T12:00:00Z'),
+  creator: { id: 'osei', name: 'Osei', email: 'osei@emuready.test' },
   _count: { userBadges },
 })
 
@@ -71,4 +73,8 @@ it('explains why nothing can be deleted', async () => {
   await userEvent.click(button)
   expect(await screen.findByRole('dialog', { name: 'Founder cannot be deleted' })).toBeVisible()
   expect(remove).not.toHaveBeenCalled()
+})
+
+it('says who added a badge and when', async () => {
+  expect(await screen.findByText(/Added by Osei/)).toHaveTextContent('Dec 1, 2026')
 })

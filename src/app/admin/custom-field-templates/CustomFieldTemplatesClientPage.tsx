@@ -5,7 +5,7 @@ import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { formatCountLabel, pluralize } from '@/utils/text'
-import { Prisma, Role } from '@orm'
+import { Role } from '@orm'
 import { type Template } from './components/template-draft'
 import { TemplateDetails } from './components/TemplateDetails'
 import { TemplateForm } from './components/TemplateForm'
@@ -35,7 +35,7 @@ export default function CustomFieldTemplatesClientPage() {
   const table = useAdminTable({
     sortFields: SORT_FIELDS,
     defaultSortField: 'name',
-    defaultSortDirection: Prisma.SortOrder.asc,
+    defaultSortDirection: 'asc',
   })
   const utils = api.useUtils()
   const viewer = api.users.me.useQuery().data
@@ -47,7 +47,7 @@ export default function CustomFieldTemplatesClientPage() {
   const templates = query.isFetchedAfterMount ? query.data : undefined
   const search = table.search.trim().toLowerCase()
   const compare = COMPARE[table.sortField ?? 'name']
-  const direction = table.sortDirection === Prisma.SortOrder.desc ? -1 : 1
+  const direction = table.sortDirection === 'desc' ? -1 : 1
 
   return (
     <CatalogPage
