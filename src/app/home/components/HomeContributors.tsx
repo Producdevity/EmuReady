@@ -10,6 +10,7 @@ import {
   List,
   ListRow,
   ListSkeleton,
+  LoadError,
   Section,
   SegmentedControl,
 } from '@/components/ui'
@@ -68,15 +69,16 @@ export function HomeContributors() {
             />
           ))}
         </List>
-      ) : (
-        <EmptyState
-          title={
-            contributorsQuery.isError
-              ? 'The users could not be loaded'
-              : 'No reports in this period'
-          }
+      ) : contributorsQuery.isError ? (
+        <LoadError
+          title="The users could not be loaded"
+          error={contributorsQuery.error}
+          onRetry={() => contributorsQuery.refetch()}
+          isRetrying={contributorsQuery.isRefetching}
           className="py-8"
         />
+      ) : (
+        <EmptyState title="No reports in this period" className="py-8" />
       )}
       {isLoaded && !isSignedIn && (
         <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2.5">

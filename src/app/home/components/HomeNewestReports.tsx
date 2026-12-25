@@ -9,6 +9,7 @@ import {
   List,
   ListRow,
   ListSkeleton,
+  LoadError,
   PerformanceBadge,
   Section,
   SegmentedControl,
@@ -89,15 +90,17 @@ export function HomeNewestReports() {
             />
           ))}
         </List>
+      ) : query.isError ? (
+        <LoadError
+          title="The reports could not be loaded"
+          error={query.error}
+          onRetry={() => query.refetch()}
+          isRetrying={query.isRefetching}
+          className="py-8"
+        />
       ) : (
         <EmptyState
-          title={
-            query.isError
-              ? 'The reports could not be loaded'
-              : chosenDevice
-                ? 'No reports for this device yet'
-                : `No ${kind.label}s yet`
-          }
+          title={chosenDevice ? 'No reports for this device yet' : `No ${kind.label}s yet`}
           className="py-8"
         />
       )}

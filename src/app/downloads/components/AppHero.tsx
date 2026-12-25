@@ -15,6 +15,7 @@ interface Props {
     data?: AppRelease | null
     isPending: boolean
     isError: boolean
+    error: unknown
     isRefetching: boolean
     refetch: () => void
   }
@@ -46,6 +47,7 @@ export function AppHero(props: Props) {
           ) : query.isError ? (
             <LoadError
               title="The version could not be loaded"
+              error={query.error}
               onRetry={query.refetch}
               isRetrying={query.isRefetching}
             />

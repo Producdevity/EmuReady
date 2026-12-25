@@ -45,6 +45,7 @@ export function AccountSessions() {
       ) : query.isError ? (
         <LoadError
           title="Your sessions could not be loaded"
+          error={query.error}
           onRetry={() => query.refetch()}
           isRetrying={query.isRefetching}
         />

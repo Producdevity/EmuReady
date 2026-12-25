@@ -55,6 +55,7 @@ export function DeviceSettings() {
     return (
       <LoadError
         title="Your devices could not be loaded"
+        error={query.error}
         onRetry={() => query.refetch()}
         isRetrying={query.isRefetching}
       />

@@ -38,6 +38,7 @@ export function BetaCard(props: Props) {
         ) : releaseQuery.isError || accessQuery.isError ? (
           <LoadError
             title="The beta version could not be loaded"
+            error={releaseQuery.error}
             isRetrying={releaseQuery.isRefetching || accessQuery.isRefetching}
             onRetry={() => {
               void releaseQuery.refetch()

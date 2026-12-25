@@ -106,7 +106,11 @@ export function FeedContent() {
         {feedQuery.isPending ? (
           <ListSkeleton rows={6} />
         ) : feedQuery.isError ? (
-          <LoadError title="The reports could not be loaded" onRetry={() => feedQuery.refetch()} />
+          <LoadError
+            title="The reports could not be loaded"
+            error={feedQuery.error}
+            onRetry={() => feedQuery.refetch()}
+          />
         ) : feedQuery.data.items.length > 0 ? (
           <GroupedList
             items={feedQuery.data.items}

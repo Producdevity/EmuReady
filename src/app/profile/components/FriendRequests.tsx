@@ -19,7 +19,13 @@ export function FriendRequests() {
   })
 
   if (query.isError) {
-    return <LoadError title="Friend requests could not be loaded" onRetry={() => query.refetch()} />
+    return (
+      <LoadError
+        title="Friend requests could not be loaded"
+        error={query.error}
+        onRetry={() => query.refetch()}
+      />
+    )
   }
   if (!query.data?.items.length) return null
 

@@ -3,13 +3,14 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import Link from 'next/link'
 import { EmulatorLogo } from '@/components/icons'
-import { Avatar, Badge, Button, Card, EmptyState, Skeleton } from '@/components/ui'
+import { Avatar, Badge, Button, Card, EmptyState, LoadError, Skeleton } from '@/components/ui'
 import { RatingAnswer } from '@/features/reports/ratings/client/RatingAnswer'
 import { RatingOverview } from '@/features/reports/ratings/client/RatingOverview'
 import { useReportRatings } from '@/features/reports/ratings/client/useReportRatings'
 import { WellRatedGames } from '@/features/reports/ratings/client/WellRatedGames'
 import { api } from '@/lib/api'
 import { TranslatableMarkdown } from '@/lib/dynamic-imports'
+import { isRefusedTRPCError } from '@/lib/trpc-client-errors'
 import { formatCountLabel } from '@/utils/text'
 import { EmulatorLinks } from './EmulatorLinks'
 import { EmulatorSettings } from './EmulatorSettings'
@@ -21,7 +22,7 @@ interface Props {
 }
 
 export function EmulatorDetail(props: Props) {
-  const { data: emulator, isError } = api.emulators.byId.useQuery(
+  const emulatorQuery = api.emulators.byId.useQuery(
     { id: props.emulatorId },
     { placeholderData: keepPreviousData },
   )
@@ -39,7 +40,18 @@ export function EmulatorDetail(props: Props) {
     limit: 1,
   })
 
-  if (isError) return <EmptyState title="This emulator could not be found" />
+  const emulator = emulatorQuery.data
+  if (emulatorQuery.isError && !isRefusedTRPCError(emulatorQuery.error)) {
+    return (
+      <LoadError
+        title="The emulator could not be loaded"
+        error={emulatorQuery.error}
+        onRetry={() => emulatorQuery.refetch()}
+        isRetrying={emulatorQuery.isRefetching}
+      />
+    )
+  }
+  if (emulatorQuery.isError) return <EmptyState title="This emulator could not be found" />
   if (!emulator) return <Skeleton className="h-120 rounded-card" />
 
   const pcReportCount = pcReportsQuery.data?.pagination.total ?? 0

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { EmulatorLogo } from '@/components/icons'
-import { EmptyState, Section, Skeleton } from '@/components/ui'
+import { EmptyState, LoadError, Section, Skeleton } from '@/components/ui'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { getSystemsLabel } from '@/utils/systems-label'
@@ -68,15 +68,16 @@ export function HomeEmulators() {
             </li>
           ))}
         </ul>
-      ) : (
-        <EmptyState
-          title={
-            emulatorsQuery.isError
-              ? 'The emulators could not be loaded'
-              : 'No emulator has reports yet'
-          }
+      ) : emulatorsQuery.isError ? (
+        <LoadError
+          title="The emulators could not be loaded"
+          error={emulatorsQuery.error}
+          onRetry={() => emulatorsQuery.refetch()}
+          isRetrying={emulatorsQuery.isRefetching}
           className="py-8"
         />
+      ) : (
+        <EmptyState title="No emulator has reports yet" className="py-8" />
       )}
     </Section>
   )

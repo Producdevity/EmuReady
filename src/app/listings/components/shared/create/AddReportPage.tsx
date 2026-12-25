@@ -24,6 +24,7 @@ export function AddReportPage() {
     return (
       <LoadError
         title="Your account could not be loaded"
+        error={viewerQuery.error}
         onRetry={() => viewerQuery.refetch()}
         isRetrying={viewerQuery.isRefetching}
         className="py-24"

@@ -67,7 +67,7 @@ export function GameReportListRow(props: Props) {
         )}
       </p>
 
-      <div className="relative min-w-0 justify-self-start text-sm">
+      <div className="relative min-w-0 justify-self-start text-sm wrap-anywhere">
         <ReportAuthor author={report.author} />
       </div>
 

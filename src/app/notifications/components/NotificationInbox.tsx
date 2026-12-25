@@ -210,6 +210,7 @@ export function NotificationInbox() {
             ) : inboxQuery.isError ? (
               <LoadError
                 title="Your notifications could not be loaded"
+                error={inboxQuery.error}
                 onRetry={() => inboxQuery.refetch()}
               />
             ) : shown.length === 0 ? (

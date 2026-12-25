@@ -3,7 +3,15 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { TIME_RANGES, type TimeRange } from '@/app/home/time-ranges'
-import { EmptyState, List, ListRow, ListSkeleton, Section, SegmentedControl } from '@/components/ui'
+import {
+  EmptyState,
+  List,
+  ListRow,
+  ListSkeleton,
+  LoadError,
+  Section,
+  SegmentedControl,
+} from '@/components/ui'
 import { HOME_PAGE_LIMITS } from '@/data/constants'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
@@ -58,13 +66,16 @@ export function HomeDevices() {
             />
           ))}
         </List>
-      ) : (
-        <EmptyState
-          title={
-            devicesQuery.isError ? 'The devices could not be loaded' : 'No reports in this period'
-          }
+      ) : devicesQuery.isError ? (
+        <LoadError
+          title="The devices could not be loaded"
+          error={devicesQuery.error}
+          onRetry={() => devicesQuery.refetch()}
+          isRetrying={devicesQuery.isRefetching}
           className="py-8"
         />
+      ) : (
+        <EmptyState title="No reports in this period" className="py-8" />
       )}
       <Link
         href="/devices"

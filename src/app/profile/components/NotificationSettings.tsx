@@ -25,6 +25,7 @@ export function NotificationSettings(props: Props) {
     return (
       <LoadError
         title="The notification settings could not be loaded"
+        error={preferences.error}
         isRetrying={preferences.isRetrying}
         onRetry={preferences.retry}
       />

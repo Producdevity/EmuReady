@@ -49,6 +49,7 @@ export function PrivacySettings(props: Props) {
     return (
       <LoadError
         title="The privacy settings could not be loaded"
+        error={query.error}
         onRetry={() => query.refetch()}
         isRetrying={query.isRefetching}
       />

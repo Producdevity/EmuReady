@@ -2,6 +2,7 @@ import './globals.css'
 import { type Metadata, type Viewport } from 'next'
 import { Suspense, type PropsWithChildren } from 'react'
 import AnalyticsUserTracker from '@/components/AnalyticsUserTracker'
+import { ConnectionNotice } from '@/components/ConnectionNotice'
 import ConsentSync from '@/components/ConsentSync'
 import CookieConsent from '@/components/CookieConsent'
 import Footer from '@/components/footer/Footer'
@@ -33,7 +34,7 @@ export const metadata: Metadata = defaultMetadata
 export default function RootLayout(props: PropsWithChildren) {
   return (
     <html lang="en" className={hostGrotesk.variable} suppressHydrationWarning>
-      <body className="flex min-h-dvh flex-col antialiased">
+      <body className="flex min-h-dvh flex-col wrap-break-word antialiased">
         {env.ENABLE_ANALYTICS && env.GA_ID && (
           <>
             <GoogleTag />
@@ -47,6 +48,7 @@ export default function RootLayout(props: PropsWithChildren) {
         <ClerkBoundary>
           <Providers>
             <Toaster />
+            <ConnectionNotice />
             <CookieConsent promptForChoice={env.ENABLE_ANALYTICS && !env.DISABLE_COOKIE_BANNER} />
             <Header />
             <Main>{props.children}</Main>

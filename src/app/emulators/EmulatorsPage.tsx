@@ -69,6 +69,7 @@ export function EmulatorsPage() {
         ) : emulatorsQuery.isError ? (
           <LoadError
             title="The emulators could not be loaded"
+            error={emulatorsQuery.error}
             onRetry={() => emulatorsQuery.refetch()}
             isRetrying={emulatorsQuery.isRefetching}
           />

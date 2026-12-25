@@ -67,6 +67,9 @@ export function useReportComments(reportType: ListingType, reportId: string) {
   return {
     thread: threadQuery.data,
     isLoading: threadQuery.isPending,
+    error: threadQuery.error,
+    isRetrying: threadQuery.isRefetching,
+    retry: () => void threadQuery.refetch(),
     isLoadingMore: threadQuery.isFetching && threadQuery.isPlaceholderData,
     sortBy,
     setSortBy: changeSort,
