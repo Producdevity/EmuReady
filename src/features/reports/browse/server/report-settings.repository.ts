@@ -1,5 +1,5 @@
+import { EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
 import { type ReportScope } from '@/features/reports/server/report-counts.repository'
-import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
