@@ -44,6 +44,8 @@ interface Props<TEntry extends { id: string }, TSortField extends string> {
   /** False stops the usual question, because the page asks in its own way. */
   shouldConfirmDelete?: (entry: TEntry) => boolean
   refresh: () => Promise<unknown>
+  /** False leaves out the button to add an entry. */
+  canChange?: boolean
   renderForm: (control: CatalogFormControl<TEntry>) => ReactNode
   children?: ReactNode
 }
@@ -52,7 +54,7 @@ interface Props<TEntry extends { id: string }, TSortField extends string> {
 export function CatalogPage<TEntry extends { id: string }, TSortField extends string>(
   props: Props<TEntry, TSortField>,
 ) {
-  const { noun, table } = props
+  const { noun, table, canChange = true } = props
   const openEntry = useOpenEntry(props.entries)
   const sortSelect = useSortSelect(table, props.sortFields)
   const confirm = useConfirmDialog()
@@ -79,7 +81,7 @@ export function CatalogPage<TEntry extends { id: string }, TSortField extends st
   }
 
   const form =
-    (current ?? isNew)
+    (current ?? (isNew && canChange))
       ? props.renderForm({
           entry: current,
           isInUse: current ? props.isInUse(current) : false,
@@ -100,9 +102,11 @@ export function CatalogPage<TEntry extends { id: string }, TSortField extends st
       facts={props.facts}
       isHeaderHiddenOnPhone={openEntry.openId !== null}
       actions={
-        <Button icon={Plus} onClick={openEntry.openNew}>
-          {`Add ${noun}`}
-        </Button>
+        canChange && (
+          <Button icon={Plus} onClick={openEntry.openNew}>
+            {`Add ${noun}`}
+          </Button>
+        )
       }
     >
       <SplitList
