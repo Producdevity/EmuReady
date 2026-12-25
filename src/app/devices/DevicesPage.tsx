@@ -8,7 +8,14 @@ import { CatalogGroups } from '@/components/catalog/CatalogGroups'
 import { CatalogLayout } from '@/components/catalog/CatalogLayout'
 import { ReportCount } from '@/components/catalog/ReportCount'
 import { useCatalogUrl } from '@/components/catalog/useCatalogUrl'
-import { Autocomplete, EmptyState, ListRow, ListSkeleton, Pagination } from '@/components/ui'
+import {
+  Autocomplete,
+  EmptyState,
+  ListRow,
+  ListSkeleton,
+  LoadError,
+  Pagination,
+} from '@/components/ui'
 import { WIDE_QUERY } from '@/data/breakpoints'
 import { LOOKUP_PAGINATION } from '@/data/constants'
 import { toSocOption, useSocOptions } from '@/features/hardware/soc/client/hooks/useSocOptions'
@@ -121,7 +128,11 @@ export function DevicesPage() {
         devicesQuery.isPending ? (
           <ListSkeleton rows={10} />
         ) : devicesQuery.isError ? (
-          <EmptyState title="The devices could not be loaded" detail="Please try again later." />
+          <LoadError
+            title="The devices could not be loaded"
+            onRetry={() => devicesQuery.refetch()}
+            isRetrying={devicesQuery.isRefetching}
+          />
         ) : devices.length === 0 ? (
           <EmptyState title="No devices found" detail="Try another name or chip." />
         ) : (

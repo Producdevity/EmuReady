@@ -2,7 +2,7 @@
 
 import { useUser } from '@clerk/nextjs'
 import { notFound } from 'next/navigation'
-import { Button, EmptyState } from '@/components/ui'
+import { LoadError } from '@/components/ui'
 import { GameReports } from '@/features/reports/game-reports/client/GameReports'
 import { api } from '@/lib/api'
 import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
@@ -29,11 +29,12 @@ export function GameDetailsPage(props: Props) {
   if (gameQuery.isError) {
     if (isTRPCNotFoundError(gameQuery.error)) notFound()
     return (
-      <EmptyState title="The game could not be loaded" className="py-24">
-        <Button variant="secondary" onClick={() => void gameQuery.refetch()}>
-          Try again
-        </Button>
-      </EmptyState>
+      <LoadError
+        title="The game could not be loaded"
+        onRetry={() => gameQuery.refetch()}
+        isRetrying={gameQuery.isRefetching}
+        className="py-24"
+      />
     )
   }
 

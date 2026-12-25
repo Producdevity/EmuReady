@@ -69,7 +69,7 @@ describe('Main', () => {
       </Main>,
     )
 
-    expect(screen.getByRole('button', { name: 'Please try again' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
     expect(screen.getByText(/Something went wrong on this page/)).toBeInTheDocument()
     expect(screen.queryByText(/443208/)).not.toBeInTheDocument()
   })

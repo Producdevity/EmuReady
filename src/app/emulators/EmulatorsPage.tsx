@@ -9,7 +9,7 @@ import { getFirstLetter } from '@/components/catalog/first-letter'
 import { ReportCount } from '@/components/catalog/ReportCount'
 import { useCatalogUrl } from '@/components/catalog/useCatalogUrl'
 import { EmulatorLogo } from '@/components/icons'
-import { EmptyState, ListRow, ListSkeleton, Pagination } from '@/components/ui'
+import { EmptyState, ListRow, ListSkeleton, LoadError, Pagination } from '@/components/ui'
 import { WIDE_QUERY } from '@/data/breakpoints'
 import { PAGINATION } from '@/data/constants'
 import { useMediaQuery } from '@/hooks'
@@ -67,7 +67,11 @@ export function EmulatorsPage() {
         emulatorsQuery.isPending ? (
           <ListSkeleton rows={10} />
         ) : emulatorsQuery.isError ? (
-          <EmptyState title="The emulators could not be loaded" detail="Please try again later." />
+          <LoadError
+            title="The emulators could not be loaded"
+            onRetry={() => emulatorsQuery.refetch()}
+            isRetrying={emulatorsQuery.isRefetching}
+          />
         ) : emulators.length === 0 ? (
           <EmptyState title="No emulators found" detail="Try another name." />
         ) : (

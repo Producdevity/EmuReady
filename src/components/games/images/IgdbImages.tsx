@@ -1,7 +1,16 @@
 import { skipToken } from '@tanstack/react-query'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
-import { Badge, Button, Cover, EmptyState, List, ListRow, ListSkeleton } from '@/components/ui'
+import {
+  Badge,
+  Button,
+  Cover,
+  EmptyState,
+  List,
+  ListRow,
+  ListSkeleton,
+  LoadError,
+} from '@/components/ui'
 import { CACHE_DURATIONS } from '@/data/constants'
 import { api } from '@/lib/api'
 import { ImageResults } from './ImageResults'
@@ -45,11 +54,11 @@ export function IgdbImages(props: Props) {
 
   if (gamesQuery.isError) {
     return (
-      <EmptyState title="Games could not be loaded">
-        <Button variant="secondary" onClick={() => void gamesQuery.refetch()}>
-          Try again
-        </Button>
-      </EmptyState>
+      <LoadError
+        title="The games could not be loaded"
+        onRetry={() => gamesQuery.refetch()}
+        isRetrying={gamesQuery.isRefetching}
+      />
     )
   }
 

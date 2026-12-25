@@ -22,7 +22,7 @@ function NotificationList(props: Props) {
   if (props.error) {
     return (
       <p role="alert" className="px-5 pb-6 text-danger">
-        Failed to load notifications: {props.error.message}
+        The notifications could not be loaded
       </p>
     )
   }

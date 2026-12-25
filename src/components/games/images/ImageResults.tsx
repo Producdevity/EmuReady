@@ -1,4 +1,4 @@
-import { Button, EmptyState, ImageRenderer, Skeleton } from '@/components/ui'
+import { EmptyState, ImageRenderer, LoadError, Skeleton } from '@/components/ui'
 import getImageUrl from '@/utils/getImageUrl'
 import { type FoundImage } from './game-image'
 
@@ -12,13 +12,7 @@ interface Props {
 
 export function ImageResults(props: Props) {
   if (props.isError) {
-    return (
-      <EmptyState title="Images could not be loaded">
-        <Button variant="secondary" onClick={props.onRetry}>
-          Try again
-        </Button>
-      </EmptyState>
-    )
+    return <LoadError title="The images could not be loaded" onRetry={props.onRetry} />
   }
 
   if (!props.images) {

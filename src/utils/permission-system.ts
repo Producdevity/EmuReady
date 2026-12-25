@@ -10,15 +10,6 @@ export function hasPermission(
   return userPermissions.includes(requiredPermission)
 }
 
-export function hasAllPermissions(
-  userPermissions: string[] | undefined | null,
-  requiredPermissions: string[],
-): boolean {
-  if (!userPermissions || userPermissions.length === 0) return false
-
-  return requiredPermissions.every((permission) => userPermissions.includes(permission))
-}
-
 export const PERMISSIONS = {
   CREATE_LISTING: 'create_listing',
   APPROVE_LISTINGS: 'approve_listings',

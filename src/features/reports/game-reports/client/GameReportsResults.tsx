@@ -3,7 +3,7 @@
 import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactNode, useEffect, useEffectEvent } from 'react'
-import { Button, EmptyState, ListSkeleton, Pagination, Select } from '@/components/ui'
+import { Button, EmptyState, ListSkeleton, LoadError, Pagination, Select } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { cn } from '@/lib/utils'
 import { formatCountLabel } from '@/utils/text'
@@ -78,11 +78,7 @@ export function GameReportsResults(props: Props) {
       {query.isPending ? (
         <ListSkeleton rows={6} />
       ) : query.isError ? (
-        <EmptyState title="Reports could not be loaded">
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            Try again
-          </Button>
-        </EmptyState>
+        <LoadError title="The reports could not be loaded" onRetry={() => query.refetch()} />
       ) : pagination?.total === 0 ? (
         <EmptyState title="No reports match these filters">
           <div className="flex flex-wrap justify-center gap-3">

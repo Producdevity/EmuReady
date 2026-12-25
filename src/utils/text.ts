@@ -2,10 +2,6 @@ export function formatCountLabel(word: string, count: number) {
   return `${count.toLocaleString('en')} ${word}${count === 1 ? '' : 's'}`
 }
 
-export function truncateText(text: string, maxLength: number): string {
-  return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text
-}
-
 export function normalizeWhitespace(value: string): string {
   return value.trim().replace(/\s+/g, ' ')
 }

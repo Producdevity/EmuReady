@@ -45,7 +45,7 @@ export function ErrorFallback(props: Props) {
         {props.message ?? error?.message ?? 'An unexpected error occurred'}
       </p>
       <Button variant="secondary" onClick={handleRetry}>
-        Please try again
+        Try again
       </Button>
     </div>
   )

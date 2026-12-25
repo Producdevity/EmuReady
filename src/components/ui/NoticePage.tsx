@@ -3,7 +3,7 @@ import { Card } from './Card'
 
 interface Props {
   title: string
-  detail?: string
+  detail?: ReactNode
   /** Stands above the title, such as a status code. */
   leading?: ReactNode
   /** The ways on from here. */
