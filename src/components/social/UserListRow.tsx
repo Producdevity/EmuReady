@@ -5,7 +5,7 @@ import { type RouterOutput } from '@/types/trpc'
 import { formatUserRole } from '@/utils/format'
 import { Role } from '@orm'
 
-export type SocialUser = RouterOutput['social']['getFriends']['items'][number]['sender']
+type SocialUser = RouterOutput['social']['getFriends']['items'][number]['sender']
 
 interface Props {
   user: SocialUser

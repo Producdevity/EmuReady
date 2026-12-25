@@ -5,7 +5,7 @@ import { type RouterOutput } from '@/types/trpc'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { getGameCoverUrl } from '@/utils/images/getGameCoverUrl'
 
-export type FeedItem = RouterOutput['social']['getActivityFeed']['items'][number]
+type FeedItem = RouterOutput['social']['getActivityFeed']['items'][number]
 
 interface Props {
   item: FeedItem

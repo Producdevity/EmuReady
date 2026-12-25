@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
 
-export const USER_PAGE_TABS = ['listings', 'pcListings', 'votes', 'bookmarks'] as const
+const USER_PAGE_TABS = ['listings', 'pcListings', 'votes', 'bookmarks'] as const
 export type UserPageTab = (typeof USER_PAGE_TABS)[number]
 
 const PAGE_PARAMS = {

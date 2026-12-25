@@ -192,30 +192,3 @@ export const NOTIFICATION_PREFERENCE_ITEMS: readonly NotificationPreferenceItem[
     description: 'When a ban on your account is lifted',
   },
 ]
-
-export const NOTIFICATION_CATEGORY_DETAILS: readonly {
-  category: NotificationCategory
-  title: string
-  description: string
-}[] = [
-  {
-    category: NotificationCategory.ENGAGEMENT,
-    title: 'Engagement',
-    description: 'People interacting with your reports and comments',
-  },
-  {
-    category: NotificationCategory.CONTENT,
-    title: 'New Content',
-    description: 'New reports and games you care about',
-  },
-  {
-    category: NotificationCategory.SYSTEM,
-    title: 'System',
-    description: 'Announcements, releases and policy updates',
-  },
-  {
-    category: NotificationCategory.MODERATION,
-    title: 'Moderation',
-    description: 'Reviews of your content and your account',
-  },
-]
