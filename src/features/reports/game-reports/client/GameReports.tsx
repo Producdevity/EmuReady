@@ -1,14 +1,13 @@
 'use client'
 
-import { type ReactNode, useEffect, useEffectEvent, useRef } from 'react'
+import { type ReactNode, useRef } from 'react'
 import { ListSkeleton, LoadError, Skeleton } from '@/components/ui'
-import { api } from '@/lib/api'
 import { scrollToElement } from '@/utils/scroll-to-element'
 import { GameReportTypeTabs } from './GameReportTypeTabs'
 import { HandheldGameReports } from './HandheldGameReports'
 import { PcGameReports } from './PcGameReports'
 import { useGameFacets } from './useGameFacets'
-import { handheldReportsInput, pcReportsInput } from './useGameReportsState'
+import { usePrefetchGameReports } from './usePrefetchGameReports'
 
 interface Props {
   gameId: string
@@ -20,15 +19,8 @@ interface Props {
 export function GameReports(props: Props) {
   const topRef = useRef<HTMLDivElement>(null)
   const { state, query: facetsQuery, facets, type } = useGameFacets(props.gameId)
-  const utils = api.useUtils()
 
-  // Starts the first page together with the facets; the list reuses it by its query key.
-  // Without a type in the address this guesses Handheld, which is wrong only for PC-only games.
-  const prefetchFirstPage = useEffectEvent(() => {
-    if (state.type === 'pc') void utils.gameReports.pc.prefetch(pcReportsInput(props.gameId, state))
-    else void utils.gameReports.handheld.prefetch(handheldReportsInput(props.gameId, state))
-  })
-  useEffect(() => prefetchFirstPage(), [props.gameId])
+  usePrefetchGameReports(props.gameId)
 
   if (facetsQuery.isPending) {
     return (
