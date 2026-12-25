@@ -24,6 +24,7 @@ import { ApprovalStatus } from '@orm'
 
 const STATUS_FILTERS = [
   { status: undefined, label: 'All' },
+  { status: ApprovalStatus.APPROVED, label: 'Approved' },
   { status: ApprovalStatus.PENDING, label: 'Waiting for review' },
   { status: ApprovalStatus.REJECTED, label: 'Rejected' },
 ]
