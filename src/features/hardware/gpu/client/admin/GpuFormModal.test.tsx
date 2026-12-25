@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { GpuFormModal as GpuFormModalComponent } from './GpuFormModal'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { GpuFormModal } from './GpuFormModal'
 import type { GpuDetail } from '@/features/hardware/gpu/shared/gpu.types'
 
 const apiMocks = vi.hoisted(() => ({
@@ -27,8 +27,6 @@ vi.mock('@/lib/api', () => ({
   },
 }))
 
-let GpuFormModal: typeof GpuFormModalComponent
-
 const BRAND_ID = '00000000-0000-4000-a000-000000000002'
 const GPU_ID = '00000000-0000-4000-a000-000000000001'
 
@@ -43,10 +41,6 @@ const gpu = {
 } satisfies GpuDetail
 
 describe('GpuFormModal', () => {
-  beforeAll(async () => {
-    ;({ GpuFormModal } = await import('./GpuFormModal'))
-  })
-
   beforeEach(() => {
     vi.clearAllMocks()
     apiMocks.createMutateAsync.mockResolvedValue(gpu)
