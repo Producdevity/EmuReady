@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@clerk/nextjs', () => ({
   useUser: () => ({ isLoaded: true, isSignedIn: mocks.isSignedIn }),
   SignInButton: (props: { children: React.ReactNode }) => props.children,
+  SignUpButton: (props: { children: React.ReactNode }) => props.children,
 }))
 vi.mock('@/hooks/useUrlParams', () => ({
   useUrlParams: () => ({

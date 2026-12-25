@@ -98,7 +98,9 @@ describe('listing followed games', () => {
     await followWithDate(owner.id, newer.id, minutesAgo(1))
     const device = await fixtures.createDevice()
     const catalog = await fixtures.createReportCatalog()
-    await fixtures.createListing(catalog, { gameId: newer.id, deviceId: device.id })
+    const target = { gameId: newer.id, deviceId: device.id }
+    await fixtures.createListing(catalog, target)
+    await fixtures.createListing(catalog, target, { status: ApprovalStatus.REJECTED })
 
     const result = visibleItems(await repository.list(owner.id, 1, 10))
 

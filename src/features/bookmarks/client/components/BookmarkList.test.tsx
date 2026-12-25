@@ -124,6 +124,7 @@ function pcBookmarkResponse() {
           createdAt: new Date(),
           status: ApprovalStatus.APPROVED,
           successRate: 0,
+          upvoteCount: 0,
           voteCount: 0,
           _count: { comments: 0 },
           author: { id, name: 'PC tester', profileImage: null },

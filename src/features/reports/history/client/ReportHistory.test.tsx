@@ -137,7 +137,7 @@ describe('private report history', () => {
       'href',
       '/listings/new?gameId=00000000-0000-4000-a000-000000000102',
     )
-    expect(screen.getAllByText('AYN Odin 2, NX')).toHaveLength(3)
+    expect(screen.getAllByText('Nintendo Switch 2, AYN Odin 2, NX')).toHaveLength(3)
     expect(screen.getAllByRole('link', { name: 'Edit report' })).toHaveLength(1)
     expect(await screen.findByRole('tab', { name: /Handheld.*21/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Waiting for review 2' })).toBeInTheDocument()

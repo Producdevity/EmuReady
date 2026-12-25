@@ -1,11 +1,11 @@
-import { SignInButton } from '@clerk/nextjs'
+import { SignInButton, SignUpButton } from '@clerk/nextjs'
 import { type ReactNode } from 'react'
 import { Button, Card } from '@/components/ui'
 
 interface Props {
   title: string
   detail: string
-  /** Shown next to the sign in button. */
+  /** Shown next to the account buttons. */
   children?: ReactNode
 }
 
@@ -20,6 +20,9 @@ export function SignedOutPage(props: Props) {
           <SignInButton mode="modal">
             <Button>Sign in</Button>
           </SignInButton>
+          <SignUpButton mode="modal">
+            <Button variant="secondary">Sign up</Button>
+          </SignUpButton>
           {props.children}
         </div>
       </Card>

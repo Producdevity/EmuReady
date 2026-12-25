@@ -4,7 +4,7 @@ export function UserPageSkeleton() {
   return (
     <output
       aria-busy
-      className="page-width grid gap-x-8 gap-y-7 pt-6 pb-8 desk:grid-cols-[minmax(0,26.25rem)_minmax(0,1fr)] desk:pt-10"
+      className="page-width grid gap-x-8 gap-y-7 pt-5 pb-16 desk:grid-cols-[minmax(0,26.25rem)_minmax(0,1fr)] desk:pt-7"
     >
       <span className="sr-only">Loading profile</span>
       <div className="space-y-4">

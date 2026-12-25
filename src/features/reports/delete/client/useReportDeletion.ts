@@ -34,6 +34,7 @@ export function useReportDeletion(reportType: ListingType) {
       cache.getAll.invalidate(),
       cache.stats.invalidate(),
       utils.gameReports.invalidate(),
+      utils.reportHistory.invalidate(),
     ])
   }
 

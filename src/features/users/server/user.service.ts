@@ -152,7 +152,7 @@ export class UserService {
             }),
           ),
       this.repository.profileTrustActions(input),
-      this.repository.profileFilterOptions(input.userId),
+      this.repository.profileFilterOptions(input.userId, access),
       this.repository.contributionBreakdown(input.userId),
       this.repository.receivedReportVoteSummary(input.userId),
       this.repository.profileRatings(

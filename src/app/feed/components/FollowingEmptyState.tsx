@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { FollowUserButton } from '@/components/social/FollowUserButton'
-import { Avatar, Button, Card, List, Section } from '@/components/ui'
+import { Avatar, Button, EmptyState, List, Section } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { api } from '@/lib/api'
 import { formatCountLabel } from '@/utils/text'
@@ -23,13 +23,15 @@ export function FollowingEmptyState() {
 
   return (
     <div className="space-y-8">
-      <Card>
-        <p className="text-lg font-semibold">No reports from users you follow</p>
-        <p className="mt-1 text-soft">Follow users to see their new reports here.</p>
-        <Button asChild variant="secondary" className="mt-4">
+      <EmptyState
+        title="No reports from users you follow"
+        detail="Follow users to see their new reports here."
+        className="rounded-card bg-card-face shadow-raised"
+      >
+        <Button asChild variant="secondary">
           <Link href={REPORT_KINDS.handheld.path}>View all reports</Link>
         </Button>
-      </Card>
+      </EmptyState>
 
       {suggestions.length > 0 && (
         <Section title="Users with many reports">

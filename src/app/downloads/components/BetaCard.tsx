@@ -50,8 +50,9 @@ export function BetaCard(props: Props) {
               {release ? (
                 <>
                   {bytesToHuman(release.sizeBytes)},{' '}
-                  <LocalizedDate date={release.createdAt} format="date" />. New features first, with
-                  more errors than the stable version.
+                  <LocalizedDate date={release.createdAt} format="date" />, version code{' '}
+                  {release.versionCode}. New features first, with more errors than the stable
+                  version.
                 </>
               ) : (
                 'No beta is available right now.'

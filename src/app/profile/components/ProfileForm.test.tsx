@@ -20,6 +20,7 @@ vi.mock('@clerk/nextjs', async (importOriginal) => ({
   useClerk: () => ({ openUserProfile: mocks.openUserProfile }),
   SignOutButton: () => null,
   SignInButton: () => null,
+  SignUpButton: () => null,
 }))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/profile',

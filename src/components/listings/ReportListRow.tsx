@@ -15,6 +15,8 @@ interface Props {
   note?: ReactNode
   /** Left of the rating on wide screens, such as the date. */
   meta?: ReactNode
+  /** Phones show it under the detail instead of leaving it out. */
+  hasMetaOnPhones?: boolean
   /** Controls at the end of the row. */
   children?: ReactNode
   /** Controls with text. They get a line of their own on phones. */
@@ -40,6 +42,7 @@ export function ReportListRow(props: Props) {
           <span className="font-semibold wrap-anywhere">{game.title}</span>
         )}
         <p className="text-sm wrap-anywhere text-soft">{props.detail}</p>
+        {props.hasMetaOnPhones && <div className="text-sm text-soft sm:hidden">{props.meta}</div>}
         {props.note && <div className="mt-1.5 text-sm">{props.note}</div>}
       </div>
       {props.meta && (

@@ -1,5 +1,13 @@
-import { type SubmitEvent, useId, useState } from 'react'
-import { Autocomplete, Button, Input, Modal, Select } from '@/components/ui'
+import { type SubmitEvent, useId, useRef, useState } from 'react'
+import {
+  Autocomplete,
+  Button,
+  Field,
+  getFieldControlProps,
+  Input,
+  Modal,
+  Select,
+} from '@/components/ui'
 import { PC_OS_OPTIONS } from '@/data/pc-os'
 import { toCpuOption, useCpuOptions } from '@/features/hardware/cpu/client/hooks/useCpuOptions'
 import { toGpuOption, useGpuOptions } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
@@ -19,6 +27,7 @@ export function PcPresetDialog(props: Props) {
   const id = useId()
   const utils = api.useUtils()
   const cpuOptions = useCpuOptions()
+  const cpuButton = useRef<HTMLButtonElement>(null)
   const gpuOptions = useGpuOptions()
 
   const [name, setName] = useState(preset?.name ?? '')
@@ -38,9 +47,19 @@ export function PcPresetDialog(props: Props) {
   const isSaving = create.isPending || update.isPending
   const error = create.error ?? update.error
 
+  const fields = {
+    name: { id: `${id}-name`, hint: 'Up to 50 characters' },
+    cpu: { id: `${id}-cpu`, error: isCpuMissing ? 'Choose a processor' : undefined },
+    gpu: { id: `${id}-gpu`, hint: 'Leave empty for integrated graphics' },
+  }
+
   function save(event: SubmitEvent) {
     event.preventDefault()
-    if (!cpuId) return setIsCpuMissing(true)
+    if (!cpuId) {
+      setIsCpuMissing(true)
+      cpuButton.current?.focus()
+      return
+    }
     const values = { name, cpuId, gpuId, memorySize: Number(memory), os, osVersion }
     if (preset) update.mutate({ id: preset.id, ...values })
     else create.mutate(values)
@@ -57,28 +76,20 @@ export function PcPresetDialog(props: Props) {
     >
       <form onSubmit={save}>
         <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor={`${id}-name`} className="mb-2 block font-medium">
-              Name
-            </label>
+          <Field {...fields.name} label="Name">
             <Input
-              id={`${id}-name`}
+              {...getFieldControlProps(fields.name)}
               required
               maxLength={50}
-              aria-describedby={`${id}-name-hint`}
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
-            <p id={`${id}-name-hint`} className="mt-2 px-1 text-sm text-soft">
-              Up to 50 characters
-            </p>
-          </div>
-          <div>
+          </Field>
+          <Field {...fields.cpu} label="Processor">
             <Autocomplete
-              label="Processor"
-              aria-required
-              aria-invalid={isCpuMissing}
-              aria-describedby={isCpuMissing ? `${id}-cpu-error` : undefined}
+              {...getFieldControlProps({ ...fields.cpu, isRequired: true })}
+              ref={cpuButton}
+              aria-label="Processor"
               value={cpuId}
               onChange={(value) => {
                 setCpuId(value)
@@ -89,16 +100,11 @@ export function PcPresetDialog(props: Props) {
               placeholder="Choose a processor"
               searchPlaceholder="Search processors"
             />
-            {isCpuMissing && (
-              <p id={`${id}-cpu-error`} role="alert" className="mt-2 px-1 text-sm text-danger">
-                Choose a processor
-              </p>
-            )}
-          </div>
-          <div>
+          </Field>
+          <Field {...fields.gpu} label="Graphics card">
             <Autocomplete
-              label="Graphics card"
-              aria-describedby={`${id}-gpu-hint`}
+              {...getFieldControlProps(fields.gpu)}
+              aria-label="Graphics card"
               value={gpuId}
               onChange={setGpuId}
               options={gpuOptions}
@@ -106,14 +112,8 @@ export function PcPresetDialog(props: Props) {
               placeholder="Integrated graphics"
               searchPlaceholder="Search graphics cards"
             />
-            <p id={`${id}-gpu-hint`} className="mt-2 px-1 text-sm text-soft">
-              Leave empty for integrated graphics
-            </p>
-          </div>
-          <div>
-            <label htmlFor={`${id}-memory`} className="mb-2 block font-medium">
-              Memory in GB
-            </label>
+          </Field>
+          <Field id={`${id}-memory`} label="Memory in GB">
             <Input
               id={`${id}-memory`}
               type="number"
@@ -124,12 +124,9 @@ export function PcPresetDialog(props: Props) {
               value={memory}
               onChange={(event) => setMemory(event.target.value)}
             />
-          </div>
+          </Field>
           <Select label="Operating system" options={PC_OS_OPTIONS} value={os} onChange={setOs} />
-          <div>
-            <label htmlFor={`${id}-version`} className="mb-2 block font-medium">
-              Version
-            </label>
+          <Field id={`${id}-version`} label="Version">
             <Input
               id={`${id}-version`}
               required
@@ -137,7 +134,7 @@ export function PcPresetDialog(props: Props) {
               value={osVersion}
               onChange={(event) => setOsVersion(event.target.value)}
             />
-          </div>
+          </Field>
         </div>
         {error && (
           <p role="alert" className="mt-4 text-danger">

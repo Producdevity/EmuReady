@@ -233,8 +233,8 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     return { items, pagination: paginationResult(total, pagination) }
   }
 
-  async profileFilterOptions(userId: string) {
-    const where = { authorId: userId, ...NOT_DELETED }
+  async profileFilterOptions(userId: string, visibility: ProfileVisibility) {
+    const where = profileActivityWhere({ userId }, visibility).listings
     const [emulators, systems] = await Promise.all([
       this.prisma.listing.findMany({
         where,
