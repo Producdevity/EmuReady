@@ -259,7 +259,7 @@ describe.each(kinds)('$kind report details', (kind) => {
     await openMenu(user)
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('alertdialog')
-    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Delete report' }))
 
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(kind.listHref))
     expect(remove).toHaveBeenCalledExactlyOnceWith({ id: reportId })
@@ -275,7 +275,7 @@ describe.each(kinds)('$kind report details', (kind) => {
     await openMenu(user)
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('alertdialog')
-    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Delete report' }))
 
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(kind.listHref))
     const paths = invalidate.mock.calls.map(([filters]) => filters?.queryKey?.[0])

@@ -133,7 +133,7 @@ export function ReviewReportDialog(props: Props) {
           </Button>
           <Button
             type="submit"
-            variant={isRejection || hasRisk ? 'danger' : 'primary'}
+            variant={isRejection ? 'destructive' : 'primary'}
             isLoading={props.isSubmitting}
           >
             {isRejection ? 'Confirm Rejection' : hasRisk ? 'Approve Anyway' : 'Confirm Approval'}

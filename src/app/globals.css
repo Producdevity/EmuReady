@@ -27,6 +27,7 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
   --color-overlay: var(--overlay);
   --color-toast: var(--toast);
   --color-on-toast: var(--on-toast);

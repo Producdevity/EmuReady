@@ -101,7 +101,7 @@ export function FlagReportDialog(props: Props) {
           <Button variant="secondary" onClick={handleClose} disabled={isPending}>
             Cancel
           </Button>
-          <Button type="submit" variant="danger" isLoading={isPending}>
+          <Button type="submit" isLoading={isPending}>
             Flag report
           </Button>
         </div>

@@ -77,9 +77,10 @@ export function ReportMenu(props: Props) {
 
   async function deleteOwnReport() {
     const confirmed = await confirm({
-      title: 'Delete Compatibility Report',
-      description: "Your report will be deleted. You can't undo this.",
-      confirmText: 'Delete',
+      title: 'Delete this report?',
+      description: "The report leaves the site right away. You can't bring it back.",
+      confirmText: 'Delete report',
+      cancelText: 'Keep report',
       confirmVariant: 'danger',
     })
     if (!confirmed) return
