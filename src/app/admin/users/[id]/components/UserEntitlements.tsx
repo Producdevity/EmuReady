@@ -71,7 +71,7 @@ export function UserEntitlements(props: Props) {
                       size="sm"
                       aria-label={`${isActive ? 'Revoke' : 'Restore'} ${source}`}
                       onClick={() =>
-                        void (isActive ? revoke(entitlement.id, name) : restore(entitlement.id))
+                        void (isActive ? revoke(entitlement, name) : restore(entitlement.id))
                       }
                     >
                       {isActive ? 'Revoke' : 'Restore'}

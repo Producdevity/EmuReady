@@ -74,4 +74,15 @@ describe('page rules', () => {
     expect(page && canOpenAdminPage(page, viewer(Role.ADMIN))).toBe(false)
     expect(page && canOpenAdminPage(page, viewer(Role.SUPER_ADMIN))).toBe(true)
   })
+
+  it.each([ADMIN_ROUTES.PERFORMANCE, ADMIN_ROUTES.PERMISSIONS])(
+    'lets staff read %s by its address without a link in the menu',
+    (href) => {
+      const moderator = viewer(Role.MODERATOR, [PERMISSIONS.ACCESS_ADMIN_PANEL])
+      const page = getAdminPage(href)
+
+      expect(page && canOpenAdminPage(page, moderator)).toBe(true)
+      expect(hrefs(moderator)).not.toContain(href)
+    },
+  )
 })

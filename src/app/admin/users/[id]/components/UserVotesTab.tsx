@@ -39,6 +39,7 @@ export function UserVotesTab(props: Props) {
           {analysis &&
             [
               formatCountLabel('counted vote', analysis.summary.totalVotes),
+              `${Math.round(analysis.summary.downvotePercentage)}% No`,
               `${analysis.summary.nullifiedVotes.toLocaleString('en')} not counted`,
             ].join(', ')}
         </p>

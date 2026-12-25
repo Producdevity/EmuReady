@@ -38,6 +38,7 @@ const SORT_OPTIONS = [
   { value: 'weight:asc', label: 'Most points taken' },
   { value: 'user.trustScore:desc', label: 'Highest trust' },
   { value: 'user.trustScore:asc', label: 'Lowest trust' },
+  { value: 'action:asc', label: 'By action' },
 ]
 
 function toEntry(log: TrustLog): LogEntry {

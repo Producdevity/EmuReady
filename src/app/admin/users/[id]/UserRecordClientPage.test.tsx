@@ -39,6 +39,7 @@ function renderPage({ tab = '', role = Role.SUPER_ADMIN, isBanned = false }: Pag
         'userBans.checkUserBanStatus': banStatus,
         'adminEntitlements.listByUser': () => [],
         'trust.adjustTrustScore': adjust,
+        'listingReports.getUserReportStats': () => ({ totalReports: 3, reportedListingsCount: 2 }),
         'listingReports.getUserReports': () => ({
           reports: [
             {
@@ -101,6 +102,12 @@ it('opens the reports for an unknown tab in the address', async () => {
   expect(await screen.findByRole('heading', { level: 1, name: 'kofi' })).toBeInTheDocument()
   expect(await screen.findByText('No Handheld Reports yet')).toBeInTheDocument()
   expect(banStatus).not.toHaveBeenCalled()
+})
+
+it('counts the flags and the reports they are on', async () => {
+  renderPage()
+
+  expect(await screen.findByText('3 on 2 reports')).toBeInTheDocument()
 })
 
 it('shows an active ban and does not offer another one', async () => {

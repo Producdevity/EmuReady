@@ -32,6 +32,10 @@ const KIND_OPTIONS: SelectChoice<AuditEntityType | ''>[] = [
 const SORT_OPTIONS = [
   { value: 'createdAt:desc', label: 'Newest' },
   { value: 'createdAt:asc', label: 'Oldest' },
+  { value: 'action:asc', label: 'By action' },
+  { value: 'entityType:asc', label: 'By kind' },
+  { value: 'actorId:asc', label: 'By who did it' },
+  { value: 'targetUserId:asc', label: 'By user' },
 ]
 
 function toEntry(log: AuditLog): LogEntry {

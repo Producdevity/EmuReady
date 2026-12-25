@@ -98,6 +98,7 @@ describe('admin games', () => {
     await chooseAction('Pikmin', 'Delete')
 
     const question = await screen.findByRole('alertdialog', { name: 'Delete Pikmin?' })
+    expect(question).toHaveTextContent('Reports that are pending, rejected or deleted count too.')
     expect(remove).not.toHaveBeenCalled()
     await userEvent.click(within(question).getByRole('button', { name: 'Delete game' }))
     await waitFor(() => expect(remove).toHaveBeenCalledExactlyOnceWith({ id: 'unused' }))

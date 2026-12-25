@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import * as z from 'zod'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
+import { getDeleteNote } from '@/app/admin/utils'
 import { AdminPage, AdminTableView, CannotDeleteDialog } from '@/components/admin'
 import {
   ActionMenuItem,
@@ -75,7 +76,7 @@ export default function AdminGamesClientPage() {
     if (game._count.listings + game._count.pcListings > 0) return setGameInUse(game)
     const confirmed = await confirm({
       title: `Delete ${game.title}?`,
-      description: 'The game has no reports. You cannot undo this.',
+      description: getDeleteNote('game'),
       confirmText: 'Delete game',
       cancelText: 'Keep game',
       confirmVariant: 'danger',

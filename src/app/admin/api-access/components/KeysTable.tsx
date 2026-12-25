@@ -1,4 +1,4 @@
-import { Code2, Copy, Gauge, RefreshCw, X } from 'lucide-react'
+import { CalendarClock, Code2, Copy, Gauge, RefreshCw, X } from 'lucide-react'
 import { useState } from 'react'
 import * as z from 'zod'
 import {
@@ -133,7 +133,7 @@ const COLUMNS: AdminColumn<AdminApiKey>[] = [
 ]
 
 interface Props {
-  /** Only a Super Admin can replace or revoke a system key. */
+  /** Only a Super Admin can change, replace or revoke a system key. */
   canChangeSystemKeys: boolean
   onNewKey: (key: NewKey) => void
 }
@@ -207,10 +207,10 @@ export function KeysTable(props: Props) {
           const canChange = !key.revokedAt && (!key.isSystemKey || props.canChangeSystemKeys)
           return (
             <>
-              {canChange && !key.isSystemKey && (
+              {canChange && (
                 <ActionMenuItem
-                  icon={Gauge}
-                  label="Edit limits"
+                  icon={key.isSystemKey ? CalendarClock : Gauge}
+                  label={key.isSystemKey ? 'Edit expiry' : 'Edit limits'}
                   onSelect={() => setKeyToLimit(key)}
                 />
               )}

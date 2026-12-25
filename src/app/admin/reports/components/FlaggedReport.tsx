@@ -26,7 +26,7 @@ export function FlaggedReport(props: Props) {
           <span className="min-w-0 flex-[1_1_10rem]">
             <span className="block font-semibold wrap-anywhere">{report.game.title}</span>
             <span className="block text-sm wrap-anywhere text-soft">
-              {`${report.reportLabel}, ${report.hardwareLabel}, ${report.emulatorName}, by ${report.author?.name ?? 'a deleted user'}`}
+              {`${report.reportLabel}, ${report.hardwareLabel}, ${report.emulatorName}`}
             </span>
           </span>
           {report.status !== ApprovalStatus.APPROVED && <StatusBadge status={report.status} />}

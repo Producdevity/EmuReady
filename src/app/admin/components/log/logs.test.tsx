@@ -103,6 +103,17 @@ it('sends whole days as moments the server accepts', async () => {
   )
 })
 
+it('sorts the log by who did it', async () => {
+  show(<AdminAuditLogsClientPage />)
+  await userEvent.selectOptions(
+    await screen.findByRole('combobox', { name: 'Sort' }),
+    'By who did it',
+  )
+  expect(auditLogs).toHaveBeenLastCalledWith(
+    expect.objectContaining({ sortField: 'actorId', sortDirection: 'asc' }),
+  )
+})
+
 it('sends the search of the permission log to the server', async () => {
   window.history.replaceState(null, '', '/admin/permission-logs?search=badges')
   show(<AdminPermissionLogsClientPage />)

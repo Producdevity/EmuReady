@@ -55,6 +55,8 @@ export interface AdminMenuItem {
   icon: LucideIcon
   access: Access
   countKey?: AdminCountKey
+  /** Who can read the page at its address without a link in the menu. */
+  readAccess?: Access
   /** Where people go who have no access, but have a page of their own for this. */
   insteadHref?: string
 }
@@ -234,6 +236,7 @@ const STAFF_GROUPS: AdminMenuGroup[] = [
         label: 'Ratings',
         icon: Gauge,
         access: { permission: PERMISSIONS.MANAGE_SYSTEMS },
+        readAccess: { permission: PERMISSIONS.ACCESS_ADMIN_PANEL },
       },
       {
         href: ADMIN_ROUTES.FIELD_TEMPLATES,
@@ -265,6 +268,7 @@ const STAFF_GROUPS: AdminMenuGroup[] = [
         label: 'Permissions',
         icon: KeyRound,
         access: { permission: PERMISSIONS.MANAGE_PERMISSIONS },
+        readAccess: { permission: PERMISSIONS.ACCESS_ADMIN_PANEL },
       },
       {
         href: ADMIN_ROUTES.AUDIT_LOGS,
@@ -301,10 +305,17 @@ const OTHER_PAGES: AdminMenuItem[] = [
 
 const ALL_PAGES = [...STAFF_GROUPS.flatMap((group) => group.items), ...OTHER_PAGES]
 
-export function canOpenAdminPage(item: Pick<AdminMenuItem, 'access'>, viewer: AdminViewer) {
-  return 'role' in item.access
-    ? roleIncludesRole(viewer.role, item.access.role)
-    : hasPermission(viewer.permissions, item.access.permission)
+function meets(access: Access, viewer: AdminViewer) {
+  return 'role' in access
+    ? roleIncludesRole(viewer.role, access.role)
+    : hasPermission(viewer.permissions, access.permission)
+}
+
+export function canOpenAdminPage(
+  item: Pick<AdminMenuItem, 'access' | 'readAccess'>,
+  viewer: AdminViewer,
+) {
+  return meets(item.access, viewer) || Boolean(item.readAccess && meets(item.readAccess, viewer))
 }
 
 function getDeveloperGroups(emulatorIds: readonly string[]): AdminMenuGroup[] {
@@ -337,7 +348,7 @@ export function getAdminMenu(
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => canOpenAdminPage(item, viewer)),
+      items: group.items.filter((item) => meets(item.access, viewer)),
     }))
     .filter((group) => group.items.length > 0)
 }

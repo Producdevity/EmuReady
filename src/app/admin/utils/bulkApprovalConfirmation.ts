@@ -1,6 +1,7 @@
 import { getReviewRiskGroups, type ReviewSource } from '@/components/compatibility/review'
 import { type useConfirmDialog } from '@/components/ui'
 import { formatCountLabel } from '@/utils/text'
+import { getAuthorName } from './user-name'
 
 type ReportWithRisk = Pick<
   ReviewSource,
@@ -20,7 +21,7 @@ export function confirmBulkApproval(
     const signals = getReviewRiskGroups(report).flatMap((group) => group.signals)
     if (signals.length === 0) return []
     return {
-      label: report.author?.name ?? 'Deleted user',
+      label: getAuthorName(report.author),
       value: `${report.game.title}: ${signals.map((signal) => signal.label).join(', ')}`,
     }
   })
