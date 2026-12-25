@@ -59,7 +59,6 @@ export function RatingField<TFieldValues extends FieldValues>(props: Props<TFiel
                 {...getFieldControlProps({ id: field.name, error, isRequired: true })}
                 ref={field.ref}
                 label="Rating"
-                isHeadingHidden
                 stops={scales.map((scale) => ({
                   label: scale.label,
                   className: getRatingColors(scale.rank).fill,
@@ -67,8 +66,6 @@ export function RatingField<TFieldValues extends FieldValues>(props: Props<TFiel
                 value={chosen ? position : null}
                 onChange={(index) => field.onChange(scales[index].id)}
                 onBlur={field.onBlur}
-                lit="after"
-                hasStopLabels
                 className="mt-4"
               />
             )}

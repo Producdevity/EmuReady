@@ -1,12 +1,7 @@
 import { type ComponentProps, useState } from 'react'
 import { Input } from '@/components/ui'
-import {
-  KEYS_TOWARDS_START,
-  sliderInputClassName,
-  sliderTrackClassName,
-} from '@/components/ui/form/slider-parts'
-import { SliderKnob } from '@/components/ui/form/SliderKnob'
-import { cn } from '@/lib/utils'
+import { SliderControl } from '@/components/ui/form/slider/SliderControl'
+import { toNearestStep } from '@/utils/nearest-step'
 
 interface Props extends Pick<
   ComponentProps<'input'>,
@@ -27,53 +22,37 @@ export function RangeInput(props: Props) {
   const [draft, setDraft] = useState<string | null>(null)
   const step = 10 ** -decimals
 
-  /** Like the slider, steps count from the minimum and never pass the maximum. */
-  function toNearestStep(typed: number) {
-    const lastStep = Math.floor(removeFloatError((max - min) / step))
-    const nearestStep = Math.round(removeFloatError((typed - min) / step))
-    return removeFloatError(min + Math.min(lastStep, Math.max(0, nearestStep)) * step)
-  }
-
   function handleType(text: string) {
     setDraft(text)
     const typed = parseFloat(text)
-    if (typed >= min && typed <= max) onChange(toNearestStep(typed))
+    if (typed >= min && typed <= max) onChange(toNearestStep(typed, { min, max, step }))
   }
 
   function handleLeave() {
     if (draft === null) return
     const typed = parseFloat(draft)
-    if (!Number.isNaN(typed)) onChange(toNearestStep(typed))
+    if (!Number.isNaN(typed)) onChange(toNearestStep(typed, { min, max, step }))
     else if (!inputProps['aria-required']) onChange(null)
     setDraft(null)
   }
 
-  const ratio = max > min ? ((value ?? min) - min) / (max - min) : 0
-
   return (
     <div className="flex items-center gap-4">
-      <span className={cn(sliderTrackClassName, 'min-w-0 flex-1')}>
-        {value !== null && (
-          <SliderKnob position={`calc(1.3125rem + (100% - 2.625rem) * ${ratio})`} />
-        )}
-        <input
-          type="range"
-          aria-label={`${label} slider`}
-          aria-valuetext={value === null ? 'Not set' : undefined}
-          min={min}
-          max={max}
-          step={step}
-          value={value ?? min}
-          onChange={(event) => onChange(parseFloat(event.target.value))}
-          onClick={() => {
-            if (value === null) onChange(min)
-          }}
-          onKeyDown={(event) => {
-            if (value === null && KEYS_TOWARDS_START.has(event.key)) onChange(min)
-          }}
-          className={sliderInputClassName}
-        />
-      </span>
+      <SliderControl
+        values={[value]}
+        min={min}
+        max={max}
+        step={step}
+        isFilled
+        onChange={([next]) => onChange(next)}
+        inputs={[
+          {
+            'aria-label': `${label} slider`,
+            'aria-valuetext': value === null ? 'Not set' : undefined,
+          },
+        ]}
+        className="min-w-0 flex-1"
+      />
       <Input
         {...inputProps}
         type="number"
@@ -92,8 +71,4 @@ export function RangeInput(props: Props) {
       />
     </div>
   )
-}
-
-function removeFloatError(value: number) {
-  return Number(value.toFixed(10))
 }
