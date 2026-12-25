@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { type ReactNode } from 'react'
-import { RatingDots } from '@/features/reports/browse/client/panels/RatingDots'
+import { ReportDots } from '@/components/ui/ReportDots'
 import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { cn } from '@/lib/utils'
 import { GoodShare } from './GoodShare'
@@ -44,7 +44,7 @@ export function RatedRow(props: Props) {
           </span>
           <GoodShare ratings={props.ratings} className="text-ink sm:order-last" />
           <span className="max-sm:col-span-2">
-            <RatingDots ratings={props.ratings} shownRatings={[]} />
+            <ReportDots counts={props.ratings} holes={16} />
           </span>
         </span>
       </Link>

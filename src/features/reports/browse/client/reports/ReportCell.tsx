@@ -7,6 +7,7 @@ import { Cover, EditButton, LocalizedDate, RatingRail } from '@/components/ui'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import { adminEditReportHref } from '@/data/report-kinds'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
+import { breakAfterSlash } from '@/utils/text'
 import { CommentCount } from './CommentCount'
 import { HelpfulVotes } from './HelpfulVotes'
 import { RatingName } from './RatingName'
@@ -69,7 +70,7 @@ export function ReportCell(props: Props) {
         <span className="@container/emulator block">
           <EmulatorName emulator={report.emulator}>
             <TwoLines
-              name={renderName(report.emulator.name)}
+              name={renderName(breakAfterSlash(report.emulator.name))}
               isStrong={props.isFirst}
               detail={getEmulatorVersion(report)}
             />

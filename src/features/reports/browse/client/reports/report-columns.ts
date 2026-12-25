@@ -51,10 +51,10 @@ const SHARED_COLUMNS: ReportColumn[] = [
     share: 0.8,
     defaultVisible: false,
   },
-  { key: 'emulator', label: 'Emulator', sort: 'emulator', minWidth: 90, share: 1.3 },
+  { key: 'emulator', label: 'Emulator', sort: 'emulator', minWidth: 90, share: 1.5 },
   RATING,
   { key: 'helpful', label: 'Helpful', sort: 'helpful', minWidth: 84 },
-  { key: 'user', label: 'User', sort: 'user', minWidth: 78, share: 1 },
+  { key: 'user', label: 'User', sort: 'user', minWidth: 78, share: 0.8 },
   DATE,
 ]
 
@@ -64,11 +64,11 @@ const EDIT: ReportColumn = { key: 'edit', label: 'Edit', minWidth: 46 }
 
 const HARDWARE_COLUMNS: Record<ListingType, ReportColumn[]> = {
   handheld: [
-    { key: 'device', label: 'Device', sort: 'device', minWidth: 110, share: 1.45 },
+    { key: 'device', label: 'Device', sort: 'device', minWidth: 110, share: 1.5 },
     { key: 'soc', label: 'Chip', sort: 'soc', minWidth: 80, share: 1.3, defaultVisible: false },
   ],
   pc: [
-    { key: 'gpu', label: 'Graphics card', sort: 'gpu', minWidth: 110, share: 1.45 },
+    { key: 'gpu', label: 'Graphics card', sort: 'gpu', minWidth: 110, share: 1.5 },
     {
       key: 'cpu',
       label: 'Processor',

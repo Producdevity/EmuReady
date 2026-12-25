@@ -87,6 +87,30 @@
   transform: translateX(calc(var(--step) / 2 - 50%));
 }
 
+.row {
+  --cell: calc(100cqw / var(--columns));
+
+  display: grid;
+  grid-template-columns: repeat(var(--columns), var(--cell));
+  place-items: center;
+  width: calc(var(--cell) * var(--columns));
+  height: 1.25rem;
+  margin-inline: auto;
+}
+
+.rowDot {
+  --dot-size: min(9px, calc(var(--cell) * 0.8));
+
+  transition: scale 0.3s cubic-bezier(0.3, 1.3, 0.5, 1) calc(var(--place) * 9ms);
+}
+
+/* Without a dot, the place looks like the holes of the other rows. */
+.empty {
+  scale: 0.5;
+  background: radial-gradient(circle, var(--hole-depth) 0 45%, var(--hole-face) 70%);
+  box-shadow: 0 1px 0 var(--hole-light);
+}
+
 .matrix {
   --cell: calc(100cqw / var(--columns));
   --inset: calc(var(--cell) * 0.1);
@@ -101,6 +125,10 @@
     --step: round(down, calc((100cqw - 2 * var(--edge)) / 7), var(--pixel));
 
     margin-left: round(calc(var(--edge) - var(--step) / 2), var(--pixel));
+  }
+
+  .row {
+    --cell: round(down, calc(100cqw / var(--columns)), var(--pixel));
   }
 
   .matrix {
@@ -171,7 +199,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .matrixDot {
+  .matrixDot,
+  .rowDot {
     transition: none;
   }
 }

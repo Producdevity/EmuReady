@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Badge } from '@/components/ui'
 import { keySurfaceClassName, pressMotionClassName } from '@/components/ui/key-surface'
-import { RatingDots } from '@/features/reports/browse/client/panels/RatingDots'
+import { ReportDots } from '@/components/ui/ReportDots'
 import { cn } from '@/lib/utils'
 import { type RouterOutput } from '@/types/trpc'
 import { formatCountLabel } from '@/utils/text'
@@ -38,7 +38,7 @@ export function DeviceCard(props: Props) {
       </span>
       {reportCount > 0 && (
         <span className="mt-auto max-sm:order-last max-sm:col-span-2">
-          <RatingDots ratings={ratings} shownRatings={[]} />
+          <ReportDots counts={ratings} holes={16} />
         </span>
       )}
       <span className="flex justify-between gap-x-3 text-[0.9375rem] leading-5 text-soft tabular-nums max-sm:flex-col max-sm:justify-start max-sm:text-right max-sm:text-sm max-sm:leading-5 sm:flex-wrap sm:last:mt-0 sm:nth-2:mt-auto">

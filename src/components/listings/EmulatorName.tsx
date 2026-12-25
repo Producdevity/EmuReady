@@ -14,7 +14,7 @@ export function EmulatorName(props: Props) {
 
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <EmulatorLogo name={name} logo={logo} size="sm" className="@max-[7.5rem]/emulator:hidden" />
+      <EmulatorLogo name={name} logo={logo} size="sm" className="@max-[8.125rem]/emulator:hidden" />
       {props.children ?? <span className="min-w-0 wrap-break-word">{breakAfterSlash(name)}</span>}
     </span>
   )

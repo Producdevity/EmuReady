@@ -25,8 +25,10 @@ export function HomeSections() {
           <HomeFollowedGames />
         </div>
       )}
-      <HomeGames />
-      <CommunitySupportBanner variant="home" />
+      <div className="space-y-5.5 empty:hidden">
+        <HomeGames />
+        <CommunitySupportBanner variant="home" />
+      </div>
       {!isOwnDevice && (
         <div className={columnsClassName}>
           <HomeNewestReports />
