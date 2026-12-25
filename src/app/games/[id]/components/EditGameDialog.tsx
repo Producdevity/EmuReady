@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type SubmitEvent, useId, useState } from 'react'
+import { type SubmitEvent, useId, useRef, useState } from 'react'
 import { AdultContentField } from '@/components/games/AdultContentField'
 import {
   GAME_IMAGE_KEYS,
@@ -49,6 +49,7 @@ export function EditGameDialog(props: Props) {
   })
   const [isErotic, setIsErotic] = useState(game.isErotic)
   const [activeImage, setActiveImage] = useState<GameImageKey>('imageUrl')
+  const titleRef = useRef<HTMLInputElement>(null)
   const [titleError, setTitleError] = useState<string>()
 
   const isStaff = hasPermission(viewer.permissions, PERMISSIONS.EDIT_GAMES)
@@ -88,7 +89,10 @@ export function EditGameDialog(props: Props) {
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
     const trimmedTitle = title.trim()
-    if (!trimmedTitle) return setTitleError('Enter a title')
+    if (!trimmedTitle) {
+      titleRef.current?.focus()
+      return setTitleError('Enter a title')
+    }
     const refusedImage = GAME_IMAGE_KEYS.find((key) =>
       getImageAddressError(images[key], canUseAnyAddress),
     )
@@ -124,6 +128,7 @@ export function EditGameDialog(props: Props) {
                   Title
                 </label>
                 <Input
+                  ref={titleRef}
                   id={`${formId}-title`}
                   value={title}
                   onChange={(event) => {

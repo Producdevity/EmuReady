@@ -30,7 +30,7 @@ export function DownloadsPage() {
         isStarted={download.startedId !== null && download.startedId === release?.id}
         onDownload={startStable}
       />
-      <div className="mt-8 grid gap-x-8 gap-y-8 desk:mt-11 desk:grid-cols-[minmax(0,1fr)_25rem] desk:grid-rows-[auto_auto_auto_1fr]">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-8 desk:mt-11 desk:grid-cols-[minmax(0,1fr)_25rem] desk:grid-rows-[auto_auto_auto_1fr]">
         <div ref={stepsRef} className="scroll-mb-4">
           <InstallSteps
             isStarted={download.startedId !== null && download.startedId === release?.id}

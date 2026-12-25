@@ -54,6 +54,31 @@ function withSubmitter() {
   } satisfies Prisma.GameSelect
 }
 
+/** What the app reads of a game. */
+function mobileGame() {
+  return {
+    id: true,
+    title: true,
+    normalizedTitle: true,
+    systemId: true,
+    imageUrl: true,
+    boxartUrl: true,
+    bannerUrl: true,
+    tgdbGameId: true,
+    metadata: true,
+    isErotic: true,
+    ageRating: true,
+    status: true,
+    createdAt: true,
+    system: { select: { id: true, name: true, key: true } },
+    _count: {
+      select: {
+        listings: { where: publicReportsWhere() },
+      },
+    },
+  } satisfies Prisma.GameSelect
+}
+
 export class GamesRepository extends BaseRepository {
   static readonly includes = {
     minimal: {
@@ -111,28 +136,6 @@ export class GamesRepository extends BaseRepository {
       },
       submitter: { select: { id: true, name: true } },
     } satisfies Prisma.GameSelect,
-
-    mobile: {
-      id: true,
-      title: true,
-      normalizedTitle: true,
-      systemId: true,
-      imageUrl: true,
-      boxartUrl: true,
-      bannerUrl: true,
-      tgdbGameId: true,
-      metadata: true,
-      isErotic: true,
-      ageRating: true,
-      status: true,
-      createdAt: true,
-      system: { select: { id: true, name: true, key: true } },
-      _count: {
-        select: {
-          listings: { where: { status: ApprovalStatus.APPROVED, ...NOT_DELETED } },
-        },
-      },
-    } satisfies Prisma.GameSelect,
   } as const
 
   async list(filters: GameFilters): Promise<{
@@ -165,7 +168,7 @@ export class GamesRepository extends BaseRepository {
   }
 
   async listMobile(filters: GameFilters): Promise<{
-    games: Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]
+    games: Prisma.GameGetPayload<{ select: ReturnType<typeof mobileGame> }>[]
     pagination: PaginationResult
   }> {
     const { systemId, search, showNsfw = false } = filters
@@ -188,7 +191,7 @@ export class GamesRepository extends BaseRepository {
     const [games, total] = await Promise.all([
       this.prisma.game.findMany({
         where,
-        select: GamesRepository.selects.mobile,
+        select: mobileGame(),
         orderBy: [
           { listings: { _count: Prisma.SortOrder.desc } },
           { createdAt: Prisma.SortOrder.desc },
@@ -205,7 +208,7 @@ export class GamesRepository extends BaseRepository {
 
   async listPopularMobile(
     showNsfw = false,
-  ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]> {
+  ): Promise<Prisma.GameGetPayload<{ select: ReturnType<typeof mobileGame> }>[]> {
     const where: Prisma.GameWhereInput = {
       status: ApprovalStatus.APPROVED,
       ...adultGamesWhere(showNsfw),
@@ -213,7 +216,7 @@ export class GamesRepository extends BaseRepository {
 
     return this.prisma.game.findMany({
       where,
-      select: GamesRepository.selects.mobile,
+      select: mobileGame(),
       orderBy: { listings: { _count: Prisma.SortOrder.desc } },
       take: PAGINATION.DEFAULT_LIMIT,
     })
@@ -222,7 +225,7 @@ export class GamesRepository extends BaseRepository {
   async listSearchMobile(
     query: string,
     showNsfw = false,
-  ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]> {
+  ): Promise<Prisma.GameGetPayload<{ select: ReturnType<typeof mobileGame> }>[]> {
     const where: Prisma.GameWhereInput = {
       status: ApprovalStatus.APPROVED,
       ...adultGamesWhere(showNsfw),
@@ -238,7 +241,7 @@ export class GamesRepository extends BaseRepository {
 
     return this.prisma.game.findMany({
       where,
-      select: GamesRepository.selects.mobile,
+      select: mobileGame(),
       orderBy: [
         { listings: { _count: Prisma.SortOrder.desc } },
         { createdAt: Prisma.SortOrder.desc },
@@ -251,10 +254,10 @@ export class GamesRepository extends BaseRepository {
   async byIdMobile(
     id: string,
     showAdultGames: boolean,
-  ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }> | null> {
+  ): Promise<Prisma.GameGetPayload<{ select: ReturnType<typeof mobileGame> }> | null> {
     return this.prisma.game.findFirst({
       where: { id, ...adultGamesWhere(showAdultGames) },
-      select: GamesRepository.selects.mobile,
+      select: mobileGame(),
     })
   }
 
@@ -412,7 +415,7 @@ export class GamesRepository extends BaseRepository {
     const games = await this.prisma.game.findMany({
       where,
       select: {
-        ...GamesRepository.selects.mobile,
+        ...mobileGame(),
         metadata: true,
         listings: {
           where: listingsWhere,

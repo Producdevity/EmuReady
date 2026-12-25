@@ -11,7 +11,7 @@ export function ReportAuthor(props: Props) {
 
   return (
     <span className="inline-flex items-center gap-2">
-      <Link href={`/users/${author.id}`} className="text-accent hover:underline">
+      <Link href={`/users/${author.id}`} className="-my-1 py-1 text-accent hover:underline">
         {author.name ?? 'Anonymous'}
       </Link>
       <BannedUserBadge

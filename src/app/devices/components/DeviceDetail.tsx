@@ -121,7 +121,10 @@ export function DeviceDetail(props: Props) {
           <h3 className="mb-3.5 text-lg font-semibold">Chip</h3>
           <DetailList>
             <DetailRow label="Name">
-              <Link href={`/devices?socId=${device.soc.id}`} className="hover:text-accent">
+              <Link
+                href={`/devices?socId=${device.soc.id}`}
+                className="relative touch-area hover:text-accent"
+              >
                 {device.soc.name}
               </Link>
             </DetailRow>

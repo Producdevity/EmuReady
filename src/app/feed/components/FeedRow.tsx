@@ -34,7 +34,10 @@ export function FeedRow(props: Props) {
         </Link>
         <p className="order-1 text-sm text-soft">
           {report.author ? (
-            <Link href={`/users/${report.author.id}`} className="relative z-10 hover:underline">
+            <Link
+              href={`/users/${report.author.id}`}
+              className="relative z-10 -my-1 inline-block py-1 hover:underline"
+            >
               {report.author.name ?? 'Anonymous'}
             </Link>
           ) : (

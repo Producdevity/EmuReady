@@ -61,7 +61,7 @@ export function NotificationRow(props: Props) {
             aria-label={`Mark "${notification.title}" as read`}
             title="Mark as read"
             onClick={props.onMarkRead}
-            className="relative z-1 grid h-10.5 w-8 shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-accent-soft"
+            className="relative z-1 grid h-10.5 w-8 shrink-0 touch-area cursor-pointer place-items-center rounded-lg hover:bg-accent-soft"
           >
             <span className="size-2 rounded-full bg-accent" />
           </button>

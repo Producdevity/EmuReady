@@ -14,6 +14,8 @@ const twMerge = extendTailwindMerge({
         'modal',
         'sunken',
         'sunken-deep',
+        'empty-control',
+        'off-knob',
         'fill',
         'fill-pressed',
         'toast',

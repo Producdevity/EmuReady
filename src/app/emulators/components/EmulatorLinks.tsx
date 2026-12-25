@@ -25,7 +25,7 @@ export function EmulatorLinks(props: Props) {
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-8 items-center gap-1.5 font-semibold text-accent hover:underline"
+            className="inline-flex min-h-8 items-center pointer-coarse:min-h-11 gap-1.5 font-semibold text-accent hover:underline"
           >
             {link.label}
             <ExternalLink aria-hidden className="size-3.5" />

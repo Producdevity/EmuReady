@@ -10,7 +10,7 @@
   --edge: rgb(255 255 255 / 0.22);
   --control-edge: #7b8499;
   --accent: #9db0ff;
-  --accent-soft: rgb(157 176 255 / 0.12);
+  --accent-soft: rgb(157 176 255 / 0.07);
   --fill: #4a62f0;
   --fill-pressed: #3b50cc;
   --on-fill: #ffffff;
@@ -25,7 +25,7 @@
   --skeleton: rgb(174 183 199 / 0.12);
 
   --card-face: linear-gradient(150deg, #2b313d, #242934);
-  --knob-face: linear-gradient(150deg, #465064, #384152);
+  --knob-face: linear-gradient(150deg, #3c4557, #343c4c);
   --switch-face: linear-gradient(150deg, #f2f5fa, #dfe5f0);
 
   --low:

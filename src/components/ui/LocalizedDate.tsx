@@ -16,12 +16,7 @@ export function LocalizedDate(props: Props) {
   const formatted = formatter(dateObj, locale)
 
   return (
-    <time
-      aria-label={formatted}
-      dateTime={dateObj.toISOString()}
-      className={props.className}
-      suppressHydrationWarning
-    >
+    <time dateTime={dateObj.toISOString()} className={props.className} suppressHydrationWarning>
       {formatted}
     </time>
   )

@@ -3,7 +3,7 @@
 import { Pencil, ShieldUser } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { ActionMenu, ActionMenuItem } from '@/components/ui'
+import { ActionMenu, ActionMenuItem, DialogPresence } from '@/components/ui'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus } from '@orm'
 import { EditGameDialog } from './EditGameDialog'
@@ -37,9 +37,11 @@ export function GameMenu(props: Props) {
           />
         )}
       </ActionMenu>
-      {isEditing && (
-        <EditGameDialog game={game} viewer={viewer} onClose={() => setIsEditing(false)} />
-      )}
+      <DialogPresence>
+        {isEditing && (
+          <EditGameDialog game={game} viewer={viewer} onClose={() => setIsEditing(false)} />
+        )}
+      </DialogPresence>
     </>
   )
 }

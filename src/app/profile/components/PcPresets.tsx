@@ -5,6 +5,7 @@ import {
   ActionMenuItem,
   Button,
   Card,
+  DialogPresence,
   EmptyState,
   IconTile,
   List,
@@ -123,12 +124,14 @@ export function PcPresets() {
       <p className="mt-3 px-1 text-sm text-soft">
         A preset fills in the hardware when you add a PC Report.
       </p>
-      {openPreset && (
-        <PcPresetDialog
-          preset={openPreset === 'new' ? null : openPreset}
-          onClose={() => setOpenPreset(null)}
-        />
-      )}
+      <DialogPresence>
+        {openPreset && (
+          <PcPresetDialog
+            preset={openPreset === 'new' ? null : openPreset}
+            onClose={() => setOpenPreset(null)}
+          />
+        )}
+      </DialogPresence>
     </Section>
   )
 }

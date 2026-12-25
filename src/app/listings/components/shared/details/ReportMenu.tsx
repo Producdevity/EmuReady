@@ -13,7 +13,13 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { useReportReview } from '@/components/compatibility/review'
-import { ActionMenu, ActionMenuGroup, ActionMenuItem, useConfirmDialog } from '@/components/ui'
+import {
+  ActionMenu,
+  ActionMenuGroup,
+  ActionMenuItem,
+  DialogPresence,
+  useConfirmDialog,
+} from '@/components/ui'
 import { EmulatorConfigDialog } from '@/features/reports/config/client/EmulatorConfigDialog'
 import { useCanViewConfig } from '@/features/reports/config/client/useCanViewConfig'
 import { DeleteReportDialog } from '@/features/reports/delete/client/DeleteReportDialog'
@@ -85,6 +91,52 @@ export function ReportMenu(props: Props) {
     })
     if (!confirmed) return
     if (await deletion.remove({ id: report.id }, { canUndo: false })) onDeleted()
+  }
+
+  function renderDialog() {
+    switch (dialog) {
+      case 'flag':
+        return (
+          <FlagReportDialog
+            reportType={reportType}
+            reportId={report.id}
+            onClose={close}
+            onSuccess={() => {
+              close()
+              props.onFlagged()
+            }}
+          />
+        )
+      case 'verify':
+        return (
+          <VerifyReportDialog
+            reportType={reportType}
+            isVerifying={verification.isVerifying}
+            onClose={close}
+            onVerify={(notes) => void runAndRefresh(verification.verify(notes))}
+          />
+        )
+      case 'config':
+        return <EmulatorConfigDialog reportType={reportType} reportId={report.id} onClose={close} />
+      case 'moderatorInfo':
+        return <ModeratorInfoDialog reportType={reportType} reportId={report.id} onClose={close} />
+      case 'delete':
+        return (
+          <DeleteReportDialog
+            report={report}
+            isAuthorNotified={isAuthorNotifiedOfDeletion(report.authorId, viewer?.id)}
+            isDeleting={deletion.isDeleting}
+            onClose={close}
+            onDelete={async (details) => {
+              if (!(await deletion.remove({ id: report.id, ...details }, { canUndo: true }))) return
+              close()
+              onDeleted()
+            }}
+          />
+        )
+      case null:
+        return null
+    }
   }
 
   return (
@@ -162,44 +214,7 @@ export function ReportMenu(props: Props) {
         )}
       </ActionMenu>
 
-      {dialog === 'flag' && (
-        <FlagReportDialog
-          reportType={reportType}
-          reportId={report.id}
-          onClose={close}
-          onSuccess={() => {
-            close()
-            props.onFlagged()
-          }}
-        />
-      )}
-      {dialog === 'verify' && (
-        <VerifyReportDialog
-          reportType={reportType}
-          isVerifying={verification.isVerifying}
-          onClose={close}
-          onVerify={(notes) => void runAndRefresh(verification.verify(notes))}
-        />
-      )}
-      {dialog === 'config' && (
-        <EmulatorConfigDialog reportType={reportType} reportId={report.id} onClose={close} />
-      )}
-      {dialog === 'moderatorInfo' && (
-        <ModeratorInfoDialog reportType={reportType} reportId={report.id} onClose={close} />
-      )}
-      {dialog === 'delete' && (
-        <DeleteReportDialog
-          report={report}
-          isAuthorNotified={isAuthorNotifiedOfDeletion(report.authorId, viewer?.id)}
-          isDeleting={deletion.isDeleting}
-          onClose={close}
-          onDelete={async (details) => {
-            if (!(await deletion.remove({ id: report.id, ...details }, { canUndo: true }))) return
-            close()
-            onDeleted()
-          }}
-        />
-      )}
+      <DialogPresence>{renderDialog()}</DialogPresence>
     </>
   )
 }

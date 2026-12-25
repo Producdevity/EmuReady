@@ -32,7 +32,10 @@ export function ReportFacts(props: ReportPart) {
   return (
     <DetailList>
       <DetailRow label="Emulator">
-        <Link href={`/emulators?emulatorId=${emulator.id}`} className="hover:text-accent">
+        <Link
+          href={`/emulators?emulatorId=${emulator.id}`}
+          className="relative touch-area hover:text-accent"
+        >
           {version ? `${emulator.name} ${version}` : emulator.name}
         </Link>
       </DetailRow>
@@ -52,7 +55,7 @@ export function ReportFacts(props: ReportPart) {
       <DetailRow label="System">
         <Link
           href={`${REPORT_KINDS[props.reportType].path}?systemIds=${game.system.id}`}
-          className="hover:text-accent"
+          className="relative touch-area hover:text-accent"
         >
           {game.system.name}
         </Link>

@@ -1,31 +1,45 @@
 import { type RefObject, useEffect } from 'react'
 
-const SAME_LINE = 4
+interface Place {
+  item: HTMLElement
+  x: number
+  y: number
+  top: number
+  bottom: number
+}
 
-function centerOf(element: Element) {
-  const { left, top, width, height } = element.getBoundingClientRect()
-  return { x: left + width / 2, y: top + height / 2 }
+function placeOf(item: HTMLElement): Place {
+  const { left, top, width, height } = item.getBoundingClientRect()
+  return { item, x: left + width / 2, y: top + height / 2, top, bottom: top + height }
+}
+
+/** Items of one line can differ in height, such as a cover with a title of two lines. */
+function isSameLine(a: Place, b: Place) {
+  return (a.y > b.top && a.y < b.bottom) || (b.y > a.top && b.y < a.bottom)
+}
+
+function closest(places: Place[], distance: (place: Place) => number): Place | undefined {
+  return places.toSorted((a, b) => distance(a) - distance(b))[0]
 }
 
 function findNext(items: HTMLElement[], current: HTMLElement, key: string) {
-  const index = items.indexOf(current)
-  const from = centerOf(current)
-
   if (key === 'Home') return items[0]
   if (key === 'End') return items.at(-1)
+
+  const from = placeOf(current)
   if (key === 'ArrowLeft' || key === 'ArrowRight') {
-    const beside = items[index + (key === 'ArrowRight' ? 1 : -1)]
-    return beside && Math.abs(centerOf(beside).y - from.y) <= SAME_LINE ? beside : undefined
+    const beside = items[items.indexOf(current) + (key === 'ArrowRight' ? 1 : -1)]
+    return beside && isSameLine(placeOf(beside), from) ? beside : undefined
   }
 
   const direction = key === 'ArrowDown' ? 1 : -1
   const ahead = items
-    .map((item) => ({ item, center: centerOf(item) }))
-    .filter(({ center }) => (center.y - from.y) * direction > SAME_LINE)
-  const nearest = Math.min(...ahead.map(({ center }) => Math.abs(center.y - from.y)))
-  return ahead
-    .filter(({ center }) => Math.abs(center.y - from.y) <= nearest + SAME_LINE)
-    .sort((a, b) => Math.abs(a.center.x - from.x) - Math.abs(b.center.x - from.x))[0]?.item
+    .map(placeOf)
+    .filter((place) => (place.y - from.y) * direction > 0 && !isSameLine(place, from))
+  const nearest = closest(ahead, (place) => Math.abs(place.y - from.y))
+  if (!nearest) return undefined
+  const line = ahead.filter((place) => isSameLine(place, nearest))
+  return closest(line, (place) => Math.abs(place.x - from.x))?.item
 }
 
 const KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])

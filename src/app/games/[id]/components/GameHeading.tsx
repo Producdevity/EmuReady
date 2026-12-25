@@ -29,7 +29,10 @@ export function GameHeading(props: Props) {
           {game.title}
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-soft">
-          <Link href={`/games?systemId=${game.system.id}`} className="hover:text-accent">
+          <Link
+            href={`/games?systemId=${game.system.id}`}
+            className="relative touch-area hover:text-accent"
+          >
             {game.system.name}
           </Link>
           {game.isErotic && (
@@ -40,7 +43,10 @@ export function GameHeading(props: Props) {
           <span className="text-sm">
             {'Added by '}
             {game.submitter ? (
-              <Link href={`/users/${game.submitter.id}`} className="hover:text-accent">
+              <Link
+                href={`/users/${game.submitter.id}`}
+                className="relative touch-area hover:text-accent"
+              >
                 {game.submitter.name ?? 'Anonymous'}
               </Link>
             ) : (

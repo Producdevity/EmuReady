@@ -20,6 +20,7 @@ export function BrowseSkeleton(props: Props) {
         <Skeleton className="h-90 rounded-card" />
       </div>
       <div className="min-w-0 desk:pt-1.5">
+        <Skeleton className="mb-4.5 h-11.5 rounded-track desk:hidden" />
         <h1 className="text-title desk:min-h-12.5 desk:leading-12.5">{props.title}</h1>
         <div className="mt-5.5">{props.children}</div>
       </div>

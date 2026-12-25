@@ -52,7 +52,7 @@ export function GameReviewBar(props: Props) {
         {game.submitter ? (
           <Link
             href={`/users/${game.submitter.id}`}
-            className="font-semibold text-accent hover:underline"
+            className="relative touch-area font-semibold text-accent hover:underline"
           >
             {game.submitter.name ?? 'Anonymous'}
           </Link>

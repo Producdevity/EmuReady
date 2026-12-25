@@ -1,3 +1,4 @@
+import { createDiscoveryService } from '@/features/discovery/server/discovery.service'
 import { ApprovalTrustRepository } from '@/features/reports/approval/server/approval-trust.repository'
 import { ApprovalTrustService } from '@/features/reports/approval/server/approval-trust.service'
 import { createReportBrowsing } from '@/features/reports/browse/server/report-browsing'
@@ -27,6 +28,10 @@ import { ApprovalStatus, type Prisma, type PrismaClient } from '@orm/client'
 
 export function reportLists(prisma: PrismaClient) {
   return createReportListService(prisma, createUserBlockService(prisma))
+}
+
+export function discovery(prisma: PrismaClient) {
+  return createDiscoveryService(prisma, reportLists(prisma))
 }
 
 export function reportBrowsing(prisma: PrismaClient) {

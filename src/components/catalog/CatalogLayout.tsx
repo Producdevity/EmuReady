@@ -21,9 +21,17 @@ export function CatalogLayout(props: Props) {
   const isDetailOpen = props.openId !== null
   const detailRef = useRef<HTMLDivElement>(null)
 
+  const lastOpenId = useRef(props.openId)
+
   useEffect(() => {
+    if (lastOpenId.current === props.openId) return
+    lastOpenId.current = props.openId
+
     if (detailRef.current) detailRef.current.scrollTop = 0
-    if (props.openId && !window.matchMedia(WIDE_QUERY).matches) window.scrollTo({ top: 0 })
+    if (props.openId && !window.matchMedia(WIDE_QUERY).matches) {
+      window.scrollTo({ top: 0 })
+      detailRef.current?.focus({ preventScroll: true })
+    }
   }, [props.openId])
 
   return (
@@ -40,7 +48,7 @@ export function CatalogLayout(props: Props) {
         <ChevronLeft aria-hidden className="size-4" />
         {props.backLabel}
       </Link>
-      <header className={cn('mb-6', isDetailOpen && 'max-desk:hidden')}>
+      <header className={cn('mb-6', isDetailOpen && 'max-desk:sr-only')}>
         <h1 className="text-title">{props.title}</h1>
         <p className="mt-1 text-soft">{props.subtitle}</p>
       </header>
@@ -51,8 +59,9 @@ export function CatalogLayout(props: Props) {
         </div>
         <div
           ref={detailRef}
+          tabIndex={-1}
           className={cn(
-            'min-w-0 scrollbar-hide desk:sticky desk:top-[calc(var(--header-height)+1rem)] desk:-m-4 desk:max-h-[calc(100dvh-var(--header-height)-1rem)] desk:overflow-y-auto desk:p-4',
+            'min-w-0 outline-none scrollbar-hide desk:sticky desk:top-[calc(var(--header-height)+1rem)] desk:-m-4 desk:max-h-[calc(100dvh-var(--header-height)-1rem)] desk:overflow-y-auto desk:p-4',
             !isDetailOpen && 'max-desk:hidden',
           )}
         >

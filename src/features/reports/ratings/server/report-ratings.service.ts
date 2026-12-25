@@ -35,7 +35,7 @@ export class ReportRatingsService {
   pcCounts(filters: PcReportRatingFilters, showNsfw: boolean): Promise<ReportRatings> {
     return this.countScope(['pc', ...Object.entries(filters).flat(), showNsfw], {
       type: 'pc',
-      where: { ...publicPcReportsWhere(showNsfw), ...filters },
+      where: { ...publicPcReportsWhere({ showNsfw, includeWindowsGames: true }), ...filters },
     })
   }
 

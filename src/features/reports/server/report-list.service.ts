@@ -172,8 +172,8 @@ export class ReportListService {
     })
   }
 
-  catalogCounts() {
-    return this.repository.catalogCounts()
+  catalogCounts(showNsfw?: boolean) {
+    return this.repository.catalogCounts(showNsfw)
   }
 
   async handheldWhere(filters: HandheldListFilters, viewer: ListViewer) {

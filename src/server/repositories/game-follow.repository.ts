@@ -1,6 +1,6 @@
 import { BATCH_SIZES } from '@/data/constants'
+import { publicReportsWhere } from '@/features/reports/server/report-visibility.policy'
 import { ResourceError } from '@/lib/errors'
-import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { ApprovalStatus, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
@@ -8,10 +8,9 @@ import { hiddenList, visibleList, hiddenCounts, visibleCounts } from './types'
 import { UserBlockRepository } from './user-block.repository'
 import type { VisibilityContext, VisibilityGatedList, VisibilityGatedCounts } from './types'
 
-const PUBLIC_REPORT = { status: ApprovalStatus.APPROVED, ...NOT_DELETED } as const
-
-const gameFollowSelects = {
-  followWithGame: {
+function followWithGame() {
+  const where = publicReportsWhere()
+  return {
     id: true,
     createdAt: true,
     game: {
@@ -21,19 +20,18 @@ const gameFollowSelects = {
         imageUrl: true,
         system: { select: { id: true, name: true, key: true } },
         _count: {
-          select: { listings: { where: PUBLIC_REPORT }, pcListings: { where: PUBLIC_REPORT } },
+          select: { listings: { where }, pcListings: { where } },
         },
       },
     },
-  } satisfies Prisma.GameFollowSelect,
-} as const
+  } satisfies Prisma.GameFollowSelect
+}
 
 type GameFollowListItem = Prisma.GameFollowGetPayload<{
-  select: (typeof gameFollowSelects)['followWithGame']
+  select: ReturnType<typeof followWithGame>
 }>
 
 export class GameFollowRepository extends BaseRepository {
-  static readonly selects = gameFollowSelects
   private readonly userBlocks = new UserBlockRepository(this.prisma)
 
   async follow(userId: string, gameId: string) {
@@ -119,7 +117,7 @@ export class GameFollowRepository extends BaseRepository {
       const [items, total] = await Promise.all([
         this.prisma.gameFollow.findMany({
           where,
-          select: GameFollowRepository.selects.followWithGame,
+          select: followWithGame(),
           orderBy: { createdAt: Prisma.SortOrder.desc },
           skip: pagination.skip,
           take: pagination.take,

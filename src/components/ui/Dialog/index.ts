@@ -1,6 +1,7 @@
 export * from './dialog-classes'
 export * from './insideDialog'
 export * from './Dialog'
+export * from './DialogPresence'
 export * from './DialogTrigger'
 export * from './DialogClose'
 export * from './DialogSurface'

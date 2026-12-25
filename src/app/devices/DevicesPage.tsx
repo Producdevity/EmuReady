@@ -7,6 +7,7 @@ import { CatalogGroup } from '@/components/catalog/CatalogGroup'
 import { CatalogGroups } from '@/components/catalog/CatalogGroups'
 import { CatalogLayout } from '@/components/catalog/CatalogLayout'
 import { ReportCount } from '@/components/catalog/ReportCount'
+import { useCatalogSections } from '@/components/catalog/useCatalogSections'
 import { useCatalogUrl } from '@/components/catalog/useCatalogUrl'
 import {
   Autocomplete,
@@ -75,6 +76,15 @@ export function DevicesPage() {
   const [firstDevice] = hasShortcuts ? [...myDevices.devices, ...mostReported, ...devices] : devices
   const isFirstKnown = !hasShortcuts || !isShortcutPending
   const shownId = catalog.openId ?? (isWide && isFirstKnown ? (firstDevice?.id ?? null) : null)
+  const { getRowProps } = useCatalogSections({
+    sections: [
+      { name: 'mine', entries: hasShortcuts ? myDevices.devices : [] },
+      { name: 'mostReported', entries: hasShortcuts ? mostReported : [] },
+      { name: 'all', entries: devices },
+    ],
+    shownId,
+    getHref: catalog.getDetailHref,
+  })
 
   useEffect(() => {
     if (!letterToShow.current) return
@@ -150,9 +160,7 @@ export function DevicesPage() {
                         {myDevices.devices.map((device) => (
                           <ListRow
                             key={device.id}
-                            href={catalog.getDetailHref(device.id)}
-                            scroll={false}
-                            isSelected={device.id === shownId}
+                            {...getRowProps('mine', device.id)}
                             title={device.name}
                           />
                         ))}
@@ -163,9 +171,7 @@ export function DevicesPage() {
                         {mostReported.map((device) => (
                           <ListRow
                             key={device.id}
-                            href={catalog.getDetailHref(device.id)}
-                            scroll={false}
-                            isSelected={device.id === shownId}
+                            {...getRowProps('mostReported', device.id)}
                             title={`${device.brandName} ${device.modelName}`}
                             detail={device.socName}
                             trailing={<ReportCount count={device.recentListingCount} />}
@@ -180,9 +186,7 @@ export function DevicesPage() {
               {(device) => (
                 <ListRow
                   key={device.id}
-                  href={catalog.getDetailHref(device.id)}
-                  scroll={false}
-                  isSelected={device.id === shownId}
+                  {...getRowProps('all', device.id)}
                   title={catalog.order === 'reports' ? brandedName(device) : device.modelName}
                   detail={device.soc?.name}
                   trailing={<ReportCount count={device._count.listings} />}

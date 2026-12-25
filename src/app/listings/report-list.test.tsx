@@ -58,6 +58,8 @@ const kinds = [
     reportHref: `/listings/${id(1)}`,
     otherTab: /^PC/,
     otherHref: `/pc-listings?emulatorIds=${id(2)}`,
+    addLink: 'Add a Handheld Report',
+    addHref: '/listings/new',
   },
   {
     type: 'pc' as const,
@@ -77,6 +79,8 @@ const kinds = [
     reportHref: `/pc-listings/${id(1)}`,
     otherTab: /^Handheld/,
     otherHref: `/listings?emulatorIds=${id(2)}`,
+    addLink: 'Add a PC Report',
+    addHref: '/pc-listings/new',
   },
 ]
 
@@ -202,6 +206,38 @@ describe.each(kinds)('$type report list', (kind) => {
       expect(lastInput().filters).toMatchObject({ emulatorIds: [], ...kind.noHardware }),
     )
     await waitFor(() => expect(window.location.search).not.toContain(id(2)))
+  })
+
+  it('offers to add a report inside the message when there are none', async () => {
+    list.mockReturnValue(answer([]))
+    openPage()
+
+    const message = (await screen.findByRole('heading', { name: 'No reports yet' })).closest(
+      '.rounded-card',
+    )
+    const link = screen.getByRole('link', { name: kind.addLink })
+    expect(link).toHaveAttribute('href', kind.addHref)
+    expect(message).toContainElement(link)
+  })
+
+  it('switches the type above the reports on a phone', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      Object.assign(new EventTarget(), {
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      }),
+    )
+    openPage()
+
+    const heading = await screen.findByRole('heading', { level: 1, name: kind.title })
+    const tabs = screen
+      .getAllByRole('tab', { name: kind.otherTab })
+      .filter((tab) => !tab.closest('aside'))
+    expect(tabs).toHaveLength(1)
+    expect(tabs[0].compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it('keeps the emulator when the other type is opened', async () => {

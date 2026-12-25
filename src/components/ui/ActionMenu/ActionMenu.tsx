@@ -1,7 +1,7 @@
 'use client'
 
 import { Ellipsis } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { type KeyboardEvent, type ReactNode, useRef } from 'react'
 import { Button, type ButtonProps } from '@/components/ui/Button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover'
 
@@ -34,9 +34,19 @@ export function ActionMenu(props: Props) {
         className="w-64 p-2"
         // A dialog opened by an item gives the focus back to where it was, and the item is gone by then.
         onClick={() => trigger.current?.focus()}
+        onKeyDown={moveWithArrows}
       >
         {props.children}
       </PopoverContent>
     </Popover>
   )
+}
+
+function moveWithArrows(event: KeyboardEvent<HTMLDivElement>) {
+  const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+  if (step === 0) return
+  event.preventDefault()
+  const items = [...event.currentTarget.querySelectorAll<HTMLElement>('a, button:enabled')]
+  const current = items.findIndex((item) => item === document.activeElement)
+  items.at((current + step) % items.length)?.focus()
 }

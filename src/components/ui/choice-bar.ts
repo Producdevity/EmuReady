@@ -13,7 +13,7 @@ const itemSizes: Record<ChoiceSize, string> = {
 /** Leaves the focus outline to the caller: a radio takes the focus inside its label. */
 export function getChoiceItemClassName(isSelected: boolean, size: ChoiceSize = 'md') {
   return cn(
-    'relative isolate flex cursor-pointer items-center justify-center gap-2 rounded-[0.9375rem] font-semibold whitespace-nowrap transition-colors duration-200',
+    'relative isolate flex touch-area cursor-pointer items-center justify-center gap-2 rounded-[0.9375rem] font-semibold whitespace-nowrap transition-colors duration-200',
     itemSizes[size],
     isSelected ? 'text-accent' : 'text-soft hover:text-ink',
   )

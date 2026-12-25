@@ -5,7 +5,14 @@ import { EmulatorField } from '@/app/listings/components/shared/fields/EmulatorF
 import { GameField } from '@/app/listings/components/shared/fields/GameField'
 import { ReportDetailFields } from '@/app/listings/components/shared/form/ReportDetailFields'
 import { ReportForm } from '@/app/listings/components/shared/form/ReportForm'
-import { Button, Card, LocalizedDate, SegmentedControl, Skeleton } from '@/components/ui'
+import {
+  Button,
+  Card,
+  DialogPresence,
+  LocalizedDate,
+  SegmentedControl,
+  Skeleton,
+} from '@/components/ui'
 import { VERSION_FIELD_NAMES } from '@/constants/customFields'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { type ListingType } from '@/schemas/common'
@@ -173,9 +180,11 @@ export function AddReportForm(props: Props) {
           </div>
         }
       />
-      {configImport.summary && (
-        <ConfigImportDialog summary={configImport.summary} onClose={configImport.closeSummary} />
-      )}
+      <DialogPresence>
+        {configImport.summary && (
+          <ConfigImportDialog summary={configImport.summary} onClose={configImport.closeSummary} />
+        )}
+      </DialogPresence>
     </FormProvider>
   )
 }

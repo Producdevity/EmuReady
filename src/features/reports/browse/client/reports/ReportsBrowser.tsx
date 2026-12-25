@@ -11,6 +11,7 @@ import { TitleSkeleton } from '@/features/reports/browse/client/results/TitleSke
 import { type ReportSort } from '@/features/reports/browse/shared/report-browse.schemas'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { formatCountLabel } from '@/utils/text'
+import { AddReportLink } from './AddReportLink'
 import { ColumnsMenu } from './ColumnsMenu'
 import { type ReportColumn } from './report-columns'
 import { type ReportRow } from './report-row'
@@ -84,13 +85,26 @@ export function ReportsBrowser(props: Props) {
         {pagination && (
           <MoreReports controls={controls} summary={summary} total={pagination.total} />
         )}
+        {reports && reports.length > 0 && (
+          <div className="mt-8 flex justify-center">
+            <AddReportLink type={type} size="sm" />
+          </div>
+        )}
         {props.footer}
       </ResultsArea>
     </BrowseLayout>
   )
 
   function renderReports(rows: ReportRow[]) {
-    if (rows.length === 0) return <NoResults controls={controls} onClear={browser.clear} />
+    if (rows.length === 0) {
+      return (
+        <NoResults
+          controls={controls}
+          onClear={browser.clear}
+          addLink={<AddReportLink type={type} />}
+        />
+      )
+    }
     // While another type loads, the rows of the previous one are still on screen.
     if (!isWide) return <ReportCards type={reportsQuery.data?.type ?? type} reports={rows} />
     return (

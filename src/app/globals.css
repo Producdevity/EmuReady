@@ -17,7 +17,6 @@
   --color-soft: var(--soft);
   --color-line: var(--line);
   --color-edge: var(--edge);
-  --color-control-edge: var(--control-edge);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-fill: var(--fill);
@@ -62,6 +61,8 @@
   --shadow-modal: var(--modal);
   --shadow-sunken: var(--sunken);
   --shadow-sunken-deep: var(--sunken-deep);
+  --shadow-empty-control: var(--sunken), inset 0 0 0 1.5px var(--control-edge);
+  --shadow-off-knob: inset 0 0 0 1.5px var(--control-edge);
   --shadow-fill: var(--fill-shadow);
   --shadow-fill-pressed: var(--fill-pressed-shadow);
   --shadow-toast: var(--toast-shadow);
@@ -243,6 +244,21 @@
   max-width: calc(85rem + 2 * var(--page-side));
   margin-inline: auto;
   padding-inline: var(--page-side);
+}
+
+/* A touch area of at least 44px that takes no room. The element must be positioned. */
+@utility touch-area {
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      translate: -50% -50%;
+    }
+  }
 }
 
 /* Lines between rows, clear of the edges of their surface. */

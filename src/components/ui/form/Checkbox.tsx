@@ -15,7 +15,7 @@ export function Checkbox(props: Props) {
       <input
         {...inputProps}
         type="checkbox"
-        className="peer col-start-1 row-start-1 size-6 cursor-pointer appearance-none rounded-sm bg-well shadow-sunken transition-colors checked:bg-fill checked:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+        className="peer col-start-1 row-start-1 size-6 cursor-pointer appearance-none rounded-sm bg-well shadow-empty-control transition-colors checked:bg-fill checked:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
       />
       <Check
         aria-hidden
