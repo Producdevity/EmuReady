@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation'
 import { PatreonAttempt } from './PatreonAttempt'
 
-export function PatreonCallbackClient() {
+export function PatreonCallback() {
   const search = useSearchParams()
   const code = search.get('code')
   const state = search.get('state')

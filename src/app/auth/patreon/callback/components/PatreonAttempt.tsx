@@ -1,97 +1,85 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, useRef, useEffect } from 'react'
-import { Card, LoadingSpinner, Button } from '@/components/ui'
+import { useEffect, useRef, useState } from 'react'
 import useMounted from '@/hooks/useMounted'
 import { api } from '@/lib/api'
+import { logger } from '@/lib/logger'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { ms } from '@/utils/time'
+import { PatreonResult } from './PatreonResult'
 
 interface Props {
   code: string | null
   state: string | null
 }
 
+interface Failure {
+  message?: string
+}
+
+function getUsedCodeKey(code: string) {
+  return `patreon_oauth_code:${code}`
+}
+
+function wasCodeUsedInTab(code: string | null) {
+  if (!code || typeof window === 'undefined') return false
+  try {
+    return Boolean(window.sessionStorage.getItem(getUsedCodeKey(code)))
+  } catch {
+    return false
+  }
+}
+
 export function PatreonAttempt(props: Props) {
   const router = useRouter()
   const isMounted = useMounted()
-  const [wasCodeUsed] = useState(() => {
-    if (!props.code || typeof window === 'undefined') return false
-    try {
-      return Boolean(window.sessionStorage.getItem(`patreon_oauth_code:${props.code}`))
-    } catch {
-      return false
-    }
-  })
-  const [status, setStatus] = useState<'pending' | 'success' | 'error'>('pending')
-  const [message, setMessage] = useState<string>('Finishing Patreon linking…')
-  const mutate = api.entitlements.linkPatreonCallback.useMutation()
+  const [wasCodeUsed] = useState(() => wasCodeUsedInTab(props.code))
+  const [isConnected, setIsConnected] = useState(false)
+  const [failure, setFailure] = useState<Failure | null>(null)
+  const { mutateAsync: connect } = api.entitlements.linkPatreonCallback.useMutation()
   const startedRef = useRef(false)
-
-  const invalidMessage =
-    !props.code || !props.state
-      ? 'Missing code or state'
-      : wasCodeUsed
-        ? 'This authorization code was already used. Please start the link again.'
-        : null
-  const displayStatus = isMounted && invalidMessage ? 'error' : status
-  const displayMessage = isMounted && invalidMessage ? invalidMessage : message
 
   useEffect(() => {
     if (startedRef.current || !props.code || !props.state || wasCodeUsed) return
     // OAuth authorization codes can be redeemed only once.
     startedRef.current = true
     try {
-      window.sessionStorage.setItem(`patreon_oauth_code:${props.code}`, '1')
+      window.sessionStorage.setItem(getUsedCodeKey(props.code), '1')
     } catch {
       // Browser storage can be unavailable; the in-memory guard still applies.
     }
 
-    mutate
-      .mutateAsync({ code: props.code, state: props.state })
-      .then((res) => {
-        if (res && res.ok) {
-          setStatus('success')
-          setMessage('Patreon linked. You now have lifetime downloads!')
-        } else {
-          setStatus('error')
-          setMessage(res?.message ?? 'Patreon linking failed.')
-        }
+    connect({ code: props.code, state: props.state })
+      .then((result) => {
+        if (result.ok) setIsConnected(true)
+        else setFailure({ message: result.message })
       })
       .catch((error: unknown) => {
-        console.error(error)
-        setStatus('error')
-        setMessage(getErrorMessage(error, 'Patreon linking failed.'))
+        logger.error('[PatreonAttempt] Connecting Patreon failed', error)
+        setFailure({ message: getErrorMessage(error, 'Start again from the downloads page.') })
       })
-  }, [props.code, props.state, wasCodeUsed, mutate])
+  }, [props.code, props.state, wasCodeUsed, connect])
 
   useEffect(() => {
-    if (status !== 'success') return
-    const timer = setTimeout(() => router.replace('/profile?tab=downloads'), ms.seconds(2))
+    if (!isConnected) return
+    const timer = setTimeout(() => router.replace('/downloads'), ms.seconds(2))
     return () => clearTimeout(timer)
-  }, [router, status])
+  }, [router, isConnected])
 
-  return (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <Card className="p-8 max-w-md w-full text-center space-y-4">
-        {displayStatus === 'pending' && (
-          <>
-            <LoadingSpinner size="lg" />
-            <p className="text-sm text-gray-600 dark:text-gray-400">{displayMessage}</p>
-          </>
-        )}
-        {displayStatus !== 'pending' && (
-          <>
-            <p className="text-sm text-gray-600 dark:text-gray-400">{displayMessage}</p>
-            <div className="pt-2">
-              <Button onClick={() => router.replace('/profile?tab=downloads')}>
-                Go to Downloads
-              </Button>
-            </div>
-          </>
-        )}
-      </Card>
-    </div>
-  )
+  if (isMounted && (!props.code || !props.state)) {
+    return <PatreonResult status="error" detail="Missing code or state" />
+  }
+  if (isMounted && wasCodeUsed) {
+    return (
+      <PatreonResult
+        status="error"
+        detail="This authorization code was already used. Start again from the downloads page."
+      />
+    )
+  }
+  if (failure) return <PatreonResult status="error" detail={failure.message} />
+  if (isConnected)
+    return <PatreonResult status="success" detail="You can download beta versions." />
+  return <PatreonResult status="pending" />
 }
