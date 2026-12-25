@@ -7,33 +7,51 @@ interface Props {
   notification: NotificationItem
 }
 
-function describeComment(
-  type: NotificationType,
-  report: NonNullable<NotificationItem['details']['report']>,
-  actorCount: number,
-) {
-  const others = actorCount - 1
-  const action =
-    type === NotificationType.COMMENT_REPLY
+function describeAction(notification: NotificationItem) {
+  const { report, comment, actor } = notification.details
+  if (!report) return null
+  const label = REPORT_KINDS[report.type].label
+
+  if (comment) {
+    return notification.type === NotificationType.COMMENT_REPLY
       ? 'replied to your comment'
-      : `commented on your ${REPORT_KINDS[report.type].label}`
-  return others > 0 ? `and ${others} ${others === 1 ? 'other' : 'others'} ${action}` : action
+      : `commented on your ${label}`
+  }
+  if (!actor) return null
+
+  switch (notification.type) {
+    case NotificationType.LISTING_VOTE_UP:
+      return `found your ${label} helpful`
+    case NotificationType.LISTING_VOTE_DOWN:
+      return `did not find your ${label} helpful`
+    case NotificationType.COMMENT_UPVOTED:
+      return 'upvoted your comment'
+    case NotificationType.COMMENT_DOWNVOTED:
+      return 'downvoted your comment'
+    case NotificationType.LISTING_DEVELOPER_VERIFIED:
+      return `verified your ${label}`
+    default:
+      return null
+  }
+}
+
+function describeOthers(count: number) {
+  return count > 0 ? `and ${count} ${count === 1 ? 'other' : 'others'} ` : ''
 }
 
 export function NotificationText(props: Props) {
   const { notification } = props
   const { actor, actorCount, report, comment, reason } = notification.details
+  const action = describeAction(notification)
   const detail = report ? `${report.gameTitle}, ${report.hardware}` : notification.message
 
   return (
     <>
       <span className="block font-semibold wrap-anywhere">
-        {comment && report ? (
+        {action ? (
           <>
             <span>{actor?.name ?? 'Someone'}</span>{' '}
-            <span className="font-normal">
-              {describeComment(notification.type, report, actorCount)}
-            </span>
+            <span className="font-normal">{`${describeOthers(actorCount - 1)}${action}`}</span>
           </>
         ) : (
           notification.title

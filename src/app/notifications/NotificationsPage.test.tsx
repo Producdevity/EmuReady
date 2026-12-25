@@ -19,6 +19,7 @@ vi.mock('@orm', async () => ({ ...(await vi.importActual<typeof Orm>('@orm')) })
 vi.mock('@clerk/nextjs', () => ({
   useUser: () => mocks.user,
   SignInButton: (props: { children: React.ReactNode }) => props.children,
+  SignUpButton: (props: { children: React.ReactNode }) => props.children,
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/features/human-verification/client', () => ({
@@ -252,6 +253,30 @@ it('shows the newest comment and replies to it in place', async () => {
     expect.objectContaining({ reportId: 'report-1', parentId: 'newest', content: 'Yes' }),
   )
   expect(mocks.markAsRead).toHaveBeenCalledWith({ notificationId: 'comment' })
+})
+
+it.each([
+  { type: NotificationType.LISTING_VOTE_UP, text: 'found your PC Report helpful' },
+  { type: NotificationType.LISTING_VOTE_DOWN, text: 'did not find your PC Report helpful' },
+  { type: NotificationType.COMMENT_UPVOTED, text: 'upvoted your comment' },
+  { type: NotificationType.LISTING_DEVELOPER_VERIFIED, text: 'verified your PC Report' },
+])('names who acted for $type', ({ type, text }) => {
+  const details = {
+    actor: { id: 'luna', name: 'LunaPad', profileImage: null },
+    actorCount: 2,
+    game: null,
+    report: { type: 'pc' as const, id: 'report-1', gameTitle: 'Hades', hardware: 'Ryzen 7 7840U' },
+    comment: null,
+    reason: null,
+  }
+  mocks.inbox.mockReturnValue({
+    data: { notifications: [createNotification({ type, details })] },
+  })
+  renderPage()
+
+  expect(
+    screen.getByRole('link', { name: new RegExp(`LunaPad and 1 other ${text}`) }),
+  ).toBeInTheDocument()
 })
 
 it('offers a new report for a rejected one', () => {
