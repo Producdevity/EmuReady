@@ -162,10 +162,6 @@ export const USER_PROFILE_DEVICE_SELECT = {
   brand: { select: { name: true } },
 } satisfies Prisma.DeviceSelect
 
-export const USER_PROFILE_EMULATOR_SELECT = {
-  emulator: { select: { name: true } },
-} satisfies Prisma.ListingSelect
-
 export const USER_PROFILE_TRUST_ACTION_SELECT = {
   id: true,
   action: true,

@@ -106,10 +106,9 @@ export class ReportCountsRepository extends PrismaRepository {
   }
 
   async memorySizes(where: Prisma.PcListingWhereInput): Promise<number[]> {
-    const sizes = await this.prisma.pcListing.findMany({
+    const sizes = await this.prisma.pcListing.groupBy({
+      by: ['memorySize'],
       where,
-      select: { memorySize: true },
-      distinct: ['memorySize'],
       orderBy: { memorySize: 'asc' },
     })
     return sizes.map((size) => size.memorySize)
