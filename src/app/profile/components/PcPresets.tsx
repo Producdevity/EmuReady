@@ -55,6 +55,7 @@ export function PcPresets() {
     return (
       <LoadError
         title="Your PC presets could not be loaded"
+        error={query.error}
         onRetry={() => query.refetch()}
         isRetrying={query.isRefetching}
       />

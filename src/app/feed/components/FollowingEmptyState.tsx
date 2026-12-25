@@ -61,6 +61,7 @@ export function FollowingEmptyState() {
                     userId={user.id}
                     userName={user.name}
                     isFollowing={statuses[user.id] ?? false}
+                    variant="secondary"
                     size="sm"
                     className="relative"
                   />
