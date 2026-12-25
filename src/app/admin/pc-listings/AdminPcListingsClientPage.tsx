@@ -5,64 +5,31 @@ import {
   ManageReportsAdminPage,
   useManageReportsState,
 } from '@/app/admin/components/manage-reports'
-import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
-import { Select, type SelectChoice } from '@/components/ui'
-import { PC_OS_LABELS, PC_OS_OPTIONS } from '@/data/pc-os'
-import { reportHref } from '@/data/report-kinds'
+import { PC_COLUMNS, PC_MEMORY_COLUMN } from '@/app/admin/components/report-hardware-columns'
+import { FilterSelect } from '@/components/ui'
+import { PC_OS_OPTIONS } from '@/data/pc-os'
 import storageKeys from '@/data/storageKeys'
 import { useAdminFilters } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import { type RouterOutput } from '@/types/trpc'
-import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { PcOs } from '@orm'
 
-type PcReport = RouterOutput['pcListings']['getAll']['pcListings'][number]
-
 const HARDWARE_SORT_FIELDS = ['cpu', 'gpu', 'memorySize'] as const
-type PcHardwareSortField = (typeof HARDWARE_SORT_FIELDS)[number]
+const HARDWARE_COLUMNS = [...PC_COLUMNS, PC_MEMORY_COLUMN]
 
 const OsFilterSchema = z.object({ os: z.union([z.enum(PcOs), z.literal('')]).catch('') })
 
-const OS_FILTER_OPTIONS: SelectChoice<PcOs | ''>[] = [
-  { value: '', label: 'All Operating Systems' },
+const OS_FILTER_OPTIONS: { value: PcOs | ''; label: string }[] = [
+  { value: '', label: 'All' },
   ...PC_OS_OPTIONS,
 ]
 
-const HARDWARE_COLUMNS: ReportHardwareColumn<PcReport, PcHardwareSortField>[] = [
-  {
-    key: 'cpu',
-    label: 'CPU',
-    sortField: 'cpu',
-    render: (report) => <span className="font-medium">{brandedName(report.cpu)}</span>,
-  },
-  {
-    key: 'gpu',
-    label: 'GPU',
-    sortField: 'gpu',
-    render: (report) => graphicsLabel(report.gpu),
-  },
-  {
-    key: 'memory',
-    label: 'System',
-    sortField: 'memorySize',
-    render: (report) => (
-      <>
-        <div className="font-medium">{report.memorySize}GB RAM</div>
-        <div className="text-xs text-gray-500 dark:text-gray-400">
-          {PC_OS_LABELS[report.os]} {report.osVersion}
-        </div>
-      </>
-    ),
-  },
-]
-
-function AdminPcListingsClientPage() {
+export default function AdminPcListingsClientPage() {
   const state = useManageReportsState(HARDWARE_SORT_FIELDS)
   const osFilter = useAdminFilters(state.table, OsFilterSchema)
-  const reportsQuery = api.pcListings.getAll.useQuery({
-    ...state.queryInput,
-    osFilter: osFilter.filters.os || undefined,
-  })
+  const reportsQuery = api.pcListings.getAll.useQuery(
+    { ...state.queryInput, osFilter: osFilter.filters.os || undefined },
+    { placeholderData: (previous) => previous },
+  )
   const statsQuery = api.pcListings.stats.useQuery()
 
   return (
@@ -75,28 +42,18 @@ function AdminPcListingsClientPage() {
         isActive: Boolean(osFilter.filters.os),
         clear: osFilter.clearAll,
         node: (
-          <Select
-            label="Operating System"
-            hideLabel
+          <FilterSelect
+            label="Operating system"
             options={OS_FILTER_OPTIONS}
             value={osFilter.filters.os}
             onChange={(value) => osFilter.setFilter('os', value)}
-            className="w-full sm:w-52"
           />
         ),
       }}
-      reportHref={(id) => reportHref('pc', id)}
-      editHref={(id) => `/admin/pc-listings/${id}/edit`}
-      query={{
-        reports: reportsQuery.data?.pcListings ?? [],
-        pagination: reportsQuery.data?.pagination,
-        isPending: reportsQuery.isPending,
-        errorMessage: reportsQuery.error?.message,
-        onRetry: () => void reportsQuery.refetch(),
-      }}
-      stats={{ data: statsQuery.data, isPending: statsQuery.isPending }}
+      reports={reportsQuery.data?.pcListings}
+      pagination={reportsQuery.data?.pagination}
+      query={reportsQuery}
+      stats={statsQuery.data}
     />
   )
 }
-
-export default AdminPcListingsClientPage

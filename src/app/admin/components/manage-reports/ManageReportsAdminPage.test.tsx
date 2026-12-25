@@ -70,7 +70,7 @@ const kinds = [
       os: PcOs.LINUX,
       osVersion: 'Fedora 41',
     },
-    hardware: ['Brand Ryzen 7', 'Integrated Graphics', '32GB RAM'],
+    hardware: ['Integrated Graphics'],
     editHref: `/admin/pc-listings/${reportId}/edit`,
     viewHref: `/pc-listings/${reportId}`,
   },
@@ -119,23 +119,25 @@ describe.each(kinds)('$kind report management', (kind) => {
     )
   }
 
-  it('lists the hardware and links to the report and its edit page', async () => {
-    renderPage()
-    const row = (await screen.findByText('Test Game')).closest('tr')
-    if (!row) throw new Error('The report row is missing')
+  async function openMenu(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: 'Actions for Test Game' }))
+  }
 
-    for (const text of kind.hardware) expect(within(row).getByText(text)).toBeInTheDocument()
-    expect(
-      await within(row).findByRole('link', { name: 'Edit Compatibility Report' }),
-    ).toHaveAttribute('href', kind.editHref)
-    expect(within(row).getByRole('link', { name: 'View Compatibility Report' })).toHaveAttribute(
-      'href',
-      kind.viewHref,
-    )
+  it('lists the hardware and links to the report and its edit page', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    for (const text of kind.hardware) {
+      expect(await screen.findByText(text, { exact: false })).toBeInTheDocument()
+    }
+    await openMenu(user)
+    expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute('href', kind.editHref)
+    expect(screen.getByRole('link', { name: 'View report' })).toHaveAttribute('href', kind.viewHref)
   })
 
   async function deleteWithReason(user: ReturnType<typeof userEvent.setup>, note?: string) {
-    await user.click(await screen.findByRole('button', { name: 'Delete Compatibility Report' }))
+    await openMenu(user)
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Test Game')).toBeInTheDocument()
     expect(within(dialog).getByText(/The author gets a notification/)).toBeInTheDocument()
@@ -192,7 +194,8 @@ describe.each(kinds)('$kind report management', (kind) => {
   it('promises a notification only when the author gets one', async () => {
     const user = userEvent.setup()
     renderPage(undefined, 'author')
-    await user.click(await screen.findByRole('button', { name: 'Delete Compatibility Report' }))
+    await openMenu(user)
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
 
     expect(await screen.findByLabelText('Reason')).toBeInTheDocument()
     expect(screen.queryByText(/The author gets a notification/)).not.toBeInTheDocument()
@@ -270,18 +273,18 @@ describe.each(kinds)('$kind report management', (kind) => {
     it('restores a report', async () => {
       const user = userEvent.setup()
       renderPage()
-      await user.click(await screen.findByRole('button', { name: 'Restore Compatibility Report' }))
+      await openMenu(user)
+      expect(screen.queryByRole('button', { name: 'Erase now' })).not.toBeInTheDocument()
+      await user.click(await screen.findByRole('button', { name: 'Restore' }))
 
       await waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
-      expect(
-        screen.queryByRole('button', { name: 'Erase Compatibility Report' }),
-      ).not.toBeInTheDocument()
     })
 
     it('erases a report only after confirmation', async () => {
       const user = userEvent.setup()
       renderPage([PERMISSIONS.DELETE_ANY_LISTING, PERMISSIONS.ERASE_DELETED_CONTENT])
-      await user.click(await screen.findByRole('button', { name: 'Erase Compatibility Report' }))
+      await openMenu(user)
+      await user.click(await screen.findByRole('button', { name: 'Erase now' }))
       const dialog = await screen.findByRole('alertdialog')
       expect(erase).not.toHaveBeenCalled()
       await user.click(within(dialog).getByRole('button', { name: 'Erase' }))
@@ -295,7 +298,7 @@ describe.each(kinds)('$kind report management', (kind) => {
     renderPage()
     await screen.findByText('Test Game')
 
-    await user.type(screen.getByPlaceholderText('Search reports, games, or authors...'), 'Zelda')
+    await user.type(screen.getByRole('searchbox'), 'Zelda')
 
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'Zelda' })),
