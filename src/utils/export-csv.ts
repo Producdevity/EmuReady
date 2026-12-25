@@ -1,7 +1,7 @@
 export type CsvCell = string | number | boolean | null | undefined | Date
 
 /** Spreadsheets run a text that starts with one of these characters as a formula. */
-const FORMULA_START = /^[=+\-@\t\r]/
+const FORMULA_START = /^[=+\-@＝＋－＠\t\r\n]/
 
 function toText(v: CsvCell): string {
   if (typeof v === 'string') return FORMULA_START.test(v) ? `'${v}` : v
