@@ -1,7 +1,7 @@
 'use client'
 
-import { type SubmitEvent, useId, useState } from 'react'
-import { Button, Modal, Select, TextArea } from '@/components/ui'
+import { type SubmitEvent, useId, useRef, useState } from 'react'
+import { Button, Field, getFieldControlProps, Modal, Select, TextArea } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { FLAG_REASON_OPTIONS, type FlagReason } from '@/features/reports/flag/shared/flag-reasons'
 import { trackEvent } from '@/lib/analytics'
@@ -25,11 +25,18 @@ export function FlagReportDialog(props: Props) {
   const [reason, setReason] = useState<FlagReason>(ReportReason.SPAM)
   const [description, setDescription] = useState('')
   const [error, setError] = useState('')
+  const [isDescriptionMissing, setIsDescriptionMissing] = useState(false)
+  const descriptionRef = useRef<HTMLTextAreaElement>(null)
   const router = props.reportType === 'handheld' ? api.listingReports : api.pcListingReports
   const flagMutation = router.create.useMutation()
 
   const isPending = flagMutation.isPending
   const isDescriptionRequired = reason === ReportReason.OTHER
+  const descriptionError =
+    isDescriptionMissing && isDescriptionRequired && !description.trim()
+      ? 'Please describe the problem when you choose "Other".'
+      : undefined
+  const hint = `${description.length}/${MAX_DESCRIPTION_LENGTH} characters`
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
@@ -37,7 +44,8 @@ export function FlagReportDialog(props: Props) {
 
     const details = description.trim() || undefined
     if (isDescriptionRequired && !details) {
-      setError('Please describe the problem when you choose "Other".')
+      setIsDescriptionMissing(true)
+      descriptionRef.current?.focus()
       return
     }
 
@@ -64,32 +72,30 @@ export function FlagReportDialog(props: Props) {
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-soft">The moderators will look at it.</p>
 
-        <Select
-          label="Reason *"
-          options={FLAG_REASON_OPTIONS}
-          value={reason}
-          onChange={setReason}
-          aria-required
-        />
+        <Select label="Reason" options={FLAG_REASON_OPTIONS} value={reason} onChange={setReason} />
 
-        <div>
-          <label htmlFor={descriptionId} className="mb-2 block font-medium">
-            {isDescriptionRequired ? 'Additional details *' : 'Additional details'}
-          </label>
+        <Field
+          id={descriptionId}
+          label="Additional details"
+          note={isDescriptionRequired ? 'required' : 'optional'}
+          hint={hint}
+          error={descriptionError}
+        >
           <TextArea
-            id={descriptionId}
+            ref={descriptionRef}
+            {...getFieldControlProps({
+              id: descriptionId,
+              isRequired: isDescriptionRequired,
+              hint,
+              error: descriptionError,
+            })}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder="What should the moderators know about this report?"
             rows={4}
             maxLength={MAX_DESCRIPTION_LENGTH}
-            required={isDescriptionRequired}
-            aria-describedby={`${descriptionId}-count`}
           />
-          <p id={`${descriptionId}-count`} className="mt-2 text-sm text-soft">
-            {description.length}/{MAX_DESCRIPTION_LENGTH} characters
-          </p>
-        </div>
+        </Field>
 
         {error && (
           <p role="alert" className="font-medium text-danger">

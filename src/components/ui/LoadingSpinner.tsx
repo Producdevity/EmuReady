@@ -17,7 +17,7 @@ export function LoadingSpinner(props: Props) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 p-4">
       <LoadingIcon className={cn('text-accent', sizeClasses[props.size ?? 'md'])} />
-      {props.text && <p className="text-soft">{props.text}</p>}
+      <p className={cn('text-soft', !props.text && 'sr-only')}>{props.text ?? 'Loading'}</p>
     </div>
   )
 }

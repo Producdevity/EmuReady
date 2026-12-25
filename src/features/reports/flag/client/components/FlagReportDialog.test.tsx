@@ -64,7 +64,10 @@ it('needs details for "Other"', async () => {
   await user.selectOptions(screen.getByRole('combobox', { name: /Reason/ }), 'OTHER')
   await user.type(screen.getByRole('textbox', { name: /Additional details/ }), '   ')
   await user.click(submit())
-  expect(screen.getByRole('alert')).toHaveTextContent('Please describe the problem')
+  const details = screen.getByRole('textbox', { name: 'Additional details (required)' })
+  expect(details).toHaveFocus()
+  expect(details).toBeInvalid()
+  expect(details).toHaveAccessibleDescription(/Please describe the problem/)
   expect(flagHandheld).not.toHaveBeenCalled()
 })
 
