@@ -1,257 +1,180 @@
-'use client'
-
-import { useRef, useEffect, useState, type SubmitEvent } from 'react'
-import { Input, ModalCommonButton, Button } from '@/components/ui'
-import { type api } from '@/lib/api'
-import toast from '@/lib/toast'
+import { useId } from 'react'
+import {
+  CatalogForm,
+  type CatalogFormControl,
+  SuggestionLinks,
+  useDraft,
+} from '@/app/admin/components/catalog'
+import { Field, FormField, getFieldControlProps, Input, SegmentedControl } from '@/components/ui'
+import { api } from '@/lib/api'
 import { SoCArchitectureSchema } from '@/schemas/soc'
-import { type RouterInput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { type Props as SocModalProps } from './SocModal'
+import { type RouterOutput } from '@/types/trpc'
+import { SocDevices } from './SocDevices'
 
-const commonNames = ['Snapdragon', 'Exynos', 'Dimensity', 'Helio']
+const NAMES = ['Snapdragon', 'Exynos', 'Dimensity', 'Helio']
+const MAKERS = ['Qualcomm', 'MediaTek', 'Samsung', 'Apple', 'AMD', 'NVIDIA', 'Unisoc', 'Rockchip']
+const PROCESSES = ['3nm', '4nm', '5nm', '6nm', '7nm', '10nm', '12nm', '14nm']
+const GRAPHICS = ['Adreno', 'Mali']
+const MAX_CORES = 64
 
-const commonManufacturers = ['Qualcomm', 'MediaTek', 'Samsung', 'Apple', 'AMD', 'NVIDIA']
+const ARCHITECTURES = [
+  { value: '', label: 'Unknown' },
+  ...SoCArchitectureSchema.options.map((value) => ({ value, label: value })),
+]
 
-const commonArchitectures = SoCArchitectureSchema.options
+interface Props {
+  control: CatalogFormControl<RouterOutput['socs']['get']['socs'][number]>
+}
 
-const commonProcessNodes = ['3nm', '4nm', '5nm', '6nm', '7nm', '10nm', '12nm', '14nm']
-
-const commonGpuModels = ['Adreno', 'Mali']
-
-type Props = Omit<SocModalProps, 'isOpen'> & {
-  createSoC: ReturnType<typeof api.socs.create.useMutation>
-  updateSoC: ReturnType<typeof api.socs.update.useMutation>
+function isCoreCount(text: string) {
+  const count = Number(text)
+  return Number.isInteger(count) && count >= 1 && count <= MAX_CORES
 }
 
 export function SocForm(props: Props) {
-  const active = useRef(false)
-  useEffect(() => {
-    active.current = true
-    return () => {
-      active.current = false
+  const { entry } = props.control
+  const architectureId = useId()
+  const create = api.socs.create.useMutation()
+  const update = api.socs.update.useMutation()
+  const { draft, change, errors, check } = useDraft(
+    {
+      name: entry?.name ?? '',
+      manufacturer: entry?.manufacturer ?? '',
+      architecture: entry?.architecture ?? '',
+      processNode: entry?.processNode ?? '',
+      cpuCores: entry?.cpuCores?.toString() ?? '',
+      gpuModel: entry?.gpuModel ?? '',
+    },
+    (fields) => ({
+      name: fields.name.trim() ? undefined : 'Enter a name',
+      manufacturer: fields.manufacturer.trim() ? undefined : 'Enter a maker',
+      architecture: ARCHITECTURES.some(({ value }) => value === fields.architecture)
+        ? undefined
+        : `Choose an architecture. The chip now has ${fields.architecture}.`,
+      cpuCores:
+        !fields.cpuCores || isCoreCount(fields.cpuCores)
+          ? undefined
+          : `Enter a number from 1 to ${MAX_CORES}`,
+    }),
+  )
+
+  async function save() {
+    const soc = {
+      name: draft.name.trim(),
+      manufacturer: draft.manufacturer.trim(),
+      architecture: SoCArchitectureSchema.safeParse(draft.architecture).data ?? null,
+      processNode: draft.processNode.trim() || null,
+      cpuCores: draft.cpuCores ? Number(draft.cpuCores) : null,
+      gpuModel: draft.gpuModel.trim() || null,
     }
-  }, [])
-
-  const [name, setName] = useState(props.socData?.name ?? '')
-  const [manufacturer, setManufacturer] = useState(props.socData?.manufacturer ?? '')
-  const [architecture, setArchitecture] = useState(props.socData?.architecture ?? '')
-  const [processNode, setProcessNode] = useState(props.socData?.processNode ?? '')
-  const [cpuCores, setCpuCores] = useState(props.socData?.cpuCores?.toString() ?? '')
-  const [gpuModel, setGpuModel] = useState(props.socData?.gpuModel ?? '')
-  const [error, setError] = useState('')
-
-  const handleSubmit = async (ev: SubmitEvent) => {
-    ev.preventDefault()
-    if (props.createSoC.isPending || props.updateSoC.isPending) return
-    setError('')
-    const parsedArchitecture = SoCArchitectureSchema.nullable().safeParse(architecture || null)
-    if (!parsedArchitecture.success) {
-      setError(`Architecture must be one of: ${commonArchitectures.join(', ')}.`)
-      return
-    }
-    try {
-      const socData = {
-        name,
-        manufacturer,
-        architecture: parsedArchitecture.data,
-        processNode: processNode || null,
-        cpuCores: cpuCores ? parseInt(cpuCores, 10) : null,
-        gpuModel: gpuModel || null,
-      }
-
-      if (props.editId) {
-        await props.updateSoC.mutateAsync({
-          id: props.editId,
-          ...socData,
-        } satisfies RouterInput['socs']['update'])
-      } else {
-        await props.createSoC.mutateAsync(socData satisfies RouterInput['socs']['create'])
-      }
-
-      toast.success(props.editId ? 'SoC updated!' : 'SoC created!')
-      props.onSuccess()
-      if (active.current) props.onClose()
-    } catch (err) {
-      if (active.current) setError(getErrorMessage(err, 'Failed to save SoC.'))
-    }
+    if (!entry) return (await create.mutateAsync(soc)).id
+    await update.mutateAsync({ id: entry.id, ...soc })
+    return entry.id
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="col-span-2">
-          <label htmlFor="name" className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
-            Name *
-          </label>
-          <Input
-            id="name"
-            value={name}
-            onChange={(ev) => setName(ev.target.value)}
-            required
-            className="w-full"
-            placeholder="e.g., Snapdragon 8 Gen 3"
-          />
-          <div className="flex flex-wrap gap-1 mt-2">
-            {commonNames.map((commonName) => (
-              <ModalCommonButton
-                key={commonName}
-                onClick={setName}
-                value={`${commonName} `}
-                label={`${commonName}...`}
-                isSelected={name.includes(commonName)}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="col-span-2">
-          <label
-            htmlFor="manufacturer"
-            className="block mb-2 font-medium text-gray-700 dark:text-gray-300"
-          >
-            Manufacturer *
-          </label>
-          <Input
-            id="manufacturer"
-            value={manufacturer}
-            onChange={(ev) => setManufacturer(ev.target.value)}
-            required
-            className="w-full"
-            placeholder="e.g., Qualcomm"
-          />
-          <div className="flex flex-wrap gap-1 mt-2">
-            {commonManufacturers.map((commonManufacturer) => (
-              <ModalCommonButton
-                key={commonManufacturer}
-                onClick={setManufacturer}
-                label={commonManufacturer}
-                isSelected={manufacturer === commonManufacturer}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="architecture"
-            className="block mb-2 font-medium text-gray-700 dark:text-gray-300"
-          >
-            Architecture
-          </label>
-          <Input
-            id="architecture"
-            value={architecture}
-            onChange={(ev) => setArchitecture(ev.target.value)}
-            className="w-full"
-            placeholder="e.g., ARM64"
-          />
-          <div className="flex flex-wrap gap-1 mt-2">
-            {commonArchitectures.map((commonArchitecture) => (
-              <ModalCommonButton
-                key={commonArchitecture}
-                onClick={setArchitecture}
-                label={commonArchitecture}
-                isSelected={architecture === commonArchitecture}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="processNode"
-            className="block mb-2 font-medium text-gray-700 dark:text-gray-300"
-          >
-            Process Node
-          </label>
-          <Input
-            id="processNode"
-            value={processNode}
-            onChange={(e) => setProcessNode(e.target.value)}
-            className="w-full"
-            placeholder="e.g., 4nm"
-          />
-          <div className="flex flex-wrap gap-1 mt-2">
-            {commonProcessNodes.map((commonProcessNode) => (
-              <ModalCommonButton
-                key={commonProcessNode}
-                onClick={setProcessNode}
-                label={commonProcessNode}
-                isSelected={processNode === commonProcessNode}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="cpuCores"
-            className="block mb-2 font-medium text-gray-700 dark:text-gray-300"
-          >
-            CPU Cores
-          </label>
-          <Input
-            id="cpuCores"
-            type="number"
-            value={cpuCores}
-            onChange={(e) => setCpuCores(e.target.value)}
-            className="w-full"
-            placeholder="e.g., 8"
-            min="1"
-            max="64"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="gpuModel"
-            className="block mb-2 font-medium text-gray-700 dark:text-gray-300"
-          >
-            GPU Model
-          </label>
-          <Input
-            id="gpuModel"
-            value={gpuModel}
-            onChange={(ev) => setGpuModel(ev.target.value)}
-            className="w-full"
-            placeholder="e.g., Adreno 750"
-          />
-          <div className="flex flex-wrap gap-1 mt-2">
-            {commonGpuModels.map((commonGpuModel) => (
-              <ModalCommonButton
-                key={commonGpuModel}
-                onClick={setGpuModel}
-                value={commonGpuModel}
-                label={`${commonGpuModel}...`}
-                isSelected={gpuModel.includes(commonGpuModel)}
-              />
-            ))}
-          </div>
-        </div>
+    <CatalogForm
+      noun="chip"
+      control={props.control}
+      check={check}
+      save={save}
+      note="A chip with devices cannot be deleted."
+      aside={entry && <SocDevices socId={entry.id} count={entry._count.devices} />}
+    >
+      <div>
+        <FormField label="Name" error={errors.name} isRequired>
+          {(field) => (
+            <Input
+              {...field}
+              value={draft.name}
+              maxLength={255}
+              onChange={(event) => change({ name: event.target.value })}
+              placeholder="For example Snapdragon 8 Gen 2"
+            />
+          )}
+        </FormField>
+        <SuggestionLinks
+          label="Common names"
+          suggestions={NAMES}
+          onPick={(name) => change({ name: `${name} ` })}
+        />
       </div>
-
-      {error && (
-        <div className="text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded">{error}</div>
-      )}
-
-      <div className="flex gap-3 justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={props.onClose}
-          disabled={props.createSoC.isPending || props.updateSoC.isPending}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          isLoading={props.createSoC.isPending || props.updateSoC.isPending}
-          disabled={props.createSoC.isPending || props.updateSoC.isPending}
-        >
-          {props.editId ? 'Save' : 'Create'}
-        </Button>
+      <div>
+        <FormField label="Maker" error={errors.manufacturer} isRequired>
+          {(field) => (
+            <Input
+              {...field}
+              value={draft.manufacturer}
+              maxLength={255}
+              onChange={(event) => change({ manufacturer: event.target.value })}
+              placeholder="For example Qualcomm"
+            />
+          )}
+        </FormField>
+        <SuggestionLinks
+          label="Common makers"
+          suggestions={MAKERS}
+          onPick={(manufacturer) => change({ manufacturer })}
+        />
       </div>
-    </form>
+      <Field id={architectureId} label="Architecture" error={errors.architecture} isGroup>
+        <SegmentedControl
+          {...getFieldControlProps({ id: architectureId, error: errors.architecture })}
+          label="Architecture"
+          options={ARCHITECTURES}
+          value={draft.architecture}
+          onChange={(architecture) => change({ architecture })}
+        />
+      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div>
+          <FormField label="Process">
+            {(field) => (
+              <Input
+                {...field}
+                value={draft.processNode}
+                maxLength={10}
+                onChange={(event) => change({ processNode: event.target.value })}
+                placeholder="4nm"
+              />
+            )}
+          </FormField>
+          <SuggestionLinks
+            label="Common processes"
+            suggestions={PROCESSES}
+            onPick={(processNode) => change({ processNode })}
+          />
+        </div>
+        <FormField label="CPU cores" error={errors.cpuCores}>
+          {(field) => (
+            <Input
+              {...field}
+              inputMode="numeric"
+              value={draft.cpuCores}
+              onChange={(event) => change({ cpuCores: event.target.value.trim() })}
+              placeholder="8"
+            />
+          )}
+        </FormField>
+      </div>
+      <div>
+        <FormField label="Graphics">
+          {(field) => (
+            <Input
+              {...field}
+              value={draft.gpuModel}
+              maxLength={255}
+              onChange={(event) => change({ gpuModel: event.target.value })}
+              placeholder="For example Adreno 740"
+            />
+          )}
+        </FormField>
+        <SuggestionLinks
+          label="Common graphics"
+          suggestions={GRAPHICS}
+          onPick={(gpuModel) => change({ gpuModel: `${gpuModel} ` })}
+        />
+      </div>
+    </CatalogForm>
   )
 }

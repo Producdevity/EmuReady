@@ -1,278 +1,69 @@
 'use client'
 
-import { Cpu } from 'lucide-react'
-import { useState } from 'react'
-import { isEmpty } from 'remeda'
-import {
-  AdminPageLayout,
-  AdminTableContainer,
-  AdminSearchFilters,
-  AdminStatsDisplay,
-  AdminTableNoResults,
-} from '@/components/admin'
-import {
-  Button,
-  ColumnVisibilityControl,
-  SortableHeader,
-  useConfirmDialog,
-  LoadingSpinner,
-  DeleteButton,
-  EditButton,
-  ViewButton,
-  Pagination,
-} from '@/components/ui'
-import storageKeys from '@/data/storageKeys'
-import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
+import { CatalogPage } from '@/app/admin/components/catalog'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
 import { SoCSortField } from '@/schemas/soc'
-import { type RouterInput, type RouterOutput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { formatCountLabel } from '@/utils/text'
 import { Prisma } from '@orm'
-import SocModal from './components/SocModal'
-import SocViewModal from './components/SocViewModal'
+import { SocForm } from './components/SocForm'
 
-type SocData = RouterOutput['socs']['get']['socs'][number]
-
-const SOCS_COLUMNS: ColumnDefinition[] = [
-  { key: 'name', label: 'SoC Name', defaultVisible: true },
-  { key: 'manufacturer', label: 'Manufacturer', defaultVisible: true },
-  { key: 'devicesCount', label: 'Devices', defaultVisible: true },
-  { key: 'actions', label: 'Actions', alwaysVisible: true },
+const SORTS = [
+  { value: 'name:asc', label: 'Name' },
+  { value: 'manufacturer:asc', label: 'Maker' },
+  { value: 'devicesCount:desc', label: 'Most devices' },
+  { value: 'devicesCount:asc', label: 'Fewest devices' },
 ]
 
-function AdminSoCsClientPage() {
+export default function AdminSoCsClientPage() {
   const table = useAdminTable({
     sortFields: SoCSortField.options,
     defaultSortField: 'name',
     defaultSortDirection: Prisma.SortOrder.asc,
   })
-
-  const columnVisibility = useColumnVisibility(SOCS_COLUMNS, {
-    storageKey: storageKeys.columnVisibility.adminSoCs,
-  })
-
-  const userQuery = api.users.me.useQuery()
-  const canManageDevices = hasPermission(userQuery.data?.permissions, PERMISSIONS.MANAGE_DEVICES)
-
-  const socsQuery = api.socs.get.useQuery({
-    search: isEmpty(table.debouncedSearch) ? undefined : table.debouncedSearch,
-    sortField: table.sortField ?? undefined,
-    sortDirection: table.sortDirection ?? undefined,
-    limit: table.limit,
-    page: table.page,
-  })
-  const socsStatsQuery = api.socs.stats.useQuery()
-  const deleteSoc = api.socs.delete.useMutation()
-  const confirm = useConfirmDialog()
-
-  const [modalOpen, setModalOpen] = useState(false)
-  const [viewModalOpen, setViewModalOpen] = useState(false)
-  const [editId, setEditId] = useState<string | null>(null)
-  const [socData, setSocData] = useState<SocData | null>(null)
-
   const utils = api.useUtils()
-
-  const socs = socsQuery.data?.socs ?? []
-  const pagination = socsQuery.data?.pagination
-
-  const invalidateSocQueries = () => {
-    utils.socs.get.invalidate().catch(console.error)
-    utils.socs.options.invalidate().catch(console.error)
-    utils.socs.stats.invalidate().catch(console.error)
-  }
-
-  const openModal = (soc?: SocData) => {
-    setEditId(soc?.id ?? null)
-    setSocData(soc ?? null)
-    setModalOpen(true)
-  }
-
-  const closeModal = () => {
-    setModalOpen(false)
-    setEditId(null)
-    setSocData(null)
-  }
-
-  const openViewModal = (soc: SocData) => {
-    setSocData(soc)
-    setViewModalOpen(true)
-  }
-
-  const closeViewModal = () => {
-    setViewModalOpen(false)
-    setSocData(null)
-  }
-
-  const handleModalSuccess = () => {
-    invalidateSocQueries()
-  }
-
-  const handleDelete = async (id: string, name: string) => {
-    const confirmed = await confirm({
-      title: 'Delete SoC',
-      description: `Are you sure you want to delete "${name}"? This action cannot be undone.`,
-    })
-
-    if (!confirmed) return
-
-    try {
-      await deleteSoc.mutateAsync({
-        id,
-      } satisfies RouterInput['socs']['delete'])
-      invalidateSocQueries()
-      toast.success('SoC deleted successfully!')
-    } catch (err) {
-      toast.error(`Failed to delete SoC: ${getErrorMessage(err)}`)
-    }
-  }
+  const query = api.socs.get.useQuery(
+    {
+      search: table.debouncedSearch || undefined,
+      sortField: table.sortField ?? undefined,
+      sortDirection: table.sortDirection ?? undefined,
+      limit: table.limit,
+      page: table.page,
+    },
+    { placeholderData: (previous) => previous },
+  )
+  const stats = api.socs.stats.useQuery()
+  const deleteSoc = api.socs.delete.useMutation()
 
   return (
-    <AdminPageLayout
-      title="System on Chips (SoCs)"
-      description="Manage all processors and system on chips"
-      headerActions={
-        <>
-          <ColumnVisibilityControl columns={SOCS_COLUMNS} columnVisibility={columnVisibility} />
-          {canManageDevices && <Button onClick={() => openModal()}>Add SoC</Button>}
-        </>
+    <CatalogPage
+      title="Chips"
+      noun="chip"
+      facts={
+        stats.isError
+          ? undefined
+          : [
+              { value: stats.data?.total, label: 'chips' },
+              { value: stats.data?.withDevices, label: 'with devices' },
+              { value: stats.data?.withoutDevices, label: 'without devices' },
+            ]
       }
-    >
-      <AdminStatsDisplay
-        stats={[
-          {
-            label: 'Total',
-            value: socsStatsQuery.data?.total,
-            color: 'blue',
-          },
-          {
-            label: 'With Devices',
-            value: socsStatsQuery.data?.withDevices,
-            color: 'green',
-          },
-          {
-            label: 'No Devices',
-            value: socsStatsQuery.data?.withoutDevices,
-            color: 'gray',
-          },
-        ]}
-        isLoading={socsStatsQuery.isPending}
-      />
-
-      <AdminSearchFilters<SoCSortField> table={table} searchPlaceholder="Search SoCs..." />
-
-      <AdminTableContainer>
-        {socsQuery.isPending ? (
-          <LoadingSpinner text="Loading SoCs..." />
-        ) : socs.length === 0 ? (
-          <AdminTableNoResults icon={Cpu} hasQuery={!!table.search} />
-        ) : (
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead className="bg-gray-50 dark:bg-gray-700/50">
-              <tr>
-                {columnVisibility.isColumnVisible('name') && (
-                  <SortableHeader
-                    label="SoC Name"
-                    field="name"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                  />
-                )}
-                {columnVisibility.isColumnVisible('manufacturer') && (
-                  <SortableHeader
-                    label="Manufacturer"
-                    field="manufacturer"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                  />
-                )}
-                {columnVisibility.isColumnVisible('devicesCount') && (
-                  <SortableHeader
-                    label="Devices"
-                    field="devicesCount"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                  />
-                )}
-                {columnVisibility.isColumnVisible('actions') && (
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Actions
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {socs.map((soc) => (
-                <tr
-                  key={soc.id}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
-                >
-                  {columnVisibility.isColumnVisible('name') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                      {soc.name}
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('manufacturer') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                      {soc.manufacturer}
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('devicesCount') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                      {soc._count.devices} devices
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('actions') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <div className="flex items-center gap-2">
-                        <ViewButton onClick={() => openViewModal(soc)} title="View SoC Details" />
-                        {canManageDevices && (
-                          <EditButton onClick={() => openModal(soc)} title="Edit SoC" />
-                        )}
-                        {canManageDevices && (
-                          <DeleteButton
-                            onClick={() => handleDelete(soc.id, soc.name)}
-                            title="Delete SoC"
-                            isLoading={deleteSoc.isPending}
-                            disabled={deleteSoc.isPending}
-                          />
-                        )}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </AdminTableContainer>
-
-      {pagination && pagination.pages > 1 && (
-        <Pagination
-          page={table.page}
-          totalPages={pagination.pages}
-          totalItems={pagination.total}
-          itemsPerPage={pagination.limit}
-          onPageChange={table.setPage}
-        />
-      )}
-
-      <SocModal
-        isOpen={modalOpen}
-        onClose={closeModal}
-        editId={editId}
-        socData={socData}
-        onSuccess={handleModalSuccess}
-      />
-
-      <SocViewModal isOpen={viewModalOpen} onClose={closeViewModal} socData={socData} />
-    </AdminPageLayout>
+      entries={query.data?.socs}
+      query={query}
+      pagination={query.data?.pagination}
+      table={table}
+      sortFields={SoCSortField.options}
+      sorts={SORTS}
+      searchLabel="Search chips"
+      renderRow={(soc) => ({
+        title: soc.name,
+        detail: soc.manufacturer,
+        count: formatCountLabel('device', soc._count.devices),
+      })}
+      isInUse={(soc) => soc._count.devices > 0}
+      remove={(soc) => deleteSoc.mutateAsync({ id: soc.id })}
+      refresh={() => Promise.all([utils.socs.invalidate(), utils.devices.invalidate()])}
+      renderForm={(control) => <SocForm key={control.entry?.id ?? 'new'} control={control} />}
+    />
   )
 }
-
-export default AdminSoCsClientPage

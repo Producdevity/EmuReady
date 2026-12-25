@@ -1,11 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import BrandModal from '@/app/admin/brands/components/BrandModal'
 import CategoryFormModal from '@/app/admin/emulators/[emulatorId]/custom-fields/components/CategoryFormModal'
-import PerformanceScaleModal from '@/app/admin/performance/components/PerformanceScaleModal'
-import SocModal from '@/app/admin/socs/components/SocModal'
-import SystemModal from '@/app/admin/systems/components/SystemModal'
 import CreateBanModal from '@/app/admin/user-bans/components/CreateBanModal'
 import EditVerifiedDeveloperModal from '@/app/admin/verified-developers/components/EditVerifiedDeveloperModal'
 import VerifyDeveloperModal from '@/app/admin/verified-developers/components/VerifyDeveloperModal'
@@ -54,18 +50,6 @@ vi.mock('@/lib/api', () => ({
         }),
       },
     },
-    deviceBrands: {
-      create: { useMutation: useDeferredMutation },
-      update: { useMutation: useDeferredMutation },
-    },
-    systems: {
-      create: { useMutation: useDeferredMutation },
-      update: { useMutation: useDeferredMutation },
-    },
-    socs: {
-      create: { useMutation: useDeferredMutation },
-      update: { useMutation: useDeferredMutation },
-    },
     customFieldCategories: {
       create: { useMutation: useDeferredMutation },
       update: { useMutation: useDeferredMutation },
@@ -75,10 +59,6 @@ vi.mock('@/lib/api', () => ({
       get: {
         useQuery: () => ({ data: { emulators: [{ id: 'emulator-1', name: 'Emulator One' }] } }),
       },
-    },
-    performanceScales: {
-      create: { useMutation: useDeferredMutation },
-      update: { useMutation: useDeferredMutation },
     },
     verifiedDevelopers: {
       verifyDeveloper: { useMutation: useDeferredMutation },
@@ -97,16 +77,7 @@ beforeEach(() => {
   mocks.completion = Promise.withResolvers<void>()
 })
 
-const cases = [
-  'performance',
-  'developer',
-  'brand',
-  'system',
-  'soc',
-  'category',
-  'ban',
-  'editDeveloper',
-] as const
+const cases = ['developer', 'category', 'ban', 'editDeveloper'] as const
 it.each(
   cases.flatMap((kind) => [
     { kind, reopen: false },
@@ -118,45 +89,8 @@ it.each(
   function view(isOpen: boolean) {
     const callbacks = { isOpen, onClose, onSuccess }
     switch (kind) {
-      case 'performance':
-        return (
-          <PerformanceScaleModal
-            {...callbacks}
-            editId={1}
-            scale={{ id: 1, label: 'Perfect', rank: 1, description: 'Description' }}
-          />
-        )
       case 'developer':
         return <VerifyDeveloperModal {...callbacks} />
-      case 'brand':
-        return <BrandModal {...callbacks} editId="brand-1" brandName="Brand" />
-      case 'system':
-        return (
-          <SystemModal
-            {...callbacks}
-            editId="system-1"
-            systemName="Switch 2"
-            systemKey="nintendo_switch_2"
-          />
-        )
-      case 'soc':
-        return (
-          <SocModal
-            {...callbacks}
-            editId="soc-1"
-            socData={{
-              id: 'soc-1',
-              name: 'Snapdragon',
-              manufacturer: 'Qualcomm',
-              architecture: 'ARM64',
-              processNode: null,
-              cpuCores: 8,
-              gpuModel: null,
-              createdAt: new Date('2026-01-01'),
-              _count: { devices: 1 },
-            }}
-          />
-        )
       case 'category':
         return <CategoryFormModal {...callbacks} emulatorId="emulator-1" />
       case 'ban':
@@ -194,11 +128,7 @@ it.each(
       { target: { value: 'Spam' } },
     )
   const submitLabel = {
-    performance: 'Save',
     developer: 'Verify Developer',
-    brand: 'Save',
-    system: 'Save',
-    soc: 'Save',
     category: 'Create',
     ban: 'Ban User Permanently',
     editDeveloper: 'Update',

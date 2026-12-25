@@ -1,5 +1,5 @@
 export function formatCountLabel(word: string, count: number) {
-  return `${count} ${word}${count === 1 ? '' : 's'}`
+  return `${count.toLocaleString('en')} ${word}${count === 1 ? '' : 's'}`
 }
 
 export function truncateText(text: string, maxLength: number): string {
